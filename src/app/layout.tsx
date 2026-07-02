@@ -1,0 +1,34 @@
+import { Toaster } from "sonner";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
+
+import { QueryProvider } from "@/providers/query-provider";
+import { SocketProvider } from "@/providers/socket-provider";
+
+import { snapp, kalameh } from "@/lib/fonts";
+
+export { metadata } from "@/config";
+
+import "@/app/globals.css";
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en">
+      <body
+        className={`antialiased ${snapp.className} ${kalameh.className} font-[kalameh]`}
+      >
+        <NuqsAdapter>
+          <QueryProvider>
+            <SocketProvider>
+              {children}
+              <Toaster position="top-right" />
+            </SocketProvider>
+          </QueryProvider>
+        </NuqsAdapter>
+      </body>
+    </html>
+  );
+}
