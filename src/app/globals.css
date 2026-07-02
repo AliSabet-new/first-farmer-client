@@ -54,7 +54,7 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: #17a561;
+  --primary: #008c45;
   --primary-foreground: oklch(0.985 0 0);
   --secondary: #d4a03a;
   --secondary-foreground: oklch(0.2 0.04 85);
@@ -149,6 +149,12 @@
     var(--primary) 18%,
     var(--background)
   );
+}
+
+@layer utilities {
+  .u-notch {
+    clip-path: url(#bottom-nav-notch);
+  }
 }
 
 @layer components {

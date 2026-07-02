@@ -1,6 +1,14 @@
+import { AppHeaderWithSuspense } from "@/components/common/app-header";
+import { MobileTabBarWithSuspense } from "@/components/common/mobile-tab-bar";
+
 const Home = () => {
   return (
-    <div className="w-full h-screen flex flex-col items-center justify-center"></div>
+    <>
+      <AppHeaderWithSuspense showFloatingSupportOnHome />
+
+<div className="h-[200vh]"></div>
+      <MobileTabBarWithSuspense />
+    </>
   );
 };
 

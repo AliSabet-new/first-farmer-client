@@ -4,6 +4,11 @@
 
 ### Shared Components (src/components/)
 
+**Language**
+
+the lang must be persain
+زبان برنامه باید فارسی باشد
+
 When creating shared components that can be used across the project:
 
 **Directory Structure:**
@@ -11,20 +16,21 @@ When creating shared components that can be used across the project:
 ```
 src/components/
   └── component_name/
-      ├── index.ts          # Clean export of view.tsx
-      ├── view.tsx          # Main component file with JSX and logic
-      ├── types.ts          # All TypeScript types for this component
-      └── components/       # Nested components (if needed)
+      ├── index.ts                    # Clean export of component-name.view.tsx
+      ├── component-name.view.tsx     # Main component file with JSX and logic
+      ├── types.ts                    # All TypeScript types for this component
+      └── components/                 # Nested components (if needed)
           └── nested_component/
               ├── index.ts
-              ├── view.tsx
+              ├── nested-component.view.tsx
               └── types.ts
 ```
 
 **Rules:**
 
-- Component folder names use snake_case
-- Main component logic goes in `view.tsx`
+- Component folder names use kebab-case
+- Main component file is named `{folder-name}.view.tsx` (e.g., `user-card.view.tsx` for `user-card/` folder)
+- **Component name must NOT include "View"** — use `UserCard` not `UserCardView`; the `.view.tsx` suffix is for the file only
 - Export component from `index.ts` for clean imports
 - All types go in `types.ts`
 - All components must be arrow functions with named exports
@@ -33,17 +39,17 @@ src/components/
 **Example:**
 
 ```typescript
-// src/components/user_card/view.tsx
-import { UserCardProps } from "@/components/user_card/types";
+// src/components/user-card/user-card.view.tsx
+import { UserCardProps } from "@/components/user-card/types";
 
 export const UserCard = ({ name, email }: UserCardProps) => {
   return <div>...</div>;
 };
 
-// src/components/user_card/index.ts
-export { UserCard } from "@/components/user_card/view";
+// src/components/user-card/index.ts
+export { UserCard } from "@/components/user-card/user-card.view";
 
-// src/components/user_card/types.ts
+// src/components/user-card/types.ts
 export interface UserCardProps {
   name: string;
   email: string;
@@ -62,7 +68,7 @@ src/features/
       └── components/
           └── component_name/
               ├── index.ts
-              ├── view.tsx
+              ├── component-name.view.tsx
               ├── types.ts
               └── components/  # Nested if needed
 ```
@@ -71,6 +77,7 @@ src/features/
 
 - Route-specific components go in `src/features/{route_name}/components/`
 - Follow the same structure as shared components
+- **Component name must NOT include "View"** — e.g. `NotFound` not `NotFoundView`
 - These components should only be used within their specific route
 
 ## Hooks Structure (src/hooks/)
@@ -126,37 +133,41 @@ src/lib/
 
 ## General Code Style Rules
 
-1. **File Naming:** Use snake_case for all folder and file names
-2. **Component Style:** All components must be arrow functions with named exports
-3. **Comments:** Minimal comments - only add when truly necessary for complex logic
-4. **No Documentation Files:** Do not create .md files inside feature/component folders
-5. **Type Organization:** Always separate types into dedicated `types.ts` files
-6. **Clean Exports:** Always use `index.ts` for clean, simple imports
-7. **Import Aliases - CRITICAL:** ALWAYS use `@/` import alias for ALL local module imports, even within the same folder. NEVER use relative imports like `./` or `../`
-8. **Import Order - CRITICAL:** Imports must be ordered as follows:
+1. **File Naming:**
+   - Use kebab-case for all folder and file names
+   - Component view files must be named `{folder-name}.view.tsx` (e.g., `user-card.view.tsx` for `user-card/` folder)
+   - This makes files more identifiable in editors and improves searchability
+2. **Component Naming:** Do not use "View" in the component name — the file is `user-card.view.tsx` but the exported component is `UserCard`, not `UserCardView`
+3. **Component Style:** All components must be arrow functions with named exports
+4. **Comments:** Minimal comments - only add when truly necessary for complex logic
+5. **No Documentation Files:** Do not create .md files inside feature/component folders
+6. **Type Organization:** Always separate types into dedicated `types.ts` files
+7. **Clean Exports:** Always use `index.ts` for clean, simple imports
+8. **Import Aliases - CRITICAL:** ALWAYS use `@/` import alias for ALL local module imports, even within the same folder. NEVER use relative imports like `./` or `../`
+9. **Import Order - CRITICAL:** Imports must be ordered as follows:
    - Third-party packages (React, libraries, etc.)
    - Local modules (components, hooks, utils)
    - Type imports (using `import type`)
    - CSS/Style imports (always last)
-9. **Icons - CRITICAL:** ALWAYS use Lucide React icons. NEVER use inline SVG tags in view.tsx files. If no suitable Lucide icon exists, create a custom icon component in a separate file and import it
+10. **Icons - CRITICAL:** ALWAYS use Lucide React icons. NEVER use inline SVG tags in view.tsx files. If no suitable Lucide icon exists, create a custom icon component in a separate file and import it
 
 ## Import Examples
 
 ```typescript
 // ✅ CORRECT - Proper import order and @/ alias usage
-// src/components/user_card/view.tsx
+// src/components/user-card/user-card.view.tsx
 
 // 1. Third-party imports first
 import { useState } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 
 // 2. Local module imports
-import { UserAvatar } from "@/components/user_avatar";
-import { useAuth } from "@/hooks/use_auth";
-import { formatDate } from "@/lib/date_utils";
+import { UserAvatar } from "@/components/user-avatar";
+import { useAuth } from "@/hooks/use-auth";
+import { formatDate } from "@/lib/date-utils";
 
 // 3. Type imports
-import type { UserCardProps } from "@/components/user_card/types";
+import type { UserCardProps } from "@/components/user-card/types";
 
 // 4. CSS imports last
 import "swiper/css";
@@ -168,7 +179,7 @@ export const UserCard = ({ name, email }: UserCardProps) => {
 
 // ❌ WRONG - Never use relative imports
 import { UserCardProps } from "./types"; // DON'T DO THIS
-import { UserCard } from "../user_card"; // DON'T DO THIS
+import { UserCard } from "../user-card"; // DON'T DO THIS
 
 // ❌ WRONG - Incorrect import order
 import "@/styles/custom.css"; // CSS should be last
@@ -199,7 +210,7 @@ export const DownloadButtons = () => {
 };
 
 // ✅ CORRECT - Custom icon component
-// src/components/icons/app_store_icon/view.tsx
+// src/components/icons/app-store-icon/app-store-icon.view.tsx
 export const AppStoreIcon = ({ className }: { className?: string }) => {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -208,8 +219,8 @@ export const AppStoreIcon = ({ className }: { className?: string }) => {
   );
 };
 
-// src/components/my_component/view.tsx
-import { AppStoreIcon } from "@/components/icons/app_store_icon";
+// src/components/my-component/my-component.view.tsx
+import { AppStoreIcon } from "@/components/icons/app-store-icon";
 
 // ❌ WRONG - Inline SVG in view.tsx
 export const MyComponent = () => {
@@ -227,10 +238,12 @@ When creating ANY new component, hook, provider, or utility:
 
 1. Create the appropriate folder structure
 2. Separate concerns (view, types, exports)
-3. Use snake_case naming
-4. Use arrow functions with named exports
-5. Keep comments minimal
-6. Never create unnecessary .md files
-7. ALWAYS use `@/` import alias for ALL local imports - NO relative imports
-8. ALWAYS order imports: Third-party → Local modules → Types → CSS
-9. ALWAYS use Lucide icons or custom icon components - NEVER inline SVG
+3. Use kebab-case naming for folders and files
+4. Name component view files as `{folder-name}.view.tsx` (e.g., `user-card.view.tsx` for `user-card/` folder)
+5. Do not use "View" in the component name — export `UserCard` not `UserCardView`
+6. Use arrow functions with named exports
+7. Keep comments minimal
+8. Never create unnecessary .md files
+9. ALWAYS use `@/` import alias for ALL local imports - NO relative imports
+10. ALWAYS order imports: Third-party → Local modules → Types → CSS
+11. ALWAYS use Lucide icons or custom icon components - NEVER inline SVG
