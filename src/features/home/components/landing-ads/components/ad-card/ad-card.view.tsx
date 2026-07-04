@@ -1,8 +1,10 @@
 "use client";
 
-import { MapPin, Play } from "lucide-react";
+import { MapPin, Play, Zap } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+
+import { getPromotionBadgeTone, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
 
 import type { AdCardProps } from "@/features/home/components/landing-ads/components/ad-card/types";
 
@@ -11,6 +13,7 @@ const AD_IMAGE_SIZES = "(max-width: 28rem) 44vw, 12rem";
 export const AdCard = ({ item }: AdCardProps) => {
   const router = useRouter();
   const hasDiscount = item.discountPercent != null && item.discountedPriceLabel != null;
+  const badgeTone = item.promotionBadgeLabel ? getPromotionBadgeTone(item.promotionTier) : null;
 
   return (
     <button
@@ -18,7 +21,7 @@ export const AdCard = ({ item }: AdCardProps) => {
       onClick={() => router.push(`/ads/${item.id}`)}
       className="group flex h-[220px] w-full cursor-pointer flex-col overflow-hidden border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:border-gray-300 hover:shadow-xl"
     >
-      <div className="relative h-[120px] flex-shrink-0 overflow-hidden">
+      <div className="relative h-[120px] shrink-0 overflow-hidden">
         <Image
           src={item.coverImageUrl}
           alt={item.title}
@@ -36,6 +39,15 @@ export const AdCard = ({ item }: AdCardProps) => {
         {hasDiscount && (
           <div className="absolute right-2 top-2 z-20 rounded-lg bg-gradient-to-r from-red-500 to-red-600 px-2 py-1 text-[10px] font-bold text-white shadow-lg">
             {item.discountPercent}% تخفیف
+          </div>
+        )}
+
+        {item.promotionBadgeLabel && badgeTone && item.promotionTier !== PROMOTION_TIER.DISCOUNT && (
+          <div
+            className={`absolute left-2 top-2 z-20 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-bold ${promotionBadgeClassName(badgeTone)}`}
+          >
+            {item.promotionTier === PROMOTION_TIER.QUICK_SALE && <Zap size={12} />}
+            {item.promotionBadgeLabel}
           </div>
         )}
       </div>

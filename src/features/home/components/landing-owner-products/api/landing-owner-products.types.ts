@@ -4,6 +4,7 @@ export type LandingOwnerProductApiItem = {
   price: string;
   weight: string | null;
   isFixedPrice: boolean;
+  discount?: string | null;
   coverImage: string | null;
   hasVideo?: boolean;
   cityName: string | null;
@@ -12,6 +13,10 @@ export type LandingOwnerProductApiItem = {
   publishedAt: string | null;
   createdAt: string;
   updatedAt?: string;
+  promotionTier?: number | null;
+  promotionBadgeLabel?: string | null;
+  promotionUntil?: string | null;
+  promotionIsQuickSale?: boolean;
 };
 
 export type LandingOwnerProductsApiResponse = {
@@ -26,10 +31,16 @@ export type LandingOwnerProductItem = {
   id: number;
   title: string;
   priceLabel: string;
+  discountedPriceLabel: string | null;
   isNegotiable: boolean;
   coverImageUrl: string;
   hasVideo: boolean;
   cityName: string | null;
   weightLabel: string | null;
   weightUnit: string | null;
+  discountPercent: number | null;
+  promotionTier?: number | null;
+  promotionBadgeLabel?: string | null;
+  promotionUntil?: string | null;
+  promotionIsQuickSale?: boolean;
 };

@@ -5,6 +5,7 @@ import { LandingMapPromo } from "@/features/home/components/landing-map-promo";
 import { LandingMarketPrices } from "@/features/home/components/landing-market-prices";
 import { LandingOwnerProducts } from "@/features/home/components/landing-owner-products";
 import { LandingAds } from "@/features/home/components/landing-ads";
+import { LandingSpecialSales } from "@/features/home/components/landing-special-sales";
 import { LandingServices } from "@/features/home/components/landing-services";
 import { LandingMedia } from "@/features/home/components/landing-media";
 import { LandingNews } from "@/features/home/components/landing-news";
@@ -24,6 +25,7 @@ const Home = async () => {
         <LandingOwnerProducts />
         <LandingMapPromo />
         <LandingAds />
+        <LandingSpecialSales />
         <LandingMedia />
         <LandingNews />
         <LandingEvents />

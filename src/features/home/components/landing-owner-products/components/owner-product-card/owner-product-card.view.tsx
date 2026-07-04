@@ -1,8 +1,10 @@
 "use client";
 
-import { Box, Play } from "lucide-react";
+import { Box, Play, Zap } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+
+import { getPromotionBadgeTone, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
 
 import type { OwnerProductCardProps } from "@/features/home/components/landing-owner-products/components/owner-product-card/types";
 
@@ -10,6 +12,8 @@ const OWNER_PRODUCT_IMAGE_SIZES = "(max-width: 28rem) 44vw, 12rem";
 
 export const OwnerProductCard = ({ item }: OwnerProductCardProps) => {
   const router = useRouter();
+  const hasDiscount = item.discountPercent != null && item.discountedPriceLabel != null;
+  const badgeTone = item.promotionBadgeLabel ? getPromotionBadgeTone(item.promotionTier) : null;
 
   return (
     <button
@@ -29,6 +33,21 @@ export const OwnerProductCard = ({ item }: OwnerProductCardProps) => {
         {item.hasVideo && (
           <div className="absolute left-2 top-2 z-10 rounded-full bg-black/60 p-1 backdrop-blur-sm">
             <Play size={14} className="fill-white text-white" />
+          </div>
+        )}
+
+        {hasDiscount && (
+          <div className="absolute right-2 top-2 z-20 rounded-lg bg-gradient-to-r from-red-500 to-red-600 px-2 py-1 text-[10px] font-bold text-white shadow-lg">
+            {item.discountPercent}% تخفیف
+          </div>
+        )}
+
+        {item.promotionBadgeLabel && badgeTone && item.promotionTier !== PROMOTION_TIER.DISCOUNT && (
+          <div
+            className={`absolute left-2 top-2 z-20 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-bold ${promotionBadgeClassName(badgeTone)}`}
+          >
+            {item.promotionTier === PROMOTION_TIER.QUICK_SALE && <Zap size={12} />}
+            {item.promotionBadgeLabel}
           </div>
         )}
       </div>
@@ -59,6 +78,14 @@ export const OwnerProductCard = ({ item }: OwnerProductCardProps) => {
           <span className="text-xs font-semibold text-gray-700">قیمت:</span>
           {item.isNegotiable ? (
             <span className="text-xs font-bold text-gray-600">توافقی</span>
+          ) : hasDiscount ? (
+            <div className="flex flex-col items-end">
+              <span className="text-xs text-gray-400 line-through">{item.priceLabel}</span>
+              <div className="flex items-baseline gap-1">
+                <span className="text-xs font-bold text-red-600">{item.discountedPriceLabel}</span>
+                <span className="text-[8px] text-gray-500">تومان</span>
+              </div>
+            </div>
           ) : (
             <div className="flex items-baseline gap-1">
               <span className="text-xs font-bold text-emerald-600">{item.priceLabel}</span>

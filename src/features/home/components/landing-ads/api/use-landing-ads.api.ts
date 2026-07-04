@@ -47,6 +47,10 @@ const normalizeItem = (item: LandingAdApiItem): LandingAdItem | null => {
     isShopInquiry: !hasPrice && isShop,
     discountPercent,
     categoryName: item.categoryName,
+    promotionTier: item.promotionTier ?? null,
+    promotionBadgeLabel: item.promotionBadgeLabel ?? null,
+    promotionUntil: item.promotionUntil ?? null,
+    promotionIsQuickSale: item.promotionIsQuickSale ?? item.promotionTier === 3,
   };
 };
 

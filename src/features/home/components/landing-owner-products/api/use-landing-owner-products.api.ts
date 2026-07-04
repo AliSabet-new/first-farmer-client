@@ -49,18 +49,28 @@ const normalizeItem = (item: LandingOwnerProductApiItem): LandingOwnerProductIte
 
   const price = Number(item.price);
   const hasPrice = item.isFixedPrice && Number.isFinite(price) && price > 0;
+  const discountPercent =
+    item.discount != null && Number(item.discount) > 0 ? Number(item.discount) : null;
+  const discountedPrice =
+    hasPrice && discountPercent != null ? Math.round(price * (1 - discountPercent / 100)) : null;
   const { label: weightLabel, unit: weightUnit } = formatWeight(item.weight);
 
   return {
     id: item.id,
     title: item.title?.trim() || "محصول",
     priceLabel: hasPrice ? formatCurrency(price) : "توافقی",
+    discountedPriceLabel: discountedPrice != null ? formatCurrency(discountedPrice) : null,
     isNegotiable: !hasPrice,
     coverImageUrl,
     hasVideo: item.hasVideo ?? false,
     cityName: item.cityName ?? item.locationLabel,
     weightLabel,
     weightUnit,
+    discountPercent,
+    promotionTier: item.promotionTier ?? null,
+    promotionBadgeLabel: item.promotionBadgeLabel ?? null,
+    promotionUntil: item.promotionUntil ?? null,
+    promotionIsQuickSale: item.promotionIsQuickSale ?? item.promotionTier === 3,
   };
 };
 

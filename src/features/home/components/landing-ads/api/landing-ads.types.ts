@@ -14,6 +14,10 @@ export type LandingAdApiItem = {
   publishedAt: string | null;
   createdAt: string;
   updatedAt?: string;
+  promotionTier?: number | null;
+  promotionBadgeLabel?: string | null;
+  promotionUntil?: string | null;
+  promotionIsQuickSale?: boolean;
 };
 
 export type LandingAdsApiResponse = {
@@ -36,4 +40,8 @@ export type LandingAdItem = {
   isShopInquiry: boolean;
   discountPercent: number | null;
   categoryName: string | null;
+  promotionTier?: number | null;
+  promotionBadgeLabel?: string | null;
+  promotionUntil?: string | null;
+  promotionIsQuickSale?: boolean;
 };
