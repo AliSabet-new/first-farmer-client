@@ -22,7 +22,7 @@ export const LandingOwnerProducts = () => {
           </span>
         </div>
 
-        <Link href="/land/all" className="flex items-center pl-3 text-newreezGreen">
+        <Link href="/products" className="flex items-center pl-3 text-newreezGreen">
           <span className="border-b border-newreezGreen text-sm">مشاهده همه</span>
         </Link>
       </div>

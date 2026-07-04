@@ -18,7 +18,7 @@ export const OwnerProductCard = ({ item }: OwnerProductCardProps) => {
   return (
     <button
       type="button"
-      onClick={() => router.push(`/land/${item.id}`)}
+      onClick={() => router.push(`/products/${item.id}`)}
       className="group flex h-[220px] w-full cursor-pointer flex-col overflow-hidden border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:border-gray-300 hover:shadow-xl"
     >
       <div className="relative h-[120px] flex-shrink-0 overflow-hidden">

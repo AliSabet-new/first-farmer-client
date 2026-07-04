@@ -35,6 +35,10 @@ function readDetailIdFromPath(pathname: string): string | null {
   return match?.[1] ?? null;
 }
 
+function isListScrollRoute(pathname: string, config: ListScrollSessionConfig): boolean {
+  return pathname === config.listPath || (config.alternateListPaths?.includes(pathname) ?? false);
+}
+
 export function useListScrollRestore(
   config: ListScrollSessionConfig,
   {
@@ -52,7 +56,7 @@ export function useListScrollRestore(
   const restoreDone = useRef(false);
   const [isRestoring, setIsRestoring] = useState(false);
 
-  const isListRoute = pathname === config.listPath || pathname === "/ads/list";
+  const isListRoute = isListScrollRoute(pathname, config);
 
   useLayoutEffect(() => {
     if (!isListRoute) return;
@@ -125,7 +129,7 @@ export function useListScrollRestore(
         const url = new URL(link.href, window.location.origin);
         if (
           config.detailPathPattern.test(url.pathname) &&
-          (window.location.pathname === config.listPath || window.location.pathname === "/ads/list")
+          isListScrollRoute(window.location.pathname, config)
         ) {
           save();
           sessionStorage.setItem(config.pendingKey, "1");

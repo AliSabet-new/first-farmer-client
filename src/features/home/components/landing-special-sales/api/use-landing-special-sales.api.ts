@@ -42,7 +42,7 @@ const normalizeItem = (item: LandingSpecialSaleApiItem): LandingSpecialSaleItem 
     discountedPriceLabel: discountedPrice != null ? formatCurrency(discountedPrice) : null,
     discountPercent,
     promotionUntil: item.promotionUntil ?? null,
-    href: item.entityType === "OWNER_PRODUCT" ? `/land/${item.id}` : `/ads/${item.id}`,
+    href: item.entityType === "OWNER_PRODUCT" ? `/products/${item.id}` : `/ads/${item.id}`,
   };
 };
 

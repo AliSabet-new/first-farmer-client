@@ -2,6 +2,7 @@ export const ADS_LIST_PENDING_DETAIL_RESTORE_KEY = "ads-list-pending-detail-rest
 
 export interface ListScrollSessionConfig {
   listPath: string;
+  alternateListPaths?: string[];
   pendingKey: string;
   scrollYKey: string;
   selectedIdKey: string;
@@ -14,6 +15,7 @@ export interface ListScrollSessionConfig {
 
 export const ADS_LIST_SCROLL: ListScrollSessionConfig = {
   listPath: "/ads",
+  alternateListPaths: ["/ads/list"],
   pendingKey: ADS_LIST_PENDING_DETAIL_RESTORE_KEY,
   scrollYKey: "ads-list-scrollY",
   selectedIdKey: "ads-list-selectedId",
@@ -22,6 +24,21 @@ export const ADS_LIST_SCROLL: ListScrollSessionConfig = {
   filterKeyKey: "ads-list-filterKey",
   itemDataAttr: "data-ads-list-item",
   detailPathPattern: /^\/ads\/\d+(\/|$)/,
+};
+
+export const PRODUCTS_LIST_PENDING_DETAIL_RESTORE_KEY = "products-list-pending-detail-restore";
+
+export const PRODUCTS_LIST_SCROLL: ListScrollSessionConfig = {
+  listPath: "/products",
+  alternateListPaths: ["/land/all"],
+  pendingKey: PRODUCTS_LIST_PENDING_DETAIL_RESTORE_KEY,
+  scrollYKey: "products-list-scrollY",
+  selectedIdKey: "products-list-selectedId",
+  restoredKey: "products-list-scrollRestored",
+  pagesKey: "products-list-pages",
+  filterKeyKey: "products-list-filterKey",
+  itemDataAttr: "data-products-list-item",
+  detailPathPattern: /^\/products\/\d+(\/|$)/,
 };
 
 export interface ListScrollSnapshot {
@@ -120,7 +137,7 @@ export function saveListScrollBeforeDetail(
 
   sessionStorage.removeItem(config.restoredKey);
 
-  const listPaths = [config.listPath, "/ads/list"];
+  const listPaths = [config.listPath, ...(config.alternateListPaths ?? [])];
   if (listPaths.includes(window.location.pathname)) {
     writeListScrollSnapshot(config, {
       pending: true,

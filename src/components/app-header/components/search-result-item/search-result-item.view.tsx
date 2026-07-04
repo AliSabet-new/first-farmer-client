@@ -13,7 +13,7 @@ import type { SearchResultItemProps } from "@/components/app-header/components/s
 
 export const SearchResultItem = ({ item, onNavigate }: SearchResultItemProps) => {
   const image = getSearchResultImage(item.files);
-  const href = item.type === "ad" ? `/ads/${item.id}` : `/land/${item.id}`;
+  const href = item.type === "ad" ? `/ads/${item.id}` : `/products/${item.id}`;
 
   return (
     <Link
