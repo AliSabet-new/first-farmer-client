@@ -47,6 +47,7 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --color-newreezGreen: #17a561;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
 }
 
 :root {
@@ -228,4 +229,13 @@
   background-color: rgb(255, 255, 255) !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
   transform: scale(1) !important;
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
 }

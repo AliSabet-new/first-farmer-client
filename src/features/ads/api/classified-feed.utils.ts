@@ -1,0 +1,77 @@
+import { formatCurrency } from "@/lib/format-currency";
+
+import { resolveListingMediaUrl } from "@/features/ads/api/listing-media.utils";
+import type {
+  ClassifiedFeedApiItem,
+  ClassifiedFeedFilters,
+  ClassifiedFeedItem,
+} from "@/features/ads/api/classified-feed.types";
+
+export const normalizeClassifiedFeedItem = (item: ClassifiedFeedApiItem): ClassifiedFeedItem | null => {
+  const coverImageUrl = resolveListingMediaUrl(item.coverImage);
+  if (!coverImageUrl) return null;
+
+  const price = item.price != null ? Number(item.price) : 0;
+  const hasPrice = item.isFixedPrice && Number.isFinite(price) && price > 0;
+  const discountPercent =
+    item.promotionDiscountPercent != null && item.promotionDiscountPercent > 0
+      ? item.promotionDiscountPercent
+      : item.discount != null && Number(item.discount) > 0
+        ? Number(item.discount)
+        : null;
+  const isShop = item.categoryName === "فروشگاه";
+  const discountedPrice =
+    hasPrice && discountPercent != null ? Math.round(price * (1 - discountPercent / 100)) : null;
+
+  return {
+    id: item.id,
+    title: item.title?.trim() || "آگهی",
+    coverImageUrl,
+    hasVideo: item.hasVideo ?? false,
+    cityName: item.cityName ?? item.locationLabel,
+    provinceName: item.provinceName,
+    priceLabel: hasPrice ? formatCurrency(price) : null,
+    discountedPriceLabel: discountedPrice != null ? formatCurrency(discountedPrice) : null,
+    isNegotiable: !hasPrice && !isShop,
+    isShopInquiry: !hasPrice && isShop,
+    discountPercent,
+    categoryName: item.categoryName,
+    publishedAt: item.publishedAt,
+    promotionTier: item.promotionTier ?? null,
+    promotionBadgeLabel: item.promotionBadgeLabel ?? null,
+    promotionIsQuickSale: item.promotionIsQuickSale ?? item.promotionTier === 3,
+    priceValue: hasPrice ? price : null,
+  };
+};
+
+export const buildClassifiedFeedQuery = (filters: ClassifiedFeedFilters, page: number, limit = 20) => {
+  const params = new URLSearchParams();
+  params.set("page", String(page));
+  params.set("limit", String(limit));
+  params.set("sort", "newest");
+
+  if (filters.search?.trim()) params.set("search", filters.search.trim());
+  if (filters.categoryId) params.set("categoryId", String(filters.categoryId));
+  if (filters.provinceId) params.set("provinceId", String(filters.provinceId));
+  if (filters.cityId) params.set("cityId", String(filters.cityId));
+  if (filters.publishedWithin) params.set("publishedWithin", filters.publishedWithin);
+  if (filters.promotion === "quick_sale") params.set("promotion", "quick_sale");
+
+  return params.toString();
+};
+
+export const filterByPriceRange = (
+  items: ClassifiedFeedItem[],
+  priceMin?: number | null,
+  priceMax?: number | null,
+) => {
+  if (priceMin == null && priceMax == null) return items;
+
+  const min = priceMin ?? 0;
+  const max = priceMax ?? Number.POSITIVE_INFINITY;
+
+  return items.filter((item) => {
+    if (item.priceValue == null) return false;
+    return item.priceValue >= min && item.priceValue <= max;
+  });
+};

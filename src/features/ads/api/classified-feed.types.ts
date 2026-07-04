@@ -1,0 +1,89 @@
+export type ClassifiedFeedApiItem = {
+  id: number;
+  title: string;
+  price: string | null;
+  isFixedPrice: boolean;
+  discount: string | null;
+  coverImage: string | null;
+  hasVideo?: boolean;
+  cityName: string | null;
+  provinceName: string | null;
+  locationLabel: string | null;
+  categoryId: number | null;
+  categoryName: string | null;
+  publishedAt: string | null;
+  createdAt: string;
+  promotionTier?: number | null;
+  promotionBadgeLabel?: string | null;
+  promotionUntil?: string | null;
+  promotionIsQuickSale?: boolean;
+  promotionDiscountPercent?: number | null;
+};
+
+export type ClassifiedFeedPagination = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+};
+
+export type ClassifiedFeedApiResponse = {
+  status: string;
+  message: string;
+  data: {
+    data: ClassifiedFeedApiItem[];
+    pagination: ClassifiedFeedPagination;
+  };
+};
+
+export type ClassifiedFeedItem = {
+  id: number;
+  title: string;
+  coverImageUrl: string;
+  hasVideo: boolean;
+  cityName: string | null;
+  provinceName: string | null;
+  priceLabel: string | null;
+  discountedPriceLabel: string | null;
+  isNegotiable: boolean;
+  isShopInquiry: boolean;
+  discountPercent: number | null;
+  categoryName: string | null;
+  publishedAt: string | null;
+  promotionTier: number | null;
+  promotionBadgeLabel: string | null;
+  promotionIsQuickSale: boolean;
+  priceValue: number | null;
+};
+
+export type ClassifiedFeedFilters = {
+  search?: string;
+  categoryId?: number | null;
+  provinceId?: number | null;
+  cityId?: number | null;
+  publishedWithin?: "today" | "yesterday" | "older" | null;
+  promotion?: "quick_sale" | null;
+  priceMin?: number | null;
+  priceMax?: number | null;
+};
+
+export type CategoryOption = {
+  id: number;
+  name: string;
+  slug: string;
+};
+
+export type ProvinceOption = {
+  id: number;
+  name: string;
+  slug: string;
+};
+
+export type CityOption = {
+  id: number;
+  name: string;
+  slug: string;
+  provinceId: number;
+};

@@ -19,7 +19,7 @@ export const LandingAds = () => {
           <span className="font-semibold">جدیدترین آگهی ها</span>
         </div>
 
-        <Link href="/ads/list" className="flex items-center pl-3 text-newreezGreen">
+        <Link href="/ads" className="flex items-center pl-3 text-newreezGreen">
           <span className="border-b border-newreezGreen text-sm">مشاهده همه</span>
         </Link>
       </div>

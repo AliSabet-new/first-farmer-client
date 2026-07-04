@@ -1,0 +1,464 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronUp } from "lucide-react";
+import {
+  parseAsBoolean,
+  parseAsInteger,
+  parseAsString,
+  parseAsStringEnum,
+  useQueryState,
+} from "nuqs";
+
+import { Z_INDEX } from "@/constants";
+import { cn } from "@/lib/utils";
+import { ADS_LIST_SCROLL } from "@/lib/list-scroll-session";
+import { useListScrollOnFilterChange, useListScrollRestore } from "@/lib/list-scroll-session/use-list-scroll-restore";
+import { AdsFeedShimmer, AdsLoadMoreShimmer } from "@/features/ads/components/ads-shimmer";
+import { AdsListRestoreOverlay, AdsListRestoreShell } from "@/features/ads/components/ads-list-restore";
+import { AdGridCard } from "@/features/ads/components/ad-grid-card";
+import { AdsActiveFilters } from "@/features/ads/components/ads-active-filters";
+import { AdsEmptyState } from "@/features/ads/components/ads-empty-state";
+import { AdsFilterBar } from "@/features/ads/components/ads-filter-bar";
+import { AdsFilterDrawer } from "@/features/ads/components/ads-filter-drawer";
+import { AdsLocationSheet } from "@/features/ads/components/ads-location-sheet";
+import { AdsSearchBar } from "@/features/ads/components/ads-search-bar";
+import { AdsSpecialSalesStrip } from "@/features/ads/components/ads-special-sales-strip";
+import { useClassifiedCategories } from "@/features/ads/api/use-classified-categories.api";
+import { useClassifiedFeed } from "@/features/ads/api/use-classified-feed.api";
+import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
+import type { ClassifiedFeedFilters } from "@/features/ads/api/classified-feed.types";
+
+export const AdsFeed = () => {
+  const [searchParam, setSearchParam] = useQueryState("search", parseAsString.withDefault(""));
+  const [categoryId, setCategoryId] = useQueryState("category", parseAsInteger);
+  const [provinceId, setProvinceId] = useQueryState("province", parseAsInteger);
+  const [cityId, setCityId] = useQueryState("city", parseAsInteger);
+  const [quickSale, setQuickSale] = useQueryState("quick", parseAsBoolean.withDefault(false));
+  const [publishedWithin, setPublishedWithin] = useQueryState(
+    "when",
+    parseAsStringEnum(["today", "yesterday", "older"]),
+  );
+  const [priceMinParam, setPriceMinParam] = useQueryState("priceMin", parseAsInteger);
+  const [priceMaxParam, setPriceMaxParam] = useQueryState("priceMax", parseAsInteger);
+
+  const [searchInput, setSearchInput] = useState(searchParam);
+  const [locationOpen, setLocationOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [draftProvinceId, setDraftProvinceId] = useState<number | null>(provinceId);
+  const [draftCityId, setDraftCityId] = useState<number | null>(cityId);
+  const [draftPriceMin, setDraftPriceMin] = useState(priceMinParam?.toString() ?? "");
+  const [draftPriceMax, setDraftPriceMax] = useState(priceMaxParam?.toString() ?? "");
+  const [draftPublishedWithin, setDraftPublishedWithin] = useState(publishedWithin);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  const searchBarRef = useRef<HTMLDivElement>(null);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const [searchBarHeight, setSearchBarHeight] = useState(0);
+
+  const { data: categories = [] } = useClassifiedCategories();
+  const { data: provinces = [] } = useProvinces();
+  const { data: cities = [] } = useCities(draftProvinceId);
+  const { data: selectedCities = [] } = useCities(provinceId);
+
+  useEffect(() => {
+    setSearchInput(searchParam);
+  }, [searchParam]);
+
+  useEffect(() => {
+    const element = searchBarRef.current;
+    if (!element) return;
+
+    const measure = () => setSearchBarHeight(element.offsetHeight);
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    window.addEventListener("resize", measure);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const scrollY = window.scrollY;
+      setShowScrollTop(scrollY > window.innerHeight * 1.2);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const filters = useMemo<ClassifiedFeedFilters>(
+    () => ({
+      search: searchParam || undefined,
+      categoryId,
+      provinceId,
+      cityId,
+      publishedWithin,
+      promotion: quickSale ? "quick_sale" : null,
+      priceMin: priceMinParam,
+      priceMax: priceMaxParam,
+    }),
+    [searchParam, categoryId, provinceId, cityId, publishedWithin, quickSale, priceMinParam, priceMaxParam],
+  );
+
+  const { items, isInitialLoading, isEmpty, canLoadMore, fetchNextPage, isFetchingNextPage, currentPage, hasNextPage } =
+    useClassifiedFeed(filters);
+
+  const hasClientPriceFilter = filters.priceMin != null || filters.priceMax != null;
+
+  const adsListFilterKey = useMemo(
+    () =>
+      [
+        searchParam,
+        categoryId ?? "",
+        filters.priceMin ?? "",
+        filters.priceMax ?? "",
+        publishedWithin ?? "",
+        provinceId ?? "",
+        cityId ?? "",
+        String(quickSale),
+      ].join("|"),
+    [searchParam, categoryId, filters.priceMin, filters.priceMax, publishedWithin, provinceId, cityId, quickSale],
+  );
+
+  const { isRestoring: isRestoringListScroll } = useListScrollRestore(ADS_LIST_SCROLL, {
+    listLength: items.length,
+    currentPage,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isListLoading: isInitialLoading || ((isFetchingNextPage || isInitialLoading) && items.length === 0),
+    paginationEnabled: !quickSale && !hasClientPriceFilter,
+    filterKey: adsListFilterKey,
+  });
+
+  useListScrollOnFilterChange(ADS_LIST_SCROLL, adsListFilterKey);
+
+  const isWaitingForListData =
+    isInitialLoading || (isRestoringListScroll && items.length === 0);
+  const isPositioningScroll = isRestoringListScroll && items.length > 0;
+  const showRestoreOverlay = isRestoringListScroll && (isWaitingForListData || isPositioningScroll);
+
+  useEffect(() => {
+    const node = loadMoreRef.current;
+    if (!node || !canLoadMore || isRestoringListScroll) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          fetchNextPage();
+        }
+      },
+      { rootMargin: "400px 0px" },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [canLoadMore, fetchNextPage, items.length, isRestoringListScroll]);
+
+  const locationLabel = useMemo(() => {
+    if (cityId && provinceId) {
+      const cityName = selectedCities.find((city) => city.id === cityId)?.name;
+      if (cityName) return cityName;
+    }
+    if (provinceId) {
+      const provinceName = provinces.find((province) => province.id === provinceId)?.name;
+      if (provinceName) return provinceName;
+    }
+    return "همه ایران";
+  }, [cityId, provinceId, provinces, selectedCities]);
+
+  const drawerFilterCount = useMemo(() => {
+    let count = 0;
+    if (priceMinParam != null || priceMaxParam != null) count++;
+    if (publishedWithin) count++;
+    if (quickSale) count++;
+    return count;
+  }, [priceMinParam, priceMaxParam, publishedWithin, quickSale]);
+
+  const hasListFilters = Boolean(
+    searchParam ||
+      categoryId ||
+      provinceId ||
+      cityId ||
+      quickSale ||
+      publishedWithin ||
+      priceMinParam != null ||
+      priceMaxParam != null,
+  );
+
+  const showSpecialSales = !searchParam && !quickSale;
+
+  const filterChips = useMemo(() => {
+    const chips: Array<{ id: string; label: string; onRemove: () => void }> = [];
+
+    if (searchParam.trim()) {
+      chips.push({
+        id: "search",
+        label: `«${searchParam.trim()}»`,
+        onRemove: () => {
+          setSearchParam(null);
+          setSearchInput("");
+        },
+      });
+    }
+
+    if (categoryId) {
+      const category = categories.find((item) => item.id === categoryId);
+      if (category) {
+        chips.push({
+          id: "category",
+          label: category.name,
+          onRemove: () => setCategoryId(null),
+        });
+      }
+    }
+
+    if (priceMinParam != null || priceMaxParam != null) {
+      chips.push({
+        id: "price",
+        label: `قیمت: ${priceMinParam ?? 0} – ${priceMaxParam ?? "∞"}`,
+        onRemove: () => {
+          setPriceMinParam(null);
+          setPriceMaxParam(null);
+        },
+      });
+    }
+
+    if (publishedWithin) {
+      const labels = { today: "امروز", yesterday: "دیروز", older: "قدیمی‌تر" } as const;
+      chips.push({
+        id: "when",
+        label: labels[publishedWithin],
+        onRemove: () => setPublishedWithin(null),
+      });
+    }
+
+    if (provinceId) {
+      const province = provinces.find((item) => item.id === provinceId);
+      if (province) {
+        chips.push({
+          id: "province",
+          label: province.name,
+          onRemove: () => {
+            setProvinceId(null);
+            setCityId(null);
+          },
+        });
+      }
+    }
+
+    if (cityId) {
+      const city = selectedCities.find((item) => item.id === cityId);
+      if (city) {
+        chips.push({
+          id: "city",
+          label: city.name,
+          onRemove: () => setCityId(null),
+        });
+      }
+    }
+
+    if (quickSale) {
+      chips.push({
+        id: "quick",
+        label: "فوری",
+        onRemove: () => setQuickSale(false),
+      });
+    }
+
+    return chips;
+  }, [
+    searchParam,
+    categoryId,
+    categories,
+    priceMinParam,
+    priceMaxParam,
+    publishedWithin,
+    provinceId,
+    provinces,
+    cityId,
+    selectedCities,
+    quickSale,
+    setSearchParam,
+    setCategoryId,
+    setPriceMinParam,
+    setPriceMaxParam,
+    setPublishedWithin,
+    setProvinceId,
+    setCityId,
+    setQuickSale,
+  ]);
+
+  const clearAllFilters = () => {
+    setSearchParam(null);
+    setSearchInput("");
+    setCategoryId(null);
+    setProvinceId(null);
+    setCityId(null);
+    setQuickSale(false);
+    setPublishedWithin(null);
+    setPriceMinParam(null);
+    setPriceMaxParam(null);
+  };
+
+  const applyDrawerFilters = () => {
+    setPriceMinParam(draftPriceMin ? Number(draftPriceMin) : null);
+    setPriceMaxParam(draftPriceMax ? Number(draftPriceMax) : null);
+    setPublishedWithin(draftPublishedWithin);
+    setFilterOpen(false);
+  };
+
+  const clearDrawerDraft = () => {
+    setDraftPriceMin("");
+    setDraftPriceMax("");
+    setDraftPublishedWithin(null);
+    setQuickSale(false);
+    setPriceMinParam(null);
+    setPriceMaxParam(null);
+    setPublishedWithin(null);
+    setFilterOpen(false);
+  };
+
+  return (
+    <div className="relative min-h-screen bg-slate-50/80 pb-24">
+      <AdsListRestoreOverlay visible={showRestoreOverlay} showSpecialSales={showSpecialSales} />
+
+      <div
+        ref={searchBarRef}
+        className="fixed inset-x-0 top-0 mx-auto w-full max-w-md bg-white px-3 pb-2 pt-2 shadow-sm"
+        style={{ zIndex: Z_INDEX.appHeader }}
+      >
+        <AdsSearchBar
+          value={searchInput}
+          locationLabel={locationLabel}
+          onChange={setSearchInput}
+          onSubmit={() => setSearchParam(searchInput.trim() || null)}
+          onClear={() => {
+            setSearchInput("");
+            setSearchParam(null);
+          }}
+          onLocationClick={() => {
+            setFilterOpen(false);
+            setDraftProvinceId(provinceId);
+            setDraftCityId(cityId);
+            setLocationOpen(true);
+          }}
+        />
+      </div>
+
+      <div style={{ paddingTop: searchBarHeight > 0 ? searchBarHeight : 56 }}>
+        {showSpecialSales && <AdsSpecialSalesStrip />}
+
+        <div
+          className="sticky border-t border-gray-100 bg-slate-50/95 shadow-sm backdrop-blur-sm"
+          style={{ top: searchBarHeight > 0 ? searchBarHeight : 56, zIndex: Z_INDEX.appHeader - 1 }}
+        >
+          <AdsFilterBar
+            categories={categories}
+            selectedCategoryId={categoryId}
+            onCategorySelect={setCategoryId}
+            onOpenFilters={() => {
+              setLocationOpen(false);
+              setDraftPriceMin(priceMinParam?.toString() ?? "");
+              setDraftPriceMax(priceMaxParam?.toString() ?? "");
+              setDraftPublishedWithin(publishedWithin);
+              setFilterOpen(true);
+            }}
+            activeFilterCount={drawerFilterCount}
+            quickSaleActive={quickSale}
+            onQuickSaleToggle={() => setQuickSale(!quickSale)}
+            showQuickSale={!hasListFilters || quickSale}
+          />
+
+          <AdsActiveFilters chips={filterChips} onClearAll={clearAllFilters} />
+        </div>
+
+        {isWaitingForListData && !showRestoreOverlay ? (
+          <AdsFeedShimmer showSearchBar={false} showSpecialSales={showSpecialSales} cardCount={8} />
+        ) : quickSale && isEmpty && !isRestoringListScroll ? (
+          <AdsEmptyState variant="quick-sale" onClearQuickSale={() => setQuickSale(false)} />
+        ) : isEmpty && !isRestoringListScroll ? (
+          <AdsEmptyState variant={hasListFilters ? "no-results" : "empty"} />
+        ) : !isWaitingForListData ? (
+          <AdsListRestoreShell isRestoring={isPositioningScroll}>
+            <div className="grid grid-cols-2 gap-1.5 px-1.5 pt-2">
+              {items.map((item) => (
+                <AdGridCard key={item.id} item={item} />
+              ))}
+            </div>
+
+            {canLoadMore && <div ref={loadMoreRef} className="h-px w-full opacity-0" aria-hidden />}
+
+            {isFetchingNextPage && <AdsLoadMoreShimmer />}
+
+            {!canLoadMore && items.length > 0 && (
+              <p className="py-8 text-center text-sm text-gray-500">همه آگهی‌ها نمایش داده شد</p>
+            )}
+          </AdsListRestoreShell>
+        ) : null}
+      </div>
+
+      <AdsLocationSheet
+        open={locationOpen}
+        onOpenChange={(open) => {
+          setLocationOpen(open);
+          if (open) setFilterOpen(false);
+        }}
+        provinces={provinces}
+        cities={cities}
+        provinceId={draftProvinceId}
+        cityId={draftCityId}
+        onProvinceChange={setDraftProvinceId}
+        onCityChange={setDraftCityId}
+        onConfirm={() => {
+          setProvinceId(draftProvinceId);
+          setCityId(draftCityId);
+          setLocationOpen(false);
+        }}
+      />
+
+      <AdsFilterDrawer
+        open={filterOpen}
+        onOpenChange={(open) => {
+          setFilterOpen(open);
+          if (open) setLocationOpen(false);
+        }}
+        priceMin={draftPriceMin}
+        priceMax={draftPriceMax}
+        onPriceMinChange={setDraftPriceMin}
+        onPriceMaxChange={setDraftPriceMax}
+        publishedWithin={draftPublishedWithin}
+        onPublishedWithinChange={setDraftPublishedWithin}
+        quickSaleActive={quickSale}
+        onQuickSaleToggle={() => setQuickSale(!quickSale)}
+        onApply={applyDrawerFilters}
+        onClear={clearDrawerDraft}
+      />
+
+      {showScrollTop && (
+        <div
+          className="pointer-events-none fixed inset-x-0 bottom-24 w-full"
+          style={{ zIndex: Z_INDEX.mobileTabBarFab }}
+        >
+          <div className={cn("mx-auto flex w-full max-w-md justify-end px-4")} dir="ltr">
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg transition hover:bg-emerald-600"
+              aria-label="برگشت به بالا"
+            >
+              <ChevronUp size={22} />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
