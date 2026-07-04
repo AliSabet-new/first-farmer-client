@@ -4,7 +4,7 @@ import type {
   SearchListResponse,
   SearchProperty,
   SearchResultItem,
-} from "@/hooks/use-search-list/types";
+} from "@/features/search/api/search-list/types";
 
 export const combineSearchResults = (
   data: SearchListResponse["data"],
@@ -60,12 +60,7 @@ export const filterSearchResults = (
 };
 
 export const formatSearchPrice = (price: SearchResultItem["price"]) => {
-  if (
-    price === null ||
-    price === undefined ||
-    price === 0 ||
-    price === "0"
-  ) {
+  if (price === null || price === undefined || price === 0 || price === "0") {
     return "توافقی";
   }
 

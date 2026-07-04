@@ -1,10 +1,13 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+
+export const viewport: Viewport = {
+  themeColor: "#17a561",
+};
 
 export const metadata: Metadata = {
   title: "اول‌کشاورز",
   description: "اول‌کشاورز، پلتفرمی برای امروز، راه‌کاری برای آینده",
   manifest: "/manifest.json",
-  themeColor: "#17a561",
   icons: {
     icon: [
       { url: "/192.png", sizes: "192x192", type: "image/png" },

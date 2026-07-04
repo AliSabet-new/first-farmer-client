@@ -6,7 +6,7 @@ import { SocketProvider } from "@/providers/socket-provider";
 
 import { snapp, kalameh } from "@/lib/fonts";
 
-export { metadata } from "@/config";
+export { metadata, viewport } from "@/config";
 
 import "@/app/globals.css";
 

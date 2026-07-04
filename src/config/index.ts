@@ -1,1 +1,1 @@
-export { metadata } from "@/config/config.view";
+export { metadata, viewport } from "@/config/config.view";

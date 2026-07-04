@@ -1,6 +1,6 @@
 import { STORAGE_URL } from "@/constants";
 
-import type { SearchFile } from "@/hooks/use-search-list/types";
+import type { SearchFile } from "@/features/search/api/search-list/types";
 
 export const getSearchFileUrl = (file: SearchFile) => {
   if (
@@ -13,9 +13,7 @@ export const getSearchFileUrl = (file: SearchFile) => {
   return file.address;
 };
 
-export const getSearchResultImage = (
-  files: SearchFile[] | undefined,
-) => {
+export const getSearchResultImage = (files: SearchFile[] | undefined) => {
   return files?.find(
     (file) =>
       file.title === "advertisement_images" ||

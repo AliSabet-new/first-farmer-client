@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { useSearchStore } from "@/store/use-search-store";
 
-import type { SearchListResponse } from "@/hooks/use-search-list/types";
+import type { SearchListResponse } from "@/features/search/api/search-list/types";
 
 const SCROLL_KEY = "searchDrawerScrollY";
 const QUERY_KEY = "searchDrawerQuery";
