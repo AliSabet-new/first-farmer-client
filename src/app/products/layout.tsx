@@ -1,10 +1,5 @@
-import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
+import { ProductsLayoutShell } from "@/app/products/products-layout-shell";
 
 export default function ProductsLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      <div className="mx-auto min-h-screen w-full max-w-md">{children}</div>
-      <MobileTabBarWithSuspense />
-    </>
-  );
+  return <ProductsLayoutShell>{children}</ProductsLayoutShell>;
 }

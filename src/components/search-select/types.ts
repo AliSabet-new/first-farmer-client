@@ -40,4 +40,6 @@ export interface SearchSelectProps<TItem, TValueKey extends keyof TItem> {
     args: RenderDisplayValueArgs<TItem, TValueKey>
   ) => ReactNode;
   renderOption?: (args: RenderOptionArgs<TItem>) => ReactNode;
+  menuClassName?: string;
+  menuPlacement?: "top" | "bottom";
 }

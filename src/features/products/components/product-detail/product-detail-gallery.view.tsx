@@ -1,0 +1,256 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Play } from "lucide-react";
+import { PhotoSlider } from "react-photo-view";
+import { Swiper, SwiperSlide } from "swiper/react";
+import type { Swiper as SwiperType } from "swiper";
+
+import { useGalleryUrlSync } from "@/hooks/use-gallery-url-sync";
+import {
+  getPromotionBadgeTone,
+  promotionBadgeClassName,
+  PROMOTION_TIER,
+} from "@/lib/listing-promotion";
+import { cn } from "@/lib/utils";
+
+import type { ProductDetail } from "@/features/products/api/product-detail.types";
+
+import "swiper/css";
+import "react-photo-view/dist/react-photo-view.css";
+
+const GALLERY_HEIGHT = "h-[322px]";
+
+type ProductDetailGalleryProps = {
+  product: ProductDetail;
+};
+
+function shouldShowGalleryBadge(product: ProductDetail) {
+  const tier = product.promotionTier;
+  if (!tier || tier === PROMOTION_TIER.NONE || tier === PROMOTION_TIER.UPGRADE) return false;
+  if (tier === PROMOTION_TIER.SPECIAL_SALE) {
+    if (!product.promotionUntil) return false;
+    return new Date(product.promotionUntil).getTime() > Date.now();
+  }
+  return Boolean(product.promotionBadgeLabel);
+}
+
+export const ProductDetailGallery = ({ product }: ProductDetailGalleryProps) => {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [swiperRef, setSwiperRef] = useState<SwiperType | null>(null);
+
+  const photoUrls = useMemo(() => product.images.map((image) => image.url), [product.images]);
+  const sliderImages = useMemo(
+    () => photoUrls.map((src, index) => ({ src, key: index })),
+    [photoUrls],
+  );
+  const hasVideo = Boolean(product.video);
+  const hasPhotos = photoUrls.length > 0;
+  const hasNoMedia = !hasVideo && !hasPhotos;
+  const videoCover = product.images[0]?.url ?? null;
+
+  const {
+    visiblePhotoIndex,
+    videoOpen,
+    openPhoto,
+    openVideo,
+    onPhotoIndexChange,
+    closePhoto,
+    closeVideo,
+  } = useGalleryUrlSync({ photoCount: photoUrls.length, hasVideo });
+
+  const syncSwiperToPhotoIndex = useCallback(
+    (photoIndex: number) => {
+      const swiperIndex = hasVideo ? photoIndex + 1 : photoIndex;
+      setActiveIndex(swiperIndex);
+      swiperRef?.slideTo(swiperIndex);
+    },
+    [hasVideo, swiperRef],
+  );
+
+  const syncSwiperToVideo = useCallback(() => {
+    if (!hasVideo) return;
+    setActiveIndex(0);
+    swiperRef?.slideTo(0);
+  }, [hasVideo, swiperRef]);
+
+  const getPhotoCountLabel = () => {
+    if (!hasPhotos) return "";
+
+    if (hasVideo) {
+      if (activeIndex > 0) return `عکس ${activeIndex}/${photoUrls.length}`;
+      return `عکس ${photoUrls.length}`;
+    }
+
+    return `عکس ${activeIndex + 1}/${photoUrls.length}`;
+  };
+
+  const showBadge = shouldShowGalleryBadge(product);
+  const badgeTone = showBadge ? getPromotionBadgeTone(product.promotionTier) : null;
+
+  useEffect(() => {
+    if (visiblePhotoIndex >= 0) {
+      syncSwiperToPhotoIndex(visiblePhotoIndex);
+    }
+  }, [visiblePhotoIndex, syncSwiperToPhotoIndex]);
+
+  useEffect(() => {
+    if (videoOpen) {
+      syncSwiperToVideo();
+    }
+  }, [videoOpen, syncSwiperToVideo]);
+
+  return (
+    <>
+      <div className="relative mt-14 w-full">
+        <div className="relative">
+          {showBadge && badgeTone && product.promotionBadgeLabel ? (
+            <div className="absolute right-2 top-8 z-30">
+              <span
+                className={cn(
+                  "inline-flex rounded-md px-2 py-1 text-xs font-semibold shadow-sm",
+                  promotionBadgeClassName(badgeTone),
+                )}
+              >
+                {product.promotionBadgeLabel}
+              </span>
+            </div>
+          ) : null}
+
+          <Swiper
+            loop={false}
+            spaceBetween={10}
+            slidesPerView={1}
+            centeredSlides
+            onSwiper={setSwiperRef}
+            onSlideChange={(swiper) => setActiveIndex(swiper.activeIndex)}
+            className={cn(GALLERY_HEIGHT, "w-full")}
+          >
+            {hasVideo ? (
+              <SwiperSlide>
+                <button
+                  type="button"
+                  onClick={openVideo}
+                  className={cn("relative w-full cursor-pointer", GALLERY_HEIGHT)}
+                  aria-label="پخش ویدیو"
+                >
+                  {videoCover ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={videoCover} alt="کاور ویدیو" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-gray-200 text-sm text-gray-500">
+                      ویدیو
+                    </div>
+                  )}
+                  <div className="absolute inset-0 bg-black/10" />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-white">
+                      <Play className="ml-0.5 h-7 w-7 fill-current" />
+                    </div>
+                  </div>
+                </button>
+              </SwiperSlide>
+            ) : null}
+
+            {hasPhotos ? (
+              photoUrls.map((url, index) => (
+                <SwiperSlide key={`${product.id}-photo-${index}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={url}
+                    alt={`${product.title} - ${index + 1}`}
+                    className={cn(
+                      GALLERY_HEIGHT,
+                      "w-full cursor-zoom-in object-cover transition-transform hover:scale-[1.02]",
+                    )}
+                    onClick={() => openPhoto(index)}
+                  />
+                </SwiperSlide>
+              ))
+            ) : hasNoMedia ? (
+              <SwiperSlide>
+                <div
+                  className={cn(
+                    GALLERY_HEIGHT,
+                    "flex w-full items-center justify-center bg-gray-100 text-sm text-gray-400",
+                  )}
+                >
+                  بدون تصویر
+                </div>
+              </SwiperSlide>
+            ) : null}
+          </Swiper>
+
+          {(hasVideo || hasPhotos) && (
+            <div className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2">
+              <div className="flex gap-1 rounded-full border border-white/10 bg-black/60 px-1 py-0.5 shadow-lg backdrop-blur-md">
+                {hasVideo ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      syncSwiperToVideo();
+                      openVideo();
+                    }}
+                    className={cn(
+                      "rounded-full px-4 py-0.5 text-[11px] font-medium transition-all duration-300",
+                      activeIndex === 0 || videoOpen
+                        ? "scale-105 bg-white text-black shadow-sm"
+                        : "bg-transparent text-white/85 hover:scale-105 hover:bg-white/15 hover:text-white",
+                    )}
+                  >
+                    ویدیو
+                  </button>
+                ) : null}
+                {hasPhotos ? (
+                  <button
+                    type="button"
+                    onClick={() => swiperRef?.slideTo(hasVideo ? 1 : 0)}
+                    className={cn(
+                      "rounded-full px-4 py-0.5 text-[11px] font-medium transition-all duration-300",
+                      (hasVideo && activeIndex > 0) || (!hasVideo && activeIndex >= 0)
+                        ? "scale-105 bg-white text-black shadow-sm"
+                        : "bg-transparent text-white/85 hover:scale-105 hover:bg-white/15 hover:text-white",
+                    )}
+                  >
+                    {getPhotoCountLabel()}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <PhotoSlider
+        images={sliderImages}
+        visible={visiblePhotoIndex >= 0}
+        index={visiblePhotoIndex >= 0 ? visiblePhotoIndex : 0}
+        onIndexChange={(index) => {
+          onPhotoIndexChange(index);
+          syncSwiperToPhotoIndex(index);
+        }}
+        onClose={closePhoto}
+        maskOpacity={0.92}
+        bannerVisible={false}
+      />
+
+      {videoOpen && product.video ? (
+        <div className="fixed inset-0 z-[400] flex items-center justify-center bg-black/90 p-4">
+          <button
+            type="button"
+            onClick={closeVideo}
+            className="absolute left-4 top-4 rounded-full bg-white/10 px-3 py-1.5 text-sm text-white"
+          >
+            بستن
+          </button>
+          <video
+            src={product.video.url}
+            controls
+            autoPlay
+            className="max-h-[80vh] w-full max-w-md rounded-xl"
+          />
+        </div>
+      ) : null}
+    </>
+  );
+};

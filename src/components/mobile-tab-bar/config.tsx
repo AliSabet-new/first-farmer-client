@@ -43,6 +43,11 @@ export const DEFAULT_TAB_ITEMS: TabItem[] = [
   },
 ];
 
+/** BottomNavigationPlus — home, services, profile only (no search). */
+export const BOTTOM_NAV_PLUS_TAB_ITEMS: TabItem[] = DEFAULT_TAB_ITEMS.filter(
+  (item) => item.id === "home" || item.id === "services" || item.id === "profile",
+);
+
 export const DEFAULT_HUB_ACTIONS: HubAction[] = [
   {
     id: "product",

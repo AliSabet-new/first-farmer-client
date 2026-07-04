@@ -4,6 +4,7 @@ import { Box, MapPin, Play, Zap } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
+import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
 import { getPromotionBadgeTone, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
 import { PRODUCTS_LIST_SCROLL, saveListScrollBeforeDetail } from "@/lib/list-scroll-session";
 import {
@@ -43,6 +44,8 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
               <Play size={12} className="fill-white text-white" />
             </div>
           )}
+
+          <ListingImageCountBadge count={item.imageCount} />
 
           {hasDiscount && (
             <span className="absolute bottom-1.5 right-1.5 z-10 rounded-md bg-red-500 px-1.5 py-0.5 text-[9px] font-bold text-white shadow">

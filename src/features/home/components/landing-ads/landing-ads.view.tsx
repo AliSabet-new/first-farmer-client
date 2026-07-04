@@ -14,19 +14,19 @@ export const LandingAds = () => {
   return (
     <section className="mx-auto mt-4 w-full max-w-md">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 px-3">
+        <div className="flex items-center gap-2 px-2">
           <span aria-hidden className="block h-5 w-1 rounded-full bg-newreezGreen" />
           <span className="font-semibold">جدیدترین آگهی ها</span>
         </div>
 
-        <Link href="/ads" className="flex items-center pl-3 text-newreezGreen">
+        <Link href="/ads" className="flex items-center pl-2 text-newreezGreen">
           <span className="border-b border-newreezGreen text-sm">مشاهده همه</span>
         </Link>
       </div>
 
-      <p className="px-3 pt-2 text-xs text-gray-700">فروش راحت با اول کشاورز</p>
+      <p className="px-2 pt-2 text-xs text-gray-700">فروش راحت با اول کشاورز</p>
 
-      <div className="mt-3 px-3">
+      <div className="mt-3 px-1">
         <AdCarousel items={items} />
       </div>
     </section>

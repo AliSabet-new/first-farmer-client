@@ -49,6 +49,7 @@ export const normalizeProductFeedItem = (item: ProductFeedApiItem): ProductFeedI
     title: item.title?.trim() || "محصول",
     coverImageUrl,
     hasVideo: item.hasVideo ?? false,
+    imageCount: item.imageCount ?? 0,
     cityName: item.cityName ?? item.locationLabel,
     provinceName: item.provinceName,
     weightLabel,

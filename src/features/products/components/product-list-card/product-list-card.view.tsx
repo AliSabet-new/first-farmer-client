@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useMemo, type ReactNode } from "react";
 
+import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
 import { getPromotionBadgeTone, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
 import { PRODUCTS_LIST_SCROLL, saveListScrollBeforeDetail } from "@/lib/list-scroll-session";
 import {
@@ -225,6 +226,8 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
                 <Play size={12} className="fill-white text-white" />
               </div>
             )}
+
+            <ListingImageCountBadge count={item.imageCount} />
 
             {promotionMeta.showUpgradeBadge && item.promotionBadgeLabel && (
               <div className="absolute right-1.5 top-1.5 z-10">

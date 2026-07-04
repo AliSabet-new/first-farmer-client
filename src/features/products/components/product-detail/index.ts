@@ -1,0 +1,10 @@
+export { ProductDetailContactBar } from "@/features/products/components/product-detail/product-detail-contact-bar.view";
+export { ProductDetailDescription } from "@/features/products/components/product-detail/product-detail-description.view";
+export { ProductDetailGallery } from "@/features/products/components/product-detail/product-detail-gallery.view";
+export { ProductDetailHeader } from "@/features/products/components/product-detail/product-detail-header.view";
+export { ProductDetailInfo } from "@/features/products/components/product-detail/product-detail-info.view";
+export { ProductDetailMap } from "@/features/products/components/product-detail/product-detail-map.view";
+export { ProductDetailReportDrawer } from "@/features/products/components/product-detail/product-detail-report-drawer.view";
+export { ProductDetailReviews } from "@/features/products/components/product-detail/product-detail-reviews.view";
+export { ProductDetailShimmer } from "@/features/products/components/product-detail/product-detail-shimmer.view";
+export { ProductDetailUserLinks } from "@/features/products/components/product-detail/product-detail-user-links.view";

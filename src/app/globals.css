@@ -157,6 +157,10 @@
   .u-notch {
     clip-path: url(#bottom-nav-notch);
   }
+
+  .u-notch-left {
+    clip-path: url(#left-nav-notch);
+  }
 }
 
 @layer components {

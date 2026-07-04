@@ -1,0 +1,147 @@
+import { formatCurrency } from "@/lib/format-currency";
+import { PROMOTION_TIER } from "@/lib/listing-promotion";
+
+import { resolveListingMediaUrl } from "@/features/ads/api/listing-media.utils";
+import { formatProductWeight } from "@/features/products/api/product-feed.utils";
+import type {
+  ProductDetail,
+  ProductDetailApiItem,
+  ProductDetailMedia,
+} from "@/features/products/api/product-detail.types";
+
+const MS_DAY = 24 * 60 * 60 * 1000;
+
+const PROMOTION_TIER_LABELS: Record<number, string | null> = {
+  [PROMOTION_TIER.NONE]: null,
+  [PROMOTION_TIER.UPGRADE]: "ارتقاء یافته",
+  [PROMOTION_TIER.DISCOUNT]: "تخفیف",
+  [PROMOTION_TIER.QUICK_SALE]: "فوری",
+  [PROMOTION_TIER.SPECIAL_SALE]: "ویژه",
+};
+
+function isPromotionUntilActive(until: string | null | undefined, now = Date.now()) {
+  if (!until) return false;
+  const time = new Date(until).getTime();
+  return Number.isFinite(time) && time > now;
+}
+
+function getEffectiveDiscount(item: ProductDetailApiItem, now = Date.now()) {
+  const tier = item.promotionTier ?? PROMOTION_TIER.NONE;
+  const raw = Number(item.promotionDiscountPercent ?? item.discount ?? 0);
+  if (!Number.isFinite(raw) || raw <= 0) return 0;
+
+  if (tier === PROMOTION_TIER.SPECIAL_SALE) {
+    return isPromotionUntilActive(item.promotionUntil, now) ? raw : 0;
+  }
+
+  if (tier === PROMOTION_TIER.DISCOUNT || tier === PROMOTION_TIER.QUICK_SALE) {
+    return raw;
+  }
+
+  return 0;
+}
+
+function shouldShowUpgradeBadge(item: ProductDetailApiItem, now = Date.now()) {
+  const tier = item.promotionTier ?? PROMOTION_TIER.NONE;
+  if (tier === PROMOTION_TIER.NONE || tier === PROMOTION_TIER.UPGRADE || tier === PROMOTION_TIER.DISCOUNT) {
+    return false;
+  }
+
+  if (tier === PROMOTION_TIER.SPECIAL_SALE) {
+    return isPromotionUntilActive(item.promotionUntil, now);
+  }
+
+  if (tier === PROMOTION_TIER.QUICK_SALE) {
+    if (!item.publishedAt) return true;
+    return now - new Date(item.publishedAt).getTime() <= MS_DAY;
+  }
+
+  return true;
+}
+
+function shouldShowUpgradedLabel(item: ProductDetailApiItem, now = Date.now()) {
+  const tier = item.promotionTier ?? PROMOTION_TIER.NONE;
+  if (tier !== PROMOTION_TIER.UPGRADE && tier !== PROMOTION_TIER.QUICK_SALE) return false;
+  if (!item.publishedAt) return tier === PROMOTION_TIER.UPGRADE;
+  return now - new Date(item.publishedAt).getTime() <= MS_DAY;
+}
+
+function resolvePromotionBadgeLabel(item: ProductDetailApiItem, now = Date.now()) {
+  const tier = item.promotionTier ?? PROMOTION_TIER.NONE;
+  if (shouldShowUpgradeBadge(item, now)) return PROMOTION_TIER_LABELS[tier];
+  if (shouldShowUpgradedLabel(item, now)) return PROMOTION_TIER_LABELS[PROMOTION_TIER.UPGRADE];
+  return null;
+}
+
+function normalizeMedia(item: ProductDetailApiItem) {
+  const media = [...item.media]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .flatMap((entry): ProductDetailMedia[] => {
+      const url = resolveListingMediaUrl(entry.filePath);
+      if (!url) return [];
+      return [{ id: entry.id, url, mediaKind: entry.mediaKind, sortOrder: entry.sortOrder }];
+    });
+
+  return {
+    images: media.filter((entry) => entry.mediaKind === "IMAGE"),
+    video: media.find((entry) => entry.mediaKind === "VIDEO") ?? null,
+  };
+}
+
+function buildMapsUrl(latitude: string | null, longitude: string | null) {
+  const lat = latitude != null ? Number(latitude) : NaN;
+  const lng = longitude != null ? Number(longitude) : NaN;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+}
+
+export const normalizeProductDetail = (
+  item: ProductDetailApiItem,
+  categoryName?: string | null,
+): ProductDetail => {
+  const { images, video } = normalizeMedia(item);
+  const price = item.price != null ? Number(item.price) : 0;
+  const hasPrice = item.isFixedPrice && Number.isFinite(price) && price > 0;
+  const discountPercent = getEffectiveDiscount(item);
+  const discountedPrice =
+    hasPrice && discountPercent > 0 ? Math.round(price * (1 - discountPercent / 100)) : null;
+  const { label: weightLabel, unit: weightUnit } = formatProductWeight(item.weight);
+
+  const locationLabel =
+    [item.provinceName, item.cityName].filter(Boolean).join("، ") || item.locationLabel;
+
+  return {
+    id: item.id,
+    title: item.title?.trim() || "محصول",
+    description: item.description?.trim() || null,
+    phone: item.phone?.trim() || null,
+    images,
+    video,
+    locationLabel,
+    provinceName: item.provinceName,
+    cityName: item.cityName,
+    address: item.address?.trim() || null,
+    district: item.district?.trim() || null,
+    latitude: item.latitude != null ? Number(item.latitude) : null,
+    longitude: item.longitude != null ? Number(item.longitude) : null,
+    weightLabel,
+    weightUnit,
+    priceLabel: hasPrice ? formatCurrency(price) : null,
+    discountedPriceLabel: discountedPrice != null ? formatCurrency(discountedPrice) : null,
+    isNegotiable: !hasPrice,
+    discountPercent: discountPercent > 0 ? discountPercent : null,
+    isExchangeable: item.isExchangeable,
+    categoryId: item.categoryId,
+    categoryName: categoryName ?? null,
+    publishedAt: item.publishedAt,
+    plantedAt: item.plantedAt,
+    harvestedAt: item.harvestedAt,
+    viewCount: item.viewCount,
+    createdAt: item.createdAt,
+    promotionTier: item.promotionTier ?? PROMOTION_TIER.NONE,
+    promotionBadgeLabel: resolvePromotionBadgeLabel(item),
+    promotionUntil: item.promotionUntil,
+    promotionIsQuickSale: item.promotionTier === PROMOTION_TIER.QUICK_SALE,
+    mapsUrl: buildMapsUrl(item.latitude, item.longitude),
+  };
+};

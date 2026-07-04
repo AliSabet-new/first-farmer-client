@@ -28,6 +28,7 @@ export const normalizeClassifiedFeedItem = (item: ClassifiedFeedApiItem): Classi
     title: item.title?.trim() || "آگهی",
     coverImageUrl,
     hasVideo: item.hasVideo ?? false,
+    imageCount: item.imageCount ?? 0,
     cityName: item.cityName ?? item.locationLabel,
     provinceName: item.provinceName,
     priceLabel: hasPrice ? formatCurrency(price) : null,

@@ -6,6 +6,7 @@ export type ClassifiedFeedApiItem = {
   discount: string | null;
   coverImage: string | null;
   hasVideo?: boolean;
+  imageCount?: number;
   cityName: string | null;
   provinceName: string | null;
   locationLabel: string | null;
@@ -43,6 +44,7 @@ export type ClassifiedFeedItem = {
   title: string;
   coverImageUrl: string;
   hasVideo: boolean;
+  imageCount: number;
   cityName: string | null;
   provinceName: string | null;
   priceLabel: string | null;

@@ -14,7 +14,7 @@ export const LandingMarketPrices = () => {
   return (
     <section className="mx-auto w-full max-w-md py-3">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 px-3">
+        <div className="flex items-center gap-2 px-2">
           <span aria-hidden className="block h-5 w-1 rounded-full bg-newreezGreen" />
           <span className="font-semibold">
             قیمت روز محصولات{" "}
@@ -24,12 +24,12 @@ export const LandingMarketPrices = () => {
           </span>
         </div>
 
-        <Link href="/prices" className="flex items-center pl-3 text-newreezGreen">
+        <Link href="/prices" className="flex items-center pl-2 text-newreezGreen">
           <span className="border-b border-newreezGreen text-sm">مشاهده همه</span>
         </Link>
       </div>
 
-      <div className="mt-3 px-3">
+      <div className="mt-3 px-1">
         <MarketPriceCarousel items={items} />
       </div>
     </section>

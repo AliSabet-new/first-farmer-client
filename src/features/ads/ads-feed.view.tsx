@@ -57,8 +57,8 @@ export const AdsFeed = () => {
   const [searchBarHeight, setSearchBarHeight] = useState(0);
 
   const { data: categories = [] } = useClassifiedCategories();
-  const { data: provinces = [] } = useProvinces();
-  const { data: cities = [] } = useCities(draftProvinceId);
+  const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
+  const { data: cities = [], isLoading: citiesLoading } = useCities(draftProvinceId);
   const { data: selectedCities = [] } = useCities(provinceId);
 
   useEffect(() => {
@@ -422,6 +422,8 @@ export const AdsFeed = () => {
           setCityId(draftCityId);
           setLocationOpen(false);
         }}
+        citiesLoading={citiesLoading}
+        provincesLoading={provincesLoading}
       />
 
       <AdsFilterDrawer

@@ -1,10 +1,5 @@
-import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
+import { AdsLayoutShell } from "@/app/ads/ads-layout-shell";
 
 export default function AdsLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      <div className="mx-auto min-h-screen w-full max-w-md">{children}</div>
-      <MobileTabBarWithSuspense />
-    </>
-  );
+  return <AdsLayoutShell>{children}</AdsLayoutShell>;
 }

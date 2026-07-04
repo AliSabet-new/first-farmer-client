@@ -1,0 +1,84 @@
+export type ProductDetailMediaApiItem = {
+  id: number;
+  filePath: string;
+  mediaKind: "IMAGE" | "VIDEO";
+  sortOrder: number;
+};
+
+export type ProductDetailApiItem = {
+  id: number;
+  title: string | null;
+  description: string | null;
+  phone: string | null;
+  price: string;
+  weight: string | null;
+  isFixedPrice: boolean;
+  isExchangeable: boolean;
+  discount: string | null;
+  categoryId: number | null;
+  cityId: number | null;
+  publishedAt: string | null;
+  plantedAt: string | null;
+  harvestedAt: string | null;
+  viewCount: number;
+  createdAt: string;
+  promotionTier: number;
+  promotionUntil: string | null;
+  promotionDiscountPercent: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  address: string | null;
+  district: string | null;
+  cityName: string | null;
+  provinceName: string | null;
+  locationLabel: string | null;
+  media: ProductDetailMediaApiItem[];
+};
+
+export type ProductDetailApiResponse = {
+  status: string;
+  message: string;
+  data: ProductDetailApiItem;
+};
+
+export type ProductDetailMedia = {
+  id: number;
+  url: string;
+  mediaKind: "IMAGE" | "VIDEO";
+  sortOrder: number;
+};
+
+export type ProductDetail = {
+  id: number;
+  title: string;
+  description: string | null;
+  phone: string | null;
+  images: ProductDetailMedia[];
+  video: ProductDetailMedia | null;
+  locationLabel: string | null;
+  provinceName: string | null;
+  cityName: string | null;
+  address: string | null;
+  district: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  weightLabel: string | null;
+  weightUnit: string | null;
+  priceLabel: string | null;
+  discountedPriceLabel: string | null;
+  isNegotiable: boolean;
+  discountPercent: number | null;
+  isExchangeable: boolean;
+  categoryId: number | null;
+  categoryName: string | null;
+  publishedAt: string | null;
+  plantedAt: string | null;
+  harvestedAt: string | null;
+  viewCount: number;
+  createdAt: string;
+  promotionTier: number;
+  promotionBadgeLabel: string | null;
+  promotionUntil: string | null;
+  promotionIsQuickSale: boolean;
+  mapsUrl: string | null;
+};

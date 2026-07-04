@@ -1,0 +1,28 @@
+import { ReactNode } from "react";
+
+export type MobileSearchPickerOption = {
+  id: number | string;
+  label: string;
+};
+
+export type MobileSearchListPanelProps = {
+  title: string;
+  onBack: () => void;
+  options: MobileSearchPickerOption[];
+  selectedId?: number | string | null;
+  onSelect: (option: MobileSearchPickerOption) => void;
+  searchPlaceholder?: string;
+  emptyText?: string;
+  isLoading?: boolean;
+  loadingText?: string;
+};
+
+export type MobileSearchPickerRowProps = {
+  label: string;
+  value?: string | null;
+  placeholder: string;
+  onClick: () => void;
+  disabled?: boolean;
+  isLoading?: boolean;
+  icon?: ReactNode;
+};
