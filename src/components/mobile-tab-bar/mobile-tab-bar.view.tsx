@@ -5,6 +5,10 @@ import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { parseAsBoolean, useQueryState } from "nuqs";
 
+import {
+  BOTTOM_NAV_NOTCH_GAP_CLASS,
+  BOTTOM_NAV_RESERVE_CLASS,
+} from "@/components/mobile-tab-bar/constants";
 import { CreateHubSheet } from "@/components/mobile-tab-bar/components/create-hub-sheet";
 import { FabButton } from "@/components/mobile-tab-bar/components/fab-button";
 import { NotchShell } from "@/components/mobile-tab-bar/components/notch-shell";
@@ -109,7 +113,7 @@ export const MobileTabBar = ({
         <NotchShell dark={dark} maxWidth={maxWidth}>
           <div className="flex flex-1 justify-around">{renderTabGroup(startItems)}</div>
 
-          <div className="w-20 shrink-0" aria-hidden />
+          <div className={cn(BOTTOM_NAV_NOTCH_GAP_CLASS, "shrink-0")} aria-hidden />
 
           <div className="flex flex-1 justify-around">{renderTabGroup(endItems)}</div>
         </NotchShell>
@@ -127,14 +131,14 @@ export const MobileTabBar = ({
         description={hubDescription}
       />
 
-      {reserveSpace && <div className="h-16" aria-hidden />}
+      {reserveSpace ? <div className={BOTTOM_NAV_RESERVE_CLASS} aria-hidden /> : null}
     </>
   );
 };
 
 export const MobileTabBarWithSuspense = (props: MobileTabBarProps) => {
   return (
-    <Suspense fallback={props.reserveSpace === false ? null : <div className="h-16" />}>
+    <Suspense fallback={props.reserveSpace === false ? null : <div className={BOTTOM_NAV_RESERVE_CLASS} />}>
       <MobileTabBar {...props} />
     </Suspense>
   );

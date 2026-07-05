@@ -1,0 +1,51 @@
+export type ProfileStats = {
+  productsCount: number;
+  adsCount: number;
+  savedCount: number;
+};
+
+export type ProfileWallet = {
+  id: number;
+  balance: string | number;
+};
+
+export type ProfileVendor = {
+  id: number;
+  name: string;
+  slug: string;
+};
+
+export type UserProfile = {
+  id: number;
+  firstName: string | null;
+  lastName: string | null;
+  phone: string;
+  email: string | null;
+  username: string | null;
+  avatar: string;
+  role: string;
+  status: string;
+  isVerified: boolean;
+  createdAt: string;
+  updatedAt: string;
+  wallet: ProfileWallet;
+  vendor: ProfileVendor | null;
+  stats: ProfileStats;
+};
+
+export type ProfileApiResponse = {
+  status: "success" | "error";
+  message: string;
+  data: UserProfile;
+};
+
+export type ProfileBadges = {
+  notifications: number;
+  messages: number;
+};
+
+export type ProfileBadgesApiResponse = {
+  status: "success" | "error";
+  message: string;
+  data: { unread: number };
+};

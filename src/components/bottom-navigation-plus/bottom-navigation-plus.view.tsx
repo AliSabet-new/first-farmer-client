@@ -8,6 +8,19 @@ import { AiOutlineVideoCameraAdd } from "react-icons/ai";
 
 import { LeftNavNotchClip } from "@/components/icons/left-nav-notch-clip";
 import { DEFAULT_HUB_ACTIONS, BOTTOM_NAV_PLUS_TAB_ITEMS } from "@/components/mobile-tab-bar/config";
+import {
+  BOTTOM_NAV_FAB_BOTTOM_CLASS,
+  BOTTOM_NAV_FAB_LABEL_CLASS,
+  BOTTOM_NAV_FAB_SHADOW,
+  BOTTOM_NAV_FAB_SIZE_CLASS,
+  BOTTOM_NAV_HEIGHT_CLASS,
+  BOTTOM_NAV_LABEL_BOTTOM_CLASS,
+  BOTTOM_NAV_NOTCH_STROKE,
+  BOTTOM_NAV_NOTCH_STROKE_DARK,
+  BOTTOM_NAV_RESERVE_CLASS,
+  BOTTOM_NAV_SURFACE_CLASS,
+  BOTTOM_NAV_SURFACE_DARK_CLASS,
+} from "@/components/mobile-tab-bar/constants";
 import { TabBarItem } from "@/components/mobile-tab-bar/components/tab-item";
 import { Z_INDEX } from "@/constants";
 import { getUnseenMessages } from "@/features/chat/api/unseen-messages";
@@ -122,7 +135,7 @@ export const BottomNavigationPlus = ({
         <button
           type="button"
           aria-label="بستن منو"
-          className="fixed inset-0 bg-black/70 backdrop-blur-[2px]"
+          className="fixed inset-0 bg-black/40 backdrop-blur-[1px]"
           style={{ zIndex: Z_INDEX.mobileTabBar - 4 }}
           onClick={() => setFabOpen(false)}
         />
@@ -130,7 +143,7 @@ export const BottomNavigationPlus = ({
 
       <nav
         className={cn(
-          "fixed inset-x-0 bottom-0 w-full",
+          "fixed inset-x-0 bottom-0 w-full pb-[env(safe-area-inset-bottom,0px)]",
           "transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform",
           visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-[115%] opacity-0",
         )}
@@ -138,11 +151,11 @@ export const BottomNavigationPlus = ({
         dir="ltr"
         aria-hidden={!visible}
       >
-        <div className={cn("relative mx-auto h-16 w-full", maxWidth)}>
+        <div className={cn("relative mx-auto w-full", BOTTOM_NAV_HEIGHT_CLASS, maxWidth)}>
           <div
             className={cn(
-              "u-notch-left absolute inset-0 shadow-2xl backdrop-blur-3xl",
-              dark ? "bg-gray-700" : "bg-[#008f39]",
+              "u-notch-left absolute inset-0",
+              dark ? BOTTOM_NAV_SURFACE_DARK_CLASS : BOTTOM_NAV_SURFACE_CLASS,
             )}
             style={{ zIndex: Z_INDEX.mobileTabBar + 1 }}
           />
@@ -157,34 +170,34 @@ export const BottomNavigationPlus = ({
             <path
               d={LEFT_NOTCH_BORDER_PATH}
               fill="none"
-              stroke={dark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.12)"}
-              strokeWidth="1.7"
+              stroke={dark ? BOTTOM_NAV_NOTCH_STROKE_DARK : BOTTOM_NAV_NOTCH_STROKE}
+              strokeWidth="1"
               vectorEffect="non-scaling-stroke"
             />
           </svg>
 
           {!isDetailsMode && fabOpen ? (
             <div
-              className="absolute bottom-[5.5rem] left-[31.5%] z-[220] flex min-w-[140px] -translate-x-1/2 flex-col gap-1"
+              className="absolute bottom-[4.35rem] left-[31.5%] z-[220] flex min-w-[136px] -translate-x-1/2 flex-col gap-0.5 rounded-xl border border-white/15 bg-[#008c45]/96 p-1 shadow-lg backdrop-blur-md"
               dir="rtl"
               aria-hidden={!fabOpen}
             >
               <button
                 type="button"
                 onClick={handleCreateNew}
-                className="flex items-center justify-end gap-x-2 rounded-xl px-3 py-2.5 text-right text-sm font-semibold text-white transition-colors"
+                className="flex items-center justify-end gap-x-2 rounded-lg px-2.5 py-2 text-right text-xs font-semibold text-white transition-colors hover:bg-white/10"
               >
                 ثبت {typeLabel} جدید
-                <CirclePlus size={22} className="text-newreezGreen" />
+                <CirclePlus size={16} className="text-white/90" strokeWidth={2.25} />
               </button>
               {type !== "video" ? (
                 <button
                   type="button"
                   onClick={handleHint}
-                  className="flex items-center justify-end gap-x-2 rounded-xl px-3 py-2.5 text-right text-sm font-semibold text-white transition-colors"
+                  className="flex items-center justify-end gap-x-2 rounded-lg px-2.5 py-2 text-right text-xs font-semibold text-white transition-colors hover:bg-white/10"
                 >
                   راهنمای ثبت {typeLabel}
-                  <Info size={22} className="text-newreezGreen" />
+                  <Info size={16} className="text-white/90" strokeWidth={2.25} />
                 </button>
               ) : null}
             </div>
@@ -194,22 +207,30 @@ export const BottomNavigationPlus = ({
             type="button"
             onClick={isDetailsMode ? onPlusClick : () => setFabOpen((value) => !value)}
             className={cn(
-              "absolute bottom-8 left-[18%] z-[210] flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full text-white transition-all duration-300 active:scale-95",
-              !isDetailsMode && fabOpen ? "rotate-45 !bg-gray-400" : "bg-[#008c45]",
+              "absolute left-[18%] z-[210] flex -translate-x-1/2 items-center justify-center rounded-full bg-primary text-white ring-2 ring-white/25 transition-transform duration-150 active:scale-95",
+              BOTTOM_NAV_FAB_BOTTOM_CLASS,
+              BOTTOM_NAV_FAB_SIZE_CLASS,
+              !isDetailsMode && fabOpen && "rotate-45 opacity-90",
+              BOTTOM_NAV_FAB_SHADOW,
             )}
-            style={{
-              boxShadow: "0 8px 15px rgba(0,0,0,0.25), 0 3px 6px rgba(0,0,0,0.12)",
-              WebkitTapHighlightColor: "transparent",
-            }}
+            style={{ WebkitTapHighlightColor: "transparent" }}
           >
-            {!isDetailsMode && !videoIcon ? <Plus className="h-7 w-7 text-[#f9d600]" /> : null}
-            {videoIcon ? <AiOutlineVideoCameraAdd size={20} /> : null}
-            {isDetailsMode ? (plusIcon ?? <Phone className="h-7 w-7 text-[#f9d600]" />) : null}
+            {!isDetailsMode && !videoIcon ? (
+              <Plus className="size-5" strokeWidth={2.25} />
+            ) : null}
+            {videoIcon ? <AiOutlineVideoCameraAdd size={18} /> : null}
+            {isDetailsMode ? (
+              plusIcon ?? <Phone className="size-[18px] text-white" strokeWidth={2.25} />
+            ) : null}
           </button>
 
           {plusButtonLabel ? (
             <span
-              className="absolute bottom-2 left-[18%] z-[211] max-w-[26%] -translate-x-1/2 truncate text-center text-[9px] font-bold text-[#f9d600] sm:text-[10px]"
+              className={cn(
+                "absolute left-[18%] z-[211] max-w-[24%] -translate-x-1/2 truncate text-center",
+                BOTTOM_NAV_LABEL_BOTTOM_CLASS,
+                BOTTOM_NAV_FAB_LABEL_CLASS,
+              )}
               dir="rtl"
               title={plusButtonLabel}
             >
@@ -217,7 +238,7 @@ export const BottomNavigationPlus = ({
             </span>
           ) : null}
 
-          <div className="pointer-events-none relative z-[200] flex h-full min-w-0 items-center overflow-x-hidden px-1 sm:px-3">
+          <div className="pointer-events-none relative z-[200] flex h-full min-w-0 items-center overflow-x-hidden px-1">
             <div className="w-[27%] shrink-0" />
 
             <div
@@ -237,7 +258,7 @@ export const BottomNavigationPlus = ({
         </div>
       </nav>
 
-      {reserveSpace ? <div className="h-16" aria-hidden /> : null}
+      {reserveSpace ? <div className={BOTTOM_NAV_RESERVE_CLASS} aria-hidden /> : null}
     </>
   );
 };

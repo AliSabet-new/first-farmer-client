@@ -14,36 +14,35 @@ export const TabBarItem = ({ item, active, badgeCount }: TabBarItemProps) => {
 
   const content = (
     <>
-      <div className="relative">
+      <div className="relative flex items-center justify-center">
         <div
           className={cn(
-            "rounded-full px-[18px] py-1 transition-all duration-200",
-            active ? "bg-white text-emerald-600" : "text-gray-400",
+            "rounded-full px-3 py-0.5 transition-colors duration-200",
+            active && "bg-white shadow-sm shadow-black/10",
           )}
         >
           {active ? item.activeIcon ?? item.icon : item.icon}
         </div>
 
-        {showBadge && (
+        {showBadge ? (
           <div
             className={cn(
-              "absolute -top-1.5 -left-1.5 z-10",
-              "flex h-5 min-w-5 items-center justify-center px-1.5",
-              "rounded-full bg-gradient-to-br from-red-500 to-red-600 text-[10px] font-bold leading-none text-white",
-              "ring-2 ring-[#008f39] shadow-[0_2px_6px_rgba(220,38,38,0.5)]",
-              "animate-in fade-in zoom-in duration-300",
+              "absolute -top-1 -left-1 z-10",
+              "flex h-[18px] min-w-[18px] items-center justify-center px-1",
+              "rounded-full bg-red-500 text-[9px] font-bold leading-none text-white",
+              "ring-2 ring-[#008c45] shadow-sm",
             )}
             style={{ fontVariantNumeric: "tabular-nums" }}
           >
             {formatBadgeCount(badgeCount)}
           </div>
-        )}
+        ) : null}
       </div>
 
       <span
         className={cn(
-          "mt-0.5 text-[10px] font-medium text-white",
-          active && "font-extrabold",
+          "mt-0.5 max-w-[4.5rem] truncate text-center text-[9px] leading-tight",
+          active ? "font-bold text-white" : "font-medium text-white/75",
         )}
       >
         {item.label}
@@ -52,7 +51,7 @@ export const TabBarItem = ({ item, active, badgeCount }: TabBarItemProps) => {
   );
 
   const itemClassName =
-    "flex h-full min-w-0 flex-1 touch-manipulation flex-col items-center justify-center select-none";
+    "flex h-full min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-0.5 select-none transition-opacity active:opacity-80";
 
   if (item.href) {
     return (

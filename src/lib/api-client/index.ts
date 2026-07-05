@@ -1,0 +1,125 @@
+import { API_URL } from "@/constants";
+
+import type { HttpMethod, JsonRequestOptions, RequestOptions } from "@/lib/api-client/api-client.types";
+
+export type FormDataRequestOptions = RequestOptions & {
+  body: FormData;
+};
+
+export { ApiError } from "@/lib/api-client/api-client.types";
+
+let refreshPromise: Promise<boolean> | null = null;
+let suppressAuthRefresh = false;
+
+export const setSuppressAuthRefresh = (value: boolean) => {
+  suppressAuthRefresh = value;
+};
+
+const resolveApiBase = () => {
+  const configured =
+    process.env.API_SERVER_URL?.replace(/\/$/, "") ?? API_URL?.replace(/\/$/, "") ?? "";
+
+  if (configured.startsWith("http")) return configured;
+  if (typeof window !== "undefined" && configured.startsWith("/")) {
+    return `${window.location.origin}${configured}`;
+  }
+
+  return configured;
+};
+
+const refreshAccessToken = async (): Promise<boolean> => {
+  if (suppressAuthRefresh) return false;
+  if (refreshPromise) return refreshPromise;
+
+  const apiBase = resolveApiBase();
+  if (!apiBase) return false;
+
+  refreshPromise = fetch(`${apiBase}/auth/refresh`, {
+    method: "POST",
+    credentials: "include",
+  })
+    .then((res) => res.ok)
+    .catch(() => false)
+    .finally(() => {
+      refreshPromise = null;
+    });
+
+  return refreshPromise;
+};
+
+const buildUrl = (
+  path: string,
+  params?: Record<string, string | number | boolean | undefined>,
+): string => {
+  const apiBase = resolveApiBase();
+  const url = path.startsWith("http")
+    ? new URL(path)
+    : new URL(path.replace(/^\//, ""), `${apiBase}/`);
+
+  if (params) {
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined) url.searchParams.set(key, String(value));
+    });
+  }
+
+  return url.toString();
+};
+
+const request = async <T>(
+  method: HttpMethod,
+  path: string,
+  init: RequestInit,
+  opts: RequestOptions,
+): Promise<T> => {
+  const url = buildUrl(path, opts.params);
+
+  const execute = (): Promise<Response> =>
+    fetch(url, {
+      ...init,
+      method,
+      credentials: "include",
+      signal: opts.signal,
+      headers: {
+        ...init.headers,
+        ...(opts.headers as Record<string, string> | undefined),
+      },
+    });
+
+  let res = await execute();
+
+  if (res.status === 401) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      res = await execute();
+    }
+  }
+
+  const body = await res.json().catch(() => null);
+
+  if (!res.ok) {
+    const { ApiError } = await import("@/lib/api-client/api-client.types");
+    throw new ApiError(res.status, body?.message || res.statusText, body);
+  }
+
+  return body as T;
+};
+
+export const api = {
+  get: <T = unknown>(path: string, opts: RequestOptions = {}) => request<T>("GET", path, {}, opts),
+
+  post: <T = unknown, TBody = unknown>(path: string, opts: JsonRequestOptions<TBody> = {}) =>
+    request<T>(
+      "POST",
+      path,
+      {
+        body: JSON.stringify(opts.body),
+        headers: { "Content-Type": "application/json" },
+      },
+      opts,
+    ),
+};
+
+export const apiForm = {
+  patch: <T = unknown>(path: string, opts: FormDataRequestOptions) =>
+    request<T>("PATCH", path, { body: opts.body }, opts),
+};

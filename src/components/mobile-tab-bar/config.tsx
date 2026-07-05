@@ -7,38 +7,36 @@ import type {
   TabItem,
 } from "@/components/mobile-tab-bar/types";
 
-const ACTIVE_ICON_COLOR = "#1d6745";
+const ACTIVE_ICON_COLOR = "#15803d";
 
 export const DEFAULT_TAB_ITEMS: TabItem[] = [
   {
     id: "home",
     label: "خانه",
     href: "/",
-    icon: <AiFillHome size={20} fill="white" />,
-    activeIcon: <AiFillHome size={20} fill={ACTIVE_ICON_COLOR} />,
+    icon: <AiFillHome size={18} fill="white" />,
+    activeIcon: <AiFillHome size={18} fill={ACTIVE_ICON_COLOR} />,
   },
   {
     id: "services",
     label: "خدمات",
     href: "/services",
-    icon: <RiApps2AiFill size={20} fill="white" />,
-    activeIcon: (
-      <RiApps2AiFill className="size-5 text-[#1d6745]" />
-    ),
+    icon: <RiApps2AiFill size={18} fill="white" />,
+    activeIcon: <RiApps2AiFill className="size-[18px] text-[#15803d]" />,
   },
   {
     id: "search",
     label: "جستجو",
     href: "/search",
-    icon: <RiSearchLine size={20} fill="white" />,
-    activeIcon: <RiSearchLine size={20} fill={ACTIVE_ICON_COLOR} />,
+    icon: <RiSearchLine size={18} fill="white" />,
+    activeIcon: <RiSearchLine size={18} fill={ACTIVE_ICON_COLOR} />,
   },
   {
     id: "profile",
     label: "اول‌کشاورز من",
     href: "/profile",
-    icon: <FaUser size={20} fill="white" />,
-    activeIcon: <FaUser size={20} fill={ACTIVE_ICON_COLOR} />,
+    icon: <FaUser size={18} fill="white" />,
+    activeIcon: <FaUser size={18} fill={ACTIVE_ICON_COLOR} />,
     badgeKey: "unseen-messages",
   },
 ];

@@ -3,4 +3,5 @@ import type { SearchResultItem as SearchResultItemType } from "@/features/search
 export interface SearchResultItemProps {
   item: SearchResultItemType;
   onNavigate?: () => void;
+  imageSize?: "md" | "lg";
 }

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2, Search, X } from "lucide-react";
 
 import { getSearchList } from "@/features/search/api/search-list";
+import { useSearchSuggestions } from "@/features/search/api/use-search-suggestions.api";
 import { SearchResultItem } from "@/components/app-header/components/search-result-item";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +41,7 @@ export const SearchDrawer = ({ open, onOpenChange }: SearchDrawerProps) => {
     queryFn: () => getSearchList(debouncedQuery),
     enabled: debouncedQuery.length > 0,
   });
+  const { data: suggestions } = useSearchSuggestions();
   const { scrollContainerRef, saveSessionBeforeNavigate, clearSavedSession } =
     useSearchDrawerSession({ isOpen: open, data });
 
@@ -132,14 +134,35 @@ export const SearchDrawer = ({ open, onOpenChange }: SearchDrawerProps) => {
           )}
 
           <div className="mt-6 flex-1 space-y-6">
-            {!query ? (
-              <div className="py-12 text-center">
+          {!query ? (
+            <div className="space-y-4 py-8">
+              {(suggestions?.terms.length ?? 0) > 0 ? (
+                <div>
+                  <p className="mb-2 text-xs font-semibold text-muted-foreground">
+                    {suggestions?.title ?? "جستجوهای پرطرفدار :"}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {suggestions?.terms.map((term) => (
+                      <button
+                        key={term}
+                        type="button"
+                        onClick={() => setQuery(term)}
+                        className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted/80"
+                      >
+                        {term}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              <div className="text-center">
                 <Search className="mx-auto mb-3 size-12 text-muted-foreground/40" />
                 <p className="text-sm text-muted-foreground">
                   برای جستجو، کلمه کلیدی خود را وارد کنید
                 </p>
               </div>
-            ) : isLoading || isFetching ? (
+            </div>
+          ) : isLoading || isFetching ? (
               <div className="space-y-2">
                 {Array.from({ length: 4 }).map((_, index) => (
                   <div

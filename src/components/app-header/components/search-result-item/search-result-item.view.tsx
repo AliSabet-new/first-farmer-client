@@ -11,27 +11,33 @@ import { cn } from "@/lib/utils";
 
 import type { SearchResultItemProps } from "@/components/app-header/components/search-result-item/types";
 
-export const SearchResultItem = ({ item, onNavigate }: SearchResultItemProps) => {
+export const SearchResultItem = ({
+  item,
+  onNavigate,
+  imageSize = "md",
+}: SearchResultItemProps) => {
   const image = getSearchResultImage(item.files);
   const href = item.type === "ad" ? `/ads/${item.id}` : `/products/${item.id}`;
+  const imageClass = imageSize === "lg" ? "size-20" : "size-16";
+  const imagePx = imageSize === "lg" ? 80 : 64;
 
   return (
     <Link
       href={href}
       onClick={onNavigate}
       className={cn(
-        "group flex cursor-pointer gap-4 rounded-lg border bg-card p-2",
-        "transition-all duration-200 hover:border-primary/40 hover:shadow-sm",
+        "group flex cursor-pointer gap-4 rounded-xl border bg-card p-3",
+        "transition-all duration-200 hover:border-emerald-400 hover:shadow-sm",
       )}
     >
-      <div className="relative size-16 shrink-0 overflow-hidden rounded-md">
+      <div className={cn("relative shrink-0 overflow-hidden rounded-lg bg-muted", imageClass)}>
         {image ? (
           <Image
-            width={64}
-            height={64}
+            width={imagePx}
+            height={imagePx}
             src={getSearchFileUrl(image)}
             alt={item.title}
-            className="size-full object-cover transition-transform duration-300 group-hover:scale-110"
+            className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
           <div className="flex size-full items-center justify-center bg-muted">
@@ -39,15 +45,15 @@ export const SearchResultItem = ({ item, onNavigate }: SearchResultItemProps) =>
           </div>
         )}
 
-        {item.off_percentage && item.off_percentage > 0 && (
-          <div className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold leading-none text-white">
+        {item.off_percentage && item.off_percentage > 0 ? (
+          <div className="absolute right-1 top-1 rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
             {item.off_percentage}%
           </div>
-        )}
+        ) : null}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col justify-center">
-        <h4 className="line-clamp-1 text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+        <h4 className="line-clamp-1 text-sm font-semibold text-gray-900 transition-colors group-hover:text-emerald-600">
           {item.title}
         </h4>
 
@@ -67,7 +73,7 @@ export const SearchResultItem = ({ item, onNavigate }: SearchResultItemProps) =>
           ) : null}
         </div>
 
-        <span className="text-left text-[11px] font-semibold text-primary">
+        <span className="mt-1 text-left text-sm font-semibold text-emerald-600">
           {formatSearchPrice(item.price)}
         </span>
       </div>

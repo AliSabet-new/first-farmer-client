@@ -6,7 +6,17 @@ import {
   sanitizeReturnPath,
 } from "@/lib/auth-intent.utils";
 
-const API_BASE = API_URL?.replace(/\/$/, "") ?? "";
+const resolveApiBase = (req?: NextRequest) => {
+  const configured =
+    process.env.API_SERVER_URL?.replace(/\/$/, "") ?? API_URL?.replace(/\/$/, "") ?? "";
+
+  if (configured.startsWith("http")) return configured;
+  if (configured.startsWith("/") && req) {
+    return `${req.nextUrl.origin}${configured}`;
+  }
+
+  return configured;
+};
 
 export const COOKIES = {
   access: process.env.AUTH_ACCESS_COOKIE_NAME?.trim() || "x-auth-access",
@@ -249,6 +259,7 @@ export type RefreshSessionResult = {
 export const tryRefreshSession = async (
   req: NextRequest,
 ): Promise<RefreshSessionResult | null> => {
+  const API_BASE = resolveApiBase(req);
   if (!API_BASE) return null;
 
   const refreshName = getRefreshCookieName();

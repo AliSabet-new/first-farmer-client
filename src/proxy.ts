@@ -56,6 +56,7 @@ export const config = {
   matcher: [
     "/auth/signin",
     "/auth/verify",
+    "/profile",
     "/profile/:path*",
     "/land/new/:path*",
     "/ads/new/:path*",

@@ -1,6 +1,6 @@
 "use client";
 
-import { Zap } from "lucide-react";
+import { X, Zap } from "lucide-react";
 
 import {
   Sheet,
@@ -52,12 +52,26 @@ export const ProductsFilterDrawer = ({
       <SheetContent
         side="bottom"
         overlayClassName="z-[300]"
-        className={cn("z-[310] mx-auto max-h-[85vh] max-w-md rounded-t-2xl")}
+        className={cn(
+          "z-[310] mx-auto max-h-[85vh] max-w-md rounded-t-2xl",
+          "[&>button]:hidden",
+        )}
       >
-        <SheetHeader>
-          <SheetTitle className="text-sm">فیلتر محصولات</SheetTitle>
-          <SheetDescription className="text-xs">قیمت، زمان انتشار و فروش فوری</SheetDescription>
-        </SheetHeader>
+        <div className="relative shrink-0">
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="absolute left-4 top-4 z-10 flex size-9 items-center justify-center rounded-full bg-muted/80 transition-colors hover:bg-muted"
+            aria-label="بستن"
+          >
+            <X className="size-4 text-muted-foreground" />
+          </button>
+
+          <SheetHeader className="pt-2">
+            <SheetTitle className="text-sm">فیلتر محصولات</SheetTitle>
+            <SheetDescription className="text-xs">قیمت، زمان انتشار و فروش فوری</SheetDescription>
+          </SheetHeader>
+        </div>
 
         <div className="space-y-5 overflow-y-auto px-1 pb-2">
           <button
