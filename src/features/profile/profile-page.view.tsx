@@ -15,7 +15,6 @@ import {
   Plus,
   Settings,
   ShoppingBag,
-  Sparkles,
 } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
@@ -32,6 +31,14 @@ import {
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
 import { cn } from "@/lib/utils";
+
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "صبح بخیر";
+  if (hour < 17) return "ظهر بخیر";
+  if (hour < 21) return "عصر بخیر";
+  return "شب بخیر";
+}
 
 type MenuItemProps = {
   icon: React.ReactNode;
@@ -58,10 +65,10 @@ const MenuItem = ({
     <>
       <span
         className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted/80",
+          "flex size-9 shrink-0 items-center justify-center rounded-xl",
           danger && "bg-red-50 text-red-500",
           highlight && "bg-primary/10 text-primary",
-          !danger && !highlight && "text-muted-foreground",
+          !danger && !highlight && "bg-muted text-muted-foreground",
         )}
       >
         {icon}
@@ -78,7 +85,7 @@ const MenuItem = ({
         {subtitle ? <span className="mt-0.5 block text-xs text-muted-foreground">{subtitle}</span> : null}
       </div>
       {badge && badge > 0 ? (
-        <span className="min-w-[22px] rounded-full bg-red-500 px-2 py-0.5 text-center text-[11px] font-bold text-white">
+        <span className="min-w-[20px] rounded-full bg-red-500 px-1.5 py-0.5 text-center text-[10px] font-bold text-white">
           {badge > 99 ? "99+" : badge}
         </span>
       ) : null}
@@ -86,8 +93,7 @@ const MenuItem = ({
     </>
   );
 
-  const className =
-    "flex w-full items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40 active:bg-muted/60";
+  const className = "flex w-full items-center gap-3 px-4 py-3.5 hover:bg-muted/40 active:bg-muted/60";
 
   if (href) {
     return (
@@ -112,8 +118,8 @@ const MenuSection = ({
   children: React.ReactNode;
 }) => (
   <section className="space-y-2">
-    {title ? <h3 className="px-1 text-xs font-semibold text-muted-foreground">{title}</h3> : null}
-    <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm divide-y divide-border/60">
+    {title ? <h3 className="px-1 text-xs font-medium text-muted-foreground">{title}</h3> : null}
+    <div className="overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border">
       {children}
     </div>
   </section>
@@ -122,35 +128,37 @@ const MenuSection = ({
 const StatCard = ({
   label,
   value,
+  href,
   tone = "default",
 }: {
   label: string;
   value: number;
+  href: string;
   tone?: "default" | "primary" | "secondary";
 }) => (
-  <div
+  <Link
+    href={href}
     className={cn(
-      "flex min-w-0 flex-1 flex-col items-center rounded-2xl border px-3 py-3 text-center",
-      tone === "primary" && "border-primary/20 bg-primary/5",
-      tone === "secondary" && "border-secondary/30 bg-secondary/10",
-      tone === "default" && "border-border/70 bg-background/80",
+      "flex min-w-0 flex-1 flex-col items-center rounded-xl border px-2 py-3 text-center",
+      tone === "primary" && "border-primary/15 bg-primary/5",
+      tone === "secondary" && "border-secondary/20 bg-secondary/5",
+      tone === "default" && "border-border bg-card",
     )}
   >
     <span className="text-lg font-bold text-foreground">{value.toLocaleString("fa-IR")}</span>
-    <span className="mt-1 text-[11px] font-medium text-muted-foreground">{label}</span>
-  </div>
+    <span className="mt-1 text-[11px] text-muted-foreground">{label}</span>
+  </Link>
 );
 
 const ProfileSkeleton = () => (
   <div className="space-y-4 px-4 py-4">
-    <Skeleton className="h-36 w-full rounded-3xl" />
+    <Skeleton className="h-28 w-full rounded-2xl" />
     <div className="grid grid-cols-3 gap-2">
-      <Skeleton className="h-16 rounded-2xl" />
-      <Skeleton className="h-16 rounded-2xl" />
-      <Skeleton className="h-16 rounded-2xl" />
+      <Skeleton className="h-14 rounded-xl" />
+      <Skeleton className="h-14 rounded-xl" />
+      <Skeleton className="h-14 rounded-xl" />
     </div>
-    <Skeleton className="h-24 rounded-2xl" />
-    <Skeleton className="h-56 rounded-2xl" />
+    <Skeleton className="h-48 rounded-2xl" />
   </div>
 );
 
@@ -172,44 +180,48 @@ export const ProfilePageView = () => {
   const avatarUrl = resolveStorageUrl(profile?.avatar);
   const displayName = profileDisplayName(profile);
   const walletBalance = Number(profile?.wallet.balance ?? 0);
+  const isBusy = profile?.responseStatus === "BUSY";
 
   return (
     <div className="mx-auto min-h-dvh max-w-md bg-muted/30 pb-28" dir="rtl">
-      <div className="relative overflow-hidden border-b border-primary/10 bg-linear-to-br from-primary via-primary to-emerald-700 px-4 pb-5 pt-5 text-white">
-        <div className="pointer-events-none absolute -top-10 -left-10 size-40 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-8 -right-8 size-32 rounded-full bg-secondary/20 blur-2xl" />
+      <header className="border-b border-border bg-primary px-4 py-4 text-primary-foreground">
+        <p className="mb-3 text-xs text-primary-foreground/80">{getGreeting()}</p>
 
-        <div className="relative flex items-start gap-3">
-          <Avatar className="size-16 shrink-0 ring-2 ring-white/30 ring-offset-2 ring-offset-primary">
+        <div className="flex items-start gap-3">
+          <Avatar className="size-16 shrink-0 ring-2 ring-white/30">
             {avatarUrl ? <AvatarImage src={avatarUrl} alt="" className="object-cover" /> : null}
-            <AvatarFallback className="bg-white/15 text-lg font-bold text-white">
+            <AvatarFallback className="bg-white/15 text-lg font-bold">
               {profileInitials(profile)}
             </AvatarFallback>
           </Avatar>
 
-          <div className="min-w-0 flex-1 pt-1">
+          <div className="min-w-0 flex-1 pt-0.5">
             <div className="flex items-center gap-1.5">
               <h1 className="truncate text-lg font-bold">{displayName}</h1>
               {profile?.isVerified ? (
                 <BadgeCheck className="size-4 shrink-0 text-secondary" aria-label="تأیید شده" />
               ) : null}
             </div>
-            <p className="mt-1 font-mono text-xs text-white/75 dir-ltr">
+            <p className="mt-1 font-mono text-xs text-primary-foreground/75 dir-ltr">
               {formatProfilePhone(profile?.phone)}
             </p>
-            {walletBalance > 0 ? (
-              <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium">
-                <Sparkles className="size-3.5" />
-                موجودی کیف پول: {walletBalance.toLocaleString("fa-IR")} تومان
-              </p>
-            ) : null}
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <span className="rounded-md bg-white/15 px-2 py-0.5 text-[10px] font-medium">
+                {isBusy ? "مشغول" : "در دسترس"}
+              </span>
+              {profile?.smsNotificationsEnabled === false ? (
+                <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-medium">
+                  پیامک خاموش
+                </span>
+              ) : null}
+            </div>
           </div>
 
           <Button
             type="button"
             variant="secondary"
             size="icon"
-            className="size-9 shrink-0 rounded-xl bg-white/15 text-white hover:bg-white/25"
+            className="size-9 shrink-0 rounded-lg bg-white/15 text-white hover:bg-white/25"
             asChild
           >
             <Link href="/profile/update" aria-label="ویرایش پروفایل">
@@ -217,65 +229,63 @@ export const ProfilePageView = () => {
             </Link>
           </Button>
         </div>
-      </div>
+
+        {walletBalance > 0 ? (
+          <p className="mt-3 text-xs text-primary-foreground/85">
+            کیف پول: {walletBalance.toLocaleString("fa-IR")} تومان
+          </p>
+        ) : null}
+      </header>
 
       <div className="space-y-4 px-4 py-4">
         <div className="grid grid-cols-3 gap-2">
-          <StatCard label="محصولات" value={profile?.stats.productsCount ?? 0} tone="primary" />
-          <StatCard label="آگهی‌ها" value={profile?.stats.adsCount ?? 0} tone="secondary" />
-          <StatCard label="علاقه‌مندی" value={profile?.stats.savedCount ?? 0} />
+          <StatCard
+            label="محصولات"
+            value={profile?.stats.productsCount ?? 0}
+            href="/profile/products"
+            tone="primary"
+          />
+          <StatCard
+            label="آگهی‌ها"
+            value={profile?.stats.adsCount ?? 0}
+            href="/profile/ads"
+            tone="secondary"
+          />
+          <StatCard
+            label="علاقه‌مندی"
+            value={profile?.stats.savedCount ?? 0}
+            href="/profile/bookmarks"
+          />
         </div>
 
-        <section className="rounded-2xl border border-border/70 bg-card p-3 shadow-sm">
-          <div className="mb-2 flex items-center justify-between px-1">
-            <h2 className="text-sm font-bold text-foreground">ثبت سریع</h2>
-            <span className="text-[11px] text-muted-foreground">آگهی یا محصول جدید</span>
-          </div>
+        <section className="rounded-2xl border border-border bg-card p-3">
+          <h2 className="mb-2 px-1 text-xs font-medium text-muted-foreground">ثبت سریع</h2>
           <div className="grid grid-cols-2 gap-2">
             <Button
               type="button"
               variant="outline"
-              className="h-auto flex-col gap-2 rounded-xl border-primary/20 bg-primary/5 py-4 hover:bg-primary/10"
+              className="h-auto flex-col gap-1.5 rounded-xl border-primary/20 bg-primary/5 py-3"
               onClick={() => router.push("/land/new")}
             >
-              <span className="flex size-9 items-center justify-center rounded-full bg-primary text-white">
-                <Plus className="size-4" />
-              </span>
+              <Plus className="size-4 text-primary" />
               <span className="text-xs font-semibold">محصول جدید</span>
             </Button>
             <Button
               type="button"
               variant="outline"
-              className="h-auto flex-col gap-2 rounded-xl border-secondary/30 bg-secondary/10 py-4 hover:bg-secondary/15"
+              className="h-auto flex-col gap-1.5 rounded-xl border-secondary/25 bg-secondary/5 py-3"
               onClick={() => router.push("/ads/new")}
             >
-              <span className="flex size-9 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
-                <Plus className="size-4" />
-              </span>
+              <Plus className="size-4 text-secondary" />
               <span className="text-xs font-semibold">آگهی جدید</span>
             </Button>
           </div>
         </section>
 
         <MenuSection title="حساب کاربری">
-          <MenuItem
-            icon={<Package size={18} />}
-            title="محصولات من"
-            subtitle="مدیریت محصولات ثبت‌شده"
-            href="/profile/products"
-          />
-          <MenuItem
-            icon={<ShoppingBag size={18} />}
-            title="آگهی‌های من"
-            subtitle="مدیریت آگهی‌های ثبت‌شده"
-            href="/profile/ads"
-          />
-          <MenuItem
-            icon={<Bookmark size={18} />}
-            title="علاقه‌مندی‌ها"
-            subtitle="آگهی‌ها و محصولات ذخیره‌شده"
-            href="/profile/bookmarks"
-          />
+          <MenuItem icon={<Package size={18} />} title="محصولات من" href="/profile/products" />
+          <MenuItem icon={<ShoppingBag size={18} />} title="آگهی‌های من" href="/profile/ads" />
+          <MenuItem icon={<Bookmark size={18} />} title="علاقه‌مندی‌ها" href="/profile/bookmarks" />
           <MenuItem
             icon={<Bell size={18} />}
             title="اعلان‌ها"
@@ -294,7 +304,7 @@ export const ProfilePageView = () => {
           <MenuItem
             icon={<Settings size={18} />}
             title="ویرایش پروفایل"
-            subtitle="نام، ایمیل و تصویر پروفایل"
+            subtitle="نام، تصویر، وضعیت و اعلان‌ها"
             href="/profile/update"
           />
           {profile?.vendor ? (
@@ -313,7 +323,6 @@ export const ProfilePageView = () => {
             <MenuItem
               icon={<LayoutDashboard size={18} />}
               title="پنل مدیریت"
-              subtitle="دسترسی ادمین"
               href="/admin"
               highlight
             />

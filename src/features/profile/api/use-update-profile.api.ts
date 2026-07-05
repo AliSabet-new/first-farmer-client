@@ -3,11 +3,15 @@ import { toast } from "sonner";
 
 import { apiForm } from "@/lib/api-client";
 
-type UpdateProfilePayload = {
+export type UserResponseStatus = "AVAILABLE" | "BUSY";
+
+export type UpdateProfilePayload = {
   firstName?: string;
   lastName?: string;
   email?: string;
   avatar?: File;
+  responseStatus?: UserResponseStatus;
+  smsNotificationsEnabled?: boolean;
 };
 
 type UpdateProfileResponse = {
@@ -25,6 +29,12 @@ export const useUpdateProfile = () => {
       if (payload.lastName !== undefined) formData.append("lastName", payload.lastName);
       if (payload.email !== undefined) formData.append("email", payload.email);
       if (payload.avatar) formData.append("avatar", payload.avatar);
+      if (payload.responseStatus !== undefined) {
+        formData.append("responseStatus", payload.responseStatus);
+      }
+      if (payload.smsNotificationsEnabled !== undefined) {
+        formData.append("smsNotificationsEnabled", String(payload.smsNotificationsEnabled));
+      }
 
       return apiForm.patch<UpdateProfileResponse>("/users/profile", { body: formData });
     },

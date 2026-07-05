@@ -26,6 +26,8 @@ export type UserProfile = {
   role: string;
   status: string;
   isVerified: boolean;
+  responseStatus: "AVAILABLE" | "BUSY";
+  smsNotificationsEnabled: boolean;
   createdAt: string;
   updatedAt: string;
   wallet: ProfileWallet;
