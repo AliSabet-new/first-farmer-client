@@ -14,13 +14,14 @@ export const EventCard = ({ item }: EventCardProps) => {
       href={`/events/${item.id}`}
       className="flex h-full w-full flex-col items-center justify-center space-y-2 p-1 hover:text-black"
     >
-      <div className="relative h-20 w-full overflow-hidden rounded-lg">
+      <div className="h-20 w-full overflow-hidden rounded-lg">
         <Image
           src={item.coverImageUrl}
           alt={item.title}
-          fill
+          width={400}
+          height={320}
           sizes={EVENT_IMAGE_SIZES}
-          className="object-cover"
+          className="h-full w-full object-cover"
         />
       </div>
 

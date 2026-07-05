@@ -44,7 +44,7 @@ export const AdsSearchBar = ({
         <div className="relative min-w-0 flex-1">
           <input
             dir="rtl"
-            type="search"
+            type="text"
             value={value}
             onChange={(event) => onChange(event.target.value)}
             placeholder="جستجوی آگهی"

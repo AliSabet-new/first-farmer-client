@@ -19,7 +19,7 @@ export const LandingNews = () => {
           <span className="font-semibold">بروزترین اخبار</span>
         </div>
 
-        <Link href="/fun" className="flex items-center pl-3 text-newreezGreen">
+        <Link href="/news" className="flex items-center pl-3 text-newreezGreen">
           <span className="border-b border-newreezGreen text-sm">مشاهده همه</span>
         </Link>
       </div>

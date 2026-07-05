@@ -21,7 +21,9 @@ const resolveMediaUrl = (value?: string | null): string | null => {
   return `${STORAGE_URL}${value.startsWith("/") ? value : `/${value}`}`;
 };
 
-const normalizeItem = (item: LandingMapPromoApiItem | null): LandingMapPromoItem | null => {
+const normalizeItem = (
+  item: LandingMapPromoApiItem | null,
+): LandingMapPromoItem | null => {
   if (!item) return null;
 
   const imageUrl = resolveMediaUrl(item.imagePath);

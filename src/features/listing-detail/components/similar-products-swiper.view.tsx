@@ -15,7 +15,7 @@ type SimilarProductsSwiperProps = {
 };
 
 const SWIPER_CLASS =
-  "similar-items-swiper w-full max-w-full [&_.swiper-wrapper]:!h-auto [&_.swiper-slide]:!h-auto";
+  "similar-items-swiper w-full max-w-full [&_.swiper-wrapper]:!h-auto [&_.swiper-wrapper]:!items-stretch [&_.swiper-slide]:!flex [&_.swiper-slide]:!h-auto";
 
 export const SimilarProductsSwiper = ({
   items,
@@ -42,13 +42,15 @@ export const SimilarProductsSwiper = ({
       <Swiper spaceBetween={8} slidesPerView={2.15} dir="rtl" className={SWIPER_CLASS}>
         {items.map((item) => (
           <SwiperSlide key={item.id}>
-            <ProductGridCard item={item} />
+            <div className="h-full w-full [&>a]:h-full">
+              <ProductGridCard item={item} />
+            </div>
           </SwiperSlide>
         ))}
         <SwiperSlide>
           <Link
             href="/products"
-            className="flex min-h-52 w-full flex-col items-center justify-center gap-2 rounded-md border border-newreezGreen p-3 no-underline"
+            className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-md border border-newreezGreen p-3 no-underline"
           >
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50">
               <ArrowLeft size={18} className="text-newreezGreen" />

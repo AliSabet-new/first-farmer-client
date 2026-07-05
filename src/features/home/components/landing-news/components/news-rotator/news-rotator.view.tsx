@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 
 import { Link } from "@/components/link";
+import { articleDetailPath } from "@/features/articles/api/article.utils";
 
 import type { NewsRotatorProps } from "@/features/home/components/landing-news/components/news-rotator/types";
 
@@ -40,7 +41,7 @@ export const NewsRotator = ({ items }: NewsRotatorProps) => {
           isVisible ? "opacity-100" : "opacity-0"
         }`}
       >
-        <Link href={`/fun/news/${currentItem.id}`} className="relative block h-full w-full">
+        <Link href={articleDetailPath(currentItem.id)} className="relative block h-full w-full">
           <Image
             src={currentItem.coverImageUrl}
             alt={currentItem.title}
