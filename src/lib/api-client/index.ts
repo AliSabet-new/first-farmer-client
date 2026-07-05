@@ -120,6 +120,9 @@ export const api = {
 };
 
 export const apiForm = {
+  post: <T = unknown>(path: string, opts: FormDataRequestOptions) =>
+    request<T>("POST", path, { body: opts.body }, opts),
+
   patch: <T = unknown>(path: string, opts: FormDataRequestOptions) =>
     request<T>("PATCH", path, { body: opts.body }, opts),
 };

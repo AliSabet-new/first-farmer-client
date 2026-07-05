@@ -28,7 +28,7 @@ export const getRefreshCookieName = () =>
 
 export const ROUTES = {
   publicAuth: ["/auth/signin", "/auth/verify"],
-  protected: ["/profile", "/land/new", "/ads/new", "/chats", "/chat"],
+  protected: ["/profile", "/products/new", "/land/new", "/ads/new", "/chats", "/chat"],
 } as const;
 
 export interface AccessPayload {

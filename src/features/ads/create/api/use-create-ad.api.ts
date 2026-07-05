@@ -1,0 +1,64 @@
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+import { apiForm } from "@/lib/api-client";
+
+import type { CreateAdFormValues } from "@/features/ads/create/api/create-ad.schema";
+
+export type CreateAdPayload = CreateAdFormValues & {
+  media: File[];
+};
+
+type CreateAdResponse = {
+  status: "success" | "error";
+  message: string;
+  data?: {
+    id: number;
+  };
+};
+
+const appendIfPresent = (formData: FormData, key: string, value: string | number | boolean | undefined) => {
+  if (value === undefined || value === "") return;
+  formData.append(key, String(value));
+};
+
+export const useCreateAd = () => {
+  return useMutation<CreateAdResponse, Error, CreateAdPayload>({
+    mutationFn: async (payload) => {
+      const formData = new FormData();
+
+      formData.append("title", payload.title);
+      formData.append("categoryId", String(payload.categoryId));
+      formData.append("provinceId", String(payload.provinceId));
+      formData.append("cityId", String(payload.cityId));
+      formData.append("listingType", payload.listingType);
+      formData.append("isFixedPrice", String(payload.isFixedPrice));
+      formData.append("isExchangeable", String(payload.isExchangeable));
+      formData.append("contactPhone", payload.contactPhone);
+
+      appendIfPresent(formData, "description", payload.description);
+      appendIfPresent(formData, "price", payload.price);
+      appendIfPresent(formData, "discount", payload.discount);
+      appendIfPresent(formData, "latitude", payload.latitude);
+      appendIfPresent(formData, "longitude", payload.longitude);
+      appendIfPresent(formData, "address", payload.address);
+      appendIfPresent(formData, "district", payload.district);
+
+      for (const file of payload.media) {
+        formData.append("media", file);
+      }
+
+      return apiForm.post<CreateAdResponse>("/classified-listings", { body: formData });
+    },
+    onSuccess: (data) => {
+      if (data.status === "success") {
+        toast.success(data.message || "آگهی با موفقیت ثبت شد");
+        return;
+      }
+      toast.error(data.message);
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
+};

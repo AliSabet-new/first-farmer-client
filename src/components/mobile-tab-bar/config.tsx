@@ -51,7 +51,7 @@ export const DEFAULT_HUB_ACTIONS: HubAction[] = [
     id: "product",
     title: "محصول جدید",
     description: "محصولات زراعی، باغی و ...",
-    href: "/land/new",
+    href: "/products/new",
     requiresAuth: true,
     authRedirectHref: "/auth/signout",
   },

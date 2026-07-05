@@ -265,7 +265,7 @@ export const ProfilePageView = () => {
               type="button"
               variant="outline"
               className="h-auto flex-col gap-1.5 rounded-xl border-primary/20 bg-primary/5 py-3"
-              onClick={() => router.push("/land/new")}
+              onClick={() => router.push("/products/new")}
             >
               <Plus className="size-4 text-primary" />
               <span className="text-xs font-semibold">محصول جدید</span>
