@@ -28,6 +28,13 @@ const nextConfig: NextConfig = {
     return [
       { source: "/fun", destination: "/news", permanent: true },
       { source: "/fun/news/:id", destination: "/news/:id", permanent: true },
+      { source: "/setting/about-us", destination: "/about", permanent: true },
+      { source: "/setting/contact", destination: "/contact", permanent: true },
+      { source: "/setting/rules", destination: "/rules", permanent: true },
+      { source: "/land/rules/hint", destination: "/hints/register-product", permanent: true },
+      { source: "/ads/hints", destination: "/hints/register-ad", permanent: true },
+      { source: "/hints/diffrents", destination: "/hints/differences", permanent: true },
+      { source: "/hints/pay", destination: "/hints/promotions", permanent: true },
     ];
   },
   images: {

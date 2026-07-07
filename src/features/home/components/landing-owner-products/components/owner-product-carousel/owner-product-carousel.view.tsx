@@ -10,7 +10,12 @@ import "swiper/css";
 
 export const OwnerProductCarousel = ({ items }: OwnerProductCarouselProps) => {
   return (
-    <Swiper loop={false} spaceBetween={1} centeredSlides={false} slidesPerView={2.3}>
+    <Swiper
+      loop={false}
+      spaceBetween={1}
+      centeredSlides={false}
+      slidesPerView={2.3}
+    >
       {items.map((item) => (
         <SwiperSlide key={item.id}>
           <OwnerProductCard item={item} />

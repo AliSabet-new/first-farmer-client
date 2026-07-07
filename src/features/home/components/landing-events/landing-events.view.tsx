@@ -15,12 +15,20 @@ export const LandingEvents = () => {
     <section className="mx-auto mb-3 mt-4 w-full max-w-md">
       <div className="mb-2 flex items-center justify-between">
         <div className="flex items-center gap-2 px-3">
-          <span aria-hidden className="block h-5 w-1 rounded-full bg-newreezGreen" />
+          <span
+            aria-hidden
+            className="block h-5 w-1 rounded-full bg-newreezGreen"
+          />
           <span className="font-semibold">رویداد ها</span>
         </div>
 
-        <Link href="/events" className="flex items-center pl-3 text-newreezGreen">
-          <span className="border-b border-newreezGreen text-sm">مشاهده همه</span>
+        <Link
+          href="/events"
+          className="flex items-center pl-3 text-newreezGreen"
+        >
+          <span className="border-b border-newreezGreen text-sm">
+            مشاهده همه
+          </span>
         </Link>
       </div>
 

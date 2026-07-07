@@ -32,7 +32,13 @@ export const SpecialSaleCarousel = ({ items }: SpecialSaleCarouselProps) => {
             className="flex h-[104px] overflow-hidden rounded-xl border border-rose-100 bg-white shadow-sm transition hover:shadow-md"
           >
             <div className="relative h-full w-[88px] flex-shrink-0">
-              <Image src={item.coverImageUrl} alt={item.title} fill unoptimized className="object-cover" />
+              <Image
+                src={item.coverImageUrl}
+                alt={item.title}
+                fill
+                unoptimized
+                className="object-cover"
+              />
               {item.discountPercent != null && (
                 <span className="absolute left-1 top-1 rounded bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
                   {item.discountPercent}%
@@ -41,7 +47,9 @@ export const SpecialSaleCarousel = ({ items }: SpecialSaleCarouselProps) => {
             </div>
 
             <div className="flex min-w-0 flex-1 flex-col justify-between p-2 text-right">
-              <h3 className="line-clamp-2 text-xs font-bold text-gray-900">{item.title}</h3>
+              <h3 className="line-clamp-2 text-xs font-bold text-gray-900">
+                {item.title}
+              </h3>
               <div className="space-y-1">
                 {item.cityName && (
                   <div className="flex items-center justify-end gap-1 text-[10px] text-gray-500">
@@ -50,9 +58,13 @@ export const SpecialSaleCarousel = ({ items }: SpecialSaleCarouselProps) => {
                   </div>
                 )}
                 {item.discountedPriceLabel ? (
-                  <div className="text-xs font-bold text-emerald-700">{item.discountedPriceLabel} تومان</div>
+                  <div className="text-xs font-bold text-emerald-700">
+                    {item.discountedPriceLabel} تومان
+                  </div>
                 ) : item.priceLabel ? (
-                  <div className="text-xs font-bold text-gray-700">{item.priceLabel} تومان</div>
+                  <div className="text-xs font-bold text-gray-700">
+                    {item.priceLabel} تومان
+                  </div>
                 ) : null}
               </div>
             </div>

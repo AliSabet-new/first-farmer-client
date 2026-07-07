@@ -53,7 +53,6 @@ export const DEFAULT_HUB_ACTIONS: HubAction[] = [
     description: "محصولات زراعی، باغی و ...",
     href: "/products/new",
     requiresAuth: true,
-    authRedirectHref: "/auth/signout",
   },
   {
     id: "ad",
@@ -61,7 +60,6 @@ export const DEFAULT_HUB_ACTIONS: HubAction[] = [
     description: "نهاده، ماشین‌آلات و ...",
     href: "/ads/new",
     requiresAuth: true,
-    authRedirectHref: "/auth/signout",
   },
 ];
 

@@ -1,0 +1,79 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  CopyPlus,
+  DownloadCloud,
+  HelpCircle,
+  Info,
+  PackagePlus,
+  Phone,
+} from "lucide-react";
+
+export type ServicesQuickAction = {
+  id: string;
+  title: string;
+  subtitle: string;
+  href: string;
+  icon: LucideIcon;
+  requiresAuth?: boolean;
+};
+
+export type ServicesLinkItem = {
+  id: string;
+  title: string;
+  subtitle?: string;
+  href: string;
+  icon: LucideIcon;
+  highlight?: boolean;
+  ctaLabel?: string;
+};
+
+export const SERVICES_QUICK_ACTIONS: ServicesQuickAction[] = [
+  {
+    id: "new-product",
+    title: "ثبت محصول جدید",
+    subtitle: "معرفی رایگان محصولات کشاورزی به بازار",
+    href: "/products/new",
+    icon: PackagePlus,
+    requiresAuth: true,
+  },
+  {
+    id: "new-ad",
+    title: "ثبت آگهی جدید",
+    subtitle: "ثبت آگهی‌های کشاورزی بدون هزینه",
+    href: "/ads/new",
+    icon: CopyPlus,
+    requiresAuth: true,
+  },
+];
+
+export const SERVICES_APP_LINK: ServicesLinkItem = {
+  id: "download",
+  title: "دانلود اپلیکیشن اول‌کشاورز",
+  subtitle: "نسخه اندروید",
+  href: "/download",
+  icon: DownloadCloud,
+  highlight: true,
+  ctaLabel: "دانلود مستقیم",
+};
+
+export const SERVICES_SUPPORT_LINKS: ServicesLinkItem[] = [
+  {
+    id: "hints",
+    title: "راهنمای اول‌کشاورز",
+    href: "/hints",
+    icon: HelpCircle,
+  },
+  {
+    id: "contact",
+    title: "تماس با پشتیبانی",
+    subtitle: "۰۷۱-۳۳۷۰۸۲۱۱",
+    href: "/contact",
+    icon: Phone,
+  },
+  {
+    id: "about",
+    title: "درباره اول‌کشاورز",
+    href: "/about",
+    icon: Info,
+  },
+];

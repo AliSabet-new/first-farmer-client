@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 
 import {
   ROUTES,
-  getBacklinkFromRequest,
   matchesRoute,
   redirectTo,
   redirectToLogin,
@@ -34,11 +33,6 @@ export default async function proxy(req: NextRequest): Promise<NextResponse> {
 
   if (isPublicAuth) {
     if (hasSession) {
-      const backlink = getBacklinkFromRequest(req);
-      if (backlink && pathname === "/auth/signin") {
-        return withForwardedSetCookies(redirectTo(backlink, req), refreshedCookies);
-      }
-
       return withForwardedSetCookies(redirectTo("/", req), refreshedCookies);
     }
 
@@ -62,6 +56,7 @@ export const config = {
     "/products/new/:path*",
     "/land/new",
     "/land/new/:path*",
+    "/ads/new",
     "/ads/new/:path*",
     "/chats/:path*",
     "/chat/:path*",

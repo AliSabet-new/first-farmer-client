@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { ChevronLeft, Plus } from "lucide-react";
 
 import {
@@ -10,7 +9,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { getAuthToken } from "@/lib/auth-token";
+import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 import { cn } from "@/lib/utils";
 
 import type { CreateHubSheetProps } from "@/components/mobile-tab-bar/types";
@@ -22,15 +21,9 @@ export const CreateHubSheet = ({
   title,
   description,
 }: CreateHubSheetProps) => {
-  const router = useRouter();
-
   const handleActionClick = (action: CreateHubSheetProps["actions"][number]) => {
-    if (action.requiresAuth && !getAuthToken()) {
-      router.push(action.authRedirectHref ?? "/auth/signout");
-      return;
-    }
-
-    router.push(action.href);
+    onOpenChange(false);
+    navigateToProtectedRoute(action.href);
   };
 
   return (

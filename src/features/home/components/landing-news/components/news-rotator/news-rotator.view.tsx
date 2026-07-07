@@ -41,7 +41,10 @@ export const NewsRotator = ({ items }: NewsRotatorProps) => {
           isVisible ? "opacity-100" : "opacity-0"
         }`}
       >
-        <Link href={articleDetailPath(currentItem.id)} className="relative block h-full w-full">
+        <Link
+          href={articleDetailPath(currentItem.id)}
+          className="relative block h-full w-full"
+        >
           <Image
             src={currentItem.coverImageUrl}
             alt={currentItem.title}
@@ -52,7 +55,9 @@ export const NewsRotator = ({ items }: NewsRotatorProps) => {
           />
 
           <div className="absolute bottom-0 left-0 right-0 flex h-20 items-center bg-gradient-to-t from-black/90 via-black/70 to-transparent px-2">
-            <span className="line-clamp-2 text-xs font-bold text-white">{currentItem.title}</span>
+            <span className="line-clamp-2 text-xs font-bold text-white">
+              {currentItem.title}
+            </span>
           </div>
         </Link>
       </div>

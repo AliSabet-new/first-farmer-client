@@ -26,7 +26,10 @@ export const EventCard = ({ item }: EventCardProps) => {
       </div>
 
       <div className="flex w-full min-w-0 flex-col items-start justify-center">
-        <span className="block w-full truncate text-xs font-medium" title={item.title}>
+        <span
+          className="block w-full truncate text-xs font-medium"
+          title={item.title}
+        >
           {item.title}
         </span>
       </div>

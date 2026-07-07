@@ -146,6 +146,39 @@ export const ProfileUpdatePageView = () => {
     if (avatarInputRef.current) avatarInputRef.current.value = "";
   };
 
+  const handleResponseStatusChange = (value: UserResponseStatus) => {
+    const previous = responseStatus;
+    setResponseStatus(value);
+    updateProfile(
+      { responseStatus: value },
+      {
+        onSuccess: (data) => {
+          if (data.status !== "success") {
+            setResponseStatus(previous);
+          }
+        },
+        onError: () => setResponseStatus(previous),
+      },
+    );
+  };
+
+  const handleSmsToggle = () => {
+    const next = !smsEnabled;
+    const previous = smsEnabled;
+    setSmsEnabled(next);
+    updateProfile(
+      { smsNotificationsEnabled: next },
+      {
+        onSuccess: (data) => {
+          if (data.status !== "success") {
+            setSmsEnabled(previous);
+          }
+        },
+        onError: () => setSmsEnabled(previous),
+      },
+    );
+  };
+
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     updateProfile(
@@ -177,7 +210,10 @@ export const ProfileUpdatePageView = () => {
             <ChevronRight className="size-5" />
           </Link>
         </Button>
-        <h1 className="text-base font-bold">ویرایش پروفایل</h1>
+        <div className="min-w-0">
+          <h1 className="text-base font-bold">ویرایش پروفایل</h1>
+          <p className="text-xs text-muted-foreground">اطلاعات شخصی، وضعیت و اعلان‌ها</p>
+        </div>
       </header>
 
       <form onSubmit={handleSubmit} className="space-y-5 px-4 py-5">
@@ -264,7 +300,10 @@ export const ProfileUpdatePageView = () => {
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <section
+          id="status"
+          className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+        >
           <div className="border-b border-border px-4 py-3">
             <h2 className="text-sm font-bold text-foreground">وضعیت پاسخگویی</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">نمایش شماره تماس برای سایر کاربران</p>
@@ -284,7 +323,9 @@ export const ProfileUpdatePageView = () => {
             <select
               value={responseStatus}
               disabled={isLoading || isPending}
-              onChange={(event) => setResponseStatus(event.target.value as UserResponseStatus)}
+              onChange={(event) =>
+                handleResponseStatusChange(event.target.value as UserResponseStatus)
+              }
               className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary disabled:opacity-60"
             >
               <option value="AVAILABLE">در دسترس</option>
@@ -298,7 +339,10 @@ export const ProfileUpdatePageView = () => {
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <section
+          id="notifications"
+          className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+        >
           <div className="border-b border-border px-4 py-3">
             <h2 className="text-sm font-bold text-foreground">اعلان‌ها</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">مدیریت پیامک و اعلان‌های داخل برنامه</p>
@@ -322,7 +366,7 @@ export const ProfileUpdatePageView = () => {
             <ToggleSwitch
               enabled={smsEnabled}
               disabled={isLoading || isPending}
-              onToggle={() => setSmsEnabled((current) => !current)}
+              onToggle={handleSmsToggle}
               ariaLabel="اعلان پیامکی"
             />
           </div>
@@ -334,6 +378,13 @@ export const ProfileUpdatePageView = () => {
             اطلاع‌رسانی را خاموش یا روشن کنید.
           </p>
         </div>
+
+        <Link
+          href="/notifications"
+          className="block rounded-2xl border border-border bg-card p-4 text-center text-sm font-semibold text-primary transition-colors hover:bg-muted/40"
+        >
+          مشاهده اعلان‌های من
+        </Link>
 
         <Button type="submit" className="w-full rounded-xl py-5" disabled={isPending || isLoading}>
           {isPending ? (

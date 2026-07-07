@@ -25,6 +25,7 @@ import { TabBarItem } from "@/components/mobile-tab-bar/components/tab-item";
 import { Z_INDEX } from "@/constants";
 import { getUnseenMessages } from "@/features/chat/api/unseen-messages";
 import { useHasMounted } from "@/hooks/use-has-mounted";
+import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 import { getAuthToken } from "@/lib/auth-token";
 import { cn } from "@/lib/utils";
 
@@ -47,7 +48,7 @@ const HINT_ROUTES: Record<BottomNavigationPlusProps["type"], string> = {
 };
 
 const NEW_ITEM_ROUTES: Record<BottomNavigationPlusProps["type"], string> = {
-  land: "/land/new",
+  land: "/products/new",
   ads: "/ads/new",
   video: "/fun/user",
 };
@@ -113,14 +114,9 @@ export const BottomNavigationPlus = ({
     );
     const targetHref = primaryAction?.href ?? NEW_ITEM_ROUTES[type];
 
-    if (primaryAction?.requiresAuth && !token) {
-      router.push(primaryAction.authRedirectHref ?? "/auth/signin");
-      return;
-    }
-
-    router.push(targetHref);
     setFabOpen(false);
-  }, [router, token, type]);
+    navigateToProtectedRoute(targetHref);
+  }, [type]);
 
   const handleHint = useCallback(() => {
     router.push(HINT_ROUTES[type]);

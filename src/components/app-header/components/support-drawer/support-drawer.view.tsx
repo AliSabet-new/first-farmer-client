@@ -30,9 +30,9 @@ export const SupportDrawer = ({ open, onOpenChange }: SupportDrawerProps) => {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        overlayClassName="z-[260]"
+        overlayClassName="z-[300]"
         className={cn(
-          "z-270 mx-auto h-auto max-h-[90vh] w-full max-w-full overflow-y-auto rounded-t-[10px] px-2 pb-6 pt-8 sm:max-h-[88vh] sm:max-w-lg",
+          "z-[310] mx-auto h-auto max-h-[90vh] w-full max-w-full overflow-y-auto rounded-t-[10px] px-2 pb-6 pt-8 sm:max-h-[88vh] sm:max-w-lg",
           "[&>button]:hidden",
         )}
       >

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { parseAsBoolean, useQueryState } from "nuqs";
 
@@ -14,6 +14,7 @@ import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useScrollDirection } from "@/hooks/use-scroll-direction";
 import { cn } from "@/lib/utils";
 import { useFloatNav } from "@/store/use-float-nav";
+import { useSidebar } from "@/store/use-sidebar";
 
 import type { AppHeaderProps } from "@/components/app-header/types";
 
@@ -27,13 +28,12 @@ export const AppHeader = ({
   showFloatingSupportOnHome = true,
 }: AppHeaderProps) => {
   const pathname = usePathname();
-  const previousPathnameRef = useRef<string | null>(null);
   const setIsFloatNavVisible = useFloatNav((state) => state.setIsVisible);
   const { isScrollingDown } = useScrollDirection();
-  const [isSidebarOpen, setIsSidebarOpen] = useQueryState(
-    "menuOpen",
-    parseAsBoolean.withDefault(false).withOptions({ history: "push" }),
-  );
+  const isSidebarOpen = useSidebar((state) => state.isOpen);
+  const openSidebar = useSidebar((state) => state.open);
+  const closeSidebar = useSidebar((state) => state.close);
+  const toggleSidebar = useSidebar((state) => state.toggle);
   const [isSupportOpen, setIsSupportOpen] = useQueryState(
     "supportOpen",
     parseAsBoolean.withDefault(false).withOptions({ history: "push" }),
@@ -54,21 +54,8 @@ export const AppHeader = ({
   }, [isSearchOpen, isSupportOpen, setIsFloatNavVisible]);
 
   useEffect(() => {
-    if (!pathname) {
-      return;
-    }
-
-    if (previousPathnameRef.current === null) {
-      previousPathnameRef.current = pathname;
-      return;
-    }
-
-    if (previousPathnameRef.current !== pathname) {
-      setIsSidebarOpen(false);
-      setIsSupportOpen(false);
-      previousPathnameRef.current = pathname;
-    }
-  }, [pathname, setIsSidebarOpen, setIsSupportOpen]);
+    closeSidebar();
+  }, [pathname, closeSidebar]);
 
   const showFloatingSupport =
     showFloatingSupportOnHome &&
@@ -78,7 +65,7 @@ export const AppHeader = ({
 
   return (
     <>
-      <div className="fixed inset-x-0 top-0 z-200 w-full">
+      <div className="fixed inset-x-0 top-0 z-[200] w-full">
         <div
           className={cn(
             "mx-auto w-full bg-background px-2 py-3",
@@ -92,14 +79,20 @@ export const AppHeader = ({
             backHref={backHref}
             isAuthenticated={isAuthenticated}
             isMenuOpen={isSidebarOpen}
-            onMenuOpen={() => setIsSidebarOpen(!isSidebarOpen)}
+            onMenuOpen={toggleSidebar}
           />
         </div>
       </div>
 
       <SidebarDrawer
         open={isSidebarOpen}
-        onOpenChange={setIsSidebarOpen}
+        onOpenChange={(open) => {
+          if (open) {
+            openSidebar();
+            return;
+          }
+          closeSidebar();
+        }}
       />
       <SupportDrawer
         open={isSupportOpen}

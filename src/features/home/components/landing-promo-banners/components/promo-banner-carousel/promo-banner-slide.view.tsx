@@ -26,7 +26,13 @@ const renderLine = (line: string, highlightText: string | null) => {
 const PromoBannerSlideContent = ({ item }: PromoBannerSlideProps) => {
   return (
     <>
-      <Image src={item.imageUrl} alt={item.alt} fill unoptimized className="object-cover px-0.5" />
+      <Image
+        src={item.imageUrl}
+        alt={item.alt}
+        fill
+        unoptimized
+        className="object-cover px-0.5"
+      />
 
       <div
         className="absolute right-[25px] top-0 z-10 flex h-10 w-fit items-center justify-center rounded-b-lg bg-blue-700 px-2 text-center text-sm font-[iransans] text-white"
@@ -40,7 +46,9 @@ const PromoBannerSlideContent = ({ item }: PromoBannerSlideProps) => {
         style={{ pointerEvents: "none" }}
       >
         {item.contentLines.map((line) => (
-          <p key={`${item.id}-${line}`}>{renderLine(line, item.highlightText)}</p>
+          <p key={`${item.id}-${line}`}>
+            {renderLine(line, item.highlightText)}
+          </p>
         ))}
 
         {item.ctaLabel && (
@@ -56,7 +64,10 @@ const PromoBannerSlideContent = ({ item }: PromoBannerSlideProps) => {
 export const PromoBannerSlide = ({ item }: PromoBannerSlideProps) => {
   if (item.href) {
     return (
-      <Link href={item.href} className="relative block h-full w-full overflow-hidden">
+      <Link
+        href={item.href}
+        className="relative block h-full w-full overflow-hidden"
+      >
         <PromoBannerSlideContent item={item} />
       </Link>
     );

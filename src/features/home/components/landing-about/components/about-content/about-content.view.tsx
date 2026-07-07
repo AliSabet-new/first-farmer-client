@@ -1,6 +1,5 @@
 "use client";
 
-
 import type { LandingAboutItem } from "@/features/home/components/landing-about/api/landing-about.types";
 
 type AboutContentProps = {
@@ -13,19 +12,23 @@ export const AboutContent = ({ item }: AboutContentProps) => {
 
   return (
     <>
-     
-
       {(hasHeading || hasBody) && (
         <div className="mt-5 px-3 pb-5">
           {hasHeading && (
             <div className="flex items-center justify-center gap-2 whitespace-nowrap text-center">
               {item.title && (
-                <h2 style={{ fontSize: "15px" }} className="text-center font-bold">
+                <h2
+                  style={{ fontSize: "15px" }}
+                  className="text-center font-bold"
+                >
                   {item.title}
                 </h2>
               )}
               {item.subtitle && (
-                <p style={{ fontSize: "15px" }} className="relative text-center font-bold">
+                <p
+                  style={{ fontSize: "15px" }}
+                  className="relative text-center font-bold"
+                >
                   {item.subtitle}
                 </p>
               )}

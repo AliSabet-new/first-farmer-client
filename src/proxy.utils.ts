@@ -8,7 +8,9 @@ import {
 
 const resolveApiBase = (req?: NextRequest) => {
   const configured =
-    process.env.API_SERVER_URL?.replace(/\/$/, "") ?? API_URL?.replace(/\/$/, "") ?? "";
+    process.env.API_SERVER_URL?.replace(/\/$/, "") ??
+    API_URL?.replace(/\/$/, "") ??
+    "";
 
   if (configured.startsWith("http")) return configured;
   if (configured.startsWith("/") && req) {
@@ -27,8 +29,16 @@ export const getRefreshCookieName = () =>
   process.env.AUTH_REFRESH_COOKIE_NAME?.trim() || "x-auth-refresh";
 
 export const ROUTES = {
+  /** Auth pages for guests only; logged-in users are redirected home by proxy. */
   publicAuth: ["/auth/signin", "/auth/verify"],
-  protected: ["/profile", "/products/new", "/land/new", "/ads/new", "/chats", "/chat"],
+  protected: [
+    "/profile",
+    "/products/new",
+    "/land/new",
+    "/ads/new",
+    "/chats",
+    "/chat",
+  ],
 } as const;
 
 export interface AccessPayload {
@@ -40,7 +50,9 @@ export interface AccessPayload {
 }
 
 export const matchesRoute = (pathname: string, routes: readonly string[]) => {
-  return routes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  return routes.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
 };
 
 export const redirectTo = (path: string, req: NextRequest) => {
@@ -112,7 +124,9 @@ const verifyHs256Jwt = async (
   const [encodedHeader, encodedPayload, encodedSignature] = parts;
 
   try {
-    const headerJson = new TextDecoder().decode(base64UrlToUint8(encodedHeader));
+    const headerJson = new TextDecoder().decode(
+      base64UrlToUint8(encodedHeader),
+    );
     const header = JSON.parse(headerJson) as { alg?: string; typ?: string };
 
     if (header.alg !== "HS256") return null;
@@ -134,7 +148,9 @@ const verifyHs256Jwt = async (
       return null;
     }
 
-    const payloadJson = new TextDecoder().decode(base64UrlToUint8(encodedPayload));
+    const payloadJson = new TextDecoder().decode(
+      base64UrlToUint8(encodedPayload),
+    );
     return JSON.parse(payloadJson) as JwtPayload;
   } catch {
     return null;
@@ -160,7 +176,9 @@ const buildAccessPayload = (payload: JwtPayload): AccessPayload | null => {
   return out;
 };
 
-export const verifyAccessJwt = async (token: string): Promise<AccessPayload | null> => {
+export const verifyAccessJwt = async (
+  token: string,
+): Promise<AccessPayload | null> => {
   const secret = getJwtSecretValue();
   if (!secret || !token) return null;
 
@@ -186,8 +204,8 @@ const hasAuthSessionCookies = (req: NextRequest) => {
   const refreshName = getRefreshCookieName();
   return Boolean(
     req.cookies.get(refreshName)?.value ||
-      req.cookies.get(COOKIES.access)?.value ||
-      req.cookies.get(COOKIES.legacyAccess)?.value,
+    req.cookies.get(COOKIES.access)?.value ||
+    req.cookies.get(COOKIES.legacyAccess)?.value,
   );
 };
 
@@ -205,14 +223,18 @@ export const shouldAttemptSessionRefresh = (req: NextRequest) => {
 };
 
 const getSetCookieLines = (response: Response): string[] => {
-  const headers = response.headers as unknown as { getSetCookie?: () => string[] };
+  const headers = response.headers as unknown as {
+    getSetCookie?: () => string[];
+  };
   if (typeof headers.getSetCookie === "function") return headers.getSetCookie();
 
   const single = response.headers.get("set-cookie");
   return single ? [single] : [];
 };
 
-const extractAccessTokenFromSetCookies = (setCookies: string[]): string | null => {
+const extractAccessTokenFromSetCookies = (
+  setCookies: string[],
+): string | null => {
   const names = [COOKIES.access, COOKIES.legacyAccess];
 
   for (const line of setCookies) {
@@ -223,7 +245,9 @@ const extractAccessTokenFromSetCookies = (setCookies: string[]): string | null =
 
       const start = index + prefix.length;
       const end = line.indexOf(";", start);
-      const token = (end === -1 ? line.slice(start) : line.slice(start, end)).trim();
+      const token = (
+        end === -1 ? line.slice(start) : line.slice(start, end)
+      ).trim();
       if (token) return token;
     }
   }
@@ -269,7 +293,9 @@ export const tryRefreshSession = async (
   const currentCookie = req.headers.get("cookie") ?? "";
   const cookieHeader = currentCookie.includes(`${refreshName}=`)
     ? currentCookie
-    : [currentCookie, `${refreshName}=${refreshValue}`].filter(Boolean).join("; ");
+    : [currentCookie, `${refreshName}=${refreshValue}`]
+        .filter(Boolean)
+        .join("; ");
 
   try {
     const response = await fetch(`${API_BASE}/auth/refresh`, {
@@ -304,4 +330,3 @@ export const tryRefreshSession = async (
     return null;
   }
 };
-

@@ -11,7 +11,10 @@ import type { MarketPriceCardProps } from "@/features/home/components/landing-ma
 
 const ROTATE_LABELS = ["max", "min", "hub"] as const;
 
-export const MarketPriceCard = ({ item, isActive = false }: MarketPriceCardProps) => {
+export const MarketPriceCard = ({
+  item,
+  isActive = false,
+}: MarketPriceCardProps) => {
   const [isPositive, setIsPositive] = useState(false);
   const [changePercentText, setChangePercentText] = useState("");
   const [rotateIndex, setRotateIndex] = useState(0);
@@ -77,7 +80,9 @@ export const MarketPriceCard = ({ item, isActive = false }: MarketPriceCardProps
                 {item.name.slice(0, 1)}
               </div>
             )}
-            <h3 className="text-[13px] font-semibold text-gray-900">{item.name}</h3>
+            <h3 className="text-[13px] font-semibold text-gray-900">
+              {item.name}
+            </h3>
           </div>
 
           {changePercentText && (
@@ -116,7 +121,9 @@ export const MarketPriceCard = ({ item, isActive = false }: MarketPriceCardProps
 
         <div className="mt-3 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-700">تخمین میانگین قیمت میدان</span>
+            <span className="text-xs font-semibold text-gray-700">
+              تخمین میانگین قیمت میدان
+            </span>
             <span className="mt-1 flex items-center gap-1 text-[15px] font-semibold tracking-tight text-newreezGreen">
               {formatCurrency(item.referencePrice)}
               <span className="text-xs text-gray-500">تومان</span>

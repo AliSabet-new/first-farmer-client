@@ -25,4 +25,3 @@ export const withReturnQuery = (
   if (!returnPath) return route;
   return `${route}?${AUTH_BACKLINK_PARAM}=${encodeURIComponent(returnPath)}`;
 };
-

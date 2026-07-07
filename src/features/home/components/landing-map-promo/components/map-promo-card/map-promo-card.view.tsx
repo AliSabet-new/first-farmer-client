@@ -10,8 +10,17 @@ import type { MapPromoCardProps } from "@/features/home/components/landing-map-p
 export const MapPromoCard = ({ item }: MapPromoCardProps) => {
   return (
     <div className="h-[220px] min-h-[220px] w-full">
-      <Link href={item.href} className="relative block h-full min-h-[220px] w-full overflow-hidden">
-        <Image src={item.imageUrl} alt={item.alt} fill unoptimized className="object-cover" />
+      <Link
+        href={item.href}
+        className="relative block h-full min-h-[220px] w-full overflow-hidden"
+      >
+        <Image
+          src={item.imageUrl}
+          alt={item.alt}
+          fill
+          unoptimized
+          className="object-cover"
+        />
 
         {item.badgeLabel && (
           <div

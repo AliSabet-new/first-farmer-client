@@ -15,12 +15,17 @@ export const LandingAds = () => {
     <section className="mx-auto mt-4 w-full max-w-md">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 px-2">
-          <span aria-hidden className="block h-5 w-1 rounded-full bg-newreezGreen" />
+          <span
+            aria-hidden
+            className="block h-5 w-1 rounded-full bg-newreezGreen"
+          />
           <span className="font-semibold">جدیدترین آگهی ها</span>
         </div>
 
         <Link href="/ads" className="flex items-center pl-2 text-newreezGreen">
-          <span className="border-b border-newreezGreen text-sm">مشاهده همه</span>
+          <span className="border-b border-newreezGreen text-sm">
+            مشاهده همه
+          </span>
         </Link>
       </div>
 

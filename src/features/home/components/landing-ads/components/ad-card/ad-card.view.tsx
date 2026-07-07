@@ -4,7 +4,11 @@ import { MapPin, Play, Zap } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 
-import { getPromotionBadgeTone, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
+import {
+  getPromotionBadgeTone,
+  promotionBadgeClassName,
+  PROMOTION_TIER,
+} from "@/lib/listing-promotion";
 
 import type { AdCardProps } from "@/features/home/components/landing-ads/components/ad-card/types";
 
@@ -12,8 +16,11 @@ const AD_IMAGE_SIZES = "(max-width: 28rem) 44vw, 12rem";
 
 export const AdCard = ({ item }: AdCardProps) => {
   const router = useRouter();
-  const hasDiscount = item.discountPercent != null && item.discountedPriceLabel != null;
-  const badgeTone = item.promotionBadgeLabel ? getPromotionBadgeTone(item.promotionTier) : null;
+  const hasDiscount =
+    item.discountPercent != null && item.discountedPriceLabel != null;
+  const badgeTone = item.promotionBadgeLabel
+    ? getPromotionBadgeTone(item.promotionTier)
+    : null;
 
   return (
     <button
@@ -42,18 +49,24 @@ export const AdCard = ({ item }: AdCardProps) => {
           </div>
         )}
 
-        {item.promotionBadgeLabel && badgeTone && item.promotionTier !== PROMOTION_TIER.DISCOUNT && (
-          <div
-            className={`absolute left-2 top-2 z-20 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-bold ${promotionBadgeClassName(badgeTone)}`}
-          >
-            {item.promotionTier === PROMOTION_TIER.QUICK_SALE && <Zap size={12} />}
-            {item.promotionBadgeLabel}
-          </div>
-        )}
+        {item.promotionBadgeLabel &&
+          badgeTone &&
+          item.promotionTier !== PROMOTION_TIER.DISCOUNT && (
+            <div
+              className={`absolute left-2 top-2 z-20 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-bold ${promotionBadgeClassName(badgeTone)}`}
+            >
+              {item.promotionTier === PROMOTION_TIER.QUICK_SALE && (
+                <Zap size={12} />
+              )}
+              {item.promotionBadgeLabel}
+            </div>
+          )}
       </div>
 
       <div className="flex flex-1 flex-col justify-between p-2.5">
-        <h3 className="mb-2 line-clamp-1 text-sm font-bold leading-tight text-gray-900">{item.title}</h3>
+        <h3 className="mb-2 line-clamp-1 text-sm font-bold leading-tight text-gray-900">
+          {item.title}
+        </h3>
 
         <div className="mb-2 flex min-w-0 flex-1 items-center gap-0.5 text-xs text-gray-500">
           <MapPin size={12} className="flex-shrink-0 text-gray-400" />
@@ -65,20 +78,28 @@ export const AdCard = ({ item }: AdCardProps) => {
         <div className="flex w-full items-end justify-between">
           <span className="text-xs font-semibold text-gray-700">قیمت:</span>
           {item.isShopInquiry ? (
-            <span className="text-xs font-bold text-gray-600">استعلام بگیرید</span>
+            <span className="text-xs font-bold text-gray-600">
+              استعلام بگیرید
+            </span>
           ) : item.isNegotiable ? (
             <span className="text-xs font-bold text-gray-600">توافقی</span>
           ) : hasDiscount ? (
             <div className="flex flex-col items-end">
-              <span className="text-xs text-gray-400 line-through">{item.priceLabel}</span>
+              <span className="text-xs text-gray-400 line-through">
+                {item.priceLabel}
+              </span>
               <div className="flex items-baseline gap-1">
-                <span className="text-xs font-bold text-red-600">{item.discountedPriceLabel}</span>
+                <span className="text-xs font-bold text-red-600">
+                  {item.discountedPriceLabel}
+                </span>
                 <span className="text-[8px] text-gray-500">تومان</span>
               </div>
             </div>
           ) : (
             <div className="flex items-baseline gap-1">
-              <span className="text-xs font-bold text-emerald-600">{item.priceLabel}</span>
+              <span className="text-xs font-bold text-emerald-600">
+                {item.priceLabel}
+              </span>
               <span className="text-[8px] text-gray-500">تومان</span>
             </div>
           )}

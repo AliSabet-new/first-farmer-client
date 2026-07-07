@@ -15,7 +15,10 @@ export const LandingMedia = () => {
     <section className="mx-auto w-full max-w-md py-2">
       <div className="mb-3 flex w-full items-center justify-between px-3">
         <div className="flex items-center gap-2">
-          <span aria-hidden className="block h-5 w-1 rounded-full bg-newreezGreen" />
+          <span
+            aria-hidden
+            className="block h-5 w-1 rounded-full bg-newreezGreen"
+          />
           <span className="font-bold">{data?.title ?? "رسانه"}</span>
         </div>
       </div>

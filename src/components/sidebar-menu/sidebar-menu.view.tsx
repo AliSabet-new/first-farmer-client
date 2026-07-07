@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import {
   ChevronLeft,
   Download,
@@ -11,62 +12,110 @@ import {
   X,
 } from "lucide-react";
 
-import { Link } from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 
 import type { SidebarMenuProps } from "@/components/sidebar-menu/types";
 
-interface SidebarLinkItem {
-  href: string;
+interface SidebarMenuItem {
+  id: string;
   label: string;
   icon: typeof Handshake;
   subtitle?: string;
   highlight?: boolean;
+  href?: string;
+  onNavigate?: (helpers: SidebarNavigateHelpers) => void | Promise<void>;
 }
 
-const GENERAL_MENU_ITEMS: SidebarLinkItem[] = [
+interface SidebarNavigateHelpers {
+  router: ReturnType<typeof useRouter>;
+  onClose: () => void;
+}
+
+const shareDownloadLink = async ({ router, onClose }: SidebarNavigateHelpers) => {
+  onClose();
+
+  const url = `${window.location.origin}/download`;
+
+  if (typeof navigator !== "undefined" && navigator.share) {
+    try {
+      await navigator.share({
+        title: "اول‌کشاورز",
+        text: "دانلود اپلیکیشن اول‌کشاورز",
+        url,
+      });
+      return;
+    } catch {
+      // User dismissed share sheet.
+    }
+  }
+
+  window.location.assign("/download");
+};
+
+const GENERAL_MENU_ITEMS: SidebarMenuItem[] = [
   {
-    href: "/download",
+    id: "invite",
     label: "دعوت از دوستان",
     subtitle: "لینک دانلود را به اشتراک بگذارید",
     icon: Handshake,
+    onNavigate: shareDownloadLink,
   },
   {
-    href: "/hints",
+    id: "hints",
     label: "راهنمای اول کشاورز",
     icon: HelpCircle,
+    href: "/hints",
   },
   {
-    href: "/download",
+    id: "download",
     label: "دانلود اپلیکیشن",
     subtitle: "نسخه اندروید",
     icon: Download,
     highlight: true,
+    href: "/download",
   },
 ];
 
-const SUPPORT_MENU_ITEMS: SidebarLinkItem[] = [
+const SUPPORT_MENU_ITEMS: SidebarMenuItem[] = [
   {
-    href: "/setting/contact",
+    id: "contact",
     label: "تماس با پشتیبانی",
     subtitle: "۰۷۱-۳۳۷۰۸۲۱۱",
     icon: Phone,
+    href: "/contact",
   },
   {
-    href: "/setting/about-us",
+    id: "about",
     label: "درباره اول کشاورز",
     icon: Info,
+    href: "/about",
   },
   {
-    href: "/setting/rules",
+    id: "rules",
     label: "قوانین و شرایط",
     icon: List,
+    href: "/rules",
   },
 ];
 
 export const SidebarMenu = ({ onClose }: SidebarMenuProps) => {
+  const router = useRouter();
   const isAuthenticated = useIsAuthenticated();
+
+  const navigate = (item: SidebarMenuItem) => {
+    if (item.onNavigate) {
+      void item.onNavigate({ router, onClose });
+      return;
+    }
+
+    if (!item.href) {
+      return;
+    }
+
+    onClose();
+    window.location.assign(item.href);
+  };
 
   return (
     <div className="flex h-full flex-col" dir="rtl">
@@ -85,30 +134,21 @@ export const SidebarMenu = ({ onClose }: SidebarMenuProps) => {
 
       <nav className="flex flex-1 flex-col gap-1 p-3">
         <MenuSection title="عمومی">
-          {GENERAL_MENU_ITEMS.map(
-            ({ href, icon: Icon, label, subtitle, highlight }) => (
-              <MenuItem
-                key={label}
-                href={href}
-                icon={<Icon className="size-5" />}
-                title={label}
-                subtitle={subtitle}
-                onClose={onClose}
-                highlight={highlight}
-              />
-            ),
-          )}
+          {GENERAL_MENU_ITEMS.map((item) => (
+            <MenuItem
+              key={item.id}
+              item={item}
+              onNavigate={() => navigate(item)}
+            />
+          ))}
         </MenuSection>
 
         <MenuSection title="پشتیبانی">
-          {SUPPORT_MENU_ITEMS.map(({ href, icon: Icon, label, subtitle }) => (
+          {SUPPORT_MENU_ITEMS.map((item) => (
             <MenuItem
-              key={label}
-              href={href}
-              icon={<Icon className="size-5" />}
-              title={label}
-              subtitle={subtitle}
-              onClose={onClose}
+              key={item.id}
+              item={item}
+              onNavigate={() => navigate(item)}
             />
           ))}
         </MenuSection>
@@ -116,10 +156,15 @@ export const SidebarMenu = ({ onClose }: SidebarMenuProps) => {
 
       {!isAuthenticated && (
         <div className="border-t p-4">
-          <Button asChild className="w-full">
-            <Link href="/auth/signin" onClick={onClose}>
-              ورود / ثبت‌نام
-            </Link>
+          <Button
+            type="button"
+            className="w-full"
+            onClick={() => {
+              onClose();
+              window.location.assign("/auth/signin");
+            }}
+          >
+            ورود / ثبت‌نام
           </Button>
         </div>
       )}
@@ -142,46 +187,39 @@ const MenuSection = ({ title, children }: MenuSectionProps) => {
 };
 
 interface MenuItemProps {
-  href: string;
-  icon: React.ReactNode;
-  title: string;
-  subtitle?: string;
-  onClose: () => void;
-  highlight?: boolean;
+  item: SidebarMenuItem;
+  onNavigate: () => void;
 }
 
-const MenuItem = ({
-  href,
-  icon,
-  title,
-  subtitle,
-  onClose,
-  highlight = false,
-}: MenuItemProps) => {
+const MenuItem = ({ item, onNavigate }: MenuItemProps) => {
+  const Icon = item.icon;
+
   return (
-    <Link
-      href={href}
-      onClick={onClose}
-      className="flex items-center gap-4 border-b px-4 py-3.5 transition-colors hover:bg-muted/60 last:border-b-0"
+    <button
+      type="button"
+      onClick={onNavigate}
+      className="flex w-full items-center gap-4 border-b px-4 py-3.5 text-right transition-colors hover:bg-muted/60 last:border-b-0"
     >
-      <span className={highlight ? "text-primary" : "text-muted-foreground"}>
-        {icon}
+      <span className={item.highlight ? "text-primary" : "text-muted-foreground"}>
+        <Icon className="size-5" />
       </span>
 
-      <div className="min-w-0 flex-1 text-right">
+      <div className="min-w-0 flex-1">
         <span
           className={
-            highlight ? "text-sm font-semibold text-primary" : "text-sm font-medium"
+            item.highlight
+              ? "text-sm font-semibold text-primary"
+              : "text-sm font-medium text-foreground"
           }
         >
-          {title}
+          {item.label}
         </span>
-        {subtitle && (
-          <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
-        )}
+        {item.subtitle ? (
+          <p className="mt-0.5 text-xs text-muted-foreground">{item.subtitle}</p>
+        ) : null}
       </div>
 
       <ChevronLeft className="size-4 text-muted-foreground/70" />
-    </Link>
+    </button>
   );
 };
