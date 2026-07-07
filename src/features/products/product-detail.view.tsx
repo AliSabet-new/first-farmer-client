@@ -140,6 +140,7 @@ export const ProductDetailView = ({ productId }: ProductDetailViewProps) => {
       <ListingDetailSimilarSection listingId={product.id} showAds={false} />
       <ProductDetailContactBar
         product={product}
+        contextType="OWNER_PRODUCT"
         drawerOpen={contactDrawerOpen}
         onDrawerOpenChange={setContactDrawerOpen}
       />
@@ -156,7 +157,7 @@ export const ProductDetailView = ({ productId }: ProductDetailViewProps) => {
       {!reportOpen ? (
         <BottomNavigationPlus
           type="land"
-          details={Boolean(product.phone)}
+          details={Boolean(product.phone || product.sellerUserId)}
           onPlusClick={() => setContactDrawerOpen(true)}
           plusIcon={<Phone className="h-7 w-7 text-[#f9d600]" />}
         />

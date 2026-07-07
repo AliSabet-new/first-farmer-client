@@ -6,18 +6,20 @@ import { useQuery } from "@tanstack/react-query";
 import { parseAsBoolean, useQueryState } from "nuqs";
 
 import {
-  BOTTOM_NAV_NOTCH_GAP_CLASS,
+  BOTTOM_NAV_BAR_CLASS,
+  BOTTOM_NAV_BAR_DARK_CLASS,
   BOTTOM_NAV_RESERVE_CLASS,
+  BOTTOM_NAV_WRAPPER_CLASS,
 } from "@/components/mobile-tab-bar/constants";
 import { CreateHubSheet } from "@/components/mobile-tab-bar/components/create-hub-sheet";
-import { FabButton } from "@/components/mobile-tab-bar/components/fab-button";
-import { NotchShell } from "@/components/mobile-tab-bar/components/notch-shell";
+import { NavCreateButton } from "@/components/mobile-tab-bar/components/nav-create-button";
 import { TabBarItem } from "@/components/mobile-tab-bar/components/tab-item";
 import {
   DEFAULT_HUB_ACTIONS,
   DEFAULT_TAB_ITEMS,
   MOBILE_TAB_BAR_DEFAULTS,
 } from "@/components/mobile-tab-bar/config";
+import { Z_INDEX } from "@/constants";
 import { getUnseenMessages } from "@/features/chat/api/unseen-messages";
 import { useHasMounted } from "@/hooks/use-has-mounted";
 import { getAuthToken } from "@/lib/auth-token";
@@ -43,7 +45,6 @@ export const MobileTabBar = ({
   reserveSpace = true,
   maxWidth = MOBILE_TAB_BAR_DEFAULTS.maxWidth,
   fabLabel = MOBILE_TAB_BAR_DEFAULTS.fabLabel,
-  fabIconSrc = MOBILE_TAB_BAR_DEFAULTS.fabIconSrc,
   fabAriaLabel = MOBILE_TAB_BAR_DEFAULTS.fabAriaLabel,
   hubTitle = MOBILE_TAB_BAR_DEFAULTS.hubTitle,
   hubDescription = MOBILE_TAB_BAR_DEFAULTS.hubDescription,
@@ -98,25 +99,26 @@ export const MobileTabBar = ({
     <>
       <div
         className={cn(
+          BOTTOM_NAV_WRAPPER_CLASS,
+          maxWidth,
+          "transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
+          !showNavChrome && "pointer-events-none translate-y-full opacity-0",
           className,
-          !showNavChrome && "pointer-events-none opacity-0",
         )}
+        style={{ zIndex: Z_INDEX.mobileTabBar }}
+        dir="rtl"
       >
-        <FabButton
-          label={fabLabel}
-          iconSrc={fabIconSrc}
-          ariaLabel={fabAriaLabel}
-          maxWidth={maxWidth}
-          onClick={openHubSheet}
-        />
+        <div className={dark ? BOTTOM_NAV_BAR_DARK_CLASS : BOTTOM_NAV_BAR_CLASS}>
+          {renderTabGroup(startItems)}
 
-        <NotchShell dark={dark} maxWidth={maxWidth}>
-          <div className="flex flex-1 justify-around">{renderTabGroup(startItems)}</div>
+          <NavCreateButton
+            label={fabLabel}
+            ariaLabel={fabAriaLabel}
+            onClick={openHubSheet}
+          />
 
-          <div className={cn(BOTTOM_NAV_NOTCH_GAP_CLASS, "shrink-0")} aria-hidden />
-
-          <div className="flex flex-1 justify-around">{renderTabGroup(endItems)}</div>
-        </NotchShell>
+          {renderTabGroup(endItems)}
+        </div>
       </div>
 
       <CreateHubSheet

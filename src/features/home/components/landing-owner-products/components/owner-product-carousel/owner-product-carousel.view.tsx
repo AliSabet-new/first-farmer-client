@@ -16,9 +16,9 @@ export const OwnerProductCarousel = ({ items }: OwnerProductCarouselProps) => {
       centeredSlides={false}
       slidesPerView={2.3}
     >
-      {items.map((item) => (
+      {items.map((item, index) => (
         <SwiperSlide key={item.id}>
-          <OwnerProductCard item={item} />
+          <OwnerProductCard item={item} priority={index < 3} />
         </SwiperSlide>
       ))}
     </Swiper>

@@ -1,24 +1,16 @@
-import { API_URL } from "@/constants";
-import { apiRequest } from "@/lib/api-request";
+import { api } from "@/lib/api-client";
 
-import type { UnseenMessagesResponse } from "@/features/chat/api/unseen-messages/types";
+import type { UnreadCountApiResponse } from "@/features/chat/api/chat.types";
 
-export const getUnseenMessages = async (token: string): Promise<number> => {
-  if (!API_URL || !token) {
+export const getUnseenMessages = async (token?: string): Promise<number> => {
+  if (!token) {
     return 0;
   }
 
-  const response = await apiRequest<undefined, UnseenMessagesResponse>(
-    `${API_URL}/chatrooms/unseen`,
-    "GET",
-    undefined,
-    { Authorization: `Bearer ${token}` },
-  );
-
-  if (response.status === "success") {
-    return response.data.unSeenMessages;
+  try {
+    const response = await api.get<UnreadCountApiResponse>("/conversations/mine/unread-count");
+    return Number(response.data?.unread ?? 0);
+  } catch {
+    return 0;
   }
-
-  return 0;
 };
-

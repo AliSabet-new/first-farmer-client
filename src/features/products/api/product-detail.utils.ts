@@ -112,6 +112,8 @@ export const normalizeProductDetail = (
 
   return {
     id: item.id,
+    sellerUserId: item.userId ?? null,
+    sellerResponseStatus: item.sellerResponseStatus === "BUSY" ? "BUSY" : "AVAILABLE",
     title: item.title?.trim() || "محصول",
     description: item.description?.trim() || null,
     phone: item.phone?.trim() || null,

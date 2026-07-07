@@ -1,13 +1,18 @@
 "use client";
 
-import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { type ReactNode } from "react";
 import { Drawer } from "vaul";
-import { MessageCircle, MessageSquare, Phone, Smartphone } from "lucide-react";
+import { Loader2, LogIn, MessagesSquare, Phone } from "lucide-react";
 
+import { cn } from "@/lib/utils";
 import { useHasMounted } from "@/hooks/use-has-mounted";
 import { getAuthToken } from "@/lib/auth-token";
+import { useProfile } from "@/features/profile/api/use-profile.api";
+import { useStartConversation } from "@/features/chat/api/use-chat-actions.api";
 import type { ProductDetail } from "@/features/products/api/product-detail.types";
+
+type ContactContextType = "OWNER_PRODUCT" | "CLASSIFIED";
 
 type ProductDetailContactBarProps = {
   product: ProductDetail;
@@ -15,6 +20,7 @@ type ProductDetailContactBarProps = {
   onDrawerOpenChange: (open: boolean) => void;
   detailPath?: string;
   sellerLabel?: string;
+  contextType?: ContactContextType;
 };
 
 function normalizePhone(phone: string) {
@@ -24,41 +30,50 @@ function normalizePhone(phone: string) {
   return digits;
 }
 
-function buildContactLinks(phone: string) {
-  const normalized = normalizePhone(phone);
-  return {
-    tel: `tel:+${normalized}`,
-    sms: `sms:+${normalized}`,
-    whatsapp: `https://wa.me/${normalized}`,
-  };
+function displayPhone(phone: string) {
+  return phone.replace(/(\d{4})(\d{3})(\d{4})/, "$1 $2 $3");
 }
 
-const ContactDrawerOption = ({
+const ContactOption = ({
   icon,
   title,
   subtitle,
   onClick,
   href,
+  tone = "default",
+  loading,
+  disabled,
 }: {
   icon: ReactNode;
   title: string;
   subtitle?: string;
   onClick?: () => void;
   href?: string;
+  tone?: "default" | "primary";
+  loading?: boolean;
+  disabled?: boolean;
 }) => {
-  const className =
-    "flex w-full items-center gap-4 rounded-2xl border border-zinc-200 p-4 text-right transition-colors active:scale-[0.98] hover:border-emerald-200 hover:bg-emerald-50";
+  const className = cn(
+    "flex w-full items-center gap-4 rounded-2xl border p-4 text-right no-underline transition active:scale-[0.98]",
+    tone === "primary"
+      ? "border-primary/30 bg-primary/5 hover:border-primary/50 hover:bg-primary/10"
+      : "border-border bg-card hover:border-primary/30 hover:bg-muted/50",
+    disabled && "pointer-events-none opacity-50",
+  );
 
   const content = (
     <>
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-100">
-        {icon}
+      <div
+        className={cn(
+          "flex size-12 shrink-0 items-center justify-center rounded-full",
+          tone === "primary" ? "bg-primary/15 text-primary" : "bg-muted text-foreground",
+        )}
+      >
+        {loading ? <Loader2 className="size-6 animate-spin" /> : icon}
       </div>
       <div className="min-w-0 flex-1">
-        <span className="block font-semibold text-zinc-800">{title}</span>
-        {subtitle ? (
-          <span className="mt-0.5 block text-xs text-zinc-500">{subtitle}</span>
-        ) : null}
+        <span className="block font-semibold text-foreground">{title}</span>
+        {subtitle ? <span className="mt-0.5 block text-xs text-muted-foreground">{subtitle}</span> : null}
       </div>
     </>
   );
@@ -72,7 +87,7 @@ const ContactDrawerOption = ({
   }
 
   return (
-    <button type="button" onClick={onClick} className={className}>
+    <button type="button" onClick={onClick} disabled={disabled || loading} className={className}>
       {content}
     </button>
   );
@@ -84,114 +99,118 @@ export const ProductDetailContactBar = ({
   onDrawerOpenChange,
   detailPath,
   sellerLabel = "فروشنده",
+  contextType = "OWNER_PRODUCT",
 }: ProductDetailContactBarProps) => {
-  const [messageOpen, setMessageOpen] = useState(false);
+  const router = useRouter();
   const hasMounted = useHasMounted();
   const token = hasMounted ? getAuthToken() : undefined;
+  const { data: profile } = useProfile();
+  const { startContext } = useStartConversation();
 
-  if (!product.phone) return null;
+  const sellerUserId = product.sellerUserId;
+  const isBusy = product.sellerResponseStatus === "BUSY";
+  const isOwnListing = Boolean(profile?.id && sellerUserId && profile.id === sellerUserId);
+  const canChat = Boolean(sellerUserId) && !isOwnListing;
+  const canCall = Boolean(product.phone) && !isBusy;
 
-  const links = buildContactLinks(product.phone);
-  const signInHref = `/auth/signin?backlink=${encodeURIComponent(detailPath ?? `/products/${product.id}`)}`;
+  if (!sellerUserId && !product.phone) return null;
 
-  const openMessageModal = () => {
-    onDrawerOpenChange(false);
-    window.setTimeout(() => setMessageOpen(true), 200);
+  const fallbackPath = detailPath ?? `/${contextType === "CLASSIFIED" ? "ads" : "products"}/${product.id}`;
+  const signInHref = `/auth/signin?backlink=${encodeURIComponent(fallbackPath)}`;
+
+  const handleStartChat = () => {
+    if (!sellerUserId) return;
+    startContext.mutate(
+      { targetUserId: sellerUserId, contextType, contextId: product.id },
+      {
+        onSuccess: (detail) => {
+          onDrawerOpenChange(false);
+          router.push(`/chats/${detail.publicId}`);
+        },
+      },
+    );
   };
 
   const handleCall = () => {
+    if (!product.phone) return;
     onDrawerOpenChange(false);
-    window.location.href = links.tel;
+    window.location.href = `tel:+${normalizePhone(product.phone)}`;
   };
 
   return (
-    <>
-      <Drawer.Root open={drawerOpen} onOpenChange={onDrawerOpenChange}>
-        <Drawer.Portal>
-          <Drawer.Overlay className="fixed inset-0 z-[350] bg-black/50" />
-          <Drawer.Content
-            className="fixed inset-x-0 bottom-0 z-[360] mx-auto flex max-h-[85vh] max-w-md flex-col rounded-t-3xl bg-white outline-none"
-            style={{ boxShadow: "0 -8px 32px rgba(0,0,0,0.2)" }}
-          >
-            <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-zinc-300" />
-            <div className="p-6 pb-8 pt-2">
-              <p className="mb-6 text-center text-sm text-zinc-500">نحوه ارتباط با {sellerLabel}</p>
-              <div className="flex flex-col gap-2">
-                {token ? (
-                  <ContactDrawerOption
-                    icon={<Phone className="h-6 w-6 text-emerald-600" />}
-                    title={`تماس با ${sellerLabel}`}
-                    subtitle="برقراری تماس تلفنی"
-                    onClick={handleCall}
-                  />
-                ) : (
-                  <Link
-                    href={signInHref}
-                    className="flex w-full items-center gap-4 rounded-2xl border border-zinc-200 p-4 text-right no-underline transition-colors active:scale-[0.98] hover:border-emerald-200 hover:bg-emerald-50"
-                    onClick={() => onDrawerOpenChange(false)}
-                  >
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-100">
-                      <Phone className="h-6 w-6 text-emerald-600" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <span className="block font-semibold text-zinc-800">تماس با {sellerLabel}</span>
-                      <span className="mt-0.5 block text-xs text-zinc-500">
-                        ورود برای تماس
-                      </span>
-                    </div>
-                  </Link>
-                )}
+    <Drawer.Root open={drawerOpen} onOpenChange={onDrawerOpenChange}>
+      <Drawer.Portal>
+        <Drawer.Overlay className="fixed inset-0 z-[350] bg-black/50 backdrop-blur-[2px]" />
+        <Drawer.Content
+          className="fixed inset-x-0 bottom-0 z-[360] mx-auto flex max-h-[85vh] max-w-md flex-col rounded-t-3xl border-t border-border bg-background outline-none"
+          style={{ boxShadow: "0 -12px 40px rgba(0,0,0,0.18)" }}
+        >
+          <div className="mx-auto mt-3 h-1.5 w-11 shrink-0 rounded-full bg-border" />
 
-                <ContactDrawerOption
-                  icon={<MessageCircle className="h-6 w-6 text-emerald-600" />}
-                  title="ارسال پیام"
-                  subtitle="پیامک یا واتساپ"
-                  onClick={openMessageModal}
-                />
+          <div className="px-5 pb-8 pt-4" dir="rtl">
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-foreground">ارتباط با {sellerLabel}</h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">راه ارتباطی خود را انتخاب کنید</p>
               </div>
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium",
+                  isBusy ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700",
+                )}
+              >
+                <span className={cn("size-1.5 rounded-full", isBusy ? "bg-amber-500" : "bg-emerald-500")} />
+                {isBusy ? "مشغول" : "پاسخگو"}
+              </span>
             </div>
-          </Drawer.Content>
-        </Drawer.Portal>
-      </Drawer.Root>
 
-      {messageOpen ? (
-        <>
-          <button
-            type="button"
-            aria-label="بستن"
-            className="fixed inset-0 z-[370] bg-black/50 backdrop-blur-sm"
-            onClick={() => setMessageOpen(false)}
-          />
-          <div
-            className="fixed left-1/2 top-1/2 z-[380] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-white p-6 shadow-2xl"
-            role="dialog"
-            aria-modal="true"
-          >
-            <h3 className="mb-5 text-center font-bold text-zinc-800">ارسال پیام به {sellerLabel}</h3>
-            <div className="flex flex-col gap-2">
-              <ContactDrawerOption
-                icon={<MessageSquare className="h-5 w-5 text-sky-600" />}
-                title="پیامک (SMS)"
-                href={links.sms}
-                onClick={() => setMessageOpen(false)}
-              />
-              <ContactDrawerOption
-                icon={<Smartphone className="h-5 w-5 text-green-600" />}
-                title="واتساپ"
-                href={links.whatsapp}
-                onClick={() => setMessageOpen(false)}
-              />
+            <div className="flex flex-col gap-2.5">
+              {!token ? (
+                <ContactOption
+                  icon={<LogIn className="size-6" />}
+                  title="ورود به حساب کاربری"
+                  subtitle="برای گفتگو یا تماس، ابتدا وارد شوید"
+                  tone="primary"
+                  href={signInHref}
+                  onClick={() => onDrawerOpenChange(false)}
+                />
+              ) : isOwnListing ? (
+                <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-4 text-center text-sm text-muted-foreground">
+                  این {sellerLabel === "آگهی‌دهنده" ? "آگهی" : "محصول"} متعلق به شماست.
+                </div>
+              ) : (
+                <>
+                  {canChat ? (
+                    <ContactOption
+                      icon={<MessagesSquare className="size-6" />}
+                      title="گفتگو در پیام‌رسان"
+                      subtitle="ارسال پیام و تصویر به‌صورت آنی داخل برنامه"
+                      tone="primary"
+                      loading={startContext.isPending}
+                      onClick={handleStartChat}
+                    />
+                  ) : null}
+
+                  {canCall ? (
+                    <ContactOption
+                      icon={<Phone className="size-6" />}
+                      title={`تماس با ${sellerLabel}`}
+                      subtitle={displayPhone(product.phone!)}
+                      onClick={handleCall}
+                    />
+                  ) : null}
+
+                  {isBusy ? (
+                    <p className="mt-1 rounded-xl bg-amber-50 px-3 py-2.5 text-center text-xs leading-6 text-amber-700">
+                      این {sellerLabel} در حال حاضر مشغول است و فقط از طریق گفتگوی درون‌برنامه پاسخ می‌دهد.
+                    </p>
+                  ) : null}
+                </>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={() => setMessageOpen(false)}
-              className="mt-4 w-full rounded-xl py-2.5 text-sm font-medium text-zinc-500 transition-colors hover:bg-zinc-100"
-            >
-              انصراف
-            </button>
           </div>
-        </>
-      ) : null}
-    </>
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
   );
 };

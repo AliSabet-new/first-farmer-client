@@ -7,41 +7,45 @@ import {
   unsaveItem,
 } from "@/features/saved-items/api/saved-items.api";
 import type { SaveEntityType } from "@/features/saved-items/api/saved-items.types";
-import { useHasMounted } from "@/hooks/use-has-mounted";
-import { getAuthToken } from "@/lib/auth-token";
+import { useProfile } from "@/features/profile/api/use-profile.api";
+import { ApiError } from "@/lib/api-client";
 
 export const savedItemQueryKey = (entityType: SaveEntityType, entityId: number) =>
   ["saves", entityType, entityId] as const;
+
+const redirectToSignIn = (detailPath: string) => {
+  window.location.href = `/auth/signin?backlink=${encodeURIComponent(detailPath)}`;
+};
 
 export const useSavedItem = (
   entityType: SaveEntityType,
   entityId: number,
   detailPath: string,
 ) => {
-  const hasMounted = useHasMounted();
-  const token = hasMounted ? getAuthToken() : undefined;
   const queryClient = useQueryClient();
   const queryKey = savedItemQueryKey(entityType, entityId);
+
+  const { data: profile, isLoading: isProfileLoading } = useProfile();
+  const isAuthenticated = Boolean(profile?.id);
 
   const query = useQuery({
     queryKey,
     queryFn: async () => {
-      const response = await checkSavedItems(token!, entityType, [entityId]);
+      const response = await checkSavedItems(entityType, [entityId]);
       return response.data.savedByEntityId[String(entityId)] ?? false;
     },
-    enabled: Boolean(token && entityId > 0),
+    enabled: isAuthenticated && entityId > 0,
+    staleTime: 30_000,
   });
 
   const mutation = useMutation({
     mutationFn: async (shouldSave: boolean) => {
-      if (!token) throw new Error("LOGIN_REQUIRED");
-
       if (shouldSave) {
-        await saveItem(token, { entityType, entityId });
+        await saveItem({ entityType, entityId });
         return true;
       }
 
-      await unsaveItem(token, { entityType, entityId });
+      await unsaveItem({ entityType, entityId });
       return false;
     },
     onMutate: async (shouldSave) => {
@@ -55,12 +59,16 @@ export const useSavedItem = (
         queryClient.setQueryData(queryKey, context.previous);
       }
 
-      if (error instanceof Error && error.message === "LOGIN_REQUIRED") {
-        window.location.href = `/auth/signin?backlink=${encodeURIComponent(detailPath)}`;
+      if (error instanceof ApiError && error.status === 401) {
+        redirectToSignIn(detailPath);
+        return;
       }
+
+      toast.error("انجام نشد، دوباره تلاش کنید");
     },
     onSuccess: (saved) => {
       toast.success(saved ? "به ذخیره‌ها اضافه شد" : "از ذخیره‌ها حذف شد");
+      void queryClient.invalidateQueries({ queryKey: ["profile", "badges"] });
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey });
@@ -68,8 +76,10 @@ export const useSavedItem = (
   });
 
   const toggle = () => {
-    if (!token) {
-      window.location.href = `/auth/signin?backlink=${encodeURIComponent(detailPath)}`;
+    // Guest (profile resolved and empty) → send to sign-in. While the profile is
+    // still loading we optimistically attempt; a 401 from the server redirects.
+    if (!isAuthenticated && !isProfileLoading) {
+      redirectToSignIn(detailPath);
       return;
     }
 

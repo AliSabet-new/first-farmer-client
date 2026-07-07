@@ -3,6 +3,7 @@ import { NuqsAdapter } from "nuqs/adapters/next/app";
 
 import { QueryProvider } from "@/providers/query-provider";
 import { SocketProvider } from "@/providers/socket-provider";
+import { ChatRealtimeProvider } from "@/features/chat/hooks/chat-realtime-provider";
 
 import { snapp, kalameh } from "@/lib/fonts";
 
@@ -23,6 +24,7 @@ export default function RootLayout({
         <NuqsAdapter>
           <QueryProvider>
             <SocketProvider>
+              <ChatRealtimeProvider />
               {children}
               <Toaster position="top-right" />
             </SocketProvider>

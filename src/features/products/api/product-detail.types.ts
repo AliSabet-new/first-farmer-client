@@ -7,6 +7,8 @@ export type ProductDetailMediaApiItem = {
 
 export type ProductDetailApiItem = {
   id: number;
+  userId: number | null;
+  sellerResponseStatus: "AVAILABLE" | "BUSY" | null;
   title: string | null;
   description: string | null;
   phone: string | null;
@@ -50,6 +52,8 @@ export type ProductDetailMedia = {
 
 export type ProductDetail = {
   id: number;
+  sellerUserId: number | null;
+  sellerResponseStatus: "AVAILABLE" | "BUSY";
   title: string;
   description: string | null;
   phone: string | null;

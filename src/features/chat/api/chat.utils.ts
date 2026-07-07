@@ -1,0 +1,132 @@
+import { resolveStorageUrl } from "@/features/profile/profile.utils";
+
+import type {
+  ChatMessage,
+  ConversationDetail,
+  InboxConversation,
+  MessageAttachment,
+} from "@/features/chat/api/chat.types";
+
+export const resolveAttachmentUrl = (filePath?: string | null): string | null => {
+  if (!filePath?.trim()) return null;
+  // Optimistic previews created client-side are already usable URLs.
+  if (filePath.startsWith("blob:") || filePath.startsWith("data:")) return filePath;
+  return resolveStorageUrl(filePath);
+};
+
+export const isImageAttachment = (message: ChatMessage): boolean => {
+  if (message.kind !== "ATTACHMENT") return false;
+  const mime = message.metadata?.mimeType;
+  if (typeof mime === "string") return mime.startsWith("image/");
+  return Boolean(message.metadata?.filePath);
+};
+
+export const getAttachment = (message: ChatMessage): MessageAttachment | null => {
+  const meta = message.metadata;
+  if (!meta?.filePath) return null;
+  return {
+    filePath: String(meta.filePath),
+    fileName: String(meta.fileName ?? "تصویر"),
+    mimeType: String(meta.mimeType ?? "image/webp"),
+    size: Number(meta.size ?? 0),
+  };
+};
+
+export const conversationTitle = (
+  conversation: Pick<InboxConversation, "kind" | "title" | "peer" | "context">,
+): string => {
+  if (conversation.peer) {
+    const name = `${conversation.peer.firstName ?? ""} ${conversation.peer.lastName ?? ""}`.trim();
+    if (name) return name;
+  }
+  if (conversation.title?.trim()) return conversation.title.trim();
+  if (conversation.context?.title?.trim()) return conversation.context.title.trim();
+  if (conversation.kind === "SUPPORT") return "پشتیبانی";
+  return "گفتگو";
+};
+
+export const conversationAvatarUrl = (
+  conversation: Pick<InboxConversation, "avatarPath" | "peer">,
+): string | null => {
+  if (conversation.peer?.avatar) return resolveStorageUrl(conversation.peer.avatar);
+  return resolveStorageUrl(conversation.avatarPath ?? null);
+};
+
+export const conversationInitials = (
+  conversation: Pick<InboxConversation, "kind" | "title" | "peer" | "context">,
+): string => {
+  const title = conversationTitle(conversation);
+  const parts = title.split(" ").filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`;
+  return title.slice(0, 2) || "گ";
+};
+
+export const messagePreview = (message: ChatMessage | null | undefined, fallback?: string | null): string => {
+  if (!message) return fallback ?? "";
+  if (message.kind === "ATTACHMENT") return "🖼️ تصویر";
+  if (message.kind === "LISTING_CARD") return "📎 آگهی";
+  if (message.kind === "SYSTEM") return message.body ?? "";
+  return message.body ?? "";
+};
+
+const toDate = (value?: string | null): Date | null => {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+/** Short time label for inbox list (e.g. "۱۴:۳۰" today, "دیروز", or date). */
+export const formatInboxTime = (value?: string | null): string => {
+  const date = toDate(value);
+  if (!date) return "";
+
+  const now = new Date();
+  const sameDay = date.toDateString() === now.toDateString();
+  if (sameDay) {
+    return date.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (date.toDateString() === yesterday.toDateString()) return "دیروز";
+
+  const days = (now.getTime() - date.getTime()) / (24 * 60 * 60 * 1000);
+  if (days < 7) return date.toLocaleDateString("fa-IR", { weekday: "long" });
+
+  return date.toLocaleDateString("fa-IR", { month: "short", day: "numeric" });
+};
+
+/** Time inside a message bubble (HH:MM). */
+export const formatMessageTime = (value?: string | null): string => {
+  const date = toDate(value);
+  if (!date) return "";
+  return date.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
+};
+
+/** Day separator label used between message groups. */
+export const formatDaySeparator = (value?: string | null): string => {
+  const date = toDate(value);
+  if (!date) return "";
+
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) return "امروز";
+
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (date.toDateString() === yesterday.toDateString()) return "دیروز";
+
+  return date.toLocaleDateString("fa-IR", { year: "numeric", month: "long", day: "numeric" });
+};
+
+export const dayKey = (value?: string | null): string => {
+  const date = toDate(value);
+  if (!date) return "";
+  return date.toDateString();
+};
+
+export const listingHrefForContext = (detail: Pick<ConversationDetail, "contextType" | "contextId">): string | null => {
+  if (!detail.contextId) return null;
+  if (detail.contextType === "CLASSIFIED") return `/ads/${detail.contextId}`;
+  if (detail.contextType === "OWNER_PRODUCT") return `/products/${detail.contextId}`;
+  return null;
+};

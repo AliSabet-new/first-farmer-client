@@ -61,6 +61,8 @@ export function parseAdAttributeRows(attributes: Record<string, unknown> | null)
 function mapAdApiToProductApi(item: AdDetailApiItem): ProductDetailApiItem {
   return {
     id: item.id,
+    userId: item.userId ?? null,
+    sellerResponseStatus: item.sellerResponseStatus ?? null,
     title: item.title,
     description: item.description,
     phone: item.contactPhone,

@@ -1,0 +1,177 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ChevronRight, MessagesSquare } from "lucide-react";
+
+import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+
+import { useConversations } from "@/features/chat/api/use-conversations.api";
+import {
+  conversationAvatarUrl,
+  conversationInitials,
+  conversationTitle,
+  formatInboxTime,
+  messagePreview,
+} from "@/features/chat/api/chat.utils";
+import type { InboxConversation } from "@/features/chat/api/chat.types";
+
+export const ChatListPageView = () => {
+  const router = useRouter();
+  const { items, isInitialLoading, isEmpty, canLoadMore, fetchNextPage, isFetchingNextPage } =
+    useConversations();
+
+  return (
+    <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
+      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/90 backdrop-blur-md">
+        <div className="flex items-center gap-2 px-3 py-2.5">
+          <button
+            type="button"
+            onClick={() => router.push("/")}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            aria-label="بازگشت"
+          >
+            <ChevronRight className="size-5" />
+          </button>
+          <h1 className="min-w-0 flex-1 text-center text-sm font-semibold text-foreground">
+            گفتگوها
+          </h1>
+          <span className="size-9 shrink-0" />
+        </div>
+      </header>
+
+      <main className="min-w-0 px-3 py-3">
+        {isInitialLoading ? <ChatListSkeleton /> : null}
+
+        {isEmpty ? (
+          <section className="flex flex-col items-center rounded-3xl border border-dashed border-border bg-card px-6 py-16 text-center">
+            <span className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+              <MessagesSquare className="size-7" strokeWidth={1.5} />
+            </span>
+            <h2 className="text-base font-bold text-foreground">هنوز گفتگویی ندارید</h2>
+            <p className="mx-auto mt-2 max-w-xs text-sm leading-7 text-muted-foreground">
+              با فروشندگان محصولات و آگهی‌ها گفتگو کنید تا پیام‌ها اینجا نمایش داده شوند.
+            </p>
+            <Button asChild className="mt-6 rounded-2xl">
+              <Link href="/">مشاهده آگهی‌ها</Link>
+            </Button>
+          </section>
+        ) : null}
+
+        {!isInitialLoading && !isEmpty ? (
+          <div className="space-y-2">
+            <div className="overflow-hidden rounded-2xl border border-border bg-card">
+              {items.map((item, index) => (
+                <ConversationRow
+                  key={item.publicId}
+                  conversation={item}
+                  last={index === items.length - 1}
+                />
+              ))}
+            </div>
+
+            {canLoadMore ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full rounded-2xl"
+                disabled={isFetchingNextPage}
+                onClick={() => void fetchNextPage()}
+              >
+                {isFetchingNextPage ? "در حال بارگذاری..." : "نمایش بیشتر"}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </main>
+
+      <MobileTabBarWithSuspense />
+    </div>
+  );
+};
+
+const ConversationRow = ({
+  conversation,
+  last,
+}: {
+  conversation: InboxConversation;
+  last: boolean;
+}) => {
+  const title = conversationTitle(conversation);
+  const avatarUrl = conversationAvatarUrl(conversation);
+  const preview = messagePreview(null, conversation.lastMessagePreview);
+  const hasUnread = conversation.unreadCount > 0;
+
+  return (
+    <Link
+      href={`/chats/${conversation.publicId}`}
+      className={cn(
+        "flex w-full min-w-0 items-center gap-3 px-3.5 py-3 text-right transition hover:bg-muted/40 active:bg-muted/60",
+        !last && "border-b border-border/60",
+      )}
+    >
+      <Avatar className="size-12 shrink-0 border border-border/60">
+        {avatarUrl ? <AvatarImage src={avatarUrl} alt={title} /> : null}
+        <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
+          {conversationInitials(conversation)}
+        </AvatarFallback>
+      </Avatar>
+
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2">
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate text-sm",
+              hasUnread ? "font-bold text-foreground" : "font-semibold text-foreground",
+            )}
+          >
+            {title}
+          </span>
+          <span className="shrink-0 text-[11px] text-muted-foreground/70">
+            {formatInboxTime(conversation.lastMessageAt)}
+          </span>
+        </span>
+
+        <span className="mt-1 flex items-center gap-2">
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate text-xs leading-6",
+              hasUnread ? "text-foreground/80" : "text-muted-foreground",
+            )}
+          >
+            {preview || "بدون پیام"}
+          </span>
+          {hasUnread ? (
+            <span className="flex min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">
+              {conversation.unreadCount > 99 ? "۹۹+" : conversation.unreadCount.toLocaleString("fa-IR")}
+            </span>
+          ) : null}
+        </span>
+
+        {conversation.context?.title && conversation.peer ? (
+          <span className="mt-1 block truncate text-[11px] text-muted-foreground/60">
+            درباره: {conversation.context.title}
+          </span>
+        ) : null}
+      </span>
+    </Link>
+  );
+};
+
+const ChatListSkeleton = () => (
+  <div className="overflow-hidden rounded-2xl border border-border bg-card">
+    {Array.from({ length: 7 }).map((_, index) => (
+      <div key={index} className="flex items-center gap-3 border-b border-border/60 px-3.5 py-3 last:border-0">
+        <Skeleton className="size-12 shrink-0 rounded-full" />
+        <div className="flex-1 space-y-2">
+          <Skeleton className="h-4 w-1/3" />
+          <Skeleton className="h-3 w-2/3" />
+        </div>
+      </div>
+    ))}
+  </div>
+);

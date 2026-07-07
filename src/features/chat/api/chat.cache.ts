@@ -1,0 +1,115 @@
+import type { QueryClient } from "@tanstack/react-query";
+
+import { chatKeys } from "@/features/chat/api/chat.keys";
+import type { ChatMessage, InboxConversation } from "@/features/chat/api/chat.types";
+import type { MessagesPage } from "@/features/chat/api/use-messages.api";
+
+type MessagesInfinite = {
+  pages: MessagesPage[];
+  pageParams: unknown[];
+};
+
+type InboxPage = { items: InboxConversation[]; hasNextPage: boolean };
+type InboxInfinite = { pages: InboxPage[]; pageParams: unknown[] };
+
+/** Append (or replace by clientMessageId/id) a message into the newest page of the thread cache. */
+export const upsertMessageInCache = (
+  queryClient: QueryClient,
+  publicId: string,
+  message: ChatMessage,
+) => {
+  queryClient.setQueryData<MessagesInfinite>(chatKeys.messages(publicId), (prev) => {
+    if (!prev || prev.pages.length === 0) {
+      return { pages: [{ items: [message], oldestId: message.id, hasMoreBefore: false }], pageParams: [undefined] };
+    }
+
+    const pages = [...prev.pages];
+    // Newest window is page 0.
+    const first = pages[0];
+    const matchIndex = first.items.findIndex(
+      (item) =>
+        (message.clientMessageId && item.clientMessageId === message.clientMessageId) ||
+        item.id === message.id,
+    );
+
+    let items: ChatMessage[];
+    if (matchIndex >= 0) {
+      items = [...first.items];
+      items[matchIndex] = { ...items[matchIndex], ...message };
+    } else {
+      items = [...first.items, message];
+    }
+
+    pages[0] = { ...first, items };
+    return { ...prev, pages };
+  });
+};
+
+export const markMessageFailedInCache = (
+  queryClient: QueryClient,
+  publicId: string,
+  clientMessageId: string,
+) => {
+  queryClient.setQueryData<MessagesInfinite>(chatKeys.messages(publicId), (prev) => {
+    if (!prev) return prev;
+    const pages = prev.pages.map((page) => ({
+      ...page,
+      items: page.items.map((item) =>
+        item.clientMessageId === clientMessageId ? { ...item, pending: false, failed: true } : item,
+      ),
+    }));
+    return { ...prev, pages };
+  });
+};
+
+export const removeMessageFromCache = (
+  queryClient: QueryClient,
+  publicId: string,
+  predicate: (message: ChatMessage) => boolean,
+) => {
+  queryClient.setQueryData<MessagesInfinite>(chatKeys.messages(publicId), (prev) => {
+    if (!prev) return prev;
+    const pages = prev.pages.map((page) => ({
+      ...page,
+      items: page.items.filter((item) => !predicate(item)),
+    }));
+    return { ...prev, pages };
+  });
+};
+
+/**
+ * Bump a conversation's preview/time in the inbox cache and move it to the top.
+ * Returns true when the conversation existed in the cache, false otherwise.
+ */
+export const bumpInboxConversation = (
+  queryClient: QueryClient,
+  publicId: string,
+  patch: Partial<InboxConversation>,
+): boolean => {
+  let found: InboxConversation | undefined;
+
+  queryClient.setQueryData<InboxInfinite>(chatKeys.inbox(), (prev) => {
+    if (!prev) return prev;
+
+    const pagesWithout = prev.pages.map((page) => ({
+      ...page,
+      items: page.items.filter((item) => {
+        if (item.publicId === publicId) {
+          found = item;
+          return false;
+        }
+        return true;
+      }),
+    }));
+
+    if (!found) return prev;
+
+    const updated: InboxConversation = { ...found, ...patch };
+    const firstPage = pagesWithout[0] ?? { items: [], hasNextPage: false };
+    pagesWithout[0] = { ...firstPage, items: [updated, ...firstPage.items] };
+
+    return { ...prev, pages: pagesWithout };
+  });
+
+  return Boolean(found);
+};

@@ -14,7 +14,7 @@ import type { OwnerProductCardProps } from "@/features/home/components/landing-o
 
 const OWNER_PRODUCT_IMAGE_SIZES = "(max-width: 28rem) 44vw, 12rem";
 
-export const OwnerProductCard = ({ item }: OwnerProductCardProps) => {
+export const OwnerProductCard = ({ item, priority = false }: OwnerProductCardProps) => {
   const router = useRouter();
   const hasDiscount =
     item.discountPercent != null && item.discountedPriceLabel != null;
@@ -34,6 +34,7 @@ export const OwnerProductCard = ({ item }: OwnerProductCardProps) => {
           alt={item.title}
           fill
           sizes={OWNER_PRODUCT_IMAGE_SIZES}
+          priority={priority}
           className="object-cover transition-transform duration-300 group-hover:scale-105"
         />
 

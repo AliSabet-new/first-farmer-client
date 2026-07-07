@@ -136,6 +136,7 @@ export const AdDetailView = ({ adId }: AdDetailViewProps) => {
       <ListingDetailSimilarSection listingId={ad.id} showProducts={false} />
       <ProductDetailContactBar
         product={ad}
+        contextType="CLASSIFIED"
         drawerOpen={contactDrawerOpen}
         onDrawerOpenChange={setContactDrawerOpen}
         detailPath={detailPath}
@@ -154,7 +155,7 @@ export const AdDetailView = ({ adId }: AdDetailViewProps) => {
       {!reportOpen ? (
         <BottomNavigationPlus
           type="ads"
-          details={Boolean(ad.phone)}
+          details={Boolean(ad.phone || ad.sellerUserId)}
           onPlusClick={() => setContactDrawerOpen(true)}
           plusIcon={<Phone className="h-7 w-7 text-[#f9d600]" />}
         />

@@ -128,7 +128,15 @@ export const api = {
       opts,
     ),
 
-  delete: <T = unknown>(path: string, opts: RequestOptions = {}) => request<T>("DELETE", path, {}, opts),
+  delete: <T = unknown, TBody = unknown>(path: string, opts: JsonRequestOptions<TBody> = {}) =>
+    request<T>(
+      "DELETE",
+      path,
+      opts.body !== undefined
+        ? { body: JSON.stringify(opts.body), headers: { "Content-Type": "application/json" } }
+        : {},
+      opts,
+    ),
 };
 
 export const apiForm = {

@@ -2,4 +2,5 @@ import type { LandingOwnerProductItem } from "@/features/home/components/landing
 
 export type OwnerProductCardProps = {
   item: LandingOwnerProductItem;
+  priority?: boolean;
 };

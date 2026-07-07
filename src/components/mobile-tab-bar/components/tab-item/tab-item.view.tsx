@@ -15,22 +15,15 @@ export const TabBarItem = ({ item, active, badgeCount }: TabBarItemProps) => {
   const content = (
     <>
       <div className="relative flex items-center justify-center">
-        <div
-          className={cn(
-            "rounded-full px-3 py-0.5 transition-colors duration-200",
-            active && "bg-white shadow-sm shadow-black/10",
-          )}
-        >
-          {active ? item.activeIcon ?? item.icon : item.icon}
-        </div>
+        {active ? item.activeIcon ?? item.icon : item.icon}
 
         {showBadge ? (
           <div
             className={cn(
-              "absolute -top-1 -left-1 z-10",
-              "flex h-[18px] min-w-[18px] items-center justify-center px-1",
+              "absolute -top-1.5 -left-1.5 z-10",
+              "flex h-[17px] min-w-[17px] items-center justify-center px-1",
               "rounded-full bg-red-500 text-[9px] font-bold leading-none text-white",
-              "ring-2 ring-[#008c45] shadow-sm",
+              "ring-2 ring-white",
             )}
             style={{ fontVariantNumeric: "tabular-nums" }}
           >
@@ -41,8 +34,8 @@ export const TabBarItem = ({ item, active, badgeCount }: TabBarItemProps) => {
 
       <span
         className={cn(
-          "mt-0.5 max-w-[4.5rem] truncate text-center text-[9px] leading-tight",
-          active ? "font-bold text-white" : "font-medium text-white/75",
+          "max-w-19 truncate text-center text-[10px] leading-none transition-colors",
+          active ? "font-bold text-primary" : "font-medium text-gray-500",
         )}
       >
         {item.label}
@@ -51,7 +44,7 @@ export const TabBarItem = ({ item, active, badgeCount }: TabBarItemProps) => {
   );
 
   const itemClassName =
-    "flex h-full min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-0.5 select-none transition-opacity active:opacity-80";
+    "flex min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 transition-[transform,background-color] duration-100 active:scale-95 active:bg-gray-100";
 
   if (item.href) {
     return (

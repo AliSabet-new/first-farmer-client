@@ -45,16 +45,3 @@ export interface CreateHubSheetProps {
   description: string;
 }
 
-export interface FabButtonProps {
-  label: string;
-  iconSrc: string;
-  ariaLabel: string;
-  maxWidth?: string;
-  onClick: () => void;
-}
-
-export interface NotchShellProps {
-  dark?: boolean;
-  maxWidth?: string;
-  children: React.ReactNode;
-}
