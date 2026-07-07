@@ -35,7 +35,14 @@ export const upsertMessageInCache = (
     let items: ChatMessage[];
     if (matchIndex >= 0) {
       items = [...first.items];
-      items[matchIndex] = { ...items[matchIndex], ...message };
+      // Explicitly reset transient flags so a confirmed (non-pending) message
+      // replacing an optimistic one drops the "sending" state instead of inheriting it.
+      items[matchIndex] = {
+        ...items[matchIndex],
+        ...message,
+        pending: message.pending ?? false,
+        failed: message.failed ?? false,
+      };
     } else {
       items = [...first.items, message];
     }
@@ -74,6 +81,20 @@ export const removeMessageFromCache = (
       items: page.items.filter((item) => !predicate(item)),
     }));
     return { ...prev, pages };
+  });
+};
+
+/** Remove a conversation row from the inbox cache (used for "delete for me"). */
+export const removeInboxConversation = (queryClient: QueryClient, publicId: string) => {
+  queryClient.setQueryData<InboxInfinite>(chatKeys.inbox(), (prev) => {
+    if (!prev) return prev;
+    return {
+      ...prev,
+      pages: prev.pages.map((page) => ({
+        ...page,
+        items: page.items.filter((item) => item.publicId !== publicId),
+      })),
+    };
   });
 };
 

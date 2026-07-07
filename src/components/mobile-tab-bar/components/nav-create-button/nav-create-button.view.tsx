@@ -37,7 +37,7 @@ export const NavCreateButton = ({
         </span>
       </span>
 
-      <span className="max-w-19 truncate text-center text-[10px] font-bold leading-none text-primary">
+      <span className="mt-0.5 max-w-19 truncate text-center text-[10px] font-bold leading-none text-primary">
         {label}
       </span>
     </button>

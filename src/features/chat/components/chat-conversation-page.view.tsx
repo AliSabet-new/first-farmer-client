@@ -1,12 +1,18 @@
 "use client";
 
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Loader2 } from "lucide-react";
+import { ChevronRight, Loader2, MoreVertical, Trash2 } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 
@@ -17,12 +23,10 @@ import {
   useSendMessage,
 } from "@/features/chat/api/use-chat-actions.api";
 import {
-  conversationAvatarUrl,
-  conversationInitials,
-  conversationTitle,
   dayKey,
   formatDaySeparator,
   getAttachment,
+  getConversationParty,
   isImageAttachment,
   listingHrefForContext,
   resolveAttachmentUrl,
@@ -30,7 +34,10 @@ import {
 import { ChatComposer } from "@/features/chat/components/chat-composer.view";
 import { ChatImageViewer } from "@/features/chat/components/chat-image-viewer.view";
 import { MessageBubble } from "@/features/chat/components/message-bubble.view";
+import { TypingBubble } from "@/features/chat/components/typing-bubble.view";
+import { DeleteConversationDialog } from "@/features/chat/components/delete-conversation-dialog.view";
 import { useChatImageViewer } from "@/features/chat/hooks/use-chat-image-viewer";
+import { useChatSocket } from "@/features/chat/hooks/chat-realtime-provider";
 import type { ChatMessage } from "@/features/chat/api/chat.types";
 
 type ChatConversationPageViewProps = {
@@ -53,6 +60,9 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
 
   const { sendText, sendImage } = useSendMessage(publicId, currentUserId);
   const markRead = useMarkConversationRead(publicId);
+  const { emitTyping, typingByConversation } = useChatSocket();
+  const isPeerTyping = (typingByConversation[publicId] ?? []).some((id) => id !== currentUserId);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -126,6 +136,15 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail?.unreadCount, messages.length]);
 
+  // Reveal the typing bubble if the user is already near the bottom.
+  useEffect(() => {
+    if (!isPeerTyping) return;
+    const container = scrollRef.current;
+    if (!container) return;
+    const nearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 260;
+    if (nearBottom) container.scrollTop = container.scrollHeight;
+  }, [isPeerTyping]);
+
   const handleLoadOlder = () => {
     const container = scrollRef.current;
     if (container) prevScrollHeightRef.current = container.scrollHeight;
@@ -133,17 +152,19 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
     void fetchNextPage();
   };
 
-  const title = detail ? conversationTitle(detail) : "گفتگو";
-  const avatarUrl = detail ? conversationAvatarUrl(detail) : null;
+  const party = detail ? getConversationParty(detail) : null;
+  const title = party?.name ?? "گفتگو";
+  const avatarUrl = party?.avatarUrl ?? null;
   const listingHref = detail ? listingHrefForContext(detail) : null;
-  const subtitle =
-    detail?.context?.title && detail.peer
+  const baseSubtitle =
+    detail?.context?.title
       ? `درباره: ${detail.context.title}`
       : detail?.kind === "SUPPORT"
         ? "گفتگو با پشتیبانی"
         : detail?.peer
           ? "گفتگوی مستقیم"
           : "";
+  const subtitle = isPeerTyping ? "در حال نوشتن..." : baseSubtitle;
 
   return (
     <div className="mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-muted/20" dir="rtl">
@@ -162,7 +183,7 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
             <Avatar className="size-9 shrink-0 border border-border/60">
               {avatarUrl ? <AvatarImage src={avatarUrl} alt={title} /> : null}
               <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
-                {detail ? conversationInitials(detail) : "گ"}
+                {party?.initials ?? "گ"}
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">
@@ -172,7 +193,14 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
                 <p className="truncate text-sm font-semibold text-foreground">{title}</p>
               )}
               {subtitle ? (
-                <p className="truncate text-[11px] text-muted-foreground">{subtitle}</p>
+                <p
+                  className={cn(
+                    "truncate text-[11px]",
+                    isPeerTyping ? "font-medium text-primary" : "text-muted-foreground",
+                  )}
+                >
+                  {subtitle}
+                </p>
               ) : null}
             </div>
           </div>
@@ -185,10 +213,35 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
               مشاهده آگهی
             </Link>
           ) : null}
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label="گزینه‌ها"
+                className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              >
+                <MoreVertical className="size-5" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-36">
+              <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDeleteOpen(true)}>
+                <Trash2 className="size-4" />
+                حذف گفتگو
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3">
+      <DeleteConversationDialog
+        publicId={publicId}
+        open={confirmDeleteOpen}
+        onOpenChange={setConfirmDeleteOpen}
+        onDeleted={() => router.push("/chats")}
+      />
+
+      <div ref={scrollRef} className="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3">
         {isDetailError ? (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
             گفتگو یافت نشد یا دسترسی ندارید.
@@ -246,6 +299,15 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
                 })}
               </div>
             )}
+
+            {isPeerTyping ? (
+              <div className="pt-1.5">
+                <TypingBubble
+                  avatarUrl={avatarUrl}
+                  initials={party?.initials ?? "گ"}
+                />
+              </div>
+            ) : null}
           </>
         ) : null}
 
@@ -256,6 +318,7 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
         <ChatComposer
           onSendText={(body) => sendText.mutate({ body })}
           onSendImage={(file, caption) => sendImage.mutate({ file, body: caption })}
+          onTyping={(isTyping) => emitTyping(publicId, isTyping)}
         />
       ) : null}
 

@@ -446,7 +446,7 @@ export const AdsFeed = () => {
 
       {showScrollTop && (
         <div
-          className="pointer-events-none fixed inset-x-0 bottom-24 w-full"
+          className="pointer-events-none fixed inset-x-0 bottom-20 w-full"
           style={{ zIndex: Z_INDEX.mobileTabBarFab }}
         >
           <div className={cn("mx-auto flex w-full max-w-md justify-end px-4")} dir="ltr">

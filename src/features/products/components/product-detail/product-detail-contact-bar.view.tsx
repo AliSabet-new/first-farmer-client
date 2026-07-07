@@ -6,8 +6,6 @@ import { Drawer } from "vaul";
 import { Loader2, LogIn, MessagesSquare, Phone } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { useHasMounted } from "@/hooks/use-has-mounted";
-import { getAuthToken } from "@/lib/auth-token";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { useStartConversation } from "@/features/chat/api/use-chat-actions.api";
 import type { ProductDetail } from "@/features/products/api/product-detail.types";
@@ -102,11 +100,10 @@ export const ProductDetailContactBar = ({
   contextType = "OWNER_PRODUCT",
 }: ProductDetailContactBarProps) => {
   const router = useRouter();
-  const hasMounted = useHasMounted();
-  const token = hasMounted ? getAuthToken() : undefined;
   const { data: profile } = useProfile();
   const { startContext } = useStartConversation();
 
+  const isAuthenticated = Boolean(profile?.id);
   const sellerUserId = product.sellerUserId;
   const isBusy = product.sellerResponseStatus === "BUSY";
   const isOwnListing = Boolean(profile?.id && sellerUserId && profile.id === sellerUserId);
@@ -165,7 +162,7 @@ export const ProductDetailContactBar = ({
             </div>
 
             <div className="flex flex-col gap-2.5">
-              {!token ? (
+              {!isAuthenticated ? (
                 <ContactOption
                   icon={<LogIn className="size-6" />}
                   title="ورود به حساب کاربری"

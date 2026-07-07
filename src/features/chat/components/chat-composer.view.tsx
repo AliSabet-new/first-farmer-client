@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, SendHorizonal, Smile, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -9,12 +9,15 @@ import { EmojiPicker } from "@/features/chat/components/emoji-picker.view";
 type ChatComposerProps = {
   onSendText: (body: string) => void;
   onSendImage: (file: File, caption: string) => void;
+  onTyping?: (isTyping: boolean) => void;
   disabled?: boolean;
 };
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const TYPING_PING_INTERVAL_MS = 2500;
+const TYPING_STOP_DELAY_MS = 3000;
 
-export const ChatComposer = ({ onSendText, onSendImage, disabled }: ChatComposerProps) => {
+export const ChatComposer = ({ onSendText, onSendImage, onTyping, disabled }: ChatComposerProps) => {
   const [text, setText] = useState("");
   const [image, setImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -23,6 +26,42 @@ export const ChatComposer = ({ onSendText, onSendImage, disabled }: ChatComposer
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const onTypingRef = useRef(onTyping);
+  const lastTypingPingRef = useRef(0);
+  const stopTypingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    onTypingRef.current = onTyping;
+  }, [onTyping]);
+
+  const stopTyping = useCallback(() => {
+    if (stopTypingTimeoutRef.current) {
+      clearTimeout(stopTypingTimeoutRef.current);
+      stopTypingTimeoutRef.current = null;
+    }
+    if (lastTypingPingRef.current !== 0) {
+      lastTypingPingRef.current = 0;
+      onTypingRef.current?.(false);
+    }
+  }, []);
+
+  const pingTyping = useCallback(() => {
+    const now = Date.now();
+    if (now - lastTypingPingRef.current > TYPING_PING_INTERVAL_MS) {
+      lastTypingPingRef.current = now;
+      onTypingRef.current?.(true);
+    }
+    if (stopTypingTimeoutRef.current) clearTimeout(stopTypingTimeoutRef.current);
+    stopTypingTimeoutRef.current = setTimeout(stopTyping, TYPING_STOP_DELAY_MS);
+  }, [stopTyping]);
+
+  useEffect(() => {
+    return () => {
+      if (stopTypingTimeoutRef.current) clearTimeout(stopTypingTimeoutRef.current);
+      onTypingRef.current?.(false);
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -73,6 +112,7 @@ export const ChatComposer = ({ onSendText, onSendImage, disabled }: ChatComposer
       setText("");
       clearImage();
       setShowEmoji(false);
+      stopTyping();
       return;
     }
 
@@ -80,6 +120,14 @@ export const ChatComposer = ({ onSendText, onSendImage, disabled }: ChatComposer
     onSendText(trimmed);
     setText("");
     setShowEmoji(false);
+    stopTyping();
+  };
+
+  const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = event.target.value;
+    setText(value);
+    if (value.trim()) pingTyping();
+    else stopTyping();
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -156,7 +204,7 @@ export const ChatComposer = ({ onSendText, onSendImage, disabled }: ChatComposer
           <textarea
             ref={textareaRef}
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={handleChange}
             onKeyDown={handleKeyDown}
             onFocus={() => setShowEmoji(false)}
             rows={1}

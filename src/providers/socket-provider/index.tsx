@@ -32,6 +32,7 @@ export const SocketProvider = ({ children }: SocketProviderProps) => {
   const socket = useSocket({
     connectionType: "broadcast",
     autoConnect: true,
+    withCredentials: true,
     handshake: {
       token: token || undefined,
       userId: userId || undefined,

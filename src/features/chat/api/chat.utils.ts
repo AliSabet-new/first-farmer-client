@@ -124,6 +124,33 @@ export const dayKey = (value?: string | null): string => {
   return date.toDateString();
 };
 
+/**
+ * Resolve the "other party" in a conversation for the detail header — prefers the
+ * DIRECT peer, otherwise the first non-self member (listing/group chats).
+ */
+export const getConversationParty = (
+  detail: Pick<ConversationDetail, "peer" | "members" | "title" | "kind" | "context">,
+): { name: string; avatarUrl: string | null; initials: string } => {
+  const source = detail.peer ?? detail.members?.find((member) => !member.isSelf) ?? null;
+
+  let name = "";
+  let avatarUrl: string | null = null;
+
+  if (source) {
+    name = `${source.firstName ?? ""} ${source.lastName ?? ""}`.trim();
+    avatarUrl = resolveStorageUrl(source.avatar ?? null);
+  }
+
+  if (!name) {
+    name = detail.kind === "SUPPORT" ? "پشتیبانی" : detail.title?.trim() || "کاربر";
+  }
+
+  const parts = name.split(" ").filter(Boolean);
+  const initials = parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}` : name.slice(0, 2) || "ک";
+
+  return { name, avatarUrl, initials };
+};
+
 export const listingHrefForContext = (detail: Pick<ConversationDetail, "contextType" | "contextId">): string | null => {
   if (!detail.contextId) return null;
   if (detail.contextType === "CLASSIFIED") return `/ads/${detail.contextId}`;

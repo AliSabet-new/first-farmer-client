@@ -9,6 +9,7 @@ import { chatKeys } from "@/features/chat/api/chat.keys";
 import {
   bumpInboxConversation,
   markMessageFailedInCache,
+  removeInboxConversation,
   removeMessageFromCache,
   upsertMessageInCache,
 } from "@/features/chat/api/chat.cache";
@@ -138,6 +139,23 @@ export const useMarkConversationRead = (publicId: string) => {
     },
     onSuccess: () => {
       bumpInboxConversation(queryClient, publicId, { unreadCount: 0 });
+      queryClient.invalidateQueries({ queryKey: chatKeys.unread() });
+    },
+  });
+};
+
+export const useHideConversation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (publicId: string) => {
+      await api.delete(`/conversations/mine/${publicId}`);
+      return publicId;
+    },
+    onSuccess: (publicId) => {
+      removeInboxConversation(queryClient, publicId);
+      queryClient.removeQueries({ queryKey: chatKeys.messages(publicId) });
+      queryClient.removeQueries({ queryKey: chatKeys.detail(publicId) });
       queryClient.invalidateQueries({ queryKey: chatKeys.unread() });
     },
   });

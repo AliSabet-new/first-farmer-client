@@ -24,9 +24,10 @@ export default function RootLayout({
         <NuqsAdapter>
           <QueryProvider>
             <SocketProvider>
-              <ChatRealtimeProvider />
-              {children}
-              <Toaster position="top-right" />
+              <ChatRealtimeProvider>
+                {children}
+                <Toaster position="top-right" />
+              </ChatRealtimeProvider>
             </SocketProvider>
           </QueryProvider>
         </NuqsAdapter>

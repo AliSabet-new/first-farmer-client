@@ -1,16 +1,24 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, MessagesSquare } from "lucide-react";
+import { ChevronRight, MessagesSquare, MoreVertical, Trash2 } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 import { useConversations } from "@/features/chat/api/use-conversations.api";
+import { DeleteConversationDialog } from "@/features/chat/components/delete-conversation-dialog.view";
 import {
   conversationAvatarUrl,
   conversationInitials,
@@ -18,6 +26,7 @@ import {
   formatInboxTime,
   messagePreview,
 } from "@/features/chat/api/chat.utils";
+import { useConversationTyping } from "@/features/chat/hooks/chat-realtime-provider";
 import type { InboxConversation } from "@/features/chat/api/chat.types";
 
 export const ChatListPageView = () => {
@@ -105,14 +114,14 @@ const ConversationRow = ({
   const avatarUrl = conversationAvatarUrl(conversation);
   const preview = messagePreview(null, conversation.lastMessagePreview);
   const hasUnread = conversation.unreadCount > 0;
+  const isTyping = useConversationTyping(conversation.publicId).length > 0;
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   return (
+    <div className={cn("relative", !last && "border-b border-border/60")}>
     <Link
       href={`/chats/${conversation.publicId}`}
-      className={cn(
-        "flex w-full min-w-0 items-center gap-3 px-3.5 py-3 text-right transition hover:bg-muted/40 active:bg-muted/60",
-        !last && "border-b border-border/60",
-      )}
+      className="flex w-full min-w-0 items-center gap-3 py-3 pr-3.5 pl-11 text-right transition hover:bg-muted/40 active:bg-muted/60"
     >
       <Avatar className="size-12 shrink-0 border border-border/60">
         {avatarUrl ? <AvatarImage src={avatarUrl} alt={title} /> : null}
@@ -137,14 +146,20 @@ const ConversationRow = ({
         </span>
 
         <span className="mt-1 flex items-center gap-2">
-          <span
-            className={cn(
-              "min-w-0 flex-1 truncate text-xs leading-6",
-              hasUnread ? "text-foreground/80" : "text-muted-foreground",
-            )}
-          >
-            {preview || "بدون پیام"}
-          </span>
+          {isTyping ? (
+            <span className="min-w-0 flex-1 truncate text-xs font-medium leading-6 text-primary">
+              در حال نوشتن...
+            </span>
+          ) : (
+            <span
+              className={cn(
+                "min-w-0 flex-1 truncate text-xs leading-6",
+                hasUnread ? "text-foreground/80" : "text-muted-foreground",
+              )}
+            >
+              {preview || "بدون پیام"}
+            </span>
+          )}
           {hasUnread ? (
             <span className="flex min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">
               {conversation.unreadCount > 99 ? "۹۹+" : conversation.unreadCount.toLocaleString("fa-IR")}
@@ -159,6 +174,33 @@ const ConversationRow = ({
         ) : null}
       </span>
     </Link>
+
+      <div className="absolute inset-y-0 left-1 flex items-center">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="گزینه‌ها"
+              className="flex size-8 items-center justify-center rounded-full text-muted-foreground/70 transition hover:bg-muted hover:text-foreground"
+            >
+              <MoreVertical className="size-4" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-36">
+            <DropdownMenuItem variant="destructive" onSelect={() => setConfirmOpen(true)}>
+              <Trash2 className="size-4" />
+              حذف گفتگو
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <DeleteConversationDialog
+        publicId={conversation.publicId}
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+      />
+    </div>
   );
 };
 

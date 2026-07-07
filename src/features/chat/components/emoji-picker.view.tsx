@@ -93,7 +93,7 @@ export const EmojiPicker = ({ onSelect, className }: EmojiPickerProps) => {
       )}
       dir="rtl"
     >
-      <div className="grid grid-cols-6 gap-1 overflow-y-auto p-2">
+      <div className="scrollbar-slim grid grid-cols-6 gap-1 overflow-y-auto p-2">
         {category.emojis.map((emoji, index) => (
           <button
             key={`${category.id}-${index}`}

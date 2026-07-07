@@ -130,3 +130,9 @@ export type ConversationRealtimeRead = {
   lastReadMessageId: number;
   unreadCount: number;
 };
+
+export type ConversationRealtimeTyping = {
+  publicId: string;
+  userId: number;
+  isTyping: boolean;
+};
