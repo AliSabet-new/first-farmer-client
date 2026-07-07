@@ -202,7 +202,10 @@ export const ProfilePageView = () => {
                 <BadgeCheck className="size-4 shrink-0 text-secondary" aria-label="تأیید شده" />
               ) : null}
             </div>
-            <p className="mt-1 font-mono text-xs text-primary-foreground/75 dir-ltr">
+            <p
+              dir="ltr"
+              className="mt-1 text-right font-mono text-xs text-primary-foreground/75"
+            >
               {formatProfilePhone(profile?.phone)}
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">

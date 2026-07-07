@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { SlidersHorizontal, X, Zap } from "lucide-react";
 
 import type { CategoryOption } from "@/features/ads/api/classified-feed.types";
@@ -25,6 +26,25 @@ export const AdsFilterBar = ({
   onQuickSaleToggle,
   showQuickSale,
 }: AdsFilterBarProps) => {
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Allow the hidden-scrollbar chips row to be scrolled with a vertical mouse
+  // wheel on desktop (touch devices already scroll it natively).
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const handleWheel = (event: WheelEvent) => {
+      if (event.deltaY === 0) return;
+      if (el.scrollWidth <= el.clientWidth) return;
+      event.preventDefault();
+      el.scrollLeft += event.deltaY;
+    };
+
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  }, []);
+
   return (
     <div className="flex items-center gap-2 px-3 py-2">
       <button
@@ -41,7 +61,10 @@ export const AdsFilterBar = ({
         )}
       </button>
 
-      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto scrollbar-hide">
+      <div
+        ref={scrollRef}
+        className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto scrollbar-none"
+      >
         {showQuickSale && (
           <button
             type="button"

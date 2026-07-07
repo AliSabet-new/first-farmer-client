@@ -1,9 +1,8 @@
 "use client";
 
-import { Suspense, useCallback, useMemo } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { parseAsBoolean, useQueryState } from "nuqs";
 
 import {
   BOTTOM_NAV_BAR_CLASS,
@@ -48,14 +47,12 @@ export const MobileTabBar = ({
   fabAriaLabel = MOBILE_TAB_BAR_DEFAULTS.fabAriaLabel,
   hubTitle = MOBILE_TAB_BAR_DEFAULTS.hubTitle,
   hubDescription = MOBILE_TAB_BAR_DEFAULTS.hubDescription,
-  hubQueryKey = MOBILE_TAB_BAR_DEFAULTS.hubQueryKey,
   className,
 }: MobileTabBarProps) => {
   const pathname = usePathname();
-  const [hubOpen, setHubOpen] = useQueryState(
-    hubQueryKey,
-    parseAsBoolean.withDefault(false).withOptions({ history: "push" }),
-  );
+  // Kept in local state (not the URL) so navigating from the hub sheet doesn't
+  // leave a history entry that would re-open the sheet when the user goes back.
+  const [hubOpen, setHubOpen] = useState(false);
   const hasMounted = useHasMounted();
   const token = hasMounted ? getAuthToken() : undefined;
   const { data: unseenMessages = null } = useQuery({
@@ -74,6 +71,10 @@ export const MobileTabBar = ({
   const closeHubSheet = useCallback(() => {
     setHubOpen(false);
   }, [setHubOpen]);
+
+  useEffect(() => {
+    setHubOpen(false);
+  }, [pathname]);
 
   const getBadgeCount = (badgeKey?: string) => {
     if (badgeKey === "unseen-messages") {

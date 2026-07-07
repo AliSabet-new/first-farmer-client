@@ -7,8 +7,7 @@ import { toast } from "sonner";
 import type { ListingReviewsResource } from "@/features/products/api/product-reviews.api";
 import { useCreateListingReview } from "@/features/products/api/use-product-reviews.api";
 import { StarRatingInput } from "@/features/products/components/product-detail/reviews/star-rating-input.view";
-import { useHasMounted } from "@/hooks/use-has-mounted";
-import { getAuthToken } from "@/lib/auth-token";
+import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { cn } from "@/lib/utils";
 
 const MIN_BODY_LENGTH = 10;
@@ -36,8 +35,7 @@ export const ProductReviewForm = forwardRef<
   const [rating, setRating] = useState(0);
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
-  const hasMounted = useHasMounted();
-  const token = hasMounted ? getAuthToken() : undefined;
+  const isAuthenticated = useIsAuthenticated();
   const createReview = useCreateListingReview(productId, reviewsResource);
 
   useImperativeHandle(ref, () => ({
@@ -55,11 +53,11 @@ export const ProductReviewForm = forwardRef<
   const disabled =
     createReview.isPending ||
     (rating < 1 && charCount < MIN_BODY_LENGTH) ||
-    !token;
+    !isAuthenticated;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) {
+    if (!isAuthenticated) {
       window.location.href = signInHref;
       return;
     }
@@ -105,7 +103,7 @@ export const ProductReviewForm = forwardRef<
         </div>
       ) : null}
 
-      {!token ? (
+      {!isAuthenticated ? (
         <p className="mb-3 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-600">
           برای ثبت نظر{" "}
           <Link

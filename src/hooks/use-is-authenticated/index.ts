@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
-
-import { getAuthToken } from "@/lib/auth-token";
+import { useProfile } from "@/features/profile/api/use-profile.api";
 
 export const useIsAuthenticated = () => {
-  const [isAuthenticated] = useState(() => Boolean(getAuthToken()));
+  // The access token lives in an httpOnly cookie that JS can't read, so we rely on
+  // the profile query (sent with credentials) to determine auth state.
+  const { data } = useProfile();
 
-  return isAuthenticated;
+  return Boolean(data?.id);
 };

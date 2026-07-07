@@ -1,8 +1,7 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { parseAsBoolean, useQueryState } from "nuqs";
 
 import { SupportFab } from "@/components/app-header/components/support-fab";
 import { HeaderBar } from "@/components/app-header/components/header-bar";
@@ -22,7 +21,6 @@ export const AppHeader = ({
   showHeader = true,
   leadingType = "logo",
   backHref = "/",
-  searchQueryKey = APP_HEADER_DEFAULTS.searchQueryKey,
   maxWidth = APP_HEADER_DEFAULTS.maxWidth,
   className,
   showFloatingSupportOnHome = true,
@@ -34,14 +32,11 @@ export const AppHeader = ({
   const openSidebar = useSidebar((state) => state.open);
   const closeSidebar = useSidebar((state) => state.close);
   const toggleSidebar = useSidebar((state) => state.toggle);
-  const [isSupportOpen, setIsSupportOpen] = useQueryState(
-    "supportOpen",
-    parseAsBoolean.withDefault(false).withOptions({ history: "push" }),
-  );
-  const [isSearchOpen, setIsSearchOpen] = useQueryState(
-    searchQueryKey,
-    parseAsBoolean.withDefault(false).withOptions({ history: "push" }),
-  );
+  // Drawer open-state is kept in local state (not the URL) so that navigating
+  // away from an open drawer doesn't leave a "?open=true" history entry that
+  // would re-open the drawer when the user presses back.
+  const [isSupportOpen, setIsSupportOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const isAuthenticated = useIsAuthenticated();
 
   useEffect(() => {
@@ -55,6 +50,8 @@ export const AppHeader = ({
 
   useEffect(() => {
     closeSidebar();
+    setIsSupportOpen(false);
+    setIsSearchOpen(false);
   }, [pathname, closeSidebar]);
 
   const showFloatingSupport =

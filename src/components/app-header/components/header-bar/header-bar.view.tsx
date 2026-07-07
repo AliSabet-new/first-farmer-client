@@ -1,5 +1,4 @@
-import { ChevronRight, Menu, X } from "lucide-react";
-import { motion } from "framer-motion";
+import { ChevronRight, Menu } from "lucide-react";
 
 import { AppLogo } from "@/components/app-logo";
 import { Link } from "@/components/link";
@@ -13,7 +12,6 @@ export const HeaderBar = ({
   leadingType,
   backHref = "/",
   isAuthenticated,
-  isMenuOpen,
   onMenuOpen,
 }: HeaderBarProps) => {
   if (!showHeader) {
@@ -47,24 +45,9 @@ export const HeaderBar = ({
           size="icon"
           onClick={onMenuOpen}
           className="size-10 shrink-0 rounded-full p-0 [&_svg]:size-5"
-          aria-label={isMenuOpen ? "بستن منو" : "منو"}
+          aria-label="منو"
         >
-          <span className="relative block size-5">
-            <motion.span
-              className="absolute inset-0 flex items-center justify-center"
-              animate={isMenuOpen ? { opacity: 0, rotate: 90, scale: 0.7 } : { opacity: 1, rotate: 0, scale: 1 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-            >
-              <Menu className="size-5" />
-            </motion.span>
-            <motion.span
-              className="absolute inset-0 flex items-center justify-center"
-              animate={isMenuOpen ? { opacity: 1, rotate: 0, scale: 1 } : { opacity: 0, rotate: -90, scale: 0.7 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-            >
-              <X className="size-5" />
-            </motion.span>
-          </span>
+          <Menu className="size-5" />
         </Button>
       </div>
     </div>

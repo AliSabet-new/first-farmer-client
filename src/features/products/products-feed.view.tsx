@@ -351,7 +351,10 @@ export const ProductsFeed = () => {
         />
       </div>
 
-      <div style={{ paddingTop: searchBarHeight > 0 ? searchBarHeight : 56 }}>
+      <div
+        className="mx-auto w-full max-w-md"
+        style={{ paddingTop: searchBarHeight > 0 ? searchBarHeight : 56 }}
+      >
         {showSpecialSales && <ProductsSpecialSalesStrip />}
 
         <div
