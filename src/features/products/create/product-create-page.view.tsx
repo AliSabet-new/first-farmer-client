@@ -38,6 +38,8 @@ import {
 } from "@/features/products/create/api/create-product.schema";
 import { useCreateProduct } from "@/features/products/create/api/use-create-product.api";
 import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
+import { useMyProductDetailRaw } from "@/features/profile/listings/api/use-my-product-detail.api";
+import { useUpdateProduct } from "@/features/profile/listings/api/use-update-product.api";
 import { ProductCategorySheet } from "@/features/products/create/components/product-category-sheet.view";
 import { ProductDatePicker } from "@/features/products/create/components/product-date-picker.view";
 import { ProductImageUploader } from "@/features/products/create/components/product-image-uploader.view";
@@ -82,12 +84,20 @@ const ToggleSwitch = ({
   </button>
 );
 
-export const ProductCreatePageView = () => {
+export type ProductCreatePageViewProps = {
+  editProductId?: number;
+};
+
+export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewProps = {}) => {
   const router = useRouter();
+  const isEditMode = Boolean(editProductId);
   const { data: profile } = useProfile();
   const { data: categories = [], isLoading: categoriesLoading } = useProductCategories();
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
-  const { mutate: createProduct, isPending } = useCreateProduct();
+  const { data: editData, isLoading: editLoading } = useMyProductDetailRaw(editProductId ?? 0);
+  const { mutate: createProduct, isPending: isCreating } = useCreateProduct();
+  const { mutate: updateProduct, isPending: isUpdating } = useUpdateProduct(editProductId ?? 0);
+  const isPending = isCreating || isUpdating;
 
   const [stepIndex, setStepIndex] = useState(0);
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
@@ -96,8 +106,10 @@ export const ProductCreatePageView = () => {
   const [categorySheetOpen, setCategorySheetOpen] = useState(false);
   const [locationSheetOpen, setLocationSheetOpen] = useState(false);
   const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
+  const [prefilled, setPrefilled] = useState(false);
 
   const currentStep = CREATE_PRODUCT_STEPS[stepIndex];
+  const manageHref = editProductId ? `/profile/products/${editProductId}` : "/profile";
 
   const form = useForm<CreateProductFormValues>({
     resolver: zodResolver(createProductSchema) as Resolver<CreateProductFormValues>,
@@ -133,6 +145,37 @@ export const ProductCreatePageView = () => {
     }
   }, [profile?.phone, form]);
 
+  useEffect(() => {
+    if (!isEditMode || !editData || prefilled || provinces.length === 0) return;
+
+    const province = provinces.find((item) => item.name === editData.provinceName);
+
+    form.reset({
+      title: editData.title ?? "",
+      description: editData.description ?? "",
+      phone: editData.phone ?? profile?.phone ?? "",
+      categoryId: editData.categoryId ?? 0,
+      provinceId: province?.id ?? 0,
+      cityId: editData.cityId ?? 0,
+      price: Number(editData.price) || 0,
+      weight: editData.weight ? Number(editData.weight) : undefined,
+      isFixedPrice: editData.isFixedPrice,
+      isExchangeable: editData.isExchangeable,
+      discount: editData.discount ? Number(editData.discount) : undefined,
+      latitude: editData.latitude ? Number(editData.latitude) : undefined,
+      longitude: editData.longitude ? Number(editData.longitude) : undefined,
+      address: editData.address ?? "",
+      district: editData.district ?? "",
+      plantedAt: editData.plantedAt ? editData.plantedAt.slice(0, 10) : "",
+      harvestedAt: editData.harvestedAt ? editData.harvestedAt.slice(0, 10) : "",
+    });
+
+    const category = categories.find((item) => item.id === editData.categoryId);
+    if (category) setCategoryLabel(category.name);
+
+    setPrefilled(true);
+  }, [isEditMode, editData, prefilled, provinces, categories, form, profile?.phone]);
+
   const provinceLabel = useMemo(
     () => (provinceId > 0 ? provinces.find((province) => province.id === provinceId)?.name : null) ?? null,
     [provinces, provinceId],
@@ -148,7 +191,8 @@ export const ProductCreatePageView = () => {
 
   const validateCurrentStep = async () => {
     if (currentStep.id === "media") {
-      if (mediaFiles.length < 1) {
+      const hasExistingMedia = Boolean(isEditMode && editData?.media?.length);
+      if (!hasExistingMedia && mediaFiles.length < 1) {
         setMediaError("حداقل یک تصویر برای محصول الزامی است.");
         return false;
       }
@@ -175,9 +219,26 @@ export const ProductCreatePageView = () => {
   };
 
   const onSubmit = form.handleSubmit((values) => {
-    if (mediaFiles.length < 1) {
+    const hasExistingMedia = Boolean(isEditMode && editData?.media?.length);
+
+    if (!hasExistingMedia && mediaFiles.length < 1) {
       setMediaError("حداقل یک تصویر برای محصول الزامی است.");
       setStepIndex(0);
+      return;
+    }
+
+    if (isEditMode && editProductId) {
+      updateProduct(
+        {
+          ...values,
+          media: mediaFiles.length > 0 ? mediaFiles : undefined,
+        },
+        {
+          onSuccess: () => {
+            router.push(`/profile/products/${editProductId}`);
+          },
+        },
+      );
       return;
     }
 
@@ -510,21 +571,31 @@ export const ProductCreatePageView = () => {
     }
   };
 
+  if (isEditMode && editLoading && !editData) {
+    return (
+      <div className="mx-auto flex min-h-dvh w-full max-w-md items-center justify-center bg-muted/30" dir="rtl">
+        <Loader2 className="size-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-dvh bg-muted/30 pb-28" dir="rtl">
+    <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
       <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
         <div className="flex items-center gap-2 px-4 py-3">
           <Button type="button" variant="ghost" size="icon" className="shrink-0" onClick={goBack}>
             <ChevronRight className="size-5" />
           </Button>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-base font-bold">ثبت محصول جدید</h1>
+            <h1 className="truncate text-base font-bold">
+              {isEditMode ? "ویرایش محصول" : "ثبت محصول جدید"}
+            </h1>
             <p className="text-xs text-muted-foreground">
               مرحله {stepIndex + 1} از {CREATE_PRODUCT_STEPS.length} — {currentStep.label}
             </p>
           </div>
           <Button type="button" variant="ghost" size="sm" asChild>
-            <Link href="/profile">انصراف</Link>
+            <Link href={manageHref}>انصراف</Link>
           </Button>
         </div>
 
@@ -560,7 +631,7 @@ export const ProductCreatePageView = () => {
                   </>
                 ) : (
                   <>
-                    ثبت محصول
+                    {isEditMode ? "ذخیره تغییرات" : "ثبت محصول"}
                     <ArrowRight className="size-4" />
                   </>
                 )}

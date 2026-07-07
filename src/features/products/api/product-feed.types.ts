@@ -9,6 +9,7 @@ export type ProductFeedApiItem = {
   coverImage: string | null;
   hasVideo?: boolean;
   imageCount?: number;
+  cityId: number | null;
   cityName: string | null;
   provinceName: string | null;
   locationLabel: string | null;

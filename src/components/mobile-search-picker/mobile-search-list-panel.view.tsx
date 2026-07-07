@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronRight, Search, X } from "lucide-react";
+import { Check, ChevronRight, Search } from "lucide-react";
 
 import { Shimmer } from "@/components/ui/shimmer";
 import { MobileSearchListShimmer } from "@/components/mobile-search-picker/mobile-search-list-shimmer.view";
@@ -56,24 +56,14 @@ export const MobileSearchListPanel = ({
           <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
             ref={inputRef}
-            type="search"
+            type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={searchPlaceholder}
-            enterKeyHint="search"
+            enterKeyHint="done"
             autoComplete="off"
-            className="h-12 w-full rounded-2xl border border-gray-200 bg-gray-50 pr-10 pl-10 text-sm text-gray-900 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-100"
+            className="h-12 w-full rounded-2xl border border-gray-200 bg-gray-50 py-0 pr-10 pl-4 text-sm text-gray-900 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-100"
           />
-          {query ? (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              className="absolute left-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-gray-400 transition active:bg-gray-100"
-              aria-label="پاک کردن جستجو"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          ) : null}
         </div>
 
         {showResultCount ? (

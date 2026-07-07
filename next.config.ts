@@ -35,6 +35,9 @@ const nextConfig: NextConfig = {
       { source: "/ads/hints", destination: "/hints/register-ad", permanent: true },
       { source: "/hints/diffrents", destination: "/hints/differences", permanent: true },
       { source: "/hints/pay", destination: "/hints/promotions", permanent: true },
+      { source: "/statistics", destination: "/analytics", permanent: true },
+      { source: "/statistics/chart", destination: "/analytics/chart", permanent: true },
+      { source: "/statistics/details", destination: "/analytics/details", permanent: true },
     ];
   },
   images: {

@@ -38,7 +38,7 @@ export const InfoPageShell = ({
   return (
     <div
       className={cn(
-        "mx-auto min-h-dvh w-full max-w-md bg-muted/30",
+        "mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30",
         showTabBar ? "pb-28" : "pb-6",
         className,
       )}
@@ -64,7 +64,7 @@ export const InfoPageShell = ({
         </div>
       </header>
 
-      <main className={cn("space-y-4 px-4 py-5", contentClassName)}>{children}</main>
+      <main className={cn("min-w-0 space-y-4 px-4 py-5", contentClassName)}>{children}</main>
 
       {showTabBar ? <MobileTabBarWithSuspense /> : null}
     </div>

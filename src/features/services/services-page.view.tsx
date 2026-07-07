@@ -8,6 +8,7 @@ import { ServicesGridShimmer } from "@/features/services/components/services-gri
 import { ServicesRowCard } from "@/features/services/components/services-row-card.view";
 import { ServicesSectionHeader } from "@/features/services/components/services-section-header.view";
 import {
+  SERVICES_ANALYTICS_LINK,
   SERVICES_APP_LINK,
   SERVICES_QUICK_ACTIONS,
   SERVICES_SUPPORT_LINKS,
@@ -42,6 +43,11 @@ export const ServicesPageView = () => {
               ))}
             </div>
           )}
+        </section>
+
+        <section>
+          <ServicesSectionHeader title="آمار و گزارشات" />
+          <ServicesRowCard item={SERVICES_ANALYTICS_LINK} />
         </section>
 
         <section>

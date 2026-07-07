@@ -37,6 +37,8 @@ import {
 } from "@/features/ads/create/api/create-ad.schema";
 import { useCreateAd } from "@/features/ads/create/api/use-create-ad.api";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
+import { useMyAdDetailRaw } from "@/features/profile/listings/api/use-my-ad-detail.api";
+import { useUpdateAd } from "@/features/profile/listings/api/use-update-ad.api";
 import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
 import { ProductCategorySheet } from "@/features/products/create/components/product-category-sheet.view";
 import { ProductImageUploader } from "@/features/products/create/components/product-image-uploader.view";
@@ -77,12 +79,20 @@ const ToggleSwitch = ({
   </button>
 );
 
-export const AdCreatePageView = () => {
+export type AdCreatePageViewProps = {
+  editAdId?: number;
+};
+
+export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
   const router = useRouter();
+  const isEditMode = Boolean(editAdId);
   const { data: profile } = useProfile();
   const { data: categories = [], isLoading: categoriesLoading } = useProductCategories();
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
-  const { mutate: createAd, isPending } = useCreateAd();
+  const { data: editData, isLoading: editLoading } = useMyAdDetailRaw(editAdId ?? 0);
+  const { mutate: createAd, isPending: isCreating } = useCreateAd();
+  const { mutate: updateAd, isPending: isUpdating } = useUpdateAd(editAdId ?? 0);
+  const isPending = isCreating || isUpdating;
 
   const [stepIndex, setStepIndex] = useState(0);
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
@@ -90,8 +100,10 @@ export const AdCreatePageView = () => {
   const [categoryLabel, setCategoryLabel] = useState<string | null>(null);
   const [categorySheetOpen, setCategorySheetOpen] = useState(false);
   const [locationSheetOpen, setLocationSheetOpen] = useState(false);
+  const [prefilled, setPrefilled] = useState(false);
 
   const currentStep = CREATE_AD_STEPS[stepIndex];
+  const manageHref = editAdId ? `/profile/ads/${editAdId}` : "/profile";
 
   const form = useForm<CreateAdFormValues>({
     resolver: zodResolver(createAdSchema) as Resolver<CreateAdFormValues>,
@@ -125,6 +137,33 @@ export const AdCreatePageView = () => {
     }
   }, [profile?.phone, form]);
 
+  useEffect(() => {
+    if (!isEditMode || !editData || prefilled) return;
+
+    form.reset({
+      title: editData.title ?? "",
+      description: editData.description ?? "",
+      contactPhone: editData.contactPhone ?? profile?.phone ?? "",
+      categoryId: editData.categoryId ?? 0,
+      provinceId: editData.provinceId ?? 0,
+      cityId: editData.cityId ?? 0,
+      listingType: editData.listingType,
+      price: editData.price ? Number(editData.price) : undefined,
+      isFixedPrice: editData.isFixedPrice,
+      isExchangeable: editData.isExchangeable,
+      discount: editData.discount ? Number(editData.discount) : undefined,
+      latitude: editData.latitude ? Number(editData.latitude) : undefined,
+      longitude: editData.longitude ? Number(editData.longitude) : undefined,
+      address: editData.address ?? "",
+      district: editData.district ?? "",
+    });
+
+    const category = categories.find((item) => item.id === editData.categoryId);
+    if (category) setCategoryLabel(category.name);
+
+    setPrefilled(true);
+  }, [isEditMode, editData, prefilled, categories, form, profile?.phone]);
+
   const provinceLabel = useMemo(
     () => (provinceId > 0 ? provinces.find((province) => province.id === provinceId)?.name : null) ?? null,
     [provinces, provinceId],
@@ -140,7 +179,8 @@ export const AdCreatePageView = () => {
 
   const validateCurrentStep = async () => {
     if (currentStep.id === "media") {
-      if (mediaFiles.length < 1) {
+      const hasExistingMedia = Boolean(isEditMode && editData?.media?.length);
+      if (!hasExistingMedia && mediaFiles.length < 1) {
         setMediaError("حداقل یک تصویر برای آگهی الزامی است.");
         return false;
       }
@@ -167,9 +207,26 @@ export const AdCreatePageView = () => {
   };
 
   const onSubmit = form.handleSubmit((values) => {
-    if (mediaFiles.length < 1) {
+    const hasExistingMedia = Boolean(isEditMode && editData?.media?.length);
+
+    if (!hasExistingMedia && mediaFiles.length < 1) {
       setMediaError("حداقل یک تصویر برای آگهی الزامی است.");
       setStepIndex(0);
+      return;
+    }
+
+    if (isEditMode && editAdId) {
+      updateAd(
+        {
+          ...values,
+          media: mediaFiles.length > 0 ? mediaFiles : undefined,
+        },
+        {
+          onSuccess: () => {
+            router.push(`/profile/ads/${editAdId}`);
+          },
+        },
+      );
       return;
     }
 
@@ -465,21 +522,31 @@ export const AdCreatePageView = () => {
     }
   };
 
+  if (isEditMode && editLoading) {
+    return (
+      <div className="mx-auto flex min-h-dvh w-full max-w-md items-center justify-center bg-muted/30" dir="rtl">
+        <Loader2 className="size-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-dvh bg-muted/30 pb-28" dir="rtl">
+    <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
       <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
         <div className="flex items-center gap-2 px-4 py-3">
           <Button type="button" variant="ghost" size="icon" className="shrink-0" onClick={goBack}>
             <ChevronRight className="size-5" />
           </Button>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-base font-bold">ثبت آگهی جدید</h1>
+            <h1 className="truncate text-base font-bold">
+              {isEditMode ? "ویرایش آگهی" : "ثبت آگهی جدید"}
+            </h1>
             <p className="text-xs text-muted-foreground">
               مرحله {stepIndex + 1} از {CREATE_AD_STEPS.length} — {currentStep.label}
             </p>
           </div>
           <Button type="button" variant="ghost" size="sm" asChild>
-            <Link href="/profile">انصراف</Link>
+            <Link href={manageHref}>انصراف</Link>
           </Button>
         </div>
 
@@ -511,11 +578,11 @@ export const AdCreatePageView = () => {
                 {isPending ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
-                    در حال ثبت...
+                    {isEditMode ? "در حال ذخیره..." : "در حال ثبت..."}
                   </>
                 ) : (
                   <>
-                    ثبت آگهی
+                    {isEditMode ? "ذخیره تغییرات" : "ثبت آگهی"}
                     <ArrowRight className="size-4" />
                   </>
                 )}

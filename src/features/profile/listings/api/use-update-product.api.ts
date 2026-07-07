@@ -1,0 +1,59 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+import { apiForm } from "@/lib/api-client";
+
+import type { CreateProductFormValues } from "@/features/products/create/api/create-product.schema";
+
+export type UpdateProductPayload = CreateProductFormValues & {
+  media?: File[];
+};
+
+const appendIfPresent = (formData: FormData, key: string, value: string | number | boolean | undefined) => {
+  if (value === undefined || value === "") return;
+  formData.append(key, String(value));
+};
+
+export const useUpdateProduct = (productId: number) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: UpdateProductPayload) => {
+      const formData = new FormData();
+
+      formData.append("title", payload.title);
+      formData.append("phone", payload.phone);
+      formData.append("categoryId", String(payload.categoryId));
+      formData.append("cityId", String(payload.cityId));
+      formData.append("price", String(payload.price));
+      formData.append("isFixedPrice", String(payload.isFixedPrice));
+      formData.append("isExchangeable", String(payload.isExchangeable));
+
+      appendIfPresent(formData, "description", payload.description);
+      appendIfPresent(formData, "weight", payload.weight);
+      appendIfPresent(formData, "discount", payload.discount);
+      appendIfPresent(formData, "latitude", payload.latitude);
+      appendIfPresent(formData, "longitude", payload.longitude);
+      appendIfPresent(formData, "address", payload.address);
+      appendIfPresent(formData, "district", payload.district);
+      appendIfPresent(formData, "plantedAt", payload.plantedAt);
+      appendIfPresent(formData, "harvestedAt", payload.harvestedAt);
+
+      for (const file of payload.media ?? []) {
+        formData.append("media", file);
+      }
+
+      return apiForm.patch(`/owner-products/${productId}`, { body: formData });
+    },
+    onSuccess: () => {
+      toast.success("محصول با موفقیت ویرایش شد");
+      queryClient.invalidateQueries({ queryKey: ["profile", "my-product", productId] });
+      queryClient.invalidateQueries({ queryKey: ["profile", "my-products"] });
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || "ویرایش محصول انجام نشد");
+    },
+  });
+};

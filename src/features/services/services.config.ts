@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  BarChart3,
   CopyPlus,
   DownloadCloud,
   HelpCircle,
@@ -54,6 +55,14 @@ export const SERVICES_APP_LINK: ServicesLinkItem = {
   icon: DownloadCloud,
   highlight: true,
   ctaLabel: "دانلود مستقیم",
+};
+
+export const SERVICES_ANALYTICS_LINK: ServicesLinkItem = {
+  id: "analytics",
+  title: "داده‌ها و تحلیل بازار منطقه‌ای",
+  subtitle: "بررسی وضعیت تولید و فروش محصولات کشاورزی",
+  href: "/analytics",
+  icon: BarChart3,
 };
 
 export const SERVICES_SUPPORT_LINKS: ServicesLinkItem[] = [

@@ -117,6 +117,18 @@ export const api = {
       },
       opts,
     ),
+
+  patch: <T = unknown, TBody = unknown>(path: string, opts: JsonRequestOptions<TBody> = {}) =>
+    request<T>(
+      "PATCH",
+      path,
+      opts.body !== undefined
+        ? { body: JSON.stringify(opts.body), headers: { "Content-Type": "application/json" } }
+        : {},
+      opts,
+    ),
+
+  delete: <T = unknown>(path: string, opts: RequestOptions = {}) => request<T>("DELETE", path, {}, opts),
 };
 
 export const apiForm = {

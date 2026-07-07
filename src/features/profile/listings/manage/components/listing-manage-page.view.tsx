@@ -1,0 +1,339 @@
+"use client";
+
+import Image from "next/image";
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+  Edit3,
+  ExternalLink,
+  Headphones,
+  Loader2,
+  Trash2,
+  TrendingUp,
+} from "lucide-react";
+
+import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { useDeleteMyAd, useDeleteMyProduct } from "@/features/profile/listings/api/use-delete-listing.api";
+import type { ListingManageDetail } from "@/features/profile/listings/manage/listing-manage.types";
+
+type ListingManagePageViewProps = {
+  kind: "products" | "ads";
+  listingId: number;
+  detail?: ListingManageDetail;
+  isLoading: boolean;
+  isError: boolean;
+};
+
+export const ListingManagePageView = ({
+  kind,
+  listingId,
+  detail,
+  isLoading,
+  isError,
+}: ListingManagePageViewProps) => {
+  const router = useRouter();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const deleteProduct = useDeleteMyProduct();
+  const deleteAd = useDeleteMyAd();
+
+  const labels = useMemo(
+    () =>
+      kind === "products"
+        ? {
+            title: "مدیریت محصول",
+            listHref: "/profile/products",
+            editHref: `/profile/products/${listingId}/edit`,
+            upgradeHref: `/profile/products/${listingId}/upgrade`,
+            entity: "محصول",
+          }
+        : {
+            title: "مدیریت آگهی",
+            listHref: "/profile/ads",
+            editHref: `/profile/ads/${listingId}/edit`,
+            upgradeHref: `/profile/ads/${listingId}/upgrade`,
+            entity: "آگهی",
+          },
+    [kind, listingId],
+  );
+
+  const isDeleting = deleteProduct.isPending || deleteAd.isPending;
+
+  const handleDelete = () => {
+    if (kind === "products") {
+      deleteProduct.mutate(listingId, { onSettled: () => setDeleteOpen(false) });
+      return;
+    }
+    deleteAd.mutate(listingId, { onSettled: () => setDeleteOpen(false) });
+  };
+
+  const cover = detail?.media.find((item) => item.mediaKind === "IMAGE") ?? detail?.media[0];
+
+  return (
+    <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
+      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/90 backdrop-blur-md">
+        <div className="flex items-center gap-2 px-3 py-2.5">
+          <button
+            type="button"
+            onClick={() => router.push(labels.listHref)}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            aria-label="بازگشت"
+          >
+            <ChevronRight className="size-5" />
+          </button>
+          <h1 className="min-w-0 flex-1 truncate text-center text-sm font-semibold text-foreground">
+            {labels.title}
+          </h1>
+          <div className="size-9 shrink-0" aria-hidden />
+        </div>
+      </header>
+
+      {isLoading ? <ManageSkeleton /> : null}
+
+      {isError ? (
+        <div className="flex flex-col items-center justify-center px-6 py-24 text-center">
+          <p className="text-sm text-muted-foreground">
+            {labels.entity} یافت نشد یا دسترسی ندارید.
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push(labels.listHref)}
+            className="mt-4 text-sm font-medium text-primary"
+          >
+            بازگشت به لیست
+          </button>
+        </div>
+      ) : null}
+
+      {detail ? (
+        <main className="px-4 pt-4">
+          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-muted">
+            {cover?.url ? (
+              <Image src={cover.url} alt={detail.title} fill className="object-cover" sizes="448px" priority />
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                بدون تصویر
+              </div>
+            )}
+          </div>
+
+          <div className="mt-5 space-y-2">
+            <div className="flex items-center gap-2">
+              <StatusDot tone={detail.statusTone} />
+              <span className="text-xs text-muted-foreground">{detail.statusLabel}</span>
+              {detail.categoryName ? (
+                <>
+                  <span className="text-muted-foreground/40">·</span>
+                  <span className="text-xs text-muted-foreground">{detail.categoryName}</span>
+                </>
+              ) : null}
+            </div>
+
+            <h2 className="text-lg font-bold leading-8 text-foreground">{detail.title}</h2>
+
+            {detail.locationLabel ? (
+              <p className="text-xs text-muted-foreground">{detail.locationLabel}</p>
+            ) : null}
+
+            <p className="pt-1 text-sm text-foreground">
+              <span className="font-semibold">{detail.priceLabel}</span>
+              <span className="mx-2 text-muted-foreground/40">·</span>
+              <span className="text-muted-foreground">
+                {detail.viewCount.toLocaleString("fa-IR")} بازدید
+              </span>
+              {detail.orderCode ? (
+                <>
+                  <span className="mx-2 text-muted-foreground/40">·</span>
+                  <span className="font-mono text-xs text-muted-foreground">{detail.orderCode}</span>
+                </>
+              ) : null}
+              {detail.weightLabel ? (
+                <>
+                  <span className="mx-2 text-muted-foreground/40">·</span>
+                  <span className="text-muted-foreground">{detail.weightLabel}</span>
+                </>
+              ) : null}
+            </p>
+          </div>
+
+          <nav className="mt-8 overflow-hidden rounded-2xl bg-background">
+            <ManageRow
+              icon={Edit3}
+              title={`ویرایش ${labels.entity}`}
+              onClick={() => router.push(labels.editHref)}
+            />
+            <ManageRow
+              icon={TrendingUp}
+              title="ارتقاء و تبلیغ"
+              subtitle={detail.canUpgrade ? "پرداخت از کیف پول" : `پس از تایید ${labels.entity}`}
+              disabled={!detail.canUpgrade}
+              onClick={() => router.push(labels.upgradeHref)}
+            />
+            <ManageRow
+              icon={ExternalLink}
+              title="مشاهده در سایت"
+              subtitle={
+                detail.canViewPublic
+                  ? "صفحه عمومی"
+                  : (detail.viewPublicDisabledReason ?? `پس از تأیید ${labels.entity}`)
+              }
+              disabled={!detail.canViewPublic}
+              onClick={() => router.push(detail.publicHref)}
+            />
+            <ManageRow
+              icon={Headphones}
+              title="پشتیبانی"
+              subtitle="۰۷۱-۳۳۷۰۸۲۱۱"
+              onClick={() => router.push("/contact")}
+              last
+            />
+          </nav>
+
+          <section className="mt-6">
+            <button
+              type="button"
+              onClick={() => setDeleteOpen(true)}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3.5 text-sm font-medium text-destructive transition hover:border-destructive/35 hover:bg-destructive/10 active:scale-[0.99]"
+            >
+              <Trash2 className="size-4" strokeWidth={1.75} />
+              حذف {labels.entity}
+            </button>
+            <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">
+              این عمل دائمی است و قابل بازگشت نیست.
+            </p>
+          </section>
+        </main>
+      ) : null}
+
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent className="max-w-sm gap-0 overflow-hidden p-0" dir="rtl">
+          <div className="flex flex-col items-center px-6 pb-2 pt-8 text-center">
+            <span className="mb-4 flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <AlertTriangle className="size-6" strokeWidth={1.75} />
+            </span>
+            <DialogHeader className="space-y-2 text-center sm:text-center">
+              <DialogTitle className="text-base">حذف {labels.entity}</DialogTitle>
+              <DialogDescription className="text-sm leading-7">
+                {detail ? (
+                  <>
+                    آیا از حذف{" "}
+                    <span className="font-semibold text-foreground">«{detail.title}»</span> مطمئن هستید؟
+                    <br />
+                    پس از حذف، {labels.entity} از حساب و سایت شما پاک می‌شود.
+                  </>
+                ) : (
+                  <>آیا از حذف این {labels.entity} مطمئن هستید؟ این عمل قابل بازگشت نیست.</>
+                )}
+              </DialogDescription>
+            </DialogHeader>
+          </div>
+
+          <DialogFooter className="flex-col gap-2 border-t border-border bg-muted/20 p-4 sm:flex-col sm:space-x-0">
+            <Button
+              type="button"
+              variant="destructive"
+              className="h-11 w-full rounded-xl"
+              onClick={handleDelete}
+              disabled={isDeleting}
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  در حال حذف...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="size-4" />
+                  بله، حذف شود
+                </>
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full rounded-xl"
+              onClick={() => setDeleteOpen(false)}
+              disabled={isDeleting}
+            >
+              انصراف
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <MobileTabBarWithSuspense />
+    </div>
+  );
+};
+
+const statusDotClass = {
+  success: "bg-emerald-500",
+  warning: "bg-amber-500",
+  danger: "bg-red-500",
+  muted: "bg-muted-foreground/40",
+} as const;
+
+const StatusDot = ({ tone }: { tone: ListingManageDetail["statusTone"] }) => (
+  <span className={cn("size-1.5 shrink-0 rounded-full", statusDotClass[tone])} />
+);
+
+const ManageRow = ({
+  icon: Icon,
+  title,
+  subtitle,
+  onClick,
+  disabled = false,
+  last = false,
+}: {
+  icon: typeof Edit3;
+  title: string;
+  subtitle?: string;
+  onClick: () => void;
+  disabled?: boolean;
+  last?: boolean;
+}) => (
+  <button
+    type="button"
+    disabled={disabled}
+    onClick={onClick}
+    className={cn(
+      "flex w-full min-w-0 items-center gap-3 px-4 py-3.5 text-right transition",
+      !last && "border-b border-border/50",
+      disabled ? "cursor-not-allowed opacity-45" : "hover:bg-muted/30 active:bg-muted/50",
+    )}
+  >
+    <Icon className="size-[18px] shrink-0 text-muted-foreground" strokeWidth={1.75} />
+    <span className="min-w-0 flex-1">
+      <span className="block text-sm text-foreground">{title}</span>
+      {subtitle ? <span className="mt-0.5 block text-[11px] text-muted-foreground">{subtitle}</span> : null}
+    </span>
+    <ChevronLeft className="size-3.5 shrink-0 text-muted-foreground/40" strokeWidth={1.75} />
+  </button>
+);
+
+const ManageSkeleton = () => (
+  <div className="space-y-5 px-4 pt-4">
+    <Skeleton className="aspect-[16/10] w-full rounded-2xl" />
+    <div className="space-y-2">
+      <Skeleton className="h-3 w-24" />
+      <Skeleton className="h-6 w-3/4" />
+      <Skeleton className="h-3 w-1/2" />
+      <Skeleton className="h-4 w-full" />
+    </div>
+    <Skeleton className="h-52 w-full rounded-2xl" />
+    <Skeleton className="h-11 w-full rounded-2xl" />
+  </div>
+);
