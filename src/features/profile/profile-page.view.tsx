@@ -15,6 +15,7 @@ import {
   Plus,
   Settings,
   ShoppingBag,
+  Wallet,
 } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
@@ -233,11 +234,19 @@ export const ProfilePageView = () => {
           </Button>
         </div>
 
-        {walletBalance > 0 ? (
-          <p className="mt-3 text-xs text-primary-foreground/85">
-            کیف پول: {walletBalance.toLocaleString("fa-IR")} تومان
-          </p>
-        ) : null}
+        <Link
+          href="/profile/wallet"
+          className="mt-3 flex items-center justify-between rounded-xl bg-white/10 px-3 py-2 transition hover:bg-white/15"
+        >
+          <span className="flex items-center gap-2 text-xs text-primary-foreground/85">
+            <Wallet className="size-4" />
+            کیف پول
+          </span>
+          <span className="text-sm font-bold">
+            {walletBalance.toLocaleString("fa-IR")}
+            <span className="mr-1 text-[11px] font-normal text-primary-foreground/75">تومان</span>
+          </span>
+        </Link>
       </header>
 
       <div className="space-y-4 px-4 py-4">
@@ -286,6 +295,12 @@ export const ProfilePageView = () => {
         </section>
 
         <MenuSection title="حساب کاربری">
+          <MenuItem
+            icon={<Wallet size={18} />}
+            title="کیف پول"
+            subtitle={`${walletBalance.toLocaleString("fa-IR")} تومان`}
+            href="/profile/wallet"
+          />
           <MenuItem icon={<Package size={18} />} title="محصولات من" href="/profile/products" />
           <MenuItem icon={<ShoppingBag size={18} />} title="آگهی‌های من" href="/profile/ads" />
           <MenuItem icon={<Bookmark size={18} />} title="علاقه‌مندی‌ها" href="/profile/bookmarks" />

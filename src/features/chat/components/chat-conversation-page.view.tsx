@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Loader2, MoreVertical, Trash2 } from "lucide-react";
+import { BadgeCheck, ChevronRight, Loader2, Lock, MoreVertical, Trash2 } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,10 +15,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
+import { isAdminRole } from "@/features/profile/profile.utils";
 
 import { useConversation } from "@/features/chat/api/use-conversation.api";
 import { useMessages } from "@/features/chat/api/use-messages.api";
 import {
+  useDeleteMessage,
   useMarkConversationRead,
   useSendMessage,
 } from "@/features/chat/api/use-chat-actions.api";
@@ -59,6 +61,7 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
   } = useMessages(publicId);
 
   const { sendText, sendImage } = useSendMessage(publicId, currentUserId);
+  const deleteMessage = useDeleteMessage(publicId);
   const markRead = useMarkConversationRead(publicId);
   const { emitTyping, typingByConversation } = useChatSocket();
   const isPeerTyping = (typingByConversation[publicId] ?? []).some((id) => id !== currentUserId);
@@ -152,12 +155,18 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
     void fetchNextPage();
   };
 
+  const isBroadcast = detail?.kind === "BROADCAST";
+  const isAdmin = isAdminRole(profile?.role);
+  const canPost = !isBroadcast || isAdmin;
+  const canDeleteMessage = isBroadcast && isAdmin;
+
   const party = detail ? getConversationParty(detail) : null;
   const title = party?.name ?? "گفتگو";
   const avatarUrl = party?.avatarUrl ?? null;
   const listingHref = detail ? listingHrefForContext(detail) : null;
-  const baseSubtitle =
-    detail?.context?.title
+  const baseSubtitle = isBroadcast
+    ? "کانال رسمی اول کشاورز"
+    : detail?.context?.title
       ? `درباره: ${detail.context.title}`
       : detail?.kind === "SUPPORT"
         ? "گفتگو با پشتیبانی"
@@ -190,7 +199,12 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
               {isDetailLoading ? (
                 <Skeleton className="h-4 w-24" />
               ) : (
-                <p className="truncate text-sm font-semibold text-foreground">{title}</p>
+                <p className="flex items-center gap-1 truncate text-sm font-semibold text-foreground">
+                  <span className="truncate">{title}</span>
+                  {isBroadcast ? (
+                    <BadgeCheck className="size-4 shrink-0 fill-primary text-background" />
+                  ) : null}
+                </p>
               )}
               {subtitle ? (
                 <p
@@ -214,23 +228,25 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
             </Link>
           ) : null}
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label="گزینه‌ها"
-                className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
-              >
-                <MoreVertical className="size-5" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-36">
-              <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDeleteOpen(true)}>
-                <Trash2 className="size-4" />
-                حذف گفتگو
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {isBroadcast ? null : (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="گزینه‌ها"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                >
+                  <MoreVertical className="size-5" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-36">
+                <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDeleteOpen(true)}>
+                  <Trash2 className="size-4" />
+                  حذف گفتگو
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       </header>
 
@@ -293,6 +309,7 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
                         isOwn={isOwn}
                         isRead={false}
                         onOpenImage={openImage}
+                        onDelete={canDeleteMessage ? (target) => deleteMessage.mutate(target.id) : undefined}
                       />
                     </Fragment>
                   );
@@ -314,12 +331,21 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
         <div ref={bottomRef} />
       </div>
 
-      {!isDetailError ? (
+      {!isDetailError && canPost ? (
         <ChatComposer
           onSendText={(body) => sendText.mutate({ body })}
           onSendImage={(file, caption) => sendImage.mutate({ file, body: caption })}
           onTyping={(isTyping) => emitTyping(publicId, isTyping)}
         />
+      ) : null}
+
+      {!isDetailError && !canPost ? (
+        <div className="shrink-0 border-t border-border/60 bg-background/95 px-4 py-3.5 backdrop-blur-md">
+          <p className="flex items-center justify-center gap-1.5 text-center text-[12px] text-muted-foreground">
+            <Lock className="size-3.5" />
+            فقط مدیران می‌توانند در این کانال پیام ارسال کنند.
+          </p>
+        </div>
       ) : null}
 
       <ChatImageViewer

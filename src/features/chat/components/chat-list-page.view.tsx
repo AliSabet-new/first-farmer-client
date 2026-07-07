@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, MessagesSquare, MoreVertical, Trash2 } from "lucide-react";
+import { BadgeCheck, ChevronRight, MessagesSquare, MoreVertical, Trash2 } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -26,6 +26,7 @@ import {
   formatInboxTime,
   messagePreview,
 } from "@/features/chat/api/chat.utils";
+import { stripRichText } from "@/features/chat/api/rich-text";
 import { useConversationTyping } from "@/features/chat/hooks/chat-realtime-provider";
 import type { InboxConversation } from "@/features/chat/api/chat.types";
 
@@ -112,16 +113,20 @@ const ConversationRow = ({
 }) => {
   const title = conversationTitle(conversation);
   const avatarUrl = conversationAvatarUrl(conversation);
-  const preview = messagePreview(null, conversation.lastMessagePreview);
+  const preview = stripRichText(messagePreview(null, conversation.lastMessagePreview));
   const hasUnread = conversation.unreadCount > 0;
   const isTyping = useConversationTyping(conversation.publicId).length > 0;
+  const isBroadcast = conversation.kind === "BROADCAST";
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   return (
     <div className={cn("relative", !last && "border-b border-border/60")}>
     <Link
       href={`/chats/${conversation.publicId}`}
-      className="flex w-full min-w-0 items-center gap-3 py-3 pr-3.5 pl-11 text-right transition hover:bg-muted/40 active:bg-muted/60"
+      className={cn(
+        "flex w-full min-w-0 items-center gap-3 py-3 pr-3.5 text-right transition hover:bg-muted/40 active:bg-muted/60",
+        isBroadcast ? "pl-3.5" : "pl-11",
+      )}
     >
       <Avatar className="size-12 shrink-0 border border-border/60">
         {avatarUrl ? <AvatarImage src={avatarUrl} alt={title} /> : null}
@@ -134,11 +139,14 @@ const ConversationRow = ({
         <span className="flex items-center gap-2">
           <span
             className={cn(
-              "min-w-0 flex-1 truncate text-sm",
+              "flex min-w-0 flex-1 items-center gap-1 truncate text-sm",
               hasUnread ? "font-bold text-foreground" : "font-semibold text-foreground",
             )}
           >
-            {title}
+            <span className="truncate">{title}</span>
+            {isBroadcast ? (
+              <BadgeCheck className="size-4 shrink-0 fill-primary text-background" />
+            ) : null}
           </span>
           <span className="shrink-0 text-[11px] text-muted-foreground/70">
             {formatInboxTime(conversation.lastMessageAt)}
@@ -175,31 +183,35 @@ const ConversationRow = ({
       </span>
     </Link>
 
-      <div className="absolute inset-y-0 left-1 flex items-center">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              aria-label="گزینه‌ها"
-              className="flex size-8 items-center justify-center rounded-full text-muted-foreground/70 transition hover:bg-muted hover:text-foreground"
-            >
-              <MoreVertical className="size-4" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-36">
-            <DropdownMenuItem variant="destructive" onSelect={() => setConfirmOpen(true)}>
-              <Trash2 className="size-4" />
-              حذف گفتگو
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      {isBroadcast ? null : (
+        <>
+          <div className="absolute inset-y-0 left-1 flex items-center">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="گزینه‌ها"
+                  className="flex size-8 items-center justify-center rounded-full text-muted-foreground/70 transition hover:bg-muted hover:text-foreground"
+                >
+                  <MoreVertical className="size-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-36">
+                <DropdownMenuItem variant="destructive" onSelect={() => setConfirmOpen(true)}>
+                  <Trash2 className="size-4" />
+                  حذف گفتگو
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
 
-      <DeleteConversationDialog
-        publicId={conversation.publicId}
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-      />
+          <DeleteConversationDialog
+            publicId={conversation.publicId}
+            open={confirmOpen}
+            onOpenChange={setConfirmOpen}
+          />
+        </>
+      )}
     </div>
   );
 };

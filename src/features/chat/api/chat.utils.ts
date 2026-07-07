@@ -129,8 +129,16 @@ export const dayKey = (value?: string | null): string => {
  * DIRECT peer, otherwise the first non-self member (listing/group chats).
  */
 export const getConversationParty = (
-  detail: Pick<ConversationDetail, "peer" | "members" | "title" | "kind" | "context">,
+  detail: Pick<ConversationDetail, "peer" | "members" | "title" | "kind" | "context" | "avatarPath">,
 ): { name: string; avatarUrl: string | null; initials: string } => {
+  // The official broadcast channel is identified by its title/avatar, not a peer.
+  if (detail.kind === "BROADCAST") {
+    const name = detail.title?.trim() || "اول کشاورز";
+    const parts = name.split(" ").filter(Boolean);
+    const initials = parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}` : name.slice(0, 2) || "ا";
+    return { name, avatarUrl: resolveStorageUrl(detail.avatarPath ?? null), initials };
+  }
+
   const source = detail.peer ?? detail.members?.find((member) => !member.isSelf) ?? null;
 
   let name = "";

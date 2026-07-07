@@ -1,10 +1,12 @@
 "use client";
 
-import { AlertCircle, CheckCheck, Clock } from "lucide-react";
+import { useMemo } from "react";
+import { AlertCircle, CheckCheck, Clock, Trash2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 import { formatMessageTime, getAttachment, resolveAttachmentUrl } from "@/features/chat/api/chat.utils";
+import { renderRichText } from "@/features/chat/api/rich-text";
 import type { ChatMessage } from "@/features/chat/api/chat.types";
 
 type MessageBubbleProps = {
@@ -12,9 +14,13 @@ type MessageBubbleProps = {
   isOwn: boolean;
   isRead: boolean;
   onOpenImage?: (message: ChatMessage) => void;
+  onDelete?: (message: ChatMessage) => void;
 };
 
-export const MessageBubble = ({ message, isOwn, isRead, onOpenImage }: MessageBubbleProps) => {
+export const MessageBubble = ({ message, isOwn, isRead, onOpenImage, onDelete }: MessageBubbleProps) => {
+  // Parse formatting once per message body (not on every re-render/scroll).
+  const formattedBody = useMemo(() => renderRichText(message.body), [message.body]);
+
   if (message.kind === "SYSTEM") {
     return (
       <div className="flex justify-center py-1">
@@ -27,9 +33,20 @@ export const MessageBubble = ({ message, isOwn, isRead, onOpenImage }: MessageBu
 
   const attachment = message.kind === "ATTACHMENT" ? getAttachment(message) : null;
   const imageUrl = attachment ? resolveAttachmentUrl(attachment.filePath) : null;
+  const canDelete = Boolean(onDelete) && !message.pending && !message.failed && message.id > 0;
 
   return (
-    <div className={cn("flex w-full px-1", isOwn ? "justify-end" : "justify-start")}>
+    <div className={cn("group flex w-full items-center gap-1.5 px-1", isOwn ? "justify-end" : "justify-start")}>
+      {canDelete ? (
+        <button
+          type="button"
+          onClick={() => onDelete?.(message)}
+          aria-label="حذف پیام"
+          className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground/60 transition hover:bg-destructive/10 hover:text-destructive"
+        >
+          <Trash2 className="size-3.5" />
+        </button>
+      ) : null}
       <div
         className={cn(
           "relative max-w-[78%] overflow-hidden rounded-2xl text-sm shadow-sm",
@@ -58,7 +75,7 @@ export const MessageBubble = ({ message, isOwn, isRead, onOpenImage }: MessageBu
 
         {message.body ? (
           <p className={cn("whitespace-pre-wrap break-words px-3 py-2 leading-6", imageUrl && "pt-2")}>
-            {message.body}
+            {formattedBody}
           </p>
         ) : null}
 

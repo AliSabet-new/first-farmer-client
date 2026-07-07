@@ -1,7 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ImagePlus, SendHorizonal, Smile, X } from "lucide-react";
+import {
+  Bold,
+  Code,
+  ImagePlus,
+  Italic,
+  Palette,
+  SendHorizonal,
+  Smile,
+  Strikethrough,
+  Type,
+  X,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { EmojiPicker } from "@/features/chat/components/emoji-picker.view";
@@ -22,6 +33,7 @@ export const ChatComposer = ({ onSendText, onSendImage, onTyping, disabled }: Ch
   const [image, setImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [showEmoji, setShowEmoji] = useState(false);
+  const [showFormat, setShowFormat] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -130,7 +142,47 @@ export const ChatComposer = ({ onSendText, onSendImage, onTyping, disabled }: Ch
     else stopTyping();
   };
 
+  // Wrap the current selection (or caret) with a formatting marker, e.g. "*bold*".
+  const wrapSelection = useCallback(
+    (marker: string) => {
+      if (disabled) return;
+      const el = textareaRef.current;
+      if (!el) return;
+
+      const start = el.selectionStart ?? el.value.length;
+      const end = el.selectionEnd ?? el.value.length;
+
+      setText((prev) => {
+        const inner = prev.slice(start, end);
+        return `${prev.slice(0, start)}${marker}${inner}${marker}${prev.slice(end)}`;
+      });
+
+      requestAnimationFrame(() => {
+        el.focus();
+        const innerStart = start + marker.length;
+        const innerEnd = end + marker.length;
+        el.setSelectionRange(innerStart, innerEnd);
+      });
+      pingTyping();
+    },
+    [disabled, pingTyping],
+  );
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+      const key = event.key.toLowerCase();
+      if (key === "b") {
+        event.preventDefault();
+        wrapSelection("*");
+        return;
+      }
+      if (key === "i") {
+        event.preventDefault();
+        wrapSelection("_");
+        return;
+      }
+    }
+
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       handleSend();
@@ -140,15 +192,38 @@ export const ChatComposer = ({ onSendText, onSendImage, onTyping, disabled }: Ch
   const canSend = !disabled && (Boolean(image) || text.trim().length > 0);
 
   return (
-    <div className="sticky bottom-0 z-20 border-t border-border/60 bg-background/95 backdrop-blur-md">
+    <div className="sticky bottom-0 z-20 border-t border-border/60 bg-background/95 px-2 pb-2 pt-2 backdrop-blur-md">
       {showEmoji ? (
-        <div className="px-2 pt-2">
+        <div className="pb-2">
           <EmojiPicker onSelect={(emoji) => setText((prev) => prev + emoji)} />
         </div>
       ) : null}
 
+      {showFormat ? (
+        <div className="mb-2 flex items-center gap-1 rounded-2xl border border-border bg-muted/40 px-1.5 py-1">
+          <FormatButton label="پررنگ (Ctrl+B)" onClick={() => wrapSelection("*")}>
+            <Bold className="size-4" />
+          </FormatButton>
+          <FormatButton label="مورب (Ctrl+I)" onClick={() => wrapSelection("_")}>
+            <Italic className="size-4" />
+          </FormatButton>
+          <FormatButton label="خط‌خورده" onClick={() => wrapSelection("~")}>
+            <Strikethrough className="size-4" />
+          </FormatButton>
+          <FormatButton label="کد" onClick={() => wrapSelection("`")}>
+            <Code className="size-4" />
+          </FormatButton>
+          <FormatButton label="متن قرمز" onClick={() => wrapSelection("||")}>
+            <Palette className="size-4 text-red-500" />
+          </FormatButton>
+          <span className="mr-auto pl-2 text-[10px] text-muted-foreground/70">
+            متن را انتخاب کنید سپس یک قالب را بزنید
+          </span>
+        </div>
+      ) : null}
+
       {previewUrl ? (
-        <div className="flex items-center gap-3 px-3 pt-3">
+        <div className="mb-2 flex items-center gap-3 px-1">
           <div className="relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -169,38 +244,25 @@ export const ChatComposer = ({ onSendText, onSendImage, onTyping, disabled }: Ch
         </div>
       ) : null}
 
-      {error ? <p className="px-4 pt-2 text-xs text-red-500">{error}</p> : null}
+      {error ? <p className="px-2 pb-2 text-xs text-red-500">{error}</p> : null}
 
-      <div className="flex items-end gap-1.5 px-2 py-2">
-        <button
-          type="button"
-          onClick={() => setShowEmoji((prev) => !prev)}
-          className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-full transition",
-            showEmoji ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-          )}
-          aria-label="ایموجی"
-        >
-          <Smile className="size-5" />
-        </button>
+      <div className="flex items-end gap-1.5">
+        <div className="flex min-w-0 flex-1 items-end gap-0.5 rounded-3xl border border-border bg-muted/40 px-1.5 py-1 transition focus-within:border-primary/60 focus-within:bg-background">
+          <button
+            type="button"
+            onClick={() => {
+              setShowFormat(false);
+              setShowEmoji((prev) => !prev);
+            }}
+            className={cn(
+              "flex size-8 shrink-0 items-center justify-center self-end rounded-full transition",
+              showEmoji ? "text-primary" : "text-muted-foreground hover:text-foreground",
+            )}
+            aria-label="ایموجی"
+          >
+            <Smile className="size-5" />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
-          aria-label="ارسال تصویر"
-        >
-          <ImagePlus className="size-5" />
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={handleFile}
-        />
-
-        <div className="flex min-w-0 flex-1 items-end rounded-2xl border border-border bg-muted/40 px-3 py-1.5">
           <textarea
             ref={textareaRef}
             value={text}
@@ -209,7 +271,40 @@ export const ChatComposer = ({ onSendText, onSendImage, onTyping, disabled }: Ch
             onFocus={() => setShowEmoji(false)}
             rows={1}
             placeholder="پیام بنویسید..."
-            className="max-h-[120px] w-full resize-none bg-transparent text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground/70"
+            className="max-h-[120px] min-h-9 w-full resize-none bg-transparent px-1 py-1.5 text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground/70"
+          />
+
+          <button
+            type="button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              setShowEmoji(false);
+              setShowFormat((prev) => !prev);
+            }}
+            className={cn(
+              "flex size-8 shrink-0 items-center justify-center self-end rounded-full transition",
+              showFormat ? "text-primary" : "text-muted-foreground hover:text-foreground",
+            )}
+            aria-label="قالب‌بندی متن"
+            title="قالب‌بندی متن"
+          >
+            <Type className="size-5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="flex size-8 shrink-0 items-center justify-center self-end rounded-full text-muted-foreground transition hover:text-foreground"
+            aria-label="ارسال تصویر"
+          >
+            <ImagePlus className="size-5" />
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleFile}
           />
         </div>
 
@@ -218,7 +313,7 @@ export const ChatComposer = ({ onSendText, onSendImage, onTyping, disabled }: Ch
           onClick={handleSend}
           disabled={!canSend}
           className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-full transition",
+            "flex size-11 shrink-0 items-center justify-center rounded-full shadow-sm transition",
             canSend
               ? "bg-primary text-primary-foreground hover:bg-primary/90 active:scale-95"
               : "cursor-not-allowed bg-muted text-muted-foreground/50",
@@ -231,3 +326,24 @@ export const ChatComposer = ({ onSendText, onSendImage, onTyping, disabled }: Ch
     </div>
   );
 };
+
+const FormatButton = ({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) => (
+  <button
+    type="button"
+    onMouseDown={(event) => event.preventDefault()}
+    onClick={onClick}
+    className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-background hover:text-foreground"
+    aria-label={label}
+    title={label}
+  >
+    {children}
+  </button>
+);
