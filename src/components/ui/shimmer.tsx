@@ -14,7 +14,13 @@ const roundedMap = {
   none: "rounded-none",
 } as const;
 
-export const Shimmer = ({ className, rounded = "md", delayMs = 0, style, ...props }: ShimmerProps) => {
+export const Shimmer = ({
+  className,
+  rounded = "md",
+  delayMs = 0,
+  style,
+  ...props
+}: ShimmerProps) => {
   return (
     <div
       aria-hidden

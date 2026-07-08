@@ -1,5 +1,8 @@
 export type VideoStatus = "pending_upload" | "uploading" | "converting" | "ready" | "failed";
 
+/** Arvan VOD channel bucket passed when starting an upload. */
+export type VideoUploadChannel = "general" | "advertisement" | "products";
+
 export type ListingVideo = {
   publicId: string;
   title: string | null;
@@ -8,6 +11,27 @@ export type ListingVideo = {
   hlsUrl: string | null;
   thumbnailUrl: string | null;
   durationSec: number | null;
+};
+
+export type FeedVideoItem = ListingVideo & {
+  entityType: "NONE" | "CLASSIFIED" | "OWNER_PRODUCT";
+  entityId: number | null;
+  createdAt: string;
+};
+
+export type VideosFeedResponse = {
+  status: "success" | "error";
+  message: string;
+  data?: {
+    data: FeedVideoItem[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+      hasNextPage: boolean;
+    };
+  };
 };
 
 export type InitVideoUploadResponse = {

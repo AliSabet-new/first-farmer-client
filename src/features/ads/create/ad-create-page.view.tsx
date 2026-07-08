@@ -270,6 +270,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
             </div>
             <div className="rounded-2xl border border-border bg-card p-4">
               <ListingVideoUploader
+                channel="advertisement"
                 disabled={isPending}
                 onPublicIdChange={setVideoPublicId}
                 onBusyChange={setVideoUploadBusy}

@@ -14,7 +14,6 @@ const apiServerOrigin = (() => {
 })();
 
 const nextConfig: NextConfig = {
-  /* config options here */
   reactCompiler: true,
   async rewrites() {
     return [
@@ -26,18 +25,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/fun", destination: "/news", permanent: true },
-      { source: "/fun/news/:id", destination: "/news/:id", permanent: true },
-      { source: "/setting/about-us", destination: "/about", permanent: true },
-      { source: "/setting/contact", destination: "/contact", permanent: true },
-      { source: "/setting/rules", destination: "/rules", permanent: true },
-      { source: "/land/rules/hint", destination: "/hints/register-product", permanent: true },
-      { source: "/ads/hints", destination: "/hints/register-ad", permanent: true },
-      { source: "/hints/diffrents", destination: "/hints/differences", permanent: true },
-      { source: "/hints/pay", destination: "/hints/promotions", permanent: true },
-      { source: "/statistics", destination: "/analytics", permanent: true },
-      { source: "/statistics/chart", destination: "/analytics/chart", permanent: true },
-      { source: "/statistics/details", destination: "/analytics/details", permanent: true },
+      { source: "/fun/user", destination: "/video/new", permanent: true },
+      { source: "/videos/new", destination: "/video/new", permanent: false },
     ];
   },
   images: {
@@ -54,6 +43,10 @@ const nextConfig: NextConfig = {
         hostname: "localhost",
         port: "5000",
         pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "avatar.iran.liara.run",
       },
       {
         protocol: "https",

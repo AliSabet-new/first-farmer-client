@@ -9,6 +9,7 @@ type NavCreateButtonProps = {
   ariaLabel?: string;
   icon?: ReactNode;
   onClick: () => void;
+  disabled?: boolean;
 };
 
 export const NavCreateButton = ({
@@ -16,16 +17,19 @@ export const NavCreateButton = ({
   ariaLabel,
   icon,
   onClick,
+  disabled = false,
 }: NavCreateButtonProps) => {
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       aria-label={ariaLabel ?? label}
       style={{ WebkitTapHighlightColor: "transparent" }}
       className={cn(
         "flex min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1",
         "transition-transform duration-100 active:scale-95",
+        disabled && "cursor-not-allowed opacity-50 active:scale-100",
       )}
     >
       {/* Icon slot matches the height of sibling tab icons so the label stays aligned.

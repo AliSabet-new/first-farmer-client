@@ -1,18 +1,38 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, Clapperboard, Loader2, Play, Trash2, UploadCloud, X } from "lucide-react";
+import {
+  CheckCircle2,
+  Clapperboard,
+  Loader2,
+  Play,
+  Trash2,
+  UploadCloud,
+  X,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useVideoUpload } from "@/features/video/api/use-video-upload";
+import type { VideoUploadChannel } from "@/features/video/api/video.types";
 
 type ListingVideoUploaderProps = {
   disabled?: boolean;
+  /** Arvan VOD channel: ads → advertisement, products → products, default general. */
+  channel?: VideoUploadChannel;
+  title?: string;
   onPublicIdChange?: (publicId: string | null) => void;
   onBusyChange?: (busy: boolean) => void;
+  onReady?: () => void;
 };
 
-export const ListingVideoUploader = ({ disabled = false, onPublicIdChange, onBusyChange }: ListingVideoUploaderProps) => {
+export const ListingVideoUploader = ({
+  disabled = false,
+  channel = "general",
+  title,
+  onPublicIdChange,
+  onBusyChange,
+  onReady,
+}: ListingVideoUploaderProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -27,7 +47,7 @@ export const ListingVideoUploader = ({ disabled = false, onPublicIdChange, onBus
     videoPublicId,
     isBusy,
     isReady,
-  } = useVideoUpload();
+  } = useVideoUpload(channel);
 
   // Local object-URL preview of the picked file (instant, no upload needed).
   // Derived during render, so no setState-in-effect is needed.
@@ -50,9 +70,13 @@ export const ListingVideoUploader = ({ disabled = false, onPublicIdChange, onBus
     onBusyChange?.(isBusy);
   }, [isBusy, onBusyChange]);
 
+  useEffect(() => {
+    if (isReady) onReady?.();
+  }, [isReady, onReady]);
+
   const handlePick = async (picked: FileList | null) => {
     if (!picked?.length || disabled || isBusy) return;
-    await startUpload(picked[0]);
+    await startUpload(picked[0], { title: title?.trim() || undefined });
     if (inputRef.current) inputRef.current.value = "";
   };
 
@@ -88,10 +112,10 @@ export const ListingVideoUploader = ({ disabled = false, onPublicIdChange, onBus
         <div>
           <p className="text-sm font-bold text-foreground">ویدیو (اختیاری)</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            یک ویدیو اضافه کنید — پس از ثبت، روی سرور ابری فشرده و آماده پخش می‌شود
+            یک ویدیو اضافه کنید — پس از ثبت، روی سرور ابری فشرده و آماده پخش
+            می‌شود
           </p>
         </div>
-       
       </div>
 
       {!file ? (
@@ -112,7 +136,9 @@ export const ListingVideoUploader = ({ disabled = false, onPublicIdChange, onBus
         >
           <UploadCloud className="size-8" />
           <span className="text-sm font-semibold">انتخاب یا کشیدن ویدیو</span>
-          <span className="text-[11px] text-muted-foreground">MP4، MOV، WebM — حداکثر ۲۰ مگابایت</span>
+          <span className="text-[11px] text-muted-foreground">
+            MP4، MOV، WebM — حداکثر ۲۰ مگابایت
+          </span>
         </button>
       ) : (
         <div className="overflow-hidden rounded-xl border border-border bg-card">
@@ -128,7 +154,11 @@ export const ListingVideoUploader = ({ disabled = false, onPublicIdChange, onBus
               />
             ) : video?.thumbnailUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={video.thumbnailUrl} alt="" className="h-full w-full object-contain" />
+              <img
+                src={video.thumbnailUrl}
+                alt=""
+                className="h-full w-full object-contain"
+              />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-white/50">
                 <Clapperboard className="size-10" />
@@ -139,7 +169,9 @@ export const ListingVideoUploader = ({ disabled = false, onPublicIdChange, onBus
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/55 backdrop-blur-[1px]">
                 <Loader2 className="size-8 animate-spin text-white" />
                 <span className="text-xs font-semibold text-white">
-                  {status === "uploading" ? `در حال آپلود… ${progress}%` : "در حال فشرده‌سازی…"}
+                  {status === "uploading"
+                    ? `در حال آپلود… ${progress}%`
+                    : "در حال فشرده‌سازی…"}
                 </span>
                 {status === "uploading" ? (
                   <div className="h-1.5 w-3/4 overflow-hidden rounded-full bg-white/25">

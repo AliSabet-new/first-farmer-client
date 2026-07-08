@@ -13,7 +13,9 @@ import {
   type ListingVideo,
   type VideoStatus,
   type VideoStatusResponse,
+  type VideoUploadChannel,
 } from "@/features/video/api/video.types";
+import { probeVideoDimensions } from "@/features/video/utils/probe-video-dimensions";
 
 const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 const VIDEO_MIME_PREFIX = "video/";
@@ -45,7 +47,7 @@ const initialState: VideoUploadState = {
   error: null,
 };
 
-export const useVideoUpload = () => {
+export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
   const { socket } = useSocketContext();
   const uploadRef = useRef<tus.Upload | null>(null);
   const [state, setState] = useState<VideoUploadState>(initialState);
@@ -120,7 +122,7 @@ export const useVideoUpload = () => {
   }, [state.status, state.publicId, pollStatus]);
 
   const startUpload = useCallback(
-    async (file: File) => {
+    async (file: File, options?: { title?: string }) => {
       uploadRef.current?.abort(true);
       uploadRef.current = null;
 
@@ -142,13 +144,21 @@ export const useVideoUpload = () => {
         error: null,
       });
 
+      let dimensions: { width: number; height: number } | null = null;
+      try {
+        dimensions = await probeVideoDimensions(file);
+      } catch {
+        // Server falls back to a single 480p profile if dimensions are missing.
+      }
+
       try {
         const init = await api.post<InitVideoUploadResponse>("/videos/init", {
           body: {
             filename: file.name,
             filetype: file.type,
             size: file.size,
-            title: file.name.replace(/\.[^.]+$/, ""),
+            title: options?.title?.trim() || file.name.replace(/\.[^.]+$/, ""),
+            channel,
           },
         });
 
@@ -189,7 +199,9 @@ export const useVideoUpload = () => {
 
         uploadRef.current = null;
 
-        const finalize = await api.post<VideoStatusResponse>(`/videos/finalize/${publicId}`);
+        const finalize = await api.post<VideoStatusResponse>(`/videos/finalize/${publicId}`, {
+          body: dimensions ?? undefined,
+        });
         if (finalize.status !== "success") {
           throw new Error(finalize.message || "ثبت ویدیو ناموفق بود.");
         }
@@ -209,7 +221,7 @@ export const useVideoUpload = () => {
         setState((prev) => ({ ...prev, status: "failed", error: message }));
       }
     },
-    [pollStatus],
+    [channel, pollStatus],
   );
 
   const clear = useCallback(() => {

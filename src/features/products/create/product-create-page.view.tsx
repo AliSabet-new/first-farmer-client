@@ -278,6 +278,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
             </div>
             <div className="rounded-2xl border border-border bg-card p-4">
               <ListingVideoUploader
+                channel="products"
                 disabled={isPending}
                 onPublicIdChange={setVideoPublicId}
                 onBusyChange={setVideoUploadBusy}

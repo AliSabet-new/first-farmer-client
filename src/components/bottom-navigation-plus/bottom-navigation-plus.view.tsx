@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AiOutlineVideoCameraAdd } from "react-icons/ai";
+import { toast } from "sonner";
 
 import { NavCreateButton } from "@/components/mobile-tab-bar/components/nav-create-button";
 import { TabBarItem } from "@/components/mobile-tab-bar/components/tab-item";
@@ -17,6 +18,10 @@ import {
 } from "@/components/mobile-tab-bar/constants";
 import { Z_INDEX } from "@/constants";
 import { getUnseenMessages } from "@/features/chat/api/unseen-messages";
+import {
+  fetchUserVideoUploadEnabled,
+  userVideoUploadSettingQueryKey,
+} from "@/features/video/api/use-user-video-upload-setting.api";
 import { useHasMounted } from "@/hooks/use-has-mounted";
 import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 import { getAuthToken } from "@/lib/auth-token";
@@ -27,7 +32,7 @@ import type { BottomNavigationPlusProps } from "@/components/bottom-navigation-p
 const NEW_ITEM_ROUTES: Record<BottomNavigationPlusProps["type"], string> = {
   land: "/products/new",
   ads: "/ads/new",
-  video: "/fun/user",
+  video: "/video/new",
 };
 
 const CREATE_LABELS: Record<BottomNavigationPlusProps["type"], string> = {
@@ -57,16 +62,29 @@ export const BottomNavigationPlus = ({
   });
 
   const isDetailsMode = details === true && typeof onPlusClick === "function";
+  const isUserVideoUploadNav = type === "video" && videoIcon && !isDetailsMode;
+
+  const { data: userVideoUploadEnabled = false } = useQuery({
+    queryKey: userVideoUploadSettingQueryKey,
+    queryFn: fetchUserVideoUploadEnabled,
+    enabled: isUserVideoUploadNav,
+    staleTime: 60_000,
+  });
 
   const getBadgeCount = (badgeKey?: string) =>
     badgeKey === "unseen-messages" ? unseenMessages : null;
 
   const handleCreateNew = useCallback(() => {
+    if (isUserVideoUploadNav && !userVideoUploadEnabled) {
+      toast.message("بارگذاری ویدیو فعلاً غیرفعال است");
+      return;
+    }
+
     const primaryAction = DEFAULT_HUB_ACTIONS.find((action) =>
       type === "land" ? action.id === "product" : type === "ads" ? action.id === "ad" : false,
     );
     navigateToProtectedRoute(primaryAction?.href ?? NEW_ITEM_ROUTES[type]);
-  }, [type]);
+  }, [isUserVideoUploadNav, type, userVideoUploadEnabled]);
 
   const createLabel = isDetailsMode ? "تماس" : CREATE_LABELS[type];
   const createIcon = isDetailsMode ? (
@@ -106,6 +124,7 @@ export const BottomNavigationPlus = ({
           <NavCreateButton
             label={createLabel}
             icon={createIcon}
+            disabled={isUserVideoUploadNav && !userVideoUploadEnabled}
             onClick={isDetailsMode ? (onPlusClick as () => void) : handleCreateNew}
           />
         </div>
