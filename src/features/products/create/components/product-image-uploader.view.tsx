@@ -37,6 +37,7 @@ export const ProductImageUploader = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const [previews, setPreviews] = useState<PreviewItem[]>([]);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     const next = files.map((file, index) => ({
@@ -96,6 +97,13 @@ export const ProductImageUploader = ({
     onChange(next);
   };
 
+  const handleDrop = (event: React.DragEvent) => {
+    event.preventDefault();
+    setDragging(false);
+    if (disabled) return;
+    handlePick(event.dataTransfer.files);
+  };
+
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
@@ -153,10 +161,19 @@ export const ProductImageUploader = ({
             type="button"
             disabled={disabled}
             onClick={() => inputRef.current?.click()}
-            className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 text-primary transition hover:border-primary/50 hover:bg-primary/10 disabled:opacity-60"
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={handleDrop}
+            className={cn(
+              "flex aspect-square flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed bg-primary/5 text-primary transition hover:border-primary/50 hover:bg-primary/10 disabled:opacity-60",
+              dragging ? "border-primary/60 bg-primary/10" : "border-primary/30",
+            )}
           >
             <ImagePlus className="size-6" />
-            <span className="text-[11px] font-semibold">افزودن</span>
+            <span className="text-[11px] font-semibold">افزودن یا کشیدن</span>
           </button>
         ) : null}
       </div>

@@ -46,10 +46,10 @@ import { ProductImageUploader } from "@/features/products/create/components/prod
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import { ProductPriceInput } from "@/features/products/create/components/product-price-input.view";
-import {
-  ProductWeightInput,
+import { ProductWeightInput,
   type WeightUnit,
 } from "@/features/products/create/components/product-weight-input.view";
+import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { cn } from "@/lib/utils";
 
@@ -101,6 +101,8 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
 
   const [stepIndex, setStepIndex] = useState(0);
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
+  const [videoPublicId, setVideoPublicId] = useState<string | null>(null);
+  const [videoUploadBusy, setVideoUploadBusy] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [categoryLabel, setCategoryLabel] = useState<string | null>(null);
   const [categorySheetOpen, setCategorySheetOpen] = useState(false);
@@ -221,6 +223,12 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
   const onSubmit = form.handleSubmit((values) => {
     const hasExistingMedia = Boolean(isEditMode && editData?.media?.length);
 
+    if (videoUploadBusy) {
+      setMediaError("لطفاً تا پایان آپلود ویدیو صبر کنید.");
+      setStepIndex(0);
+      return;
+    }
+
     if (!hasExistingMedia && mediaFiles.length < 1) {
       setMediaError("حداقل یک تصویر برای محصول الزامی است.");
       setStepIndex(0);
@@ -232,6 +240,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
         {
           ...values,
           media: mediaFiles.length > 0 ? mediaFiles : undefined,
+          videoPublicId,
         },
         {
           onSuccess: () => {
@@ -243,7 +252,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
     }
 
     createProduct(
-      { ...values, media: mediaFiles },
+      { ...values, media: mediaFiles, videoPublicId },
       {
         onSuccess: (data) => {
           if (data.status === "success" && data.data?.id) {
@@ -258,13 +267,22 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
     switch (stepId) {
       case "media":
         return (
-          <section className="rounded-2xl border border-border bg-card p-4">
-            <ProductImageUploader
-              files={mediaFiles}
-              onChange={setMediaFiles}
-              disabled={isPending}
-              error={mediaError}
-            />
+          <section className="space-y-4">
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <ProductImageUploader
+                files={mediaFiles}
+                onChange={setMediaFiles}
+                disabled={isPending}
+                error={mediaError}
+              />
+            </div>
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <ListingVideoUploader
+                disabled={isPending}
+                onPublicIdChange={setVideoPublicId}
+                onBusyChange={setVideoUploadBusy}
+              />
+            </div>
           </section>
         );
 

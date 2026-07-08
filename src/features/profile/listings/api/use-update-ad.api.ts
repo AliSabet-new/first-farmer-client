@@ -9,6 +9,7 @@ import type { CreateAdFormValues } from "@/features/ads/create/api/create-ad.sch
 
 export type UpdateAdPayload = CreateAdFormValues & {
   media?: File[];
+  videoPublicId?: string | null;
 };
 
 const appendIfPresent = (formData: FormData, key: string, value: string | number | boolean | undefined) => {
@@ -39,6 +40,7 @@ export const useUpdateAd = (adId: number) => {
       appendIfPresent(formData, "longitude", payload.longitude);
       appendIfPresent(formData, "address", payload.address);
       appendIfPresent(formData, "district", payload.district);
+      appendIfPresent(formData, "videoPublicId", payload.videoPublicId ?? undefined);
 
       for (const file of payload.media ?? []) {
         formData.append("media", file);

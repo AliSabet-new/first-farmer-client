@@ -1,0 +1,239 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import * as tus from "tus-js-client";
+
+import { API_URL } from "@/constants";
+import { api } from "@/lib/api-client";
+import { useSocketContext } from "@/providers/socket-provider";
+
+import {
+  VIDEO_WS_EVENTS,
+  type InitVideoUploadResponse,
+  type ListingVideo,
+  type VideoStatus,
+  type VideoStatusResponse,
+} from "@/features/video/api/video.types";
+
+const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
+const VIDEO_MIME_PREFIX = "video/";
+
+const resolveApiBase = () => {
+  const configured = process.env.API_SERVER_URL?.replace(/\/$/, "") ?? API_URL?.replace(/\/$/, "") ?? "";
+  if (configured.startsWith("http")) return configured;
+  if (typeof window !== "undefined" && configured.startsWith("/")) {
+    return `${window.location.origin}${configured}`;
+  }
+  return configured;
+};
+
+export type VideoUploadState = {
+  file: File | null;
+  publicId: string | null;
+  progress: number;
+  status: VideoStatus | "idle";
+  video: ListingVideo | null;
+  error: string | null;
+};
+
+const initialState: VideoUploadState = {
+  file: null,
+  publicId: null,
+  progress: 0,
+  status: "idle",
+  video: null,
+  error: null,
+};
+
+export const useVideoUpload = () => {
+  const { socket } = useSocketContext();
+  const uploadRef = useRef<tus.Upload | null>(null);
+  const [state, setState] = useState<VideoUploadState>(initialState);
+
+  const applyVideo = useCallback((video: ListingVideo) => {
+    setState((prev) => ({
+      ...prev,
+      publicId: video.publicId,
+      status: video.status,
+      video,
+      progress: video.status === "ready" ? 100 : prev.progress,
+      error: video.status === "failed" ? "پردازش ویدیو ناموفق بود." : null,
+    }));
+  }, []);
+
+  const pollStatus = useCallback(
+    async (publicId: string) => {
+      try {
+        const res = await api.get<VideoStatusResponse>(`/videos/${publicId}/status`);
+        if (res.status === "success" && res.data) {
+          applyVideo(res.data);
+          return res.data.status;
+        }
+      } catch {
+        // transient — caller may retry
+      }
+      return null;
+    },
+    [applyVideo],
+  );
+
+  // Socket push when transcoding finishes (primary real-time path).
+  useEffect(() => {
+    const onReady = (payload: ListingVideo) => {
+      setState((prev) => (prev.publicId === payload.publicId ? { ...prev, status: "ready", video: payload, progress: 100, error: null } : prev));
+    };
+    const onFailed = (payload: ListingVideo) => {
+      setState((prev) =>
+        prev.publicId === payload.publicId
+          ? { ...prev, status: "failed", video: payload, error: "پردازش ویدیو ناموفق بود." }
+          : prev,
+      );
+    };
+
+    const unsubReady = socket.on<ListingVideo>(VIDEO_WS_EVENTS.READY, onReady);
+    const unsubFailed = socket.on<ListingVideo>(VIDEO_WS_EVENTS.FAILED, onFailed);
+    return () => {
+      unsubReady();
+      unsubFailed();
+    };
+  }, [socket]);
+
+  // Status polling backstop while converting (survives server restarts).
+  useEffect(() => {
+    if (state.status !== "converting" || !state.publicId) return;
+
+    let cancelled = false;
+    const tick = async () => {
+      if (cancelled || !state.publicId) return;
+      const next = await pollStatus(state.publicId);
+      if (cancelled) return;
+      if (next === "converting" || next === "uploading") {
+        setTimeout(tick, 5_000);
+      }
+    };
+
+    const timer = setTimeout(tick, 5_000);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [state.status, state.publicId, pollStatus]);
+
+  const startUpload = useCallback(
+    async (file: File) => {
+      uploadRef.current?.abort(true);
+      uploadRef.current = null;
+
+      if (!file.type.startsWith(VIDEO_MIME_PREFIX)) {
+        setState({ ...initialState, error: "فقط فایل ویدیویی مجاز است." });
+        return;
+      }
+      if (file.size > MAX_VIDEO_BYTES) {
+        setState({ ...initialState, error: "حداکثر حجم ویدیو ۲۰ مگابایت است." });
+        return;
+      }
+
+      setState({
+        file,
+        publicId: null,
+        progress: 0,
+        status: "uploading",
+        video: null,
+        error: null,
+      });
+
+      try {
+        const init = await api.post<InitVideoUploadResponse>("/videos/init", {
+          body: {
+            filename: file.name,
+            filetype: file.type,
+            size: file.size,
+            title: file.name.replace(/\.[^.]+$/, ""),
+          },
+        });
+
+        if (init.status !== "success" || !init.data) {
+          throw new Error(init.message || "ایجاد جلسه آپلود ناموفق بود.");
+        }
+
+        const { publicId, uploadToken, chunkSize } = init.data;
+        // The Arvan upload session is created server-side; the client resumes an
+        // existing upload (HEAD + PATCH) against our proxy instead of POSTing a new one.
+        const uploadUrl = `${resolveApiBase()}/videos/tus/${uploadToken}`;
+
+        setState((prev) => ({ ...prev, publicId, progress: 0, status: "uploading" }));
+
+        await new Promise<void>((resolve, reject) => {
+          const upload = new tus.Upload(file, {
+            uploadUrl,
+            chunkSize,
+            // We manage resumption via our own token endpoint; disable URL storage.
+            storeFingerprintForResuming: false,
+            removeFingerprintOnSuccess: true,
+            retryDelays: [0, 1_000, 3_000, 5_000, 10_000],
+            metadata: {
+              filename: file.name,
+              filetype: file.type,
+            },
+            onError: (err) => reject(err),
+            onProgress: (bytesSent, bytesTotal) => {
+              const pct = bytesTotal > 0 ? Math.round((bytesSent / bytesTotal) * 100) : 0;
+              setState((prev) => ({ ...prev, progress: pct }));
+            },
+            onSuccess: () => resolve(),
+          });
+
+          uploadRef.current = upload;
+          upload.start();
+        });
+
+        uploadRef.current = null;
+
+        const finalize = await api.post<VideoStatusResponse>(`/videos/finalize/${publicId}`);
+        if (finalize.status !== "success") {
+          throw new Error(finalize.message || "ثبت ویدیو ناموفق بود.");
+        }
+
+        setState((prev) => ({
+          ...prev,
+          publicId,
+          status: "converting",
+          progress: 100,
+          video: finalize.data ?? prev.video,
+        }));
+
+        void pollStatus(publicId);
+      } catch (error) {
+        uploadRef.current = null;
+        const message = error instanceof Error ? error.message : "آپلود ویدیو ناموفق بود.";
+        setState((prev) => ({ ...prev, status: "failed", error: message }));
+      }
+    },
+    [pollStatus],
+  );
+
+  const clear = useCallback(() => {
+    uploadRef.current?.abort(true);
+    uploadRef.current = null;
+
+    // If a video was already created on Arvan (converting/ready) and not yet
+    // attached to a listing, delete it server-side so it doesn't orphan.
+    setState((prev) => {
+      if (prev.publicId && (prev.status === "converting" || prev.status === "ready")) {
+        void api.delete(`/videos/${prev.publicId}`).catch(() => {});
+      }
+      return initialState;
+    });
+  }, []);
+
+  return {
+    ...state,
+    startUpload,
+    clear,
+    /** Public id to send with listing create — only after the file finished uploading. */
+    videoPublicId:
+      state.status === "converting" || state.status === "ready" ? state.publicId : null,
+    isBusy: state.status === "uploading" || state.status === "converting",
+    isReady: state.status === "ready",
+  };
+};
