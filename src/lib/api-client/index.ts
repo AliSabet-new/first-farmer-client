@@ -20,13 +20,6 @@ const resolveApiBase = () => {
     process.env.API_SERVER_URL?.replace(/\/$/, "") ?? API_URL?.replace(/\/$/, "") ?? "";
 
   if (configured.startsWith("http")) return configured;
-  if (configured && !configured.startsWith("/")) {
-    // Support host-like values such as "localhost:5000".
-    if (typeof window !== "undefined") {
-      return `${window.location.protocol}//${configured}`;
-    }
-    return `http://${configured}`;
-  }
   if (!configured && typeof window !== "undefined") {
     return window.location.origin;
   }
