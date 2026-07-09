@@ -16,22 +16,22 @@ type PriceCardProps = {
 const changeTone = (value: number) => {
   if (value > 0) {
     return {
-      text: "text-green-500",
-      bg: "bg-green-500/10",
+      text: "text-green-600",
+      bg: "bg-green-50",
       fill: "#16a34a",
     };
   }
 
   if (value < 0) {
     return {
-      text: "text-red-500",
-      bg: "bg-red-500/10",
+      text: "text-red-600",
+      bg: "bg-red-50",
       fill: "#dc2626",
     };
   }
 
   return {
-    text: "text-gray-500",
+    text: "text-gray-600",
     bg: "bg-gray-100",
     fill: "#6b7280",
   };
@@ -43,8 +43,10 @@ export const PriceCard = ({ item, isExpired = false }: PriceCardProps) => {
   const tooltipRef = useRef<HTMLDivElement>(null);
   const infoRef = useRef<HTMLButtonElement>(null);
 
-  const roundedChange = Math.abs(Math.round(item.changePercent));
-  const tone = changeTone(item.changePercent);
+  const changePercent = item.changePercent;
+  const hasChangeRate = changePercent != null;
+  const tone = changeTone(changePercent ?? 0);
+  const changeLabel = hasChangeRate ? `${Math.abs(changePercent).toFixed(2)}%` : null;
   const initial = item.title.charAt(0) || "ق";
 
   useEffect(() => {
@@ -80,20 +82,41 @@ export const PriceCard = ({ item, isExpired = false }: PriceCardProps) => {
         </span>
       ) : null}
 
-      <div className="flex w-full items-center">
-        <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-md bg-gray-100">
-          {item.iconUrl ? (
-            <Image src={item.iconUrl} alt={item.title} fill sizes="32px" className="object-cover" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-xs font-bold text-gray-400">
-              {initial}
-            </div>
-          )}
+      <div className="flex w-full items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center">
+          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-md bg-gray-100">
+            {item.iconUrl ? (
+              <Image src={item.iconUrl} alt={item.title} fill sizes="32px" className="object-cover" />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-xs font-bold text-gray-400">
+                {initial}
+              </div>
+            )}
+          </div>
+          <h3 className="mx-2 line-clamp-2 flex-1 text-sm font-semibold text-gray-900">{item.title}</h3>
         </div>
-        <h3 className="mx-2 flex-1 text-sm font-semibold text-gray-900">{item.title}</h3>
+
+        {hasChangeRate && changeLabel ? (
+          <div
+            className={cn(
+              "flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold",
+              tone.bg,
+              tone.text,
+            )}
+          >
+            <span>{changeLabel}</span>
+            {changePercent !== 0 ? (
+              <Triangle
+                size={9}
+                fill={tone.fill}
+                className={cn(changePercent < 0 && "rotate-180")}
+              />
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-2">
+      <div className="mt-2 flex items-center justify-start gap-2">
         <button
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
@@ -105,24 +128,6 @@ export const PriceCard = ({ item, isExpired = false }: PriceCardProps) => {
             className={cn("transition-transform duration-300", expanded && "rotate-180")}
           />
         </button>
-
-        {roundedChange !== 0 ? (
-          <div
-            className={cn(
-              "flex items-center gap-1 rounded-full border px-4 py-2 text-xs",
-              tone.bg,
-              tone.text,
-            )}
-          >
-            <span>تغییرات قیمت:</span>
-            <span>{roundedChange}%</span>
-            <Triangle
-              size={9}
-              fill={tone.fill}
-              className={cn(item.changePercent < 0 && "rotate-180")}
-            />
-          </div>
-        ) : null}
       </div>
 
       <div

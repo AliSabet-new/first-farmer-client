@@ -11,7 +11,8 @@ export const getSearchFileUrl = (file: SearchFile) => {
     file.title === "property_images" ||
     file.title === "advertisement_images"
   ) {
-    return `${STORAGE_URL}${file.address}`;
+    if (!STORAGE_URL) return file.address;
+    return `${STORAGE_URL}${file.address.startsWith("/") ? file.address : `/${file.address}`}`;
   }
 
   return file.address;

@@ -22,11 +22,11 @@ export const resolvePriceIconUrl = (value?: string | null): string | null => {
 
 export const calcPriceChangePercent = (
   history: Array<{ maxPrice: number }>,
-): number => {
+): number | null => {
   const [today, yesterday] = history;
 
   if (!today || !yesterday || yesterday.maxPrice === 0) {
-    return 0;
+    return null;
   }
 
   return Number((((today.maxPrice - yesterday.maxPrice) / yesterday.maxPrice) * 100).toFixed(2));

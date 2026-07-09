@@ -6,7 +6,6 @@ import {
   type ListingReviewsResource,
 } from "@/features/products/api/product-reviews.api";
 import { organizeProductReviews } from "@/features/products/api/product-reviews.utils";
-import { getAuthToken } from "@/lib/auth-token";
 
 export const listingReviewsQueryKey = (resource: ListingReviewsResource, listingId: number) =>
   [resource, listingId, "reviews"] as const;
@@ -56,9 +55,7 @@ export const useCreateListingReview = (
       score?: number;
       replyToId?: number;
     }) => {
-      const token = getAuthToken();
-      if (!token) throw new Error("برای ثبت نظر وارد شوید");
-      const response = await createListingReview(token, resource, listingId, payload);
+      const response = await createListingReview(resource, listingId, payload);
       return response.data;
     },
     onSuccess: () => {

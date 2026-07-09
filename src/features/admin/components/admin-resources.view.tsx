@@ -147,11 +147,6 @@ export const AdminArticlesPage = () => {
         },
       },
       {
-        accessorKey: "approvalStatus",
-        header: "تأیید",
-        cell: ({ row }) => <AdminApprovalBadge status={String(row.original.approvalStatus ?? "")} />,
-      },
-      {
         accessorKey: "status",
         header: "وضعیت",
         cell: ({ row }) => <AdminEntityBadge status={String(row.original.status ?? "")} />,

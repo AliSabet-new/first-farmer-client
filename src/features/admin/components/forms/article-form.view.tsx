@@ -11,7 +11,6 @@ import { AdminRichTextEditor } from "@/features/admin/components/admin-rich-text
 import {
   AdminSelectField,
   AdminTextField,
-  APPROVAL_OPTIONS,
   CONTENT_STATUS_OPTIONS,
 } from "@/features/admin/components/admin-form-fields.view";
 
@@ -36,7 +35,6 @@ export const ArticleForm = ({ record, isPending, mode, onSave }: ArticleFormProp
   const [body, setBody] = useState(String(record?.body ?? ""));
   const [slug, setSlug] = useState(String(record?.slug ?? ""));
   const [status, setStatus] = useState(String(record?.status ?? "DRAFT"));
-  const [approvalStatus, setApprovalStatus] = useState(String(record?.approvalStatus ?? "PENDING"));
   const [blogPriority, setBlogPriority] = useState(
     record?.blogPriority != null ? String(record.blogPriority) : "",
   );
@@ -59,7 +57,6 @@ export const ArticleForm = ({ record, isPending, mode, onSave }: ArticleFormProp
     setBody(String(record?.body ?? ""));
     setSlug(String(record?.slug ?? ""));
     setStatus(String(record?.status ?? "DRAFT"));
-    setApprovalStatus(String(record?.approvalStatus ?? "PENDING"));
     setBlogPriority(record?.blogPriority != null ? String(record.blogPriority) : "");
     setTagIds(
       Array.isArray(record?.tags)
@@ -85,7 +82,6 @@ export const ArticleForm = ({ record, isPending, mode, onSave }: ArticleFormProp
     };
 
     if (slug.trim()) payload.slug = slug.trim();
-    if (mode === "edit") payload.approvalStatus = approvalStatus;
     onSave(payload);
   };
 
@@ -141,14 +137,6 @@ export const ArticleForm = ({ record, isPending, mode, onSave }: ArticleFormProp
         onChange={(value) => setStatus(value ?? "DRAFT")}
         options={[...CONTENT_STATUS_OPTIONS]}
       />
-      {mode === "edit" ? (
-        <AdminSelectField
-          label="وضعیت تأیید"
-          value={approvalStatus}
-          onChange={(value) => setApprovalStatus(value ?? "PENDING")}
-          options={[...APPROVAL_OPTIONS]}
-        />
-      ) : null}
 
       <Button type="submit" className="w-full" disabled={isPending || !title.trim() || !body.trim()}>
         {isPending ? "در حال ذخیره..." : mode === "create" ? "ایجاد مقاله" : "ذخیره تغییرات"}

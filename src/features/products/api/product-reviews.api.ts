@@ -1,5 +1,4 @@
-import { API_URL } from "@/constants";
-import { apiRequest } from "@/lib/api-request";
+import { api } from "@/lib/api-client";
 
 import type {
   CreateProductReviewPayload,
@@ -11,31 +10,25 @@ import type {
 export type ListingReviewsResource = "owner-products" | "classified-listings";
 
 const reviewsPath = (resource: ListingReviewsResource, listingId: number) =>
-  `${API_URL}/${resource}/${listingId}/reviews`;
+  `/${resource}/${listingId}/reviews`;
 
 export const fetchListingReviews = (resource: ListingReviewsResource, listingId: number) =>
-  apiRequest<undefined, ProductReviewsResponse>(reviewsPath(resource, listingId), "GET");
+  api.get<ProductReviewsResponse>(reviewsPath(resource, listingId));
 
 export const createListingReview = (
-  token: string,
   resource: ListingReviewsResource,
   listingId: number,
   payload: CreateProductReviewPayload,
 ) =>
-  apiRequest<CreateProductReviewPayload, CreateProductReviewResponse>(
+  api.post<CreateProductReviewResponse, CreateProductReviewPayload>(
     reviewsPath(resource, listingId),
-    "POST",
-    payload,
-    { Authorization: `Bearer ${token}` },
+    { body: payload },
   );
 
 export const fetchProductReviews = (productId: number) =>
   fetchListingReviews("owner-products", productId);
 
-export const createProductReview = (
-  token: string,
-  productId: number,
-  payload: CreateProductReviewPayload,
-) => createListingReview(token, "owner-products", productId, payload);
+export const createProductReview = (productId: number, payload: CreateProductReviewPayload) =>
+  createListingReview("owner-products", productId, payload);
 
 export type { ProductReview };

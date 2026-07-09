@@ -75,7 +75,7 @@ export type MarketPriceItem = {
   maxPrice: number;
   referencePrice: number;
   effectiveDate: string;
-  changePercent: number;
+  changePercent: number | null;
   priceHistory: Array<{
     minPrice: number;
     maxPrice: number;

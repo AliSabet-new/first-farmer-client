@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import type { ListingReviewsResource } from "@/features/products/api/product-reviews.api";
 import { useCreateListingReview } from "@/features/products/api/use-product-reviews.api";
 import { StarRatingInput } from "@/features/products/components/product-detail/reviews/star-rating-input.view";
-import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
+import { useProfile } from "@/features/profile/api/use-profile.api";
 import { cn } from "@/lib/utils";
 
 const MIN_BODY_LENGTH = 10;
@@ -35,7 +35,8 @@ export const ProductReviewForm = forwardRef<
   const [rating, setRating] = useState(0);
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
-  const isAuthenticated = useIsAuthenticated();
+  const { data: profile, isLoading: isAuthLoading } = useProfile();
+  const isAuthenticated = Boolean(profile?.id);
   const createReview = useCreateListingReview(productId, reviewsResource);
 
   useImperativeHandle(ref, () => ({
@@ -52,6 +53,7 @@ export const ProductReviewForm = forwardRef<
   const charCount = body.trim().length;
   const disabled =
     createReview.isPending ||
+    isAuthLoading ||
     (rating < 1 && charCount < MIN_BODY_LENGTH) ||
     !isAuthenticated;
 
@@ -103,7 +105,7 @@ export const ProductReviewForm = forwardRef<
         </div>
       ) : null}
 
-      {!isAuthenticated ? (
+      {!isAuthLoading && !isAuthenticated ? (
         <p className="mb-3 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-600">
           برای ثبت نظر{" "}
           <Link
