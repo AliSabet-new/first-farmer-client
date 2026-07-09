@@ -171,6 +171,9 @@ export const useDeleteMessage = (publicId: string) => {
     },
     onSuccess: (messageId) => {
       removeMessageFromCache(queryClient, publicId, (message) => message.id === messageId);
+      queryClient.invalidateQueries({ queryKey: chatKeys.inbox() });
+      queryClient.invalidateQueries({ queryKey: chatKeys.unread() });
+      queryClient.invalidateQueries({ queryKey: chatKeys.detail(publicId) });
     },
   });
 };

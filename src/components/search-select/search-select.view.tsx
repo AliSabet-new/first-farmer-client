@@ -27,8 +27,13 @@ export const SearchSelect = <TItem, TValueKey extends keyof TItem>({
   className,
   isLoading = false,
   loadingText = "در حال بارگذاری...",
+  onOpenChange,
 }: SearchSelectProps<TItem, TValueKey>) => {
   const [open, setOpen] = useState(false);
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    onOpenChange?.(nextOpen);
+  };
 
   const selectedItem = useMemo(
     () => data.find((item) => item[config.valueField] === value) ?? null,
@@ -63,7 +68,7 @@ export const SearchSelect = <TItem, TValueKey extends keyof TItem>({
     <div className={cn("space-y-2", className)} dir="rtl">
       {label ? <span className="text-sm font-medium text-foreground">{label}</span> : null}
 
-      <Sheet open={open} onOpenChange={setOpen}>
+      <Sheet open={open} onOpenChange={handleOpenChange}>
         <SheetTrigger asChild>
           <button
             type="button"
@@ -101,7 +106,7 @@ export const SearchSelect = <TItem, TValueKey extends keyof TItem>({
         >
           <MobileSearchListPanel
             title={label ?? placeholder}
-            onBack={() => setOpen(false)}
+              onBack={() => handleOpenChange(false)}
             options={options}
             selectedId={value as number | string | null | undefined}
             searchPlaceholder={searchPlaceholder}
@@ -112,7 +117,7 @@ export const SearchSelect = <TItem, TValueKey extends keyof TItem>({
               const matchedItem =
                 data.find((item) => item[config.valueField] === option.id) ?? null;
               onChange?.(option.id as TItem[TValueKey], matchedItem);
-              setOpen(false);
+                handleOpenChange(false);
             }}
           />
         </SheetContent>

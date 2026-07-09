@@ -7,6 +7,7 @@ import {
   Bell,
   Bookmark,
   ChevronLeft,
+  Headphones,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -31,6 +32,7 @@ import {
   profileInitials,
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
+import { useMyTickets } from "@/features/tickets/api/use-my-tickets.api";
 import { cn } from "@/lib/utils";
 
 function getGreeting(): string {
@@ -167,6 +169,7 @@ export const ProfilePageView = () => {
   const router = useRouter();
   const { data: profile, isLoading } = useProfile();
   const { data: badges } = useProfileBadges();
+  const { waitingCount } = useMyTickets();
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
 
   if (isLoading && !profile) {
@@ -315,6 +318,13 @@ export const ProfilePageView = () => {
             title="پیام‌ها"
             badge={badges?.messages}
             href="/chats"
+          />
+          <MenuItem
+            icon={<Headphones size={18} />}
+            title="پشتیبانی"
+            subtitle="تیکت‌ها و گفتگو با ادمین"
+            badge={waitingCount}
+            href="/support/tickets"
           />
         </MenuSection>
 

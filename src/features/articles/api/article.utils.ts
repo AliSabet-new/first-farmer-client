@@ -55,6 +55,8 @@ export const normalizeArticleFeedItem = (item: ArticleFeedApiItem): ArticleFeedI
     excerpt: item.excerpt?.trim() || null,
     coverImageUrl: resolveArticleMediaUrl(item.coverImagePath),
     categoryName: item.categoryName?.trim() || null,
+    kind: item.kind ?? "NEWS",
+    tags: item.tags ?? [],
     publishedAt: item.publishedAt,
     displayTime,
     viewCount: item.viewCount ?? 0,
@@ -78,7 +80,7 @@ export const normalizeArticleDetailItem = (item: ArticleDetailApiItem): ArticleD
 export const buildArticlesFeedQuery = (
   page: number,
   limit = 20,
-  filters: { search?: string; categoryId?: number | null } = {},
+  filters: { search?: string; categoryId?: number | null; kind?: string | null; tag?: string | null } = {},
 ) => {
   const params = new URLSearchParams();
   params.set("page", String(page));
@@ -87,6 +89,8 @@ export const buildArticlesFeedQuery = (
 
   if (filters.search?.trim()) params.set("search", filters.search.trim());
   if (filters.categoryId) params.set("categoryId", String(filters.categoryId));
+  if (filters.kind) params.set("kind", filters.kind);
+  if (filters.tag) params.set("tag", filters.tag);
 
   return params.toString();
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm, type Resolver } from "react-hook-form";
@@ -40,14 +40,29 @@ import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
 import { useMyAdDetailRaw } from "@/features/profile/listings/api/use-my-ad-detail.api";
 import { useUpdateAd } from "@/features/profile/listings/api/use-update-ad.api";
 import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
+import { resolveCategoryAttributePreset } from "@/features/ads/create/utils/category-attribute-presets";
 import { ProductCategorySheet } from "@/features/products/create/components/product-category-sheet.view";
 import { ProductImageUploader } from "@/features/products/create/components/product-image-uploader.view";
+import type { ListingImageGalleryItem } from "@/features/products/create/components/listing-image-gallery.types";
+import {
+  galleryItemsToKeptIds,
+  galleryItemsToNewFiles,
+} from "@/features/products/create/components/listing-image-gallery.types";
+import { mapListingMediaToGalleryItems } from "@/features/products/create/utils/listing-image-gallery.utils";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import { ProductPriceInput } from "@/features/products/create/components/product-price-input.view";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import { useProfile } from "@/features/profile/api/use-profile.api";
+import { ListingRejectionNotice } from "@/features/profile/listings/components/listing-rejection-notice.view";
 import { cn } from "@/lib/utils";
+
+const LISTING_TYPE_OPTIONS = [
+  { value: "SALE", label: "فروش" },
+  { value: "RENTAL", label: "اجاره" },
+  { value: "WANTED", label: "نیازمندی" },
+  { value: "SERVICE", label: "خدمات" },
+] as const;
 
 const ToggleSwitch = ({
   enabled,
@@ -88,7 +103,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
   const router = useRouter();
   const isEditMode = Boolean(editAdId);
   const { data: profile } = useProfile();
-  const { data: categories = [], isLoading: categoriesLoading } = useProductCategories();
+  const { data: categories = [], isLoading: categoriesLoading } = useProductCategories("CLASSIFIED");
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
   const { data: editData, isLoading: editLoading } = useMyAdDetailRaw(editAdId ?? 0);
   const { mutate: createAd, isPending: isCreating } = useCreateAd();
@@ -96,8 +111,9 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
   const isPending = isCreating || isUpdating;
 
   const [stepIndex, setStepIndex] = useState(0);
-  const [mediaFiles, setMediaFiles] = useState<File[]>([]);
+  const [galleryItems, setGalleryItems] = useState<ListingImageGalleryItem[]>([]);
   const [videoPublicId, setVideoPublicId] = useState<string | null>(null);
+  const initialVideoPublicIdRef = useRef<string | null>(null);
   const [videoUploadBusy, setVideoUploadBusy] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [categoryLabel, setCategoryLabel] = useState<string | null>(null);
@@ -126,13 +142,20 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
       longitude: undefined,
       address: "",
       district: "",
+      attributes: {},
     },
     mode: "onChange",
   });
 
   const provinceId = form.watch("provinceId");
   const cityId = form.watch("cityId");
+  const selectedCategoryId = form.watch("categoryId");
   const { data: cities = [], isLoading: citiesLoading } = useCities(provinceId > 0 ? provinceId : null);
+  const selectedCategory = useMemo(
+    () => categories.find((item) => item.id === selectedCategoryId),
+    [categories, selectedCategoryId],
+  );
+  const attributePreset = useMemo(() => resolveCategoryAttributePreset(selectedCategory), [selectedCategory]);
 
   useEffect(() => {
     if (profile?.phone && !form.getValues("contactPhone")) {
@@ -142,6 +165,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
 
   useEffect(() => {
     if (!isEditMode || !editData || prefilled) return;
+    if (editData.categoryId && categories.length === 0) return;
 
     form.reset({
       title: editData.title ?? "",
@@ -159,13 +183,27 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
       longitude: editData.longitude ? Number(editData.longitude) : undefined,
       address: editData.address ?? "",
       district: editData.district ?? "",
+      attributes:
+        editData.attributes && typeof editData.attributes === "object"
+          ? (editData.attributes as Record<string, unknown>)
+          : {},
     });
 
     const category = categories.find((item) => item.id === editData.categoryId);
     if (category) setCategoryLabel(category.name);
 
+    setGalleryItems(mapListingMediaToGalleryItems(editData.media));
+    const existingVideoPublicId = editData.video?.publicId ?? null;
+    initialVideoPublicIdRef.current = existingVideoPublicId;
+    setVideoPublicId(existingVideoPublicId);
     setPrefilled(true);
   }, [isEditMode, editData, prefilled, categories, form, profile?.phone]);
+
+  useEffect(() => {
+    if (!isEditMode || !editData?.categoryId || categories.length === 0) return;
+    const category = categories.find((item) => item.id === editData.categoryId);
+    if (category) setCategoryLabel(category.name);
+  }, [isEditMode, editData?.categoryId, categories]);
 
   const provinceLabel = useMemo(
     () => (provinceId > 0 ? provinces.find((province) => province.id === provinceId)?.name : null) ?? null,
@@ -182,8 +220,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
 
   const validateCurrentStep = async () => {
     if (currentStep.id === "media") {
-      const hasExistingMedia = Boolean(isEditMode && editData?.media?.length);
-      if (!hasExistingMedia && mediaFiles.length < 1) {
+      if (galleryItems.length < 1) {
         setMediaError("حداقل یک تصویر برای آگهی الزامی است.");
         return false;
       }
@@ -210,26 +247,30 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
   };
 
   const onSubmit = form.handleSubmit((values) => {
-    const hasExistingMedia = Boolean(isEditMode && editData?.media?.length);
-
     if (videoUploadBusy) {
       setMediaError("لطفاً تا پایان آپلود ویدیو صبر کنید.");
       setStepIndex(0);
       return;
     }
 
-    if (!hasExistingMedia && mediaFiles.length < 1) {
+    if (galleryItems.length < 1) {
       setMediaError("حداقل یک تصویر برای آگهی الزامی است.");
       setStepIndex(0);
       return;
     }
 
+    const media = galleryItemsToNewFiles(galleryItems);
+    const keptMediaIds = isEditMode ? galleryItemsToKeptIds(galleryItems) : undefined;
+    const resolvedVideoPublicId =
+      isEditMode && videoPublicId === initialVideoPublicIdRef.current ? undefined : videoPublicId;
+
     if (isEditMode && editAdId) {
       updateAd(
         {
           ...values,
-          media: mediaFiles.length > 0 ? mediaFiles : undefined,
-          videoPublicId,
+          media: media.length > 0 ? media : undefined,
+          keptMediaIds,
+          videoPublicId: resolvedVideoPublicId,
         },
         {
           onSuccess: () => {
@@ -241,7 +282,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
     }
 
     createAd(
-      { ...values, media: mediaFiles, videoPublicId },
+      { ...values, media, videoPublicId },
       {
         onSuccess: (data) => {
           if (data.status === "success" && data.data?.id) {
@@ -259,8 +300,8 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
           <section className="space-y-4">
             <div className="rounded-2xl border border-border bg-card p-4">
               <ProductImageUploader
-                files={mediaFiles}
-                onChange={setMediaFiles}
+                items={galleryItems}
+                onChange={setGalleryItems}
                 disabled={isPending}
                 error={mediaError}
                 title="تصاویر آگهی"
@@ -272,6 +313,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
               <ListingVideoUploader
                 channel="advertisement"
                 disabled={isPending}
+                initialVideo={isEditMode ? editData?.video ?? null : null}
                 onPublicIdChange={setVideoPublicId}
                 onBusyChange={setVideoUploadBusy}
               />
@@ -320,6 +362,37 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
 
             <FormField
               control={form.control}
+              name="listingType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>نوع آگهی</FormLabel>
+                  <FormControl>
+                    <div className="grid grid-cols-2 gap-2">
+                      {LISTING_TYPE_OPTIONS.map((option) => (
+                        <button
+                          key={option.value}
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => field.onChange(option.value)}
+                          className={cn(
+                            "rounded-xl border px-3 py-2.5 text-sm font-medium transition",
+                            field.value === option.value
+                              ? "border-primary bg-primary/10 text-primary"
+                              : "border-border bg-background text-foreground hover:bg-muted/40",
+                          )}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
               name="description"
               render={({ field }) => (
                 <FormItem>
@@ -337,6 +410,40 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
                 </FormItem>
               )}
             />
+            {attributePreset ? (
+              <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
+                <p className="text-sm font-semibold">{attributePreset.title}</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {attributePreset.fields.map((fieldConfig) => {
+                    const attributes = (form.watch("attributes") ?? {}) as Record<string, unknown>;
+                    const value = attributes[fieldConfig.key];
+                    return (
+                      <div key={fieldConfig.key} className="space-y-2">
+                        <FormLabel>{fieldConfig.label}</FormLabel>
+                        <Input
+                          type="text"
+                          inputMode={fieldConfig.type === "number" ? "decimal" : undefined}
+                          dir={fieldConfig.type === "number" ? "ltr" : "rtl"}
+                          value={value == null ? "" : String(value)}
+                          placeholder={fieldConfig.placeholder}
+                          onChange={(event) => {
+                            const nextRaw = event.target.value;
+                            const next = { ...attributes };
+                            if (!nextRaw.trim()) {
+                              delete next[fieldConfig.key];
+                            } else {
+                              next[fieldConfig.key] =
+                                fieldConfig.type === "number" ? Number(nextRaw) || nextRaw : nextRaw;
+                            }
+                            form.setValue("attributes", next, { shouldValidate: true });
+                          }}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
           </section>
         );
 
@@ -542,7 +649,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
     }
   };
 
-  if (isEditMode && editLoading) {
+  if (isEditMode && editLoading && !editData) {
     return (
       <div className="mx-auto flex min-h-dvh w-full max-w-md items-center justify-center bg-muted/30" dir="rtl">
         <Loader2 className="size-8 animate-spin text-primary" />
@@ -585,6 +692,13 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
 
       <Form {...form}>
         <form onSubmit={onSubmit} className="space-y-4 px-4 py-5">
+          {isEditMode ? (
+            <ListingRejectionNotice
+              approvalStatus={editData?.approvalStatus}
+              reason={editData?.approvalRejectReason}
+              entityLabel="آگهی"
+            />
+          ) : null}
           {renderStepContent(currentStep.id)}
 
           <div className="sticky bottom-0 -mx-4 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">

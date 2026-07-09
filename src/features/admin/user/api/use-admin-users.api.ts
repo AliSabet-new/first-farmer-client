@@ -1,0 +1,145 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+import { api, apiForm } from "@/lib/api-client";
+import type { ApiResponse, PaginatedPayload, PaginatedResponse } from "@/features/admin/api/admin.types";
+
+const BASE = "/admin/users";
+
+export type AdminUserRecord = {
+  id: number;
+  firstName?: string | null;
+  lastName?: string | null;
+  phone: string;
+  email?: string | null;
+  username?: string | null;
+  avatar?: string | null;
+  role: string;
+  status: string;
+  isVerified: boolean;
+  isBanned?: boolean;
+  banReason?: string | null;
+  banExpiry?: string | null;
+  bannedAt?: string | null;
+  responseStatus?: string;
+  smsNotificationsEnabled?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+  wallet?: { id: number; balance: number; isLocked: boolean } | null;
+};
+
+export type AdminUserMutationInput = {
+  phone?: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
+  username?: string | null;
+  role?: string;
+  status?: string;
+  isVerified?: boolean;
+  isBanned?: boolean;
+  banReason?: string | null;
+  banExpiry?: string | null;
+  responseStatus?: string;
+  smsNotificationsEnabled?: boolean;
+  avatarFile?: File | null;
+  clearAvatar?: boolean;
+};
+
+export const useAdminUsers = (params: Record<string, string | number | boolean | undefined> = {}) =>
+  useQuery({
+    queryKey: ["admin", "users", params],
+    queryFn: async () => {
+      const response = await api.get<PaginatedResponse<AdminUserRecord>>(BASE, { params });
+      return response.data;
+    },
+  });
+
+export const useAdminUser = (id?: number) =>
+  useQuery({
+    queryKey: ["admin", "users", id],
+    enabled: id != null && id > 0,
+    queryFn: async () => {
+      const response = await api.get<ApiResponse<AdminUserRecord>>(`${BASE}/${id}`);
+      return response.data;
+    },
+  });
+
+const toFormData = (body: AdminUserMutationInput & { phone?: string }) => {
+  const form = new FormData();
+  Object.entries(body).forEach(([key, value]) => {
+    if (value == null || key === "avatarFile") return;
+    if (typeof value === "boolean") form.append(key, value ? "true" : "false");
+    else form.append(key, String(value));
+  });
+  if (body.avatarFile) form.append("avatar", body.avatarFile);
+  return form;
+};
+
+export const useCreateAdminUser = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: AdminUserMutationInput & { phone: string }) => {
+      if (body.avatarFile) {
+        return apiForm.post<ApiResponse<AdminUserRecord>>(BASE, { body: toFormData(body) });
+      }
+      return api.post<ApiResponse<AdminUserRecord>, AdminUserMutationInput>(BASE, { body });
+    },
+    onSuccess: async () => {
+      toast.success("کاربر ایجاد شد.");
+      await queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "خطا در ایجاد کاربر"),
+  });
+};
+
+export const useUpdateAdminUser = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...body }: AdminUserMutationInput & { id: number }) => {
+      if (body.avatarFile || body.clearAvatar) {
+        return apiForm.patch<ApiResponse<AdminUserRecord>>(`${BASE}/${id}`, { body: toFormData(body) });
+      }
+      return api.patch<ApiResponse<AdminUserRecord>, AdminUserMutationInput>(`${BASE}/${id}`, { body });
+    },
+    onSuccess: async (_res, vars) => {
+      toast.success("کاربر به‌روزرسانی شد.");
+      await queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin", "users", vars.id] });
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "خطا در به‌روزرسانی"),
+  });
+};
+
+export const useAdjustAdminUserWallet = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      amount,
+      direction,
+      description,
+    }: {
+      id: number;
+      amount: number;
+      direction: "credit" | "debit";
+      description?: string;
+    }) => api.post<ApiResponse<unknown>>(`${BASE}/${id}/wallet/adjust`, { body: { amount, direction, description } }),
+    onSuccess: async (_res, vars) => {
+      toast.success("کیف پول به‌روزرسانی شد.");
+      await queryClient.invalidateQueries({ queryKey: ["admin", "users", vars.id] });
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "خطا در کیف پول"),
+  });
+};
+
+export const useDeleteAdminUser = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => api.delete<ApiResponse<unknown>>(`${BASE}/${id}`),
+    onSuccess: async () => {
+      toast.success("کاربر حذف شد.");
+      await queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+    },
+  });
+};

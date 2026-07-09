@@ -14,6 +14,7 @@ export type MyListingApiItem = {
   categoryName: string | null;
   status: ListingActiveStatus;
   approvalStatus: ListingApprovalStatus;
+  approvalRejectReason?: string | null;
   publishedAt: string | null;
   createdAt: string;
   promotionTier?: number | null;
@@ -48,6 +49,11 @@ export type MyListingItem = {
   weightLabel: string | null;
   status: ListingActiveStatus;
   approvalStatus: ListingApprovalStatus;
+  approvalRejectReason?: string | null;
+  approvalLabel: string;
+  approvalTone: "success" | "warning" | "danger" | "muted";
+  activeLabel: string;
+  activeTone: "success" | "warning" | "danger" | "muted";
   statusLabel: string;
   statusTone: "success" | "warning" | "danger" | "muted";
   publishedAt: string | null;

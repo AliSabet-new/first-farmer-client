@@ -61,6 +61,7 @@ export const createAdSchema = z.object({
   longitude: optionalNumber(z.coerce.number().min(-180).max(180)),
   address: z.string().trim().max(500).optional(),
   district: z.string().trim().max(200).optional(),
+  attributes: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type CreateAdFormValues = z.infer<typeof createAdSchema>;
@@ -76,7 +77,7 @@ export type CreateAdStepId = (typeof CREATE_AD_STEPS)[number]["id"];
 
 export const CREATE_AD_STEP_FIELDS: Record<CreateAdStepId, (keyof CreateAdFormValues)[]> = {
   media: [],
-  details: ["title", "categoryId", "description"],
+  details: ["title", "categoryId", "listingType", "description", "attributes"],
   pricing: ["price", "isFixedPrice", "isExchangeable", "discount"],
   location: [
     "provinceId",

@@ -157,7 +157,7 @@ export const ListingDetailShimmer = ({
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md px-4 pb-4">
         <div className="relative">
-          <Shimmer rounded="2xl" className="h-[72px] w-full" delayMs={1080} />
+          <Shimmer rounded="xl" className="h-[72px] w-full" delayMs={1080} />
           <Shimmer
             rounded="full"
             className="absolute left-1/2 top-0 h-14 w-14 -translate-x-1/2 -translate-y-1/2"

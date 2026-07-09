@@ -13,6 +13,10 @@ export const getCroppedFile = async (
   imageSrc: string,
   crop: Area,
   fileName: string,
+  options?: {
+    maxSize?: number;
+    quality?: number;
+  },
 ): Promise<File> => {
   const image = await createImage(imageSrc);
   const canvas = document.createElement("canvas");
@@ -22,15 +26,21 @@ export const getCroppedFile = async (
     throw new Error("Crop context is unavailable.");
   }
 
-  canvas.width = crop.width;
-  canvas.height = crop.height;
+  const maxSize = options?.maxSize ?? 0;
+  const shouldResize = maxSize > 0 && (crop.width > maxSize || crop.height > maxSize);
+  const resizeRatio = shouldResize ? Math.min(maxSize / crop.width, maxSize / crop.height) : 1;
+  const targetWidth = Math.max(1, Math.round(crop.width * resizeRatio));
+  const targetHeight = Math.max(1, Math.round(crop.height * resizeRatio));
+
+  canvas.width = targetWidth;
+  canvas.height = targetHeight;
 
   ctx.drawImage(
     image,
     crop.x,
     crop.y,
-    crop.width,
-    crop.height,
+    targetWidth,
+    targetHeight,
     0,
     0,
     crop.width,
@@ -47,7 +57,7 @@ export const getCroppedFile = async (
         resolve(result);
       },
       "image/jpeg",
-      0.92,
+      options?.quality ?? 0.92,
     );
   });
 

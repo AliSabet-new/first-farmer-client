@@ -9,6 +9,7 @@ import type { CreateProductFormValues } from "@/features/products/create/api/cre
 
 export type UpdateProductPayload = CreateProductFormValues & {
   media?: File[];
+  keptMediaIds?: number[];
   videoPublicId?: string | null;
 };
 
@@ -42,6 +43,10 @@ export const useUpdateProduct = (productId: number) => {
       appendIfPresent(formData, "plantedAt", payload.plantedAt);
       appendIfPresent(formData, "harvestedAt", payload.harvestedAt);
       appendIfPresent(formData, "videoPublicId", payload.videoPublicId ?? undefined);
+
+      if (payload.keptMediaIds !== undefined) {
+        formData.append("keptMediaIds", JSON.stringify(payload.keptMediaIds));
+      }
 
       for (const file of payload.media ?? []) {
         formData.append("media", file);

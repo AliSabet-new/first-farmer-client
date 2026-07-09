@@ -13,14 +13,16 @@ type CategoriesApiResponse = {
   data: CategoryOption[];
 };
 
-export const useClassifiedCategories = () => {
+export type CategoryDomain = "CLASSIFIED" | "OWNER_PRODUCT" | "ARTICLE" | "EVENT";
+
+export const useClassifiedCategories = (domain: CategoryDomain = "CLASSIFIED") => {
   return useQuery({
-    queryKey: ["categories", "CLASSIFIED", "root"],
+    queryKey: ["categories", domain, "root"],
     queryFn: async () => {
       if (!API_URL) return [] as CategoryOption[];
 
       const response = await apiRequest<undefined, CategoriesApiResponse>(
-        `${API_URL}/categories?domain=CLASSIFIED&root=true`,
+        `${API_URL}/categories?domain=${domain}&root=true`,
         "GET",
       );
 

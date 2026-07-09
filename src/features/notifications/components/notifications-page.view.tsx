@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Bell, CheckCheck, ChevronRight } from "lucide-react";
+import { Bell, CheckCheck, ChevronRight, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatRelativeListingTime } from "@/features/ads/utils/format-relative-time";
 import {
+  useBulkDeleteNotifications,
+  useDeleteNotification,
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
   useNotifications,
@@ -22,8 +25,36 @@ export const NotificationsPageView = () => {
     useNotifications();
   const markRead = useMarkNotificationRead();
   const markAll = useMarkAllNotificationsRead();
+  const deleteOne = useDeleteNotification();
+  const bulkDelete = useBulkDeleteNotifications();
 
   const hasUnread = items.some((item) => item.status === "UNREAD");
+  const hasRead = items.some((item) => item.status === "READ");
+
+  const handleDelete = (item: NotificationApiItem, event: React.MouseEvent) => {
+    event.stopPropagation();
+    deleteOne.mutate(item.id, {
+      onSuccess: () => toast.success("اعلان حذف شد."),
+      onError: () => toast.error("حذف اعلان ناموفق بود."),
+    });
+  };
+
+  const handleDeleteRead = () => {
+    bulkDelete.mutate(
+      { readOnly: true },
+      {
+        onSuccess: (response) => {
+          const deleted = Number(response.data?.deleted ?? 0);
+          toast.success(
+            deleted > 0
+              ? `${deleted.toLocaleString("fa-IR")} اعلان خوانده‌شده حذف شد.`
+              : "اعلان خوانده‌شده‌ای برای حذف نبود.",
+          );
+        },
+        onError: () => toast.error("حذف اعلان‌ها ناموفق بود."),
+      },
+    );
+  };
 
   const handleOpen = (item: NotificationApiItem) => {
     if (item.status === "UNREAD") markRead.mutate(item.id);
@@ -61,6 +92,21 @@ export const NotificationsPageView = () => {
             <CheckCheck className="size-5" />
           </button>
         </div>
+        {hasRead ? (
+          <div className="border-t border-border/60 px-3 py-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 w-full gap-2 text-xs"
+              disabled={bulkDelete.isPending}
+              onClick={handleDeleteRead}
+            >
+              <Trash2 className="size-3.5" />
+              حذف همه اعلان‌های خوانده‌شده
+            </Button>
+          </div>
+        ) : null}
       </header>
 
       <main className="min-w-0 px-3 py-3">
@@ -87,6 +133,8 @@ export const NotificationsPageView = () => {
                   item={item}
                   last={index === items.length - 1}
                   onClick={() => handleOpen(item)}
+                  onDelete={(event) => handleDelete(item, event)}
+                  deleting={deleteOne.isPending && deleteOne.variables === item.id}
                 />
               ))}
             </div>
@@ -115,10 +163,14 @@ const NotificationRow = ({
   item,
   last,
   onClick,
+  onDelete,
+  deleting,
 }: {
   item: NotificationApiItem;
   last: boolean;
   onClick: () => void;
+  onDelete: (event: React.MouseEvent) => void;
+  deleting?: boolean;
 }) => {
   const visual = getNotificationVisual(item.type);
   const Icon = visual.icon;
@@ -127,40 +179,56 @@ const NotificationRow = ({
   const clickable = Boolean(item.actionUrl) || isUnread;
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
+    <div
       className={cn(
-        "flex w-full min-w-0 items-start gap-3 px-4 py-3.5 text-right transition",
+        "flex w-full min-w-0 items-start gap-2 px-4 py-3.5 transition",
         !last && "border-b border-border/60",
         isUnread ? "bg-primary/[0.035]" : "bg-card",
-        clickable ? "hover:bg-muted/40 active:bg-muted/60" : "cursor-default",
       )}
     >
-      <span
+      <button
+        type="button"
+        onClick={onClick}
         className={cn(
-          "relative flex size-10 shrink-0 items-center justify-center rounded-full",
-          notificationToneClass[visual.tone],
+          "flex min-w-0 flex-1 items-start gap-3 text-right",
+          clickable ? "hover:opacity-90" : "cursor-default",
         )}
       >
-        <Icon className="size-5" strokeWidth={1.75} />
-      </span>
+        <span
+          className={cn(
+            "relative flex size-10 shrink-0 items-center justify-center rounded-full",
+            notificationToneClass[visual.tone],
+          )}
+        >
+          <Icon className="size-5" strokeWidth={1.75} />
+        </span>
 
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
-            {item.title}
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+              {item.title}
+            </span>
+            {isUnread ? <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden /> : null}
           </span>
-          {isUnread ? <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden /> : null}
+          <span className="mt-1 block whitespace-pre-line text-xs leading-6 text-muted-foreground">
+            {item.message}
+          </span>
+          {timeLabel ? (
+            <span className="mt-1.5 block text-[11px] text-muted-foreground/70">{timeLabel}</span>
+          ) : null}
         </span>
-        <span className="mt-1 block whitespace-pre-line text-xs leading-6 text-muted-foreground">
-          {item.message}
-        </span>
-        {timeLabel ? (
-          <span className="mt-1.5 block text-[11px] text-muted-foreground/70">{timeLabel}</span>
-        ) : null}
-      </span>
-    </button>
+      </button>
+
+      <button
+        type="button"
+        onClick={onDelete}
+        disabled={deleting}
+        className="mt-1 flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+        aria-label="حذف اعلان"
+      >
+        <Trash2 className="size-4" />
+      </button>
+    </div>
   );
 };
 

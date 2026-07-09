@@ -13,28 +13,36 @@ import {
 
 import { cn } from "@/lib/utils";
 import { useVideoUpload } from "@/features/video/api/use-video-upload";
-import type { VideoUploadChannel } from "@/features/video/api/video.types";
+import type { ListingVideo, VideoUploadChannel } from "@/features/video/api/video.types";
+import { ListingVideoPlayer } from "@/features/video/components/listing-video-player.view";
+import { hasLinkedListingVideo } from "@/features/video/utils/listing-video.utils";
 
 type ListingVideoUploaderProps = {
   disabled?: boolean;
-  /** Arvan VOD channel: ads → advertisement, products → products, default general. */
   channel?: VideoUploadChannel;
   title?: string;
+  size?: "default" | "compact";
+  initialVideo?: ListingVideo | null;
   onPublicIdChange?: (publicId: string | null) => void;
   onBusyChange?: (busy: boolean) => void;
   onReady?: () => void;
+  onClearAttached?: () => void;
 };
 
 export const ListingVideoUploader = ({
   disabled = false,
   channel = "general",
   title,
+  size = "default",
+  initialVideo = null,
   onPublicIdChange,
   onBusyChange,
   onReady,
+  onClearAttached,
 }: ListingVideoUploaderProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [attachedDismissed, setAttachedDismissed] = useState(false);
 
   const {
     file,
@@ -49,22 +57,23 @@ export const ListingVideoUploader = ({
     isReady,
   } = useVideoUpload(channel);
 
-  // Local object-URL preview of the picked file (instant, no upload needed).
-  // Derived during render, so no setState-in-effect is needed.
-  const previewUrl = useMemo(
-    () => (file ? URL.createObjectURL(file) : null),
-    [file],
-  );
+  const showingAttached = Boolean(!file && initialVideo?.publicId && !attachedDismissed);
+  const activePublicId = videoPublicId ?? (showingAttached ? initialVideo?.publicId ?? null : null);
 
-  // Revoke the object URL when it changes or the component unmounts.
+  const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+
   useEffect(() => {
     if (!previewUrl) return;
     return () => URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
 
   useEffect(() => {
-    onPublicIdChange?.(videoPublicId);
-  }, [videoPublicId, onPublicIdChange]);
+    setAttachedDismissed(false);
+  }, [initialVideo?.publicId]);
+
+  useEffect(() => {
+    onPublicIdChange?.(activePublicId);
+  }, [activePublicId, onPublicIdChange]);
 
   useEffect(() => {
     onBusyChange?.(isBusy);
@@ -80,10 +89,16 @@ export const ListingVideoUploader = ({
     if (inputRef.current) inputRef.current.value = "";
   };
 
-  const handleClear = () => {
+  const handleClearUpload = () => {
     clear();
-    onPublicIdChange?.(null);
+    onPublicIdChange?.(showingAttached ? initialVideo?.publicId ?? null : null);
     if (inputRef.current) inputRef.current.value = "";
+  };
+
+  const handleClearAttached = () => {
+    setAttachedDismissed(true);
+    onPublicIdChange?.(null);
+    onClearAttached?.();
   };
 
   const handleDrop = (event: React.DragEvent) => {
@@ -92,6 +107,16 @@ export const ListingVideoUploader = ({
     if (disabled || isBusy) return;
     void handlePick(event.dataTransfer.files);
   };
+
+  const attachedHasPlayback = hasLinkedListingVideo(initialVideo);
+  const attachedStatusLabel =
+    initialVideo?.status === "ready"
+      ? "ویدیو آماده پخش است"
+      : initialVideo?.status === "converting"
+        ? "در حال فشرده‌سازی ویدیو…"
+        : initialVideo?.status === "uploading"
+          ? "در حال آپلود…"
+          : "ویدیو متصل شده";
 
   const statusLabel =
     status === "uploading"
@@ -105,20 +130,67 @@ export const ListingVideoUploader = ({
             : null;
 
   const overlayActive = status === "uploading" || status === "converting";
+  const isCompact = size === "compact";
 
   return (
-    <div className="space-y-3">
+    <div className={cn("space-y-3", isCompact && "space-y-2")}>
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-sm font-bold text-foreground">ویدیو (اختیاری)</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            یک ویدیو اضافه کنید — پس از ثبت، روی سرور ابری فشرده و آماده پخش
-            می‌شود
+          <p className={cn("mt-0.5 text-xs text-muted-foreground", isCompact && "text-[11px]")}>
+            یک ویدیو اضافه کنید — پس از ثبت، روی سرور ابری فشرده و آماده پخش می‌شود
           </p>
         </div>
       </div>
 
-      {!file ? (
+      {showingAttached && initialVideo ? (
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className={cn("relative w-full bg-black", isCompact ? "aspect-[2.25/1]" : "aspect-video")}>
+            {attachedHasPlayback ? (
+              <ListingVideoPlayer
+                video={initialVideo}
+                controls
+                playsInline
+                poster={initialVideo.thumbnailUrl}
+                className="absolute inset-0 h-full w-full"
+              />
+            ) : initialVideo.thumbnailUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={initialVideo.thumbnailUrl} alt="" className="h-full w-full object-contain" />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-white/50">
+                <Clapperboard className="size-10" />
+              </div>
+            )}
+            {initialVideo.status === "ready" ? (
+              <span className="absolute right-2 top-2 flex items-center gap-1 rounded-md bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
+                <Play className="size-3 fill-current" />
+                آماده
+              </span>
+            ) : null}
+          </div>
+          <div className={cn("flex items-center justify-between gap-2 px-3", isCompact ? "py-2" : "py-2.5")}>
+            <div className="min-w-0 flex-1">
+              <p className={cn("truncate font-semibold", isCompact ? "text-xs" : "text-sm")}>
+                {initialVideo.title ?? "ویدیو آگهی"}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{attachedStatusLabel}</p>
+            </div>
+            {!disabled ? (
+              <button
+                type="button"
+                onClick={handleClearAttached}
+                aria-label="حذف ویدیو"
+                className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {!file && !showingAttached ? (
         <button
           type="button"
           disabled={disabled}
@@ -130,19 +202,22 @@ export const ListingVideoUploader = ({
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
           className={cn(
-            "flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed bg-primary/5 text-primary transition hover:border-primary/50 hover:bg-primary/10 disabled:opacity-60",
+            "flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed bg-primary/5 text-primary transition hover:border-primary/50 hover:bg-primary/10 disabled:opacity-60",
+            isCompact ? "aspect-[2.25/1] gap-1.5 py-3" : "aspect-video gap-2",
             dragging ? "border-primary/60 bg-primary/10" : "border-primary/30",
           )}
         >
-          <UploadCloud className="size-8" />
-          <span className="text-sm font-semibold">انتخاب یا کشیدن ویدیو</span>
-          <span className="text-[11px] text-muted-foreground">
-            MP4، MOV، WebM — حداکثر ۲۰ مگابایت
+          <UploadCloud className={cn(isCompact ? "size-6" : "size-8")} />
+          <span className={cn("font-semibold", isCompact ? "text-xs" : "text-sm")}>
+            انتخاب یا کشیدن ویدیو
           </span>
+          <span className="text-[11px] text-muted-foreground">MP4، MOV، WebM — حداکثر ۲۰ مگابایت</span>
         </button>
-      ) : (
+      ) : null}
+
+      {file ? (
         <div className="overflow-hidden rounded-xl border border-border bg-card">
-          <div className="relative aspect-video w-full bg-black">
+          <div className={cn("relative w-full bg-black", isCompact ? "aspect-[2.25/1]" : "aspect-video")}>
             {previewUrl ? (
               <video
                 src={previewUrl}
@@ -154,11 +229,7 @@ export const ListingVideoUploader = ({
               />
             ) : video?.thumbnailUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={video.thumbnailUrl}
-                alt=""
-                className="h-full w-full object-contain"
-              />
+              <img src={video.thumbnailUrl} alt="" className="h-full w-full object-contain" />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-white/50">
                 <Clapperboard className="size-10" />
@@ -169,9 +240,7 @@ export const ListingVideoUploader = ({
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/55 backdrop-blur-[1px]">
                 <Loader2 className="size-8 animate-spin text-white" />
                 <span className="text-xs font-semibold text-white">
-                  {status === "uploading"
-                    ? `در حال آپلود… ${progress}%`
-                    : "در حال فشرده‌سازی…"}
+                  {status === "uploading" ? `در حال آپلود… ${progress}%` : "در حال فشرده‌سازی…"}
                 </span>
                 {status === "uploading" ? (
                   <div className="h-1.5 w-3/4 overflow-hidden rounded-full bg-white/25">
@@ -192,9 +261,9 @@ export const ListingVideoUploader = ({
             ) : null}
           </div>
 
-          <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+          <div className={cn("flex items-center justify-between gap-2 px-3", isCompact ? "py-2" : "py-2.5")}>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">{file.name}</p>
+              <p className={cn("truncate font-semibold", isCompact ? "text-xs" : "text-sm")}>{file.name}</p>
               {statusLabel ? (
                 <p
                   className={cn(
@@ -216,7 +285,7 @@ export const ListingVideoUploader = ({
             {!isBusy ? (
               <button
                 type="button"
-                onClick={handleClear}
+                onClick={handleClearUpload}
                 disabled={disabled}
                 aria-label="حذف ویدیو"
                 className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive disabled:opacity-60"
@@ -226,7 +295,17 @@ export const ListingVideoUploader = ({
             ) : null}
           </div>
         </div>
-      )}
+      ) : null}
+
+      {showingAttached && !disabled ? (
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          className="w-full rounded-xl border border-dashed border-primary/30 bg-primary/5 py-2.5 text-xs font-semibold text-primary transition hover:bg-primary/10"
+        >
+          جایگزینی با ویدیوی جدید
+        </button>
+      ) : null}
 
       <input
         ref={inputRef}

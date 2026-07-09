@@ -5,6 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { API_URL } from "@/constants";
 import { apiRequest } from "@/lib/api-request";
 
+import type { CategoryDomain } from "@/features/ads/api/use-classified-categories.api";
+
 export type ProductCategoryNode = {
   id: number;
   parentId: number | null;
@@ -22,14 +24,14 @@ type CategoryTreeApiResponse = {
   data: ProductCategoryNode[];
 };
 
-export const useProductCategories = () => {
+export const useProductCategories = (domain: CategoryDomain = "OWNER_PRODUCT") => {
   return useQuery({
-    queryKey: ["categories", "CLASSIFIED", "tree"],
+    queryKey: ["categories", domain, "tree"],
     queryFn: async () => {
       if (!API_URL) return [] as ProductCategoryNode[];
 
       const response = await apiRequest<undefined, CategoryTreeApiResponse>(
-        `${API_URL}/categories/tree?domain=CLASSIFIED`,
+        `${API_URL}/categories/tree?domain=${domain}`,
         "GET",
       );
 

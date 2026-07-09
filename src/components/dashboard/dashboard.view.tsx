@@ -13,6 +13,16 @@ import {
   ShoppingBag,
   FileText,
   ShoppingCart,
+  Bell,
+  Video,
+  Flag,
+  Ticket,
+  Newspaper,
+  Calendar,
+  Tag,
+  Hash,
+  DollarSign,
+  Megaphone,
   type LucideIcon,
 } from "lucide-react";
 
@@ -46,6 +56,16 @@ const iconMap: Record<IconName, LucideIcon> = {
   ShoppingBag,
   FileText,
   ShoppingCart,
+  Bell,
+  Video,
+  Flag,
+  Ticket,
+  Newspaper,
+  Calendar,
+  Tag,
+  Hash,
+  DollarSign,
+  Megaphone,
 };
 
 function Icon({ name, className }: { name: IconName; className?: string }) {

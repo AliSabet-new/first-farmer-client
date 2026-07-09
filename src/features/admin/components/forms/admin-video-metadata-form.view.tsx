@@ -1,0 +1,128 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Clock, Loader2, Send } from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { AdminTextareaField, AdminTextField } from "@/features/admin/components/admin-form-fields.view";
+import { AdminContentTagPicker } from "@/features/admin/components/admin-content-tag-picker.view";
+import { adminApi } from "@/features/admin/api/admin.api";
+import type { ListingVideo } from "@/features/video/api/video.types";
+
+type AdminVideoMetadataFormProps = {
+  publicId: string;
+  video?: ListingVideo | null;
+  initialTitle?: string;
+  /** Show separate draft + publish buttons (upload flow). */
+  showPublishChoice?: boolean;
+  publishOnSave?: boolean;
+  submitLabel?: string;
+  onSaved?: (video: ListingVideo, mode: "draft" | "published") => void;
+};
+
+export const AdminVideoMetadataForm = ({
+  publicId,
+  video,
+  initialTitle,
+  showPublishChoice = false,
+  publishOnSave = false,
+  submitLabel,
+  onSaved,
+}: AdminVideoMetadataFormProps) => {
+  const [title, setTitle] = useState(initialTitle ?? video?.title ?? "");
+  const [description, setDescription] = useState(video?.description ?? "");
+  const [tagIds, setTagIds] = useState<number[]>([]);
+  const [isPending, setIsPending] = useState(false);
+
+  useEffect(() => {
+    setTitle(initialTitle ?? video?.title ?? "");
+    setDescription(video?.description ?? "");
+    setTagIds((video?.tags ?? []).map((tag) => Number(tag.id)).filter((id) => id > 0));
+  }, [video, initialTitle, publicId]);
+
+  const handleSave = async (publish: boolean) => {
+    if (!title.trim()) {
+      toast.error("عنوان ویدیو الزامی است.");
+      return;
+    }
+
+    setIsPending(true);
+    try {
+      const response = await adminApi.update<ListingVideo, Record<string, unknown>>("videos", publicId, {
+        title: title.trim(),
+        description: description.trim() || null,
+        tagIds,
+        ...(publish ? { published: true } : {}),
+      });
+
+      if (response.status === "success" && response.data) {
+        const mode = publish ? "published" : "draft";
+        toast.success(
+          publish
+            ? "ویدیو در صفحه /videos منتشر شد."
+            : "پیش‌نویس ذخیره شد. هر زمان از فهرست می‌توانید منتشر کنید.",
+        );
+        onSaved?.(response.data, mode);
+      } else {
+        toast.error(response.message || "ذخیره ویدیو ناموفق بود.");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "ذخیره ویدیو ناموفق بود.");
+    } finally {
+      setIsPending(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <AdminTextField label="عنوان" value={title} onChange={setTitle} placeholder="عنوان نمایشی در صفحه ویدیوها" />
+      <AdminTextareaField
+        label="توضیحات"
+        value={description}
+        onChange={setDescription}
+        rows={4}
+        placeholder="توضیح کوتاه درباره ویدیو…"
+      />
+      <AdminContentTagPicker value={tagIds} onChange={setTagIds} disabled={isPending} />
+
+      {showPublishChoice ? (
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button
+            type="button"
+            variant="outline"
+            className="flex-1 gap-2"
+            disabled={isPending}
+            onClick={() => void handleSave(false)}
+          >
+            {isPending ? <Loader2 className="size-4 animate-spin" /> : <Clock className="size-4" />}
+            ذخیره پیش‌نویس
+          </Button>
+          <Button type="button" className="flex-1 gap-2" disabled={isPending} onClick={() => void handleSave(true)}>
+            {isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+            انتشار در /videos
+          </Button>
+        </div>
+      ) : (
+        <Button
+          type="button"
+          className="w-full gap-2"
+          disabled={isPending}
+          onClick={() => void handleSave(publishOnSave)}
+        >
+          {isPending ? (
+            <>
+              <Loader2 className="size-4 animate-spin" />
+              در حال ذخیره…
+            </>
+          ) : (
+            <>
+              <Send className="size-4" />
+              {submitLabel ?? (publishOnSave ? "انتشار در صفحه ویدیوها" : "ذخیره برچسب‌ها و اطلاعات")}
+            </>
+          )}
+        </Button>
+      )}
+    </div>
+  );
+};

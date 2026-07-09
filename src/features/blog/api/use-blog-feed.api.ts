@@ -22,7 +22,7 @@ export const blogFeedQueryKey = (filters: BlogFeedFilters) =>
     "blog",
     "feed",
     filters.search ?? "",
-    filters.categoryId ?? "all",
+    filters.tag ?? "all",
     filters.excludeId ?? "none",
   ] as const;
 

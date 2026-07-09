@@ -1,3 +1,5 @@
+import type { ListingVideo } from "@/features/video/api/video.types";
+
 export type ProductDetailMediaApiItem = {
   id: number;
   filePath: string;
@@ -35,6 +37,7 @@ export type ProductDetailApiItem = {
   provinceName: string | null;
   locationLabel: string | null;
   media: ProductDetailMediaApiItem[];
+  video?: ListingVideo | null;
 };
 
 export type ProductDetailApiResponse = {
@@ -48,6 +51,13 @@ export type ProductDetailMedia = {
   url: string;
   mediaKind: "IMAGE" | "VIDEO";
   sortOrder: number;
+  publicId?: string;
+  status?: ListingVideo["status"];
+  thumbnailUrl?: string | null;
+  playerUrl?: string | null;
+  hlsUrl?: string | null;
+  mp4Url?: string | null;
+  title?: string | null;
 };
 
 export type ProductDetail = {

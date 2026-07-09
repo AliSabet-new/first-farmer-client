@@ -34,8 +34,9 @@ export const formatVideoDate = (value?: string | null) => {
 
 export const getVideoPlaybackUrl = (video: {
   hlsUrl: string | null;
+  mp4Url?: string | null;
   playerUrl: string | null;
-}) => video.hlsUrl || video.playerUrl || "";
+}) => video.mp4Url || video.hlsUrl || "";
 
 export const getVideoThumbnail = (video: { thumbnailUrl: string | null }) =>
   video.thumbnailUrl || null;

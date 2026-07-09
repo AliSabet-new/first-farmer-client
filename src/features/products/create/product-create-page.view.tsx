@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm, type Resolver } from "react-hook-form";
@@ -43,14 +43,22 @@ import { useUpdateProduct } from "@/features/profile/listings/api/use-update-pro
 import { ProductCategorySheet } from "@/features/products/create/components/product-category-sheet.view";
 import { ProductDatePicker } from "@/features/products/create/components/product-date-picker.view";
 import { ProductImageUploader } from "@/features/products/create/components/product-image-uploader.view";
+import type { ListingImageGalleryItem } from "@/features/products/create/components/listing-image-gallery.types";
+import {
+  galleryItemsToKeptIds,
+  galleryItemsToNewFiles,
+} from "@/features/products/create/components/listing-image-gallery.types";
+import { mapListingMediaToGalleryItems } from "@/features/products/create/utils/listing-image-gallery.utils";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import { ProductPriceInput } from "@/features/products/create/components/product-price-input.view";
 import { ProductWeightInput,
   type WeightUnit,
 } from "@/features/products/create/components/product-weight-input.view";
+import { shouldShowAgricultureTimingFields } from "@/features/ads/create/utils/category-attribute-presets";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import { useProfile } from "@/features/profile/api/use-profile.api";
+import { ListingRejectionNotice } from "@/features/profile/listings/components/listing-rejection-notice.view";
 import { cn } from "@/lib/utils";
 
 const ToggleSwitch = ({
@@ -92,7 +100,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
   const router = useRouter();
   const isEditMode = Boolean(editProductId);
   const { data: profile } = useProfile();
-  const { data: categories = [], isLoading: categoriesLoading } = useProductCategories();
+  const { data: categories = [], isLoading: categoriesLoading } = useProductCategories("OWNER_PRODUCT");
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
   const { data: editData, isLoading: editLoading } = useMyProductDetailRaw(editProductId ?? 0);
   const { mutate: createProduct, isPending: isCreating } = useCreateProduct();
@@ -100,8 +108,9 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
   const isPending = isCreating || isUpdating;
 
   const [stepIndex, setStepIndex] = useState(0);
-  const [mediaFiles, setMediaFiles] = useState<File[]>([]);
+  const [galleryItems, setGalleryItems] = useState<ListingImageGalleryItem[]>([]);
   const [videoPublicId, setVideoPublicId] = useState<string | null>(null);
+  const initialVideoPublicIdRef = useRef<string | null>(null);
   const [videoUploadBusy, setVideoUploadBusy] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [categoryLabel, setCategoryLabel] = useState<string | null>(null);
@@ -139,7 +148,16 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
 
   const provinceId = form.watch("provinceId");
   const cityId = form.watch("cityId");
+  const selectedCategoryId = form.watch("categoryId");
   const { data: cities = [], isLoading: citiesLoading } = useCities(provinceId > 0 ? provinceId : null);
+  const selectedCategory = useMemo(
+    () => categories.find((item) => item.id === selectedCategoryId),
+    [categories, selectedCategoryId],
+  );
+  const showAgricultureDates = useMemo(
+    () => shouldShowAgricultureTimingFields(selectedCategory),
+    [selectedCategory],
+  );
 
   useEffect(() => {
     if (profile?.phone && !form.getValues("phone")) {
@@ -148,16 +166,22 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
   }, [profile?.phone, form]);
 
   useEffect(() => {
-    if (!isEditMode || !editData || prefilled || provinces.length === 0) return;
+    if (!isEditMode || !editData || prefilled) return;
+    if (editData.categoryId && categories.length === 0) return;
 
-    const province = provinces.find((item) => item.name === editData.provinceName);
+    const provinceId =
+      editData.provinceId ??
+      (editData.provinceName
+        ? provinces.find((item) => item.name === editData.provinceName)?.id
+        : undefined) ??
+      0;
 
     form.reset({
       title: editData.title ?? "",
       description: editData.description ?? "",
       phone: editData.phone ?? profile?.phone ?? "",
       categoryId: editData.categoryId ?? 0,
-      provinceId: province?.id ?? 0,
+      provinceId,
       cityId: editData.cityId ?? 0,
       price: Number(editData.price) || 0,
       weight: editData.weight ? Number(editData.weight) : undefined,
@@ -175,8 +199,18 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
     const category = categories.find((item) => item.id === editData.categoryId);
     if (category) setCategoryLabel(category.name);
 
+    setGalleryItems(mapListingMediaToGalleryItems(editData.media));
+    const existingVideoPublicId = editData.video?.publicId ?? null;
+    initialVideoPublicIdRef.current = existingVideoPublicId;
+    setVideoPublicId(existingVideoPublicId);
     setPrefilled(true);
   }, [isEditMode, editData, prefilled, provinces, categories, form, profile?.phone]);
+
+  useEffect(() => {
+    if (!isEditMode || !editData?.categoryId || categories.length === 0) return;
+    const category = categories.find((item) => item.id === editData.categoryId);
+    if (category) setCategoryLabel(category.name);
+  }, [isEditMode, editData?.categoryId, categories]);
 
   const provinceLabel = useMemo(
     () => (provinceId > 0 ? provinces.find((province) => province.id === provinceId)?.name : null) ?? null,
@@ -193,8 +227,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
 
   const validateCurrentStep = async () => {
     if (currentStep.id === "media") {
-      const hasExistingMedia = Boolean(isEditMode && editData?.media?.length);
-      if (!hasExistingMedia && mediaFiles.length < 1) {
+      if (galleryItems.length < 1) {
         setMediaError("حداقل یک تصویر برای محصول الزامی است.");
         return false;
       }
@@ -221,26 +254,30 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
   };
 
   const onSubmit = form.handleSubmit((values) => {
-    const hasExistingMedia = Boolean(isEditMode && editData?.media?.length);
-
     if (videoUploadBusy) {
       setMediaError("لطفاً تا پایان آپلود ویدیو صبر کنید.");
       setStepIndex(0);
       return;
     }
 
-    if (!hasExistingMedia && mediaFiles.length < 1) {
+    if (galleryItems.length < 1) {
       setMediaError("حداقل یک تصویر برای محصول الزامی است.");
       setStepIndex(0);
       return;
     }
 
+    const media = galleryItemsToNewFiles(galleryItems);
+    const keptMediaIds = isEditMode ? galleryItemsToKeptIds(galleryItems) : undefined;
+    const resolvedVideoPublicId =
+      isEditMode && videoPublicId === initialVideoPublicIdRef.current ? undefined : videoPublicId;
+
     if (isEditMode && editProductId) {
       updateProduct(
         {
           ...values,
-          media: mediaFiles.length > 0 ? mediaFiles : undefined,
-          videoPublicId,
+          media: media.length > 0 ? media : undefined,
+          keptMediaIds,
+          videoPublicId: resolvedVideoPublicId,
         },
         {
           onSuccess: () => {
@@ -252,7 +289,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
     }
 
     createProduct(
-      { ...values, media: mediaFiles, videoPublicId },
+      { ...values, media, videoPublicId },
       {
         onSuccess: (data) => {
           if (data.status === "success" && data.data?.id) {
@@ -270,8 +307,8 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
           <section className="space-y-4">
             <div className="rounded-2xl border border-border bg-card p-4">
               <ProductImageUploader
-                files={mediaFiles}
-                onChange={setMediaFiles}
+                items={galleryItems}
+                onChange={setGalleryItems}
                 disabled={isPending}
                 error={mediaError}
               />
@@ -280,6 +317,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
               <ListingVideoUploader
                 channel="products"
                 disabled={isPending}
+                initialVideo={isEditMode ? editData?.video ?? null : null}
                 onPublicIdChange={setVideoPublicId}
                 onBusyChange={setVideoUploadBusy}
               />
@@ -557,26 +595,28 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2">
-              <ProductDatePicker
-                label="تاریخ کاشت"
-                value={form.watch("plantedAt")}
-                disabled={isPending}
-                minYearOffset={-5}
-                maxYearOffset={1}
-                onChange={(iso) => form.setValue("plantedAt", iso, { shouldValidate: true })}
-                onClear={() => form.setValue("plantedAt", "", { shouldValidate: true })}
-              />
-              <ProductDatePicker
-                label="تاریخ برداشت"
-                value={form.watch("harvestedAt")}
-                disabled={isPending}
-                minYearOffset={-2}
-                maxYearOffset={3}
-                onChange={(iso) => form.setValue("harvestedAt", iso, { shouldValidate: true })}
-                onClear={() => form.setValue("harvestedAt", "", { shouldValidate: true })}
-              />
-            </div>
+            {showAgricultureDates ? (
+              <div className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2">
+                <ProductDatePicker
+                  label="تاریخ کاشت"
+                  value={form.watch("plantedAt")}
+                  disabled={isPending}
+                  minYearOffset={-5}
+                  maxYearOffset={1}
+                  onChange={(iso) => form.setValue("plantedAt", iso, { shouldValidate: true })}
+                  onClear={() => form.setValue("plantedAt", "", { shouldValidate: true })}
+                />
+                <ProductDatePicker
+                  label="تاریخ برداشت"
+                  value={form.watch("harvestedAt")}
+                  disabled={isPending}
+                  minYearOffset={-2}
+                  maxYearOffset={3}
+                  onChange={(iso) => form.setValue("harvestedAt", iso, { shouldValidate: true })}
+                  onClear={() => form.setValue("harvestedAt", "", { shouldValidate: true })}
+                />
+              </div>
+            ) : null}
 
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900">
               پس از ثبت، محصول شما برای بررسی ارسال می‌شود و پس از تایید در فهرست محصولات نمایش
@@ -633,6 +673,13 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
 
       <Form {...form}>
         <form onSubmit={onSubmit} className="space-y-4 px-4 py-5">
+          {isEditMode ? (
+            <ListingRejectionNotice
+              approvalStatus={editData?.approvalStatus}
+              reason={editData?.approvalRejectReason}
+              entityLabel="محصول"
+            />
+          ) : null}
           {renderStepContent(currentStep.id)}
 
           <div className="sticky bottom-0 -mx-4 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">

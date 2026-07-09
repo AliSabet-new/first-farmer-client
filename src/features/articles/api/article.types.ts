@@ -1,3 +1,11 @@
+export type ContentTag = {
+  id: number;
+  name: string;
+  slug: string;
+};
+
+export type ArticleKind = "NEWS" | "ARTICLE";
+
 export type ArticleFeedApiItem = {
   id: number;
   title: string;
@@ -6,6 +14,8 @@ export type ArticleFeedApiItem = {
   coverImagePath: string | null;
   categoryId: number | null;
   categoryName: string | null;
+  kind: ArticleKind;
+  tags: ContentTag[];
   publishedAt: string | null;
   viewCount: number;
   createdAt: string;
@@ -51,6 +61,8 @@ export type ArticleFeedItem = {
   excerpt: string | null;
   coverImageUrl: string | null;
   categoryName: string | null;
+  kind: ArticleKind;
+  tags: ContentTag[];
   publishedAt: string | null;
   displayTime: string | null;
   viewCount: number;
@@ -67,4 +79,6 @@ export type ArticleDetailItem = ArticleFeedItem & {
 export type ArticleFeedFilters = {
   search?: string;
   categoryId?: number | null;
+  kind?: ArticleKind | null;
+  tag?: string | null;
 };

@@ -83,3 +83,30 @@ export const useMarkAllNotificationsRead = () => {
     },
   });
 };
+
+export const useDeleteNotification = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) => api.delete(`/notifications/${id}`),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      void queryClient.invalidateQueries({ queryKey: ["profile", "badges"] });
+    },
+  });
+};
+
+export const useBulkDeleteNotifications = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: { readOnly?: boolean; ids?: number[] }) =>
+      api.post<{ status: string; data?: { deleted?: number } }, typeof body>("/notifications/bulk-delete", {
+        body: { readOnly: body.readOnly ?? true, ids: body.ids },
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      void queryClient.invalidateQueries({ queryKey: ["profile", "badges"] });
+    },
+  });
+};

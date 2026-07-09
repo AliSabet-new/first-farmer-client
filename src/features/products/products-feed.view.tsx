@@ -56,7 +56,7 @@ export const ProductsFeed = () => {
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const [searchBarHeight, setSearchBarHeight] = useState(0);
 
-  const { data: categories = [] } = useClassifiedCategories();
+  const { data: categories = [] } = useClassifiedCategories("OWNER_PRODUCT");
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
   const { data: cities = [], isLoading: citiesLoading } = useCities(draftProvinceId);
   const { data: selectedCities = [] } = useCities(provinceId);

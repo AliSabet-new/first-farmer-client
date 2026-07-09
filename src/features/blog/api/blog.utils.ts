@@ -49,6 +49,7 @@ export const normalizeBlogPostItem = (item: BlogPostApiItem): BlogPostItem => {
     excerpt: item.excerpt?.trim() || null,
     coverImageUrl: resolveBlogMediaUrl(item.coverImagePath),
     categoryName: item.categoryName?.trim() || null,
+    tags: item.tags ?? [],
     publishedAt: item.publishedAt,
     displayTime,
     viewCount: item.viewCount ?? 0,
@@ -80,7 +81,7 @@ export const buildBlogFeedQuery = (
   params.set("sort", "newest");
 
   if (filters.search?.trim()) params.set("search", filters.search.trim());
-  if (filters.categoryId) params.set("categoryId", String(filters.categoryId));
+  if (filters.tag) params.set("tag", filters.tag);
   if (filters.excludeId) params.set("excludeId", String(filters.excludeId));
 
   return params.toString();

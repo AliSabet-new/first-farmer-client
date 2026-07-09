@@ -54,10 +54,18 @@ export const MyListingCard = ({ item, href }: MyListingCardProps) => {
           <span
             className={cn(
               "rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1",
-              statusToneClass[item.statusTone],
+              statusToneClass[item.approvalTone],
             )}
           >
-            {item.statusLabel}
+            {item.approvalLabel}
+          </span>
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1",
+              statusToneClass[item.activeTone],
+            )}
+          >
+            {item.activeLabel}
           </span>
           {item.categoryName ? (
             <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
@@ -65,6 +73,12 @@ export const MyListingCard = ({ item, href }: MyListingCardProps) => {
             </span>
           ) : null}
         </div>
+
+        {item.approvalStatus === "REJECTED" && item.approvalRejectReason?.trim() ? (
+          <p className="line-clamp-2 text-[11px] leading-5 text-red-700">
+            دلیل رد: {item.approvalRejectReason.trim()}
+          </p>
+        ) : null}
 
         {item.locationLabel ? (
           <p className="flex items-center gap-1 text-xs text-muted-foreground">

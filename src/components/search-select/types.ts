@@ -42,4 +42,5 @@ export interface SearchSelectProps<TItem, TValueKey extends keyof TItem> {
   renderOption?: (args: RenderOptionArgs<TItem>) => ReactNode;
   menuClassName?: string;
   menuPlacement?: "top" | "bottom";
+  onOpenChange?: (open: boolean) => void;
 }

@@ -11,7 +11,7 @@ import { normalizeProductDetail } from "@/features/products/api/product-detail.u
 import type { ProductDetailApiResponse } from "@/features/products/api/product-detail.types";
 
 export const useProductDetail = (productId: number | null) => {
-  const { data: categories = [] } = useClassifiedCategories();
+  const { data: categories = [] } = useClassifiedCategories("OWNER_PRODUCT");
 
   const query = useQuery({
     queryKey: ["product-detail", productId],

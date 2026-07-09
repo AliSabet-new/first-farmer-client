@@ -45,6 +45,9 @@ export const useCreateAd = () => {
       appendIfPresent(formData, "address", payload.address);
       appendIfPresent(formData, "district", payload.district);
       appendIfPresent(formData, "videoPublicId", payload.videoPublicId ?? undefined);
+      if (payload.attributes && Object.keys(payload.attributes).length > 0) {
+        formData.append("attributes", JSON.stringify(payload.attributes));
+      }
 
       for (const file of payload.media) {
         formData.append("media", file);

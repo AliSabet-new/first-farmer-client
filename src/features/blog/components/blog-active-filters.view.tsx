@@ -4,18 +4,18 @@ import { X } from "lucide-react";
 
 type BlogActiveFiltersProps = {
   search?: string;
-  categoryName?: string | null;
+  tagName?: string | null;
   onClearSearch: () => void;
-  onClearCategory: () => void;
+  onClearTag: () => void;
 };
 
 export const BlogActiveFilters = ({
   search,
-  categoryName,
+  tagName,
   onClearSearch,
-  onClearCategory,
+  onClearTag,
 }: BlogActiveFiltersProps) => {
-  if (!search && !categoryName) return null;
+  if (!search && !tagName) return null;
 
   return (
     <div className="flex shrink-0 items-center gap-1.5 px-2">
@@ -33,14 +33,14 @@ export const BlogActiveFilters = ({
         </div>
       ) : null}
 
-      {categoryName ? (
+      {tagName ? (
         <div className="flex items-center gap-1 whitespace-nowrap rounded-full bg-red-500 px-2.5 py-1.5 text-[10px] font-medium text-white shadow-sm">
-          <span>{categoryName}</span>
+          <span>{tagName}</span>
           <button
             type="button"
-            onClick={onClearCategory}
+            onClick={onClearTag}
             className="rounded-full p-0.5 transition-colors hover:bg-red-600"
-            aria-label="حذف دسته"
+            aria-label="حذف برچسب"
           >
             <X size={12} />
           </button>

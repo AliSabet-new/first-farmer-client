@@ -9,12 +9,15 @@ export type MyProductDetailApiItem = ProductDetailApiItem & {
   orderCode: string;
   status: ListingActiveStatus;
   approvalStatus: ListingApprovalStatus;
+  approvalRejectReason?: string | null;
+  provinceId?: number | null;
 };
 
 export type MyAdDetailApiItem = AdDetailApiItem & {
   orderCode: string;
   status: ListingActiveStatus;
   approvalStatus: ListingApprovalStatus;
+  approvalRejectReason?: string | null;
   provinceId: number | null;
 };
 
@@ -31,8 +34,14 @@ export type ListingManageDetail = {
   orderCode: string | null;
   status: ListingActiveStatus;
   approvalStatus: ListingApprovalStatus;
+  approvalRejectReason?: string | null;
+  approvalLabel: string;
+  approvalTone: "success" | "warning" | "danger" | "muted";
+  activeLabel: string;
+  activeTone: "success" | "warning" | "danger" | "muted";
   statusLabel: string;
   statusTone: "success" | "warning" | "danger" | "muted";
+  canToggleVisibility: boolean;
   locationLabel: string | null;
   categoryName: string | null;
   priceLabel: string;

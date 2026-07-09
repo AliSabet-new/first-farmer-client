@@ -22,8 +22,12 @@ function SectionHeader({ title }: { title: string }) {
 
 export const ArticlesFeedView = () => {
   const [searchParam, setSearchParam] = useQueryState("q", parseAsString.withDefault(""));
+  const [kindParam, setKindParam] = useQueryState("kind", parseAsString);
   const [searchInput, setSearchInput] = useState(searchParam);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  const selectedKind =
+    kindParam === "NEWS" || kindParam === "ARTICLE" ? kindParam : null;
 
   const { data: headlines = [], isLoading: headlinesLoading } = useArticleHeadlines(6);
   const {
@@ -34,7 +38,7 @@ export const ArticlesFeedView = () => {
     canLoadMore,
     fetchNextPage,
     isFetchingNextPage,
-  } = useArticlesFeed({ search: searchParam || undefined });
+  } = useArticlesFeed({ search: searchParam || undefined, kind: selectedKind });
 
   useEffect(() => {
     setSearchInput(searchParam);
@@ -70,7 +74,7 @@ export const ArticlesFeedView = () => {
     return <ArticlesFeedShimmer />;
   }
 
-  const showHeadlines = !searchParam && headlines.length > 0;
+  const showHeadlines = !searchParam && !selectedKind && headlines.length > 0;
   const rotatorItems = headlines
     .filter((item) => Boolean(item.coverImageUrl))
     .map((item) => ({
@@ -84,7 +88,7 @@ export const ArticlesFeedView = () => {
 
   return (
     <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-20">
-      <ArticlePageHeader title="اخبار" />
+      <ArticlePageHeader title="اخبار و مقالات" />
 
       <ArticleSearchBar
         value={searchInput}
@@ -92,6 +96,28 @@ export const ArticlesFeedView = () => {
         onSubmit={handleSearchSubmit}
         onClear={handleSearchClear}
       />
+
+      <div className="flex gap-2 px-3 pb-2" dir="rtl">
+        {[
+          { value: null, label: "همه" },
+          { value: "NEWS", label: "اخبار" },
+          { value: "ARTICLE", label: "مقالات" },
+        ].map((option) => {
+          const active = selectedKind === option.value;
+          return (
+            <button
+              key={option.label}
+              type="button"
+              onClick={() => void setKindParam(option.value)}
+              className={`rounded-full border px-3 py-1.5 text-xs ${
+                active ? "border-emerald-600 bg-emerald-600 text-white" : "border-gray-200 text-gray-600"
+              }`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
 
       {showHeadlines && !headlinesLoading ? (
         <section className="border-b border-gray-100 pb-4">

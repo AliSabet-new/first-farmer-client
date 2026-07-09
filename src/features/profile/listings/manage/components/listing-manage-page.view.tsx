@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
+import { Switch } from "@/components/ui/switch";
+import { useListingVisibility } from "@/features/profile/listings/api/use-listing-visibility.api";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,6 +30,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useDeleteMyAd, useDeleteMyProduct } from "@/features/profile/listings/api/use-delete-listing.api";
+import { ListingRejectionNotice } from "@/features/profile/listings/components/listing-rejection-notice.view";
 import type { ListingManageDetail } from "@/features/profile/listings/manage/listing-manage.types";
 
 type ListingManagePageViewProps = {
@@ -49,6 +52,7 @@ export const ListingManagePageView = ({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const deleteProduct = useDeleteMyProduct();
   const deleteAd = useDeleteMyAd();
+  const visibilityMutation = useListingVisibility(kind, listingId);
 
   const labels = useMemo(
     () =>
@@ -120,6 +124,13 @@ export const ListingManagePageView = ({
 
       {detail ? (
         <main className="px-4 pt-4">
+          <ListingRejectionNotice
+            className="mb-4"
+            approvalStatus={detail.approvalStatus}
+            reason={detail.approvalRejectReason}
+            entityLabel={labels.entity}
+          />
+
           <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-muted">
             {cover?.url ? (
               <Image src={cover.url} alt={detail.title} fill className="object-cover" sizes="448px" priority />
@@ -131,15 +142,36 @@ export const ListingManagePageView = ({
           </div>
 
           <div className="mt-5 space-y-2">
-            <div className="flex items-center gap-2">
-              <StatusDot tone={detail.statusTone} />
-              <span className="text-xs text-muted-foreground">{detail.statusLabel}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                {detail.approvalLabel}
+              </span>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                {detail.activeLabel}
+              </span>
               {detail.categoryName ? (
-                <>
-                  <span className="text-muted-foreground/40">·</span>
-                  <span className="text-xs text-muted-foreground">{detail.categoryName}</span>
-                </>
+                <span className="text-xs text-muted-foreground">{detail.categoryName}</span>
               ) : null}
+            </div>
+
+            <div className="flex items-center justify-between rounded-2xl border border-border bg-background px-4 py-3">
+              <div>
+                <p className="text-sm font-medium text-foreground">نمایش در سایت</p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  {detail.approvalStatus !== "APPROVED"
+                    ? "پس از تأیید ادمین، با فعال بودن این گزینه در سایت دیده می‌شود"
+                    : detail.status === "ACTIVE"
+                      ? "آیتم شما در سایت قابل مشاهده است"
+                      : "آیتم شما در سایت مخفی است"}
+                </p>
+              </div>
+              <Switch
+                checked={detail.status === "ACTIVE"}
+                disabled={visibilityMutation.isPending || !detail.canToggleVisibility}
+                onCheckedChange={(checked) =>
+                  visibilityMutation.mutate(checked ? "ACTIVE" : "INACTIVE")
+                }
+              />
             </div>
 
             <h2 className="text-lg font-bold leading-8 text-foreground">{detail.title}</h2>
@@ -278,17 +310,6 @@ export const ListingManagePageView = ({
     </div>
   );
 };
-
-const statusDotClass = {
-  success: "bg-emerald-500",
-  warning: "bg-amber-500",
-  danger: "bg-red-500",
-  muted: "bg-muted-foreground/40",
-} as const;
-
-const StatusDot = ({ tone }: { tone: ListingManageDetail["statusTone"] }) => (
-  <span className={cn("size-1.5 shrink-0 rounded-full", statusDotClass[tone])} />
-);
 
 const ManageRow = ({
   icon: Icon,

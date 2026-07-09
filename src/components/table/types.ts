@@ -1,6 +1,26 @@
 import type { LucideIcon } from "lucide-react";
 import type { ColumnDef, SortingState, OnChangeFn } from "@tanstack/react-table";
 
+export type TablePaginationConfig = {
+  pageSize?: number;
+  showPagination?: boolean;
+  mode?: "client" | "server";
+  pageIndex?: number;
+  pageCount?: number;
+  totalItems?: number;
+  hasNextPage?: boolean;
+  hasPreviousPage?: boolean;
+  onPageChange?: (pageIndex: number) => void;
+};
+
+export type TableSearchConfig<TData> = {
+  placeholder: string;
+  mode?: "client" | "server";
+  value?: string;
+  onChange?: (value: string) => void;
+  field?: keyof TData | (keyof TData)[];
+};
+
 export interface TableConfig<TData> {
   columns: ColumnDef<TData>[];
   emptyState?: {
@@ -8,16 +28,10 @@ export interface TableConfig<TData> {
     title: string;
     description: string;
   };
-  pagination?: {
-    pageSize?: number;
-    showPagination?: boolean;
-  };
+  pagination?: TablePaginationConfig;
   onRowClick?: (row: TData) => void;
   enableRowClick?: boolean;
-  search?: {
-    placeholder: string;
-    field: keyof TData | (keyof TData)[];
-  };
+  search?: TableSearchConfig<TData>;
 }
 
 export interface DataTableProps<TData> {
@@ -26,5 +40,6 @@ export interface DataTableProps<TData> {
   config: TableConfig<TData>;
   sorting?: SortingState;
   onSortingChange?: OnChangeFn<SortingState>;
+  className?: string;
 }
 

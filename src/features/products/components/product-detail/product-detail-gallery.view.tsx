@@ -15,6 +15,8 @@ import {
 import { cn } from "@/lib/utils";
 
 import type { ProductDetail } from "@/features/products/api/product-detail.types";
+import { ListingVideoPlayer } from "@/features/video/components/listing-video-player.view";
+import { toListingVideo } from "@/features/video/utils/listing-video.utils";
 
 import "swiper/css";
 import "react-photo-view/dist/react-photo-view.css";
@@ -47,7 +49,8 @@ export const ProductDetailGallery = ({ product }: ProductDetailGalleryProps) => 
   const hasVideo = Boolean(product.video);
   const hasPhotos = photoUrls.length > 0;
   const hasNoMedia = !hasVideo && !hasPhotos;
-  const videoCover = product.images[0]?.url ?? null;
+  const videoCover = product.video?.thumbnailUrl ?? product.images[0]?.url ?? null;
+  const listingVideo = product.video?.publicId ? toListingVideo(product.video) : null;
 
   const {
     visiblePhotoIndex,
@@ -234,7 +237,7 @@ export const ProductDetailGallery = ({ product }: ProductDetailGalleryProps) => 
         bannerVisible={false}
       />
 
-      {videoOpen && product.video ? (
+      {videoOpen && listingVideo ? (
         <div className="fixed inset-0 z-[400] flex items-center justify-center bg-black/90 p-4">
           <button
             type="button"
@@ -243,12 +246,16 @@ export const ProductDetailGallery = ({ product }: ProductDetailGalleryProps) => 
           >
             بستن
           </button>
-          <video
-            src={product.video.url}
-            controls
-            autoPlay
-            className="max-h-[80vh] w-full max-w-md rounded-xl"
-          />
+          <div className="relative aspect-video w-full max-w-md overflow-hidden rounded-xl bg-black">
+            <ListingVideoPlayer
+              video={listingVideo}
+              autoPlay
+              controls
+              playsInline
+              poster={listingVideo.thumbnailUrl}
+              className="h-full w-full"
+            />
+          </div>
         </div>
       ) : null}
     </>

@@ -28,7 +28,7 @@ export const useMyProductDetailRaw = (productId: number) => {
 };
 
 export const useMyProductDetail = (productId: number) => {
-  const { data: categories = [] } = useClassifiedCategories();
+  const { data: categories = [] } = useClassifiedCategories("OWNER_PRODUCT");
   const query = useMyProductDetailRaw(productId);
 
   const detail = useMemo(() => {

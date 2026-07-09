@@ -22,7 +22,7 @@ export const SupportChatButton = ({
         size="icon"
         className={cn("size-12 rounded-full shadow-lg", className)}
       >
-        <Link href="/support/chat" onClick={handleClick} aria-label="پشتیبانی">
+        <Link href="/support/tickets" onClick={handleClick} aria-label="پشتیبانی">
           <MessageCircle className="size-5" />
         </Link>
       </Button>
@@ -37,7 +37,7 @@ export const SupportChatButton = ({
         className,
       )}
     >
-      <Link href="/support/chat" onClick={handleClick}>
+      <Link href="/support/tickets" onClick={handleClick}>
         <MessageCircle className="size-5" />
         گفتگو با پشتیبانی
       </Link>

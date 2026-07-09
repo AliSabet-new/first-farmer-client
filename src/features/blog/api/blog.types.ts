@@ -6,6 +6,7 @@ export type BlogPostApiItem = {
   coverImagePath: string | null;
   categoryId: number | null;
   categoryName: string | null;
+  tags: { id: number; name: string; slug: string }[];
   publishedAt: string | null;
   viewCount: number;
   createdAt: string;
@@ -20,14 +21,10 @@ export type BlogPostDetailApiItem = BlogPostApiItem & {
   authorName: string | null;
 };
 
-export type BlogCategoryApiItem = {
+export type BlogTagApiItem = {
   id: number;
-  parentId: number | null;
-  domain: string;
   name: string;
   slug: string;
-  icon: string | null;
-  sortOrder: number;
 };
 
 export type BlogFeedPagination = {
@@ -54,10 +51,10 @@ export type BlogPostApiResponse = {
   data: BlogPostDetailApiItem;
 };
 
-export type BlogCategoriesApiResponse = {
+export type BlogTagsApiResponse = {
   status: string;
   message: string;
-  data: BlogCategoryApiItem[];
+  data: BlogTagApiItem[];
 };
 
 export type BlogSpotlightApiResponse = {
@@ -79,6 +76,7 @@ export type BlogPostItem = {
   excerpt: string | null;
   coverImageUrl: string | null;
   categoryName: string | null;
+  tags: { id: number; name: string; slug: string }[];
   publishedAt: string | null;
   displayTime: string;
   viewCount: number;
@@ -92,14 +90,8 @@ export type BlogPostDetailItem = BlogPostItem & {
   updatedAt: string;
 };
 
-export type BlogCategoryItem = {
-  id: number;
-  name: string;
-  slug: string;
-};
-
 export type BlogFeedFilters = {
   search?: string;
-  categoryId?: number | null;
+  tag?: string | null;
   excludeId?: number | null;
 };

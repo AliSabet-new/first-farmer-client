@@ -2,25 +2,22 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Phone } from "lucide-react";
-import { toast } from "sonner";
 
 import { BottomNavigationPlus } from "@/components/bottom-navigation-plus";
 import { useAdDetail } from "@/features/ads/api/use-ad-detail.api";
 import { AdDetailInfo } from "@/features/ads/components/ad-detail/ad-detail-info.view";
 import { ListingDetailSimilarSection } from "@/features/listing-detail/components/listing-detail-similar-section.view";
-import { createReport } from "@/features/products/api/create-report.api";
 import { ProductDetailContactBar } from "@/features/products/components/product-detail/product-detail-contact-bar.view";
 import { ProductDetailDescription } from "@/features/products/components/product-detail/product-detail-description.view";
 import { ProductDetailGallery } from "@/features/products/components/product-detail/product-detail-gallery.view";
 import { ProductDetailHeader } from "@/features/products/components/product-detail/product-detail-header.view";
-import { ProductDetailReportDrawer } from "@/features/products/components/product-detail/product-detail-report-drawer.view";
 import { ProductDetailReviews } from "@/features/products/components/product-detail/product-detail-reviews.view";
 import { ListingDetailShimmer } from "@/features/listing-detail/components/listing-detail-shimmer.view";
 import { ProductDetailUserLinks } from "@/features/products/components/product-detail/product-detail-user-links.view";
-import { useHasMounted } from "@/hooks/use-has-mounted";
-import { getAuthToken } from "@/lib/auth-token";
+import { ListingReportDrawer } from "@/features/reports/components/listing-report-drawer.view";
+import { useListingReportDrawer } from "@/features/reports/hooks/use-listing-report-drawer";
 import { useFloatNav } from "@/store/use-float-nav";
 
 const ProductDetailMap = dynamic(
@@ -41,54 +38,15 @@ type AdDetailViewProps = {
 export const AdDetailView = ({ adId }: AdDetailViewProps) => {
   const { ad, isLoading, isError } = useAdDetail(adId);
   const [contactDrawerOpen, setContactDrawerOpen] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
-  const [reportBody, setReportBody] = useState("");
-  const [reportError, setReportError] = useState("");
-  const [reportLoading, setReportLoading] = useState(false);
   const setFloatNavVisible = useFloatNav((state) => state.setIsVisible);
-  const hasMounted = useHasMounted();
-  const token = hasMounted ? getAuthToken() : undefined;
   const detailPath = `/ads/${adId}`;
 
+  const report = useListingReportDrawer({ entityId: adId, detailPath });
+
   useEffect(() => {
-    setFloatNavVisible(!reportOpen);
+    setFloatNavVisible(!report.isOpen);
     return () => setFloatNavVisible(true);
-  }, [reportOpen, setFloatNavVisible]);
-
-  const handleReportOpen = useCallback(() => {
-    if (!token) {
-      window.location.href = `/auth/signin?backlink=${encodeURIComponent(detailPath)}`;
-      return;
-    }
-    setReportOpen(true);
-  }, [detailPath, token]);
-
-  const sendReport = async () => {
-    if (!token) return;
-
-    if (reportBody.trim().length < 10) {
-      setReportError("توضیحات باید حداقل ۱۰ کاراکتر باشد");
-      return;
-    }
-
-    setReportError("");
-    setReportLoading(true);
-
-    try {
-      await createReport(token, {
-        entityType: "LISTING",
-        entityId: adId,
-        description: reportBody.trim(),
-      });
-      toast.success("گزارش شما ثبت شد");
-      setReportBody("");
-      setReportOpen(false);
-    } catch (error) {
-      setReportError(error instanceof Error ? error.message : "خطا در ارسال گزارش");
-    } finally {
-      setReportLoading(false);
-    }
-  };
+  }, [report.isOpen, setFloatNavVisible]);
 
   if (isLoading) {
     return <ListingDetailShimmer similarSectionTitle="آگهی‌های مشابه" />;
@@ -127,7 +85,7 @@ export const AdDetailView = ({ adId }: AdDetailViewProps) => {
       {hasMapCoords ? (
         <ProductDetailMap latitude={ad.latitude!} longitude={ad.longitude!} />
       ) : null}
-      <ProductDetailUserLinks onReport={handleReportOpen} />
+      <ProductDetailUserLinks onReport={report.open} />
       <ProductDetailReviews
         productId={ad.id}
         reviewsResource="classified-listings"
@@ -142,17 +100,17 @@ export const AdDetailView = ({ adId }: AdDetailViewProps) => {
         detailPath={detailPath}
         sellerLabel="آگهی‌دهنده"
       />
-      <ProductDetailReportDrawer
-        open={reportOpen}
-        onOpenChange={setReportOpen}
-        reportBody={reportBody}
-        onReportBodyChange={setReportBody}
-        reportError={reportError}
-        loading={reportLoading}
-        onSubmit={sendReport}
+      <ListingReportDrawer
+        open={report.isOpen}
+        onOpenChange={report.onOpenChange}
+        body={report.body}
+        onBodyChange={report.setBody}
+        error={report.error}
+        isPending={report.isPending}
+        onSubmit={() => void report.submit()}
       />
 
-      {!reportOpen ? (
+      {!report.isOpen ? (
         <BottomNavigationPlus
           type="ads"
           details={Boolean(ad.phone || ad.sellerUserId)}

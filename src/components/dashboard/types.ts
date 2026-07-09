@@ -8,7 +8,17 @@ export type IconName =
   | "BarChart3"
   | "ShoppingBag"
   | "FileText"
-  | "ShoppingCart";
+  | "ShoppingCart"
+  | "Bell"
+  | "Video"
+  | "Flag"
+  | "Ticket"
+  | "Newspaper"
+  | "Calendar"
+  | "Tag"
+  | "Hash"
+  | "DollarSign"
+  | "Megaphone";
 
 export interface MenuItem {
   title: string;

@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { Camera, ImagePlus, Trash2, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import type { ListingImageGalleryItem } from "@/features/products/create/components/listing-image-gallery.types";
 
 const MAX_IMAGES = 10;
 const MAX_BYTES = 8 * 1024 * 1024;
 
 type ProductImageUploaderProps = {
-  files: File[];
-  onChange: (files: File[]) => void;
+  items: ListingImageGalleryItem[];
+  onChange: (items: ListingImageGalleryItem[]) => void;
   disabled?: boolean;
   error?: string | null;
   title?: string;
@@ -20,13 +21,13 @@ type ProductImageUploaderProps = {
 };
 
 type PreviewItem = {
-  id: string;
+  key: string;
   url: string;
-  file: File;
+  index: number;
 };
 
 export const ProductImageUploader = ({
-  files,
+  items,
   onChange,
   disabled = false,
   error,
@@ -35,29 +36,49 @@ export const ProductImageUploader = ({
   tip = "تصاویر واضح از محصول، برداشت یا بسته‌بندی باعث جذب خریدار بیشتر می‌شود.",
 }: ProductImageUploaderProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [previews, setPreviews] = useState<PreviewItem[]>([]);
   const [localError, setLocalError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const objectUrlsRef = useRef<string[]>([]);
+
+  const previews = useMemo<PreviewItem[]>(
+    () =>
+      items.map((item, index) => ({
+        key: item.source === "existing" ? `existing-${item.id}` : item.clientId,
+        url: item.source === "existing" ? item.url : "",
+        index,
+      })),
+    [items],
+  );
+
+  const newFileUrls = useMemo(() => {
+    for (const url of objectUrlsRef.current) URL.revokeObjectURL(url);
+    objectUrlsRef.current = [];
+
+    return items.map((item) => {
+      if (item.source !== "new") return null;
+      const url = URL.createObjectURL(item.file);
+      objectUrlsRef.current.push(url);
+      return url;
+    });
+  }, [items]);
 
   useEffect(() => {
-    const next = files.map((file, index) => ({
-      id: `${file.name}-${file.size}-${index}`,
-      url: URL.createObjectURL(file),
-      file,
-    }));
-
-    setPreviews(next);
-
     return () => {
-      for (const item of next) URL.revokeObjectURL(item.url);
+      for (const url of objectUrlsRef.current) URL.revokeObjectURL(url);
+      objectUrlsRef.current = [];
     };
-  }, [files]);
+  }, []);
+
+  const displayPreviews = previews.map((preview, index) => ({
+    ...preview,
+    url: items[index]?.source === "existing" ? preview.url : (newFileUrls[index] ?? ""),
+  }));
 
   const handlePick = (picked: FileList | null) => {
     if (!picked?.length) return;
 
     setLocalError(null);
-    const next = [...files];
+    const next = [...items];
     const invalid: string[] = [];
 
     for (const file of Array.from(picked)) {
@@ -76,7 +97,11 @@ export const ProductImageUploader = ({
         continue;
       }
 
-      next.push(file);
+      next.push({
+        source: "new",
+        file,
+        clientId: `${file.name}-${file.size}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      });
     }
 
     if (invalid.length > 0) setLocalError(invalid[0]);
@@ -86,12 +111,12 @@ export const ProductImageUploader = ({
   };
 
   const removeAt = (index: number) => {
-    onChange(files.filter((_, fileIndex) => fileIndex !== index));
+    onChange(items.filter((_, itemIndex) => itemIndex !== index));
   };
 
   const moveToCover = (index: number) => {
     if (index === 0) return;
-    const next = [...files];
+    const next = [...items];
     const [selected] = next.splice(index, 1);
     next.unshift(selected);
     onChange(next);
@@ -112,20 +137,22 @@ export const ProductImageUploader = ({
           <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
         </div>
         <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-          {files.length}/{MAX_IMAGES}
+          {items.length}/{MAX_IMAGES}
         </span>
       </div>
 
       <div className="grid grid-cols-3 gap-2">
-        {previews.map((preview, index) => (
+        {displayPreviews.map((preview, index) => (
           <div
-            key={preview.id}
+            key={preview.key}
             className={cn(
               "group relative aspect-square overflow-hidden rounded-xl border bg-muted/40",
               index === 0 ? "border-primary ring-2 ring-primary/20" : "border-border",
             )}
           >
-            <Image src={preview.url} alt="" fill className="object-cover" unoptimized />
+            {preview.url ? (
+              <Image src={preview.url} alt="" fill className="object-cover" unoptimized />
+            ) : null}
 
             {index === 0 ? (
               <span className="absolute right-1.5 top-1.5 rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">
@@ -156,7 +183,7 @@ export const ProductImageUploader = ({
           </div>
         ))}
 
-        {files.length < MAX_IMAGES ? (
+        {items.length < MAX_IMAGES ? (
           <button
             type="button"
             disabled={disabled}

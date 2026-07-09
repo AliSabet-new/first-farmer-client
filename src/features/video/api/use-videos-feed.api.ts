@@ -8,14 +8,25 @@ import type { FeedVideoItem, VideosFeedResponse } from "@/features/video/api/vid
 
 const FEED_LIMIT = 10;
 
-export const videosFeedQueryKey = ["videos", "feed"] as const;
+export type VideosFeedFilters = {
+  tags?: string[];
+};
 
-export const useVideosFeed = () => {
+export const videosFeedQueryKey = (filters: VideosFeedFilters = {}) =>
+  ["videos", "feed", filters.tags?.join(",") ?? "all"] as const;
+
+export const useVideosFeed = (filters: VideosFeedFilters = {}) => {
+  const tagParam = filters.tags?.length ? filters.tags.join(",") : undefined;
+
   const query = useInfiniteQuery({
-    queryKey: videosFeedQueryKey,
+    queryKey: videosFeedQueryKey(filters),
     queryFn: async ({ pageParam = 0 }) => {
       const res = await api.get<VideosFeedResponse>("/videos/feed", {
-        params: { page: pageParam, limit: FEED_LIMIT },
+        params: {
+          page: pageParam,
+          limit: FEED_LIMIT,
+          ...(tagParam ? { tags: tagParam } : {}),
+        },
       });
 
       if (res.status !== "success" || !res.data) {

@@ -6,11 +6,16 @@ export type VideoUploadChannel = "general" | "advertisement" | "products";
 export type ListingVideo = {
   publicId: string;
   title: string | null;
+  description?: string | null;
   status: VideoStatus;
   playerUrl: string | null;
   hlsUrl: string | null;
+  mp4Url?: string | null;
   thumbnailUrl: string | null;
   durationSec: number | null;
+  publishedAt?: string | null;
+  viewCount?: number;
+  tags?: { id: number; name: string; slug: string }[];
 };
 
 export type FeedVideoItem = ListingVideo & {

@@ -5,7 +5,7 @@ import { resolveListingMediaUrl } from "@/features/ads/api/listing-media.utils";
 import { formatProductWeight } from "@/features/products/api/product-feed.utils";
 import type { MyAdDetailApiItem, MyProductDetailApiItem } from "@/features/profile/listings/manage/listing-manage.types";
 import type { ListingManageDetail } from "@/features/profile/listings/manage/listing-manage.types";
-import { getListingStatusMeta, canViewListingPublicly, getViewPublicDisabledReason } from "@/features/profile/listings/profile-listings.utils";
+import { getListingApprovalMeta, getListingActiveMeta, getListingStatusMeta, canViewListingPublicly, getViewPublicDisabledReason } from "@/features/profile/listings/profile-listings.utils";
 
 const formatPrice = (price: string | null, isFixedPrice: boolean) => {
   const value = price != null ? Number(price) : 0;
@@ -32,6 +32,8 @@ export const normalizeMyProductManageDetail = (
   item: MyProductDetailApiItem,
   categoryName?: string | null,
 ): ListingManageDetail => {
+  const approvalMeta = getListingApprovalMeta(item.approvalStatus);
+  const activeMeta = getListingActiveMeta(item.status);
   const statusMeta = getListingStatusMeta(item.approvalStatus, item.status);
   const { label: weightLabel, unit: weightUnit } = formatProductWeight(item.weight);
 
@@ -42,6 +44,9 @@ export const normalizeMyProductManageDetail = (
     orderCode: item.orderCode,
     status: item.status,
     approvalStatus: item.approvalStatus,
+    approvalRejectReason: item.approvalRejectReason ?? null,
+    ...approvalMeta,
+    ...activeMeta,
     ...statusMeta,
     locationLabel: formatLocation(item.provinceName, item.cityName, item.locationLabel),
     categoryName: categoryName ?? null,
@@ -54,6 +59,7 @@ export const normalizeMyProductManageDetail = (
     media: mapMedia(item.media),
     publicHref: `/products/${item.id}`,
     canUpgrade: item.approvalStatus === "APPROVED",
+    canToggleVisibility: true,
     canViewPublic: canViewListingPublicly(item.approvalStatus, item.status),
     viewPublicDisabledReason: getViewPublicDisabledReason(item.approvalStatus, item.status, "محصول"),
   };
@@ -63,6 +69,8 @@ export const normalizeMyAdManageDetail = (
   item: MyAdDetailApiItem,
   categoryName?: string | null,
 ): ListingManageDetail => {
+  const approvalMeta = getListingApprovalMeta(item.approvalStatus);
+  const activeMeta = getListingActiveMeta(item.status);
   const statusMeta = getListingStatusMeta(item.approvalStatus, item.status);
 
   return {
@@ -72,6 +80,9 @@ export const normalizeMyAdManageDetail = (
     orderCode: item.orderCode,
     status: item.status,
     approvalStatus: item.approvalStatus,
+    approvalRejectReason: item.approvalRejectReason ?? null,
+    ...approvalMeta,
+    ...activeMeta,
     ...statusMeta,
     locationLabel: formatLocation(item.provinceName, item.cityName, item.locationLabel),
     categoryName: categoryName ?? null,
@@ -84,6 +95,7 @@ export const normalizeMyAdManageDetail = (
     media: mapMedia(item.media),
     publicHref: `/ads/${item.id}`,
     canUpgrade: item.approvalStatus === "APPROVED",
+    canToggleVisibility: true,
     canViewPublic: canViewListingPublicly(item.approvalStatus, item.status),
     viewPublicDisabledReason: getViewPublicDisabledReason(item.approvalStatus, item.status, "آگهی"),
   };

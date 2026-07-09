@@ -89,6 +89,7 @@ function mapAdApiToProductApi(item: AdDetailApiItem): ProductDetailApiItem {
     provinceName: item.provinceName,
     locationLabel: item.locationLabel,
     media: item.media,
+    video: item.video ?? null,
   };
 }
 

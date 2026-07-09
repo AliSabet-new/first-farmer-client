@@ -73,6 +73,8 @@ function resolvePromotionBadgeLabel(item: ProductDetailApiItem, now = Date.now()
   return null;
 }
 
+import { mapListingVideoToDetailMedia } from "@/features/video/utils/listing-video.utils";
+
 function normalizeMedia(item: ProductDetailApiItem) {
   const media = [...item.media]
     .sort((a, b) => a.sortOrder - b.sortOrder)
@@ -82,9 +84,12 @@ function normalizeMedia(item: ProductDetailApiItem) {
       return [{ id: entry.id, url, mediaKind: entry.mediaKind, sortOrder: entry.sortOrder }];
     });
 
+  const vodVideo = mapListingVideoToDetailMedia(item.video);
+  const legacyVideo = media.find((entry) => entry.mediaKind === "VIDEO") ?? null;
+
   return {
     images: media.filter((entry) => entry.mediaKind === "IMAGE"),
-    video: media.find((entry) => entry.mediaKind === "VIDEO") ?? null,
+    video: vodVideo ?? legacyVideo,
   };
 }
 

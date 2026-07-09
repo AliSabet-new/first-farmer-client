@@ -1,16 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
+import { parseAsString, useQueryState } from "nuqs";
 import { Search } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
-import { useBlogCategories } from "@/features/blog/api/use-blog-categories.api";
+import { useBlogTags } from "@/features/blog/api/use-blog-tags.api";
 import { useBlogFeed } from "@/features/blog/api/use-blog-feed.api";
 import { useBlogRecommended } from "@/features/blog/api/use-blog-recommended.api";
 import { useBlogSpotlight } from "@/features/blog/api/use-blog-spotlight.api";
 import { BlogActiveFilters } from "@/features/blog/components/blog-active-filters.view";
-import { BlogCategoryChips } from "@/features/blog/components/blog-category-chips.view";
+import { BlogTagChips } from "@/features/blog/components/blog-tag-chips.view";
 import { BlogFeedShimmer } from "@/features/blog/components/blog-feed-shimmer.view";
 import { BlogListCard } from "@/features/blog/components/blog-list-card.view";
 import { BlogRecommendedRow } from "@/features/blog/components/blog-recommended-row.view";
@@ -19,30 +19,30 @@ import { BlogSpotlightHero } from "@/features/blog/components/blog-spotlight-her
 
 export const BlogFeedView = () => {
   const [searchParam, setSearchParam] = useQueryState("q", parseAsString.withDefault(""));
-  const [categoryParam, setCategoryParam] = useQueryState("category", parseAsInteger);
+  const [tagParam, setTagParam] = useQueryState("tag", parseAsString);
   const [searchInput, setSearchInput] = useState(searchParam);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
-  const { data: categories = [], isLoading: categoriesLoading } = useBlogCategories();
+  const { data: tags = [], isLoading: tagsLoading } = useBlogTags();
   const { spotlight, isLoading: spotlightLoading } = useBlogSpotlight();
 
-  const selectedCategoryId = useMemo(() => {
-    if (categoryParam && categories.some((category) => category.id === categoryParam)) {
-      return categoryParam;
+  const selectedTagSlug = useMemo(() => {
+    if (tagParam && tags.some((tag) => tag.slug === tagParam)) {
+      return tagParam;
     }
 
     return null;
-  }, [categoryParam, categories]);
+  }, [tagParam, tags]);
 
-  const selectedCategoryName = categories.find((category) => category.id === selectedCategoryId)?.name ?? null;
+  const selectedTagName = tags.find((tag) => tag.slug === selectedTagSlug)?.name ?? null;
 
   const feedFilters = useMemo(
     () => ({
       search: searchParam || undefined,
-      categoryId: selectedCategoryId,
-      excludeId: !searchParam && !selectedCategoryId ? spotlight?.id : null,
+      tag: selectedTagSlug,
+      excludeId: !searchParam && !selectedTagSlug ? spotlight?.id : null,
     }),
-    [searchParam, selectedCategoryId, spotlight?.id],
+    [searchParam, selectedTagSlug, spotlight?.id],
   );
 
   const {
@@ -60,9 +60,9 @@ export const BlogFeedView = () => {
     6,
   );
 
-  const showSpotlightSection = !searchParam && !selectedCategoryId && (spotlightLoading || spotlight);
+  const showSpotlightSection = !searchParam && !selectedTagSlug && (spotlightLoading || spotlight);
   const showRecommendedSection =
-    !searchParam && !selectedCategoryId && (recommendedLoading || recommended.length > 0);
+    !searchParam && !selectedTagSlug && (recommendedLoading || recommended.length > 0);
 
   useEffect(() => {
     setSearchInput(searchParam);
@@ -94,18 +94,18 @@ export const BlogFeedView = () => {
     void setSearchParam(null);
   }, [setSearchParam]);
 
-  const handleCategorySelect = useCallback(
-    (categoryId: number | null) => {
-      void setCategoryParam(categoryId);
+  const handleTagSelect = useCallback(
+    (tagSlug: string | null) => {
+      void setTagParam(tagSlug);
     },
-    [setCategoryParam],
+    [setTagParam],
   );
 
-  const handleClearCategory = useCallback(() => {
-    void setCategoryParam(null);
-  }, [setCategoryParam]);
+  const handleClearTag = useCallback(() => {
+    void setTagParam(null);
+  }, [setTagParam]);
 
-  if (isInitialLoading && categoriesLoading && spotlightLoading) {
+  if (isInitialLoading && tagsLoading && spotlightLoading) {
     return <BlogFeedShimmer />;
   }
 
@@ -123,19 +123,19 @@ export const BlogFeedView = () => {
 
         <div className="flex min-h-[44px] items-center gap-2 px-2 pb-2">
           <div className="min-w-0 flex-1">
-            <BlogCategoryChips
-              categories={categories}
-              selectedCategoryId={selectedCategoryId}
-              onSelect={handleCategorySelect}
-              loading={categoriesLoading}
+            <BlogTagChips
+              tags={tags}
+              selectedTagSlug={selectedTagSlug}
+              onSelect={handleTagSelect}
+              loading={tagsLoading}
             />
           </div>
 
           <BlogActiveFilters
             search={searchParam || undefined}
-            categoryName={selectedCategoryName}
+            tagName={selectedTagName}
             onClearSearch={handleSearchClear}
-            onClearCategory={handleClearCategory}
+            onClearTag={handleClearTag}
           />
         </div>
       </div>
@@ -175,7 +175,7 @@ export const BlogFeedView = () => {
             <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
               <Search className="mb-4 text-gray-300" size={56} />
               <p className="text-sm text-gray-500">
-                {searchParam || selectedCategoryId
+                {searchParam || selectedTagSlug
                   ? "موردی با فیلترهای انتخابی یافت نشد."
                   : "فعلاً مقاله‌ای منتشر نشده است."}
               </p>

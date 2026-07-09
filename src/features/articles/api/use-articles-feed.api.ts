@@ -18,7 +18,7 @@ import type {
 const FEED_LIMIT = 20;
 
 export const articlesFeedQueryKey = (filters: ArticleFeedFilters) =>
-  ["articles", "feed", filters.search ?? "", filters.categoryId ?? "all"] as const;
+  ["articles", "feed", filters.search ?? "", filters.kind ?? "all", filters.tag ?? "all"] as const;
 
 export const useArticlesFeed = (filters: ArticleFeedFilters = {}) => {
   const query = useInfiniteQuery({

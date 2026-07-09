@@ -24,6 +24,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 import type { DataTableProps } from "@/components/table/types";
 
@@ -33,10 +34,10 @@ export const DataTable = <TData,>({
   config,
   sorting: controlledSorting,
   onSortingChange,
+  className,
 }: DataTableProps<TData>) => {
   const [internalSorting, setInternalSorting] = useState<SortingState>([]);
-  const [searchValue, setSearchValue] = useState("");
-  const [isMounted] = useState(() => typeof window !== "undefined");
+  const [internalSearchValue, setInternalSearchValue] = useState("");
 
   const sorting = controlledSorting ?? internalSorting;
 
@@ -56,69 +57,115 @@ export const DataTable = <TData,>({
   const {
     columns,
     emptyState,
-    pagination = { pageSize: 10, showPagination: true },
+    pagination = { pageSize: 10, showPagination: true, mode: "client" },
     onRowClick,
     enableRowClick = true,
     search,
   } = config;
 
-  // Filter data based on search
+  const isServerPagination = pagination.mode === "server";
+  const isServerSearch = search?.mode === "server";
+  const searchValue = isServerSearch ? (search.value ?? "") : internalSearchValue;
+
+  const handleSearchChange = (value: string) => {
+    if (isServerSearch) {
+      search?.onChange?.(value);
+      return;
+    }
+    setInternalSearchValue(value);
+  };
+
   const filteredData = useMemo(() => {
-    if (!search || !searchValue) {
+    if (isServerSearch || !search || !searchValue) {
       return data;
     }
 
     const searchLower = searchValue.toLowerCase();
-    const fields = Array.isArray(search.field) ? search.field : [search.field];
+    const fields = Array.isArray(search.field) ? search.field : search.field ? [search.field] : [];
 
-    return data.filter((item) => {
-      return fields.some((field) => {
+    return data.filter((item) =>
+      fields.some((field) => {
         const fieldValue = item[field];
         if (fieldValue === null || fieldValue === undefined) {
           return false;
         }
         return String(fieldValue).toLowerCase().includes(searchLower);
-      });
-    });
-  }, [data, searchValue, search]);
+      }),
+    );
+  }, [data, searchValue, search, isServerSearch]);
 
-  // eslint-disable-next-line react-hooks/incompatible-library
+  const pageSize = pagination.pageSize ?? 10;
+  const pageIndex = isServerPagination ? (pagination.pageIndex ?? 0) : undefined;
+
   const table = useReactTable({
     data: filteredData || [],
     columns,
     getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
+    ...(isServerPagination
+      ? {
+          manualPagination: true,
+          pageCount: pagination.pageCount ?? 0,
+        }
+      : {
+          getPaginationRowModel: getPaginationRowModel(),
+          getSortedRowModel: getSortedRowModel(),
+          getFilteredRowModel: getFilteredRowModel(),
+        }),
     onSortingChange: handleSortingChange,
     state: {
       sorting,
+      ...(isServerPagination ? { pagination: { pageIndex: pageIndex ?? 0, pageSize } } : {}),
     },
     initialState: {
       pagination: {
-        pageSize: pagination.pageSize ?? 10,
+        pageSize,
       },
     },
   });
 
   const EmptyStateIcon = emptyState?.icon;
+  const currentPageIndex = isServerPagination ? (pageIndex ?? 0) : table.getState().pagination.pageIndex;
+  const totalPages = isServerPagination ? (pagination.pageCount ?? 0) : table.getPageCount();
+  const totalItems = isServerPagination ? (pagination.totalItems ?? data.length) : table.getFilteredRowModel().rows.length;
+  const canPreviousPage = isServerPagination
+    ? (pagination.hasPreviousPage ?? currentPageIndex > 0)
+    : table.getCanPreviousPage();
+  const canNextPage = isServerPagination
+    ? (pagination.hasNextPage ?? currentPageIndex + 1 < totalPages)
+    : table.getCanNextPage();
+
+  const handlePreviousPage = () => {
+    if (isServerPagination) {
+      pagination.onPageChange?.(currentPageIndex - 1);
+      return;
+    }
+    table.previousPage();
+  };
+
+  const handleNextPage = () => {
+    if (isServerPagination) {
+      pagination.onPageChange?.(currentPageIndex + 1);
+      return;
+    }
+    table.nextPage();
+  };
 
   return (
-    <div className="rounded-lg border bg-card">
-      {search && (
-        <div className="p-4 border-b">
+    <div className={cn("rounded-lg border bg-card", className)}>
+      {search ? (
+        <div className="border-b p-4">
           <div className="relative">
-            <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Search className="absolute top-1/2 right-3 size-4 -translate-y-1/2 transform text-muted-foreground" />
             <Input
               type="text"
               placeholder={search.placeholder}
               value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
+              onChange={(event) => handleSearchChange(event.target.value)}
               className="pr-9"
             />
           </div>
         </div>
-      )}
+      ) : null}
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
@@ -138,7 +185,7 @@ export const DataTable = <TData,>({
             ))}
           </TableHeader>
           <TableBody>
-            {!isMounted || isLoading ? (
+            {isLoading ? (
               [...Array(5)].map((_, i) => (
                 <TableRow key={`skeleton-${i}`}>
                   {columns.map((_, colIndex) => (
@@ -153,11 +200,7 @@ export const DataTable = <TData,>({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
-                  className={
-                    enableRowClick && onRowClick
-                      ? "hover:bg-muted/50 cursor-pointer"
-                      : ""
-                  }
+                  className={enableRowClick && onRowClick ? "cursor-pointer hover:bg-muted/50" : ""}
                   onClick={() => {
                     if (enableRowClick && onRowClick) {
                       onRowClick(row.original);
@@ -166,10 +209,7 @@ export const DataTable = <TData,>({
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>
                   ))}
                 </TableRow>
@@ -181,9 +221,9 @@ export const DataTable = <TData,>({
                   className="h-24 text-center"
                 >
                   <div className="flex flex-col items-center justify-center gap-2">
-                    {EmptyStateIcon && (
-                      <EmptyStateIcon className="w-12 h-12 text-muted-foreground opacity-50" />
-                    )}
+                    {EmptyStateIcon ? (
+                      <EmptyStateIcon className="size-12 text-muted-foreground opacity-50" />
+                    ) : null}
                     <p className="text-lg font-medium text-foreground">
                       {emptyState?.title || "داده‌ای یافت نشد"}
                     </p>
@@ -198,42 +238,26 @@ export const DataTable = <TData,>({
           </TableBody>
         </Table>
       </div>
-      {isMounted &&
-        !isLoading &&
-        data.length > 0 &&
-        pagination.showPagination && (
-          <div className="flex items-center justify-between px-4 py-3 border-t">
-            <div className="flex items-center gap-2">
-              <p className="text-sm text-muted-foreground">
-                صفحه {table.getState().pagination.pageIndex + 1} از{" "}
-                {table.getPageCount()}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                ({table.getFilteredRowModel().rows.length} مورد)
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => table.previousPage()}
-                disabled={!table.getCanPreviousPage()}
-              >
-                <ChevronRight className="w-4 h-4" />
-                قبلی
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => table.nextPage()}
-                disabled={!table.getCanNextPage()}
-              >
-                بعدی
-                <ChevronLeft className="w-4 h-4" />
-              </Button>
-            </div>
+      {!isLoading && (data.length > 0 || isServerPagination) && pagination.showPagination !== false ? (
+        <div className="flex items-center justify-between border-t px-4 py-3">
+          <div className="flex items-center gap-2">
+            <p className="text-sm text-muted-foreground">
+              صفحه {currentPageIndex + 1} از {Math.max(totalPages, 1)}
+            </p>
+            <p className="text-sm text-muted-foreground">({totalItems.toLocaleString("fa-IR")} مورد)</p>
           </div>
-        )}
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={handlePreviousPage} disabled={!canPreviousPage}>
+              <ChevronRight className="size-4" />
+              قبلی
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleNextPage} disabled={!canNextPage}>
+              بعدی
+              <ChevronLeft className="size-4" />
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 };

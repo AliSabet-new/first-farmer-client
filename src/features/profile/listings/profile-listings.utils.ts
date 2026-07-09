@@ -9,23 +9,36 @@ import type {
   MyListingItem,
 } from "@/features/profile/listings/profile-listings.types";
 
+export const getListingApprovalMeta = (
+  approvalStatus: ListingApprovalStatus,
+): Pick<MyListingItem, "approvalLabel" | "approvalTone"> => {
+  if (approvalStatus === "REJECTED") {
+    return { approvalLabel: "رد شده", approvalTone: "danger" };
+  }
+  if (approvalStatus === "PENDING") {
+    return { approvalLabel: "در انتظار تأیید", approvalTone: "warning" };
+  }
+  return { approvalLabel: "تأیید شده", approvalTone: "success" };
+};
+
+export const getListingActiveMeta = (
+  status: ListingActiveStatus,
+): Pick<MyListingItem, "activeLabel" | "activeTone"> =>
+  status === "ACTIVE"
+    ? { activeLabel: "فعال", activeTone: "success" }
+    : { activeLabel: "غیرفعال", activeTone: "muted" };
+
+/** @deprecated Use getListingApprovalMeta + getListingActiveMeta */
 export const getListingStatusMeta = (
   approvalStatus: ListingApprovalStatus,
   status: ListingActiveStatus,
 ): Pick<MyListingItem, "statusLabel" | "statusTone"> => {
-  if (approvalStatus === "REJECTED") {
-    return { statusLabel: "رد شده", statusTone: "danger" };
-  }
-
-  if (approvalStatus === "PENDING") {
-    return { statusLabel: "در انتظار تأیید", statusTone: "warning" };
-  }
-
-  if (status === "ACTIVE") {
-    return { statusLabel: "منتشر شده", statusTone: "success" };
-  }
-
-  return { statusLabel: "غیرفعال", statusTone: "muted" };
+  const approval = getListingApprovalMeta(approvalStatus);
+  const active = getListingActiveMeta(status);
+  return {
+    statusLabel: `${approval.approvalLabel} · ${active.activeLabel}`,
+    statusTone: approval.approvalTone === "danger" ? "danger" : active.activeTone,
+  };
 };
 
 export const canViewListingPublicly = (
@@ -43,11 +56,11 @@ export const getViewPublicDisabledReason = (
   }
 
   if (approvalStatus === "PENDING") {
-    return `پس از تأیید ${entity}، قابل مشاهده در سایت است`;
+    return `پس از تأیید ادمین، ${entity} قابل انتشار در سایت است`;
   }
 
   if (status !== "ACTIVE") {
-    return `${entity} غیرفعال است و در سایت نمایش داده نمی‌شود`;
+    return `${entity} توسط شما غیرفعال شده و در سایت نمایش داده نمی‌شود`;
   }
 
   return null;
@@ -76,7 +89,9 @@ export const normalizeMyListingItem = (
       ? `${weightParts.label} ${weightParts.unit}`.trim()
       : null;
 
-  const statusMeta = getListingStatusMeta(item.approvalStatus, item.status);
+  const approvalMeta = getListingApprovalMeta(item.approvalStatus);
+  const activeMeta = getListingActiveMeta(item.status);
+  const legacyMeta = getListingStatusMeta(item.approvalStatus, item.status);
 
   return {
     id: item.id,
@@ -88,9 +103,12 @@ export const normalizeMyListingItem = (
     weightLabel: weightWithUnit,
     status: item.status,
     approvalStatus: item.approvalStatus,
+    approvalRejectReason: item.approvalRejectReason ?? null,
     publishedAt: item.publishedAt,
     createdAt: item.createdAt,
-    ...statusMeta,
+    ...approvalMeta,
+    ...activeMeta,
+    ...legacyMeta,
   };
 };
 
