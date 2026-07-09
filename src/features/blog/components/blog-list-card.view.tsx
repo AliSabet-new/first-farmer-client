@@ -13,6 +13,7 @@ type BlogListCardProps = {
 
 export const BlogListCard = ({ post }: BlogListCardProps) => {
   const dateLabel = formatBlogDate(post.displayTime);
+  const tagLine = post.tags.map((tag) => tag.name).join(" · ");
 
   return (
     <Link
@@ -37,10 +38,8 @@ export const BlogListCard = ({ post }: BlogListCardProps) => {
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col justify-evenly p-2">
-          {post.categoryName ? (
-            <span className="inline-flex w-fit items-center rounded-full border border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
-              {post.categoryName}
-            </span>
+          {tagLine ? (
+            <span className="line-clamp-1 text-[11px] font-medium text-emerald-700">{tagLine}</span>
           ) : null}
 
           <h3 className="line-clamp-2 text-sm font-bold leading-tight text-gray-900 transition-colors group-hover:text-emerald-700">

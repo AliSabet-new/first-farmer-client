@@ -7,6 +7,7 @@ import { CalendarClock, Clock, Eye, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { ArticlePageHeader } from "@/features/articles/components/article-page-header.view";
+import { ArticleBodyView } from "@/features/articles/components/article-body.view";
 import { BlogDetailShimmer } from "@/features/blog/components/blog-detail-shimmer.view";
 import { BlogRecommendedRow } from "@/features/blog/components/blog-recommended-row.view";
 import { useBlogPostDetail } from "@/features/blog/api/use-blog-post-detail.api";
@@ -53,7 +54,7 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
       <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-white px-6 pb-20 text-center">
         <p className="text-sm font-semibold text-gray-800">مقاله یافت نشد</p>
         <Link href="/blog" className="mt-4 text-sm font-semibold text-newreezGreen">
-          بازگشت به مجله
+          بازگشت به مقالات
         </Link>
       </div>
     );
@@ -63,11 +64,6 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
     post.displayTime && shouldShowListingTime(post.displayTime)
       ? formatRelativeListingTime(post.displayTime)
       : null;
-
-  const paragraphs = (post.body ?? post.excerpt ?? "")
-    .split(/\n+/)
-    .map((part) => part.trim())
-    .filter(Boolean);
 
   return (
     <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-20">
@@ -105,8 +101,18 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
 
         <article className="px-5 py-6">
           <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
-            {post.categoryName ? (
-              <span className="font-semibold text-newreezGreen">{post.categoryName}</span>
+            {post.tags.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {post.tags.map((tag) => (
+                  <Link
+                    key={tag.id}
+                    href={`/blog?tag=${encodeURIComponent(tag.slug)}`}
+                    className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-medium text-emerald-700"
+                  >
+                    {tag.name}
+                  </Link>
+                ))}
+              </div>
             ) : null}
             <span className="inline-flex items-center gap-1">
               <CalendarClock size={12} />
@@ -140,17 +146,7 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
             <p className="mb-5 text-sm font-medium leading-8 text-gray-700">{post.excerpt}</p>
           ) : null}
 
-          <div className="space-y-4 text-sm leading-8 text-gray-700">
-            {paragraphs.length > 0 ? (
-              paragraphs.map((paragraph, index) => (
-                <p key={index} className="text-justify whitespace-pre-wrap">
-                  {paragraph}
-                </p>
-              ))
-            ) : (
-              <p className="text-gray-500">متنی برای این مقاله ثبت نشده است.</p>
-            )}
-          </div>
+          <ArticleBodyView body={post.body} />
         </article>
 
         {recommended.length > 0 ? (

@@ -151,7 +151,6 @@ export const NOTIFICATION_TYPE_OPTIONS = [
 export const CATEGORY_DOMAIN_OPTIONS = [
   { value: "CLASSIFIED", label: "آگهی" },
   { value: "OWNER_PRODUCT", label: "محصول" },
-  { value: "ARTICLE", label: "مقاله" },
   { value: "EVENT", label: "رویداد" },
 ] as const;
 

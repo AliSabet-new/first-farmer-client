@@ -1,27 +1,10 @@
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import { ArticleDetailView } from "@/features/articles/article-detail.view";
-import { ArticleDetailShimmer } from "@/features/articles/components/article-detail-shimmer.view";
-
-type ArticleDetailPageProps = {
+type NewsDetailPageProps = {
   params: Promise<{ id: string }>;
 };
 
-function ArticleDetailPageContent({ articleId }: { articleId: number }) {
-  return <ArticleDetailView articleId={articleId} />;
-}
-
-export default async function ArticleDetailPage({ params }: ArticleDetailPageProps) {
+export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
   const { id } = await params;
-  const articleId = Number(id);
-
-  if (!Number.isFinite(articleId) || articleId <= 0) {
-    return null;
-  }
-
-  return (
-    <Suspense fallback={<ArticleDetailShimmer />}>
-      <ArticleDetailPageContent articleId={articleId} />
-    </Suspense>
-  );
+  redirect(`/blog/${id}`);
 }

@@ -7,6 +7,7 @@ import { CalendarClock, Clock, Eye, UserRound } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { toast } from "sonner";
 
+import { ArticleBodyView } from "@/features/articles/components/article-body.view";
 import { ArticleDetailShimmer } from "@/features/articles/components/article-detail-shimmer.view";
 import { ArticleMiniCard } from "@/features/articles/components/article-mini-card.view";
 import { ArticlePageHeader } from "@/features/articles/components/article-page-header.view";
@@ -57,8 +58,8 @@ export const ArticleDetailView = ({ articleId }: ArticleDetailViewProps) => {
     return (
       <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-white px-6 pb-20 text-center">
         <p className="text-sm font-semibold text-gray-800">خبر یافت نشد</p>
-        <Link href="/news" className="mt-4 text-sm font-semibold text-newreezGreen">
-          بازگشت به اخبار
+        <Link href="/blog" className="mt-4 text-sm font-semibold text-newreezGreen">
+          بازگشت به مقالات
         </Link>
       </div>
     );
@@ -68,11 +69,6 @@ export const ArticleDetailView = ({ articleId }: ArticleDetailViewProps) => {
     article.displayTime && shouldShowListingTime(article.displayTime)
       ? formatRelativeListingTime(article.displayTime)
       : null;
-
-  const paragraphs = (article.body ?? article.excerpt ?? "")
-    .split(/\n+/)
-    .map((part) => part.trim())
-    .filter(Boolean);
 
   return (
     <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-20">
@@ -110,8 +106,8 @@ export const ArticleDetailView = ({ articleId }: ArticleDetailViewProps) => {
 
         <article className="px-5 py-6">
           <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
-            {article.categoryName ? (
-              <span className="font-semibold text-newreezGreen">{article.categoryName}</span>
+            {article.tags.length > 0 ? (
+              <span className="font-medium text-emerald-700">{article.tags.map((tag) => tag.name).join(" · ")}</span>
             ) : null}
             <span className="inline-flex items-center gap-1">
               <CalendarClock size={12} />
@@ -145,17 +141,7 @@ export const ArticleDetailView = ({ articleId }: ArticleDetailViewProps) => {
             <p className="mb-5 text-sm font-medium leading-8 text-gray-700">{article.excerpt}</p>
           ) : null}
 
-          <div className="space-y-4 text-sm leading-8 text-gray-700">
-            {paragraphs.length > 0 ? (
-              paragraphs.map((paragraph, index) => (
-                <p key={index} className="text-justify whitespace-pre-wrap">
-                  {paragraph}
-                </p>
-              ))
-            ) : (
-              <p className="text-gray-500">متنی برای این خبر ثبت نشده است.</p>
-            )}
-          </div>
+          <ArticleBodyView body={article.body} />
         </article>
 
         {relatedArticles.length > 0 ? (
@@ -163,9 +149,9 @@ export const ArticleDetailView = ({ articleId }: ArticleDetailViewProps) => {
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span aria-hidden className="block h-5 w-1 rounded-full bg-newreezGreen" />
-                <h3 className="text-sm font-semibold text-gray-900">اخبار مرتبط</h3>
+                <h3 className="text-sm font-semibold text-gray-900">مقالات مرتبط</h3>
               </div>
-              <Link href="/news" className="text-sm text-newreezGreen">
+              <Link href="/blog" className="text-sm text-newreezGreen">
                 مشاهده همه
               </Link>
             </div>

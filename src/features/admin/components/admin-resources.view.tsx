@@ -132,6 +132,21 @@ export const AdminArticlesPage = () => {
       idColumn(),
       { accessorKey: "title", header: "عنوان" },
       {
+        id: "tags",
+        header: "برچسب‌ها",
+        cell: ({ row }) => {
+          const tags = Array.isArray(row.original.tags)
+            ? (row.original.tags as Array<{ name?: string }>)
+            : [];
+          if (tags.length === 0) return <span className="text-xs text-muted-foreground">—</span>;
+          return (
+            <span className="text-xs text-gray-600">
+              {tags.map((tag) => tag.name).filter(Boolean).join(" · ")}
+            </span>
+          );
+        },
+      },
+      {
         accessorKey: "approvalStatus",
         header: "تأیید",
         cell: ({ row }) => <AdminApprovalBadge status={String(row.original.approvalStatus ?? "")} />,
@@ -146,15 +161,37 @@ export const AdminArticlesPage = () => {
     [],
   );
 
+  const articleToFormData = (body: Record<string, unknown>) => {
+    const formData = new FormData();
+    const coverFile = body.coverFile;
+
+    Object.entries(body).forEach(([key, value]) => {
+      if (key === "coverFile" || value == null || value === "") return;
+      if (key === "clearCover" && value !== true) return;
+      if (key === "tagIds" && Array.isArray(value)) {
+        formData.append("tagIds", JSON.stringify(value));
+        return;
+      }
+      formData.append(key, String(value));
+    });
+
+    if (coverFile instanceof File) {
+      formData.append("cover", coverFile);
+    }
+
+    return formData;
+  };
+
   return (
     <AdminResourceView
       title="مدیریت مقالات"
-      description="CRUD کامل مقالات"
+      description="مقاله بنویسید، برچسب بزنید و منتشر کنید — فیلتر مجله با برچسب است، نه دسته‌بندی."
       resourcePath="articles"
       columns={columns}
-      detailTitle="جزئیات مقاله"
+      detailTitle="ویرایش مقاله"
       createLabel="افزودن مقاله"
       canCreate
+      toFormData={articleToFormData}
       renderForm={({ mode, record, isPending, onSave }) => (
         <ArticleForm mode={mode} record={record} isPending={isPending} onSave={onSave} />
       )}
@@ -349,15 +386,26 @@ export const AdminVideosPage = () => {
       { accessorKey: "title", header: "عنوان" },
       {
         accessorKey: "publishedAt",
-        header: "انتشار",
-        cell: ({ row }) =>
-          row.original.publishedAt ? (
+        header: "نمایش",
+        cell: ({ row }) => {
+          const isReady = row.original.status === "ready";
+          if (!isReady) {
+            return (
+              <Badge variant="outline" className="border-amber-200 text-amber-700">
+                در حال پردازش
+              </Badge>
+            );
+          }
+          return row.original.publishedAt ? (
             <Badge variant="outline" className="border-emerald-200 text-emerald-700">
-              منتشر شده
+              منتشر در /videos
             </Badge>
           ) : (
-            <Badge variant="outline">پیش‌نویس</Badge>
-          ),
+            <Badge variant="outline" className="border-slate-300 text-slate-700">
+              در کتابخانه
+            </Badge>
+          );
+        },
       },
       {
         id: "tags",
@@ -424,7 +472,7 @@ export const AdminVideosPage = () => {
     <section className="space-y-4">
       <AdminPageHeader
         title="مدیریت ویدیوها"
-        description="ویدیو آپلود کنید؛ تا زمانی که منتشر نکنید در صفحه /videos نمایش داده نمی‌شود."
+        description="ویدیوها را به کتابخانه آپلود کنید؛ هر زمان که خواستید از فهرست یکی را در /videos منتشر کنید."
         action={
           <Button
             variant="destructive"
@@ -455,7 +503,7 @@ export const AdminVideosPage = () => {
           onChange={(value) => setPublishFilter(value ?? "")}
           options={[
             { value: "", label: "همه" },
-            { value: "draft", label: "پیش‌نویس (هنوز در /videos نیست)" },
+            { value: "draft", label: "در کتابخانه (هنوز در /videos نیست)" },
             { value: "published", label: "منتشر شده" },
           ]}
         />
@@ -522,11 +570,6 @@ export const AdminVideosPage = () => {
             <AdminVideoMetadataForm
               publicId={editPublicId}
               video={editVideoQuery.data}
-              showPublishChoice={!editVideoQuery.data.publishedAt}
-              publishOnSave={!editVideoQuery.data.publishedAt}
-              submitLabel={
-                editVideoQuery.data.publishedAt ? "ذخیره تغییرات" : "انتشار در /videos"
-              }
               onSaved={async () => {
                 setEditPublicId(null);
                 await queryClient.invalidateQueries({ queryKey: ["admin", "videos"] });

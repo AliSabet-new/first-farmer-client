@@ -9,6 +9,7 @@ const ICONS: Record<LandingShortcutIconKey, string> = {
   news: "/icons/news.png",
   videos: "/icons/videos.png",
   magazine: "/icons/magazine.png",
+  articles: "/icons/magazine.png",
 };
 
 type ShortcutIconProps = {

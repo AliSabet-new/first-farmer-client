@@ -50,12 +50,12 @@ export const normalizeArticleFeedItem = (item: ArticleFeedApiItem): ArticleFeedI
 
   return {
     id: item.id,
-    title: item.title?.trim() || "خبر",
+    title: item.title?.trim() || "مقاله",
     slug: item.slug,
     excerpt: item.excerpt?.trim() || null,
     coverImageUrl: resolveArticleMediaUrl(item.coverImagePath),
     categoryName: item.categoryName?.trim() || null,
-    kind: item.kind ?? "NEWS",
+    kind: item.kind ?? "ARTICLE",
     tags: item.tags ?? [],
     publishedAt: item.publishedAt,
     displayTime,
@@ -80,7 +80,7 @@ export const normalizeArticleDetailItem = (item: ArticleDetailApiItem): ArticleD
 export const buildArticlesFeedQuery = (
   page: number,
   limit = 20,
-  filters: { search?: string; categoryId?: number | null; kind?: string | null; tag?: string | null } = {},
+  filters: { search?: string; tag?: string | null } = {},
 ) => {
   const params = new URLSearchParams();
   params.set("page", String(page));
@@ -88,11 +88,9 @@ export const buildArticlesFeedQuery = (
   params.set("sort", "newest");
 
   if (filters.search?.trim()) params.set("search", filters.search.trim());
-  if (filters.categoryId) params.set("categoryId", String(filters.categoryId));
-  if (filters.kind) params.set("kind", filters.kind);
   if (filters.tag) params.set("tag", filters.tag);
 
   return params.toString();
 };
 
-export const articleDetailPath = (id: number) => `/news/${id}`;
+export const articleDetailPath = (id: number) => `/blog/${id}`;

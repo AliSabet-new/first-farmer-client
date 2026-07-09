@@ -1,4 +1,4 @@
-export type LandingShortcutIconKey = "product" | "ads" | "price" | "news" | "videos" | "magazine";
+export type LandingShortcutIconKey = "product" | "ads" | "price" | "news" | "videos" | "magazine" | "articles";
 
 export type LandingShortcutItem = {
   id: string;

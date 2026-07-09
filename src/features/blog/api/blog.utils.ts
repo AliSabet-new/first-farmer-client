@@ -1,5 +1,6 @@
 import { STORAGE_URL } from "@/constants";
 
+import { plainTextFromArticleBody } from "@/features/articles/components/article-body.view";
 import type {
   BlogPostApiItem,
   BlogPostDetailApiItem,
@@ -65,7 +66,7 @@ export const normalizeBlogDetailItem = (item: BlogPostDetailApiItem): BlogPostDe
     body,
     authorName: item.authorName?.trim() || null,
     dateLabel: formatBlogDate(base.displayTime),
-    readingTimeMinutes: estimateBlogReadingTimeMinutes(body ?? base.excerpt),
+    readingTimeMinutes: estimateBlogReadingTimeMinutes(plainTextFromArticleBody(body) || base.excerpt),
     updatedAt: item.updatedAt,
   };
 };

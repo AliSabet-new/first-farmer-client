@@ -19,10 +19,10 @@ export const LandingNews = () => {
             aria-hidden
             className="block h-5 w-1 rounded-full bg-newreezGreen"
           />
-          <span className="font-semibold">بروزترین اخبار</span>
+          <span className="font-semibold">جدیدترین مقالات</span>
         </div>
 
-        <Link href="/news" className="flex items-center pl-3 text-newreezGreen">
+        <Link href="/blog" className="flex items-center pl-3 text-newreezGreen">
           <span className="border-b border-newreezGreen text-sm">
             مشاهده همه
           </span>
