@@ -5,6 +5,7 @@ import {
   DownloadCloud,
   HelpCircle,
   Info,
+  MapPinned,
   PackagePlus,
   Phone,
 } from "lucide-react";
@@ -63,6 +64,14 @@ export const SERVICES_ANALYTICS_LINK: ServicesLinkItem = {
   subtitle: "بررسی وضعیت تولید و فروش محصولات کشاورزی",
   href: "/analytics",
   icon: BarChart3,
+};
+
+export const SERVICES_MAP_LINK: ServicesLinkItem = {
+  id: "map",
+  title: "نقشه محصولات",
+  subtitle: "آخرین محصولات روی نقشه با خوشه‌بندی و مسیریابی",
+  href: "/map",
+  icon: MapPinned,
 };
 
 export const SERVICES_SUPPORT_LINKS: ServicesLinkItem[] = [

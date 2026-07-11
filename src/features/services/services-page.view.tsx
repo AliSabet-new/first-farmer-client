@@ -10,6 +10,7 @@ import { ServicesSectionHeader } from "@/features/services/components/services-s
 import {
   SERVICES_ANALYTICS_LINK,
   SERVICES_APP_LINK,
+  SERVICES_MAP_LINK,
   SERVICES_QUICK_ACTIONS,
   SERVICES_SUPPORT_LINKS,
 } from "@/features/services/services.config";
@@ -46,8 +47,11 @@ export const ServicesPageView = () => {
         </section>
 
         <section>
-          <ServicesSectionHeader title="آمار و گزارشات" />
-          <ServicesRowCard item={SERVICES_ANALYTICS_LINK} />
+          <ServicesSectionHeader title="آمار و نقشه" />
+          <div className="space-y-2">
+            <ServicesRowCard item={SERVICES_MAP_LINK} />
+            <ServicesRowCard item={SERVICES_ANALYTICS_LINK} />
+          </div>
         </section>
 
         <section>
