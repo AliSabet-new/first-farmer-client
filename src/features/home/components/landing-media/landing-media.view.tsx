@@ -1,5 +1,6 @@
 "use client";
 
+import { LandingSectionHeader } from "@/features/home/components/landing-section-header.view";
 import { ShortcutItem } from "@/features/home/components/landing-shortcut/components/shortcut-item";
 import { useLandingMedia } from "@/features/home/components/landing-media/api/use-landing-media.api";
 
@@ -12,18 +13,15 @@ export const LandingMedia = () => {
   }
 
   return (
-    <section className="mx-auto w-full max-w-md py-2">
-      <div className="mb-3 flex w-full items-center justify-between px-3">
-        <div className="flex items-center gap-2">
-          <span
-            aria-hidden
-            className="block h-5 w-1 rounded-full bg-newreezGreen"
-          />
-          <span className="font-bold">{data?.title ?? "رسانه"}</span>
-        </div>
-      </div>
-
-      <div className="flex w-full min-w-full items-start justify-evenly px-4">
+    <section aria-label="رسانه" className="mx-auto w-full max-w-md px-1 pt-2 pb-1">
+      <LandingSectionHeader title={data?.title ?? "رسانه"} />
+      <div
+        className={
+          items.length <= 4
+            ? "grid grid-cols-4 gap-x-2 gap-y-3 px-2"
+            : "grid grid-cols-4 gap-x-2 gap-y-3.5 px-2"
+        }
+      >
         {items.map((item) => (
           <ShortcutItem key={item.id} item={item} />
         ))}

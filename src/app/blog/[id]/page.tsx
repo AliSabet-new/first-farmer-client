@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { notFound } from "next/navigation";
 
 import { BlogDetailView } from "@/features/blog/blog-detail.view";
 import { BlogDetailShimmer } from "@/features/blog/components/blog-detail-shimmer.view";
@@ -16,7 +17,7 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
   const postId = Number(id);
 
   if (!Number.isFinite(postId) || postId <= 0) {
-    return null;
+    notFound();
   }
 
   return (

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { parseAsString, useQueryState } from "nuqs";
 
-import { useSearchStore } from "@/store/use-search-store";
+import { SEARCH_QUERY_PARAM } from "@/features/search/search.params";
 
 import type { SearchListResponse } from "@/features/search/api/search-list/types";
 
@@ -14,8 +15,10 @@ type UseSearchPageSessionOptions = {
 };
 
 export const useSearchPageSession = ({ data }: UseSearchPageSessionOptions) => {
-  const query = useSearchStore((state) => state.query);
-  const setQuery = useSearchStore((state) => state.setQuery);
+  const [query, setQuery] = useQueryState(
+    SEARCH_QUERY_PARAM,
+    parseAsString.withDefault(""),
+  );
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const hasRestoredQuery = useRef(false);
   const hasRestoredScroll = useRef(false);
@@ -25,7 +28,7 @@ export const useSearchPageSession = ({ data }: UseSearchPageSessionOptions) => {
 
     const savedQuery = sessionStorage.getItem(QUERY_KEY);
     if (savedQuery && !query) {
-      setQuery(savedQuery);
+      void setQuery(savedQuery);
     }
 
     hasRestoredQuery.current = true;

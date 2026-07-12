@@ -1,21 +1,21 @@
 "use client";
 
-import { Box, Play, Zap } from "lucide-react";
+import { MapPin, Play, Zap } from "lucide-react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 import {
   getPromotionBadgeTone,
   promotionBadgeClassName,
   PROMOTION_TIER,
 } from "@/lib/listing-promotion";
+import { cn } from "@/lib/utils";
 
 import type { OwnerProductCardProps } from "@/features/home/components/landing-owner-products/components/owner-product-card/types";
 
-const OWNER_PRODUCT_IMAGE_SIZES = "(max-width: 28rem) 44vw, 12rem";
+const OWNER_PRODUCT_IMAGE_SIZES = "(max-width: 28rem) 58vw, 16rem";
 
 export const OwnerProductCard = ({ item, priority = false }: OwnerProductCardProps) => {
-  const router = useRouter();
   const hasDiscount =
     item.discountPercent != null && item.discountedPriceLabel != null;
   const badgeTone = item.promotionBadgeLabel
@@ -23,101 +23,82 @@ export const OwnerProductCard = ({ item, priority = false }: OwnerProductCardPro
     : null;
 
   return (
-    <button
-      type="button"
-      onClick={() => router.push(`/products/${item.id}`)}
-      className="group flex h-[220px] w-full cursor-pointer flex-col overflow-hidden border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:border-gray-300 hover:shadow-xl"
+    <Link
+      href={`/products/${item.id}`}
+      className="group flex h-full flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-border/70 transition duration-200 hover:ring-primary/25 hover:shadow-[0_12px_28px_-18px_rgba(0,140,69,0.45)]"
     >
-      <div className="relative h-[120px] flex-shrink-0 overflow-hidden">
+      <div className="relative aspect-[16/10] overflow-hidden bg-muted">
         <Image
           src={item.coverImageUrl}
           alt={item.title}
           fill
           sizes={OWNER_PRODUCT_IMAGE_SIZES}
           priority={priority}
-          className="object-cover transition-transform duration-300 group-hover:scale-105"
+          className="object-cover transition duration-500 group-hover:scale-[1.03]"
         />
 
-        {item.hasVideo && (
-          <div className="absolute left-2 top-2 z-10 rounded-full bg-black/60 p-1 backdrop-blur-sm">
-            <Play size={14} className="fill-white text-white" />
-          </div>
-        )}
+        {item.hasVideo ? (
+          <span className="absolute start-2 top-2 z-10 flex size-6 items-center justify-center rounded-full bg-black/55 backdrop-blur-sm">
+            <Play size={11} className="fill-white text-white" />
+          </span>
+        ) : null}
 
-        {hasDiscount && (
-          <div className="absolute right-2 top-2 z-20 rounded-lg bg-gradient-to-r from-red-500 to-red-600 px-2 py-1 text-[10px] font-bold text-white shadow-lg">
-            {item.discountPercent}% تخفیف
-          </div>
-        )}
+        {hasDiscount ? (
+          <span className="absolute end-2 top-2 z-10 rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+            {item.discountPercent}%
+          </span>
+        ) : null}
 
         {item.promotionBadgeLabel &&
-          badgeTone &&
-          item.promotionTier !== PROMOTION_TIER.DISCOUNT && (
-            <div
-              className={`absolute left-2 top-2 z-20 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-bold ${promotionBadgeClassName(badgeTone)}`}
-            >
-              {item.promotionTier === PROMOTION_TIER.QUICK_SALE && (
-                <Zap size={12} />
-              )}
-              {item.promotionBadgeLabel}
-            </div>
-          )}
+        badgeTone &&
+        item.promotionTier !== PROMOTION_TIER.DISCOUNT ? (
+          <span
+            className={cn(
+              "absolute start-2 top-2 z-10 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold",
+              item.hasVideo && "top-9",
+              promotionBadgeClassName(badgeTone),
+            )}
+          >
+            {item.promotionTier === PROMOTION_TIER.QUICK_SALE ? <Zap size={10} /> : null}
+            {item.promotionBadgeLabel}
+          </span>
+        ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col justify-between p-2.5">
-        <h3 className="line-clamp-1 text-sm font-bold leading-tight text-gray-900">
+      <div className="flex flex-col gap-0.5 px-2.5 py-1.5 text-right">
+        <h3 className="line-clamp-1 text-[12px] font-semibold leading-tight text-foreground">
           {item.title}
         </h3>
 
-        <div className="flex items-center gap-1.5 text-xs text-gray-500">
-          {item.weightLabel && (
-            <div className="flex items-center gap-1">
-              <Box className="flex-shrink-0 text-gray-400" size={12} />
-              <span className="text-[11px] font-semibold text-gray-700">
-                {item.weightLabel} {item.weightUnit}
-              </span>
-            </div>
-          )}
-
-          {item.weightLabel && item.cityName && (
-            <span className="mx-0.5 text-gray-400">|</span>
-          )}
-
-          {item.cityName && (
-            <span className="truncate text-[11px] font-semibold text-gray-700">
-              {item.cityName}
-            </span>
-          )}
-        </div>
-
-        <div className="h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent" />
-
-        <div className="flex w-full items-end justify-between">
-          <span className="text-xs font-semibold text-gray-700">قیمت:</span>
-          {item.isNegotiable ? (
-            <span className="text-xs font-bold text-gray-600">توافقی</span>
-          ) : hasDiscount ? (
-            <div className="flex flex-col items-end">
-              <span className="text-xs text-gray-400 line-through">
-                {item.priceLabel}
-              </span>
-              <div className="flex items-baseline gap-1">
-                <span className="text-xs font-bold text-red-600">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            {item.isNegotiable ? (
+              <span className="text-[12px] font-bold text-foreground">توافقی</span>
+            ) : hasDiscount ? (
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-[12px] font-bold text-rose-600">
                   {item.discountedPriceLabel}
                 </span>
-                <span className="text-[8px] text-gray-500">تومان</span>
+                <span className="text-[10px] text-muted-foreground line-through">
+                  {item.priceLabel}
+                </span>
               </div>
-            </div>
-          ) : (
-            <div className="flex items-baseline gap-1">
-              <span className="text-xs font-bold text-emerald-600">
+            ) : (
+              <span className="text-[12px] font-bold text-primary">
                 {item.priceLabel}
+                <span className="ms-1 text-[9px] font-medium text-muted-foreground">تومان</span>
               </span>
-              <span className="text-[8px] text-gray-500">تومان</span>
-            </div>
-          )}
+            )}
+          </div>
+
+          {item.cityName ? (
+            <span className="inline-flex max-w-[40%] items-center gap-0.5 truncate text-[10px] text-muted-foreground">
+              <MapPin size={10} className="shrink-0 opacity-70" />
+              <span className="truncate">{item.cityName}</span>
+            </span>
+          ) : null}
         </div>
       </div>
-    </button>
+    </Link>
   );
 };

@@ -23,8 +23,8 @@ export const ShortcutIcon = ({ iconKey, alt }: ShortcutIconProps) => {
       src={ICONS[iconKey]}
       alt={alt}
       fill
-      sizes="78px"
-      className="object-contain"
+      sizes="68px"
+      className="object-cover transition duration-200 group-hover:scale-[1.04]"
     />
   );
 };

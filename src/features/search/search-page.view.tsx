@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight, Loader2, Search, X } from "lucide-react";
+import { parseAsString, useQueryState } from "nuqs";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { SearchResultItem } from "@/components/app-header/components/search-result-item";
@@ -10,9 +11,9 @@ import { Shimmer } from "@/components/ui/shimmer";
 import { useSearchList } from "@/features/search/api/use-search-list.api";
 import { useSearchSuggestions } from "@/features/search/api/use-search-suggestions.api";
 import { useSearchPageSession } from "@/features/search/hooks/use-search-page-session";
+import { SEARCH_QUERY_PARAM } from "@/features/search/search.params";
 import { combineSearchResults, filterSearchResults } from "@/lib/search-utils";
 import { cn } from "@/lib/utils";
-import { useSearchStore } from "@/store/use-search-store";
 
 import type { SearchFilter } from "@/features/search/api/search-list/types";
 
@@ -24,17 +25,20 @@ const FILTER_OPTIONS: { id: SearchFilter; label: string }[] = [
 
 export const SearchPageView = () => {
   const router = useRouter();
-  const query = useSearchStore((state) => state.query);
-  const setQuery = useSearchStore((state) => state.setQuery);
+  const [query, setQuery] = useQueryState(
+    SEARCH_QUERY_PARAM,
+    parseAsString.withDefault(""),
+  );
   const [inputValue, setInputValue] = useState(query || "");
   const [activeFilter, setActiveFilter] = useState<SearchFilter>("all");
   const inputRef = useRef<HTMLInputElement>(null);
 
   const { data, isLoading, isFetching, error } = useSearchList();
   const { data: suggestions } = useSearchSuggestions();
-  const { scrollContainerRef, saveSessionBeforeNavigate, clearSavedSession } = useSearchPageSession({
-    data,
-  });
+  const { scrollContainerRef, saveSessionBeforeNavigate, clearSavedSession } =
+    useSearchPageSession({
+      data,
+    });
 
   useEffect(() => {
     setInputValue(query || "");
@@ -50,24 +54,25 @@ export const SearchPageView = () => {
     (data?.data.ads.length ?? 0) > 0 || (data?.data.properties.length ?? 0) > 0;
   const hasQuery = Boolean(query?.trim());
   const showPopularTerms =
-    (suggestions?.terms.length ?? 0) > 0 && (!hasQuery || (!isLoading && !isFetching && !hasResults));
+    (suggestions?.terms.length ?? 0) > 0 &&
+    (!hasQuery || (!isLoading && !isFetching && !hasResults));
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    setQuery(inputValue.trim());
+    void setQuery(inputValue.trim() || null);
     inputRef.current?.blur();
   };
 
   const handleClear = () => {
     setInputValue("");
-    setQuery("");
+    void setQuery(null);
     clearSavedSession();
     inputRef.current?.focus();
   };
 
   const handlePopularTermClick = (term: string) => {
     setInputValue(term);
-    setQuery(term);
+    void setQuery(term);
   };
 
   return (

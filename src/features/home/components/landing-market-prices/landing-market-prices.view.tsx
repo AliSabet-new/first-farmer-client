@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "@/components/link";
+import { LandingSectionHeader } from "@/features/home/components/landing-section-header.view";
 import { MarketPriceCarousel } from "@/features/home/components/landing-market-prices/components/market-price-carousel";
 import { useLandingMarketPrices } from "@/features/home/components/landing-market-prices/api/use-landing-market-prices.api";
 
@@ -12,32 +12,20 @@ export const LandingMarketPrices = () => {
   }
 
   return (
-    <section id="market-prices" className="mx-auto w-full max-w-md py-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 px-2">
-          <span
-            aria-hidden
-            className="block h-5 w-1 rounded-full bg-newreezGreen"
-          />
-          <span className="font-semibold">
-            قیمت روز محصولات{" "}
-            <sup className="rounded-full bg-newreezGreen px-1 text-[9px] font-normal text-white">
+    <section id="market-prices" aria-label="قیمت روز" className="mx-auto w-full max-w-md py-2">
+      <LandingSectionHeader
+        title={
+          <>
+            قیمت روز محصولات
+            <sup className="ms-1 rounded-full bg-primary px-1.5 py-px text-[9px] font-normal text-primary-foreground">
               در میدان
             </sup>
-          </span>
-        </div>
+          </>
+        }
+        href="/prices"
+      />
 
-        <Link
-          href="/prices"
-          className="flex items-center pl-2 text-newreezGreen"
-        >
-          <span className="border-b border-newreezGreen text-sm">
-            مشاهده همه
-          </span>
-        </Link>
-      </div>
-
-      <div className="mt-3 px-1">
+      <div className="mt-3 overflow-x-clip px-3">
         <MarketPriceCarousel items={items} />
       </div>
     </section>

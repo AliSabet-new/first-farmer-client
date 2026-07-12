@@ -70,6 +70,7 @@ import {
 } from "@/features/admin/utils/admin-format.utils";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import type { ListingVideo } from "@/features/video/api/video.types";
+import { LANDING_BANNER_UPLOAD } from "@/features/home/components/landing-banner/landing-banner.constants";
 
 const formatAdminToman = (value?: string | number | null) =>
   toPersianPriceHint(value) ?? "—";
@@ -778,16 +779,35 @@ export const AdminPlatformSettingsPage = () => {
       </div>
 
       <div className="rounded-lg border p-4 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <div>
             <h3 className="font-medium">بنرهای صفحه اصلی</h3>
             <p className="text-sm text-muted-foreground">آپلود بنر جدید، فعال/غیرفعال و حذف</p>
+            <p className="mt-1 text-xs font-medium text-primary" dir="rtl">
+              {LANDING_BANNER_UPLOAD.hintFa}
+            </p>
+            <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground" dir="rtl">
+              {LANDING_BANNER_UPLOAD.detailFa} فرمت: {LANDING_BANNER_UPLOAD.mimeHint}
+            </p>
           </div>
-          <p className="text-sm text-muted-foreground">آخرین بروزرسانی: {toPersianDate(landingBannersQuery.data?.updatedAt)}</p>
+          <p className="shrink-0 text-sm text-muted-foreground">
+            آخرین بروزرسانی: {toPersianDate(landingBannersQuery.data?.updatedAt)}
+          </p>
         </div>
 
         <div className="grid gap-3 lg:grid-cols-[280px_1fr_1fr_140px]">
-          <DropZone value={newBannerFile} onChange={setNewBannerFile} label="تصویر بنر" accept="image/*" previewHeight="h-24" />
+          <div className="space-y-1.5">
+            <DropZone
+              value={newBannerFile}
+              onChange={setNewBannerFile}
+              label={`تصویر بنر (${LANDING_BANNER_UPLOAD.width}×${LANDING_BANNER_UPLOAD.height})`}
+              accept="image/*"
+              previewHeight="h-28"
+            />
+            <p className="text-[11px] text-muted-foreground" dir="ltr">
+              {LANDING_BANNER_UPLOAD.width} × {LANDING_BANNER_UPLOAD.height} px · {LANDING_BANNER_UPLOAD.aspectLabel}
+            </p>
+          </div>
           <div className="space-y-1">
             <Label>عنوان بنر</Label>
             <Input value={newBannerTitle} onChange={(e) => setNewBannerTitle(e.target.value)} placeholder="اختیاری" />
@@ -819,7 +839,12 @@ export const AdminPlatformSettingsPage = () => {
               const isActive = Boolean(item.isActive);
               return (
                 <div key={id} className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
-                  <img src={image} alt={String(item.title ?? "banner")} className="h-16 w-28 rounded object-cover border" />
+                  <img
+                    src={image}
+                    alt={String(item.title ?? "banner")}
+                    className="h-14 w-28 rounded border object-cover"
+                    style={{ aspectRatio: LANDING_BANNER_UPLOAD.aspectRatio }}
+                  />
                   <div className="min-w-52 flex-1">
                     <p className="font-medium">{String(item.title ?? "بدون عنوان")}</p>
                     <p className="text-xs text-muted-foreground" dir="ltr">

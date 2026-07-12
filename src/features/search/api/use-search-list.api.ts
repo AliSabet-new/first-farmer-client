@@ -2,12 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { parseAsString, useQueryState } from "nuqs";
 
 import { getSearchList } from "@/features/search/api/search-list";
-import { useSearchStore } from "@/store/use-search-store";
+import { SEARCH_QUERY_PARAM } from "@/features/search/search.params";
 
 export const useSearchList = () => {
-  const query = useSearchStore((state) => state.query);
+  const [query] = useQueryState(
+    SEARCH_QUERY_PARAM,
+    parseAsString.withDefault(""),
+  );
   const [debouncedQuery, setDebouncedQuery] = useState(query);
 
   useEffect(() => {

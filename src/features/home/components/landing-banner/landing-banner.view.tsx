@@ -11,7 +11,10 @@ export const LandingBanner = () => {
   }
 
   return (
-    <section className="mx-auto w-full max-w-md px-2 py-2">
+    <section
+      aria-label="بنرهای اصلی"
+      className="mx-auto w-full max-w-md overflow-x-clip pt-1.5 pb-0.5"
+    >
       <BannerCarousel items={items} />
     </section>
   );
