@@ -69,6 +69,8 @@ export type ClassifiedFeedFilters = {
   promotion?: "quick_sale" | null;
   priceMin?: number | null;
   priceMax?: number | null;
+  /** Public listings owned by this user. */
+  userId?: number | null;
 };
 
 export type CategoryOption = {

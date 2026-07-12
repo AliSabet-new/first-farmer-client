@@ -2,7 +2,27 @@ import type { StyleSpecification } from "maplibre-gl";
 
 import type { MapBaseStyleId, MapMarkerItem } from "@/features/map/api/map.types";
 
-export const IRAN_CENTER = { latitude: 32.4279, longitude: 53.688, zoom: 5.35 };
+/** Brand colors (match globals.css --primary / --secondary). MapLibre paint needs hex. */
+export const MAP_PRIMARY = "#008c45";
+export const MAP_PRIMARY_SOFT = "#2db86a";
+export const MAP_PRIMARY_DEEP = "#006b35";
+export const MAP_SECONDARY = "#d4a03a";
+export const MAP_ON_PRIMARY = "#ffffff";
+
+/** Southwest → Northeast covering Iran with generous surrounding area. */
+export const IRAN_BOUNDS: [[number, number], [number, number]] = [
+  [38.5, 20.5],
+  [69.5, 43.5],
+];
+
+export const IRAN_MIN_ZOOM = 0.01;
+export const IRAN_MAX_ZOOM = 17;
+
+export const IRAN_CENTER = {
+  latitude: 32.4279,
+  longitude: 53.688,
+  zoom: 3.8,
+};
 
 const MAP_GLYPHS = "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf";
 
@@ -10,6 +30,7 @@ const rasterStyle = (
   id: string,
   tiles: string[],
   attribution: string,
+  paint?: { saturation?: number; contrast?: number },
 ): StyleSpecification => ({
   version: 8,
   glyphs: MAP_GLYPHS,
@@ -29,8 +50,8 @@ const rasterStyle = (
       minzoom: 0,
       maxzoom: 19,
       paint: {
-        "raster-saturation": id === "carto-dark" ? 0.05 : -0.15,
-        "raster-contrast": id === "carto-dark" ? 0.08 : 0.04,
+        "raster-saturation": paint?.saturation ?? -0.1,
+        "raster-contrast": paint?.contrast ?? 0.04,
       },
     },
   ],
@@ -42,15 +63,35 @@ export const MAP_STYLES: Record<MapBaseStyleId, StyleSpecification> = {
     ["https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png"],
     "© CARTO · © OpenStreetMap",
   ),
+  light: rasterStyle(
+    "carto-positron",
+    ["https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png"],
+    "© CARTO · © OpenStreetMap",
+    { saturation: -0.2, contrast: 0.02 },
+  ),
   dark: rasterStyle(
     "carto-dark",
     ["https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"],
     "© CARTO · © OpenStreetMap",
+    { saturation: 0.05, contrast: 0.08 },
   ),
   satellite: rasterStyle(
-    "esri",
+    "esri-imagery",
     ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
     "© Esri",
+    { saturation: 0, contrast: 0.06 },
+  ),
+  terrain: rasterStyle(
+    "opentopomap",
+    ["https://tile.opentopomap.org/{z}/{x}/{y}.png"],
+    "© OpenTopoMap · © OpenStreetMap",
+    { saturation: -0.05, contrast: 0.05 },
+  ),
+  outdoors: rasterStyle(
+    "esri-topo",
+    ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"],
+    "© Esri · © OpenStreetMap",
+    { saturation: -0.05, contrast: 0.04 },
   ),
 };
 
@@ -68,30 +109,14 @@ export const markersToGeoJson = (
       id: item.id,
       kind: item.kind,
       title: item.title,
+      cityName: item.cityName,
+      provinceName: item.provinceName,
       href: item.href,
       price: item.price == null ? null : String(item.price),
       coverImage: item.coverImage,
       locationLabel: item.locationLabel,
     },
   })),
-});
-
-export const selectedMarkerGeoJson = (
-  item: MapMarkerItem | null,
-): GeoJSON.FeatureCollection<GeoJSON.Point> => ({
-  type: "FeatureCollection",
-  features: item
-    ? [
-        {
-          type: "Feature",
-          geometry: {
-            type: "Point",
-            coordinates: [item.longitude, item.latitude],
-          },
-          properties: { id: item.id },
-        },
-      ]
-    : [],
 });
 
 export const formatMapPrice = (value: string | number | null | undefined) => {
@@ -115,34 +140,31 @@ export const buildGoogleMapsDirectionsUrl = (
 export const fetchDrivingRoute = async (
   origin: { latitude: number; longitude: number },
   destination: { latitude: number; longitude: number },
-): Promise<{
-  geometry: GeoJSON.LineString;
-  distanceKm: number;
-  durationMin: number;
-} | null> => {
-  const url =
-    `https://router.project-osrm.org/route/v1/driving/` +
-    `${origin.longitude},${origin.latitude};${destination.longitude},${destination.latitude}` +
-    `?overview=full&geometries=geojson`;
-
+) => {
+  const url = `https://router.project-osrm.org/route/v1/driving/${origin.longitude},${origin.latitude};${destination.longitude},${destination.latitude}?overview=full&geometries=geojson`;
   const response = await fetch(url);
-  if (!response.ok) return null;
-
-  const body = (await response.json()) as {
-    code?: string;
+  if (!response.ok) throw new Error("route_failed");
+  const payload = (await response.json()) as {
     routes?: Array<{
       distance: number;
       duration: number;
       geometry: GeoJSON.LineString;
     }>;
   };
-
-  const route = body.routes?.[0];
-  if (!route?.geometry) return null;
-
+  const route = payload.routes?.[0];
+  if (!route?.geometry) throw new Error("route_empty");
   return {
-    geometry: route.geometry,
     distanceKm: route.distance / 1000,
     durationMin: route.duration / 60,
+    geojson: {
+      type: "FeatureCollection" as const,
+      features: [
+        {
+          type: "Feature" as const,
+          properties: {},
+          geometry: route.geometry,
+        },
+      ],
+    },
   };
 };

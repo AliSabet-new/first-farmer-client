@@ -150,5 +150,24 @@ export const normalizeProductDetail = (
     promotionUntil: item.promotionUntil,
     promotionIsQuickSale: item.promotionTier === PROMOTION_TIER.QUICK_SALE,
     mapsUrl: buildMapsUrl(item.latitude, item.longitude),
+    owner: item.owner
+      ? {
+          id: item.owner.id,
+          firstName: item.owner.firstName,
+          lastName: item.owner.lastName,
+          avatar: item.owner.avatar,
+          isVerified: Boolean(item.owner.isVerified),
+          responseStatus: item.owner.responseStatus ?? null,
+        }
+      : item.userId != null
+        ? {
+            id: item.userId,
+            firstName: null,
+            lastName: null,
+            avatar: null,
+            isVerified: false,
+            responseStatus: item.sellerResponseStatus ?? null,
+          }
+        : null,
   };
 };

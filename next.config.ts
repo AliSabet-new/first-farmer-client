@@ -15,6 +15,8 @@ const apiServerOrigin = (() => {
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  // Allow HMR when opening the app from the LAN IP (phone / other device).
+  allowedDevOrigins: ["192.168.1.2"],
   async rewrites() {
     return [
       {

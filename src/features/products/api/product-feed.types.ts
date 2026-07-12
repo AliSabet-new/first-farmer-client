@@ -75,6 +75,10 @@ export type ProductFeedFilters = {
   promotion?: "quick_sale" | null;
   priceMin?: number | null;
   priceMax?: number | null;
+  /** Products that have lat/lng on the map. */
+  hasLocation?: boolean;
+  /** Public listings owned by this user. */
+  userId?: number | null;
 };
 
 export type { CategoryOption, ProvinceOption, CityOption } from "@/features/ads/api/classified-feed.types";

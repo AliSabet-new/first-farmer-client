@@ -1,6 +1,6 @@
 "use client";
 
-import { X, Zap } from "lucide-react";
+import { MapPinned, X, Zap } from "lucide-react";
 
 import {
   Sheet,
@@ -22,6 +22,8 @@ type ProductsFilterDrawerProps = {
   onPublishedWithinChange: (value: "today" | "yesterday" | "older" | null) => void;
   quickSaleActive: boolean;
   onQuickSaleToggle: () => void;
+  onMapActive: boolean;
+  onOnMapToggle: () => void;
   onApply: () => void;
   onClear: () => void;
 };
@@ -44,6 +46,8 @@ export const ProductsFilterDrawer = ({
   onPublishedWithinChange,
   quickSaleActive,
   onQuickSaleToggle,
+  onMapActive,
+  onOnMapToggle,
   onApply,
   onClear,
 }: ProductsFilterDrawerProps) => {
@@ -69,7 +73,7 @@ export const ProductsFilterDrawer = ({
 
           <SheetHeader className="pt-2">
             <SheetTitle className="text-sm">فیلتر محصولات</SheetTitle>
-            <SheetDescription className="text-xs">قیمت، زمان انتشار و فروش فوری</SheetDescription>
+            <SheetDescription className="text-xs">قیمت، زمان انتشار، نقشه و فروش فوری</SheetDescription>
           </SheetHeader>
         </div>
 
@@ -88,6 +92,22 @@ export const ProductsFilterDrawer = ({
               فقط محصولات فوری
             </span>
             <span className="text-xs">{quickSaleActive ? "فعال" : "غیرفعال"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOnMapToggle}
+            className={`flex w-full items-center justify-between rounded-xl border px-3 py-3 text-sm font-medium ${
+              onMapActive
+                ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+                : "border-gray-200 bg-white text-gray-700"
+            }`}
+          >
+            <span className="inline-flex items-center gap-2">
+              <MapPinned size={16} />
+              فقط محصولات روی نقشه
+            </span>
+            <span className="text-xs">{onMapActive ? "فعال" : "غیرفعال"}</span>
           </button>
 
           <div className="space-y-2">

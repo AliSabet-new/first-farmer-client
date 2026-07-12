@@ -57,6 +57,7 @@ export const buildClassifiedFeedQuery = (filters: ClassifiedFeedFilters, page: n
   if (filters.cityId) params.set("cityId", String(filters.cityId));
   if (filters.publishedWithin) params.set("publishedWithin", filters.publishedWithin);
   if (filters.promotion === "quick_sale") params.set("promotion", "quick_sale");
+  if (filters.userId) params.set("userId", String(filters.userId));
 
   return params.toString();
 };

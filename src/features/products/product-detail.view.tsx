@@ -7,6 +7,7 @@ import { Phone } from "lucide-react";
 
 import { BottomNavigationPlus } from "@/components/bottom-navigation-plus";
 import { ListingDetailSimilarSection } from "@/features/listing-detail/components/listing-detail-similar-section.view";
+import { ListingOwnerCard } from "@/features/follows/components/listing-owner-card.view";
 import { useProductDetail } from "@/features/products/api/use-product-detail.api";
 import { ProductDetailContactBar } from "@/features/products/components/product-detail/product-detail-contact-bar.view";
 import { ProductDetailDescription } from "@/features/products/components/product-detail/product-detail-description.view";
@@ -86,6 +87,9 @@ export const ProductDetailView = ({ productId }: ProductDetailViewProps) => {
       <ProductDetailGallery product={product} />
       <ProductDetailInfo product={product} />
       <ProductDetailDescription product={product} />
+      {product.owner ? (
+        <ListingOwnerCard owner={product.owner} backlink={detailPath} />
+      ) : null}
       {hasMapCoords ? (
         <ProductDetailMap
           latitude={product.latitude!}

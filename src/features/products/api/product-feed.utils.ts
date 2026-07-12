@@ -81,6 +81,8 @@ export const buildProductFeedQuery = (filters: ProductFeedFilters, page: number,
   if (filters.cityId) params.set("cityId", String(filters.cityId));
   if (filters.publishedWithin) params.set("publishedWithin", filters.publishedWithin);
   if (filters.promotion === "quick_sale") params.set("promotion", "quick_sale");
+  if (filters.hasLocation) params.set("hasLocation", "1");
+  if (filters.userId) params.set("userId", String(filters.userId));
 
   return params.toString();
 };

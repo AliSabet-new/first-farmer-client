@@ -30,8 +30,22 @@ export const ProductDetailReviews = ({
 
   return (
     <section className="mt-4 px-1 pb-2">
-      <div className="mt-4 pb-2">
-        <span className="text-sm font-bold text-neutral-800">نظرات کاربران</span>
+      <div className="mt-4 mb-3 flex items-center justify-between gap-3">
+        <div className="flex items-baseline gap-2">
+          <span className="text-sm font-bold text-foreground">نظرات کاربران</span>
+          {hasReviews ? (
+            <span className="text-xs text-muted-foreground">({reviews.length})</span>
+          ) : null}
+        </div>
+        {hasReviews ? (
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            className="text-xs font-semibold text-primary"
+          >
+            مشاهده همه
+          </button>
+        ) : null}
       </div>
 
       {hasReviews ? (

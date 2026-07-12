@@ -38,6 +38,14 @@ export type ProductDetailApiItem = {
   locationLabel: string | null;
   media: ProductDetailMediaApiItem[];
   video?: ListingVideo | null;
+  owner?: {
+    id: number;
+    firstName: string | null;
+    lastName: string | null;
+    avatar: string | null;
+    isVerified: boolean;
+    responseStatus: "AVAILABLE" | "BUSY" | null;
+  } | null;
 };
 
 export type ProductDetailApiResponse = {
@@ -95,4 +103,12 @@ export type ProductDetail = {
   promotionUntil: string | null;
   promotionIsQuickSale: boolean;
   mapsUrl: string | null;
+  owner: {
+    id: number;
+    firstName: string | null;
+    lastName: string | null;
+    avatar: string | null;
+    isVerified: boolean;
+    responseStatus: "AVAILABLE" | "BUSY" | null;
+  } | null;
 };

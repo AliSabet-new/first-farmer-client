@@ -90,6 +90,7 @@ function mapAdApiToProductApi(item: AdDetailApiItem): ProductDetailApiItem {
     locationLabel: item.locationLabel,
     media: item.media,
     video: item.video ?? null,
+    owner: item.owner ?? null,
   };
 }
 

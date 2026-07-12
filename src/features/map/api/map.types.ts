@@ -31,4 +31,10 @@ export type MapMarkersApiResponse = {
 
 export type MapLayerId = "products" | "ads";
 
-export type MapBaseStyleId = "streets" | "satellite" | "dark";
+export type MapBaseStyleId =
+  | "streets"
+  | "light"
+  | "dark"
+  | "satellite"
+  | "terrain"
+  | "outdoors";

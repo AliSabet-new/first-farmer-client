@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronUp } from "lucide-react";
 import {
+  createParser,
   parseAsBoolean,
   parseAsInteger,
   parseAsString,
@@ -29,6 +30,20 @@ import { ProductsFeedShimmer, ProductsLoadMoreShimmer } from "@/features/product
 import { useProductFeed } from "@/features/products/api/use-product-feed.api";
 import type { ProductFeedFilters } from "@/features/products/api/product-feed.types";
 
+/** Accepts `true` / `1` from the map CTA; clears cleanly from the URL. */
+const onMapParser = createParser({
+  parse: (value) => {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === "true" || normalized === "1") return true;
+    if (normalized === "false" || normalized === "0") return false;
+    return null;
+  },
+  serialize: (value) => (value ? "true" : "false"),
+  eq: (a, b) => a === b,
+})
+  .withDefault(false)
+  .withOptions({ clearOnDefault: true });
+
 export const ProductsFeed = () => {
   const [searchParam, setSearchParam] = useQueryState("search", parseAsString.withDefault(""));
   const [categoryId, setCategoryId] = useQueryState("category", parseAsInteger);
@@ -41,6 +56,7 @@ export const ProductsFeed = () => {
   );
   const [priceMinParam, setPriceMinParam] = useQueryState("priceMin", parseAsInteger);
   const [priceMaxParam, setPriceMaxParam] = useQueryState("priceMax", parseAsInteger);
+  const [onMap, setOnMap] = useQueryState("onMap", onMapParser);
 
   const [searchInput, setSearchInput] = useState(searchParam);
   const [locationOpen, setLocationOpen] = useState(false);
@@ -102,8 +118,9 @@ export const ProductsFeed = () => {
       promotion: quickSale ? "quick_sale" : null,
       priceMin: priceMinParam,
       priceMax: priceMaxParam,
+      hasLocation: onMap || undefined,
     }),
-    [searchParam, categoryId, provinceId, cityId, publishedWithin, quickSale, priceMinParam, priceMaxParam],
+    [searchParam, categoryId, provinceId, cityId, publishedWithin, quickSale, priceMinParam, priceMaxParam, onMap],
   );
 
   const { items, isInitialLoading, isEmpty, canLoadMore, fetchNextPage, isFetchingNextPage, currentPage, hasNextPage } =
@@ -122,8 +139,9 @@ export const ProductsFeed = () => {
         provinceId ?? "",
         cityId ?? "",
         String(quickSale),
+        String(onMap),
       ].join("|"),
-    [searchParam, categoryId, filters.priceMin, filters.priceMax, publishedWithin, provinceId, cityId, quickSale],
+    [searchParam, categoryId, filters.priceMin, filters.priceMax, publishedWithin, provinceId, cityId, quickSale, onMap],
   );
 
   const { isRestoring: isRestoringListScroll } = useListScrollRestore(PRODUCTS_LIST_SCROLL, {
@@ -177,8 +195,9 @@ export const ProductsFeed = () => {
     if (priceMinParam != null || priceMaxParam != null) count++;
     if (publishedWithin) count++;
     if (quickSale) count++;
+    if (onMap) count++;
     return count;
-  }, [priceMinParam, priceMaxParam, publishedWithin, quickSale]);
+  }, [priceMinParam, priceMaxParam, publishedWithin, quickSale, onMap]);
 
   const hasListFilters = Boolean(
     searchParam ||
@@ -187,11 +206,12 @@ export const ProductsFeed = () => {
       cityId ||
       quickSale ||
       publishedWithin ||
+      onMap ||
       priceMinParam != null ||
       priceMaxParam != null,
   );
 
-  const showSpecialSales = !searchParam && !quickSale;
+  const showSpecialSales = !searchParam && !quickSale && !onMap;
 
   const filterChips = useMemo(() => {
     const chips: Array<{ id: string; label: string; onRemove: () => void }> = [];
@@ -271,6 +291,16 @@ export const ProductsFeed = () => {
       });
     }
 
+    if (onMap) {
+      chips.push({
+        id: "onMap",
+        label: "روی نقشه",
+        onRemove: () => {
+          void setOnMap(null);
+        },
+      });
+    }
+
     return chips;
   }, [
     searchParam,
@@ -284,6 +314,7 @@ export const ProductsFeed = () => {
     cityId,
     selectedCities,
     quickSale,
+    onMap,
     setSearchParam,
     setCategoryId,
     setPriceMinParam,
@@ -292,6 +323,7 @@ export const ProductsFeed = () => {
     setProvinceId,
     setCityId,
     setQuickSale,
+    setOnMap,
   ]);
 
   const clearAllFilters = () => {
@@ -304,6 +336,7 @@ export const ProductsFeed = () => {
     setPublishedWithin(null);
     setPriceMinParam(null);
     setPriceMaxParam(null);
+    void setOnMap(null);
   };
 
   const applyDrawerFilters = () => {
@@ -321,6 +354,7 @@ export const ProductsFeed = () => {
     setPriceMinParam(null);
     setPriceMaxParam(null);
     setPublishedWithin(null);
+    void setOnMap(null);
     setFilterOpen(false);
   };
 
@@ -441,6 +475,10 @@ export const ProductsFeed = () => {
         onPublishedWithinChange={setDraftPublishedWithin}
         quickSaleActive={quickSale}
         onQuickSaleToggle={() => setQuickSale(!quickSale)}
+        onMapActive={onMap}
+        onOnMapToggle={() => {
+          void setOnMap(onMap ? null : true);
+        }}
         onApply={applyDrawerFilters}
         onClear={clearDrawerDraft}
       />

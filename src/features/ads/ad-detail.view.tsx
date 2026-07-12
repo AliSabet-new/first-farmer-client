@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Phone } from "lucide-react";
 
 import { BottomNavigationPlus } from "@/components/bottom-navigation-plus";
+import { ListingOwnerCard } from "@/features/follows/components/listing-owner-card.view";
 import { useAdDetail } from "@/features/ads/api/use-ad-detail.api";
 import { AdDetailInfo } from "@/features/ads/components/ad-detail/ad-detail-info.view";
 import { ListingDetailSimilarSection } from "@/features/listing-detail/components/listing-detail-similar-section.view";
@@ -82,6 +83,9 @@ export const AdDetailView = ({ adId }: AdDetailViewProps) => {
       <ProductDetailGallery product={ad} />
       <AdDetailInfo ad={ad} />
       <ProductDetailDescription product={ad} />
+      {ad.owner ? (
+        <ListingOwnerCard owner={ad.owner} backlink={detailPath} label="آگهی‌دهنده" />
+      ) : null}
       {hasMapCoords ? (
         <ProductDetailMap latitude={ad.latitude!} longitude={ad.longitude!} />
       ) : null}
