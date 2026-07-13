@@ -81,8 +81,12 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
   const imageUrls = useMemo(
     () =>
       imageMessages
-        .map((message) => resolveAttachmentUrl(getAttachment(message)?.filePath))
-        .filter((url): url is string => Boolean(url)),
+        .map((message) => {
+          const url = resolveAttachmentUrl(getAttachment(message)?.filePath);
+          if (!url) return null;
+          return { src: url, caption: message.body };
+        })
+        .filter((item): item is { src: string; caption: string | null } => Boolean(item)),
     [imageMessages],
   );
   const viewer = useChatImageViewer(imageUrls.length);

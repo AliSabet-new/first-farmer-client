@@ -9,11 +9,11 @@ export const BOTTOM_NAV_WRAPPER_CLASS =
 
 /** The bottom bar surface (light). */
 export const BOTTOM_NAV_BAR_CLASS =
-  "flex h-14 w-full items-stretch rounded-t-2xl border border-b-0 border-primary/15 bg-white/90 backdrop-blur-lg";
+  "flex h-14 w-full items-stretch border border-b-0 border-primary/15 bg-white/90 backdrop-blur-lg";
 
 /** The bottom bar surface (dark). */
 export const BOTTOM_NAV_BAR_DARK_CLASS =
-  "flex h-14 w-full items-stretch rounded-t-2xl border-t border-primary/25 bg-white-900/95 backdrop-blur-lg";
+  "flex h-14 w-full items-stretch border-t border-primary/25 bg-white-900/95 backdrop-blur-lg";
 
 /** Accent color for the primary (create) action. */
 export const BOTTOM_NAV_ACCENT_COLOR = "#15803d";

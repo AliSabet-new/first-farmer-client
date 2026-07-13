@@ -65,7 +65,8 @@ export const AppHeader = ({
       <div className="fixed inset-x-0 top-0 z-[200] w-full">
         <div
           className={cn(
-            "mx-auto w-full bg-background px-2 py-3",
+            "mx-auto w-full bg-background/95 backdrop-blur-md",
+            leadingType === "search" ? "px-2 py-2" : "px-2 py-3",
             maxWidth,
             className,
           )}

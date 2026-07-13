@@ -8,51 +8,65 @@ import { ServicesGridShimmer } from "@/features/services/components/services-gri
 import { ServicesRowCard } from "@/features/services/components/services-row-card.view";
 import { ServicesSectionHeader } from "@/features/services/components/services-section-header.view";
 import {
-  SERVICES_ANALYTICS_LINK,
   SERVICES_APP_LINK,
-  SERVICES_MAP_LINK,
   SERVICES_QUICK_ACTIONS,
   SERVICES_SUPPORT_LINKS,
 } from "@/features/services/services.config";
 import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 
 export const ServicesPageView = () => {
-  const { items, isLoading } = useServicesPageData();
+  const { featuredItems, otherItems, isLoading } = useServicesPageData();
 
   const handleProtectedNav = (href: string) => {
     navigateToProtectedRoute(href);
   };
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md bg-muted/30 pb-28" dir="rtl">
-      <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
-        <div className="px-4 py-4 text-center">
-          <h1 className="text-base font-bold text-foreground">خدمات</h1>
-          <p className="mt-0.5 text-xs text-muted-foreground">دسترسی سریع به بخش‌های اول‌کشاورز</p>
+    <div className="mx-auto min-h-dvh w-full max-w-md bg-muted/20 pb-28" dir="rtl">
+      <header className="sticky top-0 z-10 border-b border-border/70 bg-background/95 backdrop-blur">
+        <div className="px-4 py-3.5 text-center">
+          <h1 className="text-[15px] font-bold text-foreground">خدمات</h1>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            دسترسی سریع به بخش‌های اول‌کشاورز
+          </p>
         </div>
       </header>
 
-      <div className="space-y-6 px-4 py-5">
+      <div className="space-y-5 px-4 py-4">
         <section>
-          <ServicesSectionHeader title="دسته‌بندی خدمات" />
+          <ServicesSectionHeader title="خدمات اصلی" />
           {isLoading ? (
-            <ServicesGridShimmer />
-          ) : (
-            <div className="grid grid-cols-3 gap-4">
-              {items.map((item) => (
-                <ServicesGridCard key={item.id} item={item} showCount />
-              ))}
+            <ServicesGridShimmer count={3} cols={3} />
+          ) : featuredItems.length > 0 ? (
+            <div className="rounded-2xl border border-primary/10 bg-card px-2 py-3.5">
+              <div className="grid grid-cols-3 justify-items-center gap-y-2">
+                {featuredItems.map((item) => (
+                  <ServicesGridCard
+                    key={item.id}
+                    item={item}
+                    featured
+                    showCount
+                  />
+                ))}
+              </div>
             </div>
-          )}
+          ) : null}
         </section>
 
-        <section>
-          <ServicesSectionHeader title="آمار و نقشه" />
-          <div className="space-y-2">
-            <ServicesRowCard item={SERVICES_MAP_LINK} />
-            <ServicesRowCard item={SERVICES_ANALYTICS_LINK} />
-          </div>
-        </section>
+        {isLoading || otherItems.length > 0 ? (
+          <section>
+            <ServicesSectionHeader title="سایر خدمات" />
+            {isLoading ? (
+              <ServicesGridShimmer />
+            ) : (
+              <div className="grid grid-cols-3 justify-items-center gap-x-2 gap-y-4 py-1">
+                {otherItems.map((item) => (
+                  <ServicesGridCard key={item.id} item={item} showCount />
+                ))}
+              </div>
+            )}
+          </section>
+        ) : null}
 
         <section>
           <ServicesSectionHeader title="ثبت سریع" />
@@ -80,9 +94,13 @@ export const ServicesPageView = () => {
 
         <section>
           <ServicesSectionHeader title="پشتیبانی" />
-          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+          <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
             {SERVICES_SUPPORT_LINKS.map((link, index) => (
-              <LinkRow key={link.id} item={link} isLast={index === SERVICES_SUPPORT_LINKS.length - 1} />
+              <LinkRow
+                key={link.id}
+                item={link}
+                isLast={index === SERVICES_SUPPORT_LINKS.length - 1}
+              />
             ))}
           </div>
         </section>
@@ -105,15 +123,15 @@ const LinkRow = ({
   return (
     <Link
       href={item.href}
-      className={`flex items-center justify-between gap-3 px-4 py-3.5 transition hover:bg-muted/50 ${
-        isLast ? "" : "border-b border-border/60"
+      className={`flex items-center justify-between gap-3 px-3.5 py-3.5 transition hover:bg-muted/40 ${
+        isLast ? "" : "border-b border-border/50"
       }`}
     >
       <span className="flex items-center gap-3">
         <span className="flex size-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
           <Icon className="size-4" />
         </span>
-        <span className="text-sm font-medium text-foreground">{item.title}</span>
+        <span className="text-[13px] font-medium text-foreground">{item.title}</span>
       </span>
       <span className="text-muted-foreground">‹</span>
     </Link>

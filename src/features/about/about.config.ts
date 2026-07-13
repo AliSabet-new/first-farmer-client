@@ -1,8 +1,8 @@
-import type { LandingAboutItem } from "@/features/home/components/landing-about/api/landing-about.types";
+import type { AboutItem } from "@/features/about/api/about.types";
 
 export const ABOUT_HERO_IMAGE = "/new-banners/about.webp";
 
-export const ABOUT_FALLBACK: LandingAboutItem = {
+export const ABOUT_FALLBACK: AboutItem = {
   outerImageUrl: ABOUT_HERO_IMAGE,
   title: "اول‌کشاورز، همراه همیشگی کشاورز",
   subtitle: "",

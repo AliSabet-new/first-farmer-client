@@ -4,11 +4,11 @@ import Image from "next/image";
 
 import { AppLogo } from "@/components/app-logo";
 import { ABOUT_FALLBACK, APP_VERSION } from "@/features/about/about.config";
-import { useLandingAbout } from "@/features/home/components/landing-about/api/use-landing-about.api";
+import { useAbout } from "@/features/about/api/use-about.api";
 import { InfoPageShell } from "@/features/info-pages/components/info-page-shell.view";
 
 export const AboutPageView = () => {
-  const { data, isLoading } = useLandingAbout();
+  const { data, isLoading } = useAbout();
   const item = data ?? ABOUT_FALLBACK;
   const heading = [item.title, item.subtitle].filter(Boolean).join(" ");
 

@@ -29,7 +29,20 @@ export const useConversations = () => {
     staleTime: 15_000,
   });
 
-  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = (query.data?.pages.flatMap((page) => page.items) ?? []).slice().sort((a, b) => {
+    // Official channel always first, then other pinned chats, then recency.
+    const aBroadcast = a.kind === "BROADCAST" ? 1 : 0;
+    const bBroadcast = b.kind === "BROADCAST" ? 1 : 0;
+    if (aBroadcast !== bBroadcast) return bBroadcast - aBroadcast;
+
+    const aPinned = a.isPinned ? 1 : 0;
+    const bPinned = b.isPinned ? 1 : 0;
+    if (aPinned !== bPinned) return bPinned - aPinned;
+
+    const aTime = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
+    const bTime = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
+    return bTime - aTime;
+  });
 
   return {
     ...query,

@@ -285,47 +285,11 @@
   transform: scale(1) !important;
 }
 
-/* Centered banner peeks stay inside the section — no page X scroll */
-.landing-banner-peek {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: clip;
-  overflow-y: visible;
-}
-
-.landing-banner-peek-swiper {
+/* Full-width home banner */
+.landing-banner-swiper {
   width: 100%;
   max-width: 100%;
   overflow: hidden !important;
-}
-
-.landing-banner-peek-swiper .swiper-wrapper {
-  align-items: center;
-}
-
-.landing-banner-peek-swiper .swiper-slide {
-  opacity: 0.7;
-  transition: opacity 0.4s ease;
-  box-sizing: border-box;
-}
-
-.landing-banner-peek-swiper .swiper-slide-active {
-  opacity: 1;
-  z-index: 2;
-}
-
-.landing-banner-peek-swiper .swiper-slide .landing-banner-peek-card {
-  transform: scale(0.92);
-  transform-origin: center center;
-  box-shadow: none;
-  transition:
-    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.45s ease;
-}
-
-.landing-banner-peek-swiper .swiper-slide-active .landing-banner-peek-card {
-  transform: scale(1);
-  box-shadow: 0 14px 32px -14px rgba(15, 23, 42, 0.32);
 }
 
 @keyframes shimmer {
@@ -334,5 +298,15 @@
   }
   100% {
     transform: translateX(120%);
+  }
+}
+
+/* Home articles title ticker (RTL: titles drift toward the left) */
+@keyframes news-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(50%);
   }
 }

@@ -63,7 +63,10 @@ export const conversationInitials = (
 
 export const messagePreview = (message: ChatMessage | null | undefined, fallback?: string | null): string => {
   if (!message) return fallback ?? "";
-  if (message.kind === "ATTACHMENT") return "🖼️ تصویر";
+  if (message.kind === "ATTACHMENT") {
+    const caption = message.body?.trim();
+    return caption ? `🖼️ ${caption}` : "🖼️ تصویر";
+  }
   if (message.kind === "LISTING_CARD") return "📎 آگهی";
   if (message.kind === "SYSTEM") return message.body ?? "";
   return message.body ?? "";

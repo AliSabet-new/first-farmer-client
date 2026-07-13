@@ -1,0 +1,178 @@
+"use client";
+
+import { cn } from "@/lib/utils";
+import { LANDING_BANNER_UPLOAD } from "@/features/home/components/landing-banner/landing-banner.constants";
+
+type LandingPulseProps = {
+  className?: string;
+  delayMs?: number;
+  rounded?: "none" | "md" | "lg" | "xl" | "full";
+};
+
+const roundedMap = {
+  none: "rounded-none",
+  md: "rounded-md",
+  lg: "rounded-lg",
+  xl: "rounded-xl",
+  full: "rounded-full",
+} as const;
+
+/** Soft brand-tinted shimmer block for landing skeletons */
+export const LandingPulse = ({
+  className,
+  delayMs = 0,
+  rounded = "xl",
+}: LandingPulseProps) => {
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        "relative overflow-hidden",
+        "bg-linear-to-br from-emerald-50/90 via-muted/50 to-lime-50/60",
+        roundedMap[rounded],
+        className,
+      )}
+    >
+      <div
+        className="absolute inset-0 -translate-x-full animate-[shimmer_1.35s_ease-in-out_infinite] bg-linear-to-r from-transparent via-white/75 to-transparent"
+        style={{ animationDelay: `${delayMs}ms` }}
+      />
+    </div>
+  );
+};
+
+export const LandingStoriesShimmer = () => (
+  <div className="flex w-full items-start justify-evenly gap-1 px-1 py-1" aria-hidden>
+    {Array.from({ length: 3 }).map((_, index) => (
+      <div key={index} className="flex w-[4.75rem] flex-col items-center gap-1.5">
+        <LandingPulse rounded="full" className="size-[3.55rem]" delayMs={index * 90} />
+        <LandingPulse className="h-2.5 w-12" rounded="full" delayMs={index * 90 + 40} />
+      </div>
+    ))}
+  </div>
+);
+
+export const LandingBannerShimmer = () => (
+  <section className="mx-auto w-full max-w-md overflow-hidden" aria-hidden>
+    <div
+      className="relative w-full overflow-hidden"
+      style={{ aspectRatio: LANDING_BANNER_UPLOAD.aspectRatio }}
+    >
+      <LandingPulse rounded="none" className="absolute inset-0" />
+      <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center gap-1.5">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <LandingPulse
+            key={index}
+            rounded="full"
+            className={cn("h-1.5", index === 0 ? "w-4" : "w-1.5")}
+            delayMs={120 + index * 60}
+          />
+        ))}
+      </div>
+    </div>
+  </section>
+);
+
+export const LandingServicesShimmer = () => (
+  <section className="mx-auto w-full max-w-md" aria-hidden>
+    <div className="grid grid-cols-4 justify-items-center gap-x-2 gap-y-3.5 px-4 py-3">
+      {Array.from({ length: 8 }).map((_, index) => (
+        <div key={index} className="flex w-full max-w-16 flex-col items-center gap-1.5">
+          <LandingPulse rounded="full" className="size-[3.35rem]" delayMs={index * 55} />
+          <LandingPulse className="h-2.5 w-12" rounded="full" delayMs={index * 55 + 30} />
+        </div>
+      ))}
+    </div>
+  </section>
+);
+
+export const LandingSectionHeaderShimmer = () => (
+  <div className="flex items-center justify-between gap-3 px-3" aria-hidden>
+    <div className="flex items-center gap-2">
+      <LandingPulse className="h-3.5 w-[3px]" rounded="full" />
+      <LandingPulse className="h-3.5 w-28" rounded="full" delayMs={40} />
+    </div>
+    <LandingPulse className="h-3 w-16" rounded="full" delayMs={80} />
+  </div>
+);
+
+type CarouselShimmerProps = {
+  count?: number;
+  withMeta?: boolean;
+  withPrice?: boolean;
+};
+
+export const LandingCarouselShimmer = ({
+  count = 2,
+  withMeta = true,
+  withPrice = true,
+}: CarouselShimmerProps) => (
+  <section className="mx-auto w-full max-w-md py-3" aria-hidden>
+    <LandingSectionHeaderShimmer />
+    <div className="mt-3 flex gap-3 overflow-hidden px-3">
+      {Array.from({ length: count }).map((_, index) => (
+        <div
+          key={index}
+          className="w-[82%] shrink-0 overflow-hidden rounded-xl ring-1 ring-border/50"
+        >
+          <LandingPulse className="aspect-[2.25/1] w-full" rounded="none" delayMs={index * 80} />
+          <div className="space-y-2 px-3 py-2.5">
+            <LandingPulse className="h-3.5 w-[80%]" rounded="full" delayMs={index * 80 + 40} />
+            {withMeta ? (
+              <LandingPulse className="h-2.5 w-[40%]" rounded="full" delayMs={index * 80 + 70} />
+            ) : null}
+            {withPrice ? (
+              <div className="border-t border-border/40 pt-2">
+                <LandingPulse className="h-4 w-28" rounded="full" delayMs={index * 80 + 100} />
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+);
+
+export const LandingMarketPricesShimmer = () => (
+  <section className="mx-auto w-full max-w-md py-3" aria-hidden>
+    <LandingSectionHeaderShimmer />
+    <div className="mt-3 flex gap-3 overflow-hidden px-3">
+      {Array.from({ length: 2 }).map((_, index) => (
+        <div
+          key={index}
+          className="w-[78%] shrink-0 rounded-2xl p-3 ring-1 ring-border/60"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <LandingPulse rounded="full" className="size-11" delayMs={index * 70} />
+              <div className="space-y-1.5">
+                <LandingPulse className="h-3.5 w-24" rounded="full" delayMs={index * 70 + 30} />
+                <LandingPulse className="h-2.5 w-20" rounded="full" delayMs={index * 70 + 50} />
+              </div>
+            </div>
+            <LandingPulse className="h-5 w-14" rounded="full" delayMs={index * 70 + 40} />
+          </div>
+          <div className="mt-3 flex items-end justify-between border-t border-border/50 pt-2.5">
+            <LandingPulse className="h-2.5 w-16" rounded="full" delayMs={index * 70 + 80} />
+            <LandingPulse className="h-4 w-24" rounded="full" delayMs={index * 70 + 100} />
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+);
+
+export const LandingNewsShimmer = () => (
+  <section className="mx-auto w-full max-w-md py-3" aria-hidden>
+    <LandingSectionHeaderShimmer />
+    <div className="mt-2 overflow-hidden border-y border-border/60 bg-muted/20 py-2.5">
+      <div className="flex items-center gap-4 px-3">
+        <LandingPulse className="h-3 w-40" rounded="full" delayMs={0} />
+        <LandingPulse className="size-1" rounded="full" delayMs={40} />
+        <LandingPulse className="h-3 w-32" rounded="full" delayMs={80} />
+        <LandingPulse className="size-1" rounded="full" delayMs={100} />
+        <LandingPulse className="h-3 w-36" rounded="full" delayMs={120} />
+      </div>
+    </div>
+  </section>
+);

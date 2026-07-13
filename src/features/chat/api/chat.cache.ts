@@ -99,8 +99,8 @@ export const removeInboxConversation = (queryClient: QueryClient, publicId: stri
 };
 
 /**
- * Bump a conversation's preview/time in the inbox cache and move it to the top.
- * Returns true when the conversation existed in the cache, false otherwise.
+ * Bump a conversation's preview/time in the inbox cache and move it toward the top.
+ * Pinned / official broadcast rows always stay above regular chats.
  */
 export const bumpInboxConversation = (
   queryClient: QueryClient,
@@ -127,10 +127,38 @@ export const bumpInboxConversation = (
 
     const updated: InboxConversation = { ...found, ...patch };
     const firstPage = pagesWithout[0] ?? { items: [], hasNextPage: false };
-    pagesWithout[0] = { ...firstPage, items: [updated, ...firstPage.items] };
+    pagesWithout[0] = {
+      ...firstPage,
+      items: insertInboxItem(firstPage.items, updated),
+    };
 
     return { ...prev, pages: pagesWithout };
   });
 
   return Boolean(found);
+};
+
+const isAnchoredInboxItem = (item: InboxConversation) =>
+  item.kind === "BROADCAST" || item.isPinned;
+
+/** Keep broadcast/pinned chats first; insert a bumped chat right after them. */
+const insertInboxItem = (items: InboxConversation[], item: InboxConversation): InboxConversation[] => {
+  if (isAnchoredInboxItem(item)) {
+    const rest = items.filter((row) => !isAnchoredInboxItem(row));
+    const anchored = [item, ...items.filter((row) => isAnchoredInboxItem(row) && row.publicId !== item.publicId)];
+    // Broadcast channel always leads other pinned chats.
+    anchored.sort((a, b) => {
+      if (a.kind === "BROADCAST" && b.kind !== "BROADCAST") return -1;
+      if (b.kind === "BROADCAST" && a.kind !== "BROADCAST") return 1;
+      return 0;
+    });
+    return [...anchored, ...rest];
+  }
+
+  let insertAt = 0;
+  while (insertAt < items.length && isAnchoredInboxItem(items[insertAt]!)) {
+    insertAt += 1;
+  }
+
+  return [...items.slice(0, insertAt), item, ...items.slice(insertAt)];
 };

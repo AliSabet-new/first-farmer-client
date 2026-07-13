@@ -1,65 +1,48 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Image from "next/image";
+import type { CSSProperties } from "react";
 
 import { Link } from "@/components/link";
 import { articleDetailPath } from "@/features/articles/api/article.utils";
 
 import type { NewsRotatorProps } from "@/features/home/components/landing-news/components/news-rotator/types";
 
-const NEWS_IMAGE_SIZES = "(max-width: 28rem) 100vw, 28rem";
-const ROTATE_MS = 5000;
-const FADE_MS = 350;
-
 export const NewsRotator = ({ items }: NewsRotatorProps) => {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isVisible, setIsVisible] = useState(true);
+  if (items.length === 0) return null;
 
-  useEffect(() => {
-    if (items.length <= 1) return;
-
-    const interval = setInterval(() => {
-      setIsVisible(false);
-
-      window.setTimeout(() => {
-        setCurrentIndex((prev) => (prev + 1) % items.length);
-        setIsVisible(true);
-      }, FADE_MS);
-    }, ROTATE_MS);
-
-    return () => clearInterval(interval);
-  }, [items.length]);
-
-  const currentItem = items[currentIndex];
-  if (!currentItem) return null;
+  // Keep the loop snappy even with many titles
+  const durationSec = Math.max(5, items.length * 1.15);
+  const loopItems = [...items, ...items];
 
   return (
-    <div className="relative h-[245px] overflow-hidden">
+    <div className="group relative overflow-hidden border-y border-border/60 bg-muted/25">
       <div
-        className={`absolute inset-0 h-full w-full transition-opacity duration-500 ${
-          isVisible ? "opacity-100" : "opacity-0"
-        }`}
-      >
-        <Link
-          href={articleDetailPath(currentItem.id)}
-          className="relative block h-full w-full"
-        >
-          <Image
-            src={currentItem.coverImageUrl}
-            alt={currentItem.title}
-            fill
-            sizes={NEWS_IMAGE_SIZES}
-            className="object-cover"
-            priority={currentIndex === 0}
-          />
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 start-0 z-10 w-8 bg-linear-to-l from-background to-transparent"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 end-0 z-10 w-8 bg-linear-to-r from-background to-transparent"
+      />
 
-          <div className="absolute bottom-0 left-0 right-0 flex h-20 items-center bg-gradient-to-t from-black/90 via-black/70 to-transparent px-2">
-            <span className="line-clamp-2 text-xs font-bold text-white">
-              {currentItem.title}
-            </span>
-          </div>
-        </Link>
+      <div
+        className="flex w-max items-center gap-4 py-2.5 motion-safe:animate-[news-marquee_6s_linear_infinite] motion-safe:group-hover:[animation-play-state:paused]"
+        style={{ animationDuration: `${durationSec}s` } satisfies CSSProperties}
+        dir="rtl"
+      >
+        {loopItems.map((item, index) => (
+          <Link
+            key={`${item.id}-${index}`}
+            href={articleDetailPath(item.id)}
+            className="inline-flex shrink-0 items-center gap-4 text-[13px] font-semibold text-foreground/85 transition-colors hover:text-primary"
+          >
+            <span className="whitespace-nowrap">{item.title}</span>
+            <span
+              aria-hidden
+              className="size-1 shrink-0 rounded-full bg-primary/50"
+            />
+          </Link>
+        ))}
       </div>
     </div>
   );

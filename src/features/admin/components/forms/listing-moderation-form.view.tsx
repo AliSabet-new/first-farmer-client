@@ -76,7 +76,8 @@ export const ListingModerationForm = ({ record, isPending, onSave }: ListingMode
       {rejectReasonError ? <p className="text-xs text-destructive">{rejectReasonError}</p> : null}
       {record.status ? (
         <p className="text-xs text-muted-foreground">
-          نمایش توسط کاربر: {String(record.status) === "ACTIVE" ? "فعال" : "غیرفعال"}
+          با تأیید ادمین، آگهی/محصول به‌صورت خودکار در لیست عمومی نمایش داده می‌شود.
+          {String(record.status) === "ACTIVE" ? " (وضعیت فعلی: فعال)" : " (وضعیت فعلی: غیرفعال)"}
         </p>
       ) : null}
       <Button type="submit" className="w-full" disabled={isPending}>

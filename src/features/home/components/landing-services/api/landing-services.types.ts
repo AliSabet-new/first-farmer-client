@@ -24,6 +24,7 @@ export type LandingServicesApiResponse = {
     counts: {
       classifiedListings: number;
       ownerProducts: number;
+      activeUsers: number;
       advertisements: number;
       properties: number;
     };

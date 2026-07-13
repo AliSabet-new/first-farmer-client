@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQueries } from "@tanstack/react-query";
-import { Bell, Calendar, FileText, Flag, Hash, Newspaper, Package, Settings, Ticket, Users, Video } from "lucide-react";
+import { Bell, Calendar, FileText, Flag, Hash, MessageSquareQuote, Newspaper, Package, Settings, Ticket, Users, Video } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { adminApi } from "@/features/admin/api/admin.api";
@@ -25,6 +25,7 @@ const cards: DashboardCard[] = [
   { key: "events", title: "رویدادها", icon: Calendar, resource: "events", href: "/admin/events" },
   { key: "notifications", title: "اعلان‌ها", icon: Bell, resource: "notifications", href: "/admin/notifications" },
   { key: "reports", title: "گزارش‌ها", icon: Flag, resource: "reports", href: "/admin/reports" },
+  { key: "reviews", title: "نظرات", icon: MessageSquareQuote, resource: "reviews", href: "/admin/reviews" },
   { key: "tickets", title: "تیکت‌ها", icon: Ticket, resource: "tickets", href: "/admin/tickets" },
   { key: "platform-settings", title: "تنظیمات", icon: Settings, resource: "platform-settings", href: "/admin/platform-settings" },
 ];

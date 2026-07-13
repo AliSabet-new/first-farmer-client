@@ -22,7 +22,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { useUpdateProfile } from "@/features/profile/api/use-update-profile.api";
-import type { UserResponseStatus } from "@/features/profile/api/use-update-profile.api";
+import type {
+  UpdateProfilePayload,
+  UserResponseStatus,
+} from "@/features/profile/api/use-update-profile.api";
 import {
   profileDisplayName,
   profileInitials,
@@ -181,23 +184,30 @@ export const ProfileUpdatePageView = () => {
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    updateProfile(
-      {
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        email: email.trim(),
-        avatar: avatarFile ?? undefined,
-        responseStatus,
-        smsNotificationsEnabled: smsEnabled,
+
+    const payload: UpdateProfilePayload = {
+      responseStatus,
+      smsNotificationsEnabled: smsEnabled,
+    };
+
+    const trimmedFirst = firstName.trim();
+    const trimmedLast = lastName.trim();
+    const trimmedEmail = email.trim();
+
+    if (trimmedFirst) payload.firstName = trimmedFirst;
+    if (trimmedLast) payload.lastName = trimmedLast;
+    if (trimmedEmail) payload.email = trimmedEmail;
+    else if (profile?.email) payload.email = "";
+
+    if (avatarFile) payload.avatar = avatarFile;
+
+    updateProfile(payload, {
+      onSuccess: (data) => {
+        if (data.status === "success") {
+          router.push("/profile");
+        }
       },
-      {
-        onSuccess: (data) => {
-          if (data.status === "success") {
-            router.push("/profile");
-          }
-        },
-      },
-    );
+    });
   };
 
   const avatarUrl = avatarPreview ?? resolveStorageUrl(profile?.avatar);
@@ -270,7 +280,9 @@ export const ProfileUpdatePageView = () => {
         <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
           <h2 className="text-sm font-bold text-foreground">اطلاعات شخصی</h2>
           <div className="space-y-2">
-            <Label htmlFor="firstName">نام</Label>
+            <Label htmlFor="firstName">
+              نام <span className="font-normal text-muted-foreground">(اختیاری)</span>
+            </Label>
             <Input
               id="firstName"
               value={firstName}
@@ -279,7 +291,9 @@ export const ProfileUpdatePageView = () => {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="lastName">نام خانوادگی</Label>
+            <Label htmlFor="lastName">
+              نام خانوادگی <span className="font-normal text-muted-foreground">(اختیاری)</span>
+            </Label>
             <Input
               id="lastName"
               value={lastName}

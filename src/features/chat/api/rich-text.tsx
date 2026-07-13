@@ -2,37 +2,78 @@ import { Fragment, type ReactNode } from "react";
 
 /**
  * Lightweight, dependency-free "markdown-lite" for chat bubbles (WhatsApp style):
- *   *bold*   _italic_   ~strike~   `code`
+ *   *bold*   _italic_   ~strike~   `code`   ||red||
  *
  * Design goals:
  * - Zero dependencies / no bundle impact.
  * - Output is React nodes (auto-escaped) — no dangerouslySetInnerHTML, no XSS.
  * - Cheap: a few regex passes over already-visible text; callers memoize per message.
+ * - Allows optional spaces before the closing marker (common with RTL image captions).
  */
 type Rule = {
   regex: RegExp;
   render: (inner: ReactNode, key: string) => ReactNode;
 };
 
-// Content must start and end with a non-space char (avoids matching "* *").
-// Written without lookbehind for older Safari/iOS compatibility.
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * open + non-space-led content + optional spaces + close
+ * e.g. ||تست|| and ||تست || both match; "* 3 = 15 and *" does not.
+ */
+const marked = (open: string, close: string) => {
+  const o = escapeRegExp(open);
+  const c = escapeRegExp(close);
+  return new RegExp(`${o}(\\S(?:[\\s\\S]*?\\S)?)\\s*${c}`, "g");
+};
+
 // `code` is first so its content is captured as a node and protected from other rules.
 const RULES: Rule[] = [
   {
-    regex: /`(\S|\S.*?\S)`/g,
+    regex: marked("`", "`"),
     render: (c, k) => (
-      <code key={k} className="rounded bg-black/10 px-1 py-0.5 font-mono text-[0.85em] dark:bg-white/15">
+      <code
+        key={k}
+        className="rounded bg-black/15 px-1 py-0.5 font-mono text-[0.85em] text-inherit dark:bg-white/20"
+      >
         {c}
       </code>
     ),
   },
-  { regex: /\|\|(\S|\S.*?\S)\|\|/g, render: (c, k) => <span key={k} className="text-red-500 dark:text-red-400">{c}</span> },
-  { regex: /\*(\S|\S.*?\S)\*/g, render: (c, k) => <strong key={k}>{c}</strong> },
-  { regex: /_(\S|\S.*?\S)_/g, render: (c, k) => <em key={k}>{c}</em> },
-  { regex: /~(\S|\S.*?\S)~/g, render: (c, k) => <s key={k}>{c}</s> },
+  {
+    regex: marked("||", "||"),
+    render: (c, k) => (
+      <span key={k} className="font-semibold text-red-500 dark:text-red-400">
+        {c}
+      </span>
+    ),
+  },
+  {
+    regex: marked("*", "*"),
+    render: (c, k) => (
+      <strong key={k} className="font-bold">
+        {c}
+      </strong>
+    ),
+  },
+  {
+    regex: marked("_", "_"),
+    render: (c, k) => (
+      <em key={k} className="italic">
+        {c}
+      </em>
+    ),
+  },
+  {
+    regex: marked("~", "~"),
+    render: (c, k) => (
+      <s key={k} className="line-through opacity-90">
+        {c}
+      </s>
+    ),
+  },
 ];
 
-// Fast path: skip all work when there are no formatting markers at all.
 const HAS_MARKER = /[*_~`|]/;
 
 const applyRule = (nodes: ReactNode[], rule: Rule, ruleIndex: number): ReactNode[] =>
@@ -46,8 +87,11 @@ const applyRule = (nodes: ReactNode[], rule: Rule, ruleIndex: number): ReactNode
     let match: RegExpExecArray | null;
 
     while ((match = re.exec(node)) !== null) {
+      const inner = match[1] ?? "";
+      if (!inner) continue;
+
       if (match.index > last) out.push(node.slice(last, match.index));
-      out.push(rule.render(match[1], `${ruleIndex}-${nodeIndex}-${matchIndex++}`));
+      out.push(rule.render(inner, `${ruleIndex}-${nodeIndex}-${matchIndex++}`));
       last = match.index + match[0].length;
     }
 

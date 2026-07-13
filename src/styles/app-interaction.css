@@ -1,0 +1,29 @@
+/**
+ * App-wide interaction locks (mobile app feel).
+ * Opt back in with `.allow-text-select` where copy/select is needed.
+ */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Keep form fields usable for typing / selecting values */
+input,
+textarea,
+select,
+[contenteditable="true"],
+[contenteditable=""],
+.allow-text-select {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}

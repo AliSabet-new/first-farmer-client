@@ -19,22 +19,22 @@ export const ServicesRowCard = ({ item, onClick }: ServicesRowCardProps) => {
     <>
       <span
         className={cn(
-          "flex size-12 shrink-0 items-center justify-center rounded-full",
-          item.highlight ? "bg-newreezGreen text-white" : "bg-amber-50 text-primary",
+          "flex size-10 shrink-0 items-center justify-center rounded-full",
+          item.highlight ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary",
         )}
       >
-        <Icon className="size-5" />
+        <Icon className="size-[18px]" />
       </span>
 
       <div className="min-w-0 flex-1 text-right">
-        <p className="truncate text-sm font-bold text-foreground">{item.title}</p>
+        <p className="truncate text-[13px] font-semibold text-foreground">{item.title}</p>
         {item.subtitle ? (
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">{item.subtitle}</p>
+          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{item.subtitle}</p>
         ) : null}
       </div>
 
       {item.ctaLabel ? (
-        <span className="shrink-0 rounded-lg bg-newreezGreen px-3 py-1.5 text-xs font-bold text-white">
+        <span className="shrink-0 rounded-lg bg-primary px-2.5 py-1.5 text-[11px] font-bold text-primary-foreground">
           {item.ctaLabel}
         </span>
       ) : (
@@ -44,7 +44,7 @@ export const ServicesRowCard = ({ item, onClick }: ServicesRowCardProps) => {
   );
 
   const className =
-    "flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition active:scale-[0.98]";
+    "flex w-full items-center gap-3 rounded-xl border border-border/70 bg-card px-3 py-3 transition active:scale-[0.99]";
 
   if (onClick) {
     return (

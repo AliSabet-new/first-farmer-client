@@ -253,7 +253,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
     setStepIndex((current) => Math.max(current - 1, 0));
   };
 
-  const onSubmit = form.handleSubmit((values) => {
+  const submitValues = (values: CreateProductFormValues) => {
     if (videoUploadBusy) {
       setMediaError("لطفاً تا پایان آپلود ویدیو صبر کنید.");
       setStepIndex(0);
@@ -298,7 +298,17 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
         },
       },
     );
-  });
+  };
+
+  /** Enter on early steps must advance (not submit) — edit mode is fully prefilled. */
+  const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (stepIndex < CREATE_PRODUCT_STEPS.length - 1) {
+      void goNext();
+      return;
+    }
+    void form.handleSubmit(submitValues)(event);
+  };
 
   const renderStepContent = (stepId: CreateProductStepId) => {
     switch (stepId) {
@@ -432,19 +442,22 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
               name="discount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>تخفیف (درصد)</FormLabel>
+                  <FormLabel>
+                    تخفیف (درصد){" "}
+                    <span className="font-normal text-muted-foreground">— اختیاری</span>
+                  </FormLabel>
                   <FormControl>
                     <Input
-                      {...field}
-                      type="number"
+                      type="text"
                       inputMode="numeric"
-                      min={0}
-                      max={100}
                       dir="ltr"
                       disabled={isPending}
-                      placeholder="اختیاری"
+                      placeholder="مثلاً ۱۰"
                       value={field.value ?? ""}
-                      onChange={(event) => field.onChange(event.target.value)}
+                      onChange={(event) => {
+                        const raw = event.target.value.replace(/[^\d]/g, "");
+                        field.onChange(raw === "" ? undefined : Number(raw));
+                      }}
                     />
                   </FormControl>
                   <FormMessage />
@@ -672,7 +685,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
       </header>
 
       <Form {...form}>
-        <form onSubmit={onSubmit} className="space-y-4 px-4 py-5">
+        <form onSubmit={onFormSubmit} className="space-y-4 px-4 py-5">
           {isEditMode ? (
             <ListingRejectionNotice
               approvalStatus={editData?.approvalStatus}

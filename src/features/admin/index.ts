@@ -15,4 +15,5 @@ export { AdminNotificationsPage } from "@/features/admin/components/admin-notifi
 export { AdminTagsPage } from "@/features/admin/components/admin-tags-page.view";
 export { AdminTicketsPage } from "@/features/admin/tickets/components/admin-tickets-page.view";
 export { AdminReportsPage } from "@/features/admin/reports/components/admin-reports-page.view";
+export { AdminReviewsPage } from "@/features/admin/reviews/components/admin-reviews-page.view";
 export { AdminUsersPage } from "@/features/admin/user/components/admin-users-page.view";

@@ -1,5 +1,5 @@
-import { ProductsSpecialSalesPage } from "@/features/products";
+import { redirect } from "next/navigation";
 
-export default function ProductsSpecialSalesRoute() {
-  return <ProductsSpecialSalesPage />;
+export default function ProductsSpecialSalesRedirectPage() {
+  redirect("/special-sales?tab=products");
 }

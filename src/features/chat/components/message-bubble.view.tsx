@@ -74,7 +74,14 @@ export const MessageBubble = ({ message, isOwn, isRead, onOpenImage, onDelete }:
         ) : null}
 
         {message.body ? (
-          <p className={cn("whitespace-pre-wrap break-words px-3 py-2 leading-6", imageUrl && "pt-2")}>
+          <p
+            className={cn(
+              "whitespace-pre-wrap break-words px-3 py-2 leading-6",
+              // Keep caption formatting readable under image attachments.
+              imageUrl && "border-t border-black/5 pt-2.5",
+              isOwn && imageUrl && "border-white/15",
+            )}
+          >
             {formattedBody}
           </p>
         ) : null}

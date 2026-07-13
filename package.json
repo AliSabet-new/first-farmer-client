@@ -51,9 +51,6 @@
     "zod": "^4.1.12",
     "zustand": "^5.0.8"
   },
-  "overrides": {
-    "baseline-browser-mapping": "2.10.40"
-  },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.17",
     "@toolwind/corner-shape": "^0.0.8-3",

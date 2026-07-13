@@ -12,8 +12,11 @@ export const DEFAULT_ARTICLE_IMAGE_WIDTH = 100;
 export const MIN_ARTICLE_IMAGE_WIDTH = 15;
 export const MAX_ARTICLE_IMAGE_WIDTH = 100;
 
-export const readArticleImageWidth = (value: string | null | undefined, fallback = DEFAULT_ARTICLE_IMAGE_WIDTH) => {
-  const parsed = Number(value);
+export const readArticleImageWidth = (
+  value: string | number | null | undefined,
+  fallback = DEFAULT_ARTICLE_IMAGE_WIDTH,
+) => {
+  const parsed = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
   return Math.min(MAX_ARTICLE_IMAGE_WIDTH, Math.max(MIN_ARTICLE_IMAGE_WIDTH, parsed));
 };

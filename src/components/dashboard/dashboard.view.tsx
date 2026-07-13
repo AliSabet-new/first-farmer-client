@@ -23,6 +23,7 @@ import {
   Hash,
   DollarSign,
   Megaphone,
+  MessageSquareQuote,
   type LucideIcon,
 } from "lucide-react";
 
@@ -66,6 +67,7 @@ const iconMap: Record<IconName, LucideIcon> = {
   Hash,
   DollarSign,
   Megaphone,
+  MessageSquareQuote,
 };
 
 function Icon({ name, className }: { name: IconName; className?: string }) {

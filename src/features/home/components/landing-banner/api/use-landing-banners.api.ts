@@ -21,7 +21,9 @@ const resolveImageUrl = (value?: string): string | null => {
   return `${STORAGE_URL}${value.startsWith("/") ? value : `/${value}`}`;
 };
 
-const normalizeBanners = (items: LandingBannerApiItem[]): LandingBannerItem[] => {
+const normalizeBanners = (
+  items: LandingBannerApiItem[],
+): LandingBannerItem[] => {
   return items.reduce<LandingBannerItem[]>((accumulator, item, index) => {
     const imageUrl = resolveImageUrl(
       item.imagePath ??

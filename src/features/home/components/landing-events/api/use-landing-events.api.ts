@@ -49,7 +49,7 @@ export const useLandingEvents = () => {
       return (response.data?.items ?? [])
         .map(normalizeItem)
         .filter((item): item is LandingEventItem => item != null)
-        .slice(0, 4);
+        .slice(0, 8);
     },
   });
 };

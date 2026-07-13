@@ -50,7 +50,9 @@ export const ProductDetailGallery = ({ product }: ProductDetailGalleryProps) => 
   const hasPhotos = photoUrls.length > 0;
   const hasNoMedia = !hasVideo && !hasPhotos;
   const videoCover = product.video?.thumbnailUrl ?? product.images[0]?.url ?? null;
-  const listingVideo = product.video?.publicId ? toListingVideo(product.video) : null;
+  const listingVideo = product.video?.publicId
+    ? toListingVideo({ ...product.video, publicId: product.video.publicId })
+    : null;
 
   const {
     visiblePhotoIndex,

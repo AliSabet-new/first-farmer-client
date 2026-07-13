@@ -6,8 +6,18 @@ import { API_URL } from "@/constants";
 import { apiRequest } from "@/lib/api-request";
 
 import { normalizeArticleFeedItem } from "@/features/articles/api/article.utils";
-import type { ArticleFeedItem } from "@/features/articles/api/article.types";
-import type { LandingNewsApiResponse } from "@/features/home/components/landing-news/api/landing-news.types";
+import type {
+  ArticleFeedApiItem,
+  ArticleFeedItem,
+} from "@/features/articles/api/article.types";
+
+type ArticleHeadlinesApiResponse = {
+  status: string;
+  message: string;
+  data: {
+    items: ArticleFeedApiItem[];
+  };
+};
 
 export const useArticleHeadlines = (limit = 6) => {
   return useQuery({
@@ -15,7 +25,7 @@ export const useArticleHeadlines = (limit = 6) => {
     queryFn: async () => {
       if (!API_URL) return [] as ArticleFeedItem[];
 
-      const response = await apiRequest<undefined, LandingNewsApiResponse>(
+      const response = await apiRequest<undefined, ArticleHeadlinesApiResponse>(
         `${API_URL}/landing/news?articleLimit=${limit}`,
         "GET",
       );

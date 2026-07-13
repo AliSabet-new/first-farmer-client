@@ -3,16 +3,21 @@
 import { LandingSectionHeader } from "@/features/home/components/landing-section-header.view";
 import { OwnerProductCarousel } from "@/features/home/components/landing-owner-products/components/owner-product-carousel";
 import { useLandingOwnerProducts } from "@/features/home/components/landing-owner-products/api/use-landing-owner-products.api";
+import { LandingCarouselShimmer } from "@/features/home/components/landing-shimmers";
 
 export const LandingOwnerProducts = () => {
-  const { data: items = [] } = useLandingOwnerProducts();
+  const { data: items = [], isLoading } = useLandingOwnerProducts();
+
+  if (isLoading) {
+    return <LandingCarouselShimmer />;
+  }
 
   if (items.length === 0) {
     return null;
   }
 
   return (
-    <section aria-label="جدیدترین محصولات" className="mx-auto w-full max-w-md py-2">
+    <section aria-label="جدیدترین محصولات" className="mx-auto w-full max-w-md py-3">
       <LandingSectionHeader
         title={
           <>

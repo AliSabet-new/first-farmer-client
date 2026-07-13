@@ -9,9 +9,11 @@ const normalizeIranPhone = (raw: string) => {
 
 const optionalNumber = (schema: z.ZodType<number>) =>
   z
-    .union([z.literal(""), z.undefined(), z.nan(), schema])
+    .union([z.literal(""), z.null(), z.undefined(), z.nan(), schema])
     .transform((value) => {
-      if (value === "" || value === undefined || Number.isNaN(value)) return undefined;
+      if (value === "" || value === null || value === undefined || Number.isNaN(value)) {
+        return undefined;
+      }
       return value;
     });
 

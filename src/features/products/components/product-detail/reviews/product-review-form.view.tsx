@@ -77,7 +77,7 @@ export const ProductReviewForm = forwardRef<
         score: rating > 0 ? rating : undefined,
         replyToId: replyToId ?? undefined,
       });
-      toast.success("نظر شما ثبت شد");
+      toast.success("نظر شما ثبت شد و پس از تأیید نمایش داده می‌شود");
       setBody("");
       setRating(0);
       onCancelReply?.();

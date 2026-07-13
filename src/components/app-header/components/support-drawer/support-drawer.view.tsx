@@ -11,6 +11,7 @@ import { SupportChatButton } from "@/components/support-chat-button";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
@@ -30,23 +31,30 @@ export const SupportDrawer = ({ open, onOpenChange }: SupportDrawerProps) => {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
+        hideCloseButton
         overlayClassName="z-[300]"
         className={cn(
-          "z-[310] mx-auto h-auto max-h-[90vh] w-full max-w-full overflow-y-auto rounded-t-[10px] px-2 pb-6 pt-8 sm:max-h-[88vh] sm:max-w-lg",
-          "[&>button]:hidden",
+          "z-[310] mx-auto h-auto max-h-[90vh] w-full max-w-full overflow-y-auto rounded-t-[10px] px-2 pb-6 pt-4 sm:max-h-[88vh] sm:max-w-lg",
         )}
       >
         <SheetHeader className="sr-only">
           <SheetTitle>پیام خوش‌آمدگویی</SheetTitle>
         </SheetHeader>
-        <button
+
+        <div className="flex justify-center pb-1 pt-0.5">
+          <span
+            aria-hidden
+            className="h-1 w-10 rounded-full bg-muted-foreground/25"
+          />
+        </div>
+
+        <SheetClose
           type="button"
-          onClick={() => onOpenChange(false)}
-          className="absolute left-4 top-4 z-10 flex size-11 items-center justify-center rounded-full bg-muted shadow-sm transition-colors hover:bg-muted/80"
+          className="absolute end-3 top-3 z-20 flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="بستن"
         >
-          <X className="size-[22px] text-muted-foreground" />
-        </button>
+          <X className="size-5" strokeWidth={2.25} />
+        </SheetClose>
 
         <div className="relative leading-relaxed" dir="rtl">
           <div className="rounded-2xl border border-border/60 bg-background p-4 text-center shadow-sm">

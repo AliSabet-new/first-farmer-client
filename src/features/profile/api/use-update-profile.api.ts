@@ -25,8 +25,8 @@ export const useUpdateProfile = () => {
   return useMutation<UpdateProfileResponse, Error, UpdateProfilePayload>({
     mutationFn: async (payload) => {
       const formData = new FormData();
-      if (payload.firstName !== undefined) formData.append("firstName", payload.firstName);
-      if (payload.lastName !== undefined) formData.append("lastName", payload.lastName);
+      if (payload.firstName?.trim()) formData.append("firstName", payload.firstName.trim());
+      if (payload.lastName?.trim()) formData.append("lastName", payload.lastName.trim());
       if (payload.email !== undefined) formData.append("email", payload.email);
       if (payload.avatar) formData.append("avatar", payload.avatar);
       if (payload.responseStatus !== undefined) {

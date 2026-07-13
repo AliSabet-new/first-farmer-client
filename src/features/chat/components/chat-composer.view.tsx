@@ -143,6 +143,7 @@ export const ChatComposer = ({ onSendText, onSendImage, onTyping, disabled }: Ch
   };
 
   // Wrap the current selection (or caret) with a formatting marker, e.g. "*bold*".
+  // Trims spaces inside the selection so RTL/image-caption selections still format.
   const wrapSelection = useCallback(
     (marker: string) => {
       if (disabled) return;
@@ -151,16 +152,20 @@ export const ChatComposer = ({ onSendText, onSendImage, onTyping, disabled }: Ch
 
       const start = el.selectionStart ?? el.value.length;
       const end = el.selectionEnd ?? el.value.length;
+      const raw = el.value.slice(start, end);
+      const leading = raw.match(/^\s*/)?.[0] ?? "";
+      const trailing = raw.match(/\s*$/)?.[0] ?? "";
+      const inner = raw.slice(leading.length, raw.length - trailing.length);
 
-      setText((prev) => {
-        const inner = prev.slice(start, end);
-        return `${prev.slice(0, start)}${marker}${inner}${marker}${prev.slice(end)}`;
-      });
+      setText(
+        (prev) =>
+          `${prev.slice(0, start)}${leading}${marker}${inner}${marker}${trailing}${prev.slice(end)}`,
+      );
 
       requestAnimationFrame(() => {
         el.focus();
-        const innerStart = start + marker.length;
-        const innerEnd = end + marker.length;
+        const innerStart = start + leading.length + marker.length;
+        const innerEnd = innerStart + inner.length;
         el.setSelectionRange(innerStart, innerEnd);
       });
       pingTyping();

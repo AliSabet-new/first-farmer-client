@@ -8,46 +8,47 @@ import { cn } from "@/lib/utils";
 
 type ServicesGridCardProps = {
   item: LandingShortcutItem;
+  featured?: boolean;
   showCount?: boolean;
 };
 
-export const ServicesGridCard = ({ item, showCount = false }: ServicesGridCardProps) => {
-  const badge = item.description?.trim();
+export const ServicesGridCard = ({
+  item,
+  featured = false,
+  showCount = false,
+}: ServicesGridCardProps) => {
   const hasCount = showCount && item.count != null;
 
   return (
     <Link
       href={item.href}
-      className="group flex flex-col items-center text-center active:scale-95"
+      className="group mx-auto flex w-full max-w-[5.25rem] flex-col items-center gap-1.5 text-center transition-transform active:scale-[0.97]"
     >
-      <div className="relative mb-2">
-        {badge ? (
-          <span
-            className={cn(
-              "absolute -top-1 right-0 z-10 rounded-full px-1.5 py-0.5 text-[8px] font-bold text-white shadow-sm",
-              item.iconKey === "videos" ? "bg-newreezGreen" : "bg-red-500",
-            )}
-          >
-            {badge}
-          </span>
-        ) : null}
-
-        <div className="relative size-[72px]">
-          <div className="absolute inset-2 rounded-full bg-newreezGreen/10 blur-md transition group-hover:bg-newreezGreen/20" />
-          <div className="relative flex size-full items-center justify-center overflow-hidden rounded-full border border-border/60 bg-card shadow-sm transition group-hover:border-primary/25 group-hover:shadow-md">
-            <div className="relative size-[58px]">
+      {featured ? (
+        <span className="rounded-full bg-linear-to-tr from-primary via-emerald-400 to-lime-300 p-[2px] shadow-[0_6px_16px_-12px_rgba(0,140,69,0.7)] transition duration-200 group-hover:scale-[1.03]">
+          <span className="block rounded-full bg-background p-[2px]">
+            <span className="relative block size-[3.85rem] overflow-hidden rounded-full bg-muted">
               <ShortcutIcon iconKey={item.iconKey} alt={item.title} />
-            </div>
-          </div>
-        </div>
-      </div>
+            </span>
+          </span>
+        </span>
+      ) : (
+        <span className="relative block size-[3.6rem] overflow-hidden rounded-full bg-muted/45 ring-1 ring-border/50 transition duration-200 group-hover:ring-primary/30">
+          <ShortcutIcon iconKey={item.iconKey} alt={item.title} />
+        </span>
+      )}
 
-      <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-foreground transition group-hover:text-primary">
+      <span
+        className={cn(
+          "line-clamp-2 w-full leading-snug text-foreground transition-colors group-hover:text-primary",
+          featured ? "text-[12px] font-semibold" : "text-[11px] font-medium",
+        )}
+      >
         {item.title}
       </span>
 
       {hasCount ? (
-        <span className="mt-1 text-[10px] font-medium text-muted-foreground">
+        <span className="-mt-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
           {formatCountLabel(item.count ?? 0)}
         </span>
       ) : null}

@@ -618,7 +618,10 @@ export const AdminPlatformSettingsPage = () => {
   const landingBannersQuery = useQuery({
     queryKey: ["admin", "platform-settings", "landing-banners"],
     queryFn: async () => {
-      const response = await adminApi.get<{ value?: { items?: Array<Record<string, unknown>> } }>("platform-settings/landing-banners");
+      const response = await adminApi.get<{
+        updatedAt?: string;
+        value?: { items?: Array<Record<string, unknown>> };
+      }>("platform-settings/landing-banners");
       return response.data;
     },
   });
@@ -835,7 +838,7 @@ export const AdminPlatformSettingsPage = () => {
           ) : (
             banners.map((item) => {
               const id = String(item.id ?? "");
-              const image = resolveStorageUrl(String(item.imagePath ?? ""));
+              const image = resolveStorageUrl(String(item.imagePath ?? "")) ?? "";
               const isActive = Boolean(item.isActive);
               return (
                 <div key={id} className="flex flex-wrap items-center gap-3 rounded-lg border p-3">

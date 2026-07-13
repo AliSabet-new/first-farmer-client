@@ -5,6 +5,7 @@ import { MapPin, Search } from "lucide-react";
 import {
   getSearchFileUrl,
   getSearchResultImage,
+  isValidSearchImageSrc,
 } from "@/lib/search-utils/media";
 import { formatSearchPrice } from "@/lib/search-utils";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,8 @@ export const SearchResultItem = ({
   imageSize = "md",
 }: SearchResultItemProps) => {
   const image = getSearchResultImage(item.files);
+  const imageSrc = image ? getSearchFileUrl(image) : "";
+  const hasImage = isValidSearchImageSrc(imageSrc);
   const href = item.type === "ad" ? `/ads/${item.id}` : `/products/${item.id}`;
   const imageClass = imageSize === "lg" ? "size-20" : "size-16";
   const imagePx = imageSize === "lg" ? 80 : 64;
@@ -31,11 +34,11 @@ export const SearchResultItem = ({
       )}
     >
       <div className={cn("relative shrink-0 overflow-hidden rounded-lg bg-muted", imageClass)}>
-        {image ? (
+        {hasImage ? (
           <Image
             width={imagePx}
             height={imagePx}
-            src={getSearchFileUrl(image)}
+            src={imageSrc}
             alt={item.title}
             className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
           />

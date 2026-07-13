@@ -29,7 +29,7 @@ export const AdsSpecialSalesStrip = () => {
           <h2 className="text-sm font-bold text-gray-900">پیشنهادات منتخب</h2>
           <p className="text-[11px] text-gray-500">فروش ویژه آگهی‌ها</p>
         </div>
-        <AppLink href="/ads/special-sales" className="text-xs font-semibold text-newreezGreen">
+        <AppLink href="/special-sales?tab=ads" className="text-xs font-semibold text-newreezGreen">
           مشاهده همه
         </AppLink>
       </div>
@@ -49,7 +49,7 @@ export const AdsSpecialSalesStrip = () => {
               className="flex h-[96px] overflow-hidden rounded-xl border border-rose-100 bg-white shadow-sm transition hover:shadow-md"
             >
               <div className="relative h-full w-20 shrink-0">
-                <Image src={item.coverImageUrl} alt={item.title} fill unoptimized className="object-cover" />
+                <Image src={item.coverImageUrl} alt={item.title} fill className="object-cover" />
                 {item.discountPercent != null && (
                   <span className="absolute left-1 top-1 rounded bg-rose-500 px-1 py-0.5 text-[9px] font-bold text-white">
                     {item.discountPercent}%

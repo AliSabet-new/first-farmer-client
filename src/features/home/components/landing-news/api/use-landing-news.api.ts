@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { API_URL, STORAGE_URL } from "@/constants";
+import { API_URL } from "@/constants";
 import { apiRequest } from "@/lib/api-request";
 
 import type {
@@ -9,29 +9,13 @@ import type {
   LandingNewsItem,
 } from "@/features/home/components/landing-news/api/landing-news.types";
 
-const resolveMediaUrl = (value?: string | null): string | null => {
-  if (!value?.trim()) return null;
-
-  if (value.startsWith("http://") || value.startsWith("https://")) {
-    return value;
-  }
-
-  if (!STORAGE_URL) return value;
-
-  return `${STORAGE_URL}${value.startsWith("/") ? value : `/${value}`}`;
-};
-
 const normalizeItem = (item: LandingNewsApiItem): LandingNewsItem | null => {
-  const coverImageUrl = resolveMediaUrl(item.coverImagePath);
-  if (!coverImageUrl) return null;
+  const title = item.title?.trim();
+  if (!title) return null;
 
   return {
     id: item.id,
-    title: item.title?.trim() || "خبر",
-    slug: item.slug,
-    coverImageUrl,
-    categoryName: item.categoryName,
-    publishedAt: item.publishedAt,
+    title,
   };
 };
 
@@ -49,7 +33,7 @@ export const useLandingNews = () => {
       return (response.data?.items ?? [])
         .map(normalizeItem)
         .filter((item): item is LandingNewsItem => item != null)
-        .slice(0, 8);
+        .slice(0, 12);
     },
   });
 };

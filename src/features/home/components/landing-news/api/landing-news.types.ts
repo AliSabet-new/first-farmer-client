@@ -22,8 +22,4 @@ export type LandingNewsApiResponse = {
 export type LandingNewsItem = {
   id: number;
   title: string;
-  slug: string;
-  coverImageUrl: string;
-  categoryName: string | null;
-  publishedAt: string | null;
 };

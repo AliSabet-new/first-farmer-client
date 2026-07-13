@@ -1,4 +1,4 @@
-export type AppHeaderLeadingType = "logo" | "back";
+export type AppHeaderLeadingType = "logo" | "back" | "search";
 
 export interface AppHeaderProps {
   showHeader?: boolean;

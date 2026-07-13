@@ -3,23 +3,24 @@
 import { LandingSectionHeader } from "@/features/home/components/landing-section-header.view";
 import { AdCarousel } from "@/features/home/components/landing-ads/components/ad-carousel";
 import { useLandingAds } from "@/features/home/components/landing-ads/api/use-landing-ads.api";
+import { LandingCarouselShimmer } from "@/features/home/components/landing-shimmers";
 
 export const LandingAds = () => {
-  const { data: items = [] } = useLandingAds();
+  const { data: items = [], isLoading } = useLandingAds();
+
+  if (isLoading) {
+    return <LandingCarouselShimmer />;
+  }
 
   if (items.length === 0) {
     return null;
   }
 
   return (
-    <section aria-label="آگهی‌ها" className="mx-auto w-full max-w-md py-2">
-      <LandingSectionHeader
-        title="جدیدترین آگهی‌ها"
-        href="/ads"
-        subtitle="فروش راحت با اول کشاورز"
-      />
+    <section aria-label="آگهی‌ها" className="mx-auto w-full max-w-md py-3">
+      <LandingSectionHeader title="جدیدترین آگهی‌ها" href="/ads" />
 
-      <div className="mt-3 px-3">
+      <div className="mt-3 overflow-x-clip px-3">
         <AdCarousel items={items} />
       </div>
     </section>

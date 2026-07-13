@@ -6,11 +6,24 @@ export type ProfileNameFields = {
   phone?: string | null;
 };
 
+/**
+ * Build an absolute storage URL for next/image (requires remotePatterns in next.config).
+ */
 export const resolveStorageUrl = (value?: string | null): string | null => {
   if (!value?.trim()) return null;
   if (value.startsWith("http://") || value.startsWith("https://")) return value;
-  if (!STORAGE_URL) return value;
-  return `${STORAGE_URL}${value.startsWith("/") ? value : `/${value}`}`;
+
+  const normalized = value
+    .trim()
+    .replace(/\\/g, "/")
+    .replace(/^\.\//, "")
+    .replace(/^\/+/, "");
+
+  if (!STORAGE_URL?.trim()) {
+    return `/${normalized}`;
+  }
+
+  return `${STORAGE_URL.replace(/\/$/, "")}/${normalized}`;
 };
 
 export const profileDisplayName = (user?: ProfileNameFields | null): string => {

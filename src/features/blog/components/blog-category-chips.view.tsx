@@ -3,10 +3,10 @@
 import { cn } from "@/lib/utils";
 import { Shimmer } from "@/components/ui/shimmer";
 
-import type { BlogCategoryApiItem } from "@/features/blog/api/blog.types";
+import type { BlogTagApiItem } from "@/features/blog/api/blog.types";
 
 type BlogCategoryChipsProps = {
-  categories: BlogCategoryApiItem[];
+  categories: BlogTagApiItem[];
   selectedCategoryId: number | null;
   onSelect: (categoryId: number | null) => void;
   loading?: boolean;

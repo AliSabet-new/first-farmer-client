@@ -1,27 +1,90 @@
 import type { NextConfig } from "next";
 
+const parseOrigin = (raw?: string | null) => {
+  if (!raw?.trim() || raw.startsWith("/")) return null;
+  try {
+    const withProtocol = /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;
+    return new URL(withProtocol);
+  } catch {
+    return null;
+  }
+};
+
 const apiServerOrigin = (() => {
   const raw =
     process.env.API_SERVER_URL ??
-    process.env.NEXT_PUBLIC_API_URL ??
-    "http://localhost:5000/api/v1";
-  try {
-    const url = new URL(raw.startsWith("http") ? raw : "http://localhost:5000/api/v1");
-    return `${url.protocol}//${url.host}`;
-  } catch {
-    return "http://localhost:5000";
+    process.env.NEXT_PUBLIC_STORAGE_URL ??
+    "http://localhost:5000";
+  const url = parseOrigin(raw) ?? parseOrigin("http://localhost:5000");
+  return url ? `${url.protocol}//${url.host}` : "http://localhost:5000";
+})();
+
+const pushRemotePattern = (
+  patterns: NonNullable<NextConfig["images"]>["remotePatterns"],
+  raw?: string | null,
+) => {
+  const url = parseOrigin(raw);
+  if (!url) return;
+  if (url.protocol !== "http:" && url.protocol !== "https:") return;
+
+  const protocol = url.protocol.replace(":", "") as "http" | "https";
+  const entry = {
+    protocol,
+    hostname: url.hostname,
+    ...(url.port ? { port: url.port } : {}),
+    pathname: "/**" as const,
+  };
+
+  const exists = patterns!.some(
+    (pattern) =>
+      pattern.protocol === entry.protocol &&
+      pattern.hostname === entry.hostname &&
+      (pattern.port ?? "") === (entry.port ?? "") &&
+      (pattern.pathname ?? "/**") === entry.pathname,
+  );
+
+  if (!exists) patterns!.push(entry);
+};
+
+/**
+ * next/image requires every absolute storage host here.
+ * Profile <img> ignores this; banners/products use next/image and need it.
+ */
+const storageRemotePatterns = (() => {
+  const patterns: NonNullable<NextConfig["images"]>["remotePatterns"] = [
+    { protocol: "https", hostname: "avatar.iran.liara.run" },
+    { protocol: "https", hostname: "picsum.photos", pathname: "/**" },
+  ];
+
+  for (const candidate of [
+    process.env.NEXT_PUBLIC_STORAGE_URL,
+    process.env.API_SERVER_URL,
+    apiServerOrigin,
+    "http://localhost:3000",
+    "http://localhost:5000",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:5000",
+    "http://192.168.1.2:3000",
+    "http://192.168.1.2:5000",
+  ]) {
+    pushRemotePattern(patterns, candidate);
   }
+
+  return patterns;
 })();
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
-  // Allow HMR when opening the app from the LAN IP (phone / other device).
   allowedDevOrigins: ["192.168.1.2"],
   async rewrites() {
     return [
       {
         source: "/api/v1/:path*",
         destination: `${apiServerOrigin}/api/v1/:path*`,
+      },
+      {
+        source: "/public/:path*",
+        destination: `${apiServerOrigin}/public/:path*`,
       },
     ];
   },
@@ -33,29 +96,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     dangerouslyAllowLocalIP: true,
-    remotePatterns: [
-      {
-        protocol: "http",
-        hostname: "localhost",
-        port: "3000",
-        pathname: "/**",
-      },
-      {
-        protocol: "http",
-        hostname: "localhost",
-        port: "5000",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "avatar.iran.liara.run",
-      },
-      {
-        protocol: "https",
-        hostname: "picsum.photos",
-        pathname: "/**",
-      },
-    ],
+    remotePatterns: storageRemotePatterns,
   },
 };
 

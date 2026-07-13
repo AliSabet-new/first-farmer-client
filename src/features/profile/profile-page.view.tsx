@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import {
   BadgeCheck,
   Bell,
@@ -163,6 +164,20 @@ export const ProfilePageView = () => {
   const { data: badges } = useProfileBadges();
   const { waitingCount } = useMyTickets();
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
+  const headerRef = useRef<HTMLDivElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(108);
+
+  useEffect(() => {
+    const node = headerRef.current;
+    if (!node) return;
+
+    const update = () => setHeaderHeight(node.offsetHeight);
+    update();
+
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [profile]);
 
   if (isLoading && !profile) {
     return (
@@ -179,69 +194,76 @@ export const ProfilePageView = () => {
 
   return (
     <div className="mx-auto min-h-dvh max-w-md bg-background pb-28" dir="rtl">
-      <header className="sticky top-0 z-30 bg-primary px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-primary-foreground shadow-sm">
-        <div className="flex items-center gap-3">
-          <Avatar className="size-12 shrink-0 border-2 border-white/80">
-            {avatarUrl ? <AvatarImage src={avatarUrl} alt="" className="object-cover" /> : null}
-            <AvatarFallback className="bg-white/15 text-sm font-bold">
-              {profileInitials(profile)}
-            </AvatarFallback>
-          </Avatar>
+      <header className="fixed inset-x-0 top-0 z-40">
+        <div
+          ref={headerRef}
+          className="mx-auto max-w-md bg-primary px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-primary-foreground shadow-md"
+        >
+          <div className="flex items-center gap-3">
+            <Avatar className="size-12 shrink-0 border-2 border-white/80">
+              {avatarUrl ? <AvatarImage src={avatarUrl} alt="" className="object-cover" /> : null}
+              <AvatarFallback className="bg-white/15 text-sm font-bold">
+                {profileInitials(profile)}
+              </AvatarFallback>
+            </Avatar>
 
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1">
-              <h1 className="truncate text-sm font-bold">{displayName}</h1>
-              {profile?.isVerified ? (
-                <BadgeCheck className="size-3.5 shrink-0 text-secondary" aria-label="تأیید شده" />
-              ) : null}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1">
+                <h1 className="truncate text-sm font-bold">{displayName}</h1>
+                {profile?.isVerified ? (
+                  <BadgeCheck className="size-3.5 shrink-0 text-secondary" aria-label="تأیید شده" />
+                ) : null}
+              </div>
+              <p
+                dir="ltr"
+                className="mt-0.5 text-right font-mono text-[11px] text-primary-foreground/70"
+              >
+                {formatProfilePhone(profile?.phone)}
+              </p>
             </div>
-            <p
-              dir="ltr"
-              className="mt-0.5 text-right font-mono text-[11px] text-primary-foreground/70"
+
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              className="size-9 shrink-0 rounded-full bg-white/15 text-white hover:bg-white/25"
+              asChild
             >
-              {formatProfilePhone(profile?.phone)}
-            </p>
+              <Link href="/profile/update" aria-label="ویرایش پروفایل">
+                <Settings className="size-4" />
+              </Link>
+            </Button>
           </div>
 
-          <Button
-            type="button"
-            variant="secondary"
-            size="icon"
-            className="size-9 shrink-0 rounded-full bg-white/15 text-white hover:bg-white/25"
-            asChild
-          >
-            <Link href="/profile/update" aria-label="ویرایش پروفایل">
-              <Settings className="size-4" />
+          <div className="mt-3 flex items-center gap-3 text-[11px] text-primary-foreground/85">
+            <Link href="/profile/followers" className="hover:text-white">
+              <span className="font-bold tabular-nums">
+                {(profile?.stats.followersCount ?? 0).toLocaleString("fa-IR")}
+              </span>{" "}
+              دنبال‌کننده
             </Link>
-          </Button>
-        </div>
-
-        <div className="mt-3 flex items-center gap-3 text-[11px] text-primary-foreground/85">
-          <Link href="/profile/followers" className="hover:text-white">
-            <span className="font-bold tabular-nums">
-              {(profile?.stats.followersCount ?? 0).toLocaleString("fa-IR")}
-            </span>{" "}
-            دنبال‌کننده
-          </Link>
-          <span className="text-white/25" aria-hidden>
-            ·
-          </span>
-          <Link href="/profile/following" className="hover:text-white">
-            <span className="font-bold tabular-nums">
-              {(profile?.stats.followingCount ?? 0).toLocaleString("fa-IR")}
-            </span>{" "}
-            دنبال‌شونده
-          </Link>
-          <Link
-            href="/profile/wallet"
-            className="mr-auto inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 font-medium hover:bg-white/15"
-          >
-            <Wallet className="size-3" />
-            <span className="tabular-nums">{walletBalance.toLocaleString("fa-IR")}</span>
-            <span className="text-primary-foreground/65">تومان</span>
-          </Link>
+            <span className="text-white/25" aria-hidden>
+              ·
+            </span>
+            <Link href="/profile/following" className="hover:text-white">
+              <span className="font-bold tabular-nums">
+                {(profile?.stats.followingCount ?? 0).toLocaleString("fa-IR")}
+              </span>{" "}
+              دنبال‌شونده
+            </Link>
+            <Link
+              href="/profile/wallet"
+              className="mr-auto inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 font-medium hover:bg-white/15"
+            >
+              <Wallet className="size-3" />
+              <span className="tabular-nums">{walletBalance.toLocaleString("fa-IR")}</span>
+              <span className="text-primary-foreground/65">تومان</span>
+            </Link>
+          </div>
         </div>
       </header>
+
+      <div aria-hidden style={{ height: headerHeight }} />
 
       <div className="space-y-6 px-4 py-5">
         <div className="flex items-stretch border-b border-border pb-4">

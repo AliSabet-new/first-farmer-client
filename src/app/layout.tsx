@@ -10,6 +10,7 @@ import { snapp, kalameh } from "@/lib/fonts";
 export { metadata, viewport } from "@/config";
 
 import "@/app/globals.css";
+import "@/styles/app-interaction.css";
 
 export default function RootLayout({
   children,

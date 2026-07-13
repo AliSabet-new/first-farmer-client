@@ -20,6 +20,7 @@ export const adminSidebarConfig: AppSidebarProps = {
     { title: "دسته‌بندی‌ها", url: "/admin/categories", icon: "Tag" },
     { title: "اعلان‌ها", url: "/admin/notifications", icon: "Bell" },
     { title: "گزارش‌ها", url: "/admin/reports", icon: "Flag" },
+    { title: "نظرات", url: "/admin/reviews", icon: "MessageSquareQuote" },
     { title: "تیکت‌ها", url: "/admin/tickets", icon: "Ticket" },
     {
       title: "تنظیمات پلتفرم",

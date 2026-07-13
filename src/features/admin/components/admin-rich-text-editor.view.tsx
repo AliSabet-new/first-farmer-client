@@ -95,10 +95,8 @@ const applyImageLayout = (
   img: HTMLImageElement,
   options?: { width?: number; align?: ArticleImageAlign },
 ) => {
-  const width = readArticleImageWidth(
-    options?.width ?? readImageWidth(img),
-  );
-  const align = readArticleImageAlign(options?.align ?? readImageAlign(img));
+  const width = options?.width ?? readImageWidth(img);
+  const align = options?.align ?? readImageAlign(img);
 
   img.dataset.articleWidth = String(width);
   img.dataset.articleAlign = align;
