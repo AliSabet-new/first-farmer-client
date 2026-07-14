@@ -13,6 +13,12 @@ export const adminSidebarConfig: AppSidebarProps = {
     { title: "کاربران", url: "/admin/users", icon: "Users" },
     { title: "آگهی‌ها", url: "/admin/classified-listings", icon: "FileText" },
     { title: "محصولات", url: "/admin/owner-products", icon: "Package" },
+    {
+      title: "درخواست‌های تأمین‌کننده",
+      url: "/admin/supplier-applications",
+      icon: "FileText",
+    },
+    { title: "کسب‌وکارها", url: "/admin/businesses", icon: "Store" },
     { title: "ویدیوها", url: "/admin/videos", icon: "Video" },
     { title: "مقالات", url: "/admin/articles", icon: "Newspaper" },
     { title: "برچسب‌ها", url: "/admin/tags", icon: "Hash" },

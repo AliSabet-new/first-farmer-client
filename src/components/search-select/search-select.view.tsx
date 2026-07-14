@@ -102,11 +102,12 @@ export const SearchSelect = <TItem, TValueKey extends keyof TItem>({
         <SheetContent
           side="bottom"
           hideCloseButton
-          className="mx-auto flex h-[88vh] max-h-[88vh] max-w-md flex-col gap-0 overflow-hidden rounded-t-2xl p-0"
+          className="mx-auto flex h-[88vh] max-h-[88vh] max-w-md flex-col gap-0 overflow-hidden rounded-t-3xl border-0 p-0 pb-2 shadow-[0_-8px_40px_rgba(0,0,0,0.12)]"
         >
+          <div className="mx-auto mt-2 h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
           <MobileSearchListPanel
             title={label ?? placeholder}
-              onBack={() => handleOpenChange(false)}
+            onBack={() => handleOpenChange(false)}
             options={options}
             selectedId={value as number | string | null | undefined}
             searchPlaceholder={searchPlaceholder}
@@ -117,7 +118,7 @@ export const SearchSelect = <TItem, TValueKey extends keyof TItem>({
               const matchedItem =
                 data.find((item) => item[config.valueField] === option.id) ?? null;
               onChange?.(option.id as TItem[TValueKey], matchedItem);
-                handleOpenChange(false);
+              handleOpenChange(false);
             }}
           />
         </SheetContent>

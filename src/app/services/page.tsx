@@ -1,7 +1,5 @@
-import { ServicesPageView } from "@/features/services/services-page.view";
+import { ServicesPageView } from "@/features/services";
 
-const ServicesPage = () => {
+export default function ServicesPage() {
   return <ServicesPageView />;
-};
-
-export default ServicesPage;
+}

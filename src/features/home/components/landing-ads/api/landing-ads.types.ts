@@ -3,6 +3,7 @@ export type LandingAdApiItem = {
   title: string;
   price: string | null;
   isFixedPrice: boolean;
+  isNegotiable?: boolean;
   discount: string | null;
   listingType: string;
   coverImage: string | null;

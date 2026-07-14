@@ -34,7 +34,7 @@ export const PriceMarketSheet = ({
               انتخاب لیست قیمت
             </Drawer.Title>
 
-            <ul className="mt-3 max-h-[50vh] overflow-y-auto" dir="rtl">
+            <ul className="mt-3 max-h-[50vh] overflow-y-auto scrollbar-none" dir="rtl">
               {hubs.map((hub) => {
                 const isSelected = selectedHubId === hub.id;
 

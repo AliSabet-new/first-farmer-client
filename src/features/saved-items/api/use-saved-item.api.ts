@@ -60,6 +60,7 @@ export const useSavedItem = (
       }
 
       if (error instanceof ApiError && error.status === 401) {
+        toast.error("نشست شما منقضی شده؛ لطفاً دوباره وارد شوید");
         redirectToSignIn(detailPath);
         return;
       }

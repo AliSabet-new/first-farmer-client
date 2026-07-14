@@ -52,6 +52,7 @@ import { mapListingMediaToGalleryItems } from "@/features/products/create/utils/
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import { ProductPriceInput } from "@/features/products/create/components/product-price-input.view";
+import { ProductDiscountInput } from "@/features/products/create/components/product-discount-input.view";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { ListingRejectionNotice } from "@/features/profile/listings/components/listing-rejection-notice.view";
@@ -136,6 +137,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
       listingType: "SALE",
       price: undefined,
       isFixedPrice: true,
+      isNegotiable: false,
       isExchangeable: false,
       discount: undefined,
       latitude: undefined,
@@ -177,6 +179,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
       listingType: editData.listingType,
       price: editData.price ? Number(editData.price) : undefined,
       isFixedPrice: editData.isFixedPrice,
+      isNegotiable: Boolean(editData.isNegotiable),
       isExchangeable: editData.isExchangeable,
       discount: editData.discount ? Number(editData.discount) : undefined,
       latitude: editData.latitude ? Number(editData.latitude) : undefined,
@@ -460,73 +463,109 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
       case "pricing":
         return (
           <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
-            <FormField
-              control={form.control}
-              name="price"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>قیمت</FormLabel>
-                  <FormControl>
-                    <ProductPriceInput
-                      value={field.value ?? 0}
-                      disabled={isPending}
-                      onChange={(next) => field.onChange(next > 0 ? next : undefined)}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3">
+              <div>
+                <p className="text-sm font-semibold">قیمت توافقی</p>
+                <p className="text-xs text-muted-foreground">
+                  {form.watch("isNegotiable")
+                    ? "فعال = بدون مبلغ، در همه جا «توافقی» نمایش داده می‌شود"
+                    : "غیرفعال = وارد کردن قیمت الزامی است"}
+                </p>
+              </div>
+              <FormField
+                control={form.control}
+                name="isNegotiable"
+                render={({ field }) => (
+                  <ToggleSwitch
+                    enabled={field.value}
+                    disabled={isPending}
+                    onToggle={() => {
+                      const next = !field.value;
+                      field.onChange(next);
+                      if (next) {
+                        form.setValue("price", undefined);
+                        form.setValue("discount", undefined);
+                        form.clearErrors("price");
+                      }
+                    }}
+                    ariaLabel="قیمت توافقی"
+                  />
+                )}
+              />
+            </div>
 
-            <FormField
-              control={form.control}
-              name="discount"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    تخفیف (درصد){" "}
-                    <span className="font-normal text-muted-foreground">— اختیاری</span>
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      type="text"
-                      inputMode="numeric"
-                      dir="ltr"
-                      disabled={isPending}
-                      placeholder="مثلاً ۱۰"
-                      value={field.value ?? ""}
-                      onChange={(event) => {
-                        const raw = event.target.value.replace(/[^\d]/g, "");
-                        field.onChange(raw === "" ? undefined : Number(raw));
-                      }}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold">قیمت مقطوع</p>
-                  <p className="text-xs text-muted-foreground">غیرفعال = قابل مذاکره</p>
-                </div>
+            {!form.watch("isNegotiable") ? (
+              <>
                 <FormField
                   control={form.control}
-                  name="isFixedPrice"
+                  name="price"
                   render={({ field }) => (
-                    <ToggleSwitch
-                      enabled={field.value}
-                      disabled={isPending}
-                      onToggle={() => field.onChange(!field.value)}
-                      ariaLabel="قیمت مقطوع"
-                    />
+                    <FormItem>
+                      <FormLabel>قیمت</FormLabel>
+                      <FormControl>
+                        <ProductPriceInput
+                          value={field.value ?? 0}
+                          disabled={isPending}
+                          negotiable={false}
+                          onChange={(next) => field.onChange(next > 0 ? next : undefined)}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
                   )}
                 />
-              </div>
 
-              <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+                <FormField
+                  control={form.control}
+                  name="discount"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        تخفیف (درصد){" "}
+                        <span className="font-normal text-muted-foreground">— اختیاری</span>
+                      </FormLabel>
+                      <FormControl>
+                        <ProductDiscountInput
+                          value={field.value}
+                          disabled={isPending}
+                          onChange={field.onChange}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </>
+            ) : null}
+
+            <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
+              {!form.watch("isNegotiable") ? (
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold">قیمت مقطوع</p>
+                    <p className="text-xs text-muted-foreground">قیمت اعلام‌شده قطعی است</p>
+                  </div>
+                  <FormField
+                    control={form.control}
+                    name="isFixedPrice"
+                    render={({ field }) => (
+                      <ToggleSwitch
+                        enabled={field.value}
+                        disabled={isPending}
+                        onToggle={() => field.onChange(!field.value)}
+                        ariaLabel="قیمت مقطوع"
+                      />
+                    )}
+                  />
+                </div>
+              ) : null}
+
+              <div
+                className={cn(
+                  "flex items-center justify-between gap-3",
+                  !form.watch("isNegotiable") && "border-t border-border pt-3",
+                )}
+              >
                 <div className="flex items-center gap-2">
                   <Handshake className="size-4 text-primary" />
                   <div>
@@ -755,6 +794,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
       <ProductLocationSheet
         open={locationSheetOpen}
         onOpenChange={setLocationSheetOpen}
+        entityLabel="آگهی"
         provinces={provinces}
         cities={cities}
         provinceId={provinceId > 0 ? provinceId : null}

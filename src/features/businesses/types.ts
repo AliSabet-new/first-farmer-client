@@ -1,0 +1,202 @@
+export type SupplierApplicationStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type BusinessProfileStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED";
+export type ProductOfferStatus = "ACTIVE" | "INACTIVE";
+export type MarketplaceRequestVisibility = "OPEN_BID" | "DIRECT";
+export type MarketplaceRequestStatus = "OPEN" | "CLOSED" | "CANCELLED" | "FULFILLED";
+export type MarketplaceProposalStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+export type PriceUnit = "KG" | "TON" | "UNIT" | "BOX" | "BUNCH";
+
+export type ApiResponse<T> = {
+  status: string;
+  message: string;
+  data: T;
+};
+
+export type ApiPagination = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+};
+
+export type PaginatedPayload<T> = {
+  data: T[];
+  pagination: ApiPagination;
+};
+
+export type PaginatedResponse<T> = ApiResponse<PaginatedPayload<T>>;
+
+export type SupplierDocument = {
+  path: string;
+  originalName?: string;
+  mimeType?: string;
+  size?: number;
+  url?: string;
+};
+
+export type SupplierApplication = {
+  id: number;
+  userId: number;
+  status: SupplierApplicationStatus;
+  displayName: string;
+  description?: string | null;
+  contactPhone: string;
+  provinceId?: number | null;
+  cityId?: number | null;
+  provinceName?: string | null;
+  cityName?: string | null;
+  capacityNotes?: string | null;
+  coverageNotes?: string | null;
+  interestTags?: string[];
+  documents: SupplierDocument[];
+  rejectReason?: string | null;
+  reviewedAt?: string | null;
+  businessProfileId?: number | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CatalogProduct = {
+  id: number;
+  slug: string;
+  name: string;
+  description?: string | null;
+  defaultUnit: PriceUnit;
+};
+
+export type ProductOffer = {
+  id: number;
+  businessId?: number;
+  catalogProductId: number;
+  catalogProduct?: CatalogProduct;
+  title?: string | null;
+  description?: string | null;
+  price: string | number;
+  unit: PriceUnit;
+  quantityAvailable?: string | number | null;
+  minOrderQty?: string | number | null;
+  status?: ProductOfferStatus;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type BusinessProduct = {
+  id: number;
+  title: string | null;
+  price: string | number;
+  coverImage?: string | null;
+  cityName?: string | null;
+  status?: "ACTIVE" | "INACTIVE";
+  approvalStatus?: "APPROVED" | "PENDING" | "REJECTED";
+  createdAt?: string;
+};
+
+export type BusinessType = {
+  id: number;
+  slug: string;
+  name: string;
+};
+
+export type BusinessProfile = {
+  id: number;
+  ownerUserId: number;
+  name: string;
+  slug: string;
+  description?: string | null;
+  logoPath?: string | null;
+  logoUrl?: string | null;
+  contactPhone?: string | null;
+  provinceId?: number | null;
+  cityId?: number | null;
+  provinceName?: string | null;
+  cityName?: string | null;
+  capacityNotes?: string | null;
+  coverageNotes?: string | null;
+  status: BusinessProfileStatus;
+  createdAt: string;
+  updatedAt?: string;
+  productCount?: number;
+  productsCount?: number;
+  products?: BusinessProduct[];
+  types?: BusinessType[];
+  owner?: {
+    id: number;
+    firstName?: string | null;
+    lastName?: string | null;
+    phone?: string | null;
+    avatar?: string | null;
+    isVerified?: boolean;
+  };
+};
+
+export type MyBusinessesResponse = {
+  businesses: BusinessProfile[];
+};
+
+export type MarketplaceRequest = {
+  id: number;
+  requesterUserId: number;
+  kind: "PRODUCT";
+  visibility: MarketplaceRequestVisibility;
+  targetBusinessId?: number | null;
+  targetBusiness?: BusinessProfile;
+  catalogProductId?: number | null;
+  catalogProduct?: CatalogProduct;
+  title: string;
+  description?: string | null;
+  quantity?: string | number | null;
+  unit?: PriceUnit | null;
+  provinceId?: number | null;
+  cityId?: number | null;
+  provinceName?: string | null;
+  cityName?: string | null;
+  deadlineAt?: string | null;
+  status: MarketplaceRequestStatus;
+  proposalsCount?: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type MarketplaceOrderStatus = "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
+
+export type MarketplaceOrder = {
+  id: number;
+  requestId: number;
+  proposalId: number;
+  businessId: number;
+  requesterUserId: number;
+  agreedPrice: string | number;
+  quantity?: string | number | null;
+  unit?: PriceUnit | null;
+  status: MarketplaceOrderStatus;
+  requestTitle?: string | null;
+  business?: {
+    id: number;
+    name: string;
+    slug?: string;
+    contactPhone?: string | null;
+  } | null;
+  role?: "BUYER" | "SUPPLIER";
+  createdAt: string;
+  updatedAt?: string;
+};
+
+export type MarketplaceProposal = {
+  id: number;
+  requestId: number;
+  businessId: number;
+  business?: {
+    id: number;
+    name: string;
+    slug?: string;
+  };
+  price: string | number;
+  message?: string | null;
+  deliveryDays?: number | null;
+  availableQty?: string | number | null;
+  status: MarketplaceProposalStatus;
+  createdAt: string;
+  updatedAt?: string;
+};

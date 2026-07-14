@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -29,6 +29,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
+import { useMyBusinessById } from "@/features/businesses/api/use-my-business.api";
 import {
   CREATE_PRODUCT_STEP_FIELDS,
   CREATE_PRODUCT_STEPS,
@@ -52,14 +53,26 @@ import { mapListingMediaToGalleryItems } from "@/features/products/create/utils/
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import { ProductPriceInput } from "@/features/products/create/components/product-price-input.view";
+import { ProductDiscountInput } from "@/features/products/create/components/product-discount-input.view";
 import { ProductWeightInput,
   type WeightUnit,
 } from "@/features/products/create/components/product-weight-input.view";
 import { shouldShowAgricultureTimingFields } from "@/features/ads/create/utils/category-attribute-presets";
+import {
+  getProcessStatusOptionLabel,
+  isHarvestDateOptionalForProcessStatus,
+  isHarvestDateRequiredForProcessStatus,
+  PROCESS_STATUS_OPTIONS,
+  shouldClearHarvestedAtOnStatusChange,
+  shouldShowHarvestDatePicker,
+  type OwnerProductProcessStatus,
+} from "@/features/products/utils/process-status";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { ListingRejectionNotice } from "@/features/profile/listings/components/listing-rejection-notice.view";
 import { cn } from "@/lib/utils";
+
+const todayIsoDate = () => new Date().toISOString().slice(0, 10);
 
 const ToggleSwitch = ({
   enabled,
@@ -98,8 +111,15 @@ export type ProductCreatePageViewProps = {
 
 export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewProps = {}) => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const businessIdParam = searchParams.get("businessId");
+  const businessId =
+    businessIdParam && Number.isFinite(Number(businessIdParam)) && Number(businessIdParam) > 0
+      ? Number(businessIdParam)
+      : undefined;
   const isEditMode = Boolean(editProductId);
   const { data: profile } = useProfile();
+  const { data: linkedBusiness } = useMyBusinessById(businessId ?? 0, Boolean(businessId));
   const { data: categories = [], isLoading: categoriesLoading } = useProductCategories("OWNER_PRODUCT");
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
   const { data: editData, isLoading: editLoading } = useMyProductDetailRaw(editProductId ?? 0);
@@ -120,7 +140,11 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
   const [prefilled, setPrefilled] = useState(false);
 
   const currentStep = CREATE_PRODUCT_STEPS[stepIndex];
-  const manageHref = editProductId ? `/profile/products/${editProductId}` : "/profile";
+  const manageHref = editProductId
+    ? `/profile/products/${editProductId}`
+    : businessId
+      ? `/profile/business/${businessId}`
+      : "/profile";
 
   const form = useForm<CreateProductFormValues>({
     resolver: zodResolver(createProductSchema) as Resolver<CreateProductFormValues>,
@@ -134,6 +158,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
       price: 0,
       weight: undefined,
       isFixedPrice: true,
+      isNegotiable: false,
       isExchangeable: false,
       discount: undefined,
       latitude: undefined,
@@ -142,6 +167,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
       district: "",
       plantedAt: "",
       harvestedAt: "",
+      processStatus: "",
     },
     mode: "onChange",
   });
@@ -186,6 +212,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
       price: Number(editData.price) || 0,
       weight: editData.weight ? Number(editData.weight) : undefined,
       isFixedPrice: editData.isFixedPrice,
+      isNegotiable: Boolean(editData.isNegotiable),
       isExchangeable: editData.isExchangeable,
       discount: editData.discount ? Number(editData.discount) : undefined,
       latitude: editData.latitude ? Number(editData.latitude) : undefined,
@@ -194,6 +221,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
       district: editData.district ?? "",
       plantedAt: editData.plantedAt ? editData.plantedAt.slice(0, 10) : "",
       harvestedAt: editData.harvestedAt ? editData.harvestedAt.slice(0, 10) : "",
+      processStatus: editData.processStatus ?? "",
     });
 
     const category = categories.find((item) => item.id === editData.categoryId);
@@ -236,7 +264,18 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
     }
 
     const fields = CREATE_PRODUCT_STEP_FIELDS[currentStep.id];
-    return form.trigger(fields);
+    const valid = await form.trigger(fields);
+    if (!valid) return false;
+
+    if (currentStep.id === "details") {
+      const status = form.getValues("processStatus");
+      if (!status) {
+        form.setError("processStatus", { message: "وضعیت محصول را انتخاب کنید" });
+        return false;
+      }
+    }
+
+    return true;
   };
 
   const goNext = async () => {
@@ -271,10 +310,20 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
     const resolvedVideoPublicId =
       isEditMode && videoPublicId === initialVideoPublicIdRef.current ? undefined : videoPublicId;
 
+    // Aval: در حال برداشت → harvesting_time defaults to today when empty
+    const harvestedAt =
+      values.processStatus === "HARVESTING" && !values.harvestedAt
+        ? todayIsoDate()
+        : shouldClearHarvestedAtOnStatusChange(values.processStatus)
+          ? ""
+          : values.harvestedAt;
+
+    const payload = { ...values, harvestedAt };
+
     if (isEditMode && editProductId) {
       updateProduct(
         {
-          ...values,
+          ...payload,
           media: media.length > 0 ? media : undefined,
           keptMediaIds,
           videoPublicId: resolvedVideoPublicId,
@@ -289,11 +338,17 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
     }
 
     createProduct(
-      { ...values, media, videoPublicId },
+      { ...payload, media, videoPublicId, businessId },
       {
         onSuccess: (data) => {
-          if (data.status === "success" && data.data?.id) {
-            router.push(`/products/${data.data.id}`);
+          if (data.status === "success") {
+            if (businessId) {
+              router.push(`/profile/business/${businessId}`);
+              return;
+            }
+            if (data.data?.id) {
+              router.push(`/products/${data.data.id}`);
+            }
           }
         },
       },
@@ -393,99 +448,233 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                 </FormItem>
               )}
             />
+
+            <FormField
+              control={form.control}
+              name="processStatus"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    وضعیت محصول
+                    <sup className="ms-0.5 text-base font-bold text-destructive">*</sup>
+                  </FormLabel>
+                  <FormControl>
+                    <select
+                      {...field}
+                      value={field.value || ""}
+                      disabled={isPending}
+                      className="flex h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      onChange={(event) => {
+                        const next = event.target.value as OwnerProductProcessStatus | "";
+                        field.onChange(next);
+                        if (next === "HARVESTING") {
+                          form.setValue("harvestedAt", todayIsoDate(), { shouldValidate: true });
+                        } else if (shouldClearHarvestedAtOnStatusChange(next)) {
+                          form.setValue("harvestedAt", "", { shouldValidate: true });
+                        }
+                      }}
+                    >
+                      <option value="">وضعیت را انتخاب کنید</option>
+                      {PROCESS_STATUS_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {getProcessStatusOptionLabel(option.value)}
+                        </option>
+                      ))}
+                    </select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {shouldShowHarvestDatePicker(form.watch("processStatus")) ? (
+              <div className="space-y-2">
+                <ProductDatePicker
+                  label={
+                    isHarvestDateRequiredForProcessStatus(form.watch("processStatus"))
+                      ? "زمان برداشت محصول *"
+                      : "زمان برداشت محصول"
+                  }
+                  value={form.watch("harvestedAt")}
+                  disabled={isPending}
+                  minYearOffset={-2}
+                  maxYearOffset={3}
+                  onChange={(iso) => form.setValue("harvestedAt", iso, { shouldValidate: true })}
+                  onClear={() => form.setValue("harvestedAt", "", { shouldValidate: true })}
+                />
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {isHarvestDateOptionalForProcessStatus(form.watch("processStatus"))
+                    ? "برای پیش‌فروش، ثبت تاریخ برداشت اختیاری است."
+                    : "اگر زمان برداشت محصول گذشته است، نیاز به وارد کردن تاریخ نیست."}
+                </p>
+                {form.formState.errors.harvestedAt ? (
+                  <p className="text-sm font-medium text-destructive">
+                    {form.formState.errors.harvestedAt.message}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {showAgricultureDates ? (
+              <ProductDatePicker
+                label="تاریخ کاشت"
+                value={form.watch("plantedAt")}
+                disabled={isPending}
+                minYearOffset={-5}
+                maxYearOffset={1}
+                onChange={(iso) => form.setValue("plantedAt", iso, { shouldValidate: true })}
+                onClear={() => form.setValue("plantedAt", "", { shouldValidate: true })}
+              />
+            ) : null}
           </section>
         );
 
       case "pricing":
         return (
           <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
-            <FormField
-              control={form.control}
-              name="price"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>قیمت</FormLabel>
-                  <FormControl>
-                    <ProductPriceInput
-                      value={field.value}
-                      disabled={isPending}
-                      onChange={field.onChange}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3">
+              <div>
+                <p className="text-sm font-semibold">قیمت توافقی</p>
+                <p className="text-xs text-muted-foreground">
+                  {form.watch("isNegotiable")
+                    ? "فعال = بدون مبلغ، در همه جا «توافقی» نمایش داده می‌شود"
+                    : "غیرفعال = وارد کردن قیمت الزامی است"}
+                </p>
+              </div>
+              <FormField
+                control={form.control}
+                name="isNegotiable"
+                render={({ field }) => (
+                  <ToggleSwitch
+                    enabled={field.value}
+                    disabled={isPending}
+                    onToggle={() => {
+                      const next = !field.value;
+                      field.onChange(next);
+                      if (next) {
+                        form.setValue("price", 0);
+                        form.setValue("discount", undefined);
+                        form.clearErrors("price");
+                      }
+                    }}
+                    ariaLabel="قیمت توافقی"
+                  />
+                )}
+              />
+            </div>
 
-            <FormField
-              control={form.control}
-              name="weight"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>مقدار / وزن</FormLabel>
-                  <FormControl>
-                    <ProductWeightInput
-                      value={field.value}
-                      unit={weightUnit}
-                      disabled={isPending}
-                      onUnitChange={setWeightUnit}
-                      onValueChange={field.onChange}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="discount"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    تخفیف (درصد){" "}
-                    <span className="font-normal text-muted-foreground">— اختیاری</span>
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      type="text"
-                      inputMode="numeric"
-                      dir="ltr"
-                      disabled={isPending}
-                      placeholder="مثلاً ۱۰"
-                      value={field.value ?? ""}
-                      onChange={(event) => {
-                        const raw = event.target.value.replace(/[^\d]/g, "");
-                        field.onChange(raw === "" ? undefined : Number(raw));
-                      }}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold">قیمت مقطوع</p>
-                  <p className="text-xs text-muted-foreground">غیرفعال = قابل مذاکره</p>
-                </div>
+            {!form.watch("isNegotiable") ? (
+              <>
                 <FormField
                   control={form.control}
-                  name="isFixedPrice"
+                  name="price"
                   render={({ field }) => (
-                    <ToggleSwitch
-                      enabled={field.value}
-                      disabled={isPending}
-                      onToggle={() => field.onChange(!field.value)}
-                      ariaLabel="قیمت مقطوع"
-                    />
+                    <FormItem>
+                      <FormLabel>قیمت</FormLabel>
+                      <FormControl>
+                        <ProductPriceInput
+                          value={field.value}
+                          disabled={isPending}
+                          negotiable={false}
+                          onChange={field.onChange}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
                   )}
                 />
-              </div>
 
-              <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+                <FormField
+                  control={form.control}
+                  name="weight"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>مقدار / وزن</FormLabel>
+                      <FormControl>
+                        <ProductWeightInput
+                          value={field.value}
+                          unit={weightUnit}
+                          disabled={isPending}
+                          onUnitChange={setWeightUnit}
+                          onValueChange={field.onChange}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="discount"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        تخفیف (درصد){" "}
+                        <span className="font-normal text-muted-foreground">— اختیاری</span>
+                      </FormLabel>
+                      <FormControl>
+                        <ProductDiscountInput
+                          value={field.value}
+                          disabled={isPending}
+                          onChange={field.onChange}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </>
+            ) : (
+              <FormField
+                control={form.control}
+                name="weight"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>مقدار / وزن</FormLabel>
+                    <FormControl>
+                      <ProductWeightInput
+                        value={field.value}
+                        unit={weightUnit}
+                        disabled={isPending}
+                        onUnitChange={setWeightUnit}
+                        onValueChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+
+            <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
+              {!form.watch("isNegotiable") ? (
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold">قیمت مقطوع</p>
+                    <p className="text-xs text-muted-foreground">قیمت اعلام‌شده قطعی است</p>
+                  </div>
+                  <FormField
+                    control={form.control}
+                    name="isFixedPrice"
+                    render={({ field }) => (
+                      <ToggleSwitch
+                        enabled={field.value}
+                        disabled={isPending}
+                        onToggle={() => field.onChange(!field.value)}
+                        ariaLabel="قیمت مقطوع"
+                      />
+                    )}
+                  />
+                </div>
+              ) : null}
+
+              <div
+                className={cn(
+                  "flex items-center justify-between gap-3",
+                  !form.watch("isNegotiable") && "border-t border-border pt-3",
+                )}
+              >
                 <div className="flex items-center gap-2">
                   <Handshake className="size-4 text-primary" />
                   <div>
@@ -608,29 +797,6 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
               />
             </div>
 
-            {showAgricultureDates ? (
-              <div className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2">
-                <ProductDatePicker
-                  label="تاریخ کاشت"
-                  value={form.watch("plantedAt")}
-                  disabled={isPending}
-                  minYearOffset={-5}
-                  maxYearOffset={1}
-                  onChange={(iso) => form.setValue("plantedAt", iso, { shouldValidate: true })}
-                  onClear={() => form.setValue("plantedAt", "", { shouldValidate: true })}
-                />
-                <ProductDatePicker
-                  label="تاریخ برداشت"
-                  value={form.watch("harvestedAt")}
-                  disabled={isPending}
-                  minYearOffset={-2}
-                  maxYearOffset={3}
-                  onChange={(iso) => form.setValue("harvestedAt", iso, { shouldValidate: true })}
-                  onClear={() => form.setValue("harvestedAt", "", { shouldValidate: true })}
-                />
-              </div>
-            ) : null}
-
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900">
               پس از ثبت، محصول شما برای بررسی ارسال می‌شود و پس از تایید در فهرست محصولات نمایش
               داده خواهد شد.
@@ -686,6 +852,17 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
 
       <Form {...form}>
         <form onSubmit={onFormSubmit} className="space-y-4 px-4 py-5">
+          {businessId && !isEditMode ? (
+            <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
+              <p className="text-xs text-muted-foreground">اتصال به کسب‌وکار</p>
+              <p className="mt-0.5 font-semibold">
+                {linkedBusiness?.name ?? `کسب‌وکار #${businessId}`}
+              </p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                این محصول پس از ثبت در صفحه کسب‌وکار شما نمایش داده می‌شود
+              </p>
+            </div>
+          ) : null}
           {isEditMode ? (
             <ListingRejectionNotice
               approvalStatus={editData?.approvalStatus}

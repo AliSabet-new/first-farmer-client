@@ -26,7 +26,7 @@ export const ListingReportDrawer = ({
     <Drawer.Portal>
       <Drawer.Overlay className="fixed inset-0 z-[350] bg-black/50 backdrop-blur-[2px]" />
       <Drawer.Content
-        className="fixed inset-x-0 bottom-0 z-[360] mx-auto flex max-h-[85vh] max-w-md flex-col rounded-t-3xl border-t border-border bg-background outline-none"
+        className="fixed inset-x-0 bottom-0 z-[360] mx-auto flex max-h-[85vh] max-w-md flex-col rounded-t-3xl border-t border-border bg-background outline-none scrollbar-none"
         style={{ boxShadow: "0 -12px 40px rgba(0,0,0,0.18)" }}
       >
         <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/30" />

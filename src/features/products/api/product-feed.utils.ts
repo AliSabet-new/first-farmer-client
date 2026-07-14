@@ -6,6 +6,7 @@ import type {
   ProductFeedFilters,
   ProductFeedItem,
 } from "@/features/products/api/product-feed.types";
+import { getProcessStatusDisplayLabel } from "@/features/products/utils/process-status";
 
 export const formatProductWeight = (weight: string | null | undefined) => {
   if (weight == null || weight === "") return { label: null, unit: null };
@@ -33,7 +34,8 @@ export const normalizeProductFeedItem = (item: ProductFeedApiItem): ProductFeedI
   if (!coverImageUrl) return null;
 
   const price = item.price != null ? Number(item.price) : 0;
-  const hasPrice = item.isFixedPrice && Number.isFinite(price) && price > 0;
+  const isNegotiable = Boolean(item.isNegotiable);
+  const hasPrice = !isNegotiable && Number.isFinite(price) && price > 0;
   const discountPercent =
     item.promotionDiscountPercent != null && item.promotionDiscountPercent > 0
       ? item.promotionDiscountPercent
@@ -56,7 +58,7 @@ export const normalizeProductFeedItem = (item: ProductFeedApiItem): ProductFeedI
     weightUnit,
     priceLabel: hasPrice ? formatCurrency(price) : null,
     discountedPriceLabel: discountedPrice != null ? formatCurrency(discountedPrice) : null,
-    isNegotiable: !hasPrice,
+    isNegotiable,
     discountPercent,
     categoryName: item.categoryName,
     publishedAt: item.publishedAt,
@@ -66,6 +68,8 @@ export const normalizeProductFeedItem = (item: ProductFeedApiItem): ProductFeedI
     promotionIsQuickSale: item.promotionIsQuickSale ?? item.promotionTier === 3,
     priceValue: hasPrice ? price : null,
     createdAt: item.createdAt ?? null,
+    processStatus: item.processStatus ?? null,
+    processStatusLabel: getProcessStatusDisplayLabel(item.processStatus),
   };
 };
 

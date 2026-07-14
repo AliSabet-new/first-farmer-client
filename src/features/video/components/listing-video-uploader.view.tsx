@@ -55,6 +55,7 @@ export const ListingVideoUploader = ({
     videoPublicId,
     isBusy,
     isReady,
+    isFailed,
   } = useVideoUpload(channel);
 
   const showingAttached = Boolean(!file && initialVideo?.publicId && !attachedDismissed);
@@ -87,6 +88,13 @@ export const ListingVideoUploader = ({
     if (!picked?.length || disabled || isBusy) return;
     await startUpload(picked[0], { title: title?.trim() || undefined });
     if (inputRef.current) inputRef.current.value = "";
+  };
+
+  const handleRetryPick = () => {
+    if (disabled || isBusy) return;
+    clear();
+    // Open file picker on next tick after state clears.
+    requestAnimationFrame(() => inputRef.current?.click());
   };
 
   const handleClearUpload = () => {
@@ -211,7 +219,7 @@ export const ListingVideoUploader = ({
           <span className={cn("font-semibold", isCompact ? "text-xs" : "text-sm")}>
             انتخاب یا کشیدن ویدیو
           </span>
-          <span className="text-[11px] text-muted-foreground">MP4، MOV، WebM — حداکثر ۲۰ مگابایت</span>
+          <span className="text-[11px] text-muted-foreground">MP4، MOV، WebM — حداکثر ۸۰ مگابایت</span>
         </button>
       ) : null}
 
@@ -294,6 +302,19 @@ export const ListingVideoUploader = ({
               </button>
             ) : null}
           </div>
+
+          {isFailed && !disabled ? (
+            <div className="border-t border-border px-3 py-2">
+              <button
+                type="button"
+                onClick={handleRetryPick}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary/10 py-2 text-xs font-bold text-primary transition hover:bg-primary/15"
+              >
+                <UploadCloud className="size-3.5" />
+                تلاش مجدد — انتخاب ویدیوی جدید
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

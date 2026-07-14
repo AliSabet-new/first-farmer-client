@@ -55,6 +55,8 @@ export const useFollowUser = (userId: number, backlink: string, initialFollowing
         queryClient.setQueryData(queryKey, context.previous);
       }
       if (error instanceof ApiError && error.status === 401) {
+        toast.error("نشست شما منقضی شده؛ لطفاً دوباره وارد شوید");
+        // Soft-fail: only leave after refresh already failed inside api-client.
         redirectToSignIn(backlink);
         return;
       }

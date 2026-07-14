@@ -67,7 +67,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   {
     id: "suppliers",
     title: "تأمین‌کننده",
-    href: "/products",
+    href: "/suppliers",
     iconKey: "suppliers",
   },
 ];

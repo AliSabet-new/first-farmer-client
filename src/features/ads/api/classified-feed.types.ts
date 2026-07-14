@@ -3,6 +3,7 @@ export type ClassifiedFeedApiItem = {
   title: string;
   price: string | null;
   isFixedPrice: boolean;
+  isNegotiable?: boolean;
   discount: string | null;
   coverImage: string | null;
   hasVideo?: boolean;

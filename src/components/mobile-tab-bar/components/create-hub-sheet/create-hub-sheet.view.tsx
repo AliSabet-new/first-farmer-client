@@ -44,7 +44,7 @@ export const CreateHubSheet = ({
           <SheetDescription>{description}</SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-col gap-4 overflow-y-auto px-6 pt-4" dir="rtl">
+        <div className="flex flex-col gap-4 overflow-y-auto px-6 pt-4 scrollbar-none" dir="rtl">
           {actions.map((action) => (
             <button
               key={action.id}

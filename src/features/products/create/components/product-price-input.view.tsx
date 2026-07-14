@@ -18,6 +18,8 @@ type ProductPriceInputProps = {
   value?: number;
   onChange: (value: number) => void;
   disabled?: boolean;
+  /** When true, input is locked and shows توافقی (separate from form pending disabled). */
+  negotiable?: boolean;
   className?: string;
 };
 
@@ -25,6 +27,7 @@ export const ProductPriceInput = ({
   value,
   onChange,
   disabled = false,
+  negotiable = false,
   className,
 }: ProductPriceInputProps) => {
   const [display, setDisplay] = useState(() => (value && value > 0 ? formatPriceDigits(String(value)) : ""));
@@ -35,6 +38,7 @@ export const ProductPriceInput = ({
   }, [value]);
 
   const numericValue = Number(digitsOnly(display)) || 0;
+  const locked = disabled || negotiable;
 
   return (
     <div className={cn("space-y-2", className)}>
@@ -43,9 +47,16 @@ export const ProductPriceInput = ({
         <Input
           type="text"
           inputMode="numeric"
-          disabled={disabled}
-          placeholder="0"
-          value={display}
+          disabled={locked}
+          placeholder={negotiable ? "توافقی" : "0"}
+          value={negotiable ? "" : display}
+          name="listing-price-toman"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          data-1p-ignore
+          data-lpignore="true"
+          data-form-type="other"
           className="pl-10 text-left text-lg font-semibold tracking-wide"
           onChange={(event) => {
             const digits = digitsOnly(event.target.value);
@@ -55,11 +66,13 @@ export const ProductPriceInput = ({
           }}
         />
         <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-medium text-muted-foreground">
-          تومان
+          {negotiable ? "توافقی" : "تومان"}
         </span>
       </div>
 
-      {numericValue > 0 ? (
+      {negotiable ? (
+        <p className="text-xs font-medium text-muted-foreground">قیمت توافقی — مبلغی وارد نمی‌شود</p>
+      ) : numericValue > 0 ? (
         <div className="rounded-xl border border-primary/15 bg-primary/5 px-3 py-2.5">
           <p className="text-xs text-muted-foreground">مبلغ وارد شده</p>
           <p className="mt-0.5 text-sm font-bold text-primary">

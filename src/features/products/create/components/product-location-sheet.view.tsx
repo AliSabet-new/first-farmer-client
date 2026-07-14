@@ -28,6 +28,11 @@ type ProductLocationSheetProps = {
   onCityChange: (cityId: number | null) => void;
   citiesLoading?: boolean;
   provincesLoading?: boolean;
+  /** Raise above bottom nav / parent sheets (defaults match create flows). */
+  overlayClassName?: string;
+  contentClassName?: string;
+  /** e.g. محصول / آگهی — used in sheet title/copy */
+  entityLabel?: string;
 };
 
 export const ProductLocationSheet = ({
@@ -41,6 +46,9 @@ export const ProductLocationSheet = ({
   onCityChange,
   citiesLoading = false,
   provincesLoading = false,
+  overlayClassName = "z-[300]",
+  contentClassName,
+  entityLabel = "محصول",
 }: ProductLocationSheetProps) => {
   const [step, setStep] = useState<LocationStep>("home");
 
@@ -67,23 +75,25 @@ export const ProductLocationSheet = ({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        overlayClassName="z-[300]"
-        hideCloseButton={isListStep}
+        overlayClassName={overlayClassName}
+        hideCloseButton
         className={cn(
-          "z-[310] mx-auto flex max-w-md flex-col gap-0 overflow-hidden rounded-t-2xl p-0",
+          "z-[310] mx-auto flex max-w-md flex-col gap-0 overflow-hidden rounded-t-3xl border-0 p-0 pb-2 shadow-[0_-8px_40px_rgba(0,0,0,0.12)]",
           isListStep ? "h-[88vh] max-h-[88vh]" : "max-h-[85vh]",
+          contentClassName,
         )}
       >
+        <div className="mx-auto mt-2 h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
         {step === "home" ? (
           <>
-            <SheetHeader className="shrink-0 border-b border-gray-100 px-4 pb-3 pt-4 text-center">
-              <SheetTitle className="text-base font-bold">موقعیت محصول</SheetTitle>
-              <SheetDescription className="text-xs text-gray-500">
-                استان و شهر محل عرضه محصول را مشخص کنید
+            <SheetHeader className="shrink-0 border-b border-border px-4 pb-3 pt-3 text-center">
+              <SheetTitle className="text-base font-bold">موقعیت {entityLabel}</SheetTitle>
+              <SheetDescription className="text-xs text-muted-foreground">
+                استان و شهر محل عرضه {entityLabel} را مشخص کنید
               </SheetDescription>
             </SheetHeader>
 
-            <div className="overflow-y-auto px-3 py-4">
+            <div className="overflow-y-auto px-3 py-4 scrollbar-none">
               <div className="space-y-3">
                 <MobileSearchPickerRow
                   label="استان"

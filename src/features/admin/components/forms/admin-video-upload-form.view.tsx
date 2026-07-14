@@ -26,7 +26,8 @@ import {
 } from "@/features/video/api/video.types";
 import { probeVideoDimensions } from "@/features/video/utils/probe-video-dimensions";
 
-const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 80 * 1024 * 1024;
+const MAX_VIDEO_MB = 80;
 const VIDEO_MIME_PREFIX = "video/";
 
 type UploadPhase = "pick" | "processing" | "done";
@@ -123,7 +124,7 @@ export const useAdminVideoUpload = () => {
       return null;
     }
     if (nextFile.size > MAX_VIDEO_BYTES) {
-      setError("حداکثر حجم ویدیو ۲۰ مگابایت است.");
+      setError(`حداکثر حجم ویدیو ${MAX_VIDEO_MB} مگابایت است.`);
       return null;
     }
 
@@ -305,6 +306,11 @@ export const AdminVideoUploadPanel = ({ onComplete }: { onComplete?: () => void 
     if (inputRef.current) inputRef.current.value = "";
   };
 
+  const handleRetry = () => {
+    handleReset();
+    requestAnimationFrame(() => inputRef.current?.click());
+  };
+
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm" dir="rtl">
       <div className="border-b border-gray-100 bg-gradient-to-l from-slate-50 to-white px-5 py-4">
@@ -379,7 +385,7 @@ export const AdminVideoUploadPanel = ({ onComplete }: { onComplete?: () => void 
                   <UploadCloud className="size-7 text-slate-700" />
                 </div>
                 <span className="text-sm font-semibold text-gray-900">فایل را اینجا رها کنید یا کلیک کنید</span>
-                <span className="text-xs text-muted-foreground">MP4، MOV، WebM — حداکثر ۲۰ مگابایت</span>
+                <span className="text-xs text-muted-foreground">MP4، MOV، WebM — حداکثر {MAX_VIDEO_MB} مگابایت</span>
               </button>
             ) : null}
 
@@ -457,9 +463,9 @@ export const AdminVideoUploadPanel = ({ onComplete }: { onComplete?: () => void 
             ) : null}
 
             {status === "failed" ? (
-              <Button type="button" variant="outline" className="gap-2" onClick={handleReset}>
+              <Button type="button" variant="outline" className="gap-2" onClick={handleRetry}>
                 <RotateCcw className="size-4" />
-                تلاش مجدد
+                تلاش مجدد — انتخاب ویدیوی جدید
               </Button>
             ) : null}
           </>

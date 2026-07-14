@@ -29,19 +29,23 @@ export const useUpdateProduct = (productId: number) => {
       formData.append("phone", payload.phone);
       formData.append("categoryId", String(payload.categoryId));
       formData.append("cityId", String(payload.cityId));
-      formData.append("price", String(payload.price));
+      formData.append("price", String(payload.isNegotiable ? 0 : payload.price));
       formData.append("isFixedPrice", String(payload.isFixedPrice));
+      formData.append("isNegotiable", String(payload.isNegotiable));
       formData.append("isExchangeable", String(payload.isExchangeable));
 
       appendIfPresent(formData, "description", payload.description);
       appendIfPresent(formData, "weight", payload.weight);
-      appendIfPresent(formData, "discount", payload.discount);
+      if (!payload.isNegotiable) {
+        appendIfPresent(formData, "discount", payload.discount);
+      }
       appendIfPresent(formData, "latitude", payload.latitude);
       appendIfPresent(formData, "longitude", payload.longitude);
       appendIfPresent(formData, "address", payload.address);
       appendIfPresent(formData, "district", payload.district);
       appendIfPresent(formData, "plantedAt", payload.plantedAt);
       appendIfPresent(formData, "harvestedAt", payload.harvestedAt);
+      appendIfPresent(formData, "processStatus", payload.processStatus || undefined);
       appendIfPresent(formData, "videoPublicId", payload.videoPublicId ?? undefined);
 
       if (payload.keptMediaIds !== undefined) {

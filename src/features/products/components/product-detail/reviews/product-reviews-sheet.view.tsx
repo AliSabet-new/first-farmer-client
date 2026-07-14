@@ -44,7 +44,7 @@ export const ProductReviewsSheet = ({
     >
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-[390] bg-black/50" />
-        <Drawer.Content className="fixed inset-x-0 bottom-0 z-[400] mx-auto flex h-[90vh] max-w-md flex-col rounded-t-2xl bg-white outline-none">
+        <Drawer.Content className="fixed inset-x-0 bottom-0 z-[400] mx-auto flex h-[90vh] max-w-md flex-col rounded-t-2xl bg-white outline-none scrollbar-none">
           <div className="mx-auto mt-3 h-1 w-10 rounded-full bg-gray-300" />
           <div className="flex items-center justify-between px-4 py-3">
             <Drawer.Title className="text-base font-bold text-gray-900">
@@ -60,7 +60,7 @@ export const ProductReviewsSheet = ({
             </button>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 scrollbar-none">
             <ProductReviewSummaryCard summary={summary} className="mb-4" />
 
             <div className="mb-4 space-y-3">

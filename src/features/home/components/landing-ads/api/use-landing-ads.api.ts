@@ -27,7 +27,8 @@ const normalizeItem = (item: LandingAdApiItem): LandingAdItem | null => {
   if (!coverImageUrl) return null;
 
   const price = item.price != null ? Number(item.price) : 0;
-  const hasPrice = item.isFixedPrice && Number.isFinite(price) && price > 0;
+  const isNegotiable = Boolean(item.isNegotiable);
+  const hasPrice = !isNegotiable && Number.isFinite(price) && price > 0;
   const discountPercent =
     item.discount != null && Number(item.discount) > 0 ? Number(item.discount) : null;
   const isShop = item.categoryName === "فروشگاه";
@@ -43,8 +44,8 @@ const normalizeItem = (item: LandingAdApiItem): LandingAdItem | null => {
     cityName: item.cityName ?? item.locationLabel,
     priceLabel: hasPrice ? formatCurrency(price) : null,
     discountedPriceLabel: discountedPrice != null ? formatCurrency(discountedPrice) : null,
-    isNegotiable: !hasPrice && !isShop,
-    isShopInquiry: !hasPrice && isShop,
+    isNegotiable: isNegotiable || (!hasPrice && !isShop),
+    isShopInquiry: !hasPrice && isShop && !isNegotiable,
     discountPercent,
     categoryName: item.categoryName,
     promotionTier: item.promotionTier ?? null,

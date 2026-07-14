@@ -73,7 +73,7 @@ export const MobileSearchListPanel = ({
         ) : null}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4 scrollbar-none">
         {isLoading ? (
           <>
             <span className="sr-only">{loadingText}</span>

@@ -33,7 +33,7 @@ const normalizeItem = (item: ClassifiedFeedApiItem): ClassifiedSpecialSaleItem |
   if (!coverImageUrl) return null;
 
   const price = item.price != null ? Number(item.price) : 0;
-  const hasPrice = item.isFixedPrice && Number.isFinite(price) && price > 0;
+  const hasPrice = !item.isNegotiable && Number.isFinite(price) && price > 0;
   const discountPercent =
     item.promotionDiscountPercent != null && item.promotionDiscountPercent > 0
       ? item.promotionDiscountPercent

@@ -13,10 +13,10 @@ import {
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/format-currency";
+import { ProductDiscountInput } from "@/features/products/create/components/product-discount-input.view";
 import { usePromotionFees } from "@/features/profile/listings/promotion/api/use-promotion-fees.api";
 import { usePurchasePromotion } from "@/features/profile/listings/promotion/api/use-purchase-promotion.api";
 import type {
@@ -221,14 +221,9 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
                 <label className="mb-2 block text-sm font-semibold text-foreground">
                   درصد تخفیف {selectedOption.requiresDiscount ? "" : "(اختیاری)"}
                 </label>
-                <Input
-                  type="text"
-                  inputMode="numeric"
-                  value={discountPercent}
-                  onChange={(event) => setDiscountPercent(event.target.value.replace(/[^\d]/g, ""))}
-                  placeholder="مثال: ۱۰"
-                  className="text-left"
-                  dir="ltr"
+                <ProductDiscountInput
+                  value={discountPercent ? Number(discountPercent) : undefined}
+                  onChange={(next) => setDiscountPercent(next == null ? "" : String(next))}
                 />
               </section>
             ) : null}

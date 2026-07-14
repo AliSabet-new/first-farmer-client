@@ -34,19 +34,13 @@ export const SupportDrawer = ({ open, onOpenChange }: SupportDrawerProps) => {
         hideCloseButton
         overlayClassName="z-[300]"
         className={cn(
-          "z-[310] mx-auto h-auto max-h-[90vh] w-full max-w-full overflow-y-auto rounded-t-[10px] px-2 pb-6 pt-4 sm:max-h-[88vh] sm:max-w-lg",
+          "z-[310] mx-auto h-auto max-h-[90vh] w-full max-w-md gap-0 overflow-hidden rounded-t-3xl border-0 px-0 pb-6 pt-2 shadow-[0_-8px_40px_rgba(0,0,0,0.12)]",
         )}
       >
+        <div className="mx-auto h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
         <SheetHeader className="sr-only">
           <SheetTitle>پیام خوش‌آمدگویی</SheetTitle>
         </SheetHeader>
-
-        <div className="flex justify-center pb-1 pt-0.5">
-          <span
-            aria-hidden
-            className="h-1 w-10 rounded-full bg-muted-foreground/25"
-          />
-        </div>
 
         <SheetClose
           type="button"
@@ -56,7 +50,7 @@ export const SupportDrawer = ({ open, onOpenChange }: SupportDrawerProps) => {
           <X className="size-5" strokeWidth={2.25} />
         </SheetClose>
 
-        <div className="relative leading-relaxed" dir="rtl">
+        <div className="scrollbar-none relative max-h-[min(80vh,40rem)] overflow-y-auto px-2 leading-relaxed" dir="rtl">
           <div className="rounded-2xl border border-border/60 bg-background p-4 text-center shadow-sm">
             <p className="text-xl font-bold text-foreground">سلام!</p>
             <p className="mt-1 text-base font-semibold text-foreground">

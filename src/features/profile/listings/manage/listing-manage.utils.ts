@@ -7,9 +7,9 @@ import type { MyAdDetailApiItem, MyProductDetailApiItem } from "@/features/profi
 import type { ListingManageDetail } from "@/features/profile/listings/manage/listing-manage.types";
 import { getListingApprovalMeta, getListingActiveMeta, getListingStatusMeta, canViewListingPublicly, getViewPublicDisabledReason } from "@/features/profile/listings/profile-listings.utils";
 
-const formatPrice = (price: string | null, isFixedPrice: boolean) => {
+const formatPrice = (price: string | null, isNegotiable: boolean) => {
   const value = price != null ? Number(price) : 0;
-  const hasPrice = isFixedPrice && Number.isFinite(value) && value > 0;
+  const hasPrice = !isNegotiable && Number.isFinite(value) && value > 0;
   return hasPrice ? `${formatCurrency(value)} تومان` : "توافقی";
 };
 
@@ -50,7 +50,7 @@ export const normalizeMyProductManageDetail = (
     ...statusMeta,
     locationLabel: formatLocation(item.provinceName, item.cityName, item.locationLabel),
     categoryName: categoryName ?? null,
-    priceLabel: formatPrice(item.price, item.isFixedPrice),
+    priceLabel: formatPrice(item.price, Boolean(item.isNegotiable)),
     weightLabel: weightLabel && weightUnit ? `${weightLabel} ${weightUnit}` : null,
     viewCount: item.viewCount,
     promotionTier: item.promotionTier ?? PROMOTION_TIER.NONE,
@@ -86,7 +86,7 @@ export const normalizeMyAdManageDetail = (
     ...statusMeta,
     locationLabel: formatLocation(item.provinceName, item.cityName, item.locationLabel),
     categoryName: categoryName ?? null,
-    priceLabel: formatPrice(item.price, item.isFixedPrice),
+    priceLabel: formatPrice(item.price, Boolean(item.isNegotiable)),
     weightLabel: null,
     viewCount: item.viewCount,
     promotionTier: item.promotionTier ?? PROMOTION_TIER.NONE,

@@ -73,7 +73,7 @@ export const AdsFilterDrawer = ({
           </SheetHeader>
         </div>
 
-        <div className="space-y-5 overflow-y-auto px-1 pb-2">
+        <div className="space-y-5 overflow-y-auto px-1 pb-2 scrollbar-none">
           <button
             type="button"
             onClick={onQuickSaleToggle}

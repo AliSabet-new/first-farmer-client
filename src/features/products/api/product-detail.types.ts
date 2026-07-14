@@ -17,6 +17,7 @@ export type ProductDetailApiItem = {
   price: string;
   weight: string | null;
   isFixedPrice: boolean;
+  isNegotiable?: boolean;
   isExchangeable: boolean;
   discount: string | null;
   categoryId: number | null;
@@ -24,6 +25,7 @@ export type ProductDetailApiItem = {
   publishedAt: string | null;
   plantedAt: string | null;
   harvestedAt: string | null;
+  processStatus?: string | null;
   viewCount: number;
   createdAt: string;
   promotionTier: number;
@@ -96,6 +98,7 @@ export type ProductDetail = {
   publishedAt: string | null;
   plantedAt: string | null;
   harvestedAt: string | null;
+  processStatus?: string | null;
   viewCount: number;
   createdAt: string;
   promotionTier: number;

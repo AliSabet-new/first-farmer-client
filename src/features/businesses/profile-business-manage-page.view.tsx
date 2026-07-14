@@ -1,0 +1,456 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Loader2,
+  MapPin,
+  Package,
+  Phone,
+  Plus,
+  Settings2,
+} from "lucide-react";
+
+import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Textarea } from "@/components/ui/textarea";
+import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
+import { useMyBusinessById } from "@/features/businesses/api/use-my-business.api";
+import { useUpdateBusiness } from "@/features/businesses/api/use-update-business.api";
+import type { BusinessProduct } from "@/features/businesses/types";
+import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
+import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
+import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import { cn } from "@/lib/utils";
+
+export type ProfileBusinessManagePageViewProps = {
+  businessId: number;
+};
+
+export const ProfileBusinessManagePageView = ({
+  businessId,
+}: ProfileBusinessManagePageViewProps) => {
+  const router = useRouter();
+  const { data: business, isLoading, isError } = useMyBusinessById(businessId);
+  const [editOpen, setEditOpen] = useState(false);
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto min-h-dvh max-w-md space-y-4 bg-background px-4 py-5" dir="rtl">
+        <Skeleton className="h-10 w-full rounded-lg" />
+        <Skeleton className="h-20 w-full rounded-lg" />
+        <Skeleton className="h-40 w-full rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (isError || !business) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-16 text-center" dir="rtl">
+        <p className="text-sm text-muted-foreground">کسب‌وکار یافت نشد</p>
+        <Button variant="outline" className="mt-4" onClick={() => router.push("/profile/business")}>
+          بازگشت
+        </Button>
+      </div>
+    );
+  }
+
+  const location = [business.cityName, business.provinceName].filter(Boolean).join("، ");
+  const products = business.products ?? [];
+  const pendingCount = products.filter((p) => p.approvalStatus === "PENDING").length;
+  const approvedCount = products.filter((p) => p.approvalStatus === "APPROVED").length;
+  const isActive = business.status === "ACTIVE";
+
+  return (
+    <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
+      <header className="sticky top-0 z-10 border-b border-border/70 bg-background/95 backdrop-blur">
+        <div className="flex items-center gap-2 px-3 py-3">
+          <button
+            type="button"
+            onClick={() => router.push("/profile/business")}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
+            aria-label="بازگشت"
+          >
+            <ChevronRight className="size-5" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-[15px] font-bold">مدیریت کسب‌وکار</h1>
+          </div>
+          {isActive ? (
+            <button
+              type="button"
+              onClick={() => setEditOpen(true)}
+              className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
+              aria-label="ویرایش"
+            >
+              <Settings2 className="size-4" />
+            </button>
+          ) : null}
+        </div>
+      </header>
+
+      <div className="space-y-6 px-4 py-5">
+        <section className="space-y-2">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-[17px] font-bold leading-7">{business.name}</h2>
+              {location ? (
+                <p className="mt-1 flex items-center gap-1 text-[12px] text-muted-foreground">
+                  <MapPin className="size-3.5 shrink-0" />
+                  {location}
+                </p>
+              ) : null}
+              {business.contactPhone ? (
+                <p className="mt-1 flex items-center gap-1 text-[12px] text-muted-foreground" dir="ltr">
+                  <Phone className="size-3.5 shrink-0" />
+                  {business.contactPhone}
+                </p>
+              ) : null}
+            </div>
+            <span
+              className={cn(
+                "shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                isActive ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground",
+              )}
+            >
+              {isActive ? "فعال" : business.status}
+            </span>
+          </div>
+
+          {business.description ? (
+            <p className="text-[13px] leading-6 text-muted-foreground">{business.description}</p>
+          ) : (
+            <p className="text-[12px] text-muted-foreground">توضیحی ثبت نشده است.</p>
+          )}
+
+          {(business.capacityNotes || business.coverageNotes) && (
+            <div className="space-y-1 pt-1 text-[12px] leading-5 text-muted-foreground">
+              {business.capacityNotes ? <p>ظرفیت: {business.capacityNotes}</p> : null}
+              {business.coverageNotes ? <p>پوشش: {business.coverageNotes}</p> : null}
+            </div>
+          )}
+        </section>
+
+        <div className="flex items-stretch border-b border-border pb-4">
+          <StatCell label="همه" value={business.productCount ?? products.length} />
+          <div className="w-px self-stretch bg-border" aria-hidden />
+          <StatCell label="تأیید شده" value={approvedCount} />
+          <div className="w-px self-stretch bg-border" aria-hidden />
+          <StatCell label="در انتظار" value={pendingCount} />
+        </div>
+
+        {isActive ? (
+          <button
+            type="button"
+            onClick={() => router.push(`/products/new?businessId=${business.id}`)}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2.5 text-[13px] font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]"
+          >
+            <Plus className="size-4" strokeWidth={2.5} />
+            محصول جدید
+          </button>
+        ) : null}
+
+        <MenuSection title="اقدامات">
+          <MenuRow
+            icon={<ExternalLink size={18} />}
+            title="صفحه عمومی"
+            href={`/businesses/${business.slug}`}
+          />
+          {isActive ? (
+            <button
+              type="button"
+              onClick={() => setEditOpen(true)}
+              className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/80 text-foreground/70">
+                <Settings2 size={18} />
+              </span>
+              <span className="min-w-0 flex-1 text-right text-[13px] font-semibold">
+                ویرایش اطلاعات
+              </span>
+              <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
+            </button>
+          ) : null}
+        </MenuSection>
+
+        <section className="space-y-1.5">
+          <h3 className="px-1 text-[11px] font-semibold text-muted-foreground">محصولات</h3>
+
+          {products.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border/70 bg-card px-5 py-10 text-center shadow-sm">
+              <Package className="mx-auto size-8 text-muted-foreground/40" />
+              <p className="mt-3 text-[13px] font-medium">محصولی ثبت نشده</p>
+              <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                پس از تأیید ادمین در صفحه عمومی نمایش داده می‌شوند
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-0.5 rounded-2xl border border-border/70 bg-card p-1.5 shadow-sm">
+              {products.map((product) => (
+                <OwnedProductRow key={product.id} product={product} />
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <EditBusinessSheet
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        businessId={business.id}
+        defaults={{
+          description: business.description ?? "",
+          contactPhone: business.contactPhone ?? "",
+          provinceId: business.provinceId ?? 0,
+          cityId: business.cityId ?? 0,
+          capacityNotes: business.capacityNotes ?? "",
+          coverageNotes: business.coverageNotes ?? "",
+        }}
+      />
+    </div>
+  );
+};
+
+const StatCell = ({ label, value }: { label: string; value: number }) => (
+  <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5 py-1 text-center">
+    <span className="text-base font-bold tabular-nums">{value.toLocaleString("fa-IR")}</span>
+    <span className="text-[11px] text-muted-foreground">{label}</span>
+  </div>
+);
+
+const MenuSection = ({ title, children }: { title?: string; children: React.ReactNode }) => (
+  <section className="space-y-1.5">
+    {title ? (
+      <h3 className="px-1 text-[11px] font-semibold text-muted-foreground">{title}</h3>
+    ) : null}
+    <div className="space-y-0.5 rounded-2xl border border-border/70 bg-card p-1.5 shadow-sm">
+      {children}
+    </div>
+  </section>
+);
+
+const MenuRow = ({
+  icon,
+  title,
+  href,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  href: string;
+}) => (
+  <Link
+    href={href}
+    className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
+  >
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/80 text-foreground/70">
+      {icon}
+    </span>
+    <span className="min-w-0 flex-1 text-right text-[13px] font-semibold">{title}</span>
+    <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
+  </Link>
+);
+
+const OwnedProductRow = ({ product }: { product: BusinessProduct }) => {
+  const cover = resolveStorageUrl(product.coverImage);
+  const approval =
+    product.approvalStatus === "APPROVED"
+      ? { label: "تأیید شده", className: "bg-emerald-50 text-emerald-700" }
+      : product.approvalStatus === "REJECTED"
+        ? { label: "رد شده", className: "bg-rose-50 text-rose-700" }
+        : { label: "در انتظار", className: "bg-amber-50 text-amber-700" };
+
+  return (
+    <Link
+      href={`/profile/products/${product.id}`}
+      className="flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
+    >
+      <div className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-muted">
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={cover} alt="" className="size-full object-cover" />
+        ) : (
+          <div className="flex size-full items-center justify-center text-muted-foreground">
+            <Package className="size-4" />
+          </div>
+        )}
+      </div>
+      <div className="min-w-0 flex-1 text-right">
+        <p className="truncate text-[13px] font-semibold">{product.title || "بدون عنوان"}</p>
+        <p className="mt-0.5 text-[11px] text-muted-foreground">{formatPrice(product.price)}</p>
+      </div>
+      <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", approval.className)}>
+        {approval.label}
+      </span>
+      <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
+    </Link>
+  );
+};
+
+const EditBusinessSheet = ({
+  open,
+  onOpenChange,
+  businessId,
+  defaults,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  businessId: number;
+  defaults: {
+    description: string;
+    contactPhone: string;
+    provinceId: number;
+    cityId: number;
+    capacityNotes: string;
+    coverageNotes: string;
+  };
+}) => {
+  const { mutate: updateBusiness, isPending } = useUpdateBusiness(businessId);
+  const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
+  const [locationOpen, setLocationOpen] = useState(false);
+  const [description, setDescription] = useState(defaults.description);
+  const [contactPhone, setContactPhone] = useState(defaults.contactPhone);
+  const [provinceId, setProvinceId] = useState(defaults.provinceId);
+  const [cityId, setCityId] = useState(defaults.cityId);
+  const [capacityNotes, setCapacityNotes] = useState(defaults.capacityNotes);
+  const [coverageNotes, setCoverageNotes] = useState(defaults.coverageNotes);
+
+  const { data: cities = [], isLoading: citiesLoading } = useCities(provinceId || null);
+
+  useEffect(() => {
+    if (!open) return;
+    setDescription(defaults.description);
+    setContactPhone(defaults.contactPhone);
+    setProvinceId(defaults.provinceId);
+    setCityId(defaults.cityId);
+    setCapacityNotes(defaults.capacityNotes);
+    setCoverageNotes(defaults.coverageNotes);
+  }, [open, defaults]);
+
+  const provinceLabel = useMemo(
+    () => provinces.find((p) => p.id === provinceId)?.name ?? null,
+    [provinces, provinceId],
+  );
+  const cityLabel = useMemo(
+    () => cities.find((c) => c.id === cityId)?.name ?? null,
+    [cities, cityId],
+  );
+  const locationLabel =
+    provinceLabel && cityLabel ? `${provinceLabel}، ${cityLabel}` : provinceLabel;
+
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateBusiness(
+      {
+        description: description || null,
+        contactPhone: contactPhone || undefined,
+        provinceId: provinceId || undefined,
+        cityId: cityId || undefined,
+        capacityNotes: capacityNotes || null,
+        coverageNotes: coverageNotes || null,
+      },
+      { onSuccess: () => onOpenChange(false) },
+    );
+  };
+
+  return (
+    <>
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetContent
+          side="bottom"
+          hideCloseButton
+          overlayClassName="z-[300]"
+          className="z-[310] mx-auto max-h-[90dvh] w-full max-w-md gap-0 overflow-hidden rounded-t-3xl border-0 px-0 pb-6 pt-2 shadow-[0_-8px_40px_rgba(0,0,0,0.12)]"
+        >
+          <div className="mx-auto h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
+          <SheetHeader className="px-5 pb-0 pt-3 text-right">
+            <SheetTitle className="text-base">ویرایش اطلاعات</SheetTitle>
+          </SheetHeader>
+          <form
+            onSubmit={onSubmit}
+            className="scrollbar-none mt-4 max-h-[min(70dvh,32rem)] space-y-4 overflow-y-auto px-5"
+            dir="rtl"
+          >
+            <div>
+              <label className="text-[13px] font-medium">معرفی</label>
+              <Textarea
+                className="mt-1"
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="text-[13px] font-medium">شماره تماس</label>
+              <Input
+                className="mt-1"
+                dir="ltr"
+                value={contactPhone}
+                onChange={(e) => setContactPhone(e.target.value)}
+              />
+            </div>
+            <MobileSearchPickerRow
+              label="موقعیت"
+              value={locationLabel}
+              placeholder="انتخاب استان و شهر"
+              icon={<MapPin className="h-5 w-5" />}
+              isLoading={provincesLoading}
+              onClick={() => setLocationOpen(true)}
+            />
+            <div>
+              <label className="text-[13px] font-medium">ظرفیت تأمین</label>
+              <Textarea
+                className="mt-1"
+                rows={2}
+                value={capacityNotes}
+                onChange={(e) => setCapacityNotes(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="text-[13px] font-medium">پوشش جغرافیایی</label>
+              <Textarea
+                className="mt-1"
+                rows={2}
+                value={coverageNotes}
+                onChange={(e) => setCoverageNotes(e.target.value)}
+              />
+            </div>
+            <Button type="submit" className="w-full rounded-lg" disabled={isPending}>
+              {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+              ذخیره تغییرات
+            </Button>
+          </form>
+        </SheetContent>
+      </Sheet>
+
+      <ProductLocationSheet
+        open={locationOpen}
+        onOpenChange={setLocationOpen}
+        provinces={provinces}
+        cities={cities}
+        provinceId={provinceId || null}
+        cityId={cityId || null}
+        provincesLoading={provincesLoading}
+        citiesLoading={citiesLoading}
+        overlayClassName="z-[320]"
+        contentClassName="z-[330]"
+        onProvinceChange={(id) => {
+          setProvinceId(id ?? 0);
+          setCityId(0);
+        }}
+        onCityChange={(id) => setCityId(id ?? 0)}
+      />
+    </>
+  );
+};

@@ -12,7 +12,8 @@ export const normalizeClassifiedFeedItem = (item: ClassifiedFeedApiItem): Classi
   if (!coverImageUrl) return null;
 
   const price = item.price != null ? Number(item.price) : 0;
-  const hasPrice = item.isFixedPrice && Number.isFinite(price) && price > 0;
+  const isNegotiable = Boolean(item.isNegotiable);
+  const hasPrice = !isNegotiable && Number.isFinite(price) && price > 0;
   const discountPercent =
     item.promotionDiscountPercent != null && item.promotionDiscountPercent > 0
       ? item.promotionDiscountPercent
@@ -33,8 +34,8 @@ export const normalizeClassifiedFeedItem = (item: ClassifiedFeedApiItem): Classi
     provinceName: item.provinceName,
     priceLabel: hasPrice ? formatCurrency(price) : null,
     discountedPriceLabel: discountedPrice != null ? formatCurrency(discountedPrice) : null,
-    isNegotiable: !hasPrice && !isShop,
-    isShopInquiry: !hasPrice && isShop,
+    isNegotiable: isNegotiable || (!hasPrice && !isShop),
+    isShopInquiry: !hasPrice && isShop && !isNegotiable,
     discountPercent,
     categoryName: item.categoryName,
     publishedAt: item.publishedAt,

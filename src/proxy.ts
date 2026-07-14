@@ -16,18 +16,19 @@ export default async function proxy(req: NextRequest): Promise<NextResponse> {
 
   let access = await verifyAccessCookie(req);
   const refreshedCookies: string[] = [];
-  let refreshedAccessToken: string | null = null;
+  let sessionRefreshed = false;
 
   if (!access && shouldAttemptSessionRefresh(req)) {
     const refreshed = await tryRefreshSession(req);
-    if (refreshed) {
+    if (refreshed?.ok) {
+      sessionRefreshed = true;
       refreshedCookies.push(...refreshed.setCookies);
       access = refreshed.access;
-      refreshedAccessToken = refreshed.accessToken;
     }
   }
 
-  const hasSession = Boolean(access) || Boolean(refreshedAccessToken);
+  // Keep the user in if access is valid OR refresh succeeded while refresh cookie exists.
+  const hasSession = Boolean(access) || sessionRefreshed;
   const isPublicAuth = matchesRoute(pathname, ROUTES.publicAuth);
   const isProtected = matchesRoute(pathname, ROUTES.protected);
 
@@ -60,5 +61,7 @@ export const config = {
     "/ads/new/:path*",
     "/chats/:path*",
     "/chat/:path*",
+    "/suppliers/apply",
+    "/suppliers/apply/:path*",
   ],
 };

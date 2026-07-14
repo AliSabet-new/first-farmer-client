@@ -31,12 +31,15 @@ export const useUpdateAd = (adId: number) => {
       formData.append("cityId", String(payload.cityId));
       formData.append("listingType", payload.listingType);
       formData.append("isFixedPrice", String(payload.isFixedPrice));
+      formData.append("isNegotiable", String(payload.isNegotiable));
       formData.append("isExchangeable", String(payload.isExchangeable));
       formData.append("contactPhone", payload.contactPhone);
 
       appendIfPresent(formData, "description", payload.description);
-      appendIfPresent(formData, "price", payload.price);
-      appendIfPresent(formData, "discount", payload.discount);
+      if (!payload.isNegotiable) {
+        appendIfPresent(formData, "price", payload.price);
+        appendIfPresent(formData, "discount", payload.discount);
+      }
       appendIfPresent(formData, "latitude", payload.latitude);
       appendIfPresent(formData, "longitude", payload.longitude);
       appendIfPresent(formData, "address", payload.address);

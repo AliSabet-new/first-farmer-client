@@ -7,6 +7,7 @@ import {
   BadgeCheck,
   Bell,
   Bookmark,
+  Building2,
   ChevronLeft,
   Headphones,
   LayoutDashboard,
@@ -354,16 +355,17 @@ export const ProfilePageView = () => {
           ) : null}
         </MenuSection>
 
-        {isAdminRole(profile?.role) ? (
-          <MenuSection title="مدیریت">
+        <MenuSection title="مدیریت">
+          <MenuItem icon={<Building2 size={18} />} title="کسب‌وکار من" href="/profile/business" highlight />
+          {isAdminRole(profile?.role) ? (
             <MenuItem
               icon={<LayoutDashboard size={18} />}
               title="پنل مدیریت"
               href="/admin"
               highlight
             />
-          </MenuSection>
-        ) : null}
+          ) : null}
+        </MenuSection>
 
         <MenuSection>
           <MenuItem

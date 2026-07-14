@@ -4,6 +4,7 @@ export type ProductFeedApiItem = {
   price: string | null;
   weight: string | null;
   isFixedPrice: boolean;
+  isNegotiable?: boolean;
   isExchangeable?: boolean;
   discount: string | null;
   coverImage: string | null;
@@ -22,6 +23,7 @@ export type ProductFeedApiItem = {
   promotionUntil?: string | null;
   promotionIsQuickSale?: boolean;
   promotionDiscountPercent?: number | null;
+  processStatus?: string | null;
 };
 
 export type ProductFeedPagination = {
@@ -64,6 +66,8 @@ export type ProductFeedItem = {
   promotionIsQuickSale: boolean;
   priceValue: number | null;
   createdAt: string | null;
+  processStatus: string | null;
+  processStatusLabel: string | null;
 };
 
 export type ProductFeedFilters = {

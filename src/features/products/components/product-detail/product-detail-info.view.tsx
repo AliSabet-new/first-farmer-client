@@ -12,6 +12,10 @@ import {
 
 import type { ProductDetail } from "@/features/products/api/product-detail.types";
 import { ListingDetailCodeBadge } from "@/features/listing-detail/components/listing-detail-code-badge.view";
+import {
+  getProcessStatusDisplayLabel,
+  processStatusToneClass,
+} from "@/features/products/utils/process-status";
 
 const MS_DAY = 24 * 60 * 60 * 1000;
 
@@ -118,6 +122,11 @@ export const ProductDetailInfo = ({ product }: ProductDetailInfoProps) => {
       <div className="mt-2 px-1">
         <SpecRow label="قیمت" value={priceValue} />
         <SpecRow label="وزن" value={weightValue} valueClassName="text-emerald-700" />
+        <SpecRow
+          label="وضعیت برداشت"
+          value={getProcessStatusDisplayLabel(product.processStatus)}
+          valueClassName={processStatusToneClass(product.processStatus)}
+        />
         <SpecRow label="تاریخ کاشت" value={formatDisplayDate(product.plantedAt)} />
         <SpecRow label="تاریخ برداشت" value={formatDisplayDate(product.harvestedAt)} />
         <SpecRow

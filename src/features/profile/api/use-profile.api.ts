@@ -16,6 +16,9 @@ export const useProfile = () => {
       return response.data as UserProfile;
     },
     staleTime: 60_000,
+    // Brief delay + one more attempt helps when access just rotated via Set-Cookie.
+    retry: 2,
+    retryDelay: (attempt) => 250 * (attempt + 1),
   });
 };
 

@@ -4,6 +4,7 @@ export type LandingOwnerProductApiItem = {
   price: string;
   weight: string | null;
   isFixedPrice: boolean;
+  isNegotiable?: boolean;
   discount?: string | null;
   coverImage: string | null;
   hasVideo?: boolean;
@@ -17,6 +18,7 @@ export type LandingOwnerProductApiItem = {
   promotionBadgeLabel?: string | null;
   promotionUntil?: string | null;
   promotionIsQuickSale?: boolean;
+  processStatus?: string | null;
 };
 
 export type LandingOwnerProductsApiResponse = {
@@ -43,4 +45,6 @@ export type LandingOwnerProductItem = {
   promotionBadgeLabel?: string | null;
   promotionUntil?: string | null;
   promotionIsQuickSale?: boolean;
+  processStatus?: string | null;
+  processStatusLabel?: string | null;
 };

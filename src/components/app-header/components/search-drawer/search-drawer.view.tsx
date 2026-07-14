@@ -61,7 +61,7 @@ export const SearchDrawer = ({ open, onOpenChange }: SearchDrawerProps) => {
       <SheetContent
         side="bottom"
         className={cn(
-          "mx-auto flex h-[98%] max-w-lg flex-col rounded-t-[20px] border-0 px-0",
+          "mx-auto flex h-[98%] w-full max-w-md flex-col rounded-t-[20px] border-0 px-0",
           "[&>button]:hidden",
         )}
       >
@@ -82,7 +82,7 @@ export const SearchDrawer = ({ open, onOpenChange }: SearchDrawerProps) => {
 
         <div
           ref={scrollContainerRef}
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 [&::-webkit-scrollbar]:hidden"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 scrollbar-none [&::-webkit-scrollbar]:hidden"
         >
           <div className="mt-4 shrink-0">
             <div className="relative">

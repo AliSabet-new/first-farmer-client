@@ -16,7 +16,7 @@ export const SidebarDrawer = ({ open, onOpenChange }: SidebarDrawerProps) => {
         side="left"
         overlayClassName="z-[300]"
         className={cn(
-          "z-[310] w-full max-w-full border-0 p-0 sm:max-w-[350px] [&>button]:hidden",
+          "z-[310] w-full max-w-md border-0 p-0 [&>button]:hidden",
         )}
       >
         <SheetHeader className="sr-only">

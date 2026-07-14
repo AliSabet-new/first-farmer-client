@@ -22,7 +22,7 @@ const normalizeItem = (item: LandingSpecialSaleApiItem): LandingSpecialSaleItem 
   if (!coverImageUrl) return null;
 
   const price = item.price != null ? Number(item.price) : 0;
-  const hasPrice = item.isFixedPrice && Number.isFinite(price) && price > 0;
+  const hasPrice = !item.isNegotiable && Number.isFinite(price) && price > 0;
   const discountPercent =
     item.promotionDiscountPercent != null && Number(item.promotionDiscountPercent) > 0
       ? Number(item.promotionDiscountPercent)

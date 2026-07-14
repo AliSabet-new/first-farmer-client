@@ -106,7 +106,8 @@ export const normalizeProductDetail = (
 ): ProductDetail => {
   const { images, video } = normalizeMedia(item);
   const price = item.price != null ? Number(item.price) : 0;
-  const hasPrice = item.isFixedPrice && Number.isFinite(price) && price > 0;
+  const isNegotiable = Boolean(item.isNegotiable);
+  const hasPrice = !isNegotiable && Number.isFinite(price) && price > 0;
   const discountPercent = getEffectiveDiscount(item);
   const discountedPrice =
     hasPrice && discountPercent > 0 ? Math.round(price * (1 - discountPercent / 100)) : null;
@@ -135,7 +136,7 @@ export const normalizeProductDetail = (
     weightUnit,
     priceLabel: hasPrice ? formatCurrency(price) : null,
     discountedPriceLabel: discountedPrice != null ? formatCurrency(discountedPrice) : null,
-    isNegotiable: !hasPrice,
+    isNegotiable,
     discountPercent: discountPercent > 0 ? discountPercent : null,
     isExchangeable: item.isExchangeable,
     categoryId: item.categoryId,
@@ -143,6 +144,7 @@ export const normalizeProductDetail = (
     publishedAt: item.publishedAt,
     plantedAt: item.plantedAt,
     harvestedAt: item.harvestedAt,
+    processStatus: item.processStatus ?? null,
     viewCount: item.viewCount,
     createdAt: item.createdAt,
     promotionTier: item.promotionTier ?? PROMOTION_TIER.NONE,

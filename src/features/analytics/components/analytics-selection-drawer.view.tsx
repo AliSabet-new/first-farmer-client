@@ -95,7 +95,7 @@ export const AnalyticsSelectionDrawer = () => {
               </SheetDescription>
             </SheetHeader>
 
-            <div className="min-w-0 overflow-y-auto px-4 py-4">
+            <div className="min-w-0 overflow-y-auto px-4 py-4 scrollbar-none">
               <div className="space-y-5">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-foreground">نوع محصول</label>

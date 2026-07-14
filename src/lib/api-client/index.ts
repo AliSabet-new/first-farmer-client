@@ -30,22 +30,39 @@ const resolveApiBase = () => {
   return configured;
 };
 
-const refreshAccessToken = async (): Promise<boolean> => {
+/**
+ * Single-flight refresh: concurrent 401s share one /auth/refresh call.
+ * Returns true when a new access cookie was issued.
+ */
+export const refreshAccessToken = async (): Promise<boolean> => {
   if (suppressAuthRefresh) return false;
   if (refreshPromise) return refreshPromise;
 
-  const apiBase = resolveApiBase();
-  if (!apiBase) return false;
+  refreshPromise = (async () => {
+    try {
+      const apiBase = resolveApiBase();
+      if (!apiBase) return false;
 
-  refreshPromise = fetch(`${apiBase}/auth/refresh`, {
-    method: "POST",
-    credentials: "include",
-  })
-    .then((res) => res.ok)
-    .catch(() => false)
-    .finally(() => {
+      const res = await fetch(`${apiBase}/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      });
+
+      if (res.ok) {
+        // Recover from a stuck logout suppress if cookies were renewed.
+        suppressAuthRefresh = false;
+        return true;
+      }
+
+      return false;
+    } catch {
+      return false;
+    } finally {
       refreshPromise = null;
-    });
+    }
+  })();
 
   return refreshPromise;
 };
@@ -90,7 +107,8 @@ const request = async <T>(
 
   let res = await execute();
 
-  if (res.status === 401) {
+  // Expired / missing access token → refresh once (shared) → retry.
+  if (res.status === 401 && !path.includes("/auth/refresh")) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
       res = await execute();

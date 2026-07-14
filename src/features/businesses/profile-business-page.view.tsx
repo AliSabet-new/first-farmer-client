@@ -1,0 +1,459 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import {
+  Building2,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Inbox,
+  Loader2,
+  Package,
+  Receipt,
+  Store,
+} from "lucide-react";
+
+import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
+import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
+import type {
+  BusinessProfile,
+  BusinessProfileStatus,
+  SupplierApplication,
+} from "@/features/businesses/types";
+import {
+  MARKETPLACE_VISIBILITY_LABELS,
+  PRICE_UNIT_LABELS,
+  SUPPLIER_APPLICATION_STATUS_LABELS,
+} from "@/features/businesses/utils/marketplace-labels.utils";
+import {
+  useCreateProposal,
+  useIncomingMarketplaceRequests,
+} from "@/features/marketplace/api/use-marketplace.api";
+import { cn } from "@/lib/utils";
+
+export const ProfileBusinessPageView = () => {
+  const router = useRouter();
+  const { data: applications = [], isLoading: appsLoading } = useMySupplierApplicationsList();
+  const { data: businesses = [], isLoading: bizLoading } = useMyBusinesses();
+  const activeBusinesses = businesses.filter((b) => b.status === "ACTIVE");
+  const { data: incoming = [], isLoading: incomingLoading } = useIncomingMarketplaceRequests(
+    activeBusinesses.length > 0,
+  );
+
+  const [proposalSheet, setProposalSheet] = useState<{ requestId: number; title: string } | null>(
+    null,
+  );
+
+  const isLoading = appsLoading || bizLoading;
+  const totalProducts = businesses.reduce((sum, b) => sum + (b.productCount ?? 0), 0);
+  const pendingApp = applications.find((app) => app.status === "PENDING");
+  const rejectedApps = applications.filter((app) => app.status === "REJECTED");
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto min-h-dvh max-w-md space-y-4 bg-background px-4 py-5" dir="rtl">
+        <Skeleton className="h-10 w-full rounded-lg" />
+        <Skeleton className="h-16 w-full rounded-lg" />
+        <Skeleton className="h-40 w-full rounded-2xl" />
+        <MobileTabBarWithSuspense />
+      </div>
+    );
+  }
+
+  if (applications.length === 0 && businesses.length === 0) {
+    return (
+      <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
+        <PageHeader title="کسب‌وکار من" onBack={() => router.push("/profile")} />
+        <div className="px-4 py-8">
+          <div className="rounded-2xl border border-dashed border-border/70 bg-card px-5 py-10 text-center shadow-sm">
+            <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Building2 className="size-6" />
+            </span>
+            <p className="mt-4 text-[15px] font-bold">هنوز تأمین‌کننده نیستید</p>
+            <p className="mt-2 text-[13px] leading-6 text-muted-foreground">
+              با هویت کاربری خود درخواست دهید. پس از تأیید می‌توانید محصول ثبت کنید.
+            </p>
+            <Button asChild className="mt-5 w-full rounded-lg">
+              <Link href="/suppliers/apply">شروع درخواست</Link>
+            </Button>
+            <Button asChild variant="ghost" className="mt-1 w-full">
+              <Link href="/suppliers">مشاهده تأمین‌کنندگان</Link>
+            </Button>
+          </div>
+        </div>
+        <MobileTabBarWithSuspense />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
+      <PageHeader title="کسب‌وکار من" onBack={() => router.push("/profile")} />
+
+      <div className="space-y-6 px-4 py-5">
+        <div className="flex items-stretch border-b border-border pb-4">
+          <StatCell label="کسب‌وکار" value={businesses.length} />
+          <div className="w-px self-stretch bg-border" aria-hidden />
+          <StatCell label="محصول" value={totalProducts} />
+          <div className="w-px self-stretch bg-border" aria-hidden />
+          <StatCell label="نیازمندی" value={incoming.length} />
+        </div>
+
+        {businesses.length > 0 ? (
+          <MenuSection title="کسب‌وکارها">
+            {businesses.map((business) => (
+              <BusinessRow key={business.id} business={business} />
+            ))}
+          </MenuSection>
+        ) : null}
+
+        {(pendingApp || rejectedApps.length > 0) && (
+          <MenuSection title="وضعیت درخواست">
+            {pendingApp ? <ApplicationRow application={pendingApp} /> : null}
+            {rejectedApps.map((app) => (
+              <ApplicationRow key={app.id} application={app} />
+            ))}
+          </MenuSection>
+        )}
+
+        {activeBusinesses.length > 0 ? (
+          <MenuSection title="نیازمندی‌های خریداران">
+            {incomingLoading ? (
+              <div className="px-2.5 py-3">
+                <Skeleton className="h-10 w-full rounded-lg" />
+              </div>
+            ) : null}
+            {!incomingLoading && incoming.length === 0 ? (
+              <p className="px-3 py-4 text-center text-[12px] text-muted-foreground">
+                هنوز کسی نیازمندی عمومی یا مستقیم برای تأمین از شما نفرستاده
+              </p>
+            ) : null}
+            {incoming.map((request) => (
+              <button
+                key={request.id}
+                type="button"
+                className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-right transition-colors hover:bg-muted/60 active:bg-muted"
+                onClick={() => setProposalSheet({ requestId: request.id, title: request.title })}
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/80 text-foreground/70">
+                  <Inbox size={18} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-semibold">{request.title}</span>
+                  <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                    {MARKETPLACE_VISIBILITY_LABELS[request.visibility]}
+                    {request.quantity
+                      ? ` · ${Number(request.quantity).toLocaleString("fa-IR")}${
+                          request.unit ? ` ${PRICE_UNIT_LABELS[request.unit]}` : ""
+                        }`
+                      : ""}
+                  </span>
+                </div>
+                <span className="shrink-0 text-[11px] font-semibold text-primary">پیشنهاد قیمت</span>
+              </button>
+            ))}
+          </MenuSection>
+        ) : null}
+
+        <MenuSection title="میانبرها">
+          <MenuRow
+            icon={<Store size={18} />}
+            title="بازار تأمین‌کنندگان"
+            href="/suppliers"
+          />
+          <MenuRow
+            icon={<ClipboardList size={18} />}
+            title="درخواست‌های خرید من"
+            subtitle="نیازهایی که خودتان ثبت کرده‌اید"
+            href="/profile/requests"
+          />
+          <MenuRow
+            icon={<Receipt size={18} />}
+            title="سفارش‌های تأمین"
+            subtitle="پس از پذیرش پیشنهاد"
+            href="/profile/orders"
+          />
+        </MenuSection>
+      </div>
+
+      {proposalSheet ? (
+        <CreateProposalSheet
+          open
+          onOpenChange={(open) => !open && setProposalSheet(null)}
+          requestId={proposalSheet.requestId}
+          requestTitle={proposalSheet.title}
+          businesses={activeBusinesses}
+        />
+      ) : null}
+
+      <MobileTabBarWithSuspense />
+    </div>
+  );
+};
+
+const PageHeader = ({ title, onBack }: { title: string; onBack: () => void }) => (
+  <header className="sticky top-0 z-10 border-b border-border/70 bg-background/95 backdrop-blur">
+    <div className="flex items-center gap-2 px-3 py-3">
+      <button
+        type="button"
+        onClick={onBack}
+        className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
+        aria-label="بازگشت"
+      >
+        <ChevronRight className="size-5" />
+      </button>
+      <h1 className="min-w-0 flex-1 truncate text-[15px] font-bold">{title}</h1>
+    </div>
+  </header>
+);
+
+const StatCell = ({ label, value }: { label: string; value: number }) => (
+  <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5 py-1 text-center">
+    <span className="text-base font-bold tabular-nums">{value.toLocaleString("fa-IR")}</span>
+    <span className="text-[11px] text-muted-foreground">{label}</span>
+  </div>
+);
+
+const MenuSection = ({ title, children }: { title?: string; children: React.ReactNode }) => (
+  <section className="space-y-1.5">
+    {title ? (
+      <h3 className="px-1 text-[11px] font-semibold text-muted-foreground">{title}</h3>
+    ) : null}
+    <div className="space-y-0.5 rounded-2xl border border-border/70 bg-card p-1.5 shadow-sm">
+      {children}
+    </div>
+  </section>
+);
+
+const MenuRow = ({
+  icon,
+  title,
+  subtitle,
+  href,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  subtitle?: string;
+  href: string;
+}) => (
+  <Link
+    href={href}
+    className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
+  >
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/80 text-foreground/70">
+      {icon}
+    </span>
+    <div className="min-w-0 flex-1 text-right">
+      <span className="block text-[13px] font-semibold">{title}</span>
+      {subtitle ? (
+        <span className="mt-0.5 block text-[11px] text-muted-foreground">{subtitle}</span>
+      ) : null}
+    </div>
+    <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
+  </Link>
+);
+
+const BUSINESS_STATUS_LABELS: Record<BusinessProfileStatus, string> = {
+  ACTIVE: "فعال",
+  INACTIVE: "غیرفعال",
+  SUSPENDED: "معلق",
+};
+
+const BusinessRow = ({ business }: { business: BusinessProfile }) => {
+  const location = [business.cityName, business.provinceName].filter(Boolean).join("، ");
+  const subtitle = [
+    BUSINESS_STATUS_LABELS[business.status],
+    location || null,
+    `${(business.productCount ?? 0).toLocaleString("fa-IR")} محصول`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <Link
+      href={`/profile/business/${business.id}`}
+      className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
+    >
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <Building2 size={18} />
+      </span>
+      <div className="min-w-0 flex-1 text-right">
+        <span className="block truncate text-[13px] font-semibold">{business.name}</span>
+        <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">{subtitle}</span>
+      </div>
+      <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
+    </Link>
+  );
+};
+
+const ApplicationRow = ({ application }: { application: SupplierApplication }) => {
+  const isRejected = application.status === "REJECTED";
+  const href =
+    isRejected
+      ? "/suppliers/apply"
+      : application.status === "APPROVED" && application.businessProfileId
+        ? `/profile/business/${application.businessProfileId}`
+        : undefined;
+
+  const content = (
+    <>
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-lg",
+          application.status === "PENDING" && "bg-amber-50 text-amber-700",
+          application.status === "APPROVED" && "bg-emerald-50 text-emerald-700",
+          application.status === "REJECTED" && "bg-rose-50 text-rose-600",
+        )}
+      >
+        <ClipboardList size={18} />
+      </span>
+      <div className="min-w-0 flex-1 text-right">
+        <span className="block text-[13px] font-semibold">
+          {SUPPLIER_APPLICATION_STATUS_LABELS[application.status]}
+        </span>
+        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+          {new Date(application.createdAt).toLocaleDateString("fa-IR")}
+          {isRejected && application.rejectReason ? ` · ${application.rejectReason}` : ""}
+        </span>
+      </div>
+      {href ? <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" /> : null}
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return <div className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5">{content}</div>;
+};
+
+const CreateProposalSheet = ({
+  open,
+  onOpenChange,
+  requestId,
+  requestTitle,
+  businesses,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  requestId: number;
+  requestTitle: string;
+  businesses: BusinessProfile[];
+}) => {
+  const { mutate: createProposal, isPending } = useCreateProposal();
+  const [businessId, setBusinessId] = useState(businesses[0]?.id ?? 0);
+  const [price, setPrice] = useState("");
+  const [message, setMessage] = useState("");
+  const [deliveryDays, setDeliveryDays] = useState("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!price || !businessId) return;
+    createProposal(
+      {
+        requestId,
+        businessId,
+        price: Number(price),
+        message: message || undefined,
+        deliveryDays: deliveryDays ? Number(deliveryDays) : undefined,
+      },
+      {
+        onSuccess: () => {
+          onOpenChange(false);
+          setPrice("");
+          setMessage("");
+          setDeliveryDays("");
+        },
+      },
+    );
+  };
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="bottom"
+        hideCloseButton
+        overlayClassName="z-[300]"
+        className="z-[310] mx-auto max-h-[90dvh] w-full max-w-md gap-0 overflow-hidden rounded-t-3xl border-0 px-0 pb-6 pt-2"
+      >
+        <div className="mx-auto h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
+        <SheetHeader className="px-5 pb-0 pt-3 text-right">
+          <SheetTitle className="text-base">پیشنهاد برای: {requestTitle}</SheetTitle>
+        </SheetHeader>
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4 px-5" dir="rtl">
+          {businesses.length > 1 ? (
+            <div>
+              <label className="text-[13px] font-medium">از طرف کدام کسب‌وکار؟</label>
+              <select
+                className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                value={businessId}
+                onChange={(e) => setBusinessId(Number(e.target.value))}
+                required
+              >
+                {businesses.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+          <div>
+            <label className="text-[13px] font-medium">قیمت پیشنهادی (تومان)</label>
+            <Input
+              className="mt-1"
+              type="number"
+              dir="ltr"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="text-[13px] font-medium">زمان تحویل (روز)</label>
+            <Input
+              className="mt-1"
+              type="number"
+              dir="ltr"
+              value={deliveryDays}
+              onChange={(e) => setDeliveryDays(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="text-[13px] font-medium">پیام (اختیاری)</label>
+            <Textarea
+              className="mt-1"
+              rows={3}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+            />
+          </div>
+          <Button type="submit" className="w-full rounded-lg" disabled={isPending || !businessId}>
+            {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+            ارسال پیشنهاد
+          </Button>
+        </form>
+      </SheetContent>
+    </Sheet>
+  );
+};

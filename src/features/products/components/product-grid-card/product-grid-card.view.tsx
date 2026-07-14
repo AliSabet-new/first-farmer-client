@@ -11,6 +11,7 @@ import {
   formatRelativeListingTime,
   shouldShowListingTime,
 } from "@/features/ads/utils/format-relative-time";
+import { processStatusToneClass } from "@/features/products/utils/process-status";
 
 import type { ProductGridCardProps } from "@/features/products/components/product-grid-card/types";
 
@@ -83,6 +84,12 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
               </span>
             )}
           </div>
+
+          {item.processStatusLabel ? (
+            <p className={`text-[10px] font-semibold ${processStatusToneClass(item.processStatus)}`}>
+              {item.processStatusLabel}
+            </p>
+          ) : null}
 
           <div className="mt-auto flex items-end justify-between gap-1 border-t border-gray-100 pt-1.5">
             {showTime ? (

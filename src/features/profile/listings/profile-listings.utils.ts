@@ -74,7 +74,7 @@ const formatLocation = (item: MyListingApiItem) => {
 
 const formatPriceLabel = (item: MyListingApiItem) => {
   const price = item.price != null ? Number(item.price) : 0;
-  const hasPrice = item.isFixedPrice && Number.isFinite(price) && price > 0;
+  const hasPrice = !item.isNegotiable && Number.isFinite(price) && price > 0;
   return hasPrice ? `${formatCurrency(price)} تومان` : "توافقی";
 };
 

@@ -1,0 +1,221 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+import { api } from "@/lib/api-client";
+
+import type {
+  ApiResponse,
+  MarketplaceOrder,
+  MarketplaceProposal,
+  MarketplaceRequest,
+} from "@/features/businesses/types";
+
+export const marketplaceKeys = {
+  all: ["marketplace"] as const,
+  myRequests: () => [...marketplaceKeys.all, "my-requests"] as const,
+  request: (id: number) => [...marketplaceKeys.all, "request", id] as const,
+  incoming: () => [...marketplaceKeys.all, "incoming"] as const,
+  myOrders: () => [...marketplaceKeys.all, "my-orders"] as const,
+  order: (id: number) => [...marketplaceKeys.all, "order", id] as const,
+};
+
+export const useMyMarketplaceRequests = () => {
+  const query = useQuery({
+    queryKey: marketplaceKeys.myRequests(),
+    queryFn: async () => {
+      const response = await api.get<ApiResponse<MarketplaceRequest[]>>("/marketplace/requests/mine");
+      return response.data ?? [];
+    },
+    staleTime: 30_000,
+  });
+
+  const items = query.data ?? [];
+
+  return {
+    ...query,
+    items,
+    isInitialLoading: query.isLoading && !query.data,
+    isEmpty: !query.isLoading && items.length === 0,
+    canLoadMore: false,
+    fetchNextPage: async () => undefined,
+    isFetchingNextPage: false,
+    hasNextPage: false,
+  };
+};
+
+export const useMarketplaceRequestDetail = (requestId: number) => {
+  return useQuery({
+    queryKey: marketplaceKeys.request(requestId),
+    enabled: requestId > 0,
+    queryFn: async () => {
+      const response = await api.get<
+        ApiResponse<MarketplaceRequest & { proposals?: MarketplaceProposal[] }>
+      >(`/marketplace/requests/${requestId}`);
+      return response.data;
+    },
+    staleTime: 15_000,
+  });
+};
+
+export const useIncomingMarketplaceRequests = (enabled = true) => {
+  return useQuery({
+    queryKey: marketplaceKeys.incoming(),
+    enabled,
+    queryFn: async () => {
+      const response = await api.get<ApiResponse<MarketplaceRequest[]>>(
+        "/marketplace/requests/incoming",
+      );
+      return response.data ?? [];
+    },
+    staleTime: 30_000,
+  });
+};
+
+export type CreateMarketplaceRequestPayload = {
+  title: string;
+  description: string;
+  quantity: number;
+  unit?: string;
+  provinceId: number;
+  cityId: number;
+  visibility: "OPEN_BID" | "DIRECT";
+  targetBusinessId?: number;
+};
+
+export const useCreateMarketplaceRequest = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: CreateMarketplaceRequestPayload) => {
+      const response = await api.post<ApiResponse<MarketplaceRequest>, CreateMarketplaceRequestPayload>(
+        "/marketplace/requests",
+        { body: payload },
+      );
+      return response.data;
+    },
+    onSuccess: () => {
+      toast.success("درخواست برای تأمین‌کنندگان ارسال شد");
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
+    },
+    onError: (error: Error) => toast.error(error.message || "ثبت درخواست ناموفق بود"),
+  });
+};
+
+export type CreateProposalPayload = {
+  requestId: number;
+  businessId?: number;
+  price: number;
+  message?: string;
+  deliveryDays?: number;
+  availableQty?: number;
+};
+
+export const useCreateProposal = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: CreateProposalPayload) => {
+      const { requestId, ...body } = payload;
+      const response = await api.post<
+        ApiResponse<MarketplaceProposal>,
+        Omit<CreateProposalPayload, "requestId">
+      >(`/marketplace/requests/${requestId}/proposals`, { body });
+      return response.data;
+    },
+    onSuccess: (_data, variables) => {
+      toast.success("پیشنهاد قیمت ارسال شد");
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.request(variables.requestId) });
+    },
+    onError: (error: Error) => toast.error(error.message || "ارسال پیشنهاد ناموفق بود"),
+  });
+};
+
+export const useAcceptProposal = (requestId: number) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (proposalId: number) => {
+      const response = await api.post<ApiResponse<{ orderId: number; requestId: number; proposalId: number }>>(
+        `/marketplace/proposals/${proposalId}/accept`,
+      );
+      return response.data;
+    },
+    onSuccess: (data) => {
+      toast.success(
+        data?.orderId
+          ? `پیشنهاد پذیرفته شد — سفارش #${data.orderId}`
+          : "پیشنهاد پذیرفته شد",
+      );
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.request(requestId) });
+    },
+    onError: (error: Error) => toast.error(error.message || "پذیرش پیشنهاد ناموفق بود"),
+  });
+};
+
+export const useCancelMarketplaceRequest = (requestId: number) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      const response = await api.post<ApiResponse<MarketplaceRequest>>(
+        `/marketplace/requests/${requestId}/cancel`,
+      );
+      return response.data;
+    },
+    onSuccess: () => {
+      toast.success("درخواست لغو شد");
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.request(requestId) });
+    },
+    onError: (error: Error) => toast.error(error.message || "لغو درخواست ناموفق بود"),
+  });
+};
+
+export const useMyMarketplaceOrders = () => {
+  const query = useQuery({
+    queryKey: marketplaceKeys.myOrders(),
+    queryFn: async () => {
+      const response = await api.get<ApiResponse<MarketplaceOrder[]>>("/marketplace/orders/mine");
+      return response.data ?? [];
+    },
+    staleTime: 30_000,
+  });
+
+  const items = query.data ?? [];
+
+  return {
+    ...query,
+    items,
+    isInitialLoading: query.isLoading && !query.data,
+    isEmpty: !query.isLoading && items.length === 0,
+  };
+};
+
+export const useUpdateMarketplaceOrderStatus = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: {
+      orderId: number;
+      status: "CONFIRMED" | "COMPLETED" | "CANCELLED";
+    }) => {
+      const response = await api.patch<
+        ApiResponse<MarketplaceOrder>,
+        { status: "CONFIRMED" | "COMPLETED" | "CANCELLED" }
+      >(`/marketplace/orders/${payload.orderId}/status`, {
+        body: { status: payload.status },
+      });
+      return response.data;
+    },
+    onSuccess: () => {
+      toast.success("وضعیت سفارش به‌روز شد");
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.myOrders() });
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
+    },
+    onError: (error: Error) => toast.error(error.message || "به‌روزرسانی سفارش ناموفق بود"),
+  });
+};

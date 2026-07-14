@@ -2,6 +2,7 @@ import { Toaster } from "sonner";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 
 import { QueryProvider } from "@/providers/query-provider";
+import { AuthSessionKeepAlive } from "@/providers/auth-session-keep-alive";
 import { SocketProvider } from "@/providers/socket-provider";
 import { ChatRealtimeProvider } from "@/features/chat/hooks/chat-realtime-provider";
 
@@ -24,6 +25,7 @@ export default function RootLayout({
       >
         <NuqsAdapter>
           <QueryProvider>
+            <AuthSessionKeepAlive />
             <SocketProvider>
               <ChatRealtimeProvider>
                 {children}

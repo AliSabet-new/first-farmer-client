@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { API_URL, STORAGE_URL } from "@/constants";
 import { apiRequest } from "@/lib/api-request";
 import { formatCurrency } from "@/lib/format-currency";
+import { getProcessStatusDisplayLabel } from "@/features/products/utils/process-status";
 
 import type {
   LandingOwnerProductApiItem,
@@ -48,7 +49,8 @@ const normalizeItem = (item: LandingOwnerProductApiItem): LandingOwnerProductIte
   if (!coverImageUrl) return null;
 
   const price = Number(item.price);
-  const hasPrice = item.isFixedPrice && Number.isFinite(price) && price > 0;
+  const isNegotiable = Boolean(item.isNegotiable);
+  const hasPrice = !isNegotiable && Number.isFinite(price) && price > 0;
   const discountPercent =
     item.discount != null && Number(item.discount) > 0 ? Number(item.discount) : null;
   const discountedPrice =
@@ -60,7 +62,7 @@ const normalizeItem = (item: LandingOwnerProductApiItem): LandingOwnerProductIte
     title: item.title?.trim() || "محصول",
     priceLabel: hasPrice ? formatCurrency(price) : "توافقی",
     discountedPriceLabel: discountedPrice != null ? formatCurrency(discountedPrice) : null,
-    isNegotiable: !hasPrice,
+    isNegotiable,
     coverImageUrl,
     hasVideo: item.hasVideo ?? false,
     cityName: item.cityName ?? item.locationLabel,
@@ -71,6 +73,8 @@ const normalizeItem = (item: LandingOwnerProductApiItem): LandingOwnerProductIte
     promotionBadgeLabel: item.promotionBadgeLabel ?? null,
     promotionUntil: item.promotionUntil ?? null,
     promotionIsQuickSale: item.promotionIsQuickSale ?? item.promotionTier === 3,
+    processStatus: item.processStatus ?? null,
+    processStatusLabel: getProcessStatusDisplayLabel(item.processStatus),
   };
 };
 

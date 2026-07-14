@@ -17,7 +17,8 @@ import {
 } from "@/features/video/api/video.types";
 import { probeVideoDimensions } from "@/features/video/utils/probe-video-dimensions";
 
-const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 80 * 1024 * 1024;
+const MAX_VIDEO_MB = 80;
 const VIDEO_MIME_PREFIX = "video/";
 
 const resolveApiBase = () => {
@@ -131,7 +132,7 @@ export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
         return;
       }
       if (file.size > MAX_VIDEO_BYTES) {
-        setState({ ...initialState, error: "حداکثر حجم ویدیو ۲۰ مگابایت است." });
+        setState({ ...initialState, error: `حداکثر حجم ویدیو ${MAX_VIDEO_MB} مگابایت است.` });
         return;
       }
 
@@ -228,24 +229,35 @@ export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
     uploadRef.current?.abort(true);
     uploadRef.current = null;
 
-    // If a video was already created on Arvan (converting/ready) and not yet
-    // attached to a listing, delete it server-side so it doesn't orphan.
+    // Drop abandoned Arvan sessions so a failed/cleared upload can be retried cleanly.
     setState((prev) => {
-      if (prev.publicId && (prev.status === "converting" || prev.status === "ready")) {
+      if (
+        prev.publicId &&
+        (prev.status === "converting" || prev.status === "ready" || prev.status === "failed" || prev.status === "uploading")
+      ) {
         void api.delete(`/videos/${prev.publicId}`).catch(() => {});
       }
       return initialState;
     });
   }, []);
 
+  const retryWithFile = useCallback(
+    async (file: File, options?: { title?: string }) => {
+      await startUpload(file, options);
+    },
+    [startUpload],
+  );
+
   return {
     ...state,
     startUpload,
     clear,
+    retryWithFile,
     /** Public id to send with listing create — only after the file finished uploading. */
     videoPublicId:
       state.status === "converting" || state.status === "ready" ? state.publicId : null,
     isBusy: state.status === "uploading" || state.status === "converting",
     isReady: state.status === "ready",
+    isFailed: state.status === "failed",
   };
 };

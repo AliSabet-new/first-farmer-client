@@ -38,6 +38,7 @@ export const ROUTES = {
     "/ads/new",
     "/chats",
     "/chat",
+    "/suppliers/apply",
   ],
 } as const;
 
@@ -157,8 +158,17 @@ const verifyHs256Jwt = async (
   }
 };
 
+const ACCESS_REFRESH_SKEW_MS = 60_000;
+
+/** True when the access JWT is past expiry (or within skew) and must be refreshed. */
+const isJwtExpiredOrStale = (exp: unknown): boolean => {
+  if (typeof exp !== "number" || !Number.isFinite(exp)) return false;
+  return exp * 1000 <= Date.now() + ACCESS_REFRESH_SKEW_MS;
+};
+
 const buildAccessPayload = (payload: JwtPayload): AccessPayload | null => {
   if (payload.kind !== "access") return null;
+  if (isJwtExpiredOrStale(payload.exp)) return null;
 
   const userId = Number(payload.userId);
   const role = typeof payload.role === "string" ? payload.role : "";
@@ -278,6 +288,8 @@ export type RefreshSessionResult = {
   setCookies: string[];
   access: AccessPayload | null;
   accessToken: string | null;
+  /** True when the refresh HTTP call succeeded (session must be kept). */
+  ok: true;
 };
 
 export const tryRefreshSession = async (
@@ -293,7 +305,7 @@ export const tryRefreshSession = async (
   const currentCookie = req.headers.get("cookie") ?? "";
   const cookieHeader = currentCookie.includes(`${refreshName}=`)
     ? currentCookie
-    : [currentCookie, `${refreshName}=${refreshValue}`]
+    : [currentCookie, `${refreshName}=${encodeURIComponent(refreshValue)}`]
         .filter(Boolean)
         .join("; ");
 
@@ -302,6 +314,7 @@ export const tryRefreshSession = async (
       method: "POST",
       headers: {
         cookie: cookieHeader,
+        Accept: "application/json",
       },
       cache: "no-store",
     });
@@ -314,18 +327,28 @@ export const tryRefreshSession = async (
     if (!accessToken) {
       try {
         const body = (await response.json()) as {
-          data?: { accessToken?: string };
+          data?: { accessToken?: string } | null;
         } | null;
-        accessToken = body?.data?.accessToken ?? null;
+        accessToken =
+          typeof body?.data?.accessToken === "string"
+            ? body.data.accessToken
+            : null;
       } catch {
         accessToken = null;
       }
     }
 
+    // Successful refresh must keep the user signed in even if we cannot
+    // extract/verify the JWT locally (e.g. missing JWT_SECRET in this process).
     if (!accessToken && setCookies.length === 0) return null;
 
     const access = accessToken ? await verifyAccessJwt(accessToken) : null;
-    return { setCookies, access, accessToken };
+    return {
+      setCookies,
+      access,
+      accessToken: accessToken ?? "refreshed",
+      ok: true,
+    };
   } catch {
     return null;
   }

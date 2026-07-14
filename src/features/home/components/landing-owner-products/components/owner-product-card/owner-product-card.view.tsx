@@ -10,6 +10,7 @@ import {
   PROMOTION_TIER,
 } from "@/lib/listing-promotion";
 import { cn } from "@/lib/utils";
+import { processStatusToneClass } from "@/features/products/utils/process-status";
 
 import type { OwnerProductCardProps } from "@/features/home/components/landing-owner-products/components/owner-product-card/types";
 
@@ -94,6 +95,17 @@ export const OwnerProductCard = ({
               <span className="truncate tabular-nums" dir="rtl">
                 {weightText}
               </span>
+            </span>
+          ) : null}
+
+          {item.processStatusLabel ? (
+            <span
+              className={cn(
+                "inline-flex items-center truncate font-semibold",
+                processStatusToneClass(item.processStatus),
+              )}
+            >
+              {item.processStatusLabel}
             </span>
           ) : null}
         </div>

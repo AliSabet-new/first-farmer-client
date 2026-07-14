@@ -76,6 +76,7 @@ function mapAdApiToProductApi(item: AdDetailApiItem): ProductDetailApiItem {
     publishedAt: item.publishedAt,
     plantedAt: null,
     harvestedAt: null,
+    processStatus: null,
     viewCount: item.viewCount,
     createdAt: item.createdAt,
     promotionTier: item.promotionTier,

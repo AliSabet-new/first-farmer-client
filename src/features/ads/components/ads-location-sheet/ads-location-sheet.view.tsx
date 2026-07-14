@@ -129,7 +129,7 @@ export const AdsLocationSheet = ({
               </SheetDescription>
             </SheetHeader>
 
-            <div className="overflow-y-auto px-3 py-4">
+            <div className="overflow-y-auto px-3 py-4 scrollbar-none">
               {provincesLoading ? (
                 <AdsLocationSheetShimmer />
               ) : (

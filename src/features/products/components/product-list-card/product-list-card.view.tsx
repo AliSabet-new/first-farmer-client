@@ -12,6 +12,7 @@ import {
   formatRelativeListingTime,
   shouldShowListingTime,
 } from "@/features/ads/utils/format-relative-time";
+import { processStatusToneClass } from "@/features/products/utils/process-status";
 
 import type { ProductListCardProps } from "@/features/products/components/product-list-card/types";
 
@@ -151,6 +152,17 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
       >
         <Box size={11} className="shrink-0" />
         {item.weightLabel} {item.weightUnit}
+      </span>,
+    );
+  }
+
+  if (item.processStatusLabel) {
+    footerItems.push(
+      <span
+        key="process-status"
+        className={`inline-flex items-center text-[11px] font-semibold leading-snug ${processStatusToneClass(item.processStatus)}`}
+      >
+        {item.processStatusLabel}
       </span>,
     );
   }
