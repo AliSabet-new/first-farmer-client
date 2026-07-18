@@ -6,11 +6,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
+  CalendarDays,
   ChevronRight,
+  Eye,
   MapPin,
   Package,
+  PackageCheck,
   Phone,
+  ShieldCheck,
   ShoppingCart,
+  Sprout,
+  Star,
+  Truck,
+  User,
+  Warehouse,
 } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -25,23 +34,57 @@ import {
   profileInitials,
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
+import { cn } from "@/lib/utils";
 
 export type BusinessDetailViewProps = {
   slug: string;
 };
+
+type ProfileTabId = "details" | "products" | "reviews";
+
+const faNumber = (value: number) => value.toLocaleString("fa-IR");
+
+const formatMemberSince = (value?: string | null) => {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString("fa-IR", { year: "numeric", month: "long" });
+};
+
+const formatScore = (score: number) =>
+  score.toLocaleString("fa-IR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+const StarRow = ({ score, size = "size-3.5" }: { score: number; size?: string }) => (
+  <div className="flex items-center gap-0.5" dir="ltr" aria-label={`امتیاز ${score} از ۵`}>
+    {[1, 2, 3, 4, 5].map((star) => (
+      <Star
+        key={star}
+        className={`${size} ${
+          star <= Math.round(score)
+            ? "fill-amber-400 text-amber-400"
+            : "fill-muted text-muted-foreground/30"
+        }`}
+      />
+    ))}
+  </div>
+);
 
 export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
   const router = useRouter();
   const { data: profile } = useProfile();
   const { data: business, isLoading, isError } = useBusinessBySlug(slug);
   const [requestOpen, setRequestOpen] = useState(false);
+  const [tab, setTab] = useState<ProfileTabId>("details");
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-md space-y-4 px-4 py-6">
-        <Skeleton className="h-20 w-full rounded-2xl" />
-        <Skeleton className="h-24 w-full rounded-xl" />
-        <Skeleton className="h-24 w-full rounded-xl" />
+      <div className="mx-auto max-w-md space-y-4 py-6">
+        <Skeleton className="h-40 w-full" />
+        <div className="space-y-4 px-4">
+          <Skeleton className="h-20 w-full rounded-2xl" />
+          <Skeleton className="h-28 w-full rounded-2xl" />
+          <Skeleton className="h-28 w-full rounded-2xl" />
+        </div>
       </div>
     );
   }
@@ -63,13 +106,19 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
   const avatarUrl = resolveStorageUrl(owner?.avatar || business.logoPath || business.logoUrl);
   const products = business.products ?? [];
   const productsCount = business.productsCount ?? products.length;
+  const stats = business.stats;
+  const interestTags = business.interestTags ?? [];
+  const recentReviews = business.recentReviews ?? [];
+  const memberSince = formatMemberSince(business.createdAt);
+  const isVerified = Boolean(owner?.isVerified);
+  const contactPhone = business.contactPhone?.trim() || null;
   const isOwnBusiness =
     Boolean(profile?.id) &&
     (business.ownerUserId === profile?.id || owner?.id === profile?.id);
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
-      <header className="sticky top-0 z-10 border-b border-border/80 bg-background/95 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-border/80 bg-background/95 backdrop-blur">
         <div className="flex items-center gap-3 px-3 py-3">
           <button
             type="button"
@@ -83,120 +132,324 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
         </div>
       </header>
 
-      <main className="space-y-5 px-4 py-5">
-        <section className="rounded-2xl border border-border bg-card p-4">
-          <div className="flex items-center gap-3">
-            <Avatar className="size-16">
+      <main>
+        {/* Hero — full-bleed banner flowing into the page */}
+        <div className="relative h-28 bg-gradient-to-l from-primary via-primary/85 to-secondary">
+          <div
+            className="absolute inset-0 opacity-20"
+            style={{
+              backgroundImage:
+                "radial-gradient(circle at 20% 120%, rgba(255,255,255,0.5) 0, transparent 45%), radial-gradient(circle at 85% -20%, rgba(255,255,255,0.35) 0, transparent 40%)",
+            }}
+          />
+          {isVerified ? (
+            <span className="absolute left-4 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-primary shadow-sm">
+              <ShieldCheck className="size-3.5" />
+              تأمین‌کننده تأیید شده
+            </span>
+          ) : null}
+        </div>
+
+        <div className="px-4">
+          <div className="-mt-10 flex items-end justify-between">
+            <Avatar className="size-20 border-4 border-background shadow-md">
               {avatarUrl ? <AvatarImage src={avatarUrl} alt="" className="object-cover" /> : null}
-              <AvatarFallback className="bg-muted text-lg font-semibold text-muted-foreground">
+              <AvatarFallback className="bg-muted text-xl font-semibold text-muted-foreground">
                 {profileInitials(owner ?? { firstName: displayName })}
               </AvatarFallback>
             </Avatar>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1">
-                <h2 className="truncate text-base font-bold">{displayName}</h2>
-                {owner?.isVerified ? (
-                  <BadgeCheck className="size-4 shrink-0 text-secondary" aria-label="تأیید شده" />
-                ) : null}
+            {stats?.averageScore != null ? (
+              <div className="mb-1 flex items-center gap-1.5">
+                <Star className="size-4 fill-amber-400 text-amber-400" />
+                <span className="text-sm font-bold">{formatScore(stats.averageScore)}</span>
+                <span className="text-[11px] text-muted-foreground">
+                  ({faNumber(stats.reviewsCount)} نظر)
+                </span>
               </div>
-              {location ? (
-                <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                  <MapPin className="size-3" />
-                  {location}
-                </p>
-              ) : null}
-              {business.contactPhone ? (
-                <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground" dir="ltr">
-                  <Phone className="size-3" />
-                  {business.contactPhone}
-                </p>
-              ) : null}
-              {productsCount > 0 ? (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {productsCount.toLocaleString("fa-IR")} محصول فعال
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          {owner?.id ? (
-            <Button asChild variant="outline" size="sm" className="mt-4 w-full">
-              <Link href={`/users/${owner.id}`}>مشاهده پروفایل کاربری</Link>
-            </Button>
-          ) : null}
-
-          {business.description ? (
-            <p className="mt-4 text-sm leading-6 text-muted-foreground">{business.description}</p>
-          ) : null}
-
-          {(business.capacityNotes || business.coverageNotes) && (
-            <div className="mt-4 space-y-2">
-              {business.capacityNotes ? (
-                <div className="rounded-lg bg-muted/50 px-3 py-2 text-xs">
-                  <span className="font-medium">ظرفیت: </span>
-                  {business.capacityNotes}
-                </div>
-              ) : null}
-              {business.coverageNotes ? (
-                <div className="rounded-lg bg-muted/50 px-3 py-2 text-xs">
-                  <span className="font-medium">پوشش: </span>
-                  {business.coverageNotes}
-                </div>
-              ) : null}
-            </div>
-          )}
-        </section>
-
-        <section className="space-y-3">
-          <div className="flex items-center justify-between px-1">
-            <h3 className="text-sm font-bold">محصولات تأمین</h3>
-            {productsCount > 0 ? (
-              <span className="text-xs text-muted-foreground">
-                {productsCount.toLocaleString("fa-IR")} مورد
-              </span>
             ) : null}
           </div>
-          {products.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border bg-card px-4 py-8 text-center">
+
+          <div className="mt-3">
+            <div className="flex items-center gap-1.5">
+              <h2 className="truncate text-lg font-bold">{displayName}</h2>
+              {isVerified ? (
+                <BadgeCheck className="size-5 shrink-0 text-secondary" aria-label="تأیید شده" />
+              ) : null}
+            </div>
+
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+              {location ? (
+                <span className="flex items-center gap-1">
+                  <MapPin className="size-3.5" />
+                  {location}
+                </span>
+              ) : null}
+              {memberSince ? (
+                <span className="flex items-center gap-1">
+                  <CalendarDays className="size-3.5" />
+                  عضو از {memberSince}
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          {/* Quick actions */}
+          <div className="mt-4 flex gap-2">
+            {contactPhone ? (
+              <Button asChild variant="outline" size="sm" className="flex-1">
+                <a href={`tel:${contactPhone}`}>
+                  <Phone className="size-4" />
+                  تماس
+                </a>
+              </Button>
+            ) : null}
+            {owner?.id ? (
+              <Button asChild variant="outline" size="sm" className="flex-1">
+                <Link href={`/users/${owner.id}`}>
+                  <User className="size-4" />
+                  پروفایل کاربری
+                </Link>
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Trust stats — divider row, no boxes */}
+        <div className="mt-5 flex items-center justify-around border-y border-border py-3 text-center">
+          <div>
+            <div className="flex items-center justify-center gap-1">
+              <Package className="size-3.5 text-primary" />
+              <p className="text-sm font-bold tabular-nums">{faNumber(productsCount)}</p>
+            </div>
+            <p className="mt-0.5 text-[10px] text-muted-foreground">محصول فعال</p>
+          </div>
+          <div>
+            <div className="flex items-center justify-center gap-1">
+              <PackageCheck className="size-3.5 text-primary" />
+              <p className="text-sm font-bold tabular-nums">
+                {faNumber(stats?.completedOrders ?? 0)}
+              </p>
+            </div>
+            <p className="mt-0.5 text-[10px] text-muted-foreground">سفارش موفق</p>
+          </div>
+          <div>
+            <div className="flex items-center justify-center gap-1">
+              <Eye className="size-3.5 text-primary" />
+              <p className="text-sm font-bold tabular-nums">{faNumber(stats?.totalViews ?? 0)}</p>
+            </div>
+            <p className="mt-0.5 text-[10px] text-muted-foreground">بازدید محصولات</p>
+          </div>
+        </div>
+
+        {/* Tabs — underline style */}
+        <div className="sticky top-[57px] z-10 flex border-b border-border bg-background/95 px-4 backdrop-blur">
+          {(
+            [
+              { id: "details" as const, label: "جزئیات" },
+              {
+                id: "products" as const,
+                label: productsCount > 0 ? `محصولات (${faNumber(productsCount)})` : "محصولات",
+              },
+              {
+                id: "reviews" as const,
+                label:
+                  (stats?.reviewsCount ?? 0) > 0
+                    ? `نظرات (${faNumber(stats?.reviewsCount ?? 0)})`
+                    : "نظرات",
+              },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={cn(
+                "flex-1 border-b-2 py-2.5 text-xs font-bold transition",
+                tab === item.id
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Details tab */}
+        {tab === "details" ? (
+          <div className="divide-y divide-border px-4">
+            {interestTags.length > 0 ? (
+              <section className="py-5">
+                <h3 className="flex items-center gap-1.5 text-sm font-bold">
+                  <Sprout className="size-4 text-primary" />
+                  زمینه‌های تأمین
+                </h3>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {interestTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full bg-primary/5 px-3 py-1 text-xs font-medium text-primary"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
+            {business.description ? (
+              <section className="py-5">
+                <h3 className="text-sm font-bold">درباره تأمین‌کننده</h3>
+                <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                  {business.description}
+                </p>
+              </section>
+            ) : null}
+
+            {business.capacityNotes ? (
+              <section className="flex items-start gap-3 py-5">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <Warehouse className="size-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold">ظرفیت تأمین</p>
+                  <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                    {business.capacityNotes}
+                  </p>
+                </div>
+              </section>
+            ) : null}
+
+            {business.coverageNotes ? (
+              <section className="flex items-start gap-3 py-5">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <Truck className="size-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold">پوشش جغرافیایی</p>
+                  <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                    {business.coverageNotes}
+                  </p>
+                </div>
+              </section>
+            ) : null}
+
+            {!business.description &&
+            !business.capacityNotes &&
+            !business.coverageNotes &&
+            interestTags.length === 0 ? (
+              <p className="py-12 text-center text-xs text-muted-foreground">
+                جزئیاتی ثبت نشده است
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* Products tab */}
+        {tab === "products" ? (
+          products.length === 0 ? (
+            <div className="px-4 py-12 text-center">
               <Package className="mx-auto size-8 text-muted-foreground/40" />
               <p className="mt-2 text-xs text-muted-foreground">هنوز محصولی ثبت نشده</p>
             </div>
           ) : (
-            products.map((product) => {
-              const cover = resolveStorageUrl(product.coverImage);
-              return (
-                <Link
-                  key={product.id}
-                  href={`/products/${product.id}`}
-                  className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 transition hover:border-primary/30 active:scale-[0.99]"
-                >
-                  <div className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-muted">
-                    {cover ? (
-                      <Image src={cover} alt="" fill unoptimized className="object-cover" />
-                    ) : (
-                      <div className="flex size-full items-center justify-center text-muted-foreground">
-                        <Package className="size-5" />
-                      </div>
-                    )}
+            <div className="grid grid-cols-2 gap-x-3 gap-y-5 px-4 py-4">
+              {products.map((product) => {
+                const cover = resolveStorageUrl(product.coverImage);
+                return (
+                  <Link
+                    key={product.id}
+                    href={`/products/${product.id}`}
+                    className="group transition active:scale-[0.98]"
+                  >
+                    <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
+                      {cover ? (
+                        <Image src={cover} alt="" fill unoptimized className="object-cover" />
+                      ) : (
+                        <div className="flex size-full items-center justify-center text-muted-foreground">
+                          <Package className="size-6" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="mt-2 px-0.5">
+                      <p className="truncate text-xs font-semibold">
+                        {product.title || "بدون عنوان"}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs font-bold text-primary">
+                        {formatPrice(product.price)}
+                      </p>
+                      {product.cityName ? (
+                        <p className="mt-0.5 flex items-center gap-0.5 text-[10px] text-muted-foreground">
+                          <MapPin className="size-2.5" />
+                          {product.cityName}
+                        </p>
+                      ) : null}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )
+        ) : null}
+
+        {/* Reviews tab */}
+        {tab === "reviews" ? (
+          recentReviews.length === 0 ? (
+            <div className="px-4 py-12 text-center">
+              <Star className="mx-auto size-8 text-muted-foreground/40" />
+              <p className="mt-2 text-xs text-muted-foreground">هنوز نظری ثبت نشده</p>
+            </div>
+          ) : (
+            <div className="px-4">
+              {stats?.averageScore != null ? (
+                <div className="flex items-center justify-between border-b border-border py-4">
+                  <div>
+                    <p className="text-2xl font-bold">{formatScore(stats.averageScore)}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      از {faNumber(stats.reviewsCount)} نظر خریداران
+                    </p>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{product.title || "بدون عنوان"}</p>
-                    <p className="mt-1 text-sm font-bold text-primary">{formatPrice(product.price)}</p>
-                    {product.cityName ? (
-                      <p className="mt-1 text-[11px] text-muted-foreground">{product.cityName}</p>
+                  <StarRow score={stats.averageScore} size="size-4" />
+                </div>
+              ) : null}
+              <div className="divide-y divide-border">
+                {recentReviews.map((review) => (
+                  <div key={review.id} className="py-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-xs font-bold">{review.reviewerName}</p>
+                      {review.score != null && review.score > 0 ? (
+                        <StarRow score={review.score} size="size-3" />
+                      ) : null}
+                    </div>
+                    <p className="mt-2 text-xs leading-6 text-muted-foreground">{review.body}</p>
+                    {review.productTitle ? (
+                      <Link
+                        href={`/products/${review.productId}`}
+                        className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-primary"
+                      >
+                        <Package className="size-3" />
+                        {review.productTitle}
+                      </Link>
                     ) : null}
                   </div>
-                </Link>
-              );
-            })
-          )}
-        </section>
+                ))}
+              </div>
+            </div>
+          )
+        ) : null}
       </main>
 
       {!isOwnBusiness ? (
         <footer className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
-          <div className="mx-auto max-w-md">
-            <Button className="w-full" onClick={() => setRequestOpen(true)}>
+          <div className="mx-auto flex max-w-md gap-2">
+            {contactPhone ? (
+              <Button asChild variant="outline" className="shrink-0">
+                <a href={`tel:${contactPhone}`} aria-label="تماس با تأمین‌کننده">
+                  <Phone className="size-4" />
+                </a>
+              </Button>
+            ) : null}
+            <Button className="flex-1" onClick={() => setRequestOpen(true)}>
               <ShoppingCart className="size-4" />
               درخواست مستقیم از این تأمین‌کننده
             </Button>

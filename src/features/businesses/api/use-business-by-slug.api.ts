@@ -4,10 +4,19 @@ import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
 
-import type { ApiResponse, BusinessProfile, BusinessProduct } from "@/features/businesses/types";
+import type {
+  ApiResponse,
+  BusinessProfile,
+  BusinessProduct,
+  BusinessProductReview,
+  BusinessTrustStats,
+} from "@/features/businesses/types";
 
 export type BusinessDetail = BusinessProfile & {
   products?: BusinessProduct[];
+  stats?: BusinessTrustStats;
+  interestTags?: string[];
+  recentReviews?: BusinessProductReview[];
 };
 
 export const useBusinessBySlug = (slug: string) => {

@@ -1,14 +1,6 @@
 export type LandingNewsApiItem = {
   id: number;
   title: string;
-  slug: string;
-  excerpt: string | null;
-  coverImagePath: string | null;
-  categoryId: number | null;
-  categoryName: string | null;
-  publishedAt: string | null;
-  viewCount: number;
-  createdAt: string;
 };
 
 export type LandingNewsApiResponse = {

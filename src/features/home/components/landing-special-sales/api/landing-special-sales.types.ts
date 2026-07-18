@@ -2,14 +2,12 @@ export type LandingSpecialSaleApiItem = {
   id: number;
   title: string;
   price: string | null;
-  isFixedPrice: boolean;
   isNegotiable?: boolean;
   discount: string | null;
   coverImage: string | null;
   cityName: string | null;
   promotionUntil: string | null;
   promotionDiscountPercent?: number | null;
-  promotionTier?: number | null;
   entityType: "CLASSIFIED" | "OWNER_PRODUCT";
 };
 

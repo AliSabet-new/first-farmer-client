@@ -21,13 +21,6 @@ export type LandingServicesApiResponse = {
   data: {
     title: string;
     items: LandingServicesApiItem[];
-    counts: {
-      classifiedListings: number;
-      ownerProducts: number;
-      activeUsers: number;
-      advertisements: number;
-      properties: number;
-    };
   };
 };
 

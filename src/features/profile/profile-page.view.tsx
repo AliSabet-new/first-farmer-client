@@ -26,6 +26,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLogout } from "@/features/auth/api/logout";
+import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
 import { useProfile, useProfileBadges } from "@/features/profile/api/use-profile.api";
 import {
   formatProfilePhone,
@@ -164,9 +165,13 @@ export const ProfilePageView = () => {
   const { data: profile, isLoading } = useProfile();
   const { data: badges } = useProfileBadges();
   const { waitingCount } = useMyTickets();
+  const { data: myBusinesses = [] } = useMyBusinesses(Boolean(profile?.id));
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(108);
+
+  const hasApprovedBusiness = myBusinesses.some((business) => business.status === "ACTIVE");
+  const isAdmin = isAdminRole(profile?.role);
 
   useEffect(() => {
     const node = headerRef.current;
@@ -355,17 +360,26 @@ export const ProfilePageView = () => {
           ) : null}
         </MenuSection>
 
-        <MenuSection title="مدیریت">
-          <MenuItem icon={<Building2 size={18} />} title="کسب‌وکار من" href="/profile/business" highlight />
-          {isAdminRole(profile?.role) ? (
-            <MenuItem
-              icon={<LayoutDashboard size={18} />}
-              title="پنل مدیریت"
-              href="/admin"
-              highlight
-            />
-          ) : null}
-        </MenuSection>
+        {hasApprovedBusiness || isAdmin ? (
+          <MenuSection title="مدیریت">
+            {hasApprovedBusiness ? (
+              <MenuItem
+                icon={<Building2 size={18} />}
+                title="کسب‌وکار من"
+                href="/profile/business"
+                highlight
+              />
+            ) : null}
+            {isAdmin ? (
+              <MenuItem
+                icon={<LayoutDashboard size={18} />}
+                title="پنل مدیریت"
+                href="/admin"
+                highlight
+              />
+            ) : null}
+          </MenuSection>
+        ) : null}
 
         <MenuSection>
           <MenuItem

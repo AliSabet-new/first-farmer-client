@@ -99,6 +99,23 @@ export type BusinessType = {
   name: string;
 };
 
+export type BusinessTrustStats = {
+  reviewsCount: number;
+  averageScore: number | null;
+  completedOrders: number;
+  totalViews: number;
+};
+
+export type BusinessProductReview = {
+  id: number;
+  score: number | null;
+  body: string;
+  createdAt: string;
+  productId: number;
+  productTitle: string | null;
+  reviewerName: string;
+};
+
 export type BusinessProfile = {
   id: number;
   ownerUserId: number;

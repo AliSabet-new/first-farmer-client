@@ -6,14 +6,21 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   BadgeCheck,
+  ChevronLeft,
   ChevronRight,
   Loader2,
   MapPin,
   Megaphone,
+  Package,
   Plus,
   Search,
   UserRound,
 } from "lucide-react";
+import { FreeMode } from "swiper/modules";
+import { Swiper, SwiperSlide } from "swiper/react";
+
+import "swiper/css";
+import "swiper/css/free-mode";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -179,75 +186,78 @@ const SupplierProfileCard = ({ business }: { business: BusinessProfile }) => {
     <Link
       href={`/businesses/${business.slug}`}
       className={cn(
-        "block rounded-2xl border border-border bg-card p-4 transition",
+        "block rounded-2xl border border-border bg-card p-3 transition",
         "hover:border-primary/25 active:scale-[0.99]",
       )}
     >
       <div className="flex items-center gap-3">
-        <Avatar className="size-14">
+        <Avatar className="size-11">
           {avatarUrl ? <AvatarImage src={avatarUrl} alt="" className="object-cover" /> : null}
-          <AvatarFallback className="bg-muted text-base font-semibold text-muted-foreground">
+          <AvatarFallback className="bg-muted text-sm font-semibold text-muted-foreground">
             {profileInitials(owner ?? { firstName: displayName })}
           </AvatarFallback>
         </Avatar>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
-            <p className="truncate text-base font-semibold text-foreground">{displayName}</p>
+            <p className="truncate text-sm font-semibold text-foreground">{displayName}</p>
             {owner?.isVerified ? (
               <BadgeCheck className="size-4 shrink-0 text-secondary" aria-label="تأیید شده" />
             ) : null}
           </div>
-          {location ? (
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-              <MapPin className="size-3 shrink-0" />
-              <span className="truncate">{location}</span>
-            </p>
-          ) : null}
-          {business.description ? (
-            <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
-              {business.description}
-            </p>
-          ) : null}
-        </div>
-      </div>
-
-      {products.length > 0 ? (
-        <div className="mt-3 space-y-2 border-t border-border pt-3">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>محصولات</span>
-            {(business.productsCount ?? 0) > products.length ? (
-              <span>
-                +{((business.productsCount ?? 0) - products.length).toLocaleString("fa-IR")} مورد
+          <div className="mt-0.5 flex items-center gap-3 text-[11px] text-muted-foreground">
+            {location ? (
+              <span className="flex min-w-0 items-center gap-1">
+                <MapPin className="size-3 shrink-0" />
+                <span className="truncate">{location}</span>
+              </span>
+            ) : null}
+            {(business.productsCount ?? products.length) > 0 ? (
+              <span className="flex shrink-0 items-center gap-1">
+                <Package className="size-3" />
+                {(business.productsCount ?? products.length).toLocaleString("fa-IR")} محصول
               </span>
             ) : null}
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1">
+        </div>
+
+        <ChevronLeft className="size-4 shrink-0 text-muted-foreground/60" />
+      </div>
+
+      {products.length > 0 ? (
+        <div className="mt-3">
+          <Swiper
+            modules={[FreeMode]}
+            dir="rtl"
+            freeMode={{ enabled: true, momentumRatio: 0.65 }}
+            spaceBetween={8}
+            slidesPerView="auto"
+            className="pb-1"
+          >
             {products.map((product) => {
               const cover = resolveStorageUrl(product.coverImage);
               return (
-                <div
-                  key={product.id}
-                  className="w-[112px] shrink-0 overflow-hidden rounded-xl border border-border bg-muted/30"
-                >
-                  <div className="relative h-16 bg-muted">
-                    {cover ? (
-                      <Image src={cover} alt="" fill unoptimized className="object-cover" />
-                    ) : null}
+                <SwiperSlide key={product.id} className="w-[112px]!">
+                  <div className="overflow-hidden rounded-xl border border-border bg-muted/30">
+                    <div className="relative h-16 bg-muted">
+                      {cover ? (
+                        <Image src={cover} alt="" fill unoptimized className="object-cover" />
+                      ) : null}
+                    </div>
+                    <div className="space-y-0.5 p-2">
+                      <p className="line-clamp-1 text-[11px] font-medium">{product.title}</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {formatPrice(product.price)}
+                      </p>
+                    </div>
                   </div>
-                  <div className="space-y-0.5 p-2">
-                    <p className="line-clamp-1 text-[11px] font-medium">{product.title}</p>
-                    <p className="text-[10px] text-muted-foreground">{formatPrice(product.price)}</p>
-                  </div>
-                </div>
+                </SwiperSlide>
               );
             })}
-          </div>
+          </Swiper>
         </div>
       ) : (
-        <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
-          هنوز محصولی ثبت نکرده است
-        </p>
+        <p className="mt-3 text-[11px] text-muted-foreground">هنوز محصولی ثبت نکرده است</p>
       )}
     </Link>
   );

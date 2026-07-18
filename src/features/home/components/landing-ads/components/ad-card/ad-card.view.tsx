@@ -92,7 +92,6 @@ export const AdCard = ({ item, priority = false }: AdCardProps) => {
             <h3 className="line-clamp-1 text-[13px] font-bold leading-snug text-foreground">
               {item.title}
             </h3>
-            3
             {timeLabel || item.cityName ? (
               <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
                 {[timeLabel, item.cityName].filter(Boolean).join(" · ")}

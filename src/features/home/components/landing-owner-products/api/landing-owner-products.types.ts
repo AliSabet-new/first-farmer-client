@@ -3,17 +3,14 @@ export type LandingOwnerProductApiItem = {
   title: string | null;
   price: string;
   weight: string | null;
-  isFixedPrice: boolean;
   isNegotiable?: boolean;
   discount?: string | null;
   coverImage: string | null;
   hasVideo?: boolean;
   cityName: string | null;
-  provinceName: string | null;
   locationLabel: string | null;
   publishedAt: string | null;
-  createdAt: string;
-  updatedAt?: string;
+  createdAt?: string | null;
   promotionTier?: number | null;
   promotionBadgeLabel?: string | null;
   promotionUntil?: string | null;
