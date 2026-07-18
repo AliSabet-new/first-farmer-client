@@ -21,8 +21,8 @@ export const LandingOwnerProducts = () => {
       <LandingSectionHeader
         title={
           <>
-            جدیدترین محصولات
-            <span className="ms-1 font-extrabold text-rose-500">رایگان</span>
+       {" "}جدیدترین محصولات، ثبت
+            <span className="ms-1 font-extrabold text-rose-500"> رایگان</span>
           </>
         }
         href="/products"

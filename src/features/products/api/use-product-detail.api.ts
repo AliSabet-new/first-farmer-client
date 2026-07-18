@@ -6,12 +6,13 @@ import { useQuery } from "@tanstack/react-query";
 import { API_URL } from "@/constants";
 import { apiRequest } from "@/lib/api-request";
 
-import { useClassifiedCategories } from "@/features/ads/api/use-classified-categories.api";
+import { findCategoryInTree } from "@/features/category/category-attribute-fields.utils";
 import { normalizeProductDetail } from "@/features/products/api/product-detail.utils";
 import type { ProductDetailApiResponse } from "@/features/products/api/product-detail.types";
+import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
 
 export const useProductDetail = (productId: number | null) => {
-  const { data: categories = [] } = useClassifiedCategories("OWNER_PRODUCT");
+  const { data: categories = [] } = useProductCategories("OWNER_PRODUCT");
 
   const query = useQuery({
     queryKey: ["product-detail", productId],
@@ -35,12 +36,12 @@ export const useProductDetail = (productId: number | null) => {
   const product = useMemo(() => {
     if (!query.data) return null;
 
-    const categoryName =
+    const category =
       query.data.categoryId != null
-        ? categories.find((category) => category.id === query.data.categoryId)?.name ?? null
+        ? findCategoryInTree(categories, query.data.categoryId)
         : null;
 
-    return normalizeProductDetail(query.data, categoryName);
+    return normalizeProductDetail(query.data, category, categories);
   }, [query.data, categories]);
 
   return {

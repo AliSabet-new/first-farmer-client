@@ -15,6 +15,7 @@ export type ProductCategoryNode = {
   slug: string;
   icon: string | null;
   sortOrder: number;
+  attributeFields?: unknown;
   children: ProductCategoryNode[];
 };
 

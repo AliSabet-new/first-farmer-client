@@ -42,13 +42,19 @@ export const LandingPulse = ({
 };
 
 export const LandingStoriesShimmer = () => (
-  <div className="flex w-full items-start justify-evenly gap-1 px-1 py-1" aria-hidden>
-    {Array.from({ length: 3 }).map((_, index) => (
-      <div key={index} className="flex w-[4.75rem] flex-col items-center gap-1.5">
-        <LandingPulse rounded="full" className="size-[3.55rem]" delayMs={index * 90} />
-        <LandingPulse className="h-2.5 w-12" rounded="full" delayMs={index * 90 + 40} />
-      </div>
-    ))}
+  <div className="flex w-full items-center gap-2 py-1 ps-1" aria-hidden>
+    <div className="flex shrink-0 items-start gap-2.5">
+      {Array.from({ length: 3 }).map((_, index) => (
+        <div key={index} className="flex w-[4.25rem] flex-col items-center gap-1">
+          <LandingPulse rounded="full" className="size-[3.7rem]" delayMs={index * 90} />
+          <LandingPulse className="h-2.5 w-12" rounded="full" delayMs={index * 90 + 40} />
+        </div>
+      ))}
+    </div>
+    <div className="flex max-w-[8.5rem] shrink-0 flex-col items-start gap-1.5">
+      <LandingPulse className="h-3 w-28" rounded="full" delayMs={280} />
+      <LandingPulse className="h-3 w-24" rounded="full" delayMs={320} />
+    </div>
   </div>
 );
 

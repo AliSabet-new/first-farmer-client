@@ -1,5 +1,13 @@
 import type { ProductDetailApiItem } from "@/features/products/api/product-detail.types";
-import { normalizeProductDetail } from "@/features/products/api/product-detail.utils";
+import {
+  normalizeProductDetail,
+  type DetailCategoryTree,
+} from "@/features/products/api/product-detail.utils";
+import {
+  buildListingAttributeRows,
+  normalizeCategoryAttributeFields,
+} from "@/features/category/category-attribute-fields.utils";
+import { resolveCategoryAttributePreset } from "@/features/ads/create/utils/category-attribute-presets";
 
 import type { AdAttributeRow, AdDetail, AdDetailApiItem, ListingType } from "@/features/ads/api/ad-detail.types";
 
@@ -9,54 +17,6 @@ const LISTING_TYPE_LABELS: Record<ListingType, string> = {
   WANTED: "نیازمندی",
   SERVICE: "خدمات",
 };
-
-const ATTRIBUTE_LABELS: Record<string, string> = {
-  brand: "برند",
-  model: "مدل",
-  created_year: "سال ساخت",
-  worked_hour: "ساعت کارکرد",
-  condition: "وضعیت",
-  mileage: "کارکرد",
-  color: "رنگ",
-  fuel_type: "نوع سوخت",
-  gearbox: "گیربکس",
-  capacity: "ظرفیت",
-  power: "قدرت",
-  area: "مساحت",
-  unit: "واحد",
-  quantity: "تعداد",
-  warranty: "گارانتی",
-};
-
-function formatAttributeValue(value: unknown): string | null {
-  if (value == null || value === "") return null;
-  if (typeof value === "boolean") return value ? "بله" : "خیر";
-  if (typeof value === "number") return value.toLocaleString("fa-IR");
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    return trimmed || null;
-  }
-  if (Array.isArray(value)) {
-    const joined = value.map((entry) => formatAttributeValue(entry)).filter(Boolean).join("، ");
-    return joined || null;
-  }
-  return String(value);
-}
-
-export function parseAdAttributeRows(attributes: Record<string, unknown> | null): AdAttributeRow[] {
-  if (!attributes) return [];
-
-  return Object.entries(attributes)
-    .map(([key, value]) => {
-      const formatted = formatAttributeValue(value);
-      if (!formatted) return null;
-      return {
-        label: ATTRIBUTE_LABELS[key] ?? key.replaceAll("_", " "),
-        value: formatted,
-      };
-    })
-    .filter((row): row is AdAttributeRow => row != null);
-}
 
 function mapAdApiToProductApi(item: AdDetailApiItem): ProductDetailApiItem {
   return {
@@ -69,6 +29,7 @@ function mapAdApiToProductApi(item: AdDetailApiItem): ProductDetailApiItem {
     price: item.price ?? "0",
     weight: null,
     isFixedPrice: item.isFixedPrice,
+    isNegotiable: Boolean(item.isNegotiable),
     isExchangeable: item.isExchangeable,
     discount: item.discount,
     categoryId: item.categoryId,
@@ -77,6 +38,7 @@ function mapAdApiToProductApi(item: AdDetailApiItem): ProductDetailApiItem {
     plantedAt: null,
     harvestedAt: null,
     processStatus: null,
+    attributes: item.attributes,
     viewCount: item.viewCount,
     createdAt: item.createdAt,
     promotionTier: item.promotionTier,
@@ -95,13 +57,21 @@ function mapAdApiToProductApi(item: AdDetailApiItem): ProductDetailApiItem {
   };
 }
 
-export const normalizeAdDetail = (item: AdDetailApiItem, categoryName?: string | null): AdDetail => {
-  const base = normalizeProductDetail(mapAdApiToProductApi(item), categoryName);
+export const normalizeAdDetail = (
+  item: AdDetailApiItem,
+  category?: { id?: number; name?: string | null; attributeFields?: unknown } | null,
+  categoryTree?: DetailCategoryTree,
+): AdDetail => {
+  const base = normalizeProductDetail(mapAdApiToProductApi(item), category, categoryTree);
+  const preset = resolveCategoryAttributePreset(category ?? null, categoryTree);
+  const fields = preset?.fields ?? normalizeCategoryAttributeFields(category?.attributeFields);
+  const attributeRows: AdAttributeRow[] = buildListingAttributeRows(item.attributes, fields);
 
   return {
     ...base,
     listingType: item.listingType,
     listingTypeLabel: LISTING_TYPE_LABELS[item.listingType] ?? item.listingType,
-    attributeRows: parseAdAttributeRows(item.attributes),
+    attributeRows,
+    attributeGridTitle: preset?.title ?? "مشخصات فنی",
   };
 };

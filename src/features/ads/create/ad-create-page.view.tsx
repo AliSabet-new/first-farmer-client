@@ -41,6 +41,12 @@ import { useMyAdDetailRaw } from "@/features/profile/listings/api/use-my-ad-deta
 import { useUpdateAd } from "@/features/profile/listings/api/use-update-ad.api";
 import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
 import { resolveCategoryAttributePreset } from "@/features/ads/create/utils/category-attribute-presets";
+import { CategoryAttributeFieldsForm } from "@/features/category/components/category-attribute-fields-form.view";
+import {
+  findCategoryInTree,
+  attributesAreEqual,
+  pruneAttributesForFields,
+} from "@/features/category/category-attribute-fields.utils";
 import { ProductCategorySheet } from "@/features/products/create/components/product-category-sheet.view";
 import { ProductImageUploader } from "@/features/products/create/components/product-image-uploader.view";
 import type { ListingImageGalleryItem } from "@/features/products/create/components/listing-image-gallery.types";
@@ -136,7 +142,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
       cityId: 0,
       listingType: "SALE",
       price: undefined,
-      isFixedPrice: true,
+      isFixedPrice: false,
       isNegotiable: false,
       isExchangeable: false,
       discount: undefined,
@@ -154,10 +160,21 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
   const selectedCategoryId = form.watch("categoryId");
   const { data: cities = [], isLoading: citiesLoading } = useCities(provinceId > 0 ? provinceId : null);
   const selectedCategory = useMemo(
-    () => categories.find((item) => item.id === selectedCategoryId),
+    () => (selectedCategoryId > 0 ? findCategoryInTree(categories, selectedCategoryId) : null),
     [categories, selectedCategoryId],
   );
-  const attributePreset = useMemo(() => resolveCategoryAttributePreset(selectedCategory), [selectedCategory]);
+  const attributePreset = useMemo(
+    () => resolveCategoryAttributePreset(selectedCategory, categories),
+    [selectedCategory, categories],
+  );
+
+  useEffect(() => {
+    const fields = attributePreset?.fields ?? [];
+    const current = (form.getValues("attributes") ?? {}) as Record<string, unknown>;
+    const next = fields.length === 0 ? {} : pruneAttributesForFields(current, fields);
+    if (attributesAreEqual(current, next)) return;
+    form.setValue("attributes", next, { shouldValidate: true });
+  }, [selectedCategoryId, attributePreset, form]);
 
   useEffect(() => {
     if (profile?.phone && !form.getValues("contactPhone")) {
@@ -357,7 +374,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
             />
 
             <FormItem>
-              <FormLabel>دسته‌بندی</FormLabel>
+              <FormLabel>دسته‌بندی *</FormLabel>
               <MobileSearchPickerRow
                 label="دسته‌بندی"
                 value={categoryLabel}
@@ -409,7 +426,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>توضیحات</FormLabel>
+                  <FormLabel>توضیحات *</FormLabel>
                   <FormControl>
                     <Textarea
                       {...field}
@@ -424,38 +441,13 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
               )}
             />
             {attributePreset ? (
-              <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
-                <p className="text-sm font-semibold">{attributePreset.title}</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {attributePreset.fields.map((fieldConfig) => {
-                    const attributes = (form.watch("attributes") ?? {}) as Record<string, unknown>;
-                    const value = attributes[fieldConfig.key];
-                    return (
-                      <div key={fieldConfig.key} className="space-y-2">
-                        <FormLabel>{fieldConfig.label}</FormLabel>
-                        <Input
-                          type="text"
-                          inputMode={fieldConfig.type === "number" ? "decimal" : undefined}
-                          dir={fieldConfig.type === "number" ? "ltr" : "rtl"}
-                          value={value == null ? "" : String(value)}
-                          placeholder={fieldConfig.placeholder}
-                          onChange={(event) => {
-                            const nextRaw = event.target.value;
-                            const next = { ...attributes };
-                            if (!nextRaw.trim()) {
-                              delete next[fieldConfig.key];
-                            } else {
-                              next[fieldConfig.key] =
-                                fieldConfig.type === "number" ? Number(nextRaw) || nextRaw : nextRaw;
-                            }
-                            form.setValue("attributes", next, { shouldValidate: true });
-                          }}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+              <CategoryAttributeFieldsForm
+                title={attributePreset.title}
+                fields={attributePreset.fields}
+                values={(form.watch("attributes") ?? {}) as Record<string, unknown>}
+                disabled={isPending}
+                onChange={(next) => form.setValue("attributes", next, { shouldValidate: true })}
+              />
             ) : null}
           </section>
         );
@@ -595,7 +587,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
           <section className="space-y-4">
             <div className="rounded-2xl border border-border bg-card p-4">
               <FormItem>
-                <FormLabel>استان و شهر</FormLabel>
+                <FormLabel>استان و شهر *</FormLabel>
                 <MobileSearchPickerRow
                   label="موقعیت"
                   value={locationLabel}
@@ -618,6 +610,12 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
             </div>
 
             <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="mb-3">
+                <p className="text-sm font-semibold">موقعیت روی نقشه</p>
+                <p className="text-xs text-muted-foreground">
+                  روی نقشه بزنید یا نشانگر را بکشید (اختیاری)
+                </p>
+              </div>
               <ProductMapPicker
                 markerLabel="آگهی"
                 latitude={form.watch("latitude")}
@@ -669,7 +667,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
                 name="contactPhone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>شماره تماس</FormLabel>
+                    <FormLabel>شماره تماس *</FormLabel>
                     <FormControl>
                       <div className="relative" dir="ltr">
                         <Smartphone className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

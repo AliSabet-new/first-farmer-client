@@ -25,7 +25,7 @@ export const useMarketPriceHubs = () => {
         id: hub.id,
         name: hub.name,
         slug: hub.slug,
-        publishDeadline: null,
+        publishDeadline: hub.publishDeadline ?? null,
       }));
     },
     staleTime: 60_000,

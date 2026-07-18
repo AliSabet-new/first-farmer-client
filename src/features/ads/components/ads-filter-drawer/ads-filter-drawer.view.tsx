@@ -9,6 +9,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { digitsOnly, formatGroupedDigits } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 
 type AdsFilterDrawerProps = {
@@ -94,20 +95,22 @@ export const AdsFilterDrawer = ({
             <p className="text-sm font-semibold text-gray-800">محدوده قیمت (تومان)</p>
             <div className="grid grid-cols-2 gap-2">
               <input
-                type="number"
+                type="text"
                 inputMode="numeric"
                 placeholder="حداقل"
-                value={priceMin}
-                onChange={(event) => onPriceMinChange(event.target.value)}
-                className="rounded-lg border px-3 py-2 text-sm focus:outline-none"
+                dir="ltr"
+                value={formatGroupedDigits(priceMin)}
+                onChange={(event) => onPriceMinChange(digitsOnly(event.target.value))}
+                className="rounded-lg border px-3 py-2 text-sm tabular-nums focus:outline-none"
               />
               <input
-                type="number"
+                type="text"
                 inputMode="numeric"
                 placeholder="حداکثر"
-                value={priceMax}
-                onChange={(event) => onPriceMaxChange(event.target.value)}
-                className="rounded-lg border px-3 py-2 text-sm focus:outline-none"
+                dir="ltr"
+                value={formatGroupedDigits(priceMax)}
+                onChange={(event) => onPriceMaxChange(digitsOnly(event.target.value))}
+                className="rounded-lg border px-3 py-2 text-sm tabular-nums focus:outline-none"
               />
             </div>
           </div>

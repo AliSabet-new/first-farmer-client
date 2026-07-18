@@ -2,6 +2,8 @@ import { SearchSelect } from "@/components/search-select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { digitsOnly, formatGroupedDigits } from "@/lib/format-currency";
+import { cn } from "@/lib/utils";
 
 type AdminSelectFieldProps = {
   label: string;
@@ -63,6 +65,44 @@ export const AdminTextField = ({
   <div className="space-y-2">
     <Label>{label}</Label>
     <Input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} disabled={disabled} dir={dir} />
+  </div>
+);
+
+type AdminPriceFieldProps = {
+  label: string;
+  /** Raw digits-only (or empty) value stored by the parent. */
+  value: string;
+  onChange: (digits: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  className?: string;
+  hint?: string | null;
+};
+
+/** Currency input with thousand separators (1,250,000). Parent keeps digits-only. */
+export const AdminPriceField = ({
+  label,
+  value,
+  onChange,
+  placeholder = "مثلاً 1,250,000",
+  disabled,
+  className,
+  hint,
+}: AdminPriceFieldProps) => (
+  <div className={cn("space-y-2", className)}>
+    <Label>{label}</Label>
+    <Input
+      type="text"
+      inputMode="numeric"
+      dir="ltr"
+      disabled={disabled}
+      placeholder={placeholder}
+      value={formatGroupedDigits(value)}
+      autoComplete="off"
+      className="tabular-nums"
+      onChange={(event) => onChange(digitsOnly(event.target.value))}
+    />
+    {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
   </div>
 );
 

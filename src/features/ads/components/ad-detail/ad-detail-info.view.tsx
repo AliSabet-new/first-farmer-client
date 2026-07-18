@@ -11,6 +11,7 @@ import {
 } from "@/features/ads/utils/format-relative-time";
 import type { AdDetail } from "@/features/ads/api/ad-detail.types";
 import { ListingDetailCodeBadge } from "@/features/listing-detail/components/listing-detail-code-badge.view";
+import { ListingAttributeSpecsGrid } from "@/features/category/components/listing-attribute-specs-grid.view";
 
 const MS_DAY = 24 * 60 * 60 * 1000;
 
@@ -52,17 +53,28 @@ export const AdDetailInfo = ({ ad }: AdDetailInfoProps) => {
     displayTime && shouldShowListingTime(displayTime)
       ? formatRelativeListingTime(displayTime)
       : null;
-  const isFresh = relativeTime === "لحظاتی پیش";
+  const isFresh = relativeTime === "همین الان";
 
   const priceValue = ad.isNegotiable ? (
     <span className="text-gray-500">توافقی</span>
-  ) : ad.discountPercent && ad.discountedPriceLabel ? (
+  ) : ad.discountPercent != null && ad.discountPercent > 0 && ad.discountedPriceLabel ? (
     <span className="flex flex-col items-end gap-1">
-      <span className="text-xs text-gray-400 line-through">{ad.priceLabel} تومان</span>
-      <span className="text-red-600">{ad.discountedPriceLabel} تومان</span>
+      <span className="text-xs text-gray-400 line-through tabular-nums" dir="ltr">
+        {ad.priceLabel} تومان
+      </span>
+      <span className="inline-flex items-center gap-1.5 text-red-600">
+        <span className="tabular-nums" dir="ltr">
+          {ad.discountedPriceLabel} تومان
+        </span>
+        <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[11px] font-bold text-red-600 tabular-nums" dir="ltr">
+          {ad.discountPercent.toLocaleString("fa-IR")}٪
+        </span>
+      </span>
     </span>
   ) : ad.priceLabel ? (
-    <span className="text-emerald-600">{ad.priceLabel} تومان</span>
+    <span className="text-emerald-600 tabular-nums" dir="ltr">
+      {ad.priceLabel} تومان
+    </span>
   ) : (
     <span className="text-gray-500">توافقی</span>
   );
@@ -110,14 +122,7 @@ export const AdDetailInfo = ({ ad }: AdDetailInfoProps) => {
         />
       </div>
 
-      {ad.attributeRows.length > 0 ? (
-        <div className="mt-4 px-1">
-          <h2 className="mb-3 text-sm font-bold text-neutral-800">مشخصات فنی</h2>
-          {ad.attributeRows.map((row) => (
-            <SpecRow key={row.label} label={row.label} value={row.value} />
-          ))}
-        </div>
-      ) : null}
+      <ListingAttributeSpecsGrid title={ad.attributeGridTitle} rows={ad.attributeRows} />
     </section>
   );
 };

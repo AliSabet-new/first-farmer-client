@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
@@ -32,6 +33,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { DropZone } from "@/components/drop-zone";
+import { PersianDateTimePicker } from "@/components/persian-datetime-picker/persian-datetime-picker.view";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -54,7 +56,6 @@ import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
 import { AdminRowActions } from "@/features/admin/components/admin-row-actions";
 import { AdminResourceView } from "@/features/admin/components/admin-resource.view";
 import { AdminApprovalBadge, AdminEntityBadge } from "@/features/admin/components/admin-status-badges";
-import { ArticleForm } from "@/features/admin/components/forms/article-form.view";
 import { AdminVideoUploadPanel } from "@/features/admin/components/forms/admin-video-upload-form.view";
 import { AdminVideoMetadataForm } from "@/features/admin/components/forms/admin-video-metadata-form.view";
 import { CategoryForm } from "@/features/admin/components/forms/category-form.view";
@@ -113,6 +114,7 @@ export const AdminClassifiedListingsPage = () => (
     createLabel="افزودن آگهی"
     detailTitle="جزئیات آگهی"
     kind="classified"
+    pagesBasePath="/admin/classified-listings"
   />
 );
 
@@ -124,76 +126,11 @@ export const AdminOwnerProductsPage = () => (
     createLabel="افزودن محصول"
     detailTitle="جزئیات محصول"
     kind="owner-product"
+    pagesBasePath="/admin/owner-products"
   />
 );
 
-export const AdminArticlesPage = () => {
-  const columns = useMemo<ColumnDef<Record<string, unknown>>[]>(
-    () => [
-      idColumn(),
-      { accessorKey: "title", header: "عنوان" },
-      {
-        id: "tags",
-        header: "برچسب‌ها",
-        cell: ({ row }) => {
-          const tags = Array.isArray(row.original.tags)
-            ? (row.original.tags as Array<{ name?: string }>)
-            : [];
-          if (tags.length === 0) return <span className="text-xs text-muted-foreground">—</span>;
-          return (
-            <span className="text-xs text-gray-600">
-              {tags.map((tag) => tag.name).filter(Boolean).join(" · ")}
-            </span>
-          );
-        },
-      },
-      {
-        accessorKey: "status",
-        header: "وضعیت",
-        cell: ({ row }) => <AdminEntityBadge status={String(row.original.status ?? "")} />,
-      },
-      createdAtColumn(),
-    ],
-    [],
-  );
-
-  const articleToFormData = (body: Record<string, unknown>) => {
-    const formData = new FormData();
-    const coverFile = body.coverFile;
-
-    Object.entries(body).forEach(([key, value]) => {
-      if (key === "coverFile" || value == null || value === "") return;
-      if (key === "clearCover" && value !== true) return;
-      if (key === "tagIds" && Array.isArray(value)) {
-        formData.append("tagIds", JSON.stringify(value));
-        return;
-      }
-      formData.append(key, String(value));
-    });
-
-    if (coverFile instanceof File) {
-      formData.append("cover", coverFile);
-    }
-
-    return formData;
-  };
-
-  return (
-    <AdminResourceView
-      title="مدیریت مقالات"
-      description="مقاله بنویسید، برچسب بزنید و منتشر کنید — فیلتر مجله با برچسب است، نه دسته‌بندی."
-      resourcePath="articles"
-      columns={columns}
-      detailTitle="ویرایش مقاله"
-      createLabel="افزودن مقاله"
-      canCreate
-      toFormData={articleToFormData}
-      renderForm={({ mode, record, isPending, onSave }) => (
-        <ArticleForm mode={mode} record={record} isPending={isPending} onSave={onSave} />
-      )}
-    />
-  );
-};
+export { AdminArticlesPage } from "@/features/admin/components/admin-articles-page.view";
 
 export const AdminEventsPage = () => {
   const columns = useMemo<ColumnDef<Record<string, unknown>>[]>(
@@ -202,6 +139,11 @@ export const AdminEventsPage = () => {
       { accessorKey: "title", header: "عنوان" },
       { accessorKey: "category", header: "دسته" },
       { accessorKey: "startsAt", header: "شروع", cell: ({ row }) => toPersianDate(row.original.startsAt as string) },
+      {
+        accessorKey: "publishedAt",
+        header: "انتشار",
+        cell: ({ row }) => toPersianDate(row.original.publishedAt as string),
+      },
       createdAtColumn(),
     ],
     [],
@@ -236,6 +178,7 @@ export const AdminEventsPage = () => {
             { label: "دسته", value: String(record.category ?? "—") },
             { label: "شروع", value: toPersianDate(record.startsAt as string) },
             { label: "پایان", value: toPersianDate(record.endsAt as string) },
+            { label: "زمان انتشار", value: toPersianDate(record.publishedAt as string) },
             { label: "مکان", value: String(record.location ?? "—") },
           ]}
         />
@@ -277,6 +220,10 @@ export const AdminCategoriesPage = () => {
         const iconFile = body.iconFile;
         Object.entries(body).forEach(([key, value]) => {
           if (key === "iconFile" || value == null || value === "") return;
+          if (key === "attributeFields" && Array.isArray(value)) {
+            formData.append("attributeFields", JSON.stringify(value));
+            return;
+          }
           formData.append(key, String(value));
         });
         if (iconFile instanceof File) {
@@ -842,12 +789,18 @@ export const AdminPlatformSettingsPage = () => {
               const isActive = Boolean(item.isActive);
               return (
                 <div key={id} className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
-                  <img
-                    src={image}
-                    alt={String(item.title ?? "banner")}
-                    className="h-14 w-28 rounded border object-cover"
+                  <div
+                    className="relative h-14 w-28 overflow-hidden rounded border"
                     style={{ aspectRatio: LANDING_BANNER_UPLOAD.aspectRatio }}
-                  />
+                  >
+                    <Image
+                      src={image}
+                      alt={String(item.title ?? "banner")}
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  </div>
                   <div className="min-w-52 flex-1">
                     <p className="font-medium">{String(item.title ?? "بدون عنوان")}</p>
                     <p className="text-xs text-muted-foreground" dir="ltr">
@@ -888,7 +841,23 @@ type MarketHubOption = {
   provinceId?: number | null;
   cityId?: number | null;
   sortOrder?: number;
+  publishDeadline?: string | null;
   createdAt?: string;
+};
+
+const toIsoStringOrEmpty = (value?: unknown) => {
+  if (!value) return "";
+  const date = new Date(String(value));
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toISOString();
+};
+
+type MarketCommodityOption = {
+  id: number;
+  name: string;
+  unit?: string;
+  icon?: string | null;
+  isActive?: boolean;
 };
 
 type HubTrackedItem = {
@@ -933,6 +902,10 @@ const PRICE_UNIT_OPTIONS = [
   { value: "BOX", label: "جعبه" },
   { value: "BUNCH", label: "دسته" },
 ] as const;
+
+const EMPTY_MARKET_HUBS: MarketHubOption[] = [];
+const EMPTY_TRACKED_ITEMS: HubTrackedItem[] = [];
+const EMPTY_COMMODITIES: MarketCommodityOption[] = [];
 
 const todayDateInput = () => {
   const now = new Date();
@@ -1255,6 +1228,8 @@ const AdminTrackedItemHistory = ({ trackedItemId }: { trackedItemId: number }) =
   );
 };
 
+type GridPriceDraft = { min: string; max: string; reference: string };
+
 export const AdminMarketPricesPage = () => {
   const queryClient = useQueryClient();
   const [hubProvinceId, setHubProvinceId] = useState<string>("");
@@ -1262,19 +1237,21 @@ export const AdminMarketPricesPage = () => {
   const [hubName, setHubName] = useState("");
   const [hubSortOrder, setHubSortOrder] = useState("0");
   const [hubIsActive, setHubIsActive] = useState(true);
+  const [hubPublishDeadline, setHubPublishDeadline] = useState("");
   const [selectedHubId, setSelectedHubId] = useState<number | null>(null);
+  const [editHubPublishDeadline, setEditHubPublishDeadline] = useState("");
+  const [trackMode, setTrackMode] = useState<"existing" | "new">("existing");
+  const [commoditySearch, setCommoditySearch] = useState("");
+  const [selectedCommodityId, setSelectedCommodityId] = useState<number | null>(null);
   const [productName, setProductName] = useState("");
   const [productUnit, setProductUnit] = useState("KG");
   const [productSortOrder, setProductSortOrder] = useState("0");
-  const [productIsActive, setProductIsActive] = useState(true);
-  const [productIsFeatured, setProductIsFeatured] = useState(true);
+  const [productIsFeatured, setProductIsFeatured] = useState(false);
   const [productIconFile, setProductIconFile] = useState<File | null>(null);
   const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
-  const [priceFormItemId, setPriceFormItemId] = useState<number | null>(null);
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [referencePrice, setReferencePrice] = useState("");
-  const [effectiveDate, setEffectiveDate] = useState(todayDateInput());
+  const [gridDate, setGridDate] = useState(todayDateInput());
+  const [gridDrafts, setGridDrafts] = useState<Record<number, GridPriceDraft>>({});
+  const debouncedCommoditySearch = useDebounce(commoditySearch.trim(), ADMIN_SEARCH_DEBOUNCE_MS);
   const { data: provinces = [] } = useProvinces();
   const { data: cities = [] } = useCities(Number(hubProvinceId) || undefined);
 
@@ -1297,6 +1274,23 @@ export const AdminMarketPricesPage = () => {
     },
   });
 
+  const commoditiesQuery = useQuery({
+    queryKey: ["admin", "market-prices", "commodities", debouncedCommoditySearch],
+    enabled: trackMode === "existing",
+    queryFn: async () => {
+      const response = await adminApi.get<{
+        data: MarketCommodityOption[];
+      }>("market-prices/commodities", {
+        page: 0,
+        limit: 40,
+        ...(debouncedCommoditySearch ? { q: debouncedCommoditySearch } : {}),
+      });
+      const payload = response.data;
+      if (Array.isArray(payload)) return payload;
+      return Array.isArray(payload?.data) ? payload.data : [];
+    },
+  });
+
   const createHubMutation = useMutation({
     mutationFn: async () => {
       const cityName = cityOptions.find((city) => city.value === hubCityId)?.label ?? "";
@@ -1309,6 +1303,7 @@ export const AdminMarketPricesPage = () => {
         cityId: hubCityId ? Number(hubCityId) : null,
         sortOrder: Number(hubSortOrder) || 0,
         isActive: hubIsActive,
+        publishDeadline: hubPublishDeadline || null,
       });
     },
     onSuccess: async () => {
@@ -1316,6 +1311,7 @@ export const AdminMarketPricesPage = () => {
       setHubName("");
       setHubSortOrder("0");
       setHubIsActive(true);
+      setHubPublishDeadline("");
       await queryClient.invalidateQueries({ queryKey: ["admin", "market-prices", "hubs"] });
     },
   });
@@ -1327,6 +1323,32 @@ export const AdminMarketPricesPage = () => {
       toast.success("وضعیت هاب به‌روزرسانی شد.");
       await queryClient.invalidateQueries({ queryKey: ["admin", "market-prices", "hubs"] });
     },
+  });
+
+  const updateHubDeadlineMutation = useMutation({
+    mutationFn: async ({
+      hubId,
+      publishDeadline,
+    }: {
+      hubId: number;
+      publishDeadline: string | null;
+    }) =>
+      adminApi.update<{ id: number; publishDeadline?: string | null }, { publishDeadline: string | null }>(
+        "market-prices/hubs",
+        hubId,
+        { publishDeadline },
+      ),
+    onSuccess: async (response, variables) => {
+      const saved =
+        response?.data?.publishDeadline != null
+          ? toIsoStringOrEmpty(response.data.publishDeadline)
+          : variables.publishDeadline ?? "";
+      setEditHubPublishDeadline(saved);
+      toast.success("زمان انقضای قیمت‌های هاب ذخیره شد.");
+      await queryClient.invalidateQueries({ queryKey: ["admin", "market-prices", "hubs"] });
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "ذخیره زمان انقضا انجام نشد"),
   });
 
   const deleteHubMutation = useMutation({
@@ -1347,7 +1369,7 @@ export const AdminMarketPricesPage = () => {
       formData.append("name", productName.trim());
       formData.append("unit", productUnit);
       formData.append("sortOrder", String(Number(productSortOrder) || 0));
-      formData.append("isActive", String(productIsActive));
+      formData.append("isActive", "true");
       if (productIconFile) formData.append("icon", productIconFile);
 
       const created = await apiForm.post<{ data?: { id?: number } }>(
@@ -1365,18 +1387,45 @@ export const AdminMarketPricesPage = () => {
       });
     },
     onSuccess: async () => {
-      toast.success("محصول برای هاب ثبت شد.");
+      toast.success("محصول جدید ساخته و به هاب اضافه شد.");
       setProductName("");
       setProductUnit("KG");
       setProductSortOrder("0");
-      setProductIsActive(true);
-      setProductIsFeatured(true);
+      setProductIsFeatured(false);
       setProductIconFile(null);
       await queryClient.invalidateQueries({
         queryKey: ["admin", "market-prices", "tracked-items", selectedHubId],
       });
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "market-prices", "commodities"],
+      });
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "خطا در ایجاد محصول"),
+  });
+
+  const trackExistingMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedHubId) throw new Error("ابتدا یک هاب انتخاب کنید.");
+      if (!selectedCommodityId) throw new Error("یک محصول از لیست انتخاب کنید.");
+
+      await adminApi.post(`market-prices/hubs/${selectedHubId}/tracked-items`, {
+        commodityId: selectedCommodityId,
+        displayOrder: Number(productSortOrder) || 0,
+        isFeatured: productIsFeatured,
+      });
+    },
+    onSuccess: async () => {
+      toast.success("محصول به هاب اضافه شد.");
+      setSelectedCommodityId(null);
+      setCommoditySearch("");
+      setProductSortOrder("0");
+      setProductIsFeatured(false);
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "market-prices", "tracked-items", selectedHubId],
+      });
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "افزودن محصول به هاب انجام نشد"),
   });
 
   const updateTrackedMutation = useMutation({
@@ -1406,49 +1455,76 @@ export const AdminMarketPricesPage = () => {
     },
   });
 
-  const upsertPriceMutation = useMutation({
-    mutationFn: async (item: HubTrackedItem) => {
-      const min = Number(minPrice);
-      const max = Number(maxPrice);
-      if (!Number.isFinite(min) || !Number.isFinite(max)) {
-        throw new Error("حداقل و حداکثر قیمت الزامی است.");
-      }
-      if (min > max) throw new Error("حداقل قیمت نباید بیشتر از حداکثر باشد.");
+  const saveGridMutation = useMutation({
+    mutationFn: async (items: HubTrackedItem[]) => {
+      const payloads = items
+        .map((item) => {
+          const draft = gridDrafts[item.id];
+          if (!draft) return null;
+          const minRaw = draft.min.trim();
+          const maxRaw = draft.max.trim();
+          if (!minRaw && !maxRaw) return null;
 
-      return adminApi.post("market-prices/snapshots", {
-        hubId: item.hubId,
-        commodityId: item.commodityId,
-        variantId: item.variantId ?? null,
-        minPrice: min,
-        maxPrice: max,
-        referencePrice: referencePrice.trim() ? Number(referencePrice) : null,
-        effectiveDate,
-        source: "MANUAL",
-      });
+          const min = Number(minRaw);
+          const max = Number(maxRaw);
+          if (!Number.isFinite(min) || !Number.isFinite(max)) {
+            throw new Error(`قیمت «${item.commodityName}» نامعتبر است.`);
+          }
+          if (min > max) {
+            throw new Error(`حداقل قیمت «${item.commodityName}» نباید بیشتر از حداکثر باشد.`);
+          }
+          return {
+            item,
+            body: {
+              hubId: item.hubId,
+              commodityId: item.commodityId,
+              variantId: item.variantId ?? null,
+              minPrice: min,
+              maxPrice: max,
+              referencePrice: draft.reference.trim() ? Number(draft.reference) : null,
+              effectiveDate: gridDate,
+              source: "MANUAL" as const,
+            },
+          };
+        })
+        .filter((entry): entry is NonNullable<typeof entry> => entry != null);
+
+      if (payloads.length === 0) {
+        throw new Error("برای هیچ محصولی قیمت وارد نشده است.");
+      }
+
+      for (const entry of payloads) {
+        await adminApi.post("market-prices/snapshots", entry.body);
+      }
+      return payloads.length;
     },
-    onSuccess: async (_data, item) => {
-      toast.success("قیمت ثبت شد.");
-      setPriceFormItemId(null);
-      setMinPrice("");
-      setMaxPrice("");
-      setReferencePrice("");
-      setEffectiveDate(todayDateInput());
+    onSuccess: async (count) => {
+      toast.success(`${count.toLocaleString("fa-IR")} قیمت برای تاریخ انتخاب‌شده ذخیره شد.`);
       await queryClient.invalidateQueries({
         queryKey: ["admin", "market-prices", "tracked-items", selectedHubId],
       });
       await queryClient.invalidateQueries({
-        queryKey: ["admin", "market-prices", "tracked-item-history", item.id],
+        queryKey: ["admin", "market-prices", "tracked-item-history"],
       });
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "خطا در ثبت قیمت"),
+    onError: (error) => toast.error(error instanceof Error ? error.message : "خطا در ذخیره قیمت‌ها"),
   });
 
-  const hubs = hubsQuery.data ?? [];
-  const trackedItems = trackedItemsQuery.data ?? [];
+  const hubs = hubsQuery.data ?? EMPTY_MARKET_HUBS;
+  const trackedItems = trackedItemsQuery.data ?? EMPTY_TRACKED_ITEMS;
+  const commodities = commoditiesQuery.data ?? EMPTY_COMMODITIES;
   const selectedHub = hubs.find((hub) => hub.id === selectedHubId) ?? null;
   const provinceOptions = provinces.map((p) => ({ value: String(p.id), label: p.name }));
   const cityOptions = cities.map((c) => ({ value: String(c.id), label: c.name }));
   const hubOptions = hubs.map((hub) => ({ value: String(hub.id), label: hub.name }));
+  const trackedCommodityIds = useMemo(
+    () => new Set(trackedItems.map((item) => item.commodityId)),
+    [trackedItems],
+  );
+  const availableCommodities = useMemo(
+    () => commodities.filter((item) => !trackedCommodityIds.has(item.id)),
+    [commodities, trackedCommodityIds],
+  );
 
   useEffect(() => {
     if (selectedHubId != null) return;
@@ -1456,22 +1532,67 @@ export const AdminMarketPricesPage = () => {
     setSelectedHubId(hubs[0]!.id);
   }, [hubs, selectedHubId]);
 
-  const openPriceForm = (item: HubTrackedItem) => {
-    setPriceFormItemId(item.id);
+  useEffect(() => {
+    // Only hydrate from server when switching hub — avoid clobbering in-progress edits on refetch.
+    setEditHubPublishDeadline(toIsoStringOrEmpty(selectedHub?.publishDeadline));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally depend on hub id only
+  }, [selectedHub?.id]);
+
+  useEffect(() => {
     setExpandedHistoryId(null);
-    setMinPrice(item.latestMinPrice != null ? String(Number(item.latestMinPrice)) : "");
-    setMaxPrice(item.latestMaxPrice != null ? String(Number(item.latestMaxPrice)) : "");
-    setReferencePrice(
-      item.latestReferencePrice != null ? String(Number(item.latestReferencePrice)) : "",
-    );
-    setEffectiveDate(todayDateInput());
+    setGridDrafts({});
+  }, [selectedHubId]);
+
+  useEffect(() => {
+    setGridDrafts((prev) => {
+      const next: Record<number, GridPriceDraft> = {};
+      let changed = Object.keys(prev).length !== trackedItems.length;
+
+      for (const item of trackedItems) {
+        const existing = prev[item.id];
+        if (existing) {
+          next[item.id] = existing;
+          continue;
+        }
+        changed = true;
+        next[item.id] = {
+          min: item.latestMinPrice != null ? String(Number(item.latestMinPrice)) : "",
+          max: item.latestMaxPrice != null ? String(Number(item.latestMaxPrice)) : "",
+          reference:
+            item.latestReferencePrice != null ? String(Number(item.latestReferencePrice)) : "",
+        };
+      }
+
+      if (!changed) {
+        for (const key of Object.keys(prev)) {
+          if (next[Number(key)] == null) {
+            changed = true;
+            break;
+          }
+        }
+      }
+
+      return changed ? next : prev;
+    });
+  }, [trackedItems]);
+
+  const updateGridDraft = (itemId: number, patch: Partial<GridPriceDraft>) => {
+    setGridDrafts((prev) => ({
+      ...prev,
+      [itemId]: {
+        min: prev[itemId]?.min ?? "",
+        max: prev[itemId]?.max ?? "",
+        reference: prev[itemId]?.reference ?? "",
+        ...patch,
+      },
+    }));
   };
 
   return (
     <section className="space-y-5">
       <AdminPageHeader
         title="قیمت هاب‌ها"
-        description="هاب و محصول بسازید، قیمت ثبت کنید، تاریخچه را ببینید و از اکسل وارد کنید."
+        description="هاب بسازید، محصولات موجود را رهگیری کنید و قیمت روزانه را در یک جدول ثبت کنید."
         action={
           <AdminMarketPriceImportDialog
             hubs={hubs}
@@ -1524,6 +1645,17 @@ export const AdminMarketPricesPage = () => {
                 onChange={setHubSortOrder}
                 dir="ltr"
               />
+              <div className="space-y-1">
+                <PersianDateTimePicker
+                  label="انقضای قیمت‌ها"
+                  value={hubPublishDeadline || null}
+                  onChange={setHubPublishDeadline}
+                  onClear={() => setHubPublishDeadline("")}
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  خالی = بدون انقضا. پس از این زمان، لیست قیمت هاب منقضی نمایش داده می‌شود.
+                </p>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
@@ -1595,6 +1727,12 @@ export const AdminMarketPricesPage = () => {
                             <p className="mt-0.5 text-[11px] text-muted-foreground">
                               ترتیب {Number(hub.sortOrder ?? 0).toLocaleString("fa-IR")}
                             </p>
+                            <p className="mt-0.5 text-[11px] text-muted-foreground">
+                              انقضا:{" "}
+                              {hub.publishDeadline
+                                ? toPersianDate(hub.publishDeadline)
+                                : "نامحدود"}
+                            </p>
                           </div>
                           <Badge variant={hub.isActive ? "default" : "secondary"} className="shrink-0 text-[10px]">
                             {hub.isActive ? "فعال" : "غیرفعال"}
@@ -1657,6 +1795,40 @@ export const AdminMarketPricesPage = () => {
             </div>
           </div>
 
+          {selectedHub ? (
+            <div className="rounded-xl border bg-muted/20 p-4 space-y-3">
+              <div>
+                <p className="text-sm font-semibold">انقضای قیمت‌های این هاب</p>
+                <p className="text-xs text-muted-foreground">
+                  پس از این زمان در صفحه قیمت‌ها وضعیت منقضی نمایش داده می‌شود. خالی = نامحدود.
+                </p>
+              </div>
+              <PersianDateTimePicker
+                label="زمان انقضا"
+                value={editHubPublishDeadline || null}
+                onChange={setEditHubPublishDeadline}
+                onClear={() => setEditHubPublishDeadline("")}
+              />
+              <div className="flex justify-end">
+                <Button
+                  size="sm"
+                  disabled={updateHubDeadlineMutation.isPending}
+                  onClick={() =>
+                    updateHubDeadlineMutation.mutate({
+                      hubId: selectedHub.id,
+                      publishDeadline: editHubPublishDeadline || null,
+                    })
+                  }
+                >
+                  {updateHubDeadlineMutation.isPending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : null}
+                  ذخیره زمان انقضا
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
           {!selectedHubId ? (
             <div className="rounded-xl border border-dashed px-4 py-16 text-center">
               <Package className="mx-auto size-8 text-muted-foreground/50" />
@@ -1668,61 +1840,181 @@ export const AdminMarketPricesPage = () => {
           ) : (
             <>
               <div className="rounded-xl border border-dashed bg-muted/20 p-4 space-y-3">
-                <p className="text-xs font-medium text-muted-foreground">افزودن محصول به این هاب</p>
-                <div className="grid gap-3 lg:grid-cols-[160px_minmax(0,1fr)_160px_100px]">
-                  <DropZone
-                    label="تصویر"
-                    value={productIconFile}
-                    onChange={setProductIconFile}
-                    accept="image/*"
-                    previewHeight="h-24"
-                  />
-                  <AdminTextField label="نام محصول" value={productName} onChange={setProductName} />
-                  <AdminSelectField
-                    label="واحد"
-                    value={productUnit}
-                    onChange={(value) => setProductUnit(value ?? "KG")}
-                    options={[...PRICE_UNIT_OPTIONS]}
-                  />
-                  <AdminTextField
-                    label="ترتیب"
-                    value={productSortOrder}
-                    onChange={setProductSortOrder}
-                    dir="ltr"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-4">
-                    <label className="flex items-center gap-2 text-sm">
-                      <Switch checked={productIsActive} onCheckedChange={setProductIsActive} />
-                      فعال
-                    </label>
-                    <label className="flex items-center gap-2 text-sm">
-                      <Switch checked={productIsFeatured} onCheckedChange={setProductIsFeatured} />
-                      نمایش در لندینگ
-                    </label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-muted-foreground">افزودن محصول به این هاب</p>
+                  <div className="flex rounded-lg border bg-background p-0.5 text-xs">
+                    <button
+                      type="button"
+                      className={cn(
+                        "rounded-md px-2.5 py-1.5 transition-colors",
+                        trackMode === "existing" ? "bg-primary text-primary-foreground" : "text-muted-foreground",
+                      )}
+                      onClick={() => setTrackMode("existing")}
+                    >
+                      انتخاب از لیست
+                    </button>
+                    <button
+                      type="button"
+                      className={cn(
+                        "rounded-md px-2.5 py-1.5 transition-colors",
+                        trackMode === "new" ? "bg-primary text-primary-foreground" : "text-muted-foreground",
+                      )}
+                      onClick={() => setTrackMode("new")}
+                    >
+                      ساخت محصول جدید
+                    </button>
                   </div>
-                  <Button
-                    size="sm"
-                    className="gap-1.5"
-                    onClick={() => createProductMutation.mutate()}
-                    disabled={createProductMutation.isPending || !productName.trim()}
-                  >
-                    {createProductMutation.isPending ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <Plus className="size-4" />
-                    )}
-                    افزودن محصول
-                  </Button>
                 </div>
+
+                {trackMode === "existing" ? (
+                  <div className="space-y-3">
+                    <AdminTextField
+                      label="جستجوی محصول موجود"
+                      value={commoditySearch}
+                      onChange={setCommoditySearch}
+                      placeholder="مثلاً: گندم، سیب، گوجه"
+                    />
+                    <div className="max-h-44 space-y-1 overflow-y-auto rounded-lg border bg-background p-2">
+                      {commoditiesQuery.isLoading ? (
+                        <p className="px-2 py-3 text-xs text-muted-foreground">در حال بارگذاری…</p>
+                      ) : availableCommodities.length === 0 ? (
+                        <p className="px-2 py-3 text-xs text-muted-foreground">
+                          محصولی پیدا نشد یا همه در این هاب هستند. می‌توانید محصول جدید بسازید.
+                        </p>
+                      ) : (
+                        availableCommodities.map((commodity) => {
+                          const selected = selectedCommodityId === commodity.id;
+                          return (
+                            <button
+                              key={commodity.id}
+                              type="button"
+                              className={cn(
+                                "flex w-full items-center gap-2 rounded-lg px-2 py-2 text-right text-sm transition-colors",
+                                selected ? "bg-primary/10 text-foreground" : "hover:bg-muted/60",
+                              )}
+                              onClick={() => setSelectedCommodityId(commodity.id)}
+                            >
+                              {commodity.icon ? (
+                                <div className="relative size-8 overflow-hidden rounded-md border">
+                                  <Image
+                                    src={resolveStorageUrl(commodity.icon) ?? ""}
+                                    alt=""
+                                    fill
+                                    unoptimized
+                                    className="object-cover"
+                                  />
+                                </div>
+                              ) : (
+                                <div className="flex size-8 items-center justify-center rounded-md border bg-muted/40">
+                                  <Package className="size-3.5 text-muted-foreground" />
+                                </div>
+                              )}
+                              <span className="min-w-0 flex-1 truncate font-medium">{commodity.name}</span>
+                              <span className="text-[11px] text-muted-foreground">{commodity.unit ?? "KG"}</span>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label className="flex items-center gap-2 text-sm">
+                        <Switch checked={productIsFeatured} onCheckedChange={setProductIsFeatured} />
+                        نمایش در لندینگ
+                      </label>
+                      <Button
+                        size="sm"
+                        className="gap-1.5"
+                        onClick={() => trackExistingMutation.mutate()}
+                        disabled={trackExistingMutation.isPending || selectedCommodityId == null}
+                      >
+                        {trackExistingMutation.isPending ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : (
+                          <Plus className="size-4" />
+                        )}
+                        افزودن به هاب
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="grid gap-3 lg:grid-cols-[140px_minmax(0,1fr)_140px]">
+                      <DropZone
+                        label="تصویر"
+                        value={productIconFile}
+                        onChange={setProductIconFile}
+                        accept="image/*"
+                        previewHeight="h-24"
+                      />
+                      <AdminTextField label="نام محصول" value={productName} onChange={setProductName} />
+                      <AdminSelectField
+                        label="واحد"
+                        value={productUnit}
+                        onChange={(value) => setProductUnit(value ?? "KG")}
+                        options={[...PRICE_UNIT_OPTIONS]}
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label className="flex items-center gap-2 text-sm">
+                        <Switch checked={productIsFeatured} onCheckedChange={setProductIsFeatured} />
+                        نمایش در لندینگ
+                      </label>
+                      <Button
+                        size="sm"
+                        className="gap-1.5"
+                        onClick={() => createProductMutation.mutate()}
+                        disabled={createProductMutation.isPending || !productName.trim()}
+                      >
+                        {createProductMutation.isPending ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : (
+                          <Plus className="size-4" />
+                        )}
+                        ساخت و افزودن
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="space-y-2">
+              <div className="rounded-xl border bg-muted/10 p-4 space-y-3">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold">جدول قیمت روزانه</p>
+                    <p className="text-xs text-muted-foreground">
+                      قیمت همه محصولات هاب را برای یک تاریخ وارد و یکجا ذخیره کنید. برای نمایش در
+                      صفحه اصلی، سوئیچ «لندینگ» را روشن کنید و حداقل/حداکثر قیمت را ذخیره کنید.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-end gap-2">
+                    <div className="space-y-1.5">
+                      <Label>تاریخ اعمال</Label>
+                      <Input
+                        type="date"
+                        value={gridDate}
+                        onChange={(event) => setGridDate(event.target.value)}
+                        dir="ltr"
+                        className="w-40"
+                      />
+                    </div>
+                    <Button
+                      size="sm"
+                      className="gap-1.5"
+                      onClick={() => saveGridMutation.mutate(trackedItems)}
+                      disabled={saveGridMutation.isPending || trackedItems.length === 0}
+                    >
+                      {saveGridMutation.isPending ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : null}
+                      ذخیره قیمت‌های روز
+                    </Button>
+                  </div>
+                </div>
+
                 {trackedItemsQuery.isLoading ? (
                   <div className="space-y-2">
                     {Array.from({ length: 3 }, (_, index) => (
-                      <div key={index} className="h-20 animate-pulse rounded-xl bg-muted/60" />
+                      <div key={index} className="h-16 animate-pulse rounded-xl bg-muted/60" />
                     ))}
                   </div>
                 ) : trackedItems.length === 0 ? (
@@ -1730,165 +2022,156 @@ export const AdminMarketPricesPage = () => {
                     <p className="text-sm text-muted-foreground">برای این هاب هنوز محصولی ثبت نشده است.</p>
                   </div>
                 ) : (
-                  trackedItems.map((item) => {
-                    const latestPrice =
-                      item.latestReferencePrice ??
-                      (item.latestMinPrice != null && item.latestMaxPrice != null
-                        ? (Number(item.latestMinPrice) + Number(item.latestMaxPrice)) / 2
-                        : null);
-                    const historyOpen = expandedHistoryId === item.id;
-                    const priceOpen = priceFormItemId === item.id;
+                  <div className="overflow-x-auto rounded-xl border bg-background">
+                    <table className="w-full min-w-[720px] text-sm">
+                      <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
+                        <tr>
+                          <th className="px-3 py-2.5 text-right font-medium">محصول</th>
+                          <th className="px-3 py-2.5 text-right font-medium">حداقل</th>
+                          <th className="px-3 py-2.5 text-right font-medium">حداکثر</th>
+                          <th className="px-3 py-2.5 text-right font-medium">مرجع</th>
+                          <th className="px-3 py-2.5 text-right font-medium">آخرین قیمت</th>
+                          <th className="px-3 py-2.5 text-right font-medium">اقدامات</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {trackedItems.map((item) => {
+                          const draft = gridDrafts[item.id] ?? { min: "", max: "", reference: "" };
+                          const latestPrice =
+                            item.latestReferencePrice ??
+                            (item.latestMinPrice != null && item.latestMaxPrice != null
+                              ? (Number(item.latestMinPrice) + Number(item.latestMaxPrice)) / 2
+                              : null);
+                          const historyOpen = expandedHistoryId === item.id;
 
-                    return (
-                      <div
-                        key={item.id}
-                        className={cn(
-                          "rounded-xl border p-3.5 space-y-3 transition-colors",
-                          historyOpen || priceOpen ? "border-primary/25 bg-primary/[0.02]" : "bg-background",
-                        )}
-                      >
-                        <div className="flex flex-wrap items-center gap-3">
-                          {item.commodityIcon ? (
-                            <img
-                              src={resolveStorageUrl(item.commodityIcon) ?? ""}
-                              alt={item.commodityName}
-                              className="h-14 w-14 rounded-xl border object-cover"
-                            />
-                          ) : (
-                            <div className="flex h-14 w-14 items-center justify-center rounded-xl border bg-muted/40 text-muted-foreground">
-                              <Package className="size-5" />
-                            </div>
-                          )}
-
-                          <div className="min-w-40 flex-1 space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="font-medium">{item.commodityName}</p>
-                              {item.isFeatured ? (
-                                <Badge variant="secondary" className="text-[10px]">
-                                  لندینگ
-                                </Badge>
+                          return (
+                            <Fragment key={item.id}>
+                              <tr className="border-b last:border-b-0">
+                                <td className="px-3 py-2.5">
+                                  <div className="flex items-center gap-2">
+                                    {item.commodityIcon ? (
+                                      <div className="relative size-9 overflow-hidden rounded-lg border">
+                                        <Image
+                                          src={resolveStorageUrl(item.commodityIcon) ?? ""}
+                                          alt=""
+                                          fill
+                                          unoptimized
+                                          className="object-cover"
+                                        />
+                                      </div>
+                                    ) : (
+                                      <div className="flex size-9 items-center justify-center rounded-lg border bg-muted/40">
+                                        <Package className="size-4 text-muted-foreground" />
+                                      </div>
+                                    )}
+                                    <div className="min-w-0">
+                                      <p className="truncate font-medium">{item.commodityName}</p>
+                                      {item.isFeatured ? (
+                                        <Badge variant="secondary" className="mt-0.5 text-[10px]">
+                                          لندینگ
+                                        </Badge>
+                                      ) : null}
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="px-3 py-2.5">
+                                  <Input
+                                    value={draft.min}
+                                    onChange={(event) =>
+                                      updateGridDraft(item.id, { min: event.target.value })
+                                    }
+                                    dir="ltr"
+                                    className="h-9 w-28"
+                                    placeholder="۰"
+                                  />
+                                </td>
+                                <td className="px-3 py-2.5">
+                                  <Input
+                                    value={draft.max}
+                                    onChange={(event) =>
+                                      updateGridDraft(item.id, { max: event.target.value })
+                                    }
+                                    dir="ltr"
+                                    className="h-9 w-28"
+                                    placeholder="۰"
+                                  />
+                                </td>
+                                <td className="px-3 py-2.5">
+                                  <Input
+                                    value={draft.reference}
+                                    onChange={(event) =>
+                                      updateGridDraft(item.id, { reference: event.target.value })
+                                    }
+                                    dir="ltr"
+                                    className="h-9 w-28"
+                                    placeholder="—"
+                                  />
+                                </td>
+                                <td className="px-3 py-2.5 text-xs text-muted-foreground">
+                                  {item.latestEffectiveDate ? (
+                                    <div className="space-y-0.5">
+                                      <p className="font-medium text-foreground">
+                                        {formatAdminToman(latestPrice)}
+                                      </p>
+                                      <p>{toPersianDate(item.latestEffectiveDate)}</p>
+                                    </div>
+                                  ) : (
+                                    <span className="text-amber-700">بدون قیمت</span>
+                                  )}
+                                </td>
+                                <td className="px-3 py-2.5">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <label className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px]">
+                                      <Switch
+                                        checked={item.isFeatured}
+                                        onCheckedChange={(next) =>
+                                          updateTrackedMutation.mutate({
+                                            trackedItemId: item.id,
+                                            isFeatured: next,
+                                          })
+                                        }
+                                        disabled={updateTrackedMutation.isPending}
+                                      />
+                                      لندینگ
+                                    </label>
+                                    <Button
+                                      size="sm"
+                                      variant={historyOpen ? "secondary" : "ghost"}
+                                      className="h-8 gap-1"
+                                      onClick={() =>
+                                        setExpandedHistoryId((current) =>
+                                          current === item.id ? null : item.id,
+                                        )
+                                      }
+                                    >
+                                      <History className="size-3.5" />
+                                      تاریخچه
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      className="h-8 text-destructive hover:text-destructive"
+                                      onClick={() => deleteTrackedMutation.mutate(item.id)}
+                                      disabled={deleteTrackedMutation.isPending}
+                                    >
+                                      حذف
+                                    </Button>
+                                  </div>
+                                </td>
+                              </tr>
+                              {historyOpen ? (
+                                <tr className="border-b bg-muted/20">
+                                  <td colSpan={6} className="px-3 py-3">
+                                    <AdminTrackedItemHistory trackedItemId={item.id} />
+                                  </td>
+                                </tr>
                               ) : null}
-                            </div>
-                            {item.latestEffectiveDate ? (
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                                <span className="font-medium text-foreground">
-                                  {formatAdminToman(latestPrice)}
-                                </span>
-                                <span>•</span>
-                                <span>{toPersianDate(item.latestEffectiveDate)}</span>
-                                {item.latestMinPrice != null && item.latestMaxPrice != null ? (
-                                  <>
-                                    <span>•</span>
-                                    <span dir="ltr">
-                                      {formatAdminToman(item.latestMinPrice)} –{" "}
-                                      {formatAdminToman(item.latestMaxPrice)}
-                                    </span>
-                                  </>
-                                ) : null}
-                              </div>
-                            ) : (
-                              <p className="text-xs text-amber-700">هنوز قیمتی ثبت نشده</p>
-                            )}
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-2">
-                            <label className="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs">
-                              <Switch
-                                checked={item.isFeatured}
-                                onCheckedChange={(next) =>
-                                  updateTrackedMutation.mutate({
-                                    trackedItemId: item.id,
-                                    isFeatured: next,
-                                  })
-                                }
-                                disabled={updateTrackedMutation.isPending}
-                              />
-                              لندینگ
-                            </label>
-                            <Button size="sm" variant="outline" onClick={() => openPriceForm(item)}>
-                              ثبت قیمت
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant={historyOpen ? "secondary" : "ghost"}
-                              className="gap-1.5"
-                              onClick={() =>
-                                setExpandedHistoryId((current) =>
-                                  current === item.id ? null : item.id,
-                                )
-                              }
-                            >
-                              <History className="size-4" />
-                              تاریخچه
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="text-destructive hover:text-destructive"
-                              onClick={() => deleteTrackedMutation.mutate(item.id)}
-                              disabled={deleteTrackedMutation.isPending}
-                            >
-                              حذف
-                            </Button>
-                          </div>
-                        </div>
-
-                        {priceOpen ? (
-                          <div className="grid gap-3 rounded-xl border bg-muted/30 p-3 sm:grid-cols-4">
-                            <AdminTextField
-                              label="حداقل قیمت"
-                              value={minPrice}
-                              onChange={setMinPrice}
-                              dir="ltr"
-                            />
-                            <AdminTextField
-                              label="حداکثر قیمت"
-                              value={maxPrice}
-                              onChange={setMaxPrice}
-                              dir="ltr"
-                            />
-                            <AdminTextField
-                              label="قیمت مرجع (اختیاری)"
-                              value={referencePrice}
-                              onChange={setReferencePrice}
-                              dir="ltr"
-                            />
-                            <div className="space-y-1.5">
-                              <Label>تاریخ اعمال</Label>
-                              <Input
-                                type="date"
-                                value={effectiveDate}
-                                onChange={(event) => setEffectiveDate(event.target.value)}
-                                dir="ltr"
-                              />
-                            </div>
-                            <div className="sm:col-span-4 flex flex-wrap gap-2">
-                              <Button
-                                size="sm"
-                                onClick={() => upsertPriceMutation.mutate(item)}
-                                disabled={upsertPriceMutation.isPending}
-                              >
-                                {upsertPriceMutation.isPending ? (
-                                  <Loader2 className="size-4 animate-spin" />
-                                ) : null}
-                                ذخیره قیمت
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => setPriceFormItemId(null)}
-                                disabled={upsertPriceMutation.isPending}
-                              >
-                                انصراف
-                              </Button>
-                            </div>
-                          </div>
-                        ) : null}
-
-                        {historyOpen ? <AdminTrackedItemHistory trackedItemId={item.id} /> : null}
-                      </div>
-                    );
-                  })
+                            </Fragment>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
             </>

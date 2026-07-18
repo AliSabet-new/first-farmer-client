@@ -1,0 +1,363 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type ColumnDef } from "@tanstack/react-table";
+import { toast } from "sonner";
+
+import { DataTable } from "@/components/table";
+import { useDebounce } from "@/hooks/use-debounce";
+import { apiForm } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
+import { adminApi } from "@/features/admin/api/admin.api";
+import type { ApiResponse } from "@/features/admin/api/admin.types";
+import { AdminAddButton } from "@/features/admin/components/admin-add-button";
+import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
+import { AdminRowActions } from "@/features/admin/components/admin-row-actions";
+import {
+  AdminSelectField,
+  CONTENT_STATUS_OPTIONS,
+} from "@/features/admin/components/admin-form-fields.view";
+import { AdminEntityBadge } from "@/features/admin/components/admin-status-badges";
+import { ConfirmDeleteDialog } from "@/features/admin/components/confirm-delete-dialog";
+import {
+  ArticleCreateForm,
+  articlePayloadToFormData,
+} from "@/features/admin/components/forms/article-create-form.view";
+import { ArticleEditorForm } from "@/features/admin/components/forms/article-editor-form.view";
+import {
+  ADMIN_SEARCH_DEBOUNCE_MS,
+  PAGE_SIZE,
+  toPersianDate,
+} from "@/features/admin/utils/admin-format.utils";
+import { resolveStorageUrl } from "@/features/profile/profile.utils";
+
+const isFuturePublish = (value?: string | null) => {
+  if (!value) return false;
+  const date = new Date(value);
+  return !Number.isNaN(date.getTime()) && date.getTime() > Date.now();
+};
+
+export const AdminArticlesPage = () => {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+
+  const [pageIndex, setPageIndex] = useState(0);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
+
+  const listParams = useMemo(
+    () => ({
+      status: statusFilter || undefined,
+    }),
+    [statusFilter],
+  );
+
+  const queryKey = useMemo(
+    () => ["admin", "articles", pageIndex, debouncedSearch, listParams] as const,
+    [pageIndex, debouncedSearch, listParams],
+  );
+
+  const listQuery = useQuery({
+    queryKey,
+    queryFn: async () => {
+      const response = await adminApi.list<Record<string, unknown>>("articles", {
+        page: pageIndex,
+        limit: PAGE_SIZE,
+        search: debouncedSearch || undefined,
+        ...listParams,
+      });
+      return response.data;
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await adminApi.remove("articles", id);
+    },
+    onSuccess: async () => {
+      toast.success("مقاله حذف شد.");
+      setDeleteId(null);
+      setDeleteOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["admin", "articles"] });
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : "خطا در حذف مقاله");
+    },
+  });
+
+  const columns = useMemo<ColumnDef<Record<string, unknown>>[]>(
+    () => [
+      {
+        id: "cover",
+        header: "کاور",
+        cell: ({ row }) => {
+          const coverPath = row.original.coverImagePath;
+          const coverUrl =
+            typeof coverPath === "string" ? resolveStorageUrl(coverPath) : null;
+
+          if (!coverUrl) {
+            return <span className="text-xs text-muted-foreground">بدون تصویر</span>;
+          }
+
+          return (
+            <div className="relative h-12 w-20 overflow-hidden rounded-md border">
+              <Image src={coverUrl} alt={String(row.original.title ?? "کاور")} fill className="object-cover" unoptimized />
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "title",
+        header: "عنوان",
+        cell: ({ row }) => (
+          <span className="block max-w-xs truncate font-medium">{String(row.original.title ?? "—")}</span>
+        ),
+      },
+      {
+        id: "tags",
+        header: "برچسب‌ها",
+        cell: ({ row }) => {
+          const tags = Array.isArray(row.original.tags)
+            ? (row.original.tags as Array<{ name?: string }>)
+            : [];
+          if (tags.length === 0) return <span className="text-xs text-muted-foreground">—</span>;
+          return (
+            <span className="text-xs text-gray-600">
+              {tags.map((tag) => tag.name).filter(Boolean).join(" · ")}
+            </span>
+          );
+        },
+      },
+      {
+        accessorKey: "createdAt",
+        header: "تاریخ ایجاد",
+        cell: ({ row }) => toPersianDate(row.original.createdAt as string),
+      },
+      {
+        accessorKey: "publishedAt",
+        header: "تاریخ انتشار",
+        cell: ({ row }) => {
+          const publishedAt = row.original.publishedAt as string | null | undefined;
+          if (!publishedAt) return <span className="text-muted-foreground">—</span>;
+
+          const future = isFuturePublish(publishedAt);
+          return (
+            <span className={cn("text-sm", future && "font-medium text-amber-700")}>
+              {toPersianDate(publishedAt)}
+              {future ? " (زمان‌بندی‌شده)" : ""}
+            </span>
+          );
+        },
+      },
+      {
+        accessorKey: "status",
+        header: "وضعیت",
+        cell: ({ row }) => <AdminEntityBadge status={String(row.original.status ?? "")} />,
+      },
+      {
+        id: "actions",
+        header: "عملیات",
+        cell: ({ row }) => {
+          const itemId = typeof row.original.id === "number" ? row.original.id : null;
+
+          return (
+            <AdminRowActions
+              onEdit={itemId != null ? () => router.push(`/admin/articles/${itemId}/editor`) : undefined}
+              onDelete={
+                itemId != null
+                  ? () => {
+                      setDeleteId(itemId);
+                      setDeleteOpen(true);
+                    }
+                  : undefined
+              }
+            />
+          );
+        },
+      },
+    ],
+    [router],
+  );
+
+  useEffect(() => {
+    setPageIndex(0);
+  }, [debouncedSearch, statusFilter]);
+
+  const rows = listQuery.data?.data ?? [];
+  const pagination = listQuery.data?.pagination;
+
+  return (
+    <section className="space-y-4">
+      <AdminPageHeader
+        title="مدیریت مقالات"
+        description="مقاله بنویسید، برچسب بزنید و منتشر کنید — فیلتر مجله با برچسب است، نه دسته‌بندی."
+        action={<AdminAddButton label="افزودن مقاله" href="/admin/articles/new" />}
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <AdminSelectField
+          label="فیلتر وضعیت"
+          value={statusFilter || null}
+          onChange={(value) => setStatusFilter(value ?? "")}
+          options={[{ value: "", label: "همه" }, ...CONTENT_STATUS_OPTIONS]}
+          placeholder="همه"
+        />
+      </div>
+
+      <DataTable
+        data={rows}
+        isLoading={listQuery.isLoading}
+        config={{
+          columns,
+          search: {
+            placeholder: "جستجو...",
+            mode: "server",
+            value: search,
+            onChange: setSearch,
+          },
+          pagination: {
+            mode: "server",
+            pageSize: PAGE_SIZE,
+            pageIndex,
+            pageCount: pagination?.totalPages ?? 0,
+            totalItems: pagination?.total ?? 0,
+            hasNextPage: pagination?.hasNextPage ?? false,
+            hasPreviousPage: pagination?.hasPreviousPage ?? false,
+            onPageChange: setPageIndex,
+          },
+          onRowClick: (row) => {
+            if (typeof row.id === "number") {
+              router.push(`/admin/articles/${row.id}/editor`);
+            }
+          },
+          enableRowClick: true,
+        }}
+      />
+
+      <ConfirmDeleteDialog
+        open={deleteOpen}
+        onOpenChange={(open) => {
+          setDeleteOpen(open);
+          if (!open) setDeleteId(null);
+        }}
+        isPending={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteId != null) deleteMutation.mutate(deleteId);
+        }}
+      />
+    </section>
+  );
+};
+
+export const AdminArticleCreatePage = () => {
+  const router = useRouter();
+
+  const createMutation = useMutation({
+    mutationFn: async (body: Record<string, unknown>) => {
+      const response = await apiForm.post<ApiResponse<{ id: number }>>("/admin/articles", {
+        body: articlePayloadToFormData(body),
+      });
+      return response.data;
+    },
+    onSuccess: (data) => {
+      const id = data?.id;
+      if (typeof id === "number") {
+        toast.success("مقاله ایجاد شد. اکنون متن را ویرایش کنید.");
+        router.push(`/admin/articles/${id}/editor`);
+        return;
+      }
+      toast.error("شناسه مقاله دریافت نشد.");
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : "خطا در ایجاد مقاله");
+    },
+  });
+
+  return (
+    <section className="space-y-6">
+      <AdminPageHeader
+        title="پست جدید"
+        description="اطلاعات اولیه را وارد کنید؛ پس از ایجاد، به صفحه ویرایش متن هدایت می‌شوید."
+        action={
+          <Link href="/admin/articles" className="text-sm text-muted-foreground hover:text-foreground">
+            بازگشت به لیست
+          </Link>
+        }
+      />
+      <ArticleCreateForm
+        isPending={createMutation.isPending}
+        onSubmit={(body) => createMutation.mutate(body)}
+      />
+    </section>
+  );
+};
+
+export const AdminArticleEditorPage = ({ articleId }: { articleId: number }) => {
+  const queryClient = useQueryClient();
+
+  const detailQuery = useQuery({
+    queryKey: ["admin", "articles", "detail", articleId],
+    queryFn: async () => {
+      const response = await adminApi.one<Record<string, unknown>>("articles", articleId);
+      return response.data;
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (body: Record<string, unknown>) => {
+      const formData = new FormData();
+      Object.entries(body).forEach(([key, value]) => {
+        if (value == null || value === "") return;
+        formData.append(key, String(value));
+      });
+      return apiForm.patch(`/admin/articles/${articleId}`, { body: formData });
+    },
+    onSuccess: async () => {
+      toast.success("مقاله با موفقیت ذخیره شد.");
+      await queryClient.invalidateQueries({ queryKey: ["admin", "articles"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin", "articles", "detail", articleId] });
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : "خطا در ذخیره مقاله");
+    },
+  });
+
+  const record = detailQuery.data;
+
+  return (
+    <section className="space-y-6">
+      <AdminPageHeader
+        title={record ? String(record.title ?? "ویرایش مقاله") : "ویرایش مقاله"}
+        description="متن مقاله و وضعیت انتشار را در این صفحه ویرایش کنید."
+        action={
+          <Link href="/admin/articles" className="text-sm text-muted-foreground hover:text-foreground">
+            بازگشت به لیست
+          </Link>
+        }
+      />
+
+      {detailQuery.isLoading ? (
+        <p className="py-12 text-center text-sm text-muted-foreground">در حال بارگذاری...</p>
+      ) : null}
+
+      {!detailQuery.isLoading && !record ? (
+        <p className="py-12 text-center text-sm text-muted-foreground">مقاله یافت نشد.</p>
+      ) : null}
+
+      {record ? (
+        <ArticleEditorForm
+          record={record}
+          isPending={updateMutation.isPending}
+          onSave={(body) => updateMutation.mutate(body)}
+        />
+      ) : null}
+    </section>
+  );
+};

@@ -16,49 +16,42 @@ export const MarketPriceCard = ({
   item,
   isActive = false,
 }: MarketPriceCardProps) => {
-  const [isPositive, setIsPositive] = useState(false);
-  const [changePercentText, setChangePercentText] = useState("");
   const [rotateIndex, setRotateIndex] = useState(0);
   const [isFading, setIsFading] = useState(false);
 
+  const changePercent = item.changePercent;
+  const hasChangeRate = changePercent != null;
+  const isPositive = (changePercent ?? 0) >= 0;
+  const changePercentText = hasChangeRate ? `${Math.abs(changePercent).toFixed(2)}%` : "";
+
+  // Only tick while active — inactive cards always show the first label (derived, no reset effect).
   useEffect(() => {
-    const [today, yesterday] = item.priceHistory;
+    if (!isActive) return;
 
-    if (!today || !yesterday || yesterday.maxPrice === 0) {
-      setChangePercentText("");
-      return;
-    }
-
-    const changePercent =
-      ((today.maxPrice - yesterday.maxPrice) / yesterday.maxPrice) * 100;
-    setIsPositive(changePercent >= 0);
-    setChangePercentText(`${changePercent.toFixed(2)}%`);
-  }, [item.priceHistory]);
-
-  useEffect(() => {
-    if (!isActive) {
-      setRotateIndex(0);
-      setIsFading(false);
-      return;
-    }
+    let fadeTimeout: ReturnType<typeof setTimeout> | undefined;
 
     const interval = setInterval(() => {
       setIsFading(true);
-
-      setTimeout(() => {
+      fadeTimeout = setTimeout(() => {
         setRotateIndex((prev) => (prev + 1) % ROTATE_LABELS.length);
         setIsFading(false);
       }, 300);
     }, 3000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      if (fadeTimeout) clearTimeout(fadeTimeout);
+    };
   }, [isActive]);
 
+  const displayIndex = isActive ? rotateIndex : 0;
+  const displayFading = isActive ? isFading : false;
+
   const rotateLabel =
-    ROTATE_LABELS[rotateIndex] === "max"
-      ? `حداکثر: ${formatCurrency(item.maxPrice)}`
-      : ROTATE_LABELS[rotateIndex] === "min"
-        ? `حداقل: ${formatCurrency(item.minPrice)}`
+    ROTATE_LABELS[displayIndex] === "max"
+      ? `حداکثر: ${formatCurrency(item.maxPrice)} ت`
+      : ROTATE_LABELS[displayIndex] === "min"
+        ? `حداقل: ${formatCurrency(item.minPrice)} ت`
         : item.hubName === "صادراتی"
           ? "ممتاز · صادراتی"
           : `میدان ${item.hubName}`;
@@ -93,7 +86,7 @@ export const MarketPriceCard = ({
             <p
               className={cn(
                 "mt-0.5 truncate text-[11px] text-muted-foreground transition-opacity duration-300",
-                isFading ? "opacity-0" : "opacity-100",
+                displayFading ? "opacity-0" : "opacity-100",
               )}
             >
               {rotateLabel}
@@ -101,7 +94,7 @@ export const MarketPriceCard = ({
           </div>
         </div>
 
-        {changePercentText ? (
+        {hasChangeRate ? (
           <span
             className={cn(
               "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold",
@@ -110,8 +103,8 @@ export const MarketPriceCard = ({
                 : "bg-rose-500/10 text-rose-600",
             )}
           >
-            {changePercentText.replace("-", "")}
-            {changePercentText !== "0.00%" ? (
+            {changePercentText}
+            {changePercent !== 0 ? (
               isPositive ? (
                 <Triangle size={8} fill="currentColor" />
               ) : (
@@ -123,7 +116,7 @@ export const MarketPriceCard = ({
       </div>
 
       <div className="mt-3 flex items-end justify-between gap-2 border-t border-border/60 pt-2.5">
-        <span className="text-[11px] text-muted-foreground">میانگین میدان</span>
+        <span className="text-[11px] text-muted-foreground">تخمین میانگین قیمت میدان</span>
         <span className="text-[15px] font-bold tracking-tight text-primary">
           {formatCurrency(item.referencePrice)}
           <span className="ms-1 text-[10px] font-medium text-muted-foreground">تومان</span>

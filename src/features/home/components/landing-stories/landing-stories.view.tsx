@@ -2,6 +2,7 @@
 
 import { useLandingShortcuts } from "@/features/home/components/landing-shortcut/hooks/use-landing-shortcuts";
 import { StoryItem } from "@/features/home/components/landing-stories/components/story-item/story-item.view";
+import { StorySpecialsLink } from "@/features/home/components/landing-stories/components/story-specials-link.view";
 import { LandingStoriesShimmer } from "@/features/home/components/landing-shimmers";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,7 @@ export const LandingStories = ({ embedded = false }: LandingStoriesProps) => {
 
   if (isLoading) {
     return (
-      <div className={cn("w-full", !embedded && "mx-auto max-w-md px-2 py-1")}>
+      <div className={cn("w-full", !embedded && "mx-auto max-w-md py-1")}>
         <LandingStoriesShimmer />
       </div>
     );
@@ -27,12 +28,15 @@ export const LandingStories = ({ embedded = false }: LandingStoriesProps) => {
   return (
     <div
       aria-label="داستان‌ها"
-      className={cn("w-full", !embedded && "mx-auto max-w-md px-2 py-1")}
+      className={cn("w-full", !embedded && "mx-auto max-w-md py-1")}
     >
-      <div className="flex w-full items-start justify-evenly gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {storyItems.map((item) => (
-          <StoryItem key={item.id} item={item} />
-        ))}
+      <div className="flex w-full items-center gap-2 py-1 ps-1">
+        <div className="flex shrink-0 items-start gap-2.5">
+          {storyItems.map((item) => (
+            <StoryItem key={item.id} item={item} />
+          ))}
+        </div>
+        <StorySpecialsLink />
       </div>
     </div>
   );

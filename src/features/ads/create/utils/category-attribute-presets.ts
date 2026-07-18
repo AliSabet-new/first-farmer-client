@@ -1,65 +1,97 @@
-export type CategoryAttributeField = {
-  key: string;
-  label: string;
-  type: "text" | "number";
-  placeholder?: string;
-};
+import {
+  findCategoryInTree,
+  normalizeCategoryAttributeFields,
+  type CategoryAttributeField,
+  type CategoryWithAttributeFields,
+} from "@/features/category/category-attribute-fields.utils";
 
 export type CategoryAttributePreset = {
-  id: "machinery" | "land";
   title: string;
   fields: CategoryAttributeField[];
 };
 
-const MACHINERY_PRESET: CategoryAttributePreset = {
-  id: "machinery",
-  title: "جزئیات ماشین‌آلات",
-  fields: [
-    { key: "brand", label: "برند", type: "text", placeholder: "مثلاً: John Deere" },
-    { key: "model", label: "مدل", type: "text", placeholder: "مثلاً: 6155M" },
-    { key: "yearBuilt", label: "سال ساخت", type: "number", placeholder: "مثلاً: 1399" },
-    { key: "usageHours", label: "کارکرد (ساعت)", type: "number", placeholder: "مثلاً: 3200" },
-  ],
+type TreeCategory = {
+  id: number;
+  name?: string | null;
+  attributeFields?: CategoryAttributeField[] | unknown | null;
+  children?: TreeCategory[];
 };
 
-const LAND_PRESET: CategoryAttributePreset = {
-  id: "land",
-  title: "جزئیات زمین / باغ",
-  fields: [
-    { key: "areaHectare", label: "مساحت (هکتار)", type: "number", placeholder: "مثلاً: 2.5" },
-    { key: "waterSource", label: "منبع آب", type: "text", placeholder: "مثلاً: چاه / رودخانه" },
-    { key: "soilType", label: "نوع خاک", type: "text", placeholder: "مثلاً: لومی" },
-  ],
+type CategoryLike = {
+  id?: number;
+  name?: string | null;
+  slug?: string;
+  attributeFields?: CategoryAttributeField[] | unknown | null;
 };
 
-const MACHINERY_KEYWORDS = ["tractor", "combine", "machinery", "تراکتور", "کمباین", "ماشین"];
-const LAND_KEYWORDS = ["land", "farm", "garden", "زمین", "مزرعه", "باغ"];
-const AGRI_TIMING_KEYWORDS = [
-  "crop",
-  "produce",
-  "agri",
-  "field",
-  "زراعت",
-  "محصول",
-  "کشت",
-  "برداشت",
-  "بذر",
-  "صیفی",
-];
+/**
+ * Walk the category tree from a node up to roots and return the nearest
+ * non-empty attribute schema (matches server parent inheritance).
+ */
+export const resolveEffectiveAttributeFields = (
+  tree: TreeCategory[],
+  categoryId: number,
+): CategoryAttributeField[] => {
+  const path: TreeCategory[] = [];
 
-const includesKeyword = (value: string, keywords: string[]) =>
-  keywords.some((keyword) => value.includes(keyword));
+  const walk = (nodes: TreeCategory[], trail: TreeCategory[]): boolean => {
+    for (const node of nodes) {
+      const next = [...trail, node];
+      if (node.id === categoryId) {
+        path.push(...next);
+        return true;
+      }
+      if (node.children?.length && walk(node.children, next)) return true;
+    }
+    return false;
+  };
 
-export const resolveCategoryAttributePreset = (category?: { slug?: string | null; name?: string | null }) => {
-  const source = `${category?.slug ?? ""} ${category?.name ?? ""}`.toLowerCase();
-  if (!source.trim()) return null;
-  if (includesKeyword(source, MACHINERY_KEYWORDS)) return MACHINERY_PRESET;
-  if (includesKeyword(source, LAND_KEYWORDS)) return LAND_PRESET;
-  return null;
+  walk(tree, []);
+  if (path.length === 0) {
+    const lone = findCategoryInTree(tree, categoryId);
+    return normalizeCategoryAttributeFields(lone?.attributeFields);
+  }
+
+  for (let index = path.length - 1; index >= 0; index -= 1) {
+    const fields = normalizeCategoryAttributeFields(path[index]?.attributeFields);
+    if (fields.length > 0) return fields;
+  }
+  return [];
 };
 
-export const shouldShowAgricultureTimingFields = (category?: { slug?: string | null; name?: string | null }) => {
-  const source = `${category?.slug ?? ""} ${category?.name ?? ""}`.toLowerCase();
-  if (!source.trim()) return false;
-  return includesKeyword(source, AGRI_TIMING_KEYWORDS);
+/** DB-only attribute schema for forms (no keyword presets). */
+export const resolveCategoryAttributePreset = (
+  category?: CategoryLike | CategoryWithAttributeFields | null,
+  tree?: TreeCategory[],
+): CategoryAttributePreset | null => {
+  if (!category) return null;
+
+  const fields =
+    tree && category.id != null
+      ? resolveEffectiveAttributeFields(tree, category.id)
+      : normalizeCategoryAttributeFields(category.attributeFields);
+
+  if (fields.length === 0) return null;
+  return {
+    title: `جزئیات ${category.name?.trim() || "دسته‌بندی"}`,
+    fields,
+  };
+};
+
+export const resolveOwnerProductAttributePreset = resolveCategoryAttributePreset;
+
+/** Planted-at UI: hide for machinery schemas (document/tire hours). */
+export const shouldShowAgricultureTimingFields = (
+  category?: CategoryLike | CategoryWithAttributeFields | null,
+  tree?: TreeCategory[],
+) => {
+  if (!category) return true;
+  const fields =
+    tree && category.id != null
+      ? resolveEffectiveAttributeFields(tree, category.id)
+      : normalizeCategoryAttributeFields(category.attributeFields);
+
+  const machineryKeys = new Set(["worked_hour", "document_status", "lastic_status"]);
+  if (fields.some((field) => machineryKeys.has(field.key))) return false;
+  return true;
 };

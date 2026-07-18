@@ -27,8 +27,9 @@ export const ProductReviewCard = ({
   const relativeTime = formatRelativeListingTime(review.createdAt);
   const isToday =
     relativeTime === "امروز" ||
-    relativeTime === "لحظاتی پیش" ||
-    relativeTime === "دقایقی پیش";
+    relativeTime === "همین الان" ||
+    relativeTime === "دقایقی پیش" ||
+    relativeTime.includes("ساعت پیش");
   const isYesterday = relativeTime === "دیروز";
   const displayBody =
     review.body.trim() === SCORE_ONLY_BODY ? "" : review.body.trim();

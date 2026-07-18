@@ -1,5 +1,10 @@
 import { formatCurrency } from "@/lib/format-currency";
 import { PROMOTION_TIER } from "@/lib/listing-promotion";
+import {
+  buildListingAttributeRows,
+  normalizeCategoryAttributeFields,
+} from "@/features/category/category-attribute-fields.utils";
+import { resolveOwnerProductAttributePreset } from "@/features/ads/create/utils/category-attribute-presets";
 
 import { resolveListingMediaUrl } from "@/features/ads/api/listing-media.utils";
 import { formatProductWeight } from "@/features/products/api/product-feed.utils";
@@ -27,18 +32,25 @@ function isPromotionUntilActive(until: string | null | undefined, now = Date.now
 
 function getEffectiveDiscount(item: ProductDetailApiItem, now = Date.now()) {
   const tier = item.promotionTier ?? PROMOTION_TIER.NONE;
-  const raw = Number(item.promotionDiscountPercent ?? item.discount ?? 0);
-  if (!Number.isFinite(raw) || raw <= 0) return 0;
+  const promotionDiscount = Number(item.promotionDiscountPercent ?? 0);
+  const listingDiscount = Number(item.discount ?? 0);
+  const promotionRaw =
+    Number.isFinite(promotionDiscount) && promotionDiscount > 0 ? promotionDiscount : 0;
+  const listingRaw =
+    Number.isFinite(listingDiscount) && listingDiscount > 0 ? listingDiscount : 0;
+  // Prefer active promotion discount; always fall back to the listing form discount.
+  const raw = promotionRaw || listingRaw;
+  if (raw <= 0) return 0;
 
   if (tier === PROMOTION_TIER.SPECIAL_SALE) {
-    return isPromotionUntilActive(item.promotionUntil, now) ? raw : 0;
+    // Special-sale promo discount is time-bounded; listing discount stays visible.
+    if (promotionRaw > 0) {
+      return isPromotionUntilActive(item.promotionUntil, now) ? promotionRaw : listingRaw;
+    }
+    return listingRaw;
   }
 
-  if (tier === PROMOTION_TIER.DISCOUNT || tier === PROMOTION_TIER.QUICK_SALE) {
-    return raw;
-  }
-
-  return 0;
+  return raw;
 }
 
 function shouldShowUpgradeBadge(item: ProductDetailApiItem, now = Date.now()) {
@@ -100,10 +112,34 @@ function buildMapsUrl(latitude: string | null, longitude: string | null) {
   return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 }
 
+type DetailCategoryInput =
+  | string
+  | {
+      id?: number;
+      name?: string | null;
+      attributeFields?: unknown;
+    }
+  | null
+  | undefined;
+
+export type DetailCategoryTree = Array<{
+  id: number;
+  name?: string | null;
+  attributeFields?: unknown;
+  children?: DetailCategoryTree;
+}>;
+
 export const normalizeProductDetail = (
   item: ProductDetailApiItem,
-  categoryName?: string | null,
+  category?: DetailCategoryInput,
+  categoryTree?: DetailCategoryTree,
 ): ProductDetail => {
+  const categoryObj =
+    typeof category === "string" ? { name: category } : (category ?? null);
+  const categoryName = categoryObj?.name ?? null;
+  const preset = resolveOwnerProductAttributePreset(categoryObj, categoryTree);
+  const fields = preset?.fields ?? normalizeCategoryAttributeFields(categoryObj?.attributeFields);
+  const attributeRows = buildListingAttributeRows(item.attributes ?? null, fields);
   const { images, video } = normalizeMedia(item);
   const price = item.price != null ? Number(item.price) : 0;
   const isNegotiable = Boolean(item.isNegotiable);
@@ -171,5 +207,7 @@ export const normalizeProductDetail = (
             responseStatus: item.sellerResponseStatus ?? null,
           }
         : null,
+    attributeRows,
+    attributeGridTitle: preset?.title ?? "مشخصات فنی",
   };
 };

@@ -25,10 +25,10 @@ export const createAdSchema = z
       .min(3, "عنوان باید حداقل ۳ کاراکتر باشد")
       .max(255, "عنوان نباید بیشتر از ۲۵۵ کاراکتر باشد"),
     description: z
-      .string()
+      .string({ error: "توضیحات الزامی است" })
       .trim()
-      .max(5000, "توضیحات نباید بیشتر از ۵۰۰۰ کاراکتر باشد")
-      .optional(),
+      .min(10, "توضیحات باید حداقل ۱۰ کاراکتر باشد")
+      .max(5000, "توضیحات نباید بیشتر از ۵۰۰۰ کاراکتر باشد"),
     contactPhone: z
       .string({ error: "شماره تماس الزامی است" })
       .trim()
@@ -55,7 +55,7 @@ export const createAdSchema = z
       .positive("انتخاب شهر الزامی است"),
     listingType: z.enum(["SALE", "RENTAL", "WANTED", "SERVICE"]).default("SALE"),
     price: optionalNumber(z.coerce.number().nonnegative("قیمت نامعتبر است")),
-    isFixedPrice: z.boolean().default(true),
+    isFixedPrice: z.boolean().default(false),
     isNegotiable: z.boolean().default(false),
     isExchangeable: z.boolean().default(false),
     discount: optionalNumber(

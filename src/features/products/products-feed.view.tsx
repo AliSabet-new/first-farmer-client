@@ -12,6 +12,7 @@ import {
 } from "nuqs";
 
 import { Z_INDEX } from "@/constants";
+import { formatCurrency } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 import { PRODUCTS_LIST_SCROLL } from "@/lib/list-scroll-session";
 import { useListScrollOnFilterChange, useListScrollRestore } from "@/lib/list-scroll-session/use-list-scroll-restore";
@@ -241,7 +242,7 @@ export const ProductsFeed = () => {
     if (priceMinParam != null || priceMaxParam != null) {
       chips.push({
         id: "price",
-        label: `قیمت: ${priceMinParam ?? 0} – ${priceMaxParam ?? "∞"}`,
+        label: `قیمت: ${formatCurrency(priceMinParam ?? 0)} – ${priceMaxParam != null ? formatCurrency(priceMaxParam) : "∞"}`,
         onRemove: () => {
           setPriceMinParam(null);
           setPriceMaxParam(null);

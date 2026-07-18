@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { useQuery } from "@tanstack/react-query";
 import {
   CheckCircle2,
@@ -17,21 +18,37 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { PersianDateTimePicker } from "@/components/persian-datetime-picker/persian-datetime-picker.view";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+
+const toIsoStringOrEmpty = (value?: unknown) => {
+  if (!value) return "";
+  const date = new Date(String(value));
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toISOString();
+};
 import {
+  AdminPriceField,
   AdminSelectField,
   AdminTextareaField,
   AdminTextField,
   APPROVAL_OPTIONS,
 } from "@/features/admin/components/admin-form-fields.view";
+import { digitsOnly } from "@/lib/format-currency";
 import { adminApi } from "@/features/admin/api/admin.api";
 import {
   resolveCategoryAttributePreset,
+  resolveOwnerProductAttributePreset,
   shouldShowAgricultureTimingFields,
 } from "@/features/ads/create/utils/category-attribute-presets";
+import { CategoryAttributeFieldsForm } from "@/features/category/components/category-attribute-fields-form.view";
+import {
+  attributesAreEqual,
+  pruneAttributesForFields,
+} from "@/features/category/category-attribute-fields.utils";
 import {
   APPROVAL_STATUS_LABELS,
   LISTING_TYPE_LABELS,
@@ -39,14 +56,24 @@ import {
 import { toPersianPriceHint } from "@/features/admin/utils/admin-format.utils";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
 import { ProductDatePicker } from "@/features/products/create/components/product-date-picker.view";
+import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
+import { flattenCategoryTree } from "@/features/admin/utils/flatten-category-tree";
 import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
 import {
   PROCESS_STATUS_OPTIONS,
+  isHarvestDateRequiredForProcessStatus,
+  isMapRequiredForProcessStatus,
   shouldClearHarvestedAtOnStatusChange,
   shouldShowHarvestDatePicker,
 } from "@/features/products/utils/process-status";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
+
+const toOptionalNumber = (value: unknown): number | undefined => {
+  if (value == null || value === "") return undefined;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : undefined;
+};
 
 type OwnerPhoneSearchUser = {
   id: number;
@@ -110,10 +137,10 @@ export const AdminListingForm = ({
   const [listingType, setListingType] = useState(
     String(record?.listingType ?? "SALE"),
   );
-  const [price, setPrice] = useState(String(record?.price ?? ""));
+  const [price, setPrice] = useState(digitsOnly(String(record?.price ?? "")));
   const [discount, setDiscount] = useState(String(record?.discount ?? ""));
   const [isFixedPrice, setIsFixedPrice] = useState(
-    Boolean(record?.isFixedPrice ?? true),
+    Boolean(record?.isFixedPrice ?? false),
   );
   const [isNegotiable, setIsNegotiable] = useState(
     Boolean(record?.isNegotiable ?? false),
@@ -131,6 +158,14 @@ export const AdminListingForm = ({
   const [categoryId, setCategoryId] = useState(
     String(record?.categoryId ?? ""),
   );
+  const [latitude, setLatitude] = useState<number | undefined>(
+    toOptionalNumber(record?.latitude),
+  );
+  const [longitude, setLongitude] = useState<number | undefined>(
+    toOptionalNumber(record?.longitude),
+  );
+  const [address, setAddress] = useState(String(record?.address ?? ""));
+  const [district, setDistrict] = useState(String(record?.district ?? ""));
   const [weight, setWeight] = useState(String(record?.weight ?? ""));
   const [plantedAt, setPlantedAt] = useState(
     String(record?.plantedAt ? String(record.plantedAt).slice(0, 10) : ""),
@@ -141,6 +176,7 @@ export const AdminListingForm = ({
   const [processStatus, setProcessStatus] = useState(
     String(record?.processStatus ?? ""),
   );
+  const [publishedAt, setPublishedAt] = useState(toIsoStringOrEmpty(record?.publishedAt));
   const [attributes, setAttributes] = useState<Record<string, unknown>>(
     record?.attributes && typeof record.attributes === "object"
       ? (record.attributes as Record<string, unknown>)
@@ -158,9 +194,10 @@ export const AdminListingForm = ({
 
   const { data: provinces = [] } = useProvinces();
   const { data: cities = [] } = useCities(Number(provinceId) || undefined);
-  const { data: categories = [] } = useProductCategories(
+  const { data: categoryTree = [] } = useProductCategories(
     kind === "classified" ? "CLASSIFIED" : "OWNER_PRODUCT",
   );
+  const categories = useMemo(() => flattenCategoryTree(categoryTree), [categoryTree]);
   const usersQuery = useQuery({
     queryKey: ["admin", "users", "owner-picker"],
     enabled: ownerPickerOpen,
@@ -187,15 +224,19 @@ export const AdminListingForm = ({
     setApprovalRejectReason(String(record.approvalRejectReason ?? ""));
     setRejectReasonError(null);
     setListingType(String(record.listingType ?? "SALE"));
-    setPrice(String(record.price ?? ""));
+    setPrice(digitsOnly(String(record.price ?? "")));
     setDiscount(String(record.discount ?? ""));
-    setIsFixedPrice(Boolean(record.isFixedPrice ?? true));
+    setIsFixedPrice(Boolean(record.isFixedPrice ?? false));
     setIsNegotiable(Boolean(record.isNegotiable ?? false));
     setIsExchangeable(Boolean(record.isExchangeable ?? false));
     setPhone(String(record.contactPhone ?? record.phone ?? ""));
     setProvinceId(String(record.provinceId ?? ""));
     setCityId(String(record.cityId ?? ""));
     setCategoryId(String(record.categoryId ?? ""));
+    setLatitude(toOptionalNumber(record.latitude));
+    setLongitude(toOptionalNumber(record.longitude));
+    setAddress(String(record.address ?? ""));
+    setDistrict(String(record.district ?? ""));
     setWeight(String(record.weight ?? ""));
     setPlantedAt(
       String(record.plantedAt ? String(record.plantedAt).slice(0, 10) : ""),
@@ -204,6 +245,7 @@ export const AdminListingForm = ({
       String(record.harvestedAt ? String(record.harvestedAt).slice(0, 10) : ""),
     );
     setProcessStatus(String(record.processStatus ?? ""));
+    setPublishedAt(toIsoStringOrEmpty(record.publishedAt));
     setAttributes(
       record.attributes && typeof record.attributes === "object"
         ? (record.attributes as Record<string, unknown>)
@@ -240,11 +282,28 @@ export const AdminListingForm = ({
     value: String(c.id),
     label: c.name,
   }));
-  const selectedCategory = categories.find((c) => String(c.id) === categoryId);
-  const attributePreset =
-    kind === "classified" ? resolveCategoryAttributePreset(selectedCategory) : null;
+  const selectedCategory =
+    categoryId && Number(categoryId) > 0
+      ? categories.find((category) => category.id === Number(categoryId)) ?? null
+      : null;
+  const attributePreset = useMemo(
+    () =>
+      kind === "owner-product"
+        ? resolveOwnerProductAttributePreset(selectedCategory ?? undefined, categoryTree)
+        : resolveCategoryAttributePreset(selectedCategory ?? undefined, categoryTree),
+    [selectedCategory, kind, categoryTree],
+  );
   const showAgricultureDates =
-    kind === "owner-product" && shouldShowAgricultureTimingFields(selectedCategory);
+    kind === "owner-product" &&
+    shouldShowAgricultureTimingFields(selectedCategory, categoryTree);
+
+  useEffect(() => {
+    const fields = attributePreset?.fields ?? [];
+    setAttributes((prev) => {
+      const next = fields.length === 0 ? {} : pruneAttributesForFields(prev, fields);
+      return attributesAreEqual(prev, next) ? prev : next;
+    });
+  }, [categoryId, attributePreset]);
   const ownerOptions = (usersQuery.data ?? []).map((user) => ({
     value: String(user.id),
     label: `${`${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || "کاربر"}${user.phone ? ` — ${user.phone}` : ""}`,
@@ -340,6 +399,80 @@ export const AdminListingForm = ({
       return;
     }
 
+    const requireClassifiedCoreFields = () => {
+      if (title.trim().length < 3) {
+        toast.error("عنوان باید حداقل ۳ کاراکتر باشد");
+        return false;
+      }
+      if (!categoryId || !(Number(categoryId) > 0)) {
+        toast.error("انتخاب دسته‌بندی الزامی است");
+        return false;
+      }
+      if (description.trim().length < 10) {
+        toast.error("توضیحات باید حداقل ۱۰ کاراکتر باشد");
+        return false;
+      }
+      if (!provinceId || !(Number(provinceId) > 0)) {
+        toast.error("انتخاب استان الزامی است");
+        return false;
+      }
+      if (!cityId || !(Number(cityId) > 0)) {
+        toast.error("انتخاب شهر الزامی است");
+        return false;
+      }
+      const contactPhone = phone.trim() || ownerPhone.trim();
+      if (!contactPhone) {
+        toast.error("شماره تماس الزامی است");
+        return false;
+      }
+      return true;
+    };
+
+    const requireOwnerProductCoreFields = () => {
+      if (title.trim().length < 3) {
+        toast.error("عنوان باید حداقل ۳ کاراکتر باشد");
+        return false;
+      }
+      if (!categoryId || !(Number(categoryId) > 0)) {
+        toast.error("انتخاب دسته‌بندی الزامی است");
+        return false;
+      }
+      if (description.trim().length < 10) {
+        toast.error("توضیحات باید حداقل ۱۰ کاراکتر باشد");
+        return false;
+      }
+      if (!provinceId || !(Number(provinceId) > 0)) {
+        toast.error("انتخاب استان الزامی است");
+        return false;
+      }
+      if (!cityId || !(Number(cityId) > 0)) {
+        toast.error("انتخاب شهر الزامی است");
+        return false;
+      }
+      const contactPhone = phone.trim() || ownerPhone.trim();
+      if (!contactPhone) {
+        toast.error("شماره تماس الزامی است");
+        return false;
+      }
+      if (!processStatus) {
+        toast.error("وضعیت محصول را انتخاب کنید");
+        return false;
+      }
+      if (!(Number(weight) > 0)) {
+        toast.error("مقدار / وزن باید بیشتر از صفر باشد");
+        return false;
+      }
+      if (isMapRequiredForProcessStatus(processStatus) && (latitude == null || longitude == null)) {
+        toast.error("موقعیت روی نقشه را انتخاب کنید");
+        return false;
+      }
+      if (isHarvestDateRequiredForProcessStatus(processStatus) && !harvestedAt) {
+        toast.error("برای وضعیت قبل از برداشت، تاریخ برداشت الزامی است");
+        return false;
+      }
+      return true;
+    };
+
     if (mode === "create") {
       if (!isPhoneSearched) {
         toast.error("برای فعال شدن فرم، ابتدا شماره تلفن را جستجو کنید");
@@ -347,6 +480,12 @@ export const AdminListingForm = ({
       }
       if (!userId && !ownerPhone.trim()) {
         toast.error("شماره موبایل مالک یا انتخاب کاربر موجود الزامی است");
+        return;
+      }
+      if (kind === "classified" && !requireClassifiedCoreFields()) {
+        return;
+      }
+      if (kind === "owner-product" && !requireOwnerProductCoreFields()) {
         return;
       }
       if (!isNegotiable && !(Number(price) > 0)) {
@@ -378,15 +517,32 @@ export const AdminListingForm = ({
         body.listingType = listingType;
         body.contactPhone = contactPhone;
         body.attributes = Object.keys(attributes).length ? attributes : undefined;
+        body.latitude = latitude;
+        body.longitude = longitude;
+        if (address.trim()) body.address = address.trim();
+        if (district.trim()) body.district = district.trim();
       } else {
         body.phone = contactPhone;
         body.weight = weight ? Number(weight) : undefined;
         body.plantedAt = plantedAt || undefined;
         body.harvestedAt = harvestedAt || undefined;
         body.processStatus = processStatus || undefined;
+        body.attributes = Object.keys(attributes).length ? attributes : undefined;
+        body.latitude = latitude;
+        body.longitude = longitude;
+        if (address.trim()) body.address = address.trim();
+        if (district.trim()) body.district = district.trim();
       }
       if (videoPublicId.trim()) body.videoPublicId = videoPublicId.trim();
+      if (publishedAt) body.publishedAt = publishedAt;
       onSave(body, mediaFiles);
+      return;
+    }
+
+    if (kind === "classified" && !requireClassifiedCoreFields()) {
+      return;
+    }
+    if (kind === "owner-product" && !requireOwnerProductCoreFields()) {
       return;
     }
 
@@ -398,7 +554,7 @@ export const AdminListingForm = ({
     onSave({
       userId: userId ? Number(userId) : undefined,
       title: title.trim(),
-      description: description.trim() || null,
+      description: description.trim(),
       listingType: kind === "classified" ? listingType : undefined,
       provinceId: provinceId ? Number(provinceId) : undefined,
       cityId: cityId ? Number(cityId) : undefined,
@@ -408,11 +564,15 @@ export const AdminListingForm = ({
       isFixedPrice,
       isNegotiable,
       isExchangeable,
-      attributes:
-        kind === "classified" ? (Object.keys(attributes).length ? attributes : undefined) : undefined,
+      publishedAt: publishedAt || null,
+      attributes: Object.keys(attributes).length ? attributes : undefined,
       contactPhone:
         kind === "classified" ? phone.trim() || undefined : undefined,
       phone: kind === "owner-product" ? phone.trim() : undefined,
+      latitude: latitude,
+      longitude: longitude,
+      address: address.trim() || undefined,
+      district: district.trim() || undefined,
       weight: kind === "owner-product" && weight ? Number(weight) : undefined,
       plantedAt: kind === "owner-product" ? plantedAt || null : undefined,
       harvestedAt: kind === "owner-product" ? harvestedAt || null : undefined,
@@ -513,12 +673,15 @@ export const AdminListingForm = ({
                   </div>
                   <div className="flex gap-3 p-3">
                     {resolveStorageUrl(currentPhoneResult.coverImage) ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={resolveStorageUrl(currentPhoneResult.coverImage)!}
-                        alt=""
-                        className="size-20 shrink-0 rounded-lg border object-cover bg-muted"
-                      />
+                      <div className="relative size-20 shrink-0 overflow-hidden rounded-lg border bg-muted">
+                        <Image
+                          src={resolveStorageUrl(currentPhoneResult.coverImage)!}
+                          alt=""
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
+                      </div>
                     ) : (
                       <div className="flex size-20 shrink-0 items-center justify-center rounded-lg border bg-muted text-[10px] text-muted-foreground">
                         بدون تصویر
@@ -610,52 +773,45 @@ export const AdminListingForm = ({
             <p className="text-xs text-muted-foreground">
               در صورت فعال بودن، پس از ثبت برای مالک پیامک ارسال می‌شود.
             </p>
+            <div className={`space-y-1 ${formLocked ? "pointer-events-none opacity-50" : ""}`}>
+              <PersianDateTimePicker
+                label="زمان انتشار در سایت"
+                value={publishedAt || null}
+                onChange={setPublishedAt}
+                onClear={() => setPublishedAt("")}
+                disabled={formLocked}
+              />
+              <p className="text-xs text-muted-foreground">
+                خالی = انتشار فوری. با زمان آینده، آگهی/محصول تا آن لحظه در سایت دیده نمی‌شود.
+              </p>
+            </div>
             <AdminTextField
               label="عنوان"
               value={title}
               onChange={setTitle}
               disabled={formLocked}
             />
+            <AdminSelectField
+              label="دسته‌بندی *"
+              value={categoryId || null}
+              onChange={(v) => setCategoryId(v ?? "")}
+              options={categoryOptions}
+            />
             <AdminTextareaField
-              label="توضیحات"
+              label="توضیحات *"
               value={description}
               onChange={setDescription}
               rows={5}
               disabled={formLocked}
             />
           {attributePreset ? (
-            <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
-              <p className="text-sm font-semibold">{attributePreset.title}</p>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {attributePreset.fields.map((fieldConfig) => {
-                  const value = attributes[fieldConfig.key];
-                  return (
-                    <div key={fieldConfig.key} className="space-y-2">
-                      <Label>{fieldConfig.label}</Label>
-                      <Input
-                        type="text"
-                        inputMode={fieldConfig.type === "number" ? "decimal" : undefined}
-                        dir={fieldConfig.type === "number" ? "ltr" : "rtl"}
-                        value={value == null ? "" : String(value)}
-                        placeholder={fieldConfig.placeholder}
-                        onChange={(event) => {
-                          const nextRaw = event.target.value;
-                          setAttributes((prev) => {
-                            const next = { ...prev };
-                            if (!nextRaw.trim()) delete next[fieldConfig.key];
-                            else {
-                              next[fieldConfig.key] =
-                                fieldConfig.type === "number" ? Number(nextRaw) || nextRaw : nextRaw;
-                            }
-                            return next;
-                          });
-                        }}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <CategoryAttributeFieldsForm
+              title={attributePreset.title}
+              fields={attributePreset.fields}
+              values={attributes}
+              disabled={formLocked}
+              onChange={setAttributes}
+            />
           ) : null}
           {kind === "classified" ? (
             <AdminSelectField
@@ -665,9 +821,61 @@ export const AdminListingForm = ({
               options={LISTING_TYPE_OPTIONS}
             />
           ) : null}
+          {kind === "owner-product" ? (
+            <div className="space-y-3">
+              <AdminSelectField
+                label="وضعیت محصول *"
+                value={processStatus || null}
+                onChange={(value) => {
+                  const next = value ?? "";
+                  setProcessStatus(next);
+                  if (shouldClearHarvestedAtOnStatusChange(next)) {
+                    setHarvestedAt("");
+                  }
+                }}
+                options={PROCESS_STATUS_OPTIONS.map((option) => ({
+                  value: option.value,
+                  label:
+                    option.value === "HARVESTED"
+                      ? `${option.label} (آماده ارسال)`
+                      : option.label,
+                }))}
+                placeholder="انتخاب وضعیت"
+              />
+              {isMapRequiredForProcessStatus(processStatus) ? (
+                <p className="text-xs text-amber-700">
+                  برای وضعیت قبل از برداشت، انتخاب موقعیت روی نقشه در ادامه الزامی است.
+                </p>
+              ) : null}
+              {shouldShowHarvestDatePicker(processStatus) ? (
+                <ProductDatePicker
+                  label={
+                    isHarvestDateRequiredForProcessStatus(processStatus)
+                      ? "تاریخ برداشت *"
+                      : "تاریخ برداشت"
+                  }
+                  value={harvestedAt}
+                  onChange={setHarvestedAt}
+                  onClear={() => setHarvestedAt("")}
+                  minYearOffset={-10}
+                  maxYearOffset={3}
+                />
+              ) : null}
+              {showAgricultureDates ? (
+                <ProductDatePicker
+                  label="تاریخ کاشت"
+                  value={plantedAt}
+                  onChange={setPlantedAt}
+                  onClear={() => setPlantedAt("")}
+                  minYearOffset={-10}
+                  maxYearOffset={2}
+                />
+              ) : null}
+            </div>
+          ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
             <AdminSelectField
-              label="استان"
+              label="استان *"
               value={provinceId || null}
               onChange={(v) => {
                 setProvinceId(v ?? "");
@@ -676,18 +884,46 @@ export const AdminListingForm = ({
               options={provinceOptions}
             />
             <AdminSelectField
-              label="شهر"
+              label="شهر *"
               value={cityId || null}
               onChange={(v) => setCityId(v ?? "")}
               options={cityOptions}
             />
           </div>
-          <AdminSelectField
-            label="دسته‌بندی"
-            value={categoryId || null}
-            onChange={(v) => setCategoryId(v ?? "")}
-            options={categoryOptions}
-          />
+          <div className="space-y-3 rounded-xl border border-border/60 bg-card p-3">
+              <ProductMapPicker
+                markerLabel={kind === "classified" ? "آگهی" : "محصول"}
+                required={
+                  kind === "owner-product" && isMapRequiredForProcessStatus(processStatus)
+                }
+                latitude={latitude}
+                longitude={longitude}
+                disabled={isPending || formLocked}
+                onChange={(coords) => {
+                  if (!coords) {
+                    setLatitude(undefined);
+                    setLongitude(undefined);
+                    return;
+                  }
+                  setLatitude(coords.latitude);
+                  setLongitude(coords.longitude);
+                }}
+              />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <AdminTextField
+                  label="آدرس"
+                  value={address}
+                  onChange={setAddress}
+                  disabled={formLocked}
+                />
+                <AdminTextField
+                  label="محله"
+                  value={district}
+                  onChange={setDistrict}
+                  disabled={formLocked}
+                />
+              </div>
+            </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div
               dir="ltr"
@@ -720,11 +956,11 @@ export const AdminListingForm = ({
           </div>
           {!isNegotiable ? (
             <div className="grid gap-3 sm:grid-cols-2">
-              <AdminTextField
+              <AdminPriceField
                 label="قیمت"
                 value={price}
                 onChange={setPrice}
-                dir="ltr"
+                hint={priceHint ? `قیمت واقعی: ${priceHint}` : null}
               />
               <AdminTextField
                 label="تخفیف (%)"
@@ -748,69 +984,20 @@ export const AdminListingForm = ({
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <AdminTextField
-              label={kind === "classified" ? "تلفن تماس" : "موبایل"}
+              label={kind === "classified" ? "تلفن تماس *" : "شماره تماس *"}
               value={phone}
               onChange={setPhone}
               dir="ltr"
             />
           </div>
-          {priceHint && !isNegotiable ? (
-            <p className="text-xs text-muted-foreground">
-              قیمت واقعی: {priceHint}
-            </p>
-          ) : null}
           {kind === "owner-product" ? (
-            <div className="space-y-3">
-              <AdminTextField
-                label="وزن (کیلوگرم)"
-                value={weight}
-                onChange={setWeight}
-                dir="ltr"
-              />
-              {showAgricultureDates ? (
-                <div className="space-y-3">
-                  <AdminSelectField
-                    label="وضعیت برداشت"
-                    value={processStatus || null}
-                    onChange={(value) => {
-                      const next = value ?? "";
-                      setProcessStatus(next);
-                      if (shouldClearHarvestedAtOnStatusChange(next)) {
-                        setHarvestedAt("");
-                      }
-                    }}
-                    options={PROCESS_STATUS_OPTIONS.map((option) => ({
-                      value: option.value,
-                      label:
-                        option.value === "HARVESTED"
-                          ? `${option.label} (آماده ارسال)`
-                          : option.label,
-                    }))}
-                    placeholder="انتخاب وضعیت"
-                  />
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <ProductDatePicker
-                      label="تاریخ کاشت"
-                      value={plantedAt}
-                      onChange={setPlantedAt}
-                      onClear={() => setPlantedAt("")}
-                      minYearOffset={-10}
-                      maxYearOffset={2}
-                    />
-                    {shouldShowHarvestDatePicker(processStatus) ? (
-                      <ProductDatePicker
-                        label="تاریخ برداشت"
-                        value={harvestedAt}
-                        onChange={setHarvestedAt}
-                        onClear={() => setHarvestedAt("")}
-                        minYearOffset={-10}
-                        maxYearOffset={3}
-                      />
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
-            </div>
+            <AdminTextField
+              label="مقدار / وزن *"
+              value={weight}
+              onChange={setWeight}
+              dir="ltr"
+              placeholder="کیلوگرم"
+            />
           ) : null}
           <ListingVideoUploader
             channel={kind === "classified" ? "advertisement" : "products"}
@@ -864,12 +1051,15 @@ export const AdminListingForm = ({
                           : "border-border"
                       }`}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={preview.url}
-                        alt=""
-                        className="h-24 w-full object-cover"
-                      />
+                      <div className="relative h-24 w-full">
+                        <Image
+                          src={preview.url}
+                          alt=""
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
+                      </div>
                       <button
                         type="button"
                         className="absolute left-1.5 top-1.5 rounded-full bg-black/65 p-1 text-white opacity-90 transition hover:bg-destructive"
@@ -923,45 +1113,26 @@ export const AdminListingForm = ({
             placeholder="انتخاب کاربر"
           />
           <AdminTextField label="عنوان" value={title} onChange={setTitle} />
+          <AdminSelectField
+            label="دسته‌بندی *"
+            value={categoryId || null}
+            onChange={(v) => setCategoryId(v ?? "")}
+            options={categoryOptions}
+          />
           <AdminTextareaField
-            label="توضیحات"
+            label="توضیحات *"
             value={description}
             onChange={setDescription}
             rows={6}
           />
           {attributePreset ? (
-            <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
-              <p className="text-sm font-semibold">{attributePreset.title}</p>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {attributePreset.fields.map((fieldConfig) => {
-                  const value = attributes[fieldConfig.key];
-                  return (
-                    <div key={fieldConfig.key} className="space-y-2">
-                      <Label>{fieldConfig.label}</Label>
-                      <Input
-                        type="text"
-                        inputMode={fieldConfig.type === "number" ? "decimal" : undefined}
-                        dir={fieldConfig.type === "number" ? "ltr" : "rtl"}
-                        value={value == null ? "" : String(value)}
-                        placeholder={fieldConfig.placeholder}
-                        onChange={(event) => {
-                          const nextRaw = event.target.value;
-                          setAttributes((prev) => {
-                            const next = { ...prev };
-                            if (!nextRaw.trim()) delete next[fieldConfig.key];
-                            else {
-                              next[fieldConfig.key] =
-                                fieldConfig.type === "number" ? Number(nextRaw) || nextRaw : nextRaw;
-                            }
-                            return next;
-                          });
-                        }}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <CategoryAttributeFieldsForm
+              title={attributePreset.title}
+              fields={attributePreset.fields}
+              values={attributes}
+              disabled={formLocked}
+              onChange={setAttributes}
+            />
           ) : null}
           {kind === "classified" ? (
             <AdminSelectField
@@ -971,9 +1142,61 @@ export const AdminListingForm = ({
               options={LISTING_TYPE_OPTIONS}
             />
           ) : null}
+          {kind === "owner-product" ? (
+            <div className="space-y-3">
+              <AdminSelectField
+                label="وضعیت محصول *"
+                value={processStatus || null}
+                onChange={(value) => {
+                  const next = value ?? "";
+                  setProcessStatus(next);
+                  if (shouldClearHarvestedAtOnStatusChange(next)) {
+                    setHarvestedAt("");
+                  }
+                }}
+                options={PROCESS_STATUS_OPTIONS.map((option) => ({
+                  value: option.value,
+                  label:
+                    option.value === "HARVESTED"
+                      ? `${option.label} (آماده ارسال)`
+                      : option.label,
+                }))}
+                placeholder="انتخاب وضعیت"
+              />
+              {isMapRequiredForProcessStatus(processStatus) ? (
+                <p className="text-xs text-amber-700">
+                  برای وضعیت قبل از برداشت، انتخاب موقعیت روی نقشه در ادامه الزامی است.
+                </p>
+              ) : null}
+              {shouldShowHarvestDatePicker(processStatus) ? (
+                <ProductDatePicker
+                  label={
+                    isHarvestDateRequiredForProcessStatus(processStatus)
+                      ? "تاریخ برداشت *"
+                      : "تاریخ برداشت"
+                  }
+                  value={harvestedAt}
+                  onChange={setHarvestedAt}
+                  onClear={() => setHarvestedAt("")}
+                  minYearOffset={-10}
+                  maxYearOffset={3}
+                />
+              ) : null}
+              {showAgricultureDates ? (
+                <ProductDatePicker
+                  label="تاریخ کاشت"
+                  value={plantedAt}
+                  onChange={setPlantedAt}
+                  onClear={() => setPlantedAt("")}
+                  minYearOffset={-10}
+                  maxYearOffset={2}
+                />
+              ) : null}
+            </div>
+          ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
             <AdminSelectField
-              label="استان"
+              label="استان *"
               value={provinceId || null}
               onChange={(v) => {
                 setProvinceId(v ?? "");
@@ -982,18 +1205,36 @@ export const AdminListingForm = ({
               options={provinceOptions}
             />
             <AdminSelectField
-              label="شهر"
+              label="شهر *"
               value={cityId || null}
               onChange={(v) => setCityId(v ?? "")}
               options={cityOptions}
             />
           </div>
-          <AdminSelectField
-            label="دسته‌بندی"
-            value={categoryId || null}
-            onChange={(v) => setCategoryId(v ?? "")}
-            options={categoryOptions}
-          />
+          <div className="space-y-3 rounded-xl border border-border/60 bg-card p-3">
+            <ProductMapPicker
+              markerLabel={kind === "classified" ? "آگهی" : "محصول"}
+              required={
+                kind === "owner-product" && isMapRequiredForProcessStatus(processStatus)
+              }
+              latitude={latitude}
+              longitude={longitude}
+              disabled={isPending}
+              onChange={(coords) => {
+                if (!coords) {
+                  setLatitude(undefined);
+                  setLongitude(undefined);
+                  return;
+                }
+                setLatitude(coords.latitude);
+                setLongitude(coords.longitude);
+              }}
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <AdminTextField label="آدرس" value={address} onChange={setAddress} />
+              <AdminTextField label="محله" value={district} onChange={setDistrict} />
+            </div>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div
               dir="ltr"
@@ -1026,11 +1267,11 @@ export const AdminListingForm = ({
           </div>
           {!isNegotiable ? (
             <div className="grid gap-3 sm:grid-cols-2">
-              <AdminTextField
+              <AdminPriceField
                 label="قیمت"
                 value={price}
                 onChange={setPrice}
-                dir="ltr"
+                hint={priceHint ? `قیمت واقعی: ${priceHint}` : null}
               />
               <AdminTextField
                 label="تخفیف (%)"
@@ -1054,65 +1295,32 @@ export const AdminListingForm = ({
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <AdminTextField
-              label={kind === "classified" ? "تلفن تماس" : "موبایل"}
+              label={kind === "classified" ? "تلفن تماس *" : "شماره تماس *"}
               value={phone}
               onChange={setPhone}
               dir="ltr"
             />
           </div>
           {kind === "owner-product" ? (
-            <div className="space-y-3">
-              <AdminTextField
-                label="وزن (کیلوگرم)"
-                value={weight}
-                onChange={setWeight}
-                dir="ltr"
-              />
-              {showAgricultureDates ? (
-                <div className="space-y-3">
-                  <AdminSelectField
-                    label="وضعیت برداشت"
-                    value={processStatus || null}
-                    onChange={(value) => {
-                      const next = value ?? "";
-                      setProcessStatus(next);
-                      if (shouldClearHarvestedAtOnStatusChange(next)) {
-                        setHarvestedAt("");
-                      }
-                    }}
-                    options={PROCESS_STATUS_OPTIONS.map((option) => ({
-                      value: option.value,
-                      label:
-                        option.value === "HARVESTED"
-                          ? `${option.label} (آماده ارسال)`
-                          : option.label,
-                    }))}
-                    placeholder="انتخاب وضعیت"
-                  />
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <ProductDatePicker
-                      label="تاریخ کاشت"
-                      value={plantedAt}
-                      onChange={setPlantedAt}
-                      onClear={() => setPlantedAt("")}
-                      minYearOffset={-10}
-                      maxYearOffset={2}
-                    />
-                    {shouldShowHarvestDatePicker(processStatus) ? (
-                      <ProductDatePicker
-                        label="تاریخ برداشت"
-                        value={harvestedAt}
-                        onChange={setHarvestedAt}
-                        onClear={() => setHarvestedAt("")}
-                        minYearOffset={-10}
-                        maxYearOffset={3}
-                      />
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
-            </div>
+            <AdminTextField
+              label="مقدار / وزن *"
+              value={weight}
+              onChange={setWeight}
+              dir="ltr"
+              placeholder="کیلوگرم"
+            />
           ) : null}
+          <div className="space-y-1">
+            <PersianDateTimePicker
+              label="زمان انتشار در سایت"
+              value={publishedAt || null}
+              onChange={setPublishedAt}
+              onClear={() => setPublishedAt("")}
+            />
+            <p className="text-xs text-muted-foreground">
+              با زمان آینده، حتی پس از تأیید تا آن لحظه در سایت دیده نمی‌شود.
+            </p>
+          </div>
           <AdminSelectField
             label="وضعیت تأیید (ادمین)"
             value={approvalStatus}
@@ -1136,7 +1344,7 @@ export const AdminListingForm = ({
           ) : null}
           {mode === "edit" && record?.status ? (
             <p className="text-xs text-muted-foreground">
-              با تأیید ادمین، آگهی/محصول به‌صورت خودکار در لیست عمومی نمایش داده می‌شود.
+              با تأیید ادمین، آگهی/محصول در زمان انتشار (یا فوری) در لیست عمومی نمایش داده می‌شود.
               {String(record.status) === "ACTIVE" ? " (وضعیت فعلی: فعال)" : " (وضعیت فعلی: غیرفعال)"}
             </p>
           ) : null}

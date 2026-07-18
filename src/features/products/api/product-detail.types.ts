@@ -26,6 +26,7 @@ export type ProductDetailApiItem = {
   plantedAt: string | null;
   harvestedAt: string | null;
   processStatus?: string | null;
+  attributes?: Record<string, unknown> | null;
   viewCount: number;
   createdAt: string;
   promotionTier: number;
@@ -114,4 +115,6 @@ export type ProductDetail = {
     isVerified: boolean;
     responseStatus: "AVAILABLE" | "BUSY" | null;
   } | null;
+  attributeRows: Array<{ key: string; label: string; value: string; unit?: string | null }>;
+  attributeGridTitle: string;
 };

@@ -11,6 +11,9 @@ import {
   CATEGORY_DOMAIN_OPTIONS,
   ENTITY_STATUS_OPTIONS,
 } from "@/features/admin/components/admin-form-fields.view";
+import { CategoryAttributeFieldsEditor } from "@/features/admin/components/forms/category-attribute-fields-editor.view";
+import type { CategoryAttributeField } from "@/features/category/category-attribute-fields.utils";
+import { normalizeCategoryAttributeFields } from "@/features/category/category-attribute-fields.utils";
 
 type CategoryFormProps = {
   record?: Record<string, unknown>;
@@ -24,6 +27,9 @@ export const CategoryForm = ({ record, isPending, mode, onSave }: CategoryFormPr
   const [name, setName] = useState(String(record?.name ?? ""));
   const [status, setStatus] = useState(String(record?.status ?? "ACTIVE"));
   const [sortOrder, setSortOrder] = useState(String(record?.sortOrder ?? "0"));
+  const [attributeFields, setAttributeFields] = useState<CategoryAttributeField[]>(
+    normalizeCategoryAttributeFields(record?.attributeFields),
+  );
   const [iconFile, setIconFile] = useState<File | null>(null);
   const [clearIcon, setClearIcon] = useState(false);
 
@@ -32,6 +38,7 @@ export const CategoryForm = ({ record, isPending, mode, onSave }: CategoryFormPr
     setName(String(record?.name ?? ""));
     setStatus(String(record?.status ?? "ACTIVE"));
     setSortOrder(String(record?.sortOrder ?? "0"));
+    setAttributeFields(normalizeCategoryAttributeFields(record?.attributeFields));
     setIconFile(null);
     setClearIcon(false);
   }, [record]);
@@ -43,6 +50,7 @@ export const CategoryForm = ({ record, isPending, mode, onSave }: CategoryFormPr
       name: name.trim(),
       status,
       sortOrder: Number(sortOrder) || 0,
+      attributeFields: normalizeCategoryAttributeFields(attributeFields),
       iconFile,
       clearIcon,
     });
@@ -57,6 +65,11 @@ export const CategoryForm = ({ record, isPending, mode, onSave }: CategoryFormPr
           slug auto: {`avalkeshavarz-category-${name.trim() ? name.trim().replace(/\s+/g, "-").toLowerCase() : "..."}`}
         </p>
       </div>
+      <CategoryAttributeFieldsEditor
+        value={attributeFields}
+        disabled={isPending}
+        onChange={setAttributeFields}
+      />
       <DropZone
         label="آیکن دسته"
         value={iconFile}

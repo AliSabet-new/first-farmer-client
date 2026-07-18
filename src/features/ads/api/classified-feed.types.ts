@@ -78,6 +78,7 @@ export type CategoryOption = {
   id: number;
   name: string;
   slug: string;
+  attributeFields?: unknown;
 };
 
 export type ProvinceOption = {

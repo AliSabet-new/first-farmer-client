@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 
 import { DropZone } from "@/components/drop-zone";
+import { PersianDateTimePicker } from "@/components/persian-datetime-picker/persian-datetime-picker.view";
 import { Button } from "@/components/ui/button";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { AdminContentTagPicker } from "@/features/admin/components/admin-content-tag-picker.view";
@@ -13,6 +14,13 @@ import {
   AdminTextField,
   CONTENT_STATUS_OPTIONS,
 } from "@/features/admin/components/admin-form-fields.view";
+
+const toIsoStringOrEmpty = (value?: unknown) => {
+  if (!value) return "";
+  const date = new Date(String(value));
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toISOString();
+};
 
 type ContentTagOption = { id: number; name: string; slug: string };
 
@@ -35,6 +43,7 @@ export const ArticleForm = ({ record, isPending, mode, onSave }: ArticleFormProp
   const [body, setBody] = useState(String(record?.body ?? ""));
   const [slug, setSlug] = useState(String(record?.slug ?? ""));
   const [status, setStatus] = useState(String(record?.status ?? "DRAFT"));
+  const [publishedAt, setPublishedAt] = useState(toIsoStringOrEmpty(record?.publishedAt));
   const [blogPriority, setBlogPriority] = useState(
     record?.blogPriority != null ? String(record.blogPriority) : "",
   );
@@ -57,6 +66,7 @@ export const ArticleForm = ({ record, isPending, mode, onSave }: ArticleFormProp
     setBody(String(record?.body ?? ""));
     setSlug(String(record?.slug ?? ""));
     setStatus(String(record?.status ?? "DRAFT"));
+    setPublishedAt(toIsoStringOrEmpty(record?.publishedAt));
     setBlogPriority(record?.blogPriority != null ? String(record.blogPriority) : "");
     setTagIds(
       Array.isArray(record?.tags)
@@ -75,6 +85,7 @@ export const ArticleForm = ({ record, isPending, mode, onSave }: ArticleFormProp
       excerpt: excerpt.trim() || null,
       body: body.trim(),
       status,
+      publishedAt: status === "PUBLISHED" ? publishedAt || null : null,
       tagIds,
       blogPriority: blogPriority ? Number(blogPriority) : null,
       coverFile,
@@ -137,6 +148,20 @@ export const ArticleForm = ({ record, isPending, mode, onSave }: ArticleFormProp
         onChange={(value) => setStatus(value ?? "DRAFT")}
         options={[...CONTENT_STATUS_OPTIONS]}
       />
+
+      {status === "PUBLISHED" ? (
+        <div className="space-y-1">
+          <PersianDateTimePicker
+            label="زمان انتشار در سایت"
+            value={publishedAt || null}
+            onChange={setPublishedAt}
+            onClear={() => setPublishedAt("")}
+          />
+          <p className="text-xs text-muted-foreground">
+            خالی = انتشار فوری. با زمان آینده، مقاله تا آن لحظه در سایت دیده نمی‌شود.
+          </p>
+        </div>
+      ) : null}
 
       <Button type="submit" className="w-full" disabled={isPending || !title.trim() || !body.trim()}>
         {isPending ? "در حال ذخیره..." : mode === "create" ? "ایجاد مقاله" : "ذخیره تغییرات"}

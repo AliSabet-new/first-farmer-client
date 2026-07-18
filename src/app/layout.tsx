@@ -6,7 +6,7 @@ import { AuthSessionKeepAlive } from "@/providers/auth-session-keep-alive";
 import { SocketProvider } from "@/providers/socket-provider";
 import { ChatRealtimeProvider } from "@/features/chat/hooks/chat-realtime-provider";
 
-import { snapp, kalameh } from "@/lib/fonts";
+import { snapp, kalameh, iransans } from "@/lib/fonts";
 
 export { metadata, viewport } from "@/config";
 
@@ -21,7 +21,7 @@ export default function RootLayout({
   return (
     <html lang="fa" dir="rtl">
       <body
-        className={`antialiased ${snapp.className} ${kalameh.className} font-[kalameh]`}
+        className={`antialiased ${snapp.className} ${kalameh.className} ${iransans.className} font-[iransans]`}
       >
         <NuqsAdapter>
           <QueryProvider>

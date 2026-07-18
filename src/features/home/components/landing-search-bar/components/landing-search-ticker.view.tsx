@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 
+import { AppLogoWordmark } from "@/components/icons/app-logo-wordmark";
 import type { LandingCountTickerItem } from "@/features/home/components/landing-search-bar/api/landing-counts.types";
 import { cn } from "@/lib/utils";
 
-const TICK_MS = 3200;
+/** مکث بین هر خط */
+const TICK_MS = 4200;
 
 type LandingSearchTickerProps = {
   items: LandingCountTickerItem[];
@@ -23,57 +26,90 @@ export const LandingSearchTicker = ({
 
   useEffect(() => {
     if (!visible || items.length <= 1) return;
+    if (items[0]?.showLogo) return;
 
     const timer = window.setInterval(() => {
-      setIndex((current) => (current + 1) % items.length);
+      setIndex((current) => {
+        const next = current + 1;
+        if (next >= items.length || items[next]?.showLogo) {
+          window.clearInterval(timer);
+          return Math.min(next, items.length - 1);
+        }
+        return next;
+      });
     }, TICK_MS);
 
     return () => window.clearInterval(timer);
-  }, [items.length, visible]);
-
-  useEffect(() => {
-    if (index >= items.length) setIndex(0);
-  }, [index, items.length]);
+  }, [items, visible]);
 
   if (!visible || items.length === 0) return null;
 
-  const item = items[index] ?? items[0];
+  const safeIndex = Math.min(index, items.length - 1);
+  const item = items[safeIndex] ?? items[0];
 
   return (
     <div
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-y-0 flex items-center overflow-hidden",
-        compact ? "start-11 end-11" : "start-[3.25rem] end-12",
+        "pointer-events-none absolute inset-y-0 start-0 flex items-center overflow-hidden",
+        compact ? "ps-3.5 pe-11" : "ps-4 pe-12",
       )}
     >
       <AnimatePresence mode="wait" initial={false}>
-        <motion.p
+        <motion.div
           key={item.id}
           initial={{ y: "90%", opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: "-90%", opacity: 0 }}
-          transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-          className="flex w-full items-baseline gap-1.5 truncate text-right"
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          className="flex w-full items-center gap-1.5 overflow-hidden"
           dir="rtl"
         >
-          <span
-            className={cn(
-              "shrink-0 font-extrabold tracking-tight text-primary tabular-nums",
-              compact ? "text-[12px]" : "text-[13px]",
-            )}
-          >
-            {item.countLabel}
-          </span>
-          <span
-            className={cn(
-              "truncate text-muted-foreground",
-              compact ? "text-[11px]" : "text-[12px]",
-            )}
-          >
-            {item.suffix}
-          </span>
-        </motion.p>
+          {item.showLogo ? (
+            <span
+              className={cn(
+                "inline-flex min-w-0 items-center gap-1 font-medium text-foreground/85 text-xs",
+              )}
+            >
+              {item.prefix ? (
+                <span className="shrink-0">{item.prefix}</span>
+              ) : null}
+              <AppLogoWordmark className={cn("w-auto shrink-0 h-5")} />
+              {item.suffix ? (
+                <span className="min-w-0 truncate">{item.suffix}</span>
+              ) : null}
+            </span>
+          ) : (
+            <span
+              className={cn(
+                "inline-flex min-w-0 items-center gap-1.5 font-medium text-foreground/85",
+                compact ? "text-[11px]" : "text-[12px]",
+              )}
+            >
+              {item.iconSrc ? (
+                <Image
+                  src={item.iconSrc}
+                  alt=""
+                  width={compact ? 16 : 18}
+                  height={compact ? 16 : 18}
+                  className={cn("shrink-0 object-contain", compact ? "size-4" : "size-[18px]")}
+                />
+              ) : null}
+              <span className="min-w-0 truncate">{item.primary}</span>
+            </span>
+          )}
+
+          {item.badge ? (
+            <span
+              className={cn(
+                "inline-flex shrink-0 items-center rounded-md bg-muted px-1.5 py-0.5 font-medium text-muted-foreground",
+                compact ? "text-[9px]" : "text-[10px]",
+              )}
+            >
+              {item.badge}
+            </span>
+          ) : null}
+        </motion.div>
       </AnimatePresence>
     </div>
   );

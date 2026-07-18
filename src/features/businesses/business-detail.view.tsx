@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -171,8 +172,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                 >
                   <div className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-muted">
                     {cover ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={cover} alt="" className="size-full object-cover" />
+                      <Image src={cover} alt="" fill unoptimized className="object-cover" />
                     ) : (
                       <div className="flex size-full items-center justify-center text-muted-foreground">
                         <Package className="size-5" />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import NextImage from "next/image";
 import {
   AlignCenter,
   AlignLeft,
@@ -646,9 +647,12 @@ export const AdminRichTextEditor = ({
 
         {selectedImage ? (
           <div className="flex flex-wrap items-center gap-2 border-b border-emerald-100 bg-emerald-50/60 px-3 py-2">
-            <img
+            <NextImage
               src={selectedImage.src}
               alt=""
+              width={80}
+              height={48}
+              unoptimized
               className="h-12 w-20 shrink-0 rounded-md border border-emerald-200 bg-white object-cover"
             />
             <span className="text-xs font-medium text-emerald-800">تصویر انتخاب‌شده در متن</span>

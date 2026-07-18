@@ -63,6 +63,11 @@ type ProductMapPickerProps = {
   disabled?: boolean;
   className?: string;
   markerLabel?: string;
+  /** Aval: required when process status is قبل از برداشت */
+  required?: boolean;
+  error?: string | null;
+  /** When true, parent renders its own title — hide built-in header */
+  hideHeader?: boolean;
 };
 
 export const ProductMapPicker = ({
@@ -72,6 +77,9 @@ export const ProductMapPicker = ({
   disabled = false,
   className,
   markerLabel = "محصول",
+  required = false,
+  error,
+  hideHeader = false,
 }: ProductMapPickerProps) => {
   const [fullscreen, setFullscreen] = useState(false);
 
@@ -132,12 +140,36 @@ export const ProductMapPicker = ({
   return (
     <>
       <div className={cn("space-y-2", className)}>
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-sm font-semibold text-foreground">موقعیت روی نقشه</p>
-            <p className="text-xs text-muted-foreground">اختیاری — برای نمایش دقیق‌تر روی نقشه</p>
+        {!hideHeader ? (
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="flex items-center gap-1 text-sm font-semibold text-foreground">
+                انتخاب موقعیت روی نقشه
+                {required ? (
+                  <sup className="text-base font-bold text-destructive">*</sup>
+                ) : (
+                  <span className="text-xs font-normal text-muted-foreground">(اختیاری)</span>
+                )}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {required
+                  ? "برای وضعیت قبل از برداشت، انتخاب موقعیت روی نقشه الزامی است"
+                  : "با ثبت موقعیت، خریدار محل محصول را دقیق‌تر می‌بیند"}
+              </p>
+            </div>
+            {hasPin && !required ? (
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onChange(null)}
+                className="text-xs font-semibold text-destructive disabled:opacity-60"
+              >
+                حذف
+              </button>
+            ) : null}
           </div>
-          {hasPin ? (
+        ) : hasPin && !required ? (
+          <div className="flex justify-end">
             <button
               type="button"
               disabled={disabled}
@@ -146,10 +178,22 @@ export const ProductMapPicker = ({
             >
               حذف
             </button>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
 
-        <div className="overflow-hidden rounded-xl border border-border bg-muted/30 shadow-sm">
+        {required ? (
+          <div className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+            با ثبت موقعیت، خریدار می‌تواند دقیق‌تر محل محصول شما را ببیند و سریع‌تر هماهنگ شود.
+          </div>
+        ) : null}
+
+        <div
+          className={cn(
+            "overflow-hidden rounded-xl border bg-muted/30 shadow-sm",
+            error ? "border-destructive ring-1 ring-destructive/30" : "border-border",
+            required && !hasPin ? "border-destructive/40" : null,
+          )}
+        >
           <button
             type="button"
             disabled={disabled}
@@ -159,10 +203,17 @@ export const ProductMapPicker = ({
           >
             {renderMap(false, "180px", false)}
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
-            <span className="pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-gray-800 shadow">
-              <Maximize2 className="size-3.5" />
-              {hasPin ? "ویرایش موقعیت" : "انتخاب موقعیت"}
-            </span>
+            {!hasPin ? (
+              <span className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 text-rose-700">
+                <LocateFixed className="size-8 opacity-90" />
+                <span className="text-sm font-semibold">کلیک کنید</span>
+              </span>
+            ) : (
+              <span className="pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-gray-800 shadow">
+                <Maximize2 className="size-3.5" />
+                ویرایش موقعیت
+              </span>
+            )}
           </button>
         </div>
 
@@ -171,12 +222,17 @@ export const ProductMapPicker = ({
             {latitude!.toFixed(5)}, {longitude!.toFixed(5)}
           </p>
         ) : null}
+
+        {error ? <p className="text-sm font-medium text-destructive">{error}</p> : null}
       </div>
 
       {fullscreen ? (
         <div className="fixed inset-0 z-[400] flex flex-col bg-background">
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            <p className="text-sm font-bold">انتخاب موقعیت روی نقشه</p>
+            <p className="flex items-center gap-1 text-sm font-bold">
+              انتخاب موقعیت روی نقشه
+              {required ? <sup className="text-base font-bold text-destructive">*</sup> : null}
+            </p>
             <button
               type="button"
               onClick={() => setFullscreen(false)}
@@ -187,7 +243,9 @@ export const ProductMapPicker = ({
             </button>
           </div>
           <p className="border-b border-border bg-emerald-50 px-4 py-2 text-xs text-emerald-800">
-            روی نقشه لمس کنید یا نشانگر سبز را بکشید تا موقعیت دقیق محصول ثبت شود
+            {required
+              ? "برای وضعیت قبل از برداشت، موقعیت روی نقشه الزامی است — روی نقشه لمس کنید یا نشانگر را بکشید"
+              : "روی نقشه لمس کنید یا نشانگر سبز را بکشید تا موقعیت دقیق محصول ثبت شود"}
           </p>
           <div className="relative min-h-0 flex-1">
             {renderMap(true, "100%", true)}
@@ -204,11 +262,16 @@ export const ProductMapPicker = ({
               <p className="text-center text-xs text-muted-foreground" dir="ltr">
                 {latitude!.toFixed(6)}, {longitude!.toFixed(6)}
               </p>
+            ) : required ? (
+              <p className="text-center text-xs font-medium text-destructive">
+                موقعیت را روی نقشه انتخاب کنید
+              </p>
             ) : null}
             <button
               type="button"
               onClick={() => setFullscreen(false)}
-              className="w-full rounded-xl bg-newreezGreen py-3 text-sm font-bold text-white"
+              disabled={required && !hasPin}
+              className="w-full rounded-xl bg-newreezGreen py-3 text-sm font-bold text-white disabled:opacity-50"
             >
               تایید موقعیت
             </button>

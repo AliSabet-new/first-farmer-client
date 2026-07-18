@@ -1,4 +1,4 @@
-import { AiFillHome } from "react-icons/ai";
+import Image from "next/image";
 import { FaUser } from "react-icons/fa6";
 import { RiApps2AiFill, RiSearchLine } from "react-icons/ri";
 
@@ -11,13 +11,24 @@ const INACTIVE_ICON_COLOR = "#64748b";
 const ACTIVE_ICON_COLOR = "#15803d";
 const ICON_SIZE = 21;
 
+const HomeLogoIcon = ({ active = false }: { active?: boolean }) => (
+  <Image
+    src="/192.png"
+    alt=""
+    width={ICON_SIZE}
+    height={ICON_SIZE}
+    className={active ? "size-[21px] rounded-md object-cover" : "size-[21px] rounded-md object-cover opacity-80"}
+    priority
+  />
+);
+
 export const DEFAULT_TAB_ITEMS: TabItem[] = [
   {
     id: "home",
     label: "خانه",
     href: "/",
-    icon: <AiFillHome size={ICON_SIZE} fill={INACTIVE_ICON_COLOR} />,
-    activeIcon: <AiFillHome size={ICON_SIZE} fill={ACTIVE_ICON_COLOR} />,
+    icon: <HomeLogoIcon />,
+    activeIcon: <HomeLogoIcon active />,
   },
   {
     id: "services",

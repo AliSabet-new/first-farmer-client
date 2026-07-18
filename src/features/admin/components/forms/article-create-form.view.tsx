@@ -1,0 +1,127 @@
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
+
+import { DropZone } from "@/components/drop-zone";
+import { PersianDateTimePicker } from "@/components/persian-datetime-picker/persian-datetime-picker.view";
+import { Button } from "@/components/ui/button";
+import { AdminContentTagPicker } from "@/features/admin/components/admin-content-tag-picker.view";
+import {
+  AdminSelectField,
+  AdminTextField,
+} from "@/features/admin/components/admin-form-fields.view";
+
+const BLOG_PRIORITY_OPTIONS = [
+  { value: "", label: "عادی" },
+  { value: "1", label: "پیشنهاد ویژه (کاروسل)" },
+  { value: "2", label: "ویژه امروز (اسپات‌لایت)" },
+] as const;
+
+const PLACEHOLDER_BODY = "<p>متن مقاله در اینجا قرار می‌گیرد</p>";
+
+type ArticleCreateFormProps = {
+  isPending: boolean;
+  onSubmit: (body: Record<string, unknown>) => void;
+};
+
+export const ArticleCreateForm = ({ isPending, onSubmit }: ArticleCreateFormProps) => {
+  const [title, setTitle] = useState("");
+  const [excerpt, setExcerpt] = useState("");
+  const [publishedAt, setPublishedAt] = useState("");
+  const [blogPriority, setBlogPriority] = useState("");
+  const [tagIds, setTagIds] = useState<number[]>([]);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+
+    onSubmit({
+      title: title.trim(),
+      excerpt: excerpt.trim() || null,
+      body: PLACEHOLDER_BODY,
+      status: "DRAFT",
+      publishedAt: publishedAt || null,
+      tagIds,
+      blogPriority: blogPriority ? Number(blogPriority) : null,
+      coverFile,
+    });
+  };
+
+  return (
+    <form className="mx-auto max-w-2xl space-y-4" onSubmit={handleSubmit}>
+      <PersianDateTimePicker
+        label="تاریخ و زمان انتشار"
+        value={publishedAt || null}
+        onChange={setPublishedAt}
+        onClear={() => setPublishedAt("")}
+      />
+      <p className="text-xs text-muted-foreground">
+        اختیاری — با زمان آینده، مقاله پس از انتشار تا آن لحظه در سایت دیده نمی‌شود.
+      </p>
+
+      <AdminSelectField
+        label="نوع / اولویت نمایش"
+        value={blogPriority || null}
+        onChange={(value) => setBlogPriority(value ?? "")}
+        options={[...BLOG_PRIORITY_OPTIONS]}
+      />
+
+      <AdminTextField label="عنوان" value={title} onChange={setTitle} placeholder="عنوان مقاله" />
+      <AdminTextField
+        label="خلاصه متن"
+        value={excerpt}
+        onChange={setExcerpt}
+        placeholder="خلاصه‌ای از متن مقاله"
+      />
+
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-gray-900">عکس کاور</label>
+        {coverFile ? (
+          <div className="relative aspect-[16/10] max-h-48 overflow-hidden rounded-xl border">
+            <Image
+              src={URL.createObjectURL(coverFile)}
+              alt="پیش‌نمایش کاور"
+              fill
+              className="object-cover"
+              unoptimized
+            />
+          </div>
+        ) : null}
+        <DropZone
+          accept="image/*"
+          disabled={isPending}
+          value={coverFile}
+          onChange={setCoverFile}
+          label="انتخاب تصویر کاور"
+        />
+      </div>
+
+      <AdminContentTagPicker value={tagIds} onChange={setTagIds} disabled={isPending} />
+
+      <Button type="submit" className="w-full" disabled={isPending || !title.trim()}>
+        {isPending ? "در حال ایجاد..." : "ایجاد و رفتن به ویرایشگر"}
+      </Button>
+    </form>
+  );
+};
+
+export const articlePayloadToFormData = (body: Record<string, unknown>) => {
+  const formData = new FormData();
+  const coverFile = body.coverFile;
+
+  Object.entries(body).forEach(([key, value]) => {
+    if (key === "coverFile" || value == null || value === "") return;
+    if (key === "tagIds" && Array.isArray(value)) {
+      formData.append("tagIds", JSON.stringify(value));
+      return;
+    }
+    formData.append(key, String(value));
+  });
+
+  if (coverFile instanceof File) {
+    formData.append("cover", coverFile);
+  }
+
+  return formData;
+};

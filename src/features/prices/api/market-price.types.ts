@@ -20,6 +20,7 @@ export type MarketPriceHubApiItem = {
   maxPrice: string;
   referencePrice: string | null;
   effectiveDate: string;
+  changePercent?: number | null;
   priceHistory: MarketPriceHistoryEntry[];
 };
 

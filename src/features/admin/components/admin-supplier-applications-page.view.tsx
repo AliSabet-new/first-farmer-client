@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
 import { Building2, Check, ExternalLink, FileText, Loader2, X } from "lucide-react";
@@ -257,10 +258,9 @@ const DocumentPreview = ({ doc }: { doc: SupplierDocument }) => {
       rel="noreferrer"
       className="flex items-center gap-2 rounded-xl border border-border bg-muted/30 p-2 transition hover:border-primary/30"
     >
-      <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-background">
+      <div className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-background">
         {isImage && url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt="" className="size-full object-cover" />
+          <Image src={url} alt="" fill unoptimized className="object-cover" />
         ) : (
           <FileText className="size-5 text-muted-foreground" />
         )}

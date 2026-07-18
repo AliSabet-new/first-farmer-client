@@ -2,4 +2,5 @@ import type { LandingAdItem } from "@/features/home/components/landing-ads/api/l
 
 export type AdCardProps = {
   item: LandingAdItem;
+  priority?: boolean;
 };

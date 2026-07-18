@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 import { serializeSearchPage } from "@/features/search/search.params";
 import {
@@ -49,26 +49,13 @@ export const LandingSearchBar = ({
 
         <div
           className={cn(
-            "relative flex items-center rounded-full border bg-white/90 backdrop-blur-md transition duration-300",
+            "relative flex items-center rounded-full border bg-white/90 backdrop-blur-md transition duration-200",
             "border-primary/10 shadow-[0_14px_36px_-20px_rgba(0,100,50,0.55)]",
             isFocused
-              ? "border-primary/35 shadow-[0_18px_40px_-18px_rgba(0,140,69,0.7)] ring-4 ring-primary/10"
+              ? "border-primary/40 shadow-[0_16px_32px_-18px_rgba(0,140,69,0.45)]"
               : "hover:border-primary/20",
           )}
         >
-          <span
-            className={cn(
-              "pointer-events-none absolute start-2.5 z-10 flex items-center justify-center rounded-full transition duration-300",
-              compact ? "size-7" : "size-8 start-3",
-              isFocused
-                ? "bg-primary text-primary-foreground"
-                : "bg-primary/10 text-primary",
-            )}
-            aria-hidden
-          >
-            <Search size={compact ? 14 : 15} strokeWidth={2.4} />
-          </span>
-
           <LandingSearchTicker
             items={tickerItems}
             visible={showTicker}
@@ -83,12 +70,11 @@ export const LandingSearchBar = ({
             onChange={(event) => setValue(event.target.value)}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
-            placeholder={showTicker ? "" : "چی می‌خوای پیدا کنی؟"}
+            placeholder={isFocused ? "دنبال چه چیزی هستی؟" : ""}
             className={cn(
               "w-full rounded-full bg-transparent text-[13px] font-medium text-foreground",
-              "placeholder:text-muted-foreground/70 focus:outline-none",
-              compact ? "py-2.5 ps-11" : "py-3.5 ps-[3.25rem]",
-              value ? "pe-20" : compact ? "pe-11" : "pe-12",
+              "placeholder:text-muted-foreground/65 focus:outline-none",
+              compact ? "py-2.5 pe-11 ps-3.5" : "py-3.5 pe-12 ps-4",
             )}
             enterKeyHint="search"
             autoComplete="off"
@@ -117,7 +103,7 @@ export const LandingSearchBar = ({
               )}
               aria-label="برو به جستجو"
             >
-              <ArrowLeft size={compact ? 15 : 16} strokeWidth={2.4} />
+              <Search size={compact ? 15 : 16} strokeWidth={2.4} />
             </button>
           </div>
         </div>

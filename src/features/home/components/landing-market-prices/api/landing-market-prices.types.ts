@@ -20,6 +20,7 @@ export type LandingMarketPriceApiItem = {
   maxPrice: string | null;
   referencePrice: string | null;
   effectiveDate: string | null;
+  changePercent?: number | null;
   priceHistory: LandingMarketPriceHistoryEntry[];
 };
 
@@ -39,6 +40,7 @@ export type LandingMarketPriceItem = {
   minPrice: number;
   maxPrice: number;
   referencePrice: number;
+  changePercent: number | null;
   priceHistory: Array<{
     minPrice: number;
     maxPrice: number;

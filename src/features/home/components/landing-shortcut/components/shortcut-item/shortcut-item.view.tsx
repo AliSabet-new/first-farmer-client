@@ -1,6 +1,7 @@
 "use client";
 
 import { Link } from "@/components/link";
+import { ShortcutTileRingBadge } from "@/features/home/components/landing-shortcut/components/shortcut-tile-ring-badge.view";
 import { formatCountLabel } from "@/features/home/components/landing-shortcut/utils/format-count-label";
 import { ShortcutIcon } from "@/features/home/components/landing-shortcut/utils/shortcut-icons";
 
@@ -20,6 +21,36 @@ export const ShortcutItem = ({
   const badge = item.description?.trim();
   const shouldShowCount = showCount && item.count != null;
   const isMinimal = variant === "minimal";
+  const isTile = variant === "tile";
+
+  if (isTile) {
+    const tileBadge = item.badgeLabel?.trim();
+
+    const icon = (
+      <span className="relative block size-9 overflow-hidden rounded-full bg-muted/25">
+        <ShortcutIcon iconKey={item.iconKey} alt={item.title} className="object-contain" />
+      </span>
+    );
+
+    return (
+      <Link
+        href={item.href}
+        className="group flex w-full flex-col items-center justify-center gap-1.5 rounded-xl bg-card px-1.5 py-2.5 shadow-[0_3px_10px_-6px_rgba(15,23,42,0.18)] ring-1 ring-border/60 transition duration-200 hover:ring-primary/25 active:scale-[0.97]"
+      >
+        {tileBadge ? (
+          <ShortcutTileRingBadge label={tileBadge}>{icon}</ShortcutTileRingBadge>
+        ) : (
+          <div className="relative size-9 shrink-0 overflow-hidden rounded-lg">
+            <ShortcutIcon iconKey={item.iconKey} alt={item.title} className="object-contain" />
+          </div>
+        )}
+
+        <span className="line-clamp-2 w-full text-center text-[10px] font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
+          {item.title}
+        </span>
+      </Link>
+    );
+  }
 
   if (isMinimal) {
     return (

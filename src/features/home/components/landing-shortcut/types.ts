@@ -19,6 +19,8 @@ export type LandingShortcutItem = {
   iconKey: LandingShortcutIconKey;
   description?: string | null;
   count?: number | null;
+  /** Small corner badge on tile cards (e.g. به زودی) */
+  badgeLabel?: string | null;
 };
 
 export type LandingShortcutSection = {
@@ -47,12 +49,6 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     iconKey: "events",
   },
   {
-    id: "specials",
-    title: "منتخب اول‌کشاورز",
-    href: "/special-sales",
-    iconKey: "specials",
-  },
-  {
     id: "products-map",
     title: "نقشه محصولات",
     href: "/map",
@@ -66,8 +62,9 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   },
   {
     id: "suppliers",
-    title: "تأمین‌کننده",
+    title: "تأمین‌کنندگان",
     href: "/suppliers",
     iconKey: "suppliers",
+    badgeLabel: "به زودی",
   },
 ];

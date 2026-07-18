@@ -20,6 +20,14 @@ export type LandingCounts = {
 
 export type LandingCountTickerItem = {
   id: string;
-  countLabel: string;
-  suffix: string;
+  /** Main line (emoji + copy), shown on the right in RTL */
+  primary?: string;
+  /** Optional icon shown before the primary text */
+  iconSrc?: string | null;
+  /** Optional parts when embedding the brand logo in the line */
+  prefix?: string;
+  suffix?: string;
+  showLogo?: boolean;
+  /** Optional chip on the left of the main line */
+  badge?: string | null;
 };

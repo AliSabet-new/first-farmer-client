@@ -28,3 +28,21 @@ export const kalameh = LocalFont({
     },
   ],
 });
+
+
+export const iransans = LocalFont({
+  src: [
+    {
+      path: "../../public/fonts/IranSansX-Pro/IRANSansXFaNum-Regular.ttf",
+      weight: "400",
+    },
+    {
+      path: "../../public/fonts/IranSansX-Pro/IRANSansXFaNum-Bold.ttf",
+      weight: "700",
+    },
+    {
+      path: "../../public/fonts/IranSansX-Pro/IRANSansXFaNum-Medium.ttf",
+      weight: "500",
+    },
+  ],
+});

@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { cn } from "@/lib/utils";
 import type { LandingShortcutIconKey } from "@/features/home/components/landing-shortcut/types";
 
 const ICONS: Record<LandingShortcutIconKey, string> = {
@@ -20,9 +21,17 @@ const ICONS: Record<LandingShortcutIconKey, string> = {
 type ShortcutIconProps = {
   iconKey: LandingShortcutIconKey;
   alt: string;
+  className?: string;
+  /** Prefetch for above-the-fold story icons (LCP). */
+  priority?: boolean;
 };
 
-export const ShortcutIcon = ({ iconKey, alt }: ShortcutIconProps) => {
+export const ShortcutIcon = ({
+  iconKey,
+  alt,
+  className,
+  priority = false,
+}: ShortcutIconProps) => {
   const src = ICONS[iconKey] ?? ICONS.product;
 
   return (
@@ -31,7 +40,11 @@ export const ShortcutIcon = ({ iconKey, alt }: ShortcutIconProps) => {
       alt={alt}
       fill
       sizes="56px"
-      className="object-cover transition duration-200 group-hover:scale-[1.03]"
+      priority={priority}
+      className={cn(
+        "object-cover transition duration-200 group-hover:scale-[1.03]",
+        className,
+      )}
     />
   );
 };

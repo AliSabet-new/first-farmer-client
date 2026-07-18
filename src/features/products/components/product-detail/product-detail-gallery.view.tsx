@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { Play } from "lucide-react";
 import { PhotoSlider } from "react-photo-view";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -140,8 +141,13 @@ export const ProductDetailGallery = ({ product }: ProductDetailGalleryProps) => 
                   aria-label="پخش ویدیو"
                 >
                   {videoCover ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={videoCover} alt="کاور ویدیو" className="h-full w-full object-cover" />
+                    <Image
+                      src={videoCover}
+                      alt="کاور ویدیو"
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-gray-200 text-sm text-gray-500">
                       ویدیو
@@ -160,16 +166,20 @@ export const ProductDetailGallery = ({ product }: ProductDetailGalleryProps) => 
             {hasPhotos ? (
               photoUrls.map((url, index) => (
                 <SwiperSlide key={`${product.id}-photo-${index}`}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={url}
-                    alt={`${product.title} - ${index + 1}`}
-                    className={cn(
-                      GALLERY_HEIGHT,
-                      "w-full cursor-zoom-in object-cover transition-transform hover:scale-[1.02]",
-                    )}
+                  <button
+                    type="button"
                     onClick={() => openPhoto(index)}
-                  />
+                    className={cn("relative w-full cursor-zoom-in", GALLERY_HEIGHT)}
+                    aria-label={`${product.title} - ${index + 1}`}
+                  >
+                    <Image
+                      src={url}
+                      alt={`${product.title} - ${index + 1}`}
+                      fill
+                      unoptimized
+                      className="object-cover transition-transform hover:scale-[1.02]"
+                    />
+                  </button>
                 </SwiperSlide>
               ))
             ) : hasNoMedia ? (

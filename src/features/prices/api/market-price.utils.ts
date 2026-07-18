@@ -20,16 +20,18 @@ export const resolvePriceIconUrl = (value?: string | null): string | null => {
   return `${STORAGE_URL}${value.startsWith("/") ? value : `/${value}`}`;
 };
 
+/** Change rate from max field price vs previous distinct price date. */
 export const calcPriceChangePercent = (
-  history: Array<{ maxPrice: number }>,
+  history: Array<{ maxPrice: number | string | null | undefined }>,
 ): number | null => {
-  const [today, yesterday] = history;
+  const today = Number(history[0]?.maxPrice);
+  const previous = Number(history[1]?.maxPrice);
 
-  if (!today || !yesterday || yesterday.maxPrice === 0) {
+  if (!Number.isFinite(today) || !Number.isFinite(previous) || previous === 0) {
     return null;
   }
 
-  return Number((((today.maxPrice - yesterday.maxPrice) / yesterday.maxPrice) * 100).toFixed(2));
+  return Number((((today - previous) / previous) * 100).toFixed(2));
 };
 
 const normalizeItem = (item: MarketPriceHubApiItem): MarketPriceItem | null => {
@@ -51,6 +53,11 @@ const normalizeItem = (item: MarketPriceHubApiItem): MarketPriceItem | null => {
     ? `${item.commodityName} (${item.variantName})`
     : item.commodityName;
 
+  const changeFromApi =
+    item.changePercent != null && Number.isFinite(Number(item.changePercent))
+      ? Number(item.changePercent)
+      : null;
+
   return {
     id: item.id,
     title,
@@ -60,7 +67,7 @@ const normalizeItem = (item: MarketPriceHubApiItem): MarketPriceItem | null => {
     maxPrice,
     referencePrice: Number.isFinite(referencePrice) ? referencePrice : 0,
     effectiveDate: item.effectiveDate,
-    changePercent: calcPriceChangePercent(priceHistory),
+    changePercent: changeFromApi ?? calcPriceChangePercent(priceHistory),
     priceHistory,
   };
 };
@@ -94,25 +101,9 @@ export const formatPriceDate = (value: string | null | undefined) => {
   }).format(date);
 };
 
-export const formatPriceDateTime = (value: string | null | undefined) => {
-  if (!value) return null;
-
-  const date = new Date(value.includes("T") ? value : value.replace(" ", "T"));
-  if (Number.isNaN(date.getTime())) return null;
-
-  return new Intl.DateTimeFormat("fa-IR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Tehran",
-  }).format(date);
-};
-
 export const getPriceValidityLabel = (publishDeadline: string | null) => {
   if (!publishDeadline) return "نامحدود";
-  return formatPriceDateTime(publishDeadline) ?? formatPriceDate(publishDeadline) ?? "نامحدود";
+  return formatPriceDate(publishDeadline) ?? "نامحدود";
 };
 
 export const isPriceListExpired = (publishDeadline: string | null) => {

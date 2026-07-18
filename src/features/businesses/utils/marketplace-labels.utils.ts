@@ -1,3 +1,5 @@
+import { formatCurrency } from "@/lib/format-currency";
+
 import type {
   MarketplaceOrderStatus,
   MarketplaceProposalStatus,
@@ -56,6 +58,6 @@ export const PRODUCT_OFFER_STATUS_LABELS: Record<ProductOfferStatus, string> = {
 export const formatPrice = (value?: string | number | null) => {
   if (value == null || value === "") return "—";
   const num = typeof value === "string" ? Number(value) : value;
-  if (Number.isNaN(num)) return String(value);
-  return `${num.toLocaleString("fa-IR")} تومان`;
+  if (!Number.isFinite(num)) return String(value);
+  return `${formatCurrency(num)} تومان`;
 };

@@ -12,6 +12,7 @@ import {
 
 import type { ProductDetail } from "@/features/products/api/product-detail.types";
 import { ListingDetailCodeBadge } from "@/features/listing-detail/components/listing-detail-code-badge.view";
+import { ListingAttributeSpecsGrid } from "@/features/category/components/listing-attribute-specs-grid.view";
 import {
   getProcessStatusDisplayLabel,
   processStatusToneClass,
@@ -68,17 +69,30 @@ export const ProductDetailInfo = ({ product }: ProductDetailInfoProps) => {
     displayTime && shouldShowListingTime(displayTime)
       ? formatRelativeListingTime(displayTime)
       : null;
-  const isFresh = relativeTime === "لحظاتی پیش";
+  const isFresh = relativeTime === "همین الان";
 
   const priceValue = product.isNegotiable ? (
     <span className="text-gray-500">توافقی</span>
-  ) : product.discountPercent && product.discountedPriceLabel ? (
+  ) : product.discountPercent != null &&
+    product.discountPercent > 0 &&
+    product.discountedPriceLabel ? (
     <span className="flex flex-col items-end gap-1">
-      <span className="text-xs text-gray-400 line-through">{product.priceLabel} تومان</span>
-      <span className="text-red-600">{product.discountedPriceLabel} تومان</span>
+      <span className="text-xs text-gray-400 line-through tabular-nums" dir="ltr">
+        {product.priceLabel} تومان
+      </span>
+      <span className="inline-flex items-center gap-1.5 text-red-600">
+        <span className="tabular-nums" dir="ltr">
+          {product.discountedPriceLabel} تومان
+        </span>
+        <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[11px] font-bold text-red-600 tabular-nums" dir="ltr">
+          {product.discountPercent.toLocaleString("fa-IR")}٪
+        </span>
+      </span>
     </span>
   ) : product.priceLabel ? (
-    <span className="text-emerald-600">{product.priceLabel} تومان</span>
+    <span className="text-emerald-600 tabular-nums" dir="ltr">
+      {product.priceLabel} تومان
+    </span>
   ) : (
     <span className="text-gray-500">توافقی</span>
   );
@@ -134,6 +148,10 @@ export const ProductDetailInfo = ({ product }: ProductDetailInfoProps) => {
           value={product.isExchangeable ? "بله" : "خیر"}
           valueClassName={product.isExchangeable ? "text-emerald-700" : "text-gray-500"}
         />
+      </div>
+
+      <div className="px-1">
+        <ListingAttributeSpecsGrid title={product.attributeGridTitle} rows={product.attributeRows} />
       </div>
     </section>
   );

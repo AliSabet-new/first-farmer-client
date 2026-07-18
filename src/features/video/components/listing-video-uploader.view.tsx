@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import {
   CheckCircle2,
   Clapperboard,
@@ -163,8 +164,13 @@ export const ListingVideoUploader = ({
                 className="absolute inset-0 h-full w-full"
               />
             ) : initialVideo.thumbnailUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={initialVideo.thumbnailUrl} alt="" className="h-full w-full object-contain" />
+              <Image
+                src={initialVideo.thumbnailUrl}
+                alt=""
+                fill
+                unoptimized
+                className="object-contain"
+              />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-white/50">
                 <Clapperboard className="size-10" />
@@ -236,8 +242,13 @@ export const ListingVideoUploader = ({
                 className="h-full w-full object-contain"
               />
             ) : video?.thumbnailUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={video.thumbnailUrl} alt="" className="h-full w-full object-contain" />
+              <Image
+                src={video.thumbnailUrl}
+                alt=""
+                fill
+                unoptimized
+                className="object-contain"
+              />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-white/50">
                 <Clapperboard className="size-10" />

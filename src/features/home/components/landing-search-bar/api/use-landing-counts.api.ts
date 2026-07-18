@@ -11,28 +11,50 @@ import type {
 
 const formatCount = (n: number) => n.toLocaleString("fa-IR");
 
+/** Rotating search-bar lines — badge sits beside the active primary. */
 export const buildLandingCountTickerItems = (
   counts: LandingCounts | null | undefined,
 ): LandingCountTickerItem[] => {
-  if (!counts) return [];
-
-  return [
+  const items: LandingCountTickerItem[] = [
     {
-      id: "ads",
-      countLabel: formatCount(counts.classifiedListings),
-      suffix: "آگهی ثبت‌شده موفق",
+      id: "prompt",
+      primary: "🔍 دنبال چه چیزی هستی؟",
     },
     {
       id: "products",
-      countLabel: formatCount(counts.ownerProducts),
-      suffix: "محصول ثبت‌شده موفق",
-    },
-    {
-      id: "users",
-      countLabel: formatCount(counts.activeUsers),
-      suffix: "کاربر فعال",
+      primary: "هزاران محصول کشاورزی",
+      iconSrc: "/icons/verified-products.webp",
+      badge: "به‌روز",
     },
   ];
+
+  const ads = counts?.classifiedListings ?? 0;
+  if (Number.isFinite(ads) && ads > 0) {
+    items.push({
+      id: "ads",
+      primary: ` ${formatCount(ads)} آگهی منتشر شده`,
+      badge: "در حال معامله",
+    });
+  }
+
+  const users = counts?.activeUsers ?? 0;
+  if (Number.isFinite(users) && users > 0) {
+    items.push({
+      id: "users",
+      primary: `${formatCount(users)} عضو فعال`,
+      iconSrc: "/icons/verified-users.webp",
+      badge: "خرید و فروش بی‌واسطه",
+    });
+  }
+
+  items.push({
+    id: "prompt-farm",
+    prefix: "در",
+    showLogo: true,
+    suffix: "دنبال چه چیزی هستی؟",
+  });
+
+  return items;
 };
 
 export const useLandingCounts = () => {

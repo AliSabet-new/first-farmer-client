@@ -32,19 +32,6 @@ export const formatEventDate = (value: string | null | undefined) => {
   }).format(date);
 };
 
-export const formatEventTime = (value: string | null | undefined) => {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-
-  return new Intl.DateTimeFormat("fa-IR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: "Asia/Tehran",
-  }).format(date);
-};
-
 export const normalizeEventFeedItem = (item: EventFeedApiItem): EventFeedItem => {
   const coverImageUrl = resolveEventMediaUrl(item.coverImage);
 
@@ -56,7 +43,7 @@ export const normalizeEventFeedItem = (item: EventFeedApiItem): EventFeedItem =>
     locationLabel: item.location?.trim() || "آنلاین",
     startsAt: item.startsAt,
     endsAt: item.endsAt,
-    endTimeLabel: formatEventTime(item.endsAt),
+    endTimeLabel: item.endsAt ? formatEventDate(item.endsAt) || null : null,
     dateLabel: formatEventDate(item.startsAt),
     description: item.description?.trim() || null,
     category: item.category?.trim() || null,

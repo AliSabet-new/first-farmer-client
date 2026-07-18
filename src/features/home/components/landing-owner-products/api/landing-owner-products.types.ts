@@ -41,6 +41,7 @@ export type LandingOwnerProductItem = {
   weightLabel: string | null;
   weightUnit: string | null;
   discountPercent: number | null;
+  publishedAt: string | null;
   promotionTier?: number | null;
   promotionBadgeLabel?: string | null;
   promotionUntil?: string | null;

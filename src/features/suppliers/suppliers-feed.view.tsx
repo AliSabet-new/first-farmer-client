@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -231,8 +232,7 @@ const SupplierProfileCard = ({ business }: { business: BusinessProfile }) => {
                 >
                   <div className="relative h-16 bg-muted">
                     {cover ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={cover} alt="" className="size-full object-cover" />
+                      <Image src={cover} alt="" fill unoptimized className="object-cover" />
                     ) : null}
                   </div>
                   <div className="space-y-0.5 p-2">

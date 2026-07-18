@@ -57,16 +57,24 @@ import { ProductDiscountInput } from "@/features/products/create/components/prod
 import { ProductWeightInput,
   type WeightUnit,
 } from "@/features/products/create/components/product-weight-input.view";
-import { shouldShowAgricultureTimingFields } from "@/features/ads/create/utils/category-attribute-presets";
+import { shouldShowAgricultureTimingFields, resolveOwnerProductAttributePreset } from "@/features/ads/create/utils/category-attribute-presets";
 import {
-  getProcessStatusOptionLabel,
   isHarvestDateOptionalForProcessStatus,
   isHarvestDateRequiredForProcessStatus,
+  isMapRequiredForProcessStatus,
+  normalizeProcessStatus,
   PROCESS_STATUS_OPTIONS,
+  getProcessStatusOptionLabel,
   shouldClearHarvestedAtOnStatusChange,
   shouldShowHarvestDatePicker,
   type OwnerProductProcessStatus,
 } from "@/features/products/utils/process-status";
+import { CategoryAttributeFieldsForm } from "@/features/category/components/category-attribute-fields-form.view";
+import {
+  findCategoryInTree,
+  attributesAreEqual,
+  pruneAttributesForFields,
+} from "@/features/category/category-attribute-fields.utils";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { ListingRejectionNotice } from "@/features/profile/listings/components/listing-rejection-notice.view";
@@ -157,7 +165,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
       cityId: 0,
       price: 0,
       weight: undefined,
-      isFixedPrice: true,
+      isFixedPrice: false,
       isNegotiable: false,
       isExchangeable: false,
       discount: undefined,
@@ -168,6 +176,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
       plantedAt: "",
       harvestedAt: "",
       processStatus: "",
+      attributes: {},
     },
     mode: "onChange",
   });
@@ -177,13 +186,25 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
   const selectedCategoryId = form.watch("categoryId");
   const { data: cities = [], isLoading: citiesLoading } = useCities(provinceId > 0 ? provinceId : null);
   const selectedCategory = useMemo(
-    () => categories.find((item) => item.id === selectedCategoryId),
+    () => (selectedCategoryId > 0 ? findCategoryInTree(categories, selectedCategoryId) : null),
     [categories, selectedCategoryId],
   );
-  const showAgricultureDates = useMemo(
-    () => shouldShowAgricultureTimingFields(selectedCategory),
-    [selectedCategory],
+  const attributePreset = useMemo(
+    () => resolveOwnerProductAttributePreset(selectedCategory, categories),
+    [selectedCategory, categories],
   );
+  const showAgricultureDates = useMemo(
+    () => shouldShowAgricultureTimingFields(selectedCategory, categories),
+    [selectedCategory, categories],
+  );
+
+  useEffect(() => {
+    const fields = attributePreset?.fields ?? [];
+    const current = (form.getValues("attributes") ?? {}) as Record<string, unknown>;
+    const next = fields.length === 0 ? {} : pruneAttributesForFields(current, fields);
+    if (attributesAreEqual(current, next)) return;
+    form.setValue("attributes", next, { shouldValidate: true });
+  }, [selectedCategoryId, attributePreset, form]);
 
   useEffect(() => {
     if (profile?.phone && !form.getValues("phone")) {
@@ -221,10 +242,14 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
       district: editData.district ?? "",
       plantedAt: editData.plantedAt ? editData.plantedAt.slice(0, 10) : "",
       harvestedAt: editData.harvestedAt ? editData.harvestedAt.slice(0, 10) : "",
-      processStatus: editData.processStatus ?? "",
+      processStatus: normalizeProcessStatus(editData.processStatus) ?? "",
+      attributes:
+        editData.attributes && typeof editData.attributes === "object"
+          ? (editData.attributes as Record<string, unknown>)
+          : {},
     });
 
-    const category = categories.find((item) => item.id === editData.categoryId);
+    const category = findCategoryInTree(categories, editData.categoryId ?? 0);
     if (category) setCategoryLabel(category.name);
 
     setGalleryItems(mapListingMediaToGalleryItems(editData.media));
@@ -236,7 +261,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
 
   useEffect(() => {
     if (!isEditMode || !editData?.categoryId || categories.length === 0) return;
-    const category = categories.find((item) => item.id === editData.categoryId);
+    const category = findCategoryInTree(categories, editData.categoryId);
     if (category) setCategoryLabel(category.name);
   }, [isEditMode, editData?.categoryId, categories]);
 
@@ -275,6 +300,17 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
       }
     }
 
+    // Aval: قبل از برداشت → map required (location step or final check)
+    if (currentStep.id === "location") {
+      const status = form.getValues("processStatus");
+      const lat = form.getValues("latitude");
+      const lng = form.getValues("longitude");
+      if (isMapRequiredForProcessStatus(status) && (lat == null || lng == null)) {
+        form.setError("latitude", { message: "موقعیت روی نقشه را انتخاب کنید" });
+        return false;
+      }
+    }
+
     return true;
   };
 
@@ -302,6 +338,16 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
     if (galleryItems.length < 1) {
       setMediaError("حداقل یک تصویر برای محصول الزامی است.");
       setStepIndex(0);
+      return;
+    }
+
+    // Aval Landnew: قبل از برداشت requires map pin
+    if (
+      isMapRequiredForProcessStatus(values.processStatus) &&
+      (values.latitude == null || values.longitude == null)
+    ) {
+      form.setError("latitude", { message: "موقعیت روی نقشه را انتخاب کنید" });
+      setStepIndex(CREATE_PRODUCT_STEPS.findIndex((step) => step.id === "location"));
       return;
     }
 
@@ -398,7 +444,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>عنوان محصول</FormLabel>
+                  <FormLabel>عنوان محصول *</FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -413,7 +459,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
             />
 
             <FormItem>
-              <FormLabel>دسته‌بندی</FormLabel>
+              <FormLabel>دسته‌بندی *</FormLabel>
               <MobileSearchPickerRow
                 label="دسته‌بندی"
                 value={categoryLabel}
@@ -434,7 +480,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>توضیحات</FormLabel>
+                  <FormLabel>توضیحات *</FormLabel>
                   <FormControl>
                     <Textarea
                       {...field}
@@ -448,6 +494,16 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                 </FormItem>
               )}
             />
+
+            {attributePreset ? (
+              <CategoryAttributeFieldsForm
+                title={attributePreset.title}
+                fields={attributePreset.fields}
+                values={(form.watch("attributes") ?? {}) as Record<string, unknown>}
+                disabled={isPending}
+                onChange={(next) => form.setValue("attributes", next, { shouldValidate: true })}
+              />
+            ) : null}
 
             <FormField
               control={form.control}
@@ -472,6 +528,10 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                         } else if (shouldClearHarvestedAtOnStatusChange(next)) {
                           form.setValue("harvestedAt", "", { shouldValidate: true });
                         }
+                        // Aval: map required only for قبل از برداشت
+                        if (!isMapRequiredForProcessStatus(next)) {
+                          form.clearErrors("latitude");
+                        }
                       }}
                     >
                       <option value="">وضعیت را انتخاب کنید</option>
@@ -483,6 +543,11 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                     </select>
                   </FormControl>
                   <FormMessage />
+                  {isMapRequiredForProcessStatus(field.value) ? (
+                    <p className="text-xs text-amber-700">
+                      برای این وضعیت، در مرحله «موقعیت» انتخاب نقطه روی نقشه الزامی است.
+                    </p>
+                  ) : null}
                 </FormItem>
               )}
             />
@@ -589,7 +654,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                   name="weight"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>مقدار / وزن</FormLabel>
+                      <FormLabel>مقدار / وزن *</FormLabel>
                       <FormControl>
                         <ProductWeightInput
                           value={field.value}
@@ -631,7 +696,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                 name="weight"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>مقدار / وزن</FormLabel>
+                    <FormLabel>مقدار / وزن *</FormLabel>
                     <FormControl>
                       <ProductWeightInput
                         value={field.value}
@@ -704,7 +769,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
           <section className="space-y-4">
             <div className="rounded-2xl border border-border bg-card p-4">
               <FormItem>
-                <FormLabel>استان و شهر</FormLabel>
+                <FormLabel>استان و شهر *</FormLabel>
                 <MobileSearchPickerRow
                   label="موقعیت"
                   value={locationLabel}
@@ -728,17 +793,21 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
 
             <div className="rounded-2xl border border-border bg-card p-4">
               <ProductMapPicker
+                markerLabel="محصول"
+                required={isMapRequiredForProcessStatus(form.watch("processStatus"))}
                 latitude={form.watch("latitude")}
                 longitude={form.watch("longitude")}
                 disabled={isPending}
+                error={form.formState.errors.latitude?.message}
                 onChange={(coords) => {
                   if (!coords) {
-                    form.setValue("latitude", undefined);
-                    form.setValue("longitude", undefined);
+                    form.setValue("latitude", undefined, { shouldValidate: true });
+                    form.setValue("longitude", undefined, { shouldValidate: true });
                     return;
                   }
-                  form.setValue("latitude", coords.latitude);
-                  form.setValue("longitude", coords.longitude);
+                  form.setValue("latitude", coords.latitude, { shouldValidate: true });
+                  form.setValue("longitude", coords.longitude, { shouldValidate: true });
+                  form.clearErrors("latitude");
                 }}
               />
             </div>
@@ -777,7 +846,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>شماره تماس</FormLabel>
+                    <FormLabel>شماره تماس *</FormLabel>
                     <FormControl>
                       <div className="relative" dir="ltr">
                         <Smartphone className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

@@ -95,28 +95,9 @@ export const PriceCard = ({ item, isExpired = false }: PriceCardProps) => {
           </div>
           <h3 className="mx-2 line-clamp-2 flex-1 text-sm font-semibold text-gray-900">{item.title}</h3>
         </div>
-
-        {hasChangeRate && changeLabel ? (
-          <div
-            className={cn(
-              "flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold",
-              tone.bg,
-              tone.text,
-            )}
-          >
-            <span>{changeLabel}</span>
-            {changePercent !== 0 ? (
-              <Triangle
-                size={9}
-                fill={tone.fill}
-                className={cn(changePercent < 0 && "rotate-180")}
-              />
-            ) : null}
-          </div>
-        ) : null}
       </div>
 
-      <div className="mt-2 flex items-center justify-start gap-2">
+      <div className="mt-2 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
@@ -128,6 +109,27 @@ export const PriceCard = ({ item, isExpired = false }: PriceCardProps) => {
             className={cn("transition-transform duration-300", expanded && "rotate-180")}
           />
         </button>
+
+        {hasChangeRate && changeLabel ? (
+          <div
+            className={cn(
+              "flex shrink-0 items-center gap-1 rounded-full border px-3 py-2 text-xs font-bold",
+              tone.bg,
+              tone.text,
+            )}
+            title="نسبت به حداکثر قیمت روز قبل"
+          >
+            <span>تغییرات قیمت:</span>
+            <span>{changeLabel}</span>
+            {changePercent !== 0 ? (
+              <Triangle
+                size={9}
+                fill={tone.fill}
+                className={cn(changePercent < 0 && "rotate-180")}
+              />
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <div

@@ -4,6 +4,6 @@ export type ShortcutItemProps = {
   item: LandingShortcutItem;
   showCount?: boolean;
   isLoadingCount?: boolean;
-  /** Quiet grid style: smaller icon, title under the circle */
-  variant?: "default" | "minimal";
+  /** Quiet circle grid, or square tile cards (3-up home services) */
+  variant?: "default" | "minimal" | "tile";
 };

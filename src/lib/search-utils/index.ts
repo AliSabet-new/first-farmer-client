@@ -1,3 +1,5 @@
+import { formatCurrency } from "@/lib/format-currency";
+
 import type {
   SearchAd,
   SearchFilter,
@@ -71,5 +73,5 @@ export const formatSearchPrice = (price: SearchResultItem["price"]) => {
     return "توافقی";
   }
 
-  return `${numericPrice.toLocaleString("fa-IR")} تومان`;
+  return `${formatCurrency(numericPrice)} تومان`;
 };

@@ -11,6 +11,14 @@ export {
   AdminPlatformSettingsPage,
   AdminMarketPricesPage,
 } from "@/features/admin/components/admin-resources.view";
+export {
+  AdminClassifiedListingCreatePage,
+  AdminClassifiedListingEditPage,
+} from "@/features/admin/components/admin-classified-listing-pages.view";
+export {
+  AdminOwnerProductCreatePage,
+  AdminOwnerProductEditPage,
+} from "@/features/admin/components/admin-owner-product-pages.view";
 export { AdminNotificationsPage } from "@/features/admin/components/admin-notifications-page.view";
 export { AdminTagsPage } from "@/features/admin/components/admin-tags-page.view";
 export { AdminTicketsPage } from "@/features/admin/tickets/components/admin-tickets-page.view";

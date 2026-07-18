@@ -8,10 +8,11 @@ import { apiRequest } from "@/lib/api-request";
 
 import { normalizeAdDetail } from "@/features/ads/api/ad-detail.utils";
 import type { AdDetailApiResponse } from "@/features/ads/api/ad-detail.types";
-import { useClassifiedCategories } from "@/features/ads/api/use-classified-categories.api";
+import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
+import { findCategoryInTree } from "@/features/category/category-attribute-fields.utils";
 
 export const useAdDetail = (adId: number | null) => {
-  const { data: categories = [] } = useClassifiedCategories();
+  const { data: categories = [] } = useProductCategories("CLASSIFIED");
 
   const query = useQuery({
     queryKey: ["ad-detail", adId],
@@ -35,12 +36,12 @@ export const useAdDetail = (adId: number | null) => {
   const ad = useMemo(() => {
     if (!query.data) return null;
 
-    const categoryName =
+    const category =
       query.data.categoryId != null
-        ? categories.find((category) => category.id === query.data.categoryId)?.name ?? null
+        ? findCategoryInTree(categories, query.data.categoryId)
         : null;
 
-    return normalizeAdDetail(query.data, categoryName);
+    return normalizeAdDetail(query.data, category, categories);
   }, [query.data, categories]);
 
   return {

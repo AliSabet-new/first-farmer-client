@@ -1,5 +1,7 @@
 import type { StyleSpecification } from "maplibre-gl";
 
+import { formatCurrency } from "@/lib/format-currency";
+
 import type { MapBaseStyleId, MapMarkerItem } from "@/features/map/api/map.types";
 
 /** Brand colors (match globals.css --primary / --secondary). MapLibre paint needs hex. */
@@ -123,7 +125,7 @@ export const formatMapPrice = (value: string | number | null | undefined) => {
   if (value == null || value === "") return null;
   const num = Number(value);
   if (!Number.isFinite(num)) return null;
-  return `${new Intl.NumberFormat("fa-IR").format(Math.round(num))} تومان`;
+  return `${formatCurrency(num)} تومان`;
 };
 
 export const buildGoogleMapsDirectionsUrl = (

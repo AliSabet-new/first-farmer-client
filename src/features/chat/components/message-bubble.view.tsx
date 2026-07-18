@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import Image from "next/image";
 import { AlertCircle, CheckCheck, Clock, Trash2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -63,12 +64,13 @@ export const MessageBubble = ({ message, isOwn, isRead, onOpenImage, onDelete }:
             className="block w-full"
             aria-label="مشاهده تصویر"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={imageUrl}
               alt={attachment?.fileName ?? "تصویر"}
+              width={400}
+              height={288}
+              unoptimized
               className="max-h-72 w-full min-w-44 cursor-zoom-in bg-muted object-cover"
-              loading="lazy"
             />
           </button>
         ) : null}

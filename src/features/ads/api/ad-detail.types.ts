@@ -16,12 +16,15 @@ export type AdDetailApiResponse = {
 };
 
 export type AdAttributeRow = {
+  key: string;
   label: string;
   value: string;
+  unit?: string | null;
 };
 
 export type AdDetail = ProductDetail & {
   listingType: ListingType;
   listingTypeLabel: string;
   attributeRows: AdAttributeRow[];
+  attributeGridTitle: string;
 };

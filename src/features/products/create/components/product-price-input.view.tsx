@@ -4,15 +4,8 @@ import { useEffect, useState } from "react";
 import { Banknote } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
-import { formatCurrency } from "@/lib/format-currency";
+import { digitsOnly, formatCurrency, formatGroupedDigits } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
-
-const digitsOnly = (value: string) => value.replace(/[^\d]/g, "");
-
-const formatPriceDigits = (digits: string) => {
-  if (!digits) return "";
-  return Number(digits).toLocaleString("en-US");
-};
 
 type ProductPriceInputProps = {
   value?: number;
@@ -30,11 +23,13 @@ export const ProductPriceInput = ({
   negotiable = false,
   className,
 }: ProductPriceInputProps) => {
-  const [display, setDisplay] = useState(() => (value && value > 0 ? formatPriceDigits(String(value)) : ""));
+  const [display, setDisplay] = useState(() =>
+    value && value > 0 ? formatGroupedDigits(String(value)) : "",
+  );
 
   useEffect(() => {
-    const next = value && value > 0 ? formatPriceDigits(String(Math.round(value))) : "";
-    setDisplay((current) => (current.replace(/,/g, "") === String(value ?? "") ? current : next));
+    const next = value && value > 0 ? formatGroupedDigits(String(Math.round(value))) : "";
+    setDisplay((current) => (digitsOnly(current) === String(value ?? "") ? current : next));
   }, [value]);
 
   const numericValue = Number(digitsOnly(display)) || 0;
@@ -60,8 +55,7 @@ export const ProductPriceInput = ({
           className="pl-10 text-left text-lg font-semibold tracking-wide"
           onChange={(event) => {
             const digits = digitsOnly(event.target.value);
-            const formatted = formatPriceDigits(digits);
-            setDisplay(formatted);
+            setDisplay(formatGroupedDigits(digits));
             onChange(Number(digits) || 0);
           }}
         />
@@ -75,10 +69,8 @@ export const ProductPriceInput = ({
       ) : numericValue > 0 ? (
         <div className="rounded-xl border border-primary/15 bg-primary/5 px-3 py-2.5">
           <p className="text-xs text-muted-foreground">مبلغ وارد شده</p>
-          <p className="mt-0.5 text-sm font-bold text-primary">
-            {numericValue.toLocaleString("fa-IR")} تومان
-            <span className="mx-2 text-muted-foreground">·</span>
-            <span className="font-medium text-foreground">{formatCurrency(numericValue)}</span>
+          <p className="mt-0.5 text-sm font-bold text-primary tabular-nums" dir="ltr">
+            {formatCurrency(numericValue)} تومان
           </p>
         </div>
       ) : (

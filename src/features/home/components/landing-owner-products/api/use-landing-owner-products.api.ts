@@ -69,6 +69,7 @@ const normalizeItem = (item: LandingOwnerProductApiItem): LandingOwnerProductIte
     weightLabel,
     weightUnit,
     discountPercent,
+    publishedAt: item.publishedAt ?? item.createdAt ?? null,
     promotionTier: item.promotionTier ?? null,
     promotionBadgeLabel: item.promotionBadgeLabel ?? null,
     promotionUntil: item.promotionUntil ?? null,

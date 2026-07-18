@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import {
   Bold,
   Code,
@@ -229,17 +230,18 @@ export const ChatComposer = ({ onSendText, onSendImage, onTyping, disabled }: Ch
 
       {previewUrl ? (
         <div className="mb-2 flex items-center gap-3 px-1">
-          <div className="relative">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+          <div className="relative size-16 overflow-hidden rounded-xl border border-border">
+            <Image
               src={previewUrl}
               alt="پیش‌نمایش"
-              className="size-16 rounded-xl border border-border object-cover"
+              fill
+              unoptimized
+              className="object-cover"
             />
             <button
               type="button"
               onClick={clearImage}
-              className="absolute -left-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-foreground text-background shadow"
+              className="absolute -left-1.5 -top-1.5 z-10 flex size-5 items-center justify-center rounded-full bg-foreground text-background shadow"
               aria-label="حذف تصویر"
             >
               <X className="size-3" />

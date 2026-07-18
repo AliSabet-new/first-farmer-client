@@ -66,6 +66,11 @@ export function isHarvestDateOptionalForProcessStatus(processStatus?: string | n
   return normalizeProcessStatus(processStatus) === "PRE_SALE";
 }
 
+/** Aval: map pin is required only when status is قبل از برداشت (BEFORE_HARVEST). */
+export function isMapRequiredForProcessStatus(processStatus?: string | null): boolean {
+  return normalizeProcessStatus(processStatus) === "BEFORE_HARVEST";
+}
+
 export function shouldShowHarvestDatePicker(processStatus?: string | null): boolean {
   return (
     isHarvestDateRequiredForProcessStatus(processStatus) ||

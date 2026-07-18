@@ -46,6 +46,9 @@ export const useUpdateProduct = (productId: number) => {
       appendIfPresent(formData, "plantedAt", payload.plantedAt);
       appendIfPresent(formData, "harvestedAt", payload.harvestedAt);
       appendIfPresent(formData, "processStatus", payload.processStatus || undefined);
+      if (payload.attributes && Object.keys(payload.attributes).length > 0) {
+        formData.append("attributes", JSON.stringify(payload.attributes));
+      }
       appendIfPresent(formData, "videoPublicId", payload.videoPublicId ?? undefined);
 
       if (payload.keptMediaIds !== undefined) {

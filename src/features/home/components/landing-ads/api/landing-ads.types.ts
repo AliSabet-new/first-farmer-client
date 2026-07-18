@@ -41,6 +41,7 @@ export type LandingAdItem = {
   isShopInquiry: boolean;
   discountPercent: number | null;
   categoryName: string | null;
+  publishedAt: string | null;
   promotionTier?: number | null;
   promotionBadgeLabel?: string | null;
   promotionUntil?: string | null;

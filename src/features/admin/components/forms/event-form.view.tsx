@@ -32,6 +32,7 @@ export const EventForm = ({ record, isPending, mode, onSave }: EventFormProps) =
   const [title, setTitle] = useState(String(record?.title ?? ""));
   const [startsAt, setStartsAt] = useState(toIsoStringOrEmpty(record?.startsAt));
   const [endsAt, setEndsAt] = useState(toIsoStringOrEmpty(record?.endsAt));
+  const [publishedAt, setPublishedAt] = useState(toIsoStringOrEmpty(record?.publishedAt));
   const [location, setLocation] = useState(String(record?.location ?? ""));
   const [category, setCategory] = useState(String(record?.category ?? ""));
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
@@ -44,6 +45,7 @@ export const EventForm = ({ record, isPending, mode, onSave }: EventFormProps) =
     setTitle(String(record?.title ?? ""));
     setStartsAt(toIsoStringOrEmpty(record?.startsAt));
     setEndsAt(toIsoStringOrEmpty(record?.endsAt));
+    setPublishedAt(toIsoStringOrEmpty(record?.publishedAt));
     setLocation(String(record?.location ?? ""));
     setCategory(String(record?.category ?? ""));
     setDescription(String(record?.description ?? ""));
@@ -79,6 +81,7 @@ export const EventForm = ({ record, isPending, mode, onSave }: EventFormProps) =
       title: title.trim(),
       startsAt,
       endsAt: endsAt || null,
+      publishedAt: publishedAt || null,
       location: location.trim() || null,
       category: category.trim() || null,
       description: description.trim() || null,
@@ -104,6 +107,17 @@ export const EventForm = ({ record, isPending, mode, onSave }: EventFormProps) =
           onChange={setEndsAt}
           onClear={() => setEndsAt("")}
         />
+      </div>
+      <div className="space-y-1">
+        <PersianDateTimePicker
+          label="زمان انتشار در سایت"
+          value={publishedAt || null}
+          onChange={setPublishedAt}
+          onClear={() => setPublishedAt("")}
+        />
+        <p className="text-xs text-muted-foreground">
+          خالی = انتشار فوری. اگر زمان آینده بگذارید، رویداد تا آن لحظه در سایت دیده نمی‌شود.
+        </p>
       </div>
       <AdminTextField label="مکان" value={location} onChange={setLocation} />
       <AdminSelectField

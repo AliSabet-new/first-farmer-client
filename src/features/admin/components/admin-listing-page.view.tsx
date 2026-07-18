@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
 import { FileText, ImagePlus, Package, Star, Trash2 } from "lucide-react";
@@ -32,6 +34,8 @@ type AdminListingPageProps = {
   createLabel: string;
   detailTitle: string;
   kind: "classified" | "owner-product";
+  /** When set, create/edit open as dedicated pages instead of a sheet. */
+  pagesBasePath?: string;
 };
 
 const toCreateFormData = (body: Record<string, unknown>, mediaFiles: File[] = []) => {
@@ -51,8 +55,11 @@ export const AdminListingPage = ({
   createLabel,
   detailTitle,
   kind,
+  pagesBasePath,
 }: AdminListingPageProps) => {
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const usePages = Boolean(pagesBasePath);
   const { mode, recordId, openCreate, openEdit, close } = useAdminUrlSheet();
   const [pageIndex, setPageIndex] = useState(0);
   const [search, setSearch] = useState("");
@@ -76,12 +83,28 @@ export const AdminListingPage = ({
 
   const detailQuery = useQuery({
     queryKey: ["admin", resourcePath, "detail", recordId],
-    enabled: mode === "edit" && recordId != null,
+    enabled: !usePages && mode === "edit" && recordId != null,
     queryFn: async () => {
       const response = await adminApi.one<Record<string, unknown>>(resourcePath, recordId!);
       return response.data;
     },
   });
+
+  const openCreatePage = () => {
+    if (pagesBasePath) {
+      router.push(`${pagesBasePath}/new`);
+      return;
+    }
+    openCreate();
+  };
+
+  const openEditPage = (id: number) => {
+    if (pagesBasePath) {
+      router.push(`${pagesBasePath}/${id}/edit`);
+      return;
+    }
+    openEdit(id);
+  };
 
   const createMutation = useMutation({
     mutationFn: async ({ body, mediaFiles }: { body: Record<string, unknown>; mediaFiles?: File[] }) =>
@@ -206,7 +229,7 @@ export const AdminListingPage = ({
           const id = typeof row.original.id === "number" ? row.original.id : null;
           return (
             <AdminRowActions
-              onEdit={id != null ? () => openEdit(id) : undefined}
+              onEdit={id != null ? () => openEditPage(id) : undefined}
               onDelete={
                 id != null
                   ? () => {
@@ -220,7 +243,8 @@ export const AdminListingPage = ({
         },
       },
     ],
-    [openEdit],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- openEditPage is stable for current pagesBasePath
+    [pagesBasePath],
   );
 
   const rows = listQuery.data?.data ?? [];
@@ -241,7 +265,13 @@ export const AdminListingPage = ({
       <AdminPageHeader
         title={title}
         description={description}
-        action={<AdminAddButton label={createLabel} onClick={openCreate} />}
+        action={
+          <AdminAddButton
+            label={createLabel}
+            href={pagesBasePath ? `${pagesBasePath}/new` : undefined}
+            onClick={pagesBasePath ? undefined : openCreatePage}
+          />
+        }
       />
 
       <AdminSelectField
@@ -268,121 +298,124 @@ export const AdminListingPage = ({
             onPageChange: setPageIndex,
           },
           onRowClick: (row) => {
-            if (typeof row.id === "number") openEdit(row.id);
+            if (typeof row.id === "number") openEditPage(row.id);
           },
           emptyState: { icon: EmptyIcon, title: "موردی یافت نشد", description: "فیلترها را تغییر دهید." },
         }}
       />
 
-      <AdminDetailSheet
-        title={mode === "create" ? createLabel : detailTitle}
-        isLoading={detailQuery.isLoading && mode === "edit"}
-      >
-        {mode === "create" ? (
-          <AdminListingForm
-            mode="create"
-            kind={kind}
-            isPending={isPending}
-            onSave={(body, mediaFiles) => createMutation.mutate({ body, mediaFiles })}
-          />
-        ) : null}
-
-        {mode === "edit" && detail ? (
-          <div className="space-y-6">
-            <AdminDetailInfo items={buildListingDetailItems(detail)} />
-            <div className="space-y-3 rounded-xl border border-border bg-muted/10 p-3">
-              <p className="text-sm font-semibold">مدیریت رسانه</p>
-              {(() => {
-                const images = ((detail.media as { id?: number; filePath?: string; mediaKind?: string }[] | undefined) ?? [])
-                  .filter((item) => item.mediaKind === "IMAGE" || !item.mediaKind);
-                return (
-                  <div className="space-y-2">
-                    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 px-4 py-4 text-sm font-medium text-primary transition hover:border-primary/50 hover:bg-primary/10">
-                      <ImagePlus className="size-5" />
-                      افزودن یا کشیدن تصویر
-                      <input
-                        type="file"
-                        className="hidden"
-                        accept="image/*"
-                        multiple
-                        onChange={(event) => {
-                          const files = Array.from(event.target.files ?? []);
-                          if (files.length > 0) uploadMediaMutation.mutate(files);
-                          event.currentTarget.value = "";
-                        }}
-                      />
-                    </label>
-                    {images.length > 0 ? (
-                      <div className="grid grid-cols-3 gap-2">
-                        {images.map((item, index) => {
-                          const src = resolveStorageUrl(item.filePath);
-                          if (!src) return null;
-                          return (
-                            <div
-                              key={item.id ?? `${item.filePath}-${index}`}
-                              className={`group relative overflow-hidden rounded-xl border bg-muted/20 ${
-                                index === 0 ? "border-primary ring-2 ring-primary/20" : "border-border"
-                              }`}
-                            >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={src} alt="" className="h-24 w-full object-cover" />
-                              <button
-                                type="button"
-                                className="absolute left-1.5 top-1.5 inline-flex size-7 items-center justify-center rounded-md bg-black/55 text-white"
-                                onClick={() => item.id && removeMediaMutation.mutate(item.id)}
-                              >
-                                <Trash2 className="size-3.5" />
-                              </button>
-                              {index === 0 ? (
-                                <span className="absolute right-1.5 top-1.5 rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">
-                                  کاور
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className="absolute right-1.5 top-1.5 inline-flex items-center gap-1 rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-foreground shadow"
-                                  onClick={() => item.id && setCoverMutation.mutate(item.id)}
-                                >
-                                  <Star className="size-2.5" />
-                                  کاور
-                                </button>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-muted-foreground">هنوز تصویری ثبت نشده است.</p>
-                    )}
-                  </div>
-                );
-              })()}
-              <ListingVideoUploader
-                size="compact"
-                channel={kind === "classified" ? "advertisement" : "products"}
-                disabled={isPending}
-                initialVideo={(detail.video as ListingVideo | null | undefined) ?? null}
-                onPublicIdChange={(publicId) => {
-                  const currentPublicId = (detail.video as ListingVideo | null | undefined)?.publicId;
-                  if (!publicId || publicId === currentPublicId) return;
-                  replaceVideoMutation.mutate(publicId);
-                }}
-                onClearAttached={() => {
-                  const publicId = (detail.video as ListingVideo | null | undefined)?.publicId;
-                  if (publicId) removeVideoMutation.mutate(publicId);
-                }}
-              />
-            </div>
+      {!usePages ? (
+        <AdminDetailSheet
+          title={mode === "create" ? createLabel : detailTitle}
+          isLoading={detailQuery.isLoading && mode === "edit"}
+        >
+          {mode === "create" ? (
             <AdminListingForm
-              record={detail}
-              mode="edit"
+              mode="create"
               kind={kind}
               isPending={isPending}
-              onSave={(body) => updateMutation.mutate(body)}
+              onSave={(body, mediaFiles) => createMutation.mutate({ body, mediaFiles })}
             />
-          </div>
-        ) : null}
-      </AdminDetailSheet>
+          ) : null}
+
+          {mode === "edit" && detail ? (
+            <div className="space-y-6">
+              <AdminDetailInfo items={buildListingDetailItems(detail)} />
+              <div className="space-y-3 rounded-xl border border-border bg-muted/10 p-3">
+                <p className="text-sm font-semibold">مدیریت رسانه</p>
+                {(() => {
+                  const images = ((detail.media as { id?: number; filePath?: string; mediaKind?: string }[] | undefined) ?? [])
+                    .filter((item) => item.mediaKind === "IMAGE" || !item.mediaKind);
+                  return (
+                    <div className="space-y-2">
+                      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 px-4 py-4 text-sm font-medium text-primary transition hover:border-primary/50 hover:bg-primary/10">
+                        <ImagePlus className="size-5" />
+                        افزودن یا کشیدن تصویر
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept="image/*"
+                          multiple
+                          onChange={(event) => {
+                            const files = Array.from(event.target.files ?? []);
+                            if (files.length > 0) uploadMediaMutation.mutate(files);
+                            event.currentTarget.value = "";
+                          }}
+                        />
+                      </label>
+                      {images.length > 0 ? (
+                        <div className="grid grid-cols-3 gap-2">
+                          {images.map((item, index) => {
+                            const src = resolveStorageUrl(item.filePath);
+                            if (!src) return null;
+                            return (
+                              <div
+                                key={item.id ?? `${item.filePath}-${index}`}
+                                className={`group relative overflow-hidden rounded-xl border bg-muted/20 ${
+                                  index === 0 ? "border-primary ring-2 ring-primary/20" : "border-border"
+                                }`}
+                              >
+                                <div className="relative h-24 w-full">
+                                  <Image src={src} alt="" fill unoptimized className="object-cover" />
+                                </div>
+                                <button
+                                  type="button"
+                                  className="absolute left-1.5 top-1.5 inline-flex size-7 items-center justify-center rounded-md bg-black/55 text-white"
+                                  onClick={() => item.id && removeMediaMutation.mutate(item.id)}
+                                >
+                                  <Trash2 className="size-3.5" />
+                                </button>
+                                {index === 0 ? (
+                                  <span className="absolute right-1.5 top-1.5 rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">
+                                    کاور
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="absolute right-1.5 top-1.5 inline-flex items-center gap-1 rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-foreground shadow"
+                                    onClick={() => item.id && setCoverMutation.mutate(item.id)}
+                                  >
+                                    <Star className="size-2.5" />
+                                    کاور
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-muted-foreground">هنوز تصویری ثبت نشده است.</p>
+                      )}
+                    </div>
+                  );
+                })()}
+                <ListingVideoUploader
+                  size="compact"
+                  channel={kind === "classified" ? "advertisement" : "products"}
+                  disabled={isPending}
+                  initialVideo={(detail.video as ListingVideo | null | undefined) ?? null}
+                  onPublicIdChange={(publicId) => {
+                    const currentPublicId = (detail.video as ListingVideo | null | undefined)?.publicId;
+                    if (!publicId || publicId === currentPublicId) return;
+                    replaceVideoMutation.mutate(publicId);
+                  }}
+                  onClearAttached={() => {
+                    const publicId = (detail.video as ListingVideo | null | undefined)?.publicId;
+                    if (publicId) removeVideoMutation.mutate(publicId);
+                  }}
+                />
+              </div>
+              <AdminListingForm
+                record={detail}
+                mode="edit"
+                kind={kind}
+                isPending={isPending}
+                onSave={(body) => updateMutation.mutate(body)}
+              />
+            </div>
+          ) : null}
+        </AdminDetailSheet>
+      ) : null}
 
       <ConfirmDeleteDialog
         open={deleteOpen}

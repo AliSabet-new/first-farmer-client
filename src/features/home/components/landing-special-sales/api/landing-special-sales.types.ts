@@ -3,6 +3,7 @@ export type LandingSpecialSaleApiItem = {
   title: string;
   price: string | null;
   isFixedPrice: boolean;
+  isNegotiable?: boolean;
   discount: string | null;
   coverImage: string | null;
   cityName: string | null;

@@ -38,41 +38,28 @@ export const ProductImageUploader = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-  const objectUrlsRef = useRef<string[]>([]);
 
-  const previews = useMemo<PreviewItem[]>(
+  const displayPreviews = useMemo<PreviewItem[]>(
     () =>
       items.map((item, index) => ({
         key: item.source === "existing" ? `existing-${item.id}` : item.clientId,
-        url: item.source === "existing" ? item.url : "",
+        url: item.source === "existing" ? item.url : URL.createObjectURL(item.file),
         index,
       })),
     [items],
   );
 
-  const newFileUrls = useMemo(() => {
-    for (const url of objectUrlsRef.current) URL.revokeObjectURL(url);
-    objectUrlsRef.current = [];
-
-    return items.map((item) => {
-      if (item.source !== "new") return null;
-      const url = URL.createObjectURL(item.file);
-      objectUrlsRef.current.push(url);
-      return url;
-    });
-  }, [items]);
-
+  // Revoke blob URLs only after the next preview set replaces them (or on unmount).
+  // Never revoke inside useMemo — React Compiler can re-run memos and blank the preview.
   useEffect(() => {
-    return () => {
-      for (const url of objectUrlsRef.current) URL.revokeObjectURL(url);
-      objectUrlsRef.current = [];
-    };
-  }, []);
+    const blobUrls = displayPreviews
+      .map((preview) => preview.url)
+      .filter((url) => url.startsWith("blob:"));
 
-  const displayPreviews = previews.map((preview, index) => ({
-    ...preview,
-    url: items[index]?.source === "existing" ? preview.url : (newFileUrls[index] ?? ""),
-  }));
+    return () => {
+      for (const url of blobUrls) URL.revokeObjectURL(url);
+    };
+  }, [displayPreviews]);
 
   const handlePick = (picked: FileList | null) => {
     if (!picked?.length) return;
@@ -151,7 +138,13 @@ export const ProductImageUploader = ({
             )}
           >
             {preview.url ? (
-              <Image src={preview.url} alt="" fill className="object-cover" unoptimized />
+              <Image
+                src={preview.url}
+                alt=""
+                fill
+                unoptimized
+                className="object-cover"
+              />
             ) : null}
 
             {index === 0 ? (

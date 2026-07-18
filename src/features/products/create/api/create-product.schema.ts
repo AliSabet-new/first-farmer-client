@@ -2,6 +2,7 @@ import * as z from "zod";
 
 import {
   isHarvestDateRequiredForProcessStatus,
+  isMapRequiredForProcessStatus,
   OWNER_PRODUCT_PROCESS_STATUSES,
 } from "@/features/products/utils/process-status";
 
@@ -30,10 +31,10 @@ export const createProductSchema = z
       .min(3, "عنوان باید حداقل ۳ کاراکتر باشد")
       .max(255, "عنوان نباید بیشتر از ۲۵۵ کاراکتر باشد"),
     description: z
-      .string()
+      .string({ error: "توضیحات الزامی است" })
       .trim()
-      .max(5000, "توضیحات نباید بیشتر از ۵۰۰۰ کاراکتر باشد")
-      .optional(),
+      .min(10, "توضیحات باید حداقل ۱۰ کاراکتر باشد")
+      .max(5000, "توضیحات نباید بیشتر از ۵۰۰۰ کاراکتر باشد"),
     phone: z
       .string({ error: "شماره تماس الزامی است" })
       .trim()
@@ -59,8 +60,8 @@ export const createProductSchema = z
       .int()
       .positive("انتخاب شهر الزامی است"),
     price: z.coerce.number({ error: "قیمت الزامی است" }).nonnegative("قیمت نامعتبر است").default(0),
-    weight: optionalNumber(z.coerce.number().positive("وزن باید بیشتر از صفر باشد")),
-    isFixedPrice: z.boolean().default(true),
+    weight: z.coerce.number({ error: "مقدار / وزن الزامی است" }).positive("مقدار باید بیشتر از صفر باشد"),
+    isFixedPrice: z.boolean().default(false),
     isNegotiable: z.boolean().default(false),
     isExchangeable: z.boolean().default(false),
     discount: optionalNumber(
@@ -76,6 +77,7 @@ export const createProductSchema = z
     plantedAt: z.string().optional(),
     harvestedAt: z.string().optional(),
     processStatus: z.union([z.enum(OWNER_PRODUCT_PROCESS_STATUSES), z.literal("")]),
+    attributes: z.record(z.string(), z.unknown()).optional(),
   })
   .superRefine((data, ctx) => {
     if (!data.isNegotiable && !(data.price > 0)) {
@@ -103,6 +105,17 @@ export const createProductSchema = z
         message: "لطفا زمان برداشت را تعیین کنید",
       });
     }
+    if (
+      data.processStatus &&
+      isMapRequiredForProcessStatus(data.processStatus) &&
+      (data.latitude == null || data.longitude == null)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["latitude"],
+        message: "موقعیت روی نقشه را انتخاب کنید",
+      });
+    }
   });
 
 export type CreateProductFormValues = z.infer<typeof createProductSchema>;
@@ -121,7 +134,7 @@ export const CREATE_PRODUCT_STEP_FIELDS: Record<
   (keyof CreateProductFormValues)[]
 > = {
   media: [],
-  details: ["title", "categoryId", "description", "processStatus", "harvestedAt", "plantedAt"],
+  details: ["title", "categoryId", "description", "processStatus", "harvestedAt", "plantedAt", "attributes"],
   pricing: ["price", "weight", "isFixedPrice", "isNegotiable", "isExchangeable", "discount"],
   location: [
     "provinceId",

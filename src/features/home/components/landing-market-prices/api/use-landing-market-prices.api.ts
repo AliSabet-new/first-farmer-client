@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { API_URL, STORAGE_URL } from "@/constants";
 import { apiRequest } from "@/lib/api-request";
+import { calcPriceChangePercent } from "@/features/prices/api/market-price.utils";
 
 import type {
   LandingMarketPriceApiItem,
@@ -30,6 +31,17 @@ const normalizeItem = (item: LandingMarketPriceApiItem): LandingMarketPriceItem 
     return null;
   }
 
+  const priceHistory = item.priceHistory.map((entry) => ({
+    minPrice: Number(entry.minPrice),
+    maxPrice: Number(entry.maxPrice),
+    referencePrice: entry.referencePrice != null ? Number(entry.referencePrice) : null,
+  }));
+
+  const changeFromApi =
+    item.changePercent != null && Number.isFinite(Number(item.changePercent))
+      ? Number(item.changePercent)
+      : null;
+
   return {
     id: item.id,
     name: item.commodityName,
@@ -38,11 +50,8 @@ const normalizeItem = (item: LandingMarketPriceApiItem): LandingMarketPriceItem 
     minPrice,
     maxPrice,
     referencePrice: Number.isFinite(referencePrice) ? referencePrice : 0,
-    priceHistory: item.priceHistory.map((entry) => ({
-      minPrice: Number(entry.minPrice),
-      maxPrice: Number(entry.maxPrice),
-      referencePrice: entry.referencePrice != null ? Number(entry.referencePrice) : null,
-    })),
+    changePercent: changeFromApi ?? calcPriceChangePercent(priceHistory),
+    priceHistory,
   };
 };
 
