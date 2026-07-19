@@ -3,8 +3,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
-import { useHasMounted } from "@/hooks/use-has-mounted";
-import { getAuthToken } from "@/lib/auth-token";
+import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 
 import type {
   NotificationListApiResponse,
@@ -44,8 +43,8 @@ export const useNotifications = () => {
 };
 
 export const useUnreadNotificationsCount = () => {
-  const hasMounted = useHasMounted();
-  const token = hasMounted ? getAuthToken() : undefined;
+  // Access cookie is httpOnly — gate on profile auth, not document.cookie.
+  const isAuthenticated = useIsAuthenticated();
 
   return useQuery({
     queryKey: ["notifications", "unread-count"],
@@ -53,7 +52,7 @@ export const useUnreadNotificationsCount = () => {
       const response = await api.get<NotificationUnreadCountResponse>("/notifications/unread-count");
       return Number(response.data?.unread ?? 0);
     },
-    enabled: Boolean(token),
+    enabled: isAuthenticated,
     staleTime: 15_000,
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,

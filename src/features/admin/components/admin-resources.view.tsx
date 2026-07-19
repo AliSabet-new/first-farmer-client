@@ -386,15 +386,15 @@ export const AdminVideosPage = () => {
           return (
             <div className="flex items-center gap-1">
               {isReady && isDraft && publicId ? (
-                <Button
+          <Button
                   type="button"
-                  size="sm"
+            size="sm"
                   variant="secondary"
                   className="h-8 text-xs"
                   onClick={() => setEditPublicId(publicId)}
                 >
                   انتشار
-                </Button>
+          </Button>
               ) : null}
               <AdminRowActions
                 onEdit={isReady ? () => setEditPublicId(publicId) : undefined}
@@ -670,11 +670,11 @@ export const AdminPlatformSettingsPage = () => {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-lg border p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div>
+        <div className="flex items-center justify-between gap-2">
+          <div>
               <h3 className="font-medium">آپلود ویدیو توسط کاربر</h3>
               <p className="text-sm text-muted-foreground">کنترل فعال/غیرفعال مستقیم بدون JSON</p>
-            </div>
+          </div>
             <Switch
               checked={userVideoEnabled}
               onCheckedChange={(next) => userVideoToggleMutation.mutate(next)}
@@ -816,14 +816,14 @@ export const AdminPlatformSettingsPage = () => {
                     <span className="text-sm">{isActive ? "فعال" : "غیرفعال"}</span>
                   </div>
                   <Button
-                    type="button"
+                type="button"
                     variant="destructive"
                     onClick={() => deleteBannerMutation.mutate(id)}
                     disabled={deleteBannerMutation.isPending}
                   >
                     حذف
                   </Button>
-                </div>
+          </div>
               );
             })
           )}
@@ -1061,7 +1061,7 @@ const AdminMarketPriceImportDialog = ({
           />
 
           <div className="flex flex-wrap gap-2">
-            <Button
+          <Button
               type="button"
               variant="secondary"
               size="sm"
@@ -1099,13 +1099,13 @@ const AdminMarketPriceImportDialog = ({
             >
               <Upload className="size-4" />
               انتخاب فایل اکسل
-            </Button>
+          </Button>
             {selectedFile ? (
               <p className="text-sm text-muted-foreground">{selectedFile.name}</p>
             ) : (
               <p className="text-sm text-muted-foreground">فایلی انتخاب نشده است</p>
             )}
-          </div>
+        </div>
 
           {importResult && importResult.errors.length > 0 ? (
             <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 space-y-2 max-h-40 overflow-y-auto">
@@ -1119,7 +1119,7 @@ const AdminMarketPriceImportDialog = ({
                   </li>
                 ))}
               </ul>
-            </div>
+      </div>
           ) : null}
         </div>
 
@@ -1675,7 +1675,7 @@ export const AdminMarketPricesPage = () => {
                   <Plus className="size-4" />
                 )}
                 ایجاد هاب
-              </Button>
+          </Button>
             </div>
           </div>
 
@@ -1696,8 +1696,8 @@ export const AdminMarketPricesPage = () => {
               <div className="space-y-2">
                 {Array.from({ length: 3 }, (_, index) => (
                   <div key={index} className="h-14 animate-pulse rounded-xl bg-muted/60" />
-                ))}
-              </div>
+        ))}
+      </div>
             ) : hubs.length === 0 ? (
               <div className="rounded-xl border border-dashed px-4 py-8 text-center">
                 <p className="text-sm text-muted-foreground">هنوز هابی ثبت نشده است.</p>
@@ -1824,7 +1824,7 @@ export const AdminMarketPricesPage = () => {
                     <Loader2 className="size-4 animate-spin" />
                   ) : null}
                   ذخیره زمان انقضا
-                </Button>
+          </Button>
               </div>
             </div>
           ) : null}
@@ -2154,8 +2154,8 @@ export const AdminMarketPricesPage = () => {
                                       onClick={() => deleteTrackedMutation.mutate(item.id)}
                                       disabled={deleteTrackedMutation.isPending}
                                     >
-                                      حذف
-                                    </Button>
+            حذف
+          </Button>
                                   </div>
                                 </td>
                               </tr>

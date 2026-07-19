@@ -47,7 +47,7 @@ export const OwnerProductCard = ({
           alt={item.title}
           fill
           sizes={OWNER_PRODUCT_IMAGE_SIZES}
-          priority={priority}
+          loading={priority ? "eager" : "lazy"}
           className="object-cover transition duration-500 group-hover:scale-[1.03]"
         />
 
