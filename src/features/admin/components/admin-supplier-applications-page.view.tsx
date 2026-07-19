@@ -19,7 +19,10 @@ import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
 import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-sheet";
 import { ADMIN_SEARCH_DEBOUNCE_MS, PAGE_SIZE } from "@/features/admin/utils/admin-format.utils";
 import type { SupplierApplication, SupplierDocument } from "@/features/businesses/types";
-import { SUPPLIER_APPLICATION_STATUS_LABELS } from "@/features/businesses/utils/marketplace-labels.utils";
+import {
+  SUPPLIER_APPLICATION_CATEGORY_LABELS,
+  SUPPLIER_APPLICATION_STATUS_LABELS,
+} from "@/features/businesses/utils/marketplace-labels.utils";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 
 const STATUS_OPTIONS = [
@@ -30,27 +33,53 @@ const STATUS_OPTIONS = [
   })),
 ];
 
+const CATEGORY_OPTIONS = [
+  { value: "", label: "همه انواع" },
+  ...Object.entries(SUPPLIER_APPLICATION_CATEGORY_LABELS).map(([value, label]) => ({
+    value,
+    label,
+  })),
+];
+
+const EQUIPMENT_OPTIONS = [
+  { value: "", label: "همه ماشین‌آلات" },
+  { value: "DRONE", label: "پهپاد" },
+  { value: "COMBINE", label: "کمباین" },
+];
+
 export const AdminSupplierApplicationsPage = () => {
   const queryClient = useQueryClient();
   const { openEdit, mode, recordId, close } = useAdminUrlSheet();
   const [pageIndex, setPageIndex] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("PENDING");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [equipmentFilter, setEquipmentFilter] = useState("");
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
   const [rejectReason, setRejectReason] = useState("");
 
   useEffect(() => {
     setPageIndex(0);
-  }, [debouncedSearch, statusFilter]);
+  }, [debouncedSearch, statusFilter, categoryFilter, equipmentFilter]);
 
   const listQuery = useQuery({
-    queryKey: ["admin", "supplier-applications", pageIndex, debouncedSearch, statusFilter],
+    queryKey: [
+      "admin",
+      "supplier-applications",
+      pageIndex,
+      debouncedSearch,
+      statusFilter,
+      categoryFilter,
+      equipmentFilter,
+    ],
     queryFn: async () => {
       const response = await adminApi.list<SupplierApplication>("supplier-applications", {
         page: pageIndex,
         limit: PAGE_SIZE,
         search: debouncedSearch || undefined,
         status: statusFilter || undefined,
+        applicationCategory: categoryFilter || undefined,
+        equipmentKind: equipmentFilter || undefined,
       });
       return response.data;
     },
@@ -94,6 +123,24 @@ export const AdminSupplierApplicationsPage = () => {
       { accessorKey: "id", header: "شناسه" },
       { accessorKey: "displayName", header: "متقاضی" },
       {
+        accessorKey: "applicationCategory",
+        header: "نوع درخواست",
+        cell: ({ row }) =>
+          SUPPLIER_APPLICATION_CATEGORY_LABELS[
+            row.original.applicationCategory ?? "SUPPLIER"
+          ],
+      },
+      {
+        accessorKey: "equipmentCapabilities",
+        header: "ماشین‌آلات",
+        cell: ({ row }) => {
+          const capabilities = row.original.equipmentCapabilities ?? [];
+          return capabilities.length
+            ? capabilities.map((item) => (item === "DRONE" ? "پهپاد" : "کمباین")).join("، ")
+            : "—";
+        },
+      },
+      {
         accessorKey: "status",
         header: "وضعیت",
         cell: ({ row }) => <AdminApprovalBadge status={row.original.status} />,
@@ -128,6 +175,18 @@ export const AdminSupplierApplicationsPage = () => {
           value={statusFilter || null}
           onChange={(value) => setStatusFilter(value ?? "")}
           options={STATUS_OPTIONS}
+        />
+        <AdminSelectField
+          label="نوع درخواست"
+          value={categoryFilter || null}
+          onChange={(value) => setCategoryFilter(value ?? "")}
+          options={CATEGORY_OPTIONS}
+        />
+        <AdminSelectField
+          label="ماشین‌آلات"
+          value={equipmentFilter || null}
+          onChange={(value) => setEquipmentFilter(value ?? "")}
+          options={EQUIPMENT_OPTIONS}
         />
       </div>
 
@@ -175,14 +234,45 @@ export const AdminSupplierApplicationsPage = () => {
               <AdminApprovalBadge status={detail.status} />
             </div>
             <InfoRow label="متقاضی" value={detail.displayName} />
+            <InfoRow
+              label="نوع درخواست"
+              value={
+                SUPPLIER_APPLICATION_CATEGORY_LABELS[detail.applicationCategory ?? "SUPPLIER"]
+              }
+            />
             <InfoRow label="تماس" value={detail.contactPhone} />
+            {detail.contactEmail ? <InfoRow label="ایمیل" value={detail.contactEmail} /> : null}
             <InfoRow
               label="موقعیت"
               value={[detail.cityName, detail.provinceName].filter(Boolean).join("، ") || "—"}
             />
+            {detail.addressLine ? <InfoRow label="آدرس" value={detail.addressLine} /> : null}
             {detail.description ? <p className="text-muted-foreground">{detail.description}</p> : null}
             {detail.capacityNotes ? <InfoRow label="ظرفیت" value={detail.capacityNotes} /> : null}
             {detail.coverageNotes ? <InfoRow label="پوشش" value={detail.coverageNotes} /> : null}
+            {detail.serviceRadiusKm ? (
+              <InfoRow label="شعاع پوشش" value={`${detail.serviceRadiusKm} کیلومتر`} />
+            ) : null}
+            {detail.yearsOfExperience != null ? (
+              <InfoRow label="سابقه" value={`${detail.yearsOfExperience} سال`} />
+            ) : null}
+            {detail.operatingHours ? <InfoRow label="ساعات کاری" value={detail.operatingHours} /> : null}
+            {detail.offeredServices?.length ? (
+              <InfoRow label="خدمات" value={detail.offeredServices.join("، ")} />
+            ) : null}
+            {detail.equipmentCapabilities?.length ? (
+              <InfoRow
+                label="ماشین‌آلات"
+                value={detail.equipmentCapabilities
+                  .map((item) => (item === "DRONE" ? "پهپاد" : "کمباین"))
+                  .join("، ")}
+              />
+            ) : null}
+            {detail.licensesNotes ? <InfoRow label="مجوزها" value={detail.licensesNotes} /> : null}
+            {detail.insuranceNotes ? <InfoRow label="بیمه" value={detail.insuranceNotes} /> : null}
+            {detail.websiteUrl ? <InfoRow label="وب‌سایت" value={detail.websiteUrl} /> : null}
+            {detail.instagramUrl ? <InfoRow label="اینستاگرام" value={detail.instagramUrl} /> : null}
+            {detail.telegramUrl ? <InfoRow label="تلگرام" value={detail.telegramUrl} /> : null}
             {detail.interestTags?.length ? (
               <InfoRow label="حوزه‌ها" value={detail.interestTags.join("، ")} />
             ) : null}

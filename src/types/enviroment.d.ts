@@ -3,5 +3,6 @@ declare namespace NodeJS {
     NEXT_PUBLIC_API_URL: string;
     NEXT_PUBLIC_SOCKET_URL?: string;
     NEXT_PUBLIC_STORAGE_URL: string;
+    NEXT_PUBLIC_MAP_IR_API_KEY?: string;
   }
 }

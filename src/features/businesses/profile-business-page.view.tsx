@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Building2,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Drone,
   Inbox,
   Loader2,
   Package,
   Receipt,
   Store,
+  Tractor,
 } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
@@ -32,10 +34,12 @@ import type {
   BusinessProfile,
   BusinessProfileStatus,
   SupplierApplication,
+  SupplierApplicationCategory,
 } from "@/features/businesses/types";
 import {
   MARKETPLACE_VISIBILITY_LABELS,
   PRICE_UNIT_LABELS,
+  SUPPLIER_APPLICATION_CATEGORY_LABELS,
   SUPPLIER_APPLICATION_STATUS_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import {
@@ -43,6 +47,50 @@ import {
   useIncomingMarketplaceRequests,
 } from "@/features/marketplace/api/use-marketplace.api";
 import { cn } from "@/lib/utils";
+
+const CATEGORY_APPLY_OPTIONS: Array<{
+  category: SupplierApplicationCategory;
+  title: string;
+  subtitle: string;
+  href: string;
+  icon: React.ReactNode;
+}> = [
+  {
+    category: "SUPPLIER",
+    title: "تأمین‌کننده محصول",
+    subtitle: "فروش و تأمین محصولات کشاورزی",
+    href: "/suppliers/apply?category=SUPPLIER",
+    icon: <Store size={18} />,
+  },
+  {
+    category: "DRONE",
+    title: "خدمات پهپاد",
+    subtitle: "سم‌پاشی، بذرپاشی و مانیتورینگ",
+    href: "/suppliers/apply?category=DRONE&equipment=DRONE",
+    icon: <Drone size={18} />,
+  },
+  {
+    category: "COMBINE",
+    title: "خدمات کمباین",
+    subtitle: "برداشت و اجاره با اپراتور",
+    href: "/suppliers/apply?category=COMBINE&equipment=COMBINE",
+    icon: <Tractor size={18} />,
+  },
+];
+
+const resolveBusinessCategory = (business: BusinessProfile): SupplierApplicationCategory => {
+  const caps = business.equipmentCapabilities ?? [];
+  if (caps.includes("DRONE") && !caps.includes("COMBINE")) return "DRONE";
+  if (caps.includes("COMBINE") && !caps.includes("DRONE")) return "COMBINE";
+  if ((business.equipmentCount ?? 0) > 0 && (business.productCount ?? 0) === 0) {
+    const kinds = new Set(
+      (business.equipmentOfferings ?? []).map((item) => item.equipmentKind),
+    );
+    if (kinds.has("DRONE") && !kinds.has("COMBINE")) return "DRONE";
+    if (kinds.has("COMBINE") && !kinds.has("DRONE")) return "COMBINE";
+  }
+  return "SUPPLIER";
+};
 
 export const ProfileBusinessPageView = () => {
   const router = useRouter();
@@ -59,7 +107,28 @@ export const ProfileBusinessPageView = () => {
 
   const isLoading = appsLoading || bizLoading;
   const totalProducts = businesses.reduce((sum, b) => sum + (b.productCount ?? 0), 0);
-  const pendingApp = applications.find((app) => app.status === "PENDING");
+  const totalEquipment = businesses.reduce((sum, b) => sum + (b.equipmentCount ?? 0), 0);
+
+  const blockedCategories = useMemo(() => {
+    const blocked = new Set<SupplierApplicationCategory>();
+    for (const app of applications) {
+      const category = app.applicationCategory ?? "SUPPLIER";
+      if (app.status === "PENDING" || app.status === "APPROVED") {
+        blocked.add(category);
+      }
+    }
+    for (const business of businesses) {
+      if (business.status !== "ACTIVE") continue;
+      blocked.add(resolveBusinessCategory(business));
+    }
+    return blocked;
+  }, [applications, businesses]);
+
+  const availableApplyOptions = CATEGORY_APPLY_OPTIONS.filter(
+    (option) => !blockedCategories.has(option.category),
+  );
+
+  const pendingApps = applications.filter((app) => app.status === "PENDING");
   const rejectedApps = applications.filter((app) => app.status === "REJECTED");
 
   if (isLoading) {
@@ -76,23 +145,29 @@ export const ProfileBusinessPageView = () => {
   if (applications.length === 0 && businesses.length === 0) {
     return (
       <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
-        <PageHeader title="کسب‌وکار من" onBack={() => router.push("/profile")} />
-        <div className="px-4 py-8">
-          <div className="rounded-2xl border border-dashed border-border/70 bg-card px-5 py-10 text-center shadow-sm">
+        <PageHeader title="کسب‌وکارهای من" onBack={() => router.push("/profile")} />
+        <div className="space-y-4 px-4 py-6">
+          <div className="rounded-2xl border border-dashed border-border/70 bg-card px-5 py-8 text-center shadow-sm">
             <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Building2 className="size-6" />
             </span>
-            <p className="mt-4 text-[15px] font-bold">هنوز تأمین‌کننده نیستید</p>
+            <p className="mt-4 text-[15px] font-bold">هنوز کسب‌وکاری ندارید</p>
             <p className="mt-2 text-[13px] leading-6 text-muted-foreground">
-              با هویت کاربری خود درخواست دهید. پس از تأیید می‌توانید محصول ثبت کنید.
+              می‌توانید برای تأمین محصول، پهپاد و کمباین به‌صورت جداگانه درخواست دهید و هر کدام را از
+              داشبورد خودش مدیریت کنید.
             </p>
-            <Button asChild className="mt-5 w-full rounded-lg">
-              <Link href="/suppliers/apply">شروع درخواست</Link>
-            </Button>
-            <Button asChild variant="ghost" className="mt-1 w-full">
-              <Link href="/suppliers">مشاهده تأمین‌کنندگان</Link>
-            </Button>
           </div>
+          <MenuSection title="شروع درخواست">
+            {CATEGORY_APPLY_OPTIONS.map((option) => (
+              <MenuRow
+                key={option.category}
+                icon={option.icon}
+                title={option.title}
+                subtitle={option.subtitle}
+                href={option.href}
+              />
+            ))}
+          </MenuSection>
         </div>
         <MobileTabBarWithSuspense />
       </div>
@@ -101,7 +176,7 @@ export const ProfileBusinessPageView = () => {
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
-      <PageHeader title="کسب‌وکار من" onBack={() => router.push("/profile")} />
+      <PageHeader title="کسب‌وکارهای من" onBack={() => router.push("/profile")} />
 
       <div className="space-y-6 px-4 py-5">
         <div className="flex items-stretch border-b border-border pb-4">
@@ -109,25 +184,41 @@ export const ProfileBusinessPageView = () => {
           <div className="w-px self-stretch bg-border" aria-hidden />
           <StatCell label="محصول" value={totalProducts} />
           <div className="w-px self-stretch bg-border" aria-hidden />
-          <StatCell label="نیازمندی" value={incoming.length} />
+          <StatCell label="ماشین" value={totalEquipment} />
         </div>
 
         {businesses.length > 0 ? (
-          <MenuSection title="کسب‌وکارها">
+          <MenuSection title="داشبوردها">
             {businesses.map((business) => (
               <BusinessRow key={business.id} business={business} />
             ))}
           </MenuSection>
         ) : null}
 
-        {(pendingApp || rejectedApps.length > 0) && (
-          <MenuSection title="وضعیت درخواست">
-            {pendingApp ? <ApplicationRow application={pendingApp} /> : null}
-            {rejectedApps.map((app) => (
-              <ApplicationRow key={app.id} application={app} />
+        {(pendingApps.length > 0 || rejectedApps.length > 0) && (
+          <MenuSection title="وضعیت درخواست‌ها">
+            {pendingApps.map((application) => (
+              <ApplicationRow key={application.id} application={application} />
+            ))}
+            {rejectedApps.map((application) => (
+              <ApplicationRow key={application.id} application={application} />
             ))}
           </MenuSection>
         )}
+
+        {availableApplyOptions.length > 0 ? (
+          <MenuSection title="درخواست جدید">
+            {availableApplyOptions.map((option) => (
+              <MenuRow
+                key={option.category}
+                icon={option.icon}
+                title={option.title}
+                subtitle={option.subtitle}
+                href={option.href}
+              />
+            ))}
+          </MenuSection>
+        ) : null}
 
         {activeBusinesses.length > 0 ? (
           <MenuSection title="نیازمندی‌های خریداران">
@@ -169,10 +260,16 @@ export const ProfileBusinessPageView = () => {
         ) : null}
 
         <MenuSection title="میانبرها">
+          <MenuRow icon={<Store size={18} />} title="بازار تأمین‌کنندگان" href="/suppliers" />
           <MenuRow
-            icon={<Store size={18} />}
-            title="بازار تأمین‌کنندگان"
-            href="/suppliers"
+            icon={<Package size={18} />}
+            title="فهرست پهپاد"
+            href="/equipment/drone"
+          />
+          <MenuRow
+            icon={<Package size={18} />}
+            title="فهرست کمباین"
+            href="/equipment/combine"
           />
           <MenuRow
             icon={<ClipboardList size={18} />}
@@ -273,14 +370,21 @@ const BUSINESS_STATUS_LABELS: Record<BusinessProfileStatus, string> = {
 };
 
 const BusinessRow = ({ business }: { business: BusinessProfile }) => {
+  const category = resolveBusinessCategory(business);
   const location = [business.cityName, business.provinceName].filter(Boolean).join("، ");
   const subtitle = [
+    SUPPLIER_APPLICATION_CATEGORY_LABELS[category],
     BUSINESS_STATUS_LABELS[business.status],
     location || null,
-    `${(business.productCount ?? 0).toLocaleString("fa-IR")} محصول`,
+    category === "SUPPLIER"
+      ? `${(business.productCount ?? 0).toLocaleString("fa-IR")} محصول`
+      : `${(business.equipmentCount ?? 0).toLocaleString("fa-IR")} ماشین`,
   ]
     .filter(Boolean)
     .join(" · ");
+
+  const Icon =
+    category === "DRONE" ? Drone : category === "COMBINE" ? Tractor : Building2;
 
   return (
     <Link
@@ -288,7 +392,7 @@ const BusinessRow = ({ business }: { business: BusinessProfile }) => {
       className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
     >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-        <Building2 size={18} />
+        <Icon size={18} />
       </span>
       <div className="min-w-0 flex-1 text-right">
         <span className="block truncate text-[13px] font-semibold">{business.name}</span>
@@ -300,13 +404,15 @@ const BusinessRow = ({ business }: { business: BusinessProfile }) => {
 };
 
 const ApplicationRow = ({ application }: { application: SupplierApplication }) => {
+  const category = application.applicationCategory ?? "SUPPLIER";
   const isRejected = application.status === "REJECTED";
-  const href =
-    isRejected
-      ? "/suppliers/apply"
-      : application.status === "APPROVED" && application.businessProfileId
-        ? `/profile/business/${application.businessProfileId}`
-        : undefined;
+  const href = isRejected
+    ? `/suppliers/apply?category=${category}&applicationId=${application.id}${
+        category !== "SUPPLIER" ? `&equipment=${category}` : ""
+      }`
+    : application.status === "APPROVED" && application.businessProfileId
+      ? `/profile/business/${application.businessProfileId}`
+      : undefined;
 
   const content = (
     <>
@@ -318,10 +424,17 @@ const ApplicationRow = ({ application }: { application: SupplierApplication }) =
           application.status === "REJECTED" && "bg-rose-50 text-rose-600",
         )}
       >
-        <ClipboardList size={18} />
+        {category === "DRONE" ? (
+          <Drone size={18} />
+        ) : category === "COMBINE" ? (
+          <Tractor size={18} />
+        ) : (
+          <ClipboardList size={18} />
+        )}
       </span>
       <div className="min-w-0 flex-1 text-right">
         <span className="block text-[13px] font-semibold">
+          {SUPPLIER_APPLICATION_CATEGORY_LABELS[category]} ·{" "}
           {SUPPLIER_APPLICATION_STATUS_LABELS[application.status]}
         </span>
         <span className="mt-0.5 block text-[11px] text-muted-foreground">
@@ -412,7 +525,7 @@ const CreateProposalSheet = ({
               >
                 {businesses.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.name}
+                    {b.name} · {SUPPLIER_APPLICATION_CATEGORY_LABELS[resolveBusinessCategory(b)]}
                   </option>
                 ))}
               </select>

@@ -10,7 +10,9 @@ export type LandingShortcutIconKey =
   | "specials"
   | "productsMap"
   | "analytics"
-  | "suppliers";
+  | "suppliers"
+  | "equipmentDrone"
+  | "equipmentCombine";
 
 export type LandingShortcutItem = {
   id: string;
@@ -30,6 +32,20 @@ export type LandingShortcutSection = {
 
 /** Second home services grid — icons from /public/icons/new */
 export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
+  {
+    id: "equipment-drone",
+    title: "پهپاد",
+    href: "/equipment/drone",
+    iconKey: "equipmentDrone",
+    badgeLabel: "جدید",
+  },
+  {
+    id: "equipment-combine",
+    title: "کمباین",
+    href: "/equipment/combine",
+    iconKey: "equipmentCombine",
+    badgeLabel: "جدید",
+  },
   {
     id: "articles",
     title: "مجله",

@@ -6,29 +6,9 @@ import { Crosshair, LocateFixed, Maximize2, X } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { cn } from "@/lib/utils";
+import { DEFAULT_MAP_STYLE, IRAN_CENTER } from "@/features/map/map.utils";
 
-const MAP_STYLE = {
-  version: 8 as const,
-  sources: {
-    osm: {
-      type: "raster" as const,
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      attribution: "© OpenStreetMap",
-    },
-  },
-  layers: [
-    {
-      id: "osm",
-      type: "raster" as const,
-      source: "osm",
-      minzoom: 0,
-      maxzoom: 19,
-    },
-  ],
-};
-
-const DEFAULT_CENTER = { latitude: 32.4279, longitude: 53.688 };
+const DEFAULT_CENTER = { latitude: IRAN_CENTER.latitude, longitude: IRAN_CENTER.longitude };
 
 const ProductMapMarker = ({
   draggable = false,
@@ -106,7 +86,7 @@ export const ProductMapPicker = ({
         ...center,
         zoom: hasPin ? 14 : 5,
       }}
-      mapStyle={MAP_STYLE}
+      mapStyle={DEFAULT_MAP_STYLE}
       style={{ width: "100%", height }}
       scrollZoom={interactive && !disabled}
       dragPan={interactive && !disabled}

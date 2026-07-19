@@ -128,16 +128,40 @@ export const resolveArticleBodyHtml = (html: string): string => {
   });
 };
 
+const toStoredArticleImagePath = (raw: string): string => {
+  let value = raw.trim();
+  if (!value || value.startsWith("data:") || value.startsWith("blob:")) return "";
+
+  const storageBase = STORAGE_URL?.replace(/\/$/, "");
+  if (storageBase && value.startsWith(storageBase)) {
+    value = value.slice(storageBase.length).replace(/^\/+/, "");
+  }
+
+  try {
+    if (/^https?:\/\//i.test(value)) {
+      value = new URL(value).pathname.replace(/^\/+/, "");
+    }
+  } catch {
+    // keep the original string and normalize below
+  }
+
+  if (value.startsWith("/public/")) value = value.slice(1);
+  value = normalizeArticleStoragePath(value);
+  return value.startsWith("public/articles/") ? value : "";
+};
+
 export const prepareArticleBodyForStorage = (html: string): string => {
   if (!html) return html;
 
-  const storageBase = STORAGE_URL?.replace(/\/$/, "");
-
-  const withImgPaths = html.replace(/<img\b([^>]*?)>/gi, (match, attrs) => {
+  const withImgPaths = html.replace(/<img\b([^>]*?)>/gi, (_match, attrs) => {
     const pathMatch = attrs.match(/data-storage-path=(["'])(.*?)\1/i);
-    if (!pathMatch) return match;
+    const srcMatch = attrs.match(/\bsrc=(["'])(.*?)\1/i);
+    const path =
+      toStoredArticleImagePath(pathMatch?.[2] ?? "") ||
+      toStoredArticleImagePath(srcMatch?.[2] ?? "");
 
-    const path = normalizeArticleStoragePath(pathMatch[2]);
+    if (!path) return `<img${attrs}>`;
+
     let nextAttrs = attrs;
     if (/\bsrc=/i.test(nextAttrs)) {
       nextAttrs = nextAttrs.replace(/\bsrc=(["'])(.*?)\1/i, `src="${path}"`);
@@ -145,25 +169,29 @@ export const prepareArticleBodyForStorage = (html: string): string => {
       nextAttrs = ` src="${path}"${nextAttrs}`;
     }
 
+    if (/\bdata-storage-path=/i.test(nextAttrs)) {
+      nextAttrs = nextAttrs.replace(/\bdata-storage-path=(["'])(.*?)\1/i, `data-storage-path="${path}"`);
+    } else {
+      nextAttrs += ` data-storage-path="${path}"`;
+    }
+
     nextAttrs = nextAttrs.replace(/\sstyle=(["'])[^"']*\1/i, "");
     return `<img${nextAttrs}>`;
   });
 
   return withImgPaths.replace(SRC_ATTR_PATTERN, (_, quote, src) => {
-    let value = src.trim();
+    const articlePath = toStoredArticleImagePath(src);
+    if (articlePath) return `src=${quote}${articlePath}${quote}`;
 
+    let value = src.trim();
+    const storageBase = STORAGE_URL?.replace(/\/$/, "");
     if (storageBase && value.startsWith(storageBase)) {
       value = value.slice(storageBase.length).replace(/^\/+/, "");
     }
-
-    if (value.startsWith("/public/")) {
-      value = value.slice(1);
-    }
-
+    if (value.startsWith("/public/")) value = value.slice(1);
     if (!value.startsWith("public/") && !value.startsWith("http") && !value.startsWith("data:")) {
       value = normalizeArticleStoragePath(value);
     }
-
     return `src=${quote}${value}${quote}`;
   });
 };

@@ -40,7 +40,7 @@ export type BusinessDetailViewProps = {
   slug: string;
 };
 
-type ProfileTabId = "details" | "products" | "reviews";
+type ProfileTabId = "details" | "products" | "equipment" | "reviews";
 
 const faNumber = (value: number) => value.toLocaleString("fa-IR");
 
@@ -247,6 +247,13 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
             [
               { id: "details" as const, label: "جزئیات" },
               {
+                id: "equipment" as const,
+                label:
+                  (business.equipmentCount ?? business.equipmentOfferings?.length ?? 0) > 0
+                    ? `ماشین‌ها (${faNumber(business.equipmentCount ?? business.equipmentOfferings?.length ?? 0)})`
+                    : "ماشین‌ها",
+              },
+              {
                 id: "products" as const,
                 label: productsCount > 0 ? `محصولات (${faNumber(productsCount)})` : "محصولات",
               },
@@ -343,6 +350,48 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
               </p>
             ) : null}
           </div>
+        ) : null}
+
+        {/* Equipment tab */}
+        {tab === "equipment" ? (
+          (business.equipmentOfferings?.length ?? 0) === 0 ? (
+            <div className="px-4 py-12 text-center">
+              <Truck className="mx-auto size-8 text-muted-foreground/40" />
+              <p className="mt-2 text-xs text-muted-foreground">پهپاد یا کمباینی ثبت نشده</p>
+            </div>
+          ) : (
+            <div className="space-y-2 px-4 py-4">
+              {(business.equipmentOfferings ?? []).map((item) => {
+                const cover = resolveStorageUrl(item.coverImage);
+                return (
+                  <Link
+                    key={item.id}
+                    href={`/equipment/${item.id}`}
+                    className="flex gap-3 rounded-2xl border p-3 transition hover:border-primary/40"
+                  >
+                    <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted">
+                      {cover ? (
+                        <Image src={cover} alt="" fill unoptimized className="object-cover" />
+                      ) : (
+                        <div className="flex size-full items-center justify-center text-muted-foreground">
+                          <Truck className="size-5" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] font-medium text-primary">
+                        {item.equipmentKind === "DRONE" ? "پهپاد / درون" : "کمباین"}
+                      </p>
+                      <p className="truncate text-sm font-semibold">{item.title}</p>
+                      <p className="mt-1 text-xs font-bold text-primary">
+                        {formatPrice(item.priceRate)}
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )
         ) : null}
 
         {/* Products tab */}

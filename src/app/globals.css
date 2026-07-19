@@ -311,3 +311,49 @@
     transform: translateX(50%);
   }
 }
+
+/* Full CKEditor surface used by the admin article editor. */
+.admin-article-editor .ck-editor {
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+}
+
+.admin-article-editor .ck-editor__top {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+.admin-article-editor .ck-sticky-panel__content {
+  border-radius: 0.75rem 0.75rem 0 0;
+}
+
+.admin-article-editor .ck-toolbar {
+  border-color: rgb(226 232 240);
+  background: rgb(248 250 252 / 0.97);
+  backdrop-filter: blur(12px);
+}
+
+.admin-article-editor .ck-editor__editable_inline {
+  min-height: 280px;
+  border-color: rgb(226 232 240);
+  padding: 1rem 1.25rem;
+  line-height: 2;
+}
+
+.admin-article-editor--tall .ck-editor__editable_inline {
+  min-height: 480px;
+}
+
+.admin-article-editor .ck-content {
+  text-align: right;
+}
+
+.admin-article-editor .ck-content figure.image,
+.admin-article-editor .ck-content figure.table {
+  margin-block: 1.25rem;
+}
+
+.admin-article-editor .ck-content img {
+  border-radius: 0.75rem;
+}

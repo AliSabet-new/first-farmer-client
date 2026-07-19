@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 
 import { DropZone } from "@/components/drop-zone";
@@ -8,12 +9,26 @@ import { PersianDateTimePicker } from "@/components/persian-datetime-picker/pers
 import { Button } from "@/components/ui/button";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { AdminContentTagPicker } from "@/features/admin/components/admin-content-tag-picker.view";
-import { AdminRichTextEditor } from "@/features/admin/components/admin-rich-text-editor.view";
 import {
   AdminSelectField,
   AdminTextField,
   CONTENT_STATUS_OPTIONS,
 } from "@/features/admin/components/admin-form-fields.view";
+
+const AdminRichTextEditor = dynamic(
+  () =>
+    import("@/features/admin/components/admin-ckeditor.view").then(
+      (module) => module.AdminRichTextEditor,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex min-h-[280px] items-center justify-center rounded-xl border border-dashed border-border bg-muted/20 text-sm text-muted-foreground">
+        در حال بارگذاری ویرایشگر…
+      </div>
+    ),
+  },
+);
 
 const toIsoStringOrEmpty = (value?: unknown) => {
   if (!value) return "";

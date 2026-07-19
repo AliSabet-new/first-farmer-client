@@ -4,21 +4,30 @@ import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
 
-import type { ApiResponse, SupplierApplication } from "@/features/businesses/types";
+import type {
+  ApiResponse,
+  SupplierApplication,
+  SupplierApplicationCategory,
+} from "@/features/businesses/types";
 
 export const supplierApplicationKeys = {
   all: ["supplier-application"] as const,
-  mine: () => [...supplierApplicationKeys.all, "mine"] as const,
+  mine: (category?: SupplierApplicationCategory) =>
+    [...supplierApplicationKeys.all, "mine", category ?? "latest"] as const,
   mineList: () => [...supplierApplicationKeys.all, "mine", "list"] as const,
 };
 
-export const useMySupplierApplication = (enabled = true) => {
+export const useMySupplierApplication = (
+  enabled = true,
+  category?: SupplierApplicationCategory,
+) => {
   return useQuery({
-    queryKey: supplierApplicationKeys.mine(),
+    queryKey: supplierApplicationKeys.mine(category),
     enabled,
     queryFn: async () => {
+      const query = category ? `?category=${category}` : "";
       const response = await api.get<ApiResponse<SupplierApplication | null>>(
-        "/supplier-applications/mine",
+        `/supplier-applications/mine${query}`,
       );
       return response.data ?? null;
     },

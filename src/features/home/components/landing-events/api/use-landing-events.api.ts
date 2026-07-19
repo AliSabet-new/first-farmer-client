@@ -21,15 +21,12 @@ const resolveMediaUrl = (value?: string | null): string | null => {
   return `${STORAGE_URL}${value.startsWith("/") ? value : `/${value}`}`;
 };
 
-const normalizeItem = (item: LandingEventApiItem): LandingEventItem | null => {
-  const coverImageUrl = resolveMediaUrl(item.coverImage);
-  if (!coverImageUrl) return null;
-
+const normalizeItem = (item: LandingEventApiItem): LandingEventItem => {
   return {
     id: item.id,
     title: item.title?.trim() || "رویداد",
     slug: item.slug,
-    coverImageUrl,
+    coverImageUrl: resolveMediaUrl(item.coverImage),
     location: item.location,
     startsAt: item.startsAt,
   };
@@ -46,10 +43,7 @@ export const useLandingEvents = () => {
         "GET",
       );
 
-      return (response.data?.items ?? [])
-        .map(normalizeItem)
-        .filter((item): item is LandingEventItem => item != null)
-        .slice(0, 8);
+      return (response.data?.items ?? []).map(normalizeItem).slice(0, 8);
     },
   });
 };

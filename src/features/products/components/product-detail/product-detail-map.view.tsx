@@ -6,27 +6,7 @@ import { MapPin, X } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { cn } from "@/lib/utils";
-
-const MAP_STYLE = {
-  version: 8 as const,
-  sources: {
-    osm: {
-      type: "raster" as const,
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      attribution: "© OpenStreetMap",
-    },
-  },
-  layers: [
-    {
-      id: "osm",
-      type: "raster" as const,
-      source: "osm",
-      minzoom: 0,
-      maxzoom: 19,
-    },
-  ],
-};
+import { DEFAULT_MAP_STYLE } from "@/features/map/map.utils";
 
 type ProductDetailMapProps = {
   latitude: number;
@@ -46,7 +26,7 @@ export const ProductDetailMap = ({ latitude, longitude, className }: ProductDeta
   const previewMap = (interactive: boolean, height: string) => (
     <Map
       initialViewState={initialView}
-      mapStyle={MAP_STYLE}
+      mapStyle={DEFAULT_MAP_STYLE}
       style={{ width: "100%", height }}
       scrollZoom={interactive}
       dragPan={interactive}

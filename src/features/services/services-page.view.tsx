@@ -9,6 +9,8 @@ import { ServicesRowCard } from "@/features/services/components/services-row-car
 import { ServicesSectionHeader } from "@/features/services/components/services-section-header.view";
 import {
   SERVICES_APP_LINK,
+  SERVICES_EQUIPMENT_COMBINE_MAP_LINK,
+  SERVICES_EQUIPMENT_MAP_LINK,
   SERVICES_QUICK_ACTIONS,
   SERVICES_SUPPORT_LINKS,
 } from "@/features/services/services.config";
@@ -90,6 +92,14 @@ export const ServicesPageView = () => {
         <section>
           <ServicesSectionHeader title="اپلیکیشن" />
           <ServicesRowCard item={SERVICES_APP_LINK} />
+        </section>
+
+        <section>
+          <ServicesSectionHeader title="نقشه ماشین‌آلات" />
+          <div className="space-y-2">
+            <ServicesRowCard item={SERVICES_EQUIPMENT_MAP_LINK} />
+            <ServicesRowCard item={SERVICES_EQUIPMENT_COMBINE_MAP_LINK} />
+          </div>
         </section>
 
         <section>

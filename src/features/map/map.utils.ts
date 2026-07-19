@@ -28,6 +28,12 @@ export const IRAN_CENTER = {
 
 const MAP_GLYPHS = "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf";
 
+/** map.ir tile styles used in avalkeshavarz-4 (`p` = streets, `y` = satellite with labels). */
+const MAP_IR_API_KEY = process.env.NEXT_PUBLIC_MAP_IR_API_KEY?.trim() ?? "";
+
+const mapIrTileUrl = (styleCode: "p" | "y") =>
+  `https://map.ir/raster/xyz/1.0.0/google:${styleCode}@EPSG:900913@png/{z}/{x}/{y}.png?x-api-key=${MAP_IR_API_KEY}`;
+
 const rasterStyle = (
   id: string,
   tiles: string[],
@@ -52,19 +58,40 @@ const rasterStyle = (
       minzoom: 0,
       maxzoom: 19,
       paint: {
-        "raster-saturation": paint?.saturation ?? -0.1,
-        "raster-contrast": paint?.contrast ?? 0.04,
+        "raster-saturation": paint?.saturation ?? 0,
+        "raster-contrast": paint?.contrast ?? 0,
       },
     },
   ],
 });
 
+const cartoStreetsFallback = rasterStyle(
+  "carto-voyager",
+  ["https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png"],
+  "© CARTO · © OpenStreetMap",
+  { saturation: -0.1, contrast: 0.04 },
+);
+
+const esriSatelliteFallback = rasterStyle(
+  "esri-imagery",
+  ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+  "© Esri",
+  { saturation: 0, contrast: 0.06 },
+);
+
+const mapIrStreets = MAP_IR_API_KEY
+  ? rasterStyle("mapir-streets", [mapIrTileUrl("p")], "© map.ir")
+  : cartoStreetsFallback;
+
+const mapIrSatellite = MAP_IR_API_KEY
+  ? rasterStyle("mapir-satellite", [mapIrTileUrl("y")], "© map.ir")
+  : esriSatelliteFallback;
+
+/** Default basemap for create forms, equipment map, and product maps. */
+export const DEFAULT_MAP_STYLE = mapIrStreets;
+
 export const MAP_STYLES: Record<MapBaseStyleId, StyleSpecification> = {
-  streets: rasterStyle(
-    "carto-voyager",
-    ["https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png"],
-    "© CARTO · © OpenStreetMap",
-  ),
+  streets: mapIrStreets,
   light: rasterStyle(
     "carto-positron",
     ["https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png"],
@@ -77,12 +104,7 @@ export const MAP_STYLES: Record<MapBaseStyleId, StyleSpecification> = {
     "© CARTO · © OpenStreetMap",
     { saturation: 0.05, contrast: 0.08 },
   ),
-  satellite: rasterStyle(
-    "esri-imagery",
-    ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
-    "© Esri",
-    { saturation: 0, contrast: 0.06 },
-  ),
+  satellite: mapIrSatellite,
   terrain: rasterStyle(
     "opentopomap",
     ["https://tile.opentopomap.org/{z}/{x}/{y}.png"],

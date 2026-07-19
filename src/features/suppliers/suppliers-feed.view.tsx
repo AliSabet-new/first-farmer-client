@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BadgeCheck,
   ChevronLeft,
@@ -14,6 +14,7 @@ import {
   Package,
   Plus,
   Search,
+  Tractor,
   UserRound,
 } from "lucide-react";
 import { FreeMode } from "swiper/modules";
@@ -28,8 +29,14 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBusinessesFeed } from "@/features/businesses/api/use-businesses-feed.api";
 import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
+import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
+import {
+  ApplyCategorySheet,
+  buildApplyHref,
+  type ApplyCategoryOption,
+} from "@/features/businesses/components/apply-category-sheet.view";
 import { BusinessRequestSheet } from "@/features/businesses/components/business-request-sheet.view";
-import type { BusinessProfile } from "@/features/businesses/types";
+import type { BusinessProfile, SupplierApplicationCategory } from "@/features/businesses/types";
 import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
 import {
   profileDisplayName,
@@ -41,6 +48,24 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 
+const ALL_APPLY_OPTIONS: ApplyCategoryOption[] = [
+  {
+    category: "SUPPLIER",
+    subtitle: "فروش و تأمین محصولات کشاورزی",
+    href: buildApplyHref("SUPPLIER"),
+  },
+  {
+    category: "DRONE",
+    subtitle: "سم‌پاشی، بذرپاشی و مانیتورینگ",
+    href: buildApplyHref("DRONE"),
+  },
+  {
+    category: "COMBINE",
+    subtitle: "برداشت و اجاره با اپراتور",
+    href: buildApplyHref("COMBINE"),
+  },
+];
+
 export const SuppliersFeedView = () => {
   const router = useRouter();
   const { isLoading: profileLoading } = useProfile();
@@ -50,10 +75,44 @@ export const SuppliersFeedView = () => {
   const { items, isInitialLoading, isEmpty, canLoadMore, isFetchingNextPage, fetchNextPage } =
     useBusinessesFeed({ search: debouncedSearch.trim() || undefined });
   const { data: myBusinesses = [], isLoading: myBizLoading } = useMyBusinesses(isAuthenticated);
-  const isSupplier = isAuthenticated && myBusinesses.some((b) => b.status === "ACTIVE");
-  const canShowBecomeSupplier = isAuthenticated && !myBizLoading && !isSupplier;
+  const { data: myApplications = [], isLoading: myAppLoading } =
+    useMySupplierApplicationsList(isAuthenticated);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const [requestOpen, setRequestOpen] = useState(false);
+  const [applySheetOpen, setApplySheetOpen] = useState(false);
+
+  const blockedCategories = useMemo(() => {
+    const blocked = new Set<SupplierApplicationCategory>();
+    for (const app of myApplications) {
+      const category = app.applicationCategory ?? "SUPPLIER";
+      if (app.status === "PENDING" || app.status === "APPROVED") blocked.add(category);
+    }
+    for (const business of myBusinesses) {
+      if (business.status !== "ACTIVE") continue;
+      const caps = business.equipmentCapabilities ?? [];
+      if (caps.includes("DRONE") && !caps.includes("COMBINE")) blocked.add("DRONE");
+      else if (caps.includes("COMBINE") && !caps.includes("DRONE")) blocked.add("COMBINE");
+      else blocked.add("SUPPLIER");
+    }
+    return blocked;
+  }, [myApplications, myBusinesses]);
+
+  const applyOptions = useMemo(
+    () => ALL_APPLY_OPTIONS.filter((option) => !blockedCategories.has(option.category)),
+    [blockedCategories],
+  );
+
+  const canShowBecomeSupplier =
+    !isAuthenticated || (!myBizLoading && !myAppLoading && applyOptions.length > 0);
+
+  const openApplySheet = () => {
+    if (profileLoading) return;
+    if (!isAuthenticated) {
+      window.location.href = `/auth/signin?backlink=${encodeURIComponent("/suppliers")}`;
+      return;
+    }
+    setApplySheetOpen(true);
+  };
 
   useEffect(() => {
     const el = loadMoreRef.current;
@@ -104,14 +163,15 @@ export const SuppliersFeedView = () => {
           </button>
 
           {canShowBecomeSupplier ? (
-            <Link
-              href="/suppliers/apply"
+            <button
+              type="button"
+              onClick={openApplySheet}
               className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition hover:bg-muted active:scale-95"
-              aria-label="تأمین‌کننده شوید"
-              title="تأمین‌کننده شوید"
+              aria-label="درخواست ارائه خدمت"
+              title="درخواست ارائه خدمت"
             >
               <Plus className="size-5" />
-            </Link>
+            </button>
           ) : null}
         </div>
         <div className="px-4 pb-3">
@@ -128,6 +188,24 @@ export const SuppliersFeedView = () => {
       </header>
 
       <main className="space-y-4 px-4 py-4">
+        {!debouncedSearch ? (
+          <Link
+            href="/equipment/drone"
+            className="flex items-center gap-3 rounded-2xl border border-primary/15 bg-primary/5 p-3 transition hover:border-primary/30 active:scale-[0.99]"
+          >
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Tractor className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-bold">پهپاد و کمباین</span>
+              <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                نزدیک‌ترین سرویس سم‌پاشی و برداشت را پیدا کنید
+              </span>
+            </span>
+            <ChevronLeft className="size-4 shrink-0 text-primary/60" />
+          </Link>
+        ) : null}
+
         {isInitialLoading ? (
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -148,8 +226,8 @@ export const SuppliersFeedView = () => {
                 : "اولین نفر باشید و با هویت خود عضو شوید"}
             </p>
             {!debouncedSearch && canShowBecomeSupplier ? (
-              <Button asChild className="mt-5">
-                <Link href="/suppliers/apply">درخواست تأمین‌کننده</Link>
+              <Button className="mt-5" onClick={openApplySheet}>
+                شروع درخواست
               </Button>
             ) : null}
           </div>
@@ -170,6 +248,11 @@ export const SuppliersFeedView = () => {
         open={requestOpen}
         onOpenChange={setRequestOpen}
         visibility="OPEN_BID"
+      />
+      <ApplyCategorySheet
+        open={applySheetOpen}
+        onOpenChange={setApplySheetOpen}
+        options={applyOptions}
       />
     </div>
   );

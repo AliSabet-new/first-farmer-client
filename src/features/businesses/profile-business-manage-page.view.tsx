@@ -14,6 +14,8 @@ import {
   Phone,
   Plus,
   Settings2,
+  Tractor,
+  Trash2,
 } from "lucide-react";
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
@@ -30,7 +32,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
 import { useMyBusinessById } from "@/features/businesses/api/use-my-business.api";
 import { useUpdateBusiness } from "@/features/businesses/api/use-update-business.api";
-import type { BusinessProduct } from "@/features/businesses/types";
+import type { BusinessProduct, BusinessProfile } from "@/features/businesses/types";
+import {
+  useDeleteEquipmentOffering,
+  useUpdateEquipmentOffering,
+} from "@/features/equipment/api/use-equipment.api";
+import {
+  AvailabilityBadge,
+  EquipmentKindIcon,
+} from "@/features/equipment/components/equipment-badges";
 import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
@@ -153,14 +163,37 @@ export const ProfileBusinessManagePageView = ({
         </div>
 
         {isActive ? (
-          <button
-            type="button"
-            onClick={() => router.push(`/products/new?businessId=${business.id}`)}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2.5 text-[13px] font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]"
+          <div
+            className={cn(
+              "grid gap-2",
+              (business.equipmentCapabilities?.length ?? 0) > 0 ? "grid-cols-2" : "grid-cols-1",
+            )}
           >
-            <Plus className="size-4" strokeWidth={2.5} />
-            محصول جدید
-          </button>
+            <button
+              type="button"
+              onClick={() => router.push(`/products/new?businessId=${business.id}`)}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2.5 text-[13px] font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]"
+            >
+              <Plus className="size-4" strokeWidth={2.5} />
+              محصول جدید
+            </button>
+            {(business.equipmentCapabilities?.length ?? 0) > 0 ? (
+              <button
+                type="button"
+                onClick={() => router.push(`/equipment/new?businessId=${business.id}`)}
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-600 bg-emerald-50 px-3 py-2.5 text-[13px] font-semibold text-emerald-800 transition hover:bg-emerald-100 active:scale-[0.98]"
+              >
+                <Plus className="size-4" strokeWidth={2.5} />
+                {(business.equipmentCapabilities ?? []).includes("DRONE") &&
+                !(business.equipmentCapabilities ?? []).includes("COMBINE")
+                  ? "پهپاد جدید"
+                  : (business.equipmentCapabilities ?? []).includes("COMBINE") &&
+                      !(business.equipmentCapabilities ?? []).includes("DRONE")
+                    ? "کمباین جدید"
+                    : "پهپاد / کمباین"}
+              </button>
+            ) : null}
+          </div>
         ) : null}
 
         <MenuSection title="اقدامات">
@@ -185,6 +218,25 @@ export const ProfileBusinessManagePageView = ({
             </button>
           ) : null}
         </MenuSection>
+
+        <section className="space-y-1.5">
+          <h3 className="px-1 text-[11px] font-semibold text-muted-foreground">پهپاد و کمباین</h3>
+          {(business.equipmentOfferings?.length ?? 0) === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border/70 bg-card px-5 py-8 text-center shadow-sm">
+              <Tractor className="mx-auto size-8 text-muted-foreground/40" />
+              <p className="mt-3 text-[13px] font-medium">ماشینی ثبت نشده</p>
+              <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                پهپاد و کمباین را با موقعیت دقیق روی نقشه ثبت کنید
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-0.5 rounded-2xl border border-border/70 bg-card p-1.5 shadow-sm">
+              {(business.equipmentOfferings ?? []).map((item) => (
+                <OwnedEquipmentRow key={item.id} item={item} />
+              ))}
+            </div>
+          )}
+        </section>
 
         <section className="space-y-1.5">
           <h3 className="px-1 text-[11px] font-semibold text-muted-foreground">محصولات</h3>
@@ -262,6 +314,74 @@ const MenuRow = ({
     <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
   </Link>
 );
+
+type OwnedEquipmentItem = NonNullable<BusinessProfile["equipmentOfferings"]>[number];
+
+const OwnedEquipmentRow = ({ item }: { item: OwnedEquipmentItem }) => {
+  const cover = resolveStorageUrl(item.coverImage);
+  const updateMutation = useUpdateEquipmentOffering();
+  const deleteMutation = useDeleteEquipmentOffering();
+  const available = item.isAvailable !== false;
+
+  const toggleAvailability = () => {
+    const fd = new FormData();
+    fd.append("isAvailable", String(!available));
+    updateMutation.mutate({ id: item.id, formData: fd });
+  };
+
+  const remove = () => {
+    if (!window.confirm(`«${item.title}» حذف شود؟`)) return;
+    deleteMutation.mutate(item.id);
+  };
+
+  return (
+    <div className="flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60">
+      <Link href={`/equipment/${item.id}`} className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-muted">
+        {cover ? (
+          <Image src={cover} alt="" fill unoptimized className="object-cover" />
+        ) : (
+          <span className="flex size-full items-center justify-center text-muted-foreground">
+            <EquipmentKindIcon kind={item.equipmentKind} className="size-5 opacity-50" />
+          </span>
+        )}
+      </Link>
+      <Link href={`/equipment/${item.id}`} className="min-w-0 flex-1 text-right">
+        <p className="truncate text-[13px] font-semibold">{item.title}</p>
+        <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          {item.equipmentKind === "DRONE" ? "پهپاد" : "کمباین"}
+          {item.cityName ? ` · ${item.cityName}` : ""}
+        </p>
+      </Link>
+      <button
+        type="button"
+        onClick={toggleAvailability}
+        disabled={updateMutation.isPending}
+        className="shrink-0"
+        aria-label={available ? "علامت‌گذاری به‌عنوان مشغول" : "علامت‌گذاری به‌عنوان آماده"}
+        title={available ? "برای «مشغول» شدن بزنید" : "برای «آماده» شدن بزنید"}
+      >
+        {updateMutation.isPending ? (
+          <Loader2 className="size-4 animate-spin text-muted-foreground" />
+        ) : (
+          <AvailabilityBadge available={available} />
+        )}
+      </button>
+      <button
+        type="button"
+        onClick={remove}
+        disabled={deleteMutation.isPending}
+        className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-rose-50 hover:text-rose-600"
+        aria-label="حذف"
+      >
+        {deleteMutation.isPending ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <Trash2 className="size-4" />
+        )}
+      </button>
+    </div>
+  );
+};
 
 const OwnedProductRow = ({ product }: { product: BusinessProduct }) => {
   const cover = resolveStorageUrl(product.coverImage);

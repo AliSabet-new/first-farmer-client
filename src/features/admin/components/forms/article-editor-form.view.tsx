@@ -1,13 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 
 import { Button } from "@/components/ui/button";
-import { AdminRichTextEditor } from "@/features/admin/components/admin-rich-text-editor.view";
 import {
   AdminSelectField,
   CONTENT_STATUS_OPTIONS,
 } from "@/features/admin/components/admin-form-fields.view";
+
+const AdminRichTextEditor = dynamic(
+  () =>
+    import("@/features/admin/components/admin-ckeditor.view").then(
+      (module) => module.AdminRichTextEditor,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex min-h-[480px] items-center justify-center rounded-xl border border-dashed border-border bg-muted/20 text-sm text-muted-foreground">
+        در حال بارگذاری ویرایشگر…
+      </div>
+    ),
+  },
+);
 
 type ArticleEditorFormProps = {
   record: Record<string, unknown>;

@@ -19,7 +19,7 @@ export type LandingEventItem = {
   id: number;
   title: string;
   slug: string;
-  coverImageUrl: string;
+  coverImageUrl: string | null;
   location: string | null;
   startsAt: string;
 };

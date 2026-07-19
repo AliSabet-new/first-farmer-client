@@ -11,6 +11,23 @@ import {
 
 const FEATURED_COUNT = 3;
 
+const EQUIPMENT_SERVICE_ITEMS: LandingShortcutItem[] = [
+  {
+    id: "drone-service",
+    title: "خدمات پهپاد",
+    href: "/equipment/drone",
+    iconKey: "equipmentDrone",
+    description: "سم‌پاشی، پایش و نقشه‌برداری",
+  },
+  {
+    id: "combine-service",
+    title: "خدمات کمباین",
+    href: "/equipment/combine",
+    iconKey: "equipmentCombine",
+    description: "برداشت و اجاره کمباین",
+  },
+];
+
 const mergeServiceItems = (
   ...groups: LandingShortcutItem[][]
 ): LandingShortcutItem[] => {
@@ -39,6 +56,7 @@ export const useServicesPageData = () => {
         servicesQuery.data?.items ?? [],
         mediaQuery.data?.items ?? [],
         LANDING_SECOND_SECTION_ITEMS,
+        EQUIPMENT_SERVICE_ITEMS,
       ),
     [servicesQuery.data?.items, mediaQuery.data?.items],
   );

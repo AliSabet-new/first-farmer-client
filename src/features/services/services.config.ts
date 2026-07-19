@@ -3,11 +3,13 @@ import {
   BarChart3,
   CopyPlus,
   DownloadCloud,
+  Drone,
   HelpCircle,
   Info,
   MapPinned,
   PackagePlus,
   Phone,
+  Tractor,
 } from "lucide-react";
 
 export type ServicesQuickAction = {
@@ -46,6 +48,20 @@ export const SERVICES_QUICK_ACTIONS: ServicesQuickAction[] = [
     icon: CopyPlus,
     requiresAuth: true,
   },
+  {
+    id: "equipment-drone",
+    title: "خدمات پهپاد",
+    subtitle: "سم‌پاشی، پایش و نقشه‌برداری نزدیک شما",
+    href: "/equipment/drone",
+    icon: Drone,
+  },
+  {
+    id: "equipment-combine",
+    title: "خدمات کمباین",
+    subtitle: "برداشت و اجاره کمباین نزدیک شما",
+    href: "/equipment/combine",
+    icon: Tractor,
+  },
 ];
 
 export const SERVICES_APP_LINK: ServicesLinkItem = {
@@ -72,6 +88,22 @@ export const SERVICES_MAP_LINK: ServicesLinkItem = {
   subtitle: "آخرین محصولات روی نقشه با خوشه‌بندی و مسیریابی",
   href: "/map",
   icon: MapPinned,
+};
+
+export const SERVICES_EQUIPMENT_MAP_LINK: ServicesLinkItem = {
+  id: "equipment-drone-map",
+  title: "نقشه پهپادها",
+  subtitle: "نزدیک‌ترین پهپادها بر اساس موقعیت شما",
+  href: "/equipment/drone/map",
+  icon: Drone,
+};
+
+export const SERVICES_EQUIPMENT_COMBINE_MAP_LINK: ServicesLinkItem = {
+  id: "equipment-combine-map",
+  title: "نقشه کمباین‌ها",
+  subtitle: "نزدیک‌ترین کمباین‌ها بر اساس موقعیت شما",
+  href: "/equipment/combine/map",
+  icon: Tractor,
 };
 
 export const SERVICES_SUPPORT_LINKS: ServicesLinkItem[] = [

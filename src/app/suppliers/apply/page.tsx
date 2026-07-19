@@ -1,5 +1,11 @@
+import { Suspense } from "react";
+
 import { SupplierApplyPageView } from "@/features/suppliers";
 
 export default function SupplierApplyPage() {
-  return <SupplierApplyPageView />;
+  return (
+    <Suspense fallback={null}>
+      <SupplierApplyPageView />
+    </Suspense>
+  );
 }

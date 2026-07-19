@@ -29,13 +29,19 @@ export const EventCard = ({ item }: EventCardProps) => {
       className="group flex h-full flex-col overflow-hidden rounded-xl bg-card ring-1 ring-border/60 transition duration-200 hover:-translate-y-0.5 hover:ring-primary/30 hover:shadow-[0_16px_32px_-20px_rgba(0,140,69,0.45)]"
     >
       <div className="relative aspect-[2.25/1] overflow-hidden bg-muted">
-        <Image
-          src={item.coverImageUrl}
-          alt={item.title}
-          fill
-          sizes={EVENT_IMAGE_SIZES}
-          className="object-cover transition duration-500 group-hover:scale-[1.03]"
-        />
+        {item.coverImageUrl ? (
+          <Image
+            src={item.coverImageUrl}
+            alt={item.title}
+            fill
+            sizes={EVENT_IMAGE_SIZES}
+            className="object-cover transition duration-500 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div className="flex size-full items-center justify-center bg-linear-to-br from-primary/15 via-muted to-secondary/10">
+            <CalendarDays className="size-8 text-primary/45" />
+          </div>
+        )}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-black/20 to-transparent" />
       </div>
 

@@ -7,6 +7,7 @@ import type {
   MarketplaceRequestVisibility,
   PriceUnit,
   ProductOfferStatus,
+  SupplierApplicationCategory,
   SupplierApplicationStatus,
 } from "@/features/businesses/types";
 
@@ -14,6 +15,12 @@ export const SUPPLIER_APPLICATION_STATUS_LABELS: Record<SupplierApplicationStatu
   PENDING: "در انتظار بررسی",
   APPROVED: "تأیید شده",
   REJECTED: "رد شده",
+};
+
+export const SUPPLIER_APPLICATION_CATEGORY_LABELS: Record<SupplierApplicationCategory, string> = {
+  SUPPLIER: "تأمین‌کننده محصول",
+  DRONE: "خدمات پهپاد",
+  COMBINE: "خدمات کمباین",
 };
 
 export const MARKETPLACE_REQUEST_STATUS_LABELS: Record<MarketplaceRequestStatus, string> = {

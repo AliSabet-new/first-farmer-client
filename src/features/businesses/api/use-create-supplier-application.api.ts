@@ -9,8 +9,23 @@ import { supplierApplicationKeys } from "@/features/businesses/api/use-my-suppli
 import type { ApiResponse, SupplierApplication } from "@/features/businesses/types";
 
 export type CreateSupplierApplicationPayload = {
+  applicationCategory?: "SUPPLIER" | "DRONE" | "COMBINE";
   description?: string;
   contactPhone: string;
+  contactEmail?: string;
+  websiteUrl?: string;
+  instagramUrl?: string;
+  telegramUrl?: string;
+  addressLine?: string;
+  latitude?: number;
+  longitude?: number;
+  serviceRadiusKm?: number;
+  operatingHours?: string;
+  offeredServices?: string[];
+  yearsOfExperience?: number;
+  licensesNotes?: string;
+  insuranceNotes?: string;
+  equipmentCapabilities?: Array<"DRONE" | "COMBINE">;
   provinceId: number;
   cityId: number;
   capacityNotes?: string;
@@ -19,21 +34,54 @@ export type CreateSupplierApplicationPayload = {
   documents: File[];
 };
 
+const appendOptional = (formData: FormData, key: string, value: string | number | undefined | null) => {
+  if (value === undefined || value === null || value === "") return;
+  formData.append(key, String(value));
+};
+
+export const appendSupplierApplicationFields = (
+  formData: FormData,
+  payload: Omit<CreateSupplierApplicationPayload, "documents">,
+) => {
+  if (payload.applicationCategory) {
+    formData.append("applicationCategory", payload.applicationCategory);
+  }
+  if (payload.description) formData.append("description", payload.description);
+  if (payload.contactPhone) formData.append("contactPhone", payload.contactPhone);
+  appendOptional(formData, "contactEmail", payload.contactEmail);
+  appendOptional(formData, "websiteUrl", payload.websiteUrl);
+  appendOptional(formData, "instagramUrl", payload.instagramUrl);
+  appendOptional(formData, "telegramUrl", payload.telegramUrl);
+  appendOptional(formData, "addressLine", payload.addressLine);
+  appendOptional(formData, "latitude", payload.latitude);
+  appendOptional(formData, "longitude", payload.longitude);
+  appendOptional(formData, "serviceRadiusKm", payload.serviceRadiusKm);
+  appendOptional(formData, "operatingHours", payload.operatingHours);
+  appendOptional(formData, "yearsOfExperience", payload.yearsOfExperience);
+  appendOptional(formData, "licensesNotes", payload.licensesNotes);
+  appendOptional(formData, "insuranceNotes", payload.insuranceNotes);
+  if (payload.provinceId) formData.append("provinceId", String(payload.provinceId));
+  if (payload.cityId) formData.append("cityId", String(payload.cityId));
+  if (payload.capacityNotes) formData.append("capacityNotes", payload.capacityNotes);
+  if (payload.coverageNotes) formData.append("coverageNotes", payload.coverageNotes);
+  if (payload.interestTags?.length) {
+    formData.append("interestTags", JSON.stringify(payload.interestTags));
+  }
+  if (payload.offeredServices?.length) {
+    formData.append("offeredServices", JSON.stringify(payload.offeredServices));
+  }
+  if (payload.equipmentCapabilities?.length) {
+    formData.append("equipmentCapabilities", JSON.stringify(payload.equipmentCapabilities));
+  }
+};
+
 export const useCreateSupplierApplication = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (payload: CreateSupplierApplicationPayload) => {
       const formData = new FormData();
-      if (payload.description) formData.append("description", payload.description);
-      formData.append("contactPhone", payload.contactPhone);
-      formData.append("provinceId", String(payload.provinceId));
-      formData.append("cityId", String(payload.cityId));
-      if (payload.capacityNotes) formData.append("capacityNotes", payload.capacityNotes);
-      if (payload.coverageNotes) formData.append("coverageNotes", payload.coverageNotes);
-      if (payload.interestTags?.length) {
-        formData.append("interestTags", JSON.stringify(payload.interestTags));
-      }
+      appendSupplierApplicationFields(formData, payload);
       for (const file of payload.documents) {
         formData.append("documents", file);
       }

@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLogout } from "@/features/auth/api/logout";
 import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
+import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
 import { useProfile, useProfileBadges } from "@/features/profile/api/use-profile.api";
 import {
   formatProfilePhone,
@@ -166,11 +167,13 @@ export const ProfilePageView = () => {
   const { data: badges } = useProfileBadges();
   const { waitingCount } = useMyTickets();
   const { data: myBusinesses = [] } = useMyBusinesses(Boolean(profile?.id));
+  const { data: myApplications = [] } = useMySupplierApplicationsList(Boolean(profile?.id));
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(108);
 
-  const hasApprovedBusiness = myBusinesses.some((business) => business.status === "ACTIVE");
+  const hasBusinessHub =
+    myBusinesses.length > 0 || myApplications.length > 0;
   const isAdmin = isAdminRole(profile?.role);
 
   useEffect(() => {
@@ -360,26 +363,27 @@ export const ProfilePageView = () => {
           ) : null}
         </MenuSection>
 
-        {hasApprovedBusiness || isAdmin ? (
-          <MenuSection title="مدیریت">
-            {hasApprovedBusiness ? (
-              <MenuItem
-                icon={<Building2 size={18} />}
-                title="کسب‌وکار من"
-                href="/profile/business"
-                highlight
-              />
-            ) : null}
-            {isAdmin ? (
-              <MenuItem
-                icon={<LayoutDashboard size={18} />}
-                title="پنل مدیریت"
-                href="/admin"
-                highlight
-              />
-            ) : null}
-          </MenuSection>
-        ) : null}
+        <MenuSection title="مدیریت">
+          <MenuItem
+            icon={<Building2 size={18} />}
+            title="کسب‌وکارهای من"
+            subtitle={
+              hasBusinessHub
+                ? "داشبوردها و درخواست‌های فعال"
+                : "درخواست تأمین، پهپاد و کمباین"
+            }
+            href="/profile/business"
+            highlight={hasBusinessHub}
+          />
+          {isAdmin ? (
+            <MenuItem
+              icon={<LayoutDashboard size={18} />}
+              title="پنل مدیریت"
+              href="/admin"
+              highlight
+            />
+          ) : null}
+        </MenuSection>
 
         <MenuSection>
           <MenuItem
