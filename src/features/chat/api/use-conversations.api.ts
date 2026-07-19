@@ -3,8 +3,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
-import { useHasMounted } from "@/hooks/use-has-mounted";
-import { getAuthToken } from "@/lib/auth-token";
+import { useSession } from "@/providers/session-provider";
 
 import { chatKeys } from "@/features/chat/api/chat.keys";
 import type { InboxApiResponse, UnreadCountApiResponse } from "@/features/chat/api/chat.types";
@@ -54,8 +53,7 @@ export const useConversations = () => {
 };
 
 export const useMessagesUnreadCount = () => {
-  const hasMounted = useHasMounted();
-  const token = hasMounted ? getAuthToken() : undefined;
+  const { hasSession } = useSession();
 
   return useQuery({
     queryKey: chatKeys.unread(),
@@ -63,7 +61,7 @@ export const useMessagesUnreadCount = () => {
       const response = await api.get<UnreadCountApiResponse>("/conversations/mine/unread-count");
       return Number(response.data?.unread ?? 0);
     },
-    enabled: Boolean(token),
+    enabled: hasSession,
     staleTime: 15_000,
     refetchInterval: 60_000,
   });

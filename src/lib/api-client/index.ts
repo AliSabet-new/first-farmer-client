@@ -38,31 +38,29 @@ export const refreshAccessToken = async (): Promise<boolean> => {
   if (suppressAuthRefresh) return false;
   if (refreshPromise) return refreshPromise;
 
-  refreshPromise = (async () => {
-    try {
-      const apiBase = resolveApiBase();
-      if (!apiBase) return false;
+  const apiBase = resolveApiBase();
+  if (!apiBase) return false;
 
-      const res = await fetch(`${apiBase}/auth/refresh`, {
-        method: "POST",
-        credentials: "include",
-        cache: "no-store",
-        headers: { Accept: "application/json" },
-      });
-
+  refreshPromise = fetch(`${apiBase}/auth/refresh`, {
+    method: "POST",
+    credentials: "include",
+    cache: "no-store",
+  })
+    .then((res) => {
       if (res.ok) {
         // Recover from a stuck logout suppress if cookies were renewed.
         suppressAuthRefresh = false;
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("auth:success"));
+        }
         return true;
       }
-
       return false;
-    } catch {
-      return false;
-    } finally {
+    })
+    .catch(() => false)
+    .finally(() => {
       refreshPromise = null;
-    }
-  })();
+    });
 
   return refreshPromise;
 };
@@ -108,7 +106,7 @@ const request = async <T>(
   let res = await execute();
 
   // Expired / missing access token → refresh once (shared) → retry.
-  if (res.status === 401 && !path.includes("/auth/refresh")) {
+  if (res.status === 401) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
       res = await execute();

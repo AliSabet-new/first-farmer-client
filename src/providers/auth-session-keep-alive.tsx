@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { refreshAccessToken } from "@/lib/api-client";
+import { useSession } from "@/providers/session-provider";
 
 const IDLE_REFRESH_MS = 2 * 60_000;
 
@@ -13,10 +14,13 @@ const IDLE_REFRESH_MS = 2 * 60_000;
  */
 export const AuthSessionKeepAlive = () => {
   const queryClient = useQueryClient();
+  const { hasSession } = useSession();
   const hiddenAtRef = useRef<number>(0);
   const inFlightRef = useRef(false);
 
   useEffect(() => {
+    if (!hasSession) return;
+
     let cancelled = false;
 
     const renew = async () => {
@@ -66,7 +70,7 @@ export const AuthSessionKeepAlive = () => {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("focus", onFocus);
     };
-  }, [queryClient]);
+  }, [hasSession, queryClient]);
 
   return null;
 };

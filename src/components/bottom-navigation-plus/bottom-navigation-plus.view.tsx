@@ -22,10 +22,9 @@ import {
   fetchUserVideoUploadEnabled,
   userVideoUploadSettingQueryKey,
 } from "@/features/video/api/use-user-video-upload-setting.api";
-import { useHasMounted } from "@/hooks/use-has-mounted";
 import { navigateToProtectedRoute } from "@/lib/auth-navigation";
-import { getAuthToken } from "@/lib/auth-token";
 import { cn } from "@/lib/utils";
+import { useSession } from "@/providers/session-provider";
 
 import type { BottomNavigationPlusProps } from "@/components/bottom-navigation-plus/types";
 
@@ -52,13 +51,12 @@ export const BottomNavigationPlus = ({
   reserveSpace = true,
 }: BottomNavigationPlusProps) => {
   const pathname = usePathname();
-  const hasMounted = useHasMounted();
-  const token = hasMounted ? getAuthToken() : undefined;
+  const { hasSession } = useSession();
 
   const { data: unseenMessages = null } = useQuery({
-    queryKey: ["chatrooms", "unseen", token],
-    queryFn: () => getUnseenMessages(token as string),
-    enabled: Boolean(token),
+    queryKey: ["chatrooms", "unseen"],
+    queryFn: () => getUnseenMessages(),
+    enabled: hasSession,
   });
 
   const isDetailsMode = details === true && typeof onPlusClick === "function";

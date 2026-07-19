@@ -16,19 +16,19 @@ export default async function proxy(req: NextRequest): Promise<NextResponse> {
 
   let access = await verifyAccessCookie(req);
   const refreshedCookies: string[] = [];
-  let sessionRefreshed = false;
+  let refreshedAccessToken: string | null = null;
 
   if (!access && shouldAttemptSessionRefresh(req)) {
     const refreshed = await tryRefreshSession(req);
     if (refreshed?.ok) {
-      sessionRefreshed = true;
       refreshedCookies.push(...refreshed.setCookies);
       access = refreshed.access;
+      refreshedAccessToken = refreshed.accessToken;
     }
   }
 
   // Keep the user in if access is valid OR refresh succeeded while refresh cookie exists.
-  const hasSession = Boolean(access) || sessionRefreshed;
+  const hasSession = Boolean(access) || Boolean(refreshedAccessToken);
   const isPublicAuth = matchesRoute(pathname, ROUTES.publicAuth);
   const isProtected = matchesRoute(pathname, ROUTES.protected);
 

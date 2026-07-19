@@ -20,10 +20,9 @@ import {
 } from "@/components/mobile-tab-bar/config";
 import { Z_INDEX } from "@/constants";
 import { getUnseenMessages } from "@/features/chat/api/unseen-messages";
-import { useHasMounted } from "@/hooks/use-has-mounted";
-import { getAuthToken } from "@/lib/auth-token";
 import { cn } from "@/lib/utils";
 import { useFloatNav } from "@/store/use-float-nav";
+import { useSession } from "@/providers/session-provider";
 
 import type { MobileTabBarProps } from "@/components/mobile-tab-bar/types";
 
@@ -53,12 +52,11 @@ export const MobileTabBar = ({
   // Kept in local state (not the URL) so navigating from the hub sheet doesn't
   // leave a history entry that would re-open the sheet when the user goes back.
   const [hubOpen, setHubOpen] = useState(false);
-  const hasMounted = useHasMounted();
-  const token = hasMounted ? getAuthToken() : undefined;
+  const { hasSession } = useSession();
   const { data: unseenMessages = null } = useQuery({
-    queryKey: ["chatrooms", "unseen", token],
-    queryFn: () => getUnseenMessages(token as string),
-    enabled: Boolean(token),
+    queryKey: ["chatrooms", "unseen"],
+    queryFn: () => getUnseenMessages(),
+    enabled: hasSession,
   });
   const isFloatNavVisible = useFloatNav((state) => state.isVisible);
 

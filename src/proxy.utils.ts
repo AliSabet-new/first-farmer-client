@@ -210,17 +210,19 @@ export const verifyAccessCookie = async (req: NextRequest) => {
   return verifyAccessJwt(token);
 };
 
-const hasAuthSessionCookies = (req: NextRequest) => {
+/** True when access or refresh auth cookies are present (proxy + RSC). */
+export const hasAuthSessionCookies = (
+  getValue: (name: string) => string | undefined,
+): boolean => {
   const refreshName = getRefreshCookieName();
-  return Boolean(
-    req.cookies.get(refreshName)?.value ||
-    req.cookies.get(COOKIES.access)?.value ||
-    req.cookies.get(COOKIES.legacyAccess)?.value,
-  );
+  if (getValue(refreshName)) return true;
+  if (getValue(COOKIES.access)) return true;
+  if (getValue(COOKIES.legacyAccess)) return true;
+  return false;
 };
 
 export const shouldAttemptSessionRefresh = (req: NextRequest) => {
-  if (hasAuthSessionCookies(req)) return true;
+  if (hasAuthSessionCookies((name) => req.cookies.get(name)?.value)) return true;
 
   const refreshName = getRefreshCookieName();
   const header = req.headers.get("cookie");

@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
+import { useIsClient } from "@/lib/use-is-client";
+import { useSession } from "@/providers/session-provider";
 
 import type {
   ProfileApiResponse,
@@ -9,12 +11,16 @@ import type {
 } from "@/features/profile/api/profile.types";
 
 export const useProfile = () => {
+  const { hasSession } = useSession();
+  const isClient = useIsClient();
+
   return useQuery({
     queryKey: ["profile"],
     queryFn: async () => {
       const response = await api.get<ProfileApiResponse>("/users/profile");
       return response.data as UserProfile;
     },
+    enabled: hasSession && isClient,
     staleTime: 60_000,
     // Brief delay + one more attempt helps when access just rotated via Set-Cookie.
     retry: 2,
@@ -23,6 +29,9 @@ export const useProfile = () => {
 };
 
 export const useProfileBadges = () => {
+  const { hasSession } = useSession();
+  const isClient = useIsClient();
+
   return useQuery({
     queryKey: ["profile", "badges"],
     queryFn: async () => {
@@ -36,6 +45,7 @@ export const useProfileBadges = () => {
         messages: Number(messages.data?.unread ?? 0),
       };
     },
+    enabled: hasSession && isClient,
     staleTime: 30_000,
   });
 };

@@ -10,6 +10,7 @@ import {
 } from "@/features/follows/api/follows.api";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { ApiError } from "@/lib/api-client";
+import { useSession } from "@/providers/session-provider";
 
 export const followStatusQueryKey = (userId: number) => ["follows", "status", userId] as const;
 
@@ -20,8 +21,9 @@ const redirectToSignIn = (backlink: string) => {
 export const useFollowUser = (userId: number, backlink: string, initialFollowing?: boolean) => {
   const queryClient = useQueryClient();
   const queryKey = followStatusQueryKey(userId);
-  const { data: profile, isLoading: isProfileLoading } = useProfile();
-  const isAuthenticated = Boolean(profile?.id);
+  const { data: profile } = useProfile();
+  const { hasSession } = useSession();
+  const isAuthenticated = hasSession;
   const isSelf = Boolean(profile?.id && profile.id === userId);
 
   const query = useQuery({
@@ -75,7 +77,7 @@ export const useFollowUser = (userId: number, backlink: string, initialFollowing
 
   const toggle = () => {
     if (isSelf) return;
-    if (!isAuthenticated && !isProfileLoading) {
+    if (!isAuthenticated) {
       redirectToSignIn(backlink);
       return;
     }

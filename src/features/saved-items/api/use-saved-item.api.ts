@@ -7,8 +7,8 @@ import {
   unsaveItem,
 } from "@/features/saved-items/api/saved-items.api";
 import type { SaveEntityType } from "@/features/saved-items/api/saved-items.types";
-import { useProfile } from "@/features/profile/api/use-profile.api";
 import { ApiError } from "@/lib/api-client";
+import { useSession } from "@/providers/session-provider";
 
 export const savedItemQueryKey = (entityType: SaveEntityType, entityId: number) =>
   ["saves", entityType, entityId] as const;
@@ -25,8 +25,8 @@ export const useSavedItem = (
   const queryClient = useQueryClient();
   const queryKey = savedItemQueryKey(entityType, entityId);
 
-  const { data: profile, isLoading: isProfileLoading } = useProfile();
-  const isAuthenticated = Boolean(profile?.id);
+  const { hasSession } = useSession();
+  const isAuthenticated = hasSession;
 
   const query = useQuery({
     queryKey,
@@ -77,9 +77,7 @@ export const useSavedItem = (
   });
 
   const toggle = () => {
-    // Guest (profile resolved and empty) → send to sign-in. While the profile is
-    // still loading we optimistically attempt; a 401 from the server redirects.
-    if (!isAuthenticated && !isProfileLoading) {
+    if (!isAuthenticated) {
       redirectToSignIn(detailPath);
       return;
     }

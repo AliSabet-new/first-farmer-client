@@ -1,6 +1,5 @@
 import { API_URL } from "@/constants";
-import { apiRequest } from "@/lib/api-request";
-import { getAuthToken } from "@/lib/auth-token";
+import { api } from "@/lib/api-client";
 
 import type { SearchListResponse } from "@/features/search/api/search-list/types";
 
@@ -14,17 +13,7 @@ export const getSearchList = async (
     };
   }
 
-  const token = getAuthToken();
-  const headers: Record<string, string> = {};
-
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  return apiRequest<undefined, SearchListResponse>(
-    `${API_URL}/search?q=${encodeURIComponent(query)}`,
-    "GET",
-    undefined,
-    headers,
-  );
+  return api.get<SearchListResponse>(`/search`, {
+    params: { q: query },
+  });
 };
