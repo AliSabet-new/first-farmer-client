@@ -28,6 +28,7 @@ const STORY_BADGES: Partial<Record<LandingShortcutIconKey, StoryBadgeConfig>> =
       pillClass: "bg-emerald-50 text-emerald-700",
       dotClass: "bg-emerald-500",
       subtitle: "هزاران محصول",
+      hasBuiltInLabel: true,
     },
     ads: {
       badgeSrc: "/icons/ads-badge.webp",
@@ -101,30 +102,32 @@ export const StoryItem = ({ item, todayProductCount }: StoryItemProps) => {
         {/* Badge overlapping the top of the circle */}
         <span
           className={cn(
-            "pointer-events-none absolute  -right-5 -top-5 z-10 -translate-x-1/2",
-            badge.hasBuiltInLabel ? "-top-1 w-[2.65rem]" : "top-0 w-[2.15rem]",
+            "pointer-events-none absolute  -right-7  z-10 -translate-x-1/2",
+            badge.hasBuiltInLabel ? "top-2 w-10" : "top-0 w-[2.15rem]",
           )}
         >
-          {badge.badgeSrc && <span className="relative block">
-            <Image
-              src={badge.badgeSrc}
-              alt=""
-              width={44}
-              height={44}
-              className="h-auto w-full object-contain drop-shadow-md"
-              priority
-            />
-            {item.iconKey === "product" ? (
-              <span className="absolute inset-0 flex flex-col items-center justify-center px-0.5 text-center leading-none text-white">
-                <span className="text-[9px] font-extrabold tabular-nums drop-shadow-sm">
-                  {productCountLabel ? `+${productCountLabel}` : "+"}
+          {badge.badgeSrc && (
+            <span className="relative block">
+              <Image
+                src={badge.badgeSrc}
+                alt=""
+                width={44}
+                height={44}
+                className="h-auto w-full object-contain drop-shadow-md"
+                priority
+              />
+              {item.iconKey === "product" ? (
+                <span className="absolute inset-0 flex flex-col items-center justify-center px-0.5 text-center leading-none text-white">
+                  <span className="text-[9px] font-extrabold tabular-nums drop-shadow-sm">
+                    {productCountLabel ? `+${productCountLabel}` : "+"}
+                  </span>
+                  <span className="mt-px text-[7px] font-bold drop-shadow-sm">
+                    امروز
+                  </span>
                 </span>
-                <span className="mt-px text-[7px] font-bold drop-shadow-sm">
-                  امروز
-                </span>
-              </span>
-            ) : null}
-          </span>}
+              ) : null}
+            </span>
+          )}
         </span>
       </span>
 
