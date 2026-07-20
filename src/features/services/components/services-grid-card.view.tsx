@@ -1,6 +1,7 @@
 "use client";
 
 import { Link } from "@/components/link";
+import { ShortcutTileRingBadge } from "@/features/home/components/landing-shortcut/components/shortcut-tile-ring-badge.view";
 import { ShortcutIcon } from "@/features/home/components/landing-shortcut/utils/shortcut-icons";
 import { formatCountLabel } from "@/features/home/components/landing-shortcut/utils/format-count-label";
 import type { LandingShortcutItem } from "@/features/home/components/landing-shortcut/types";
@@ -18,25 +19,28 @@ export const ServicesGridCard = ({
   showCount = false,
 }: ServicesGridCardProps) => {
   const hasCount = showCount && item.count != null;
+  const badge = item.badgeLabel?.trim();
+
+  const icon = featured ? (
+    <span className="rounded-full bg-linear-to-tr from-primary via-emerald-400 to-lime-300 p-[2px] shadow-[0_6px_16px_-12px_rgba(0,140,69,0.7)] transition duration-200 group-hover:scale-[1.03]">
+      <span className="block rounded-full bg-background p-[2px]">
+        <span className="relative block size-[3.85rem] overflow-hidden rounded-full bg-muted">
+          <ShortcutIcon iconKey={item.iconKey} alt={item.title} />
+        </span>
+      </span>
+    </span>
+  ) : (
+    <span className="relative block size-[3.6rem] overflow-hidden rounded-full bg-muted/45 ring-1 ring-border/50 transition duration-200 group-hover:ring-primary/30">
+      <ShortcutIcon iconKey={item.iconKey} alt={item.title} />
+    </span>
+  );
 
   return (
     <Link
       href={item.href}
       className="group mx-auto flex w-full max-w-[5.25rem] flex-col items-center gap-1.5 text-center transition-transform active:scale-[0.97]"
     >
-      {featured ? (
-        <span className="rounded-full bg-linear-to-tr from-primary via-emerald-400 to-lime-300 p-[2px] shadow-[0_6px_16px_-12px_rgba(0,140,69,0.7)] transition duration-200 group-hover:scale-[1.03]">
-          <span className="block rounded-full bg-background p-[2px]">
-            <span className="relative block size-[3.85rem] overflow-hidden rounded-full bg-muted">
-              <ShortcutIcon iconKey={item.iconKey} alt={item.title} />
-            </span>
-          </span>
-        </span>
-      ) : (
-        <span className="relative block size-[3.6rem] overflow-hidden rounded-full bg-muted/45 ring-1 ring-border/50 transition duration-200 group-hover:ring-primary/30">
-          <ShortcutIcon iconKey={item.iconKey} alt={item.title} />
-        </span>
-      )}
+      {badge ? <ShortcutTileRingBadge label={badge}>{icon}</ShortcutTileRingBadge> : icon}
 
       <span
         className={cn(

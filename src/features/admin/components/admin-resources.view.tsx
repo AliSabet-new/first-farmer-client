@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
@@ -660,6 +660,8 @@ export const AdminPlatformSettingsPage = () => {
       <div className="flex flex-wrap gap-2">
         {[
           { href: "/admin/platform-settings", label: "تنظیمات اصلی" },
+          { href: "/admin/platform-settings/promotion-fees", label: "تعرفه ارتقاء" },
+          { href: "/admin/promotions", label: "مدیریت ارتقاء" },
           { href: "/admin/market-prices", label: "تنظیمات قیمت میدان" },
         ].map((item) => (
           <Button key={item.href} variant="outline" size="sm" asChild>
@@ -902,6 +904,13 @@ const PRICE_UNIT_OPTIONS = [
   { value: "BOX", label: "جعبه" },
   { value: "BUNCH", label: "دسته" },
 ] as const;
+
+const PRICE_UNIT_LABEL_MAP = Object.fromEntries(
+  PRICE_UNIT_OPTIONS.map((option) => [option.value, option.label]),
+) as Record<string, string>;
+
+const formatPriceUnit = (unit?: string | null) =>
+  PRICE_UNIT_LABEL_MAP[unit ?? "KG"] ?? unit ?? "کیلوگرم";
 
 const EMPTY_MARKET_HUBS: MarketHubOption[] = [];
 const EMPTY_TRACKED_ITEMS: HubTrackedItem[] = [];
@@ -1910,7 +1919,9 @@ export const AdminMarketPricesPage = () => {
                                 </div>
                               )}
                               <span className="min-w-0 flex-1 truncate font-medium">{commodity.name}</span>
-                              <span className="text-[11px] text-muted-foreground">{commodity.unit ?? "KG"}</span>
+                              <span className="text-[11px] text-muted-foreground">
+                                {formatPriceUnit(commodity.unit)}
+                              </span>
                             </button>
                           );
                         })

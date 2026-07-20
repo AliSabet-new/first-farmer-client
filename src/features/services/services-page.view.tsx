@@ -1,5 +1,6 @@
 "use client";
 
+import { Image } from "@/components/app-image";
 import { Link } from "@/components/link";
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { useServicesPageData } from "@/features/services/api/use-services-page-data.api";
@@ -82,6 +83,8 @@ export const ServicesPageView = () => {
                   subtitle: action.subtitle,
                   href: action.href,
                   icon: action.icon,
+                  iconSrc: action.iconSrc,
+                  badgeLabel: action.badgeLabel,
                 }}
                 onClick={() => handleProtectedNav(action.href)}
               />
@@ -139,7 +142,11 @@ const LinkRow = ({
     >
       <span className="flex items-center gap-3">
         <span className="flex size-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-          <Icon className="size-4" />
+          {item.iconSrc ? (
+            <Image src={item.iconSrc} alt="" width={16} height={16} className="object-contain" />
+          ) : Icon ? (
+            <Icon className="size-4" />
+          ) : null}
         </span>
         <span className="text-[13px] font-medium text-foreground">{item.title}</span>
       </span>

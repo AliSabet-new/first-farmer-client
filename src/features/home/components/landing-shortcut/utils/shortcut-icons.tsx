@@ -1,16 +1,17 @@
-import Image from "next/image";
-import { Drone, Tractor } from "lucide-react";
+import { DRONE_ICON_SRC } from "@/components/drone-icon";
+import { Image } from "@/components/app-image";
+import { Tractor } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import type { LandingShortcutIconKey } from "@/features/home/components/landing-shortcut/types";
 
 const ICONS: Record<
-  Exclude<LandingShortcutIconKey, "equipmentDrone" | "equipmentCombine">,
+  Exclude<LandingShortcutIconKey, "equipmentCombine">,
   string
 > = {
-  product: "/icons/product.png",
-  ads: "/icons/ads.png",
-  price: "/icons/price.png",
+  product: "/icons/products.webp",
+  ads: "/icons/ads.webp",
+  price: "/icons/prices.webp",
   news: "/icons/news.png",
   magazine: "/icons/magazine.png",
   videos: "/icons/new/videos.png",
@@ -20,6 +21,7 @@ const ICONS: Record<
   productsMap: "/icons/new/products-map.png",
   analytics: "/icons/new/analytics.png",
   suppliers: "/icons/new/suppliers.png",
+  equipmentDrone: DRONE_ICON_SRC,
 };
 
 type ShortcutIconProps = {
@@ -33,29 +35,21 @@ type ShortcutIconProps = {
 const DrawnIcon = ({
   alt,
   className,
-  kind,
 }: {
   alt: string;
   className?: string;
-  kind: "equipmentDrone" | "equipmentCombine";
-}) => {
-  const Icon = kind === "equipmentDrone" ? Drone : Tractor;
-  return (
-    <span
-      role="img"
-      aria-label={alt}
-      className={cn(
-        "absolute inset-0 flex items-center justify-center text-white transition duration-200 group-hover:scale-[1.03]",
-        kind === "equipmentDrone"
-          ? "bg-linear-to-br from-sky-500 to-sky-700"
-          : "bg-linear-to-br from-amber-500 to-amber-700",
-        className,
-      )}
-    >
-      <Icon className="size-1/2" strokeWidth={1.9} />
-    </span>
-  );
-};
+}) => (
+  <span
+    role="img"
+    aria-label={alt}
+    className={cn(
+      "absolute inset-0 flex items-center justify-center bg-linear-to-br from-amber-500 to-amber-700 text-white transition duration-200 group-hover:scale-[1.03]",
+      className,
+    )}
+  >
+    <Tractor className="size-1/2" strokeWidth={1.9} />
+  </span>
+);
 
 export const ShortcutIcon = ({
   iconKey,
@@ -63,8 +57,8 @@ export const ShortcutIcon = ({
   className,
   priority = false,
 }: ShortcutIconProps) => {
-  if (iconKey === "equipmentDrone" || iconKey === "equipmentCombine") {
-    return <DrawnIcon alt={alt} className={className} kind={iconKey} />;
+  if (iconKey === "equipmentCombine") {
+    return <DrawnIcon alt={alt} className={className} />;
   }
 
   const src = ICONS[iconKey] ?? ICONS.product;
@@ -75,6 +69,7 @@ export const ShortcutIcon = ({
       alt={alt}
       fill
       sizes="56px"
+      aboveFold={priority}
       priority={priority}
       className={cn(
         "object-cover transition duration-200 group-hover:scale-[1.03]",

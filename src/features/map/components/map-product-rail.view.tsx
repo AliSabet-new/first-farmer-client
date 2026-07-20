@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronLeft, ChevronUp, MapPin } from "lucide-react";
 
 import { Link } from "@/components/link";
 import { cn } from "@/lib/utils";
+import { resolveMapMarkerCoverUrl } from "@/features/ads/api/listing-media.utils";
 import type { MapMarkerItem } from "@/features/map/api/map.types";
 import { formatMapPrice } from "@/features/map/map.utils";
 
@@ -113,20 +114,14 @@ export const MapProductRail = ({
                         )}
                       >
                         <div className="relative h-[118px] w-full overflow-hidden">
-                          {item.coverImage ? (
-                            <Image
-                              src={item.coverImage}
-                              alt={title}
-                              fill
-                              className="object-cover transition duration-500 group-hover:scale-105"
-                              sizes="196px"
-                              unoptimized
-                            />
-                          ) : (
-                            <div className="flex h-full items-center justify-center bg-gradient-to-br from-primary to-primary/70 text-primary-foreground/70">
-                              <MapPin className="size-8" />
-                            </div>
-                          )}
+                          <Image
+                            src={resolveMapMarkerCoverUrl(item.coverImage, item.kind)}
+                            alt={title}
+                            fill
+                            className="object-cover transition duration-500 group-hover:scale-105"
+                            sizes="196px"
+                            unoptimized
+                          />
                           <div className="absolute inset-0 bg-gradient-to-t from-[#07140e] via-[#07140e]/25 to-transparent" />
 
                           {price ? (

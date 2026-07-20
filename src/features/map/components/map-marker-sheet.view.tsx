@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 
+import { resolveMapMarkerCoverUrl } from "@/features/ads/api/listing-media.utils";
 import type { MapMarkerItem } from "@/features/map/api/map.types";
 import { buildGoogleMapsDirectionsUrl, formatMapPrice } from "@/features/map/map.utils";
 import { useProductDetail } from "@/features/products/api/use-product-detail.api";
@@ -45,7 +46,8 @@ export const MapMarkerSheet = ({
     item?.title.replace(/^\[seed-landing\]\s*/, "") ??
     "";
   const coverImage =
-    product?.images[0]?.url ?? item?.coverImage ?? null;
+    product?.images[0]?.url ??
+    (item ? resolveMapMarkerCoverUrl(item.coverImage, item.kind) : null);
   const location =
     product?.locationLabel ||
     [product?.cityName ?? item?.cityName, product?.provinceName ?? item?.provinceName]
@@ -81,20 +83,14 @@ export const MapMarkerSheet = ({
             className="pointer-events-auto w-full max-w-md overflow-hidden rounded-2xl border border-white/18 bg-[#06140e]/93 shadow-[0_28px_80px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
           >
             <div className="relative h-44 w-full overflow-hidden">
-              {coverImage ? (
-                <Image
-                  src={coverImage}
-                  alt={title}
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 448px) 100vw, 448px"
-                  unoptimized
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary to-primary/70 text-primary-foreground/50">
-                  <MapPinned className="size-12" />
-                </div>
-              )}
+              <Image
+                src={coverImage}
+                alt={title}
+                fill
+                className="object-cover"
+                sizes="(max-width: 448px) 100vw, 448px"
+                unoptimized
+              />
               <div className="absolute inset-0 bg-gradient-to-t from-[#06140e] via-[#06140e]/50 to-transparent" />
               <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/40 to-transparent" />
 

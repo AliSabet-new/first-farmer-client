@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,6 +11,7 @@ import { api, apiForm } from "@/lib/api-client";
 import { adminApi } from "@/features/admin/api/admin.api";
 import type { ApiResponse } from "@/features/admin/api/admin.types";
 import { AdminDetailInfo, buildListingDetailItems } from "@/features/admin/components/admin-detail-info.view";
+import { AdminPromotionGrantPanel } from "@/features/admin/components/admin-promotion-grant-panel.view";
 import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
 import { AdminListingForm } from "@/features/admin/components/forms/admin-listing-form.view";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
@@ -193,6 +194,16 @@ export const AdminOwnerProductEditPage = ({ productId }: { productId: number }) 
           <div className="rounded-2xl border border-border bg-card p-4 sm:p-6">
             <AdminDetailInfo items={buildListingDetailItems(detail)} />
           </div>
+
+          <AdminPromotionGrantPanel
+            entity="OWNER_PRODUCT"
+            listingId={productId}
+            currentTier={typeof detail.promotionTier === "number" ? detail.promotionTier : null}
+            currentBadge={
+              typeof detail.promotionBadgeLabel === "string" ? detail.promotionBadgeLabel : null
+            }
+            invalidateKeys={[["admin", RESOURCE], ["admin", RESOURCE, "detail", String(productId)]]}
+          />
 
           <div className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-6">
             <p className="text-sm font-semibold">مدیریت رسانه</p>

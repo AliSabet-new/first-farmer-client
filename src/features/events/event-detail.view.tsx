@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useCallback } from "react";
 import { CalendarClock, Clock, MapPin, UserRound } from "lucide-react";

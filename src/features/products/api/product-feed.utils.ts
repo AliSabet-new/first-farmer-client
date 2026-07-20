@@ -1,6 +1,6 @@
 import { formatCurrency } from "@/lib/format-currency";
 
-import { resolveListingMediaUrl } from "@/features/ads/api/listing-media.utils";
+import { resolveProductCoverUrl } from "@/features/ads/api/listing-media.utils";
 import type {
   ProductFeedApiItem,
   ProductFeedFilters,
@@ -29,10 +29,8 @@ export const formatProductWeight = (weight: string | null | undefined) => {
   };
 };
 
-export const normalizeProductFeedItem = (item: ProductFeedApiItem): ProductFeedItem | null => {
-  const coverImageUrl = resolveListingMediaUrl(item.coverImage);
-  if (!coverImageUrl) return null;
-
+export const normalizeProductFeedItem = (item: ProductFeedApiItem): ProductFeedItem => {
+  const coverImageUrl = resolveProductCoverUrl(item.coverImage);
   const price = item.price != null ? Number(item.price) : 0;
   const isNegotiable = Boolean(item.isNegotiable);
   const hasPrice = !isNegotiable && Number.isFinite(price) && price > 0;

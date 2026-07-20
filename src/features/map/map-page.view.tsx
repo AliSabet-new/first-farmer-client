@@ -61,16 +61,19 @@ const INTERACTIVE_LAYER_IDS = [CLUSTER_LAYER_ID, UNCLUSTERED_HIT_LAYER_ID];
 const PRODUCT_LAYERS = ["products"] as const;
 const PHOTO_PIN_MIN_ZOOM = 9.5;
 const MAP_LAYER_OPTIONS = [
-  "streets",
+  "default",
+  "satellite",
+  "standard",
+  "openstreet",
   "light",
   "dark",
-  "satellite",
   "terrain",
   "outdoors",
 ] as const satisfies readonly MapBaseStyleId[];
 
+/** Default matches avalkeshavarz-4 main map (`standard` = Mapbox streets). */
 const mapLayerParser = parseAsStringEnum<MapBaseStyleId>([...MAP_LAYER_OPTIONS])
-  .withDefault("streets")
+  .withDefault("standard")
   .withOptions({ history: "replace", shallow: true });
 
 const markerKey = (item: Pick<MapMarkerItem, "kind" | "id">) => `${item.kind}:${item.id}`;

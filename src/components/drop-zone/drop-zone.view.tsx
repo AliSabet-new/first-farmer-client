@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import { X, Image as ImageIcon } from "lucide-react";
 import { useState, useCallback, useRef, useEffect } from "react";
 

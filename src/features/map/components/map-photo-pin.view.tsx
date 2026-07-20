@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
-import { MapPin } from "lucide-react";
+import { Image } from "@/components/app-image";
 
 import { cn } from "@/lib/utils";
+import { resolveMapMarkerCoverUrl } from "@/features/ads/api/listing-media.utils";
 import type { MapMarkerItem } from "@/features/map/api/map.types";
 
 type MapPhotoPinProps = {
@@ -46,20 +46,14 @@ export const MapPhotoPin = ({ item, selected = false, onClick }: MapPhotoPinProp
               : "border-white ring-2 ring-black/10",
           )}
         >
-          {item.coverImage ? (
-            <Image
-              src={item.coverImage}
-              alt=""
-              fill
-              className="object-cover"
-              sizes="52px"
-              unoptimized
-            />
-          ) : (
-            <span className="flex size-full items-center justify-center bg-gradient-to-br from-primary to-primary/80 text-primary-foreground">
-              <MapPin className="size-5" />
-            </span>
-          )}
+          <Image
+            src={resolveMapMarkerCoverUrl(item.coverImage, item.kind)}
+            alt=""
+            fill
+            className="object-cover"
+            sizes="52px"
+            unoptimized
+          />
         </span>
       </span>
 

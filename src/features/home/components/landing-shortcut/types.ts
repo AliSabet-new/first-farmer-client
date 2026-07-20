@@ -21,7 +21,7 @@ export type LandingShortcutItem = {
   iconKey: LandingShortcutIconKey;
   description?: string | null;
   count?: number | null;
-  /** Small corner badge on tile cards (e.g. به زودی) */
+  /** Small corner badge on tile cards (e.g. جدید) */
   badgeLabel?: string | null;
 };
 
@@ -32,20 +32,6 @@ export type LandingShortcutSection = {
 
 /** Second home services grid — icons from /public/icons/new */
 export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
-  {
-    id: "equipment-drone",
-    title: "پهپاد",
-    href: "/equipment/drone",
-    iconKey: "equipmentDrone",
-    badgeLabel: "جدید",
-  },
-  {
-    id: "equipment-combine",
-    title: "کمباین",
-    href: "/equipment/combine",
-    iconKey: "equipmentCombine",
-    badgeLabel: "جدید",
-  },
   {
     id: "articles",
     title: "مجله",
@@ -81,6 +67,20 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     title: "تأمین‌کنندگان",
     href: "/suppliers",
     iconKey: "suppliers",
-    badgeLabel: "به زودی",
+    badgeLabel: "جدید",
+  },
+  {
+    id: "equipment-drone",
+    title: "پهپاد",
+    href: "/equipment/drone",
+    iconKey: "equipmentDrone",
+    badgeLabel: "جدید",
+  },
+  {
+    id: "equipment-combine",
+    title: "کمباین",
+    href: "/equipment/combine",
+    iconKey: "equipmentCombine",
+    badgeLabel: "جدید",
   },
 ];

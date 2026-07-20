@@ -132,7 +132,17 @@ export type BusinessProductReview = {
   reviewerName: string;
 };
 
-export type BusinessProfile = {
+export type PromotionListingFields = {
+  promotionTier?: number;
+  promotionUntil?: string | null;
+  promotionDiscountPercent?: number | null;
+  promotionBadgeLabel?: string | null;
+  promotionIsSpecialSale?: boolean;
+  promotionIsQuickSale?: boolean;
+  publishedAt?: string | null;
+};
+
+export type BusinessProfile = PromotionListingFields & {
   id: number;
   ownerUserId: number;
   name: string;
@@ -155,6 +165,7 @@ export type BusinessProfile = {
   licensesNotes?: string | null;
   insuranceNotes?: string | null;
   equipmentCapabilities?: Array<"DRONE" | "COMBINE">;
+  applicationCategory?: SupplierApplicationCategory;
   provinceId?: number | null;
   cityId?: number | null;
   provinceName?: string | null;
@@ -167,18 +178,20 @@ export type BusinessProfile = {
   productCount?: number;
   productsCount?: number;
   products?: BusinessProduct[];
-  equipmentOfferings?: Array<{
-    id: number;
-    equipmentKind: "DRONE" | "COMBINE";
-    title: string;
-    modes?: string[];
-    priceRate?: string | number;
-    pricingBasis?: string;
-    cityName?: string | null;
-    coverImage?: string | null;
-    isAvailable?: boolean;
-    status?: "ACTIVE" | "INACTIVE";
-  }>;
+  equipmentOfferings?: Array<
+    PromotionListingFields & {
+      id: number;
+      equipmentKind: "DRONE" | "COMBINE";
+      title: string;
+      modes?: string[];
+      priceRate?: string | number;
+      pricingBasis?: string;
+      cityName?: string | null;
+      coverImage?: string | null;
+      isAvailable?: boolean;
+      status?: "ACTIVE" | "INACTIVE";
+    }
+  >;
   equipmentCount?: number;
   types?: BusinessType[];
   owner?: {

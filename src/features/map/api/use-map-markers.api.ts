@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
-import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import { resolveMapMarkerCoverUrl } from "@/features/ads/api/listing-media.utils";
 
 import type { MapLayerId, MapMarkerItem, MapMarkersApiResponse } from "@/features/map/api/map.types";
 
@@ -16,7 +16,7 @@ const normalizeMarker = (item: MapMarkerItem): MapMarkerItem | null => {
     ...item,
     latitude,
     longitude,
-    coverImage: resolveStorageUrl(item.coverImage) ?? item.coverImage,
+    coverImage: resolveMapMarkerCoverUrl(item.coverImage, item.kind),
   };
 };
 

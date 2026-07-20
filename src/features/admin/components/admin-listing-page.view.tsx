@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
@@ -16,15 +16,17 @@ import { AdminDetailInfo, buildListingDetailItems } from "@/features/admin/compo
 import { AdminDetailSheet } from "@/features/admin/components/admin-detail-sheet";
 import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
 import { AdminRowActions } from "@/features/admin/components/admin-row-actions";
-import { AdminApprovalBadge, AdminEntityBadge } from "@/features/admin/components/admin-status-badges";
+import { AdminApprovalBadge, AdminEntityBadge, AdminPromotionBadge } from "@/features/admin/components/admin-status-badges";
 import { AdminSelectField, APPROVAL_OPTIONS } from "@/features/admin/components/admin-form-fields.view";
 import { AdminListingForm } from "@/features/admin/components/forms/admin-listing-form.view";
+import { AdminPromotionGrantPanel } from "@/features/admin/components/admin-promotion-grant-panel.view";
 import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-sheet";
 import { ADMIN_SEARCH_DEBOUNCE_MS, PAGE_SIZE, toPersianDate } from "@/features/admin/utils/admin-format.utils";
 import { useDebounce } from "@/hooks/use-debounce";
 import { ConfirmDeleteDialog } from "@/features/admin/components/confirm-delete-dialog";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import type { ListingVideo } from "@/features/video/api/video.types";
+import type { ListingPromotionEntity } from "@/features/profile/listings/manage/listing-manage.types";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 
 type AdminListingPageProps = {
@@ -202,11 +204,28 @@ export const AdminListingPage = ({
     },
   });
 
+  const promotionEntity: ListingPromotionEntity =
+    kind === "classified" ? "CLASSIFIED" : "OWNER_PRODUCT";
+
   const columns = useMemo<ColumnDef<Record<string, unknown>>[]>(
     () => [
       { accessorKey: "id", header: "شناسه", cell: ({ row }) => row.original.id ?? "—" },
       { accessorKey: "title", header: "عنوان" },
       { accessorKey: "cityName", header: "شهر" },
+      {
+        accessorKey: "promotionTier",
+        header: "ارتقاء",
+        cell: ({ row }) => (
+          <AdminPromotionBadge
+            tier={typeof row.original.promotionTier === "number" ? row.original.promotionTier : null}
+            label={
+              typeof row.original.promotionBadgeLabel === "string"
+                ? row.original.promotionBadgeLabel
+                : null
+            }
+          />
+        ),
+      },
       {
         accessorKey: "approvalStatus",
         header: "تأیید",
@@ -321,6 +340,17 @@ export const AdminListingPage = ({
           {mode === "edit" && detail ? (
             <div className="space-y-6">
               <AdminDetailInfo items={buildListingDetailItems(detail)} />
+              {recordId != null ? (
+                <AdminPromotionGrantPanel
+                  entity={promotionEntity}
+                  listingId={recordId}
+                  currentTier={typeof detail.promotionTier === "number" ? detail.promotionTier : null}
+                  currentBadge={
+                    typeof detail.promotionBadgeLabel === "string" ? detail.promotionBadgeLabel : null
+                  }
+                  invalidateKeys={[["admin", resourcePath], ["admin", resourcePath, "detail", String(recordId)]]}
+                />
+              ) : null}
               <div className="space-y-3 rounded-xl border border-border bg-muted/10 p-3">
                 <p className="text-sm font-semibold">مدیریت رسانه</p>
                 {(() => {

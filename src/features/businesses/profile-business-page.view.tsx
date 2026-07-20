@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
-  Drone,
   Inbox,
   Loader2,
   Package,
@@ -18,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
+import { DroneIcon } from "@/components/drone-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -67,7 +67,7 @@ const CATEGORY_APPLY_OPTIONS: Array<{
     title: "خدمات پهپاد",
     subtitle: "سم‌پاشی، بذرپاشی و مانیتورینگ",
     href: "/suppliers/apply?category=DRONE&equipment=DRONE",
-    icon: <Drone size={18} />,
+    icon: <DroneIcon size={18} />,
   },
   {
     category: "COMBINE",
@@ -262,7 +262,7 @@ export const ProfileBusinessPageView = () => {
         <MenuSection title="میانبرها">
           <MenuRow icon={<Store size={18} />} title="بازار تأمین‌کنندگان" href="/suppliers" />
           <MenuRow
-            icon={<Package size={18} />}
+            icon={<DroneIcon size={18} />}
             title="فهرست پهپاد"
             href="/equipment/drone"
           />
@@ -282,6 +282,18 @@ export const ProfileBusinessPageView = () => {
             title="سفارش‌های تأمین"
             subtitle="پس از پذیرش پیشنهاد"
             href="/profile/orders"
+          />
+          <MenuRow
+            icon={<ClipboardList size={18} />}
+            title="درخواست‌های ماشین"
+            subtitle="پهپاد و کمباین — پیشنهاد و پیگیری"
+            href="/equipment/requests"
+          />
+          <MenuRow
+            icon={<Receipt size={18} />}
+            title="سفارش‌های ماشین"
+            subtitle="پس از پذیرش پیشنهاد ماشین"
+            href="/equipment/orders"
           />
         </MenuSection>
       </div>
@@ -383,8 +395,14 @@ const BusinessRow = ({ business }: { business: BusinessProfile }) => {
     .filter(Boolean)
     .join(" · ");
 
-  const Icon =
-    category === "DRONE" ? Drone : category === "COMBINE" ? Tractor : Building2;
+  const categoryIcon =
+    category === "DRONE" ? (
+      <DroneIcon size={18} />
+    ) : category === "COMBINE" ? (
+      <Tractor size={18} />
+    ) : (
+      <Building2 size={18} />
+    );
 
   return (
     <Link
@@ -392,7 +410,7 @@ const BusinessRow = ({ business }: { business: BusinessProfile }) => {
       className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
     >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-        <Icon size={18} />
+        {categoryIcon}
       </span>
       <div className="min-w-0 flex-1 text-right">
         <span className="block truncate text-[13px] font-semibold">{business.name}</span>
@@ -425,7 +443,7 @@ const ApplicationRow = ({ application }: { application: SupplierApplication }) =
         )}
       >
         {category === "DRONE" ? (
-          <Drone size={18} />
+          <DroneIcon size={18} />
         ) : category === "COMBINE" ? (
           <Tractor size={18} />
         ) : (

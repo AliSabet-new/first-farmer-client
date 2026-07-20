@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { API_URL, STORAGE_URL } from "@/constants";
+import { API_URL } from "@/constants";
 import { apiRequest } from "@/lib/api-request";
 import { formatCurrency } from "@/lib/format-currency";
+import { resolveAdCoverUrl, resolveProductCoverUrl } from "@/features/ads/api/listing-media.utils";
 
 import type {
   LandingSpecialSaleApiItem,
@@ -10,16 +11,11 @@ import type {
   LandingSpecialSalesApiResponse,
 } from "@/features/home/components/landing-special-sales/api/landing-special-sales.types";
 
-const resolveMediaUrl = (value?: string | null): string | null => {
-  if (!value?.trim()) return null;
-  if (value.startsWith("http://") || value.startsWith("https://")) return value;
-  if (!STORAGE_URL) return value;
-  return `${STORAGE_URL}${value.startsWith("/") ? value : `/${value}`}`;
-};
-
-const normalizeItem = (item: LandingSpecialSaleApiItem): LandingSpecialSaleItem | null => {
-  const coverImageUrl = resolveMediaUrl(item.coverImage);
-  if (!coverImageUrl) return null;
+const normalizeItem = (item: LandingSpecialSaleApiItem): LandingSpecialSaleItem => {
+  const coverImageUrl =
+    item.entityType === "OWNER_PRODUCT"
+      ? resolveProductCoverUrl(item.coverImage)
+      : resolveAdCoverUrl(item.coverImage);
 
   const price = item.price != null ? Number(item.price) : 0;
   const hasPrice = !item.isNegotiable && Number.isFinite(price) && price > 0;
@@ -57,9 +53,7 @@ export const useLandingSpecialSales = () => {
         "GET",
       );
 
-      return (response.data?.items ?? [])
-        .map(normalizeItem)
-        .filter((item): item is LandingSpecialSaleItem => item != null);
+      return (response.data?.items ?? []).map(normalizeItem);
     },
   });
 };

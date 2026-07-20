@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, Play, Zap } from "lucide-react";
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import Link from "next/link";
 
 import {
@@ -47,7 +47,7 @@ export const OwnerProductCard = ({
           alt={item.title}
           fill
           sizes={OWNER_PRODUCT_IMAGE_SIZES}
-          loading={priority ? "eager" : "lazy"}
+          priority={priority}
           className="object-cover transition duration-500 group-hover:scale-[1.03]"
         />
 

@@ -54,6 +54,13 @@ export type EquipmentOffering = {
   businessSlug?: string | null;
   businessPhone?: string | null;
   distanceKm?: number | null;
+  promotionTier?: number;
+  promotionUntil?: string | null;
+  promotionDiscountPercent?: number | null;
+  promotionBadgeLabel?: string | null;
+  promotionIsSpecialSale?: boolean;
+  promotionIsQuickSale?: boolean;
+  publishedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -92,6 +99,29 @@ export type EquipmentQuote = {
   createdAt: string;
 };
 
+export type EquipmentOrderStatus = "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
+
+export type EquipmentOrder = {
+  id: number;
+  requestId: number;
+  quoteId: number;
+  businessId: number;
+  requesterUserId: number;
+  providerUserId: number;
+  agreedPrice: string | number;
+  status: EquipmentOrderStatus;
+  requestTitle?: string | null;
+  equipmentKind?: EquipmentKind | null;
+  business?: {
+    id: number;
+    name: string;
+    slug?: string | null;
+    contactPhone?: string | null;
+  } | null;
+  role: "BUYER" | "PROVIDER";
+  createdAt?: string;
+};
+
 export type EquipmentRequest = {
   id: number;
   userId: number;
@@ -119,6 +149,28 @@ export type EquipmentRequest = {
   status: EquipmentRequestStatus;
   quotes?: EquipmentQuote[];
   createdAt: string;
+};
+
+export const EQUIPMENT_REQUEST_STATUS_LABELS: Record<EquipmentRequestStatus, string> = {
+  OPEN: "باز",
+  QUOTED: "پیشنهاد دارد",
+  ACCEPTED: "پذیرفته‌شده",
+  COMPLETED: "تکمیل‌شده",
+  CANCELLED: "لغو شده",
+};
+
+export const EQUIPMENT_QUOTE_STATUS_LABELS: Record<EquipmentQuoteStatus, string> = {
+  PENDING: "در انتظار",
+  ACCEPTED: "پذیرفته‌شده",
+  REJECTED: "رد شده",
+  WITHDRAWN: "پس گرفته‌شده",
+};
+
+export const EQUIPMENT_ORDER_STATUS_LABELS: Record<EquipmentOrderStatus, string> = {
+  PENDING: "در انتظار تأیید",
+  CONFIRMED: "تأیید شده",
+  COMPLETED: "تکمیل شده",
+  CANCELLED: "لغو شده",
 };
 
 export const EQUIPMENT_KIND_LABELS: Record<EquipmentKind, string> = {

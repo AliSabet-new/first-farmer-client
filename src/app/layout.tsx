@@ -4,6 +4,7 @@ import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { QueryProvider } from "@/providers/query-provider";
 import { SessionProvider } from "@/providers/session-provider";
 import { AuthSessionKeepAlive } from "@/providers/auth-session-keep-alive";
+import { AuthSessionBootstrap } from "@/providers/auth-session-bootstrap";
 import { SocketProvider } from "@/providers/socket-provider";
 import { ChatRealtimeProvider } from "@/features/chat/hooks/chat-realtime-provider";
 import { getServerHasSession } from "@/lib/auth-session.server";
@@ -30,6 +31,7 @@ export default async function RootLayout({
         <SessionProvider initialHasSession={hasSession}>
           <NuqsAdapter>
             <QueryProvider>
+              <AuthSessionBootstrap />
               <AuthSessionKeepAlive />
               <SocketProvider>
                 <ChatRealtimeProvider>

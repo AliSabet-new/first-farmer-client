@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -38,6 +38,7 @@ import {
   type EquipmentMode,
 } from "@/features/equipment/types";
 import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
+import { PromotionListingBadge } from "@/features/profile/listings/promotion/components/promotion-listing-badge.view";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
@@ -225,6 +226,11 @@ export const EquipmentListPageView = ({ kind }: EquipmentListPageViewProps) => {
                   >
                     <EquipmentKindIcon kind={item.equipmentKind} className="size-3.5" />
                   </span>
+                  <PromotionListingBadge
+                    promotionTier={item.promotionTier}
+                    promotionBadgeLabel={item.promotionBadgeLabel}
+                    promotionDiscountPercent={item.promotionDiscountPercent}
+                  />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">

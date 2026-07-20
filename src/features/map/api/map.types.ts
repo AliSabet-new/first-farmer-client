@@ -31,10 +31,13 @@ export type MapMarkersApiResponse = {
 
 export type MapLayerId = "products" | "ads";
 
+/** Basemap IDs: avalkeshavarz-4 core (`default`/`satellite`/`standard`/`openstreet`) + extras. */
 export type MapBaseStyleId =
-  | "streets"
+  | "default"
+  | "satellite"
+  | "standard"
+  | "openstreet"
   | "light"
   | "dark"
-  | "satellite"
   | "terrain"
   | "outdoors";

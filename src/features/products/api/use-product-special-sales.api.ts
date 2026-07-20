@@ -6,7 +6,7 @@ import { API_URL } from "@/constants";
 import { apiRequest } from "@/lib/api-request";
 import { formatCurrency } from "@/lib/format-currency";
 
-import { resolveListingMediaUrl } from "@/features/ads/api/listing-media.utils";
+import { resolveProductCoverUrl } from "@/features/ads/api/listing-media.utils";
 import type { ProductFeedApiItem } from "@/features/products/api/product-feed.types";
 
 export type ProductSpecialSaleItem = {
@@ -28,10 +28,8 @@ type SpecialSalesApiResponse = {
   };
 };
 
-const normalizeItem = (item: ProductFeedApiItem): ProductSpecialSaleItem | null => {
-  const coverImageUrl = resolveListingMediaUrl(item.coverImage);
-  if (!coverImageUrl) return null;
-
+const normalizeItem = (item: ProductFeedApiItem): ProductSpecialSaleItem => {
+  const coverImageUrl = resolveProductCoverUrl(item.coverImage);
   const price = item.price != null ? Number(item.price) : 0;
   const hasPrice = !item.isNegotiable && Number.isFinite(price) && price > 0;
   const discountPercent =
@@ -66,9 +64,7 @@ export const useProductSpecialSales = (limit = 6) => {
         "GET",
       );
 
-      return (response.data?.items ?? [])
-        .map(normalizeItem)
-        .filter((item): item is ProductSpecialSaleItem => item != null);
+      return (response.data?.items ?? []).map(normalizeItem);
     },
     staleTime: 60_000,
   });

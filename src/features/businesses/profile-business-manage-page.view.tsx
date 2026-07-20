@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -16,6 +16,7 @@ import {
   Settings2,
   Tractor,
   Trash2,
+  TrendingUp,
 } from "lucide-react";
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
@@ -203,6 +204,13 @@ export const ProfileBusinessManagePageView = ({
             href={`/businesses/${business.slug}`}
           />
           {isActive ? (
+            <MenuRow
+              icon={<TrendingUp size={18} />}
+              title="ارتقاء پروفایل"
+              href={`/profile/business/${business.id}/upgrade`}
+            />
+          ) : null}
+          {isActive ? (
             <button
               type="button"
               onClick={() => setEditOpen(true)}
@@ -350,7 +358,20 @@ const OwnedEquipmentRow = ({ item }: { item: OwnedEquipmentItem }) => {
         <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
           {item.equipmentKind === "DRONE" ? "پهپاد" : "کمباین"}
           {item.cityName ? ` · ${item.cityName}` : ""}
+          {item.promotionBadgeLabel ? (
+            <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+              {item.promotionBadgeLabel}
+            </span>
+          ) : null}
         </p>
+      </Link>
+      <Link
+        href={`/equipment/${item.id}/upgrade`}
+        className="flex size-8 shrink-0 items-center justify-center rounded-lg text-primary transition hover:bg-primary/10"
+        aria-label="ارتقاء"
+        title="ارتقاء"
+      >
+        <TrendingUp className="size-4" />
       </Link>
       <button
         type="button"

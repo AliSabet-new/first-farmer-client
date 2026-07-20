@@ -1,39 +1,45 @@
 import type { AppSidebarProps } from "@/components/dashboard/types";
 
+/** Points at the real business hub — legacy `/vendor/*` routes do not exist. */
 export const vendorSidebarConfig: AppSidebarProps = {
   header: {
-    title: "پنل فروشنده",
-    subtitle: "مدیریت فروشگاه",
+    title: "پنل کسب‌وکار",
+    subtitle: "مدیریت خدمات و محصولات",
     icon: "Store",
-    href: "/vendor/dashboard",
+    href: "/profile/business",
   },
   linkItems: [],
   menuItems: [
     {
-      title: "داشبورد",
-      url: "/vendor/dashboard",
+      title: "کسب‌وکارهای من",
+      url: "/profile/business",
       icon: "BarChart3",
     },
     {
-      title: "محصولات",
-      url: "/vendor/products",
+      title: "درخواست‌های خرید",
+      url: "/profile/requests",
       icon: "Package",
     },
     {
-      title: "افزودن محصول",
-      url: "/vendor/products/new",
+      title: "سفارش‌های تأمین",
+      url: "/profile/orders",
       icon: "ShoppingBag",
     },
     {
-      title: "سفارشات",
-      url: "/vendor/orders",
+      title: "درخواست‌های ماشین",
+      url: "/equipment/requests",
+      icon: "FileText",
+    },
+    {
+      title: "سفارش‌های ماشین",
+      url: "/equipment/orders",
       icon: "ShoppingBag",
     },
   ],
   settingsItems: [
     {
-      title: "تنظیمات فروشگاه",
-      url: "/vendor/settings",
+      title: "تنظیمات پروفایل",
+      url: "/profile/settings",
       icon: "Settings",
     },
   ],

@@ -1,6 +1,7 @@
 "use client";
 
 import { useLandingShortcuts } from "@/features/home/components/landing-shortcut/hooks/use-landing-shortcuts";
+import { useTodayProductCount } from "@/features/home/components/landing-stories/api/use-today-product-count";
 import { StoryItem } from "@/features/home/components/landing-stories/components/story-item/story-item.view";
 import { StorySpecialsLink } from "@/features/home/components/landing-stories/components/story-specials-link.view";
 import { LandingStoriesShimmer } from "@/features/home/components/landing-shimmers";
@@ -12,6 +13,7 @@ type LandingStoriesProps = {
 
 export const LandingStories = ({ embedded = false }: LandingStoriesProps) => {
   const { storyItems, isLoading } = useLandingShortcuts();
+  const { data: todayProductCount = 0 } = useTodayProductCount();
 
   if (isLoading) {
     return (
@@ -31,9 +33,13 @@ export const LandingStories = ({ embedded = false }: LandingStoriesProps) => {
       className={cn("w-full", !embedded && "mx-auto max-w-md py-1")}
     >
       <div className="flex w-full items-center gap-2 py-1 ps-1">
-        <div className="flex shrink-0 items-start gap-2.5">
+        <div className="flex shrink-0 items-start gap-1">
           {storyItems.map((item) => (
-            <StoryItem key={item.id} item={item} />
+            <StoryItem
+              key={item.id}
+              item={item}
+              todayProductCount={item.iconKey === "product" ? todayProductCount : undefined}
+            />
           ))}
         </div>
         <StorySpecialsLink />

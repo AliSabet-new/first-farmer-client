@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 
 import { AppLogo } from "@/components/app-logo";
 import { ABOUT_FALLBACK, APP_VERSION } from "@/features/about/about.config";

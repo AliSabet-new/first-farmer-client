@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import { AnimatePresence, motion } from "framer-motion";
 
 import { AppLogoWordmark } from "@/components/icons/app-logo-wordmark";

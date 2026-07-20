@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import { Play, Share2 } from "lucide-react";
 import { toast } from "sonner";
 

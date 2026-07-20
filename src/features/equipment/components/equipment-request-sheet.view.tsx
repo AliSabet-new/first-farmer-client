@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 
@@ -74,6 +75,7 @@ export const EquipmentRequestSheet = ({
   targetOfferingId,
   defaultTitle,
 }: EquipmentRequestSheetProps) => {
+  const router = useRouter();
   const { isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
   const createRequest = useCreateEquipmentRequest();
@@ -151,7 +153,10 @@ export const EquipmentRequestSheet = ({
         requiresOperator: values.requiresOperator,
       },
       {
-        onSuccess: () => onOpenChange(false),
+        onSuccess: (data) => {
+          onOpenChange(false);
+          if (data?.id) router.push(`/equipment/requests/${data.id}`);
+        },
       },
     );
   });

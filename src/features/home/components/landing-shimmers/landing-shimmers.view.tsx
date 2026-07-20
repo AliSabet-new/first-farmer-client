@@ -45,9 +45,20 @@ export const LandingStoriesShimmer = () => (
   <div className="flex w-full items-center gap-2 py-1 ps-1" aria-hidden>
     <div className="flex shrink-0 items-start gap-2.5">
       {Array.from({ length: 3 }).map((_, index) => (
-        <div key={index} className="flex w-[4.25rem] flex-col items-center gap-1">
-          <LandingPulse rounded="full" className="size-[3.7rem]" delayMs={index * 90} />
-          <LandingPulse className="h-2.5 w-12" rounded="full" delayMs={index * 90 + 40} />
+        <div
+          key={index}
+          className="flex w-[4.25rem] flex-col items-center gap-1"
+        >
+          <LandingPulse
+            rounded="full"
+            className="size-[3.7rem]"
+            delayMs={index * 90}
+          />
+          <LandingPulse
+            className="h-2.5 w-12"
+            rounded="full"
+            delayMs={index * 90 + 40}
+          />
         </div>
       ))}
     </div>
@@ -83,9 +94,20 @@ export const LandingServicesShimmer = () => (
   <section className="mx-auto w-full max-w-md" aria-hidden>
     <div className="grid grid-cols-4 justify-items-center gap-x-2 gap-y-3.5 px-4 py-3">
       {Array.from({ length: 8 }).map((_, index) => (
-        <div key={index} className="flex w-full max-w-16 flex-col items-center gap-1.5">
-          <LandingPulse rounded="full" className="size-[3.35rem]" delayMs={index * 55} />
-          <LandingPulse className="h-2.5 w-12" rounded="full" delayMs={index * 55 + 30} />
+        <div
+          key={index}
+          className="flex w-full max-w-16 flex-col items-center gap-1.5"
+        >
+          <LandingPulse
+            rounded="full"
+            className="size-[3.35rem]"
+            delayMs={index * 55}
+          />
+          <LandingPulse
+            className="h-2.5 w-12"
+            rounded="full"
+            delayMs={index * 55 + 30}
+          />
         </div>
       ))}
     </div>
@@ -121,15 +143,31 @@ export const LandingCarouselShimmer = ({
           key={index}
           className="w-[82%] shrink-0 overflow-hidden rounded-xl ring-1 ring-border/50"
         >
-          <LandingPulse className="aspect-[2.25/1] w-full" rounded="none" delayMs={index * 80} />
+          <LandingPulse
+            className="aspect-[2.25/1] w-full"
+            rounded="none"
+            delayMs={index * 80}
+          />
           <div className="space-y-2 px-3 py-2.5">
-            <LandingPulse className="h-3.5 w-[80%]" rounded="full" delayMs={index * 80 + 40} />
+            <LandingPulse
+              className="h-3.5 w-[80%]"
+              rounded="full"
+              delayMs={index * 80 + 40}
+            />
             {withMeta ? (
-              <LandingPulse className="h-2.5 w-[40%]" rounded="full" delayMs={index * 80 + 70} />
+              <LandingPulse
+                className="h-2.5 w-[40%]"
+                rounded="full"
+                delayMs={index * 80 + 70}
+              />
             ) : null}
             {withPrice ? (
               <div className="border-t border-border/40 pt-2">
-                <LandingPulse className="h-4 w-28" rounded="full" delayMs={index * 80 + 100} />
+                <LandingPulse
+                  className="h-4 w-28"
+                  rounded="full"
+                  delayMs={index * 80 + 100}
+                />
               </div>
             ) : null}
           </div>
@@ -150,17 +188,41 @@ export const LandingMarketPricesShimmer = () => (
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
-              <LandingPulse rounded="full" className="size-11" delayMs={index * 70} />
+              <LandingPulse
+                rounded="full"
+                className="size-11"
+                delayMs={index * 70}
+              />
               <div className="space-y-1.5">
-                <LandingPulse className="h-3.5 w-24" rounded="full" delayMs={index * 70 + 30} />
-                <LandingPulse className="h-2.5 w-20" rounded="full" delayMs={index * 70 + 50} />
+                <LandingPulse
+                  className="h-3.5 w-24"
+                  rounded="full"
+                  delayMs={index * 70 + 30}
+                />
+                <LandingPulse
+                  className="h-2.5 w-20"
+                  rounded="full"
+                  delayMs={index * 70 + 50}
+                />
               </div>
             </div>
-            <LandingPulse className="h-5 w-14" rounded="full" delayMs={index * 70 + 40} />
+            <LandingPulse
+              className="h-5 w-14"
+              rounded="full"
+              delayMs={index * 70 + 40}
+            />
           </div>
           <div className="mt-3 flex items-end justify-between border-t border-border/50 pt-2.5">
-            <LandingPulse className="h-2.5 w-16" rounded="full" delayMs={index * 70 + 80} />
-            <LandingPulse className="h-4 w-24" rounded="full" delayMs={index * 70 + 100} />
+            <LandingPulse
+              className="h-2.5 w-16"
+              rounded="full"
+              delayMs={index * 70 + 80}
+            />
+            <LandingPulse
+              className="h-4 w-24"
+              rounded="full"
+              delayMs={index * 70 + 100}
+            />
           </div>
         </div>
       ))}

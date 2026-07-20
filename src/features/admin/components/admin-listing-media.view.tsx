@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { VIDEO_STATUS_LABELS, labelOf } from "@/features/admin/utils/admin-labels.utils";

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { normalizeIranPhone, sanitizePhoneInput } from "@/lib/phone";
 
 import { loginSchema } from "@/features/auth/components/login-form/schema";
 
@@ -64,7 +65,15 @@ export const LoginForm = ({
                     inputMode="numeric"
                     placeholder="09123456789"
                     className="pl-10 text-center font-mono text-lg tracking-wider"
-                    {...field}
+                    name={field.name}
+                    ref={field.ref}
+                    value={field.value}
+                    disabled={field.disabled}
+                    onBlur={() => {
+                      field.onChange(normalizeIranPhone(field.value));
+                      field.onBlur();
+                    }}
+                    onChange={(event) => field.onChange(sanitizePhoneInput(event.target.value))}
                   />
                 </div>
               </FormControl>

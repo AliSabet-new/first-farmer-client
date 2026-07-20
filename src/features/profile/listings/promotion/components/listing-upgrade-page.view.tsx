@@ -25,6 +25,8 @@ import type {
   PromotionEntityFees,
 } from "@/features/profile/listings/manage/listing-manage.types";
 
+type UpgradeKind = "products" | "ads" | "business" | "equipment";
+
 type UpgradeOption = {
   id: ListingPromotionType;
   title: string;
@@ -36,11 +38,11 @@ type UpgradeOption = {
   optionalDiscount?: boolean;
 };
 
-const PRODUCT_OPTIONS: UpgradeOption[] = [
+const BASE_OPTIONS: UpgradeOption[] = [
   {
     id: "UPGRADE",
     title: "ارتقاء",
-    description: "محصول شما دوباره به ابتدای لیست برمی‌گردد",
+    description: "به ابتدای لیست برمی‌گردد",
     icon: TrendingUp,
     durationLabel: "۲۴ ساعته",
   },
@@ -71,29 +73,99 @@ const PRODUCT_OPTIONS: UpgradeOption[] = [
   },
 ];
 
+const KIND_CONFIG: Record<
+  UpgradeKind,
+  {
+    entity: ListingPromotionEntity;
+    manageHref: (id: number) => string;
+    title: string;
+    item: string;
+    options: UpgradeOption[];
+    feesKey: keyof Pick<
+      import("@/features/profile/listings/manage/listing-manage.types").PromotionFeesData,
+      "classified" | "ownerProduct" | "business" | "equipmentOffering"
+    >;
+  }
+> = {
+  products: {
+    entity: "OWNER_PRODUCT",
+    manageHref: (id) => `/profile/products/${id}`,
+    title: "ارتقاء محصول",
+    item: "محصول",
+    options: BASE_OPTIONS.map((option) =>
+      option.id === "UPGRADE"
+        ? { ...option, description: "محصول شما دوباره به ابتدای لیست برمی‌گردد" }
+        : option,
+    ),
+    feesKey: "ownerProduct",
+  },
+  ads: {
+    entity: "CLASSIFIED",
+    manageHref: (id) => `/profile/ads/${id}`,
+    title: "ارتقاء آگهی",
+    item: "آگهی",
+    options: BASE_OPTIONS.map((option) =>
+      option.id === "UPGRADE"
+        ? { ...option, description: "آگهی شما دوباره به ابتدای لیست برمی‌گردد" }
+        : option,
+    ),
+    feesKey: "classified",
+  },
+  business: {
+    entity: "BUSINESS",
+    manageHref: (id) => `/profile/business/${id}`,
+    title: "ارتقاء تأمین‌کننده",
+    item: "پروفایل",
+    options: BASE_OPTIONS.filter((option) => option.id !== "DISCOUNT").map((option) =>
+      option.id === "UPGRADE"
+        ? { ...option, description: "پروفایل شما در لیست تأمین‌کنندگان بالاتر دیده می‌شود" }
+        : option.id === "SPECIAL_SALE"
+          ? { ...option, optionalDiscount: false }
+          : option.id === "QUICK_SALE"
+            ? { ...option, optionalDiscount: false }
+            : option,
+    ),
+    feesKey: "business",
+  },
+  equipment: {
+    entity: "EQUIPMENT_OFFERING",
+    manageHref: (id) => `/equipment/${id}`,
+    title: "ارتقاء ماشین",
+    item: "ماشین",
+    options: BASE_OPTIONS.map((option) =>
+      option.id === "UPGRADE"
+        ? { ...option, description: "ماشین شما در لیست پهپاد/کمباین بالاتر دیده می‌شود" }
+        : option,
+    ),
+    feesKey: "equipmentOffering",
+  },
+};
+
 type ListingUpgradePageViewProps = {
-  kind: "products" | "ads";
+  kind: UpgradeKind;
   listingId: number;
 };
 
 export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageViewProps) => {
   const router = useRouter();
   const { data: fees, isLoading } = usePromotionFees();
-  const entity: ListingPromotionEntity = kind === "products" ? "OWNER_PRODUCT" : "CLASSIFIED";
-  const manageHref = kind === "products" ? `/profile/products/${listingId}` : `/profile/ads/${listingId}`;
+  const config = KIND_CONFIG[kind];
+  const manageHref = config.manageHref(listingId);
 
   const [selectedType, setSelectedType] = useState<ListingPromotionType>("UPGRADE");
   const [discountPercent, setDiscountPercent] = useState("");
   const [specialSaleDays, setSpecialSaleDays] = useState<3 | 5 | 7>(3);
 
-  const purchase = usePurchasePromotion(entity, listingId, () => router.push(manageHref));
+  const purchase = usePurchasePromotion(config.entity, listingId, () => router.push(manageHref));
 
   const entityFees = useMemo(() => {
     if (!fees) return null;
-    return kind === "products" ? fees.ownerProduct : fees.classified;
-  }, [fees, kind]);
+    return fees[config.feesKey];
+  }, [fees, config.feesKey]);
 
-  const selectedOption = PRODUCT_OPTIONS.find((option) => option.id === selectedType) ?? PRODUCT_OPTIONS[0];
+  const upgradeOptions = config.options;
+  const selectedOption =
+    upgradeOptions.find((option) => option.id === selectedType) ?? upgradeOptions[0];
   const payableAmount = entityFees ? resolvePayableAmount(entityFees, selectedType, specialSaleDays) : 0;
 
   const handlePurchase = () => {
@@ -110,11 +182,6 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
     });
   };
 
-  const labels =
-    kind === "products"
-      ? { title: "ارتقاء محصول", item: "محصول" }
-      : { title: "ارتقاء آگهی", item: "آگهی" };
-
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
       <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
@@ -128,7 +195,7 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
             <ChevronRight className="size-5" />
           </button>
           <div className="min-w-0 text-center">
-            <h1 className="truncate text-sm font-bold text-foreground">{labels.title}</h1>
+            <h1 className="truncate text-sm font-bold text-foreground">{config.title}</h1>
             <p className="mt-0.5 truncate text-[11px] text-muted-foreground">پرداخت از کیف پول</p>
           </div>
           <div aria-hidden />
@@ -145,12 +212,12 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
           <>
             <section className="rounded-2xl border border-border bg-card p-4">
               <p className="text-sm leading-7 text-muted-foreground">
-                با ارتقاء {labels.item}، شانس دیده شدن بیشتر می‌شود. مبلغ از کیف پول شما کسر می‌شود.
+                با ارتقاء {config.item}، شانس دیده شدن بیشتر می‌شود. مبلغ از کیف پول شما کسر می‌شود.
               </p>
             </section>
 
             <section className="space-y-2">
-              {PRODUCT_OPTIONS.map((option) => {
+              {upgradeOptions.map((option) => {
                 const Icon = option.icon;
                 const amount = entityFees ? resolvePayableAmount(entityFees, option.id, specialSaleDays) : 0;
                 const isActive = selectedType === option.id;

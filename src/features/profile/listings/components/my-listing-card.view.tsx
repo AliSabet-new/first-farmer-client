@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
-import { ChevronLeft, MapPin, Package } from "lucide-react";
+import { Image } from "@/components/app-image";
+import { ChevronLeft, MapPin } from "lucide-react";
 
 import { Link } from "@/components/link";
 import { cn } from "@/lib/utils";
@@ -29,19 +29,13 @@ export const MyListingCard = ({ item, href }: MyListingCardProps) => {
       className="flex min-w-0 items-start gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition hover:border-primary/20 hover:bg-muted/20 active:scale-[0.99]"
     >
       <div className="relative size-[88px] shrink-0 overflow-hidden rounded-xl bg-muted">
-        {item.coverImageUrl ? (
-          <Image
-            src={item.coverImageUrl}
-            alt={item.title}
-            fill
-            className="object-cover"
-            sizes="88px"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-muted-foreground">
-            <Package className="size-6" />
-          </div>
-        )}
+        <Image
+          src={item.coverImageUrl}
+          alt={item.title}
+          fill
+          className="object-cover"
+          sizes="88px"
+        />
       </div>
 
       <div className="min-w-0 flex-1 space-y-2">

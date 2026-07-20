@@ -1,6 +1,9 @@
 import { formatCurrency } from "@/lib/format-currency";
 
-import { resolveListingMediaUrl } from "@/features/ads/api/listing-media.utils";
+import {
+  resolveAdCoverUrl,
+  resolveProductCoverUrl,
+} from "@/features/ads/api/listing-media.utils";
 import { formatProductWeight } from "@/features/products/api/product-feed.utils";
 import type {
   ListingActiveStatus,
@@ -96,7 +99,10 @@ export const normalizeMyListingItem = (
   return {
     id: item.id,
     title: item.title?.trim() || (kind === "products" ? "محصول" : "آگهی"),
-    coverImageUrl: resolveListingMediaUrl(item.coverImage),
+    coverImageUrl:
+      kind === "products"
+        ? resolveProductCoverUrl(item.coverImage)
+        : resolveAdCoverUrl(item.coverImage),
     locationLabel: formatLocation(item),
     categoryName: item.categoryName,
     priceLabel: formatPriceLabel(item),

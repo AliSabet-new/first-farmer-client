@@ -13,12 +13,10 @@ export const adminSidebarConfig: AppSidebarProps = {
     { title: "کاربران", url: "/admin/users", icon: "Users" },
     { title: "آگهی‌ها", url: "/admin/classified-listings", icon: "FileText" },
     { title: "محصولات", url: "/admin/owner-products", icon: "Package" },
-    {
-      title: "درخواست‌های تأمین‌کننده",
-      url: "/admin/supplier-applications",
-      icon: "FileText",
-    },
-    { title: "کسب‌وکارها", url: "/admin/businesses", icon: "Store" },
+    { title: "ارتقاء و تبلیغ", url: "/admin/promotions", icon: "Megaphone" },
+    { title: "درخواست‌های خدمات", url: "/admin/supplier-applications", icon: "FileText" },
+    { title: "کسب‌وکارهای خدماتی", url: "/admin/businesses", icon: "Store" },
+    { title: "ماشین‌آلات", url: "/admin/equipment", icon: "Package" },
     { title: "ویدیوها", url: "/admin/videos", icon: "Video" },
     { title: "مقالات", url: "/admin/articles", icon: "Newspaper" },
     { title: "برچسب‌ها", url: "/admin/tags", icon: "Hash" },
@@ -32,6 +30,11 @@ export const adminSidebarConfig: AppSidebarProps = {
       title: "تنظیمات پلتفرم",
       url: "/admin/platform-settings",
       icon: "Settings",
+    },
+    {
+      title: "تعرفه ارتقاء",
+      url: "/admin/platform-settings/promotion-fees",
+      icon: "Megaphone",
     },
     {
       title: "قیمت‌های میدان",

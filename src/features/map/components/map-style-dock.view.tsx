@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Check,
+  Globe,
   Layers,
   Map as MapIcon,
   Moon,
@@ -21,15 +22,18 @@ type MapStyleDockProps = {
   onBaseStyleChange: (style: MapBaseStyleId) => void;
 };
 
+/** Order: avalkeshavarz-4 cores first, then extras. */
 const STYLES: Array<{
   id: MapBaseStyleId;
   label: string;
   icon: typeof MapIcon;
 }> = [
-  { id: "streets", label: "خیابان", icon: MapIcon },
+  { id: "default", label: "پیش‌فرض", icon: MapIcon },
+  { id: "satellite", label: "ماهواره‌ای", icon: Satellite },
+  { id: "standard", label: "استاندارد", icon: MapIcon },
+  { id: "openstreet", label: "OpenStreetMap", icon: Globe },
   { id: "light", label: "روشن", icon: Sun },
   { id: "dark", label: "شب", icon: Moon },
-  { id: "satellite", label: "ماهواره", icon: Satellite },
   { id: "terrain", label: "پستی‌بلندی", icon: Mountain },
   { id: "outdoors", label: "طبیعت", icon: Trees },
 ];
@@ -56,7 +60,7 @@ export const MapStyleDock = ({ baseStyle, onBaseStyleChange }: MapStyleDockProps
     };
   }, [open]);
 
-  const active = STYLES.find((style) => style.id === baseStyle) ?? STYLES[0];
+  const active = STYLES.find((style) => style.id === baseStyle) ?? STYLES[2];
   const ActiveIcon = active.icon;
 
   return (
@@ -68,7 +72,7 @@ export const MapStyleDock = ({ baseStyle, onBaseStyleChange }: MapStyleDockProps
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.96 }}
             transition={{ type: "spring", stiffness: 380, damping: 28 }}
-            className="absolute right-0 top-[calc(100%+0.55rem)] w-48 overflow-hidden rounded-2xl border border-white/15 bg-black/75 p-1.5 shadow-2xl backdrop-blur-2xl"
+            className="absolute right-0 top-[calc(100%+0.55rem)] w-52 overflow-hidden rounded-2xl border border-white/15 bg-black/75 p-1.5 shadow-2xl backdrop-blur-2xl"
           >
             {STYLES.map((style) => {
               const Icon = style.icon;

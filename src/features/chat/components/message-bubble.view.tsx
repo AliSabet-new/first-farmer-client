@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import { AlertCircle, CheckCheck, Clock, Trash2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";

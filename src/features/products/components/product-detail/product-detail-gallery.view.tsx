@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import { Play } from "lucide-react";
 import { PhotoSlider } from "react-photo-view";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -15,6 +15,7 @@ import {
 } from "@/lib/listing-promotion";
 import { cn } from "@/lib/utils";
 
+import { NO_PRODUCT_IMAGE } from "@/features/ads/api/listing-media.utils";
 import type { ProductDetail } from "@/features/products/api/product-detail.types";
 import { ListingVideoPlayer } from "@/features/video/components/listing-video-player.view";
 import { toListingVideo } from "@/features/video/utils/listing-video.utils";
@@ -26,6 +27,7 @@ const GALLERY_HEIGHT = "h-[322px]";
 
 type ProductDetailGalleryProps = {
   product: ProductDetail;
+  placeholderImage?: string;
 };
 
 function shouldShowGalleryBadge(product: ProductDetail) {
@@ -38,7 +40,10 @@ function shouldShowGalleryBadge(product: ProductDetail) {
   return Boolean(product.promotionBadgeLabel);
 }
 
-export const ProductDetailGallery = ({ product }: ProductDetailGalleryProps) => {
+export const ProductDetailGallery = ({
+  product,
+  placeholderImage = NO_PRODUCT_IMAGE,
+}: ProductDetailGalleryProps) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [swiperRef, setSwiperRef] = useState<SwiperType | null>(null);
 
@@ -184,13 +189,13 @@ export const ProductDetailGallery = ({ product }: ProductDetailGalleryProps) => 
               ))
             ) : hasNoMedia ? (
               <SwiperSlide>
-                <div
-                  className={cn(
-                    GALLERY_HEIGHT,
-                    "flex w-full items-center justify-center bg-gray-100 text-sm text-gray-400",
-                  )}
-                >
-                  بدون تصویر
+                <div className={cn("relative w-full", GALLERY_HEIGHT)}>
+                  <Image
+                    src={placeholderImage}
+                    alt={product.title}
+                    fill
+                    className="object-contain p-10"
+                  />
                 </div>
               </SwiperSlide>
             ) : null}

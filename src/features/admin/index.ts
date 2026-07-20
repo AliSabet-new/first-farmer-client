@@ -27,3 +27,6 @@ export { AdminReviewsPage } from "@/features/admin/reviews/components/admin-revi
 export { AdminUsersPage } from "@/features/admin/user/components/admin-users-page.view";
 export { AdminSupplierApplicationsPage } from "@/features/admin/components/admin-supplier-applications-page.view";
 export { AdminBusinessesPage } from "@/features/admin/components/admin-businesses-page.view";
+export { AdminEquipmentPage } from "@/features/admin/components/admin-equipment-page.view";
+export { AdminPromotionsPage } from "@/features/admin/components/admin-promotions-page.view";
+export { AdminPromotionFeesPage } from "@/features/admin/components/admin-promotion-fees-page.view";

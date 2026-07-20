@@ -42,6 +42,8 @@ export const usePurchasePromotion = (
       toast.success(response.message || "ارتقاء با موفقیت انجام شد");
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["listing-promotions"] });
+      queryClient.invalidateQueries({ queryKey: ["businesses"] });
+      queryClient.invalidateQueries({ queryKey: ["equipment"] });
       onSuccess?.();
     },
     onError: (error: Error) => {

@@ -1,29 +1,146 @@
 "use client";
 
+import { Image } from "@/components/app-image";
 import { Link } from "@/components/link";
 import { ShortcutIcon } from "@/features/home/components/landing-shortcut/utils/shortcut-icons";
+import { cn } from "@/lib/utils";
 
-import type { LandingShortcutItem } from "@/features/home/components/landing-shortcut/types";
+import type {
+  LandingShortcutIconKey,
+  LandingShortcutItem,
+} from "@/features/home/components/landing-shortcut/types";
+
+type StoryBadgeConfig = {
+  badgeSrc?: string;
+  ringClass: string;
+  pillClass: string;
+  dotClass: string;
+  subtitle: string;
+  /** Badge image already includes its label (ads / prices). */
+  hasBuiltInLabel?: boolean;
+};
+
+const STORY_BADGES: Partial<Record<LandingShortcutIconKey, StoryBadgeConfig>> =
+  {
+    product: {
+      badgeSrc: "/icons/products-badge.webp",
+      ringClass: "border-emerald-500",
+      pillClass: "bg-emerald-50 text-emerald-700",
+      dotClass: "bg-emerald-500",
+      subtitle: "هزاران محصول",
+    },
+    ads: {
+      badgeSrc: "/icons/ads-badge.webp",
+      ringClass: "border-emerald-500",
+      pillClass: "bg-orange-50 text-orange-700",
+      dotClass: "bg-orange-500",
+      subtitle: "۱۲٬۰۰۰+ آگهی",
+      hasBuiltInLabel: true,
+    },
+    price: {
+      badgeSrc: undefined,
+      ringClass: "border-sky-500",
+      pillClass: "bg-sky-50 text-sky-700",
+      dotClass: "bg-sky-500",
+      subtitle: "نرخ‌های روز",
+      hasBuiltInLabel: true,
+    },
+  };
 
 type StoryItemProps = {
   item: LandingShortcutItem;
+  /** Today's new products count — only used for the products story. */
+  todayProductCount?: number;
 };
 
-export const StoryItem = ({ item }: StoryItemProps) => {
+export const StoryItem = ({ item, todayProductCount }: StoryItemProps) => {
+  const badge = STORY_BADGES[item.iconKey];
+
+  if (!badge) {
+    return (
+      <Link
+        href={item.href}
+        className="group flex w-17 shrink-0 flex-col items-center gap-1 transition-transform duration-200 active:scale-[0.97]"
+      >
+        <span className="rounded-full border-[2.5px] border-amber-400 bg-background p-[3px] transition duration-200 group-hover:scale-[1.03]">
+          <span className="relative block size-[3.35rem] overflow-hidden rounded-full bg-muted">
+            <ShortcutIcon iconKey={item.iconKey} alt={item.title} priority />
+          </span>
+        </span>
+        <span className="line-clamp-1 w-full text-center text-[11px] font-medium leading-tight text-foreground/85 transition-colors group-hover:text-primary">
+          {item.title}
+        </span>
+      </Link>
+    );
+  }
+
+  const productCountLabel =
+    item.iconKey === "product" &&
+    todayProductCount != null &&
+    todayProductCount > 0
+      ? todayProductCount.toLocaleString("fa-IR")
+      : null;
+
   return (
     <Link
       href={item.href}
-      className="group flex w-17 shrink-0 flex-col items-center gap-1 transition-transform duration-200 active:scale-[0.97]"
+      className="group flex w-19 shrink-0 flex-col items-center gap-1.5 transition-transform duration-200 active:scale-[0.97]"
     >
-      {/* Solid yellow ring + white inset — Basalam-style story circle */}
-      <span className="rounded-full border-[2.5px] border-amber-400 bg-background p-[3px] transition duration-200 group-hover:scale-[1.03]">
-        <span className="relative block size-[3.35rem] overflow-hidden rounded-full bg-muted">
-          <ShortcutIcon iconKey={item.iconKey} alt={item.title} priority />
+      <span className="relative pt-3.5">
+        <span
+          className={cn(
+            "block rounded-full border-[2.5px] bg-background p-[3px] transition duration-200 group-hover:scale-[1.03]",
+            badge.ringClass,
+          )}
+        >
+          <span className="relative block size-16 overflow-hidden rounded-full ">
+            <ShortcutIcon iconKey={item.iconKey} alt={item.title} priority />
+          </span>
+        </span>
+
+        {/* Badge overlapping the top of the circle */}
+        <span
+          className={cn(
+            "pointer-events-none absolute  -right-5 -top-5 z-10 -translate-x-1/2",
+            badge.hasBuiltInLabel ? "-top-1 w-[2.65rem]" : "top-0 w-[2.15rem]",
+          )}
+        >
+          {badge.badgeSrc && <span className="relative block">
+            <Image
+              src={badge.badgeSrc}
+              alt=""
+              width={44}
+              height={44}
+              className="h-auto w-full object-contain drop-shadow-md"
+              priority
+            />
+            {item.iconKey === "product" ? (
+              <span className="absolute inset-0 flex flex-col items-center justify-center px-0.5 text-center leading-none text-white">
+                <span className="text-[9px] font-extrabold tabular-nums drop-shadow-sm">
+                  {productCountLabel ? `+${productCountLabel}` : "+"}
+                </span>
+                <span className="mt-px text-[7px] font-bold drop-shadow-sm">
+                  امروز
+                </span>
+              </span>
+            ) : null}
+          </span>}
         </span>
       </span>
 
-      <span className="line-clamp-1 w-full text-center text-[11px] font-medium leading-tight text-foreground/85 transition-colors group-hover:text-primary">
-        {item.title}
+      <span className="flex w-full flex-col items-center gap-1">
+        <span className="line-clamp-1 w-full text-center text-[11px] font-bold leading-tight text-foreground transition-colors group-hover:text-primary">
+          {item.title}
+        </span>
+        {/* <span
+          className={cn(
+            "inline-flex max-w-full items-center gap-1 rounded-full px-1.5 py-0.5 text-[8px] font-semibold leading-none",
+            badge.pillClass,
+          )}
+        >
+          <span className={cn("size-1 shrink-0 rounded-full", badge.dotClass)} aria-hidden />
+          <span className="truncate">{badge.subtitle}</span>
+        </span> */}
       </span>
     </Link>
   );

@@ -7,6 +7,7 @@ import { Phone } from "lucide-react";
 
 import { BottomNavigationPlus } from "@/components/bottom-navigation-plus";
 import { ListingOwnerCard } from "@/features/follows/components/listing-owner-card.view";
+import { NO_ADS_IMAGE } from "@/features/ads/api/listing-media.utils";
 import { useAdDetail } from "@/features/ads/api/use-ad-detail.api";
 import { AdDetailInfo } from "@/features/ads/components/ad-detail/ad-detail-info.view";
 import { ListingDetailSimilarSection } from "@/features/listing-detail/components/listing-detail-similar-section.view";
@@ -80,7 +81,7 @@ export const AdDetailView = ({ adId }: AdDetailViewProps) => {
           detailPath,
         }}
       />
-      <ProductDetailGallery product={ad} />
+      <ProductDetailGallery product={ad} placeholderImage={NO_ADS_IMAGE} />
       <AdDetailInfo ad={ad} />
       <ProductDetailDescription product={ad} />
       {ad.owner ? (

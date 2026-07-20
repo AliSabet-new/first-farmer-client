@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 
 import { DropZone } from "@/components/drop-zone";
 import { PersianDateTimePicker } from "@/components/persian-datetime-picker/persian-datetime-picker.view";

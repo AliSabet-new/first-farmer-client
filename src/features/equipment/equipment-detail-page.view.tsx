@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
@@ -237,6 +237,12 @@ export const EquipmentDetailPageView = ({ id }: { id: number }) => {
               ) : (
                 "آماده‌ام"
               )}
+            </Button>
+            <Button asChild size="sm" variant="ghost" className="shrink-0 rounded-lg text-[11px]">
+              <Link href={`/equipment/${data.id}/upgrade`}>ارتقاء</Link>
+            </Button>
+            <Button asChild size="sm" variant="ghost" className="shrink-0 rounded-lg text-[11px]">
+              <Link href={`/equipment/${data.id}/edit`}>ویرایش</Link>
             </Button>
             <Button asChild size="sm" variant="ghost" className="shrink-0 rounded-lg text-[11px]">
               <Link href={`/profile/business/${data.businessId}`}>پنل</Link>

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import { FaUser } from "react-icons/fa6";
 import { RiApps2AiFill, RiSearchLine } from "react-icons/ri";
 
@@ -74,14 +74,21 @@ export const DEFAULT_HUB_ACTIONS: HubAction[] = [
     href: "/ads/new",
     requiresAuth: true,
   },
+  {
+    id: "equipment",
+    title: "ثبت ماشین",
+    description: "پهپاد یا کمباین برای خدمات",
+    href: "/equipment/new",
+    requiresAuth: true,
+  },
 ];
 
 export const MOBILE_TAB_BAR_DEFAULTS = {
   fabLabel: "ثبت",
   fabIconSrc: "/icons/192.png",
-  fabAriaLabel: "منوی ثبت آگهی و محصول",
+  fabAriaLabel: "منوی ثبت آگهی، محصول و ماشین",
   hubTitle: "ثبت در اول‌کشاورز",
-  hubDescription: "آگهی یا محصول خود را ثبت کنید",
+  hubDescription: "آگهی، محصول یا ماشین خود را ثبت کنید",
   hubQueryKey: "hub",
   maxWidth: "max-w-md",
 } as const;

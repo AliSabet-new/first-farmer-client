@@ -13,6 +13,7 @@ import type {
   EquipmentOffering,
   EquipmentRequest,
   EquipmentQuote,
+  EquipmentOrder,
 } from "@/features/equipment/types";
 
 const businessQueryKey = ["business"] as const;
@@ -27,6 +28,7 @@ export const equipmentKeys = {
   myRequests: () => [...equipmentKeys.all, "requests", "mine"] as const,
   incomingRequests: () => [...equipmentKeys.all, "requests", "incoming"] as const,
   request: (id: number) => [...equipmentKeys.all, "requests", id] as const,
+  myOrders: () => [...equipmentKeys.all, "orders", "mine"] as const,
 };
 
 export type EquipmentFeedParams = {
@@ -204,9 +206,10 @@ export const useCreateEquipmentRequest = () => {
       });
       return response.data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: equipmentKeys.all });
       toast.success("درخواست ماشین ثبت شد");
+      return data;
     },
     onError: (error: Error) => {
       toast.error(error.message || "ثبت درخواست ناموفق بود");
@@ -278,13 +281,92 @@ export const useAcceptEquipmentQuote = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (quoteId: number) => {
-      const response = await api.post<ApiResponse<EquipmentRequest>>(`/equipment/quotes/${quoteId}/accept`);
+      const response = await api.post<
+        ApiResponse<{ orderId: number; requestId: number; quoteId: number; request: EquipmentRequest }>
+      >(`/equipment/quotes/${quoteId}/accept`);
       return response.data;
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: equipmentKeys.all });
       toast.success("پیشنهاد پذیرفته شد");
     },
+  });
+};
+
+export const useRejectEquipmentQuote = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (quoteId: number) => {
+      const response = await api.post<ApiResponse<EquipmentQuote>>(`/equipment/quotes/${quoteId}/reject`);
+      return response.data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: equipmentKeys.all });
+      toast.success("پیشنهاد رد شد");
+    },
+  });
+};
+
+export const useWithdrawEquipmentQuote = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (quoteId: number) => {
+      const response = await api.post<ApiResponse<EquipmentQuote>>(`/equipment/quotes/${quoteId}/withdraw`);
+      return response.data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: equipmentKeys.all });
+      toast.success("پیشنهاد پس گرفته شد");
+    },
+  });
+};
+
+export const useCancelEquipmentRequest = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (requestId: number) => {
+      const response = await api.post<ApiResponse<EquipmentRequest>>(
+        `/equipment/requests/${requestId}/cancel`,
+      );
+      return response.data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: equipmentKeys.all });
+      toast.success("درخواست لغو شد");
+    },
+  });
+};
+
+export const useMyEquipmentOrders = () => {
+  return useQuery({
+    queryKey: equipmentKeys.myOrders(),
+    queryFn: async () => {
+      const response = await api.get<ApiResponse<EquipmentOrder[]>>("/equipment/orders/mine");
+      return response.data ?? [];
+    },
+  });
+};
+
+export const useUpdateEquipmentOrderStatus = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      status,
+    }: {
+      orderId: number;
+      status: "CONFIRMED" | "COMPLETED" | "CANCELLED";
+    }) => {
+      const response = await api.patch<ApiResponse<EquipmentOrder>>(`/equipment/orders/${orderId}/status`, {
+        body: { status },
+      });
+      return response.data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: equipmentKeys.all });
+      toast.success("وضعیت سفارش به‌روزرسانی شد");
+    },
+    onError: (error: Error) => toast.error(error.message),
   });
 };
 

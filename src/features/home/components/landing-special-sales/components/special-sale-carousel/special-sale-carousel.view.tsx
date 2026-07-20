@@ -1,7 +1,7 @@
 "use client";
 
 import { MapPin } from "lucide-react";
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { FreeMode } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";

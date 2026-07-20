@@ -20,6 +20,71 @@ const resolveApiBase = (req?: NextRequest) => {
   return configured;
 };
 
+/** Same-origin API base for middleware (matches browser `credentials: include` via Next rewrite). */
+export const resolveMiddlewareApiBase = (req: NextRequest): string | null => {
+  const publicApi = API_URL?.replace(/\/$/, "") ?? "";
+  if (publicApi.startsWith("/")) {
+    return `${req.nextUrl.origin}${publicApi}`;
+  }
+
+  const configured = resolveApiBase(req);
+  if (!configured) return null;
+  if (configured.startsWith("http")) return configured;
+  if (configured.startsWith("/")) {
+    return `${req.nextUrl.origin}${configured}`;
+  }
+
+  return null;
+};
+
+const parseCookieHeader = (header: string): Map<string, string> => {
+  const jar = new Map<string, string>();
+  for (const chunk of header.split(";")) {
+    const trimmed = chunk.trim();
+    if (!trimmed) continue;
+    const eq = trimmed.indexOf("=");
+    if (eq === -1) continue;
+    jar.set(trimmed.slice(0, eq).trim(), trimmed.slice(eq + 1).trim());
+  }
+  return jar;
+};
+
+const applySetCookiesToHeader = (header: string, setCookies: string[]): string => {
+  const jar = parseCookieHeader(header);
+  for (const line of setCookies) {
+    const pair = line.split(";")[0] ?? "";
+    const eq = pair.indexOf("=");
+    if (eq === -1) continue;
+    jar.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim());
+  }
+  return Array.from(jar.entries())
+    .map(([name, value]) => `${name}=${value}`)
+    .join("; ");
+};
+
+const buildForwardCookieHeader = (req: NextRequest, setCookies: string[] = []): string => {
+  const refreshName = getRefreshCookieName();
+  const refreshValue = getRefreshTokenFromRequest(req);
+  let header = req.headers.get("cookie") ?? "";
+
+  if (refreshValue && !header.includes(`${refreshName}=`)) {
+    header = [header, `${refreshName}=${encodeURIComponent(refreshValue)}`]
+      .filter(Boolean)
+      .join("; ");
+  }
+
+  if (setCookies.length > 0) {
+    header = applySetCookiesToHeader(header, setCookies);
+  }
+
+  return header;
+};
+
+const extractAccessFromCookieHeader = (cookieHeader: string): string | null => {
+  const jar = parseCookieHeader(cookieHeader);
+  return jar.get(COOKIES.access) ?? jar.get(COOKIES.legacyAccess) ?? null;
+};
+
 export const COOKIES = {
   access: process.env.AUTH_ACCESS_COOKIE_NAME?.trim() || "x-auth-access",
   legacyAccess: "tokens",
@@ -294,22 +359,24 @@ export type RefreshSessionResult = {
   ok: true;
 };
 
+export type RecoverSessionResult = {
+  ok: boolean;
+  setCookies: string[];
+  access: AccessPayload | null;
+};
+
 export const tryRefreshSession = async (
   req: NextRequest,
+  apiBaseOverride?: string,
 ): Promise<RefreshSessionResult | null> => {
-  const API_BASE = resolveApiBase(req);
+  const API_BASE = apiBaseOverride ?? resolveMiddlewareApiBase(req);
   if (!API_BASE) return null;
 
   const refreshName = getRefreshCookieName();
   const refreshValue = getRefreshTokenFromRequest(req);
   if (!refreshValue) return null;
 
-  const currentCookie = req.headers.get("cookie") ?? "";
-  const cookieHeader = currentCookie.includes(`${refreshName}=`)
-    ? currentCookie
-    : [currentCookie, `${refreshName}=${encodeURIComponent(refreshValue)}`]
-        .filter(Boolean)
-        .join("; ");
+  const cookieHeader = buildForwardCookieHeader(req);
 
   try {
     const response = await fetch(`${API_BASE}/auth/refresh`, {
@@ -319,6 +386,7 @@ export const tryRefreshSession = async (
         Accept: "application/json",
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(8000),
     });
 
     if (!response.ok) return null;
@@ -354,4 +422,60 @@ export const tryRefreshSession = async (
   } catch {
     return null;
   }
+};
+
+/**
+ * Recover an expired/missing access token: profile first (like the browser client),
+ * then `/auth/refresh` + profile retry. Only treat the session as dead when both fail.
+ */
+export const tryRecoverSession = async (
+  req: NextRequest,
+): Promise<RecoverSessionResult> => {
+  const API_BASE = resolveMiddlewareApiBase(req);
+  if (!API_BASE) return { ok: false, setCookies: [], access: null };
+
+  if (!shouldAttemptSessionRefresh(req)) {
+    return { ok: false, setCookies: [], access: null };
+  }
+
+  const allSetCookies: string[] = [];
+  let cookies = buildForwardCookieHeader(req);
+
+  const fetchProfile = (cookieHeader: string) =>
+    fetch(`${API_BASE}/users/profile`, {
+      method: "GET",
+      headers: {
+        cookie: cookieHeader,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+
+  let profileRes = await fetchProfile(cookies);
+
+  if (profileRes.status === 401) {
+    const refreshed = await tryRefreshSession(req, API_BASE);
+    if (!refreshed?.ok) {
+      return { ok: false, setCookies: allSetCookies, access: null };
+    }
+
+    allSetCookies.push(...refreshed.setCookies);
+    cookies = buildForwardCookieHeader(req, refreshed.setCookies);
+    profileRes = await fetchProfile(cookies);
+  }
+
+  if (!profileRes.ok) {
+    return { ok: false, setCookies: allSetCookies, access: null };
+  }
+
+  let access = await verifyAccessCookie(req);
+  if (!access) {
+    const token =
+      extractAccessTokenFromSetCookies(allSetCookies) ??
+      extractAccessFromCookieHeader(cookies);
+    if (token) access = await verifyAccessJwt(token);
+  }
+
+  return { ok: true, setCookies: allSetCookies, access };
 };

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import { X } from "lucide-react";
 import { motion } from "framer-motion";
 

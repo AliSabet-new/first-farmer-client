@@ -57,7 +57,11 @@ export type ListingManageDetail = {
   viewPublicDisabledReason: string | null;
 };
 
-export type ListingPromotionEntity = "OWNER_PRODUCT" | "CLASSIFIED";
+export type ListingPromotionEntity =
+  | "OWNER_PRODUCT"
+  | "CLASSIFIED"
+  | "BUSINESS"
+  | "EQUIPMENT_OFFERING";
 
 export type ListingPromotionType = "UPGRADE" | "DISCOUNT" | "QUICK_SALE" | "SPECIAL_SALE";
 
@@ -83,4 +87,6 @@ export type PromotionFeesData = {
   currency: string;
   classified: PromotionEntityFees;
   ownerProduct: PromotionEntityFees;
+  business: PromotionEntityFees;
+  equipmentOffering: PromotionEntityFees;
 };

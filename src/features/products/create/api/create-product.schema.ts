@@ -1,17 +1,11 @@
 import * as z from "zod";
 
+import { normalizeIranPhone } from "@/lib/phone";
 import {
   isHarvestDateRequiredForProcessStatus,
   isMapRequiredForProcessStatus,
   OWNER_PRODUCT_PROCESS_STATUSES,
 } from "@/features/products/utils/process-status";
-
-const normalizeIranPhone = (raw: string) => {
-  let cleaned = raw.replace(/\s+/g, "");
-  if (cleaned.startsWith("+98")) cleaned = cleaned.slice(3);
-  if (!cleaned.startsWith("0")) cleaned = `0${cleaned}`;
-  return cleaned;
-};
 
 const optionalNumber = (schema: z.ZodType<number>) =>
   z

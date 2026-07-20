@@ -11,6 +11,10 @@ import {
 
 const FEATURED_COUNT = 3;
 
+const NEW_BADGE_LABEL = "جدید";
+const NEW_BADGE_HREFS = new Set(["/suppliers", "/equipment/drone", "/equipment/combine"]);
+const EQUIPMENT_HREFS = new Set(["/equipment/drone", "/equipment/combine"]);
+
 const EQUIPMENT_SERVICE_ITEMS: LandingShortcutItem[] = [
   {
     id: "drone-service",
@@ -18,6 +22,7 @@ const EQUIPMENT_SERVICE_ITEMS: LandingShortcutItem[] = [
     href: "/equipment/drone",
     iconKey: "equipmentDrone",
     description: "سم‌پاشی، پایش و نقشه‌برداری",
+    badgeLabel: NEW_BADGE_LABEL,
   },
   {
     id: "combine-service",
@@ -25,6 +30,7 @@ const EQUIPMENT_SERVICE_ITEMS: LandingShortcutItem[] = [
     href: "/equipment/combine",
     iconKey: "equipmentCombine",
     description: "برداشت و اجاره کمباین",
+    badgeLabel: NEW_BADGE_LABEL,
   },
 ];
 
@@ -46,17 +52,53 @@ const mergeServiceItems = (
   return merged;
 };
 
+const applyNewBadges = (items: LandingShortcutItem[]) =>
+  items.map((item) =>
+    NEW_BADGE_HREFS.has(item.href)
+      ? { ...item, badgeLabel: NEW_BADGE_LABEL }
+      : item,
+  );
+
+/** Keep پهپاد / کمباین immediately after تأمین‌کنندگان (same as landing). */
+const placeEquipmentNextToSuppliers = (items: LandingShortcutItem[]) => {
+  const equipment: LandingShortcutItem[] = [];
+  const rest: LandingShortcutItem[] = [];
+
+  for (const item of items) {
+    if (EQUIPMENT_HREFS.has(item.href)) {
+      equipment.push(item);
+    } else {
+      rest.push(item);
+    }
+  }
+
+  if (equipment.length === 0) return rest;
+
+  const suppliersIdx = rest.findIndex(
+    (item) => item.href === "/suppliers" || item.id === "suppliers",
+  );
+  if (suppliersIdx === -1) return [...rest, ...equipment];
+
+  const next = [...rest];
+  next.splice(suppliersIdx + 1, 0, ...equipment);
+  return next;
+};
+
 export const useServicesPageData = () => {
   const servicesQuery = useLandingServices();
   const mediaQuery = useLandingMedia();
 
   const items = useMemo(
     () =>
-      mergeServiceItems(
-        servicesQuery.data?.items ?? [],
-        mediaQuery.data?.items ?? [],
-        LANDING_SECOND_SECTION_ITEMS,
-        EQUIPMENT_SERVICE_ITEMS,
+      placeEquipmentNextToSuppliers(
+        applyNewBadges(
+          mergeServiceItems(
+            servicesQuery.data?.items ?? [],
+            mediaQuery.data?.items ?? [],
+            LANDING_SECOND_SECTION_ITEMS,
+            EQUIPMENT_SERVICE_ITEMS,
+          ),
+        ),
       ),
     [servicesQuery.data?.items, mediaQuery.data?.items],
   );

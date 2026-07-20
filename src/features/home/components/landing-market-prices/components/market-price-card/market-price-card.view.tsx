@@ -1,7 +1,7 @@
 "use client";
 
 import { Triangle } from "lucide-react";
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import { useEffect, useState } from "react";
 
 import { Link } from "@/components/link";

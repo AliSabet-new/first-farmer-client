@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { API_URL, STORAGE_URL } from "@/constants";
+import { API_URL } from "@/constants";
 import { apiRequest } from "@/lib/api-request";
 import { formatCurrency } from "@/lib/format-currency";
+import { resolveAdCoverUrl } from "@/features/ads/api/listing-media.utils";
 
 import type {
   LandingAdApiItem,
@@ -10,21 +11,8 @@ import type {
   LandingAdsApiResponse,
 } from "@/features/home/components/landing-ads/api/landing-ads.types";
 
-const resolveMediaUrl = (value?: string | null): string | null => {
-  if (!value?.trim()) return null;
-
-  if (value.startsWith("http://") || value.startsWith("https://")) {
-    return value;
-  }
-
-  if (!STORAGE_URL) return value;
-
-  return `${STORAGE_URL}${value.startsWith("/") ? value : `/${value}`}`;
-};
-
-const normalizeItem = (item: LandingAdApiItem): LandingAdItem | null => {
-  const coverImageUrl = resolveMediaUrl(item.coverImage);
-  if (!coverImageUrl) return null;
+const normalizeItem = (item: LandingAdApiItem): LandingAdItem => {
+  const coverImageUrl = resolveAdCoverUrl(item.coverImage);
 
   const price = item.price != null ? Number(item.price) : 0;
   const isNegotiable = Boolean(item.isNegotiable);
@@ -67,10 +55,7 @@ export const useLandingAds = () => {
         "GET",
       );
 
-      return (response.data?.items ?? [])
-        .map(normalizeItem)
-        .filter((item): item is LandingAdItem => item != null)
-        .slice(0, 8);
+      return (response.data?.items ?? []).map(normalizeItem).slice(0, 8);
     },
   });
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDays, MapPin } from "lucide-react";
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 
 import { Link } from "@/components/link";
 

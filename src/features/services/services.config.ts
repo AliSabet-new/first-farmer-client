@@ -3,7 +3,6 @@ import {
   BarChart3,
   CopyPlus,
   DownloadCloud,
-  Drone,
   HelpCircle,
   Info,
   MapPinned,
@@ -12,13 +11,17 @@ import {
   Tractor,
 } from "lucide-react";
 
+import { DRONE_ICON_SRC } from "@/components/drone-icon";
+
 export type ServicesQuickAction = {
   id: string;
   title: string;
   subtitle: string;
   href: string;
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  iconSrc?: string;
   requiresAuth?: boolean;
+  badgeLabel?: string;
 };
 
 export type ServicesLinkItem = {
@@ -26,9 +29,11 @@ export type ServicesLinkItem = {
   title: string;
   subtitle?: string;
   href: string;
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  iconSrc?: string;
   highlight?: boolean;
   ctaLabel?: string;
+  badgeLabel?: string;
 };
 
 export const SERVICES_QUICK_ACTIONS: ServicesQuickAction[] = [
@@ -53,7 +58,8 @@ export const SERVICES_QUICK_ACTIONS: ServicesQuickAction[] = [
     title: "خدمات پهپاد",
     subtitle: "سم‌پاشی، پایش و نقشه‌برداری نزدیک شما",
     href: "/equipment/drone",
-    icon: Drone,
+    iconSrc: DRONE_ICON_SRC,
+    badgeLabel: "جدید",
   },
   {
     id: "equipment-combine",
@@ -61,6 +67,7 @@ export const SERVICES_QUICK_ACTIONS: ServicesQuickAction[] = [
     subtitle: "برداشت و اجاره کمباین نزدیک شما",
     href: "/equipment/combine",
     icon: Tractor,
+    badgeLabel: "جدید",
   },
 ];
 
@@ -95,7 +102,8 @@ export const SERVICES_EQUIPMENT_MAP_LINK: ServicesLinkItem = {
   title: "نقشه پهپادها",
   subtitle: "نزدیک‌ترین پهپادها بر اساس موقعیت شما",
   href: "/equipment/drone/map",
-  icon: Drone,
+  iconSrc: DRONE_ICON_SRC,
+  badgeLabel: "جدید",
 };
 
 export const SERVICES_EQUIPMENT_COMBINE_MAP_LINK: ServicesLinkItem = {
@@ -104,6 +112,7 @@ export const SERVICES_EQUIPMENT_COMBINE_MAP_LINK: ServicesLinkItem = {
   subtitle: "نزدیک‌ترین کمباین‌ها بر اساس موقعیت شما",
   href: "/equipment/combine/map",
   icon: Tractor,
+  badgeLabel: "جدید",
 };
 
 export const SERVICES_SUPPORT_LINKS: ServicesLinkItem[] = [

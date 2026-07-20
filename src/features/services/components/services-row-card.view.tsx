@@ -2,10 +2,36 @@
 
 import { ChevronLeft } from "lucide-react";
 
+import { Image } from "@/components/app-image";
 import { Link } from "@/components/link";
 import { cn } from "@/lib/utils";
 
 import type { ServicesLinkItem } from "@/features/services/services.config";
+
+const ServiceItemIcon = ({
+  item,
+  className,
+}: {
+  item: Pick<ServicesLinkItem, "icon" | "iconSrc">;
+  className?: string;
+}) => {
+  if (item.iconSrc) {
+    return (
+      <Image
+        src={item.iconSrc}
+        alt=""
+        width={18}
+        height={18}
+        className={cn("object-contain", className)}
+      />
+    );
+  }
+
+  const Icon = item.icon;
+  if (!Icon) return null;
+
+  return <Icon className={cn("size-[18px]", className)} />;
+};
 
 type ServicesRowCardProps = {
   item: ServicesLinkItem;
@@ -13,7 +39,7 @@ type ServicesRowCardProps = {
 };
 
 export const ServicesRowCard = ({ item, onClick }: ServicesRowCardProps) => {
-  const Icon = item.icon;
+  const badge = item.badgeLabel?.trim();
 
   const content = (
     <>
@@ -23,11 +49,18 @@ export const ServicesRowCard = ({ item, onClick }: ServicesRowCardProps) => {
           item.highlight ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary",
         )}
       >
-        <Icon className="size-[18px]" />
+        <ServiceItemIcon item={item} />
       </span>
 
       <div className="min-w-0 flex-1 text-right">
-        <p className="truncate text-[13px] font-semibold text-foreground">{item.title}</p>
+        <div className="flex items-center justify-end gap-1.5">
+          {badge ? (
+            <span className="shrink-0 rounded-[5px] bg-[#ff5722] px-1.5 py-0.5 text-[9px] font-bold leading-none text-white">
+              {badge}
+            </span>
+          ) : null}
+          <p className="truncate text-[13px] font-semibold text-foreground">{item.title}</p>
+        </div>
         {item.subtitle ? (
           <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{item.subtitle}</p>
         ) : null}

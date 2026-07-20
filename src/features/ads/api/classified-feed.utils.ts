@@ -1,16 +1,14 @@
 import { formatCurrency } from "@/lib/format-currency";
 
-import { resolveListingMediaUrl } from "@/features/ads/api/listing-media.utils";
+import { resolveListingMediaUrl, resolveAdCoverUrl } from "@/features/ads/api/listing-media.utils";
 import type {
   ClassifiedFeedApiItem,
   ClassifiedFeedFilters,
   ClassifiedFeedItem,
 } from "@/features/ads/api/classified-feed.types";
 
-export const normalizeClassifiedFeedItem = (item: ClassifiedFeedApiItem): ClassifiedFeedItem | null => {
-  const coverImageUrl = resolveListingMediaUrl(item.coverImage);
-  if (!coverImageUrl) return null;
-
+export const normalizeClassifiedFeedItem = (item: ClassifiedFeedApiItem): ClassifiedFeedItem => {
+  const coverImageUrl = resolveAdCoverUrl(item.coverImage);
   const price = item.price != null ? Number(item.price) : 0;
   const isNegotiable = Boolean(item.isNegotiable);
   const hasPrice = !isNegotiable && Number.isFinite(price) && price > 0;

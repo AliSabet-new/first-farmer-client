@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
 import { Building2, Check, ExternalLink, FileText, Loader2, X } from "lucide-react";
@@ -41,12 +41,6 @@ const CATEGORY_OPTIONS = [
   })),
 ];
 
-const EQUIPMENT_OPTIONS = [
-  { value: "", label: "همه ماشین‌آلات" },
-  { value: "DRONE", label: "پهپاد" },
-  { value: "COMBINE", label: "کمباین" },
-];
-
 export const AdminSupplierApplicationsPage = () => {
   const queryClient = useQueryClient();
   const { openEdit, mode, recordId, close } = useAdminUrlSheet();
@@ -54,13 +48,12 @@ export const AdminSupplierApplicationsPage = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("PENDING");
   const [categoryFilter, setCategoryFilter] = useState("");
-  const [equipmentFilter, setEquipmentFilter] = useState("");
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
   const [rejectReason, setRejectReason] = useState("");
 
   useEffect(() => {
     setPageIndex(0);
-  }, [debouncedSearch, statusFilter, categoryFilter, equipmentFilter]);
+  }, [debouncedSearch, statusFilter, categoryFilter]);
 
   const listQuery = useQuery({
     queryKey: [
@@ -70,7 +63,6 @@ export const AdminSupplierApplicationsPage = () => {
       debouncedSearch,
       statusFilter,
       categoryFilter,
-      equipmentFilter,
     ],
     queryFn: async () => {
       const response = await adminApi.list<SupplierApplication>("supplier-applications", {
@@ -79,7 +71,6 @@ export const AdminSupplierApplicationsPage = () => {
         search: debouncedSearch || undefined,
         status: statusFilter || undefined,
         applicationCategory: categoryFilter || undefined,
-        equipmentKind: equipmentFilter || undefined,
       });
       return response.data;
     },
@@ -124,21 +115,11 @@ export const AdminSupplierApplicationsPage = () => {
       { accessorKey: "displayName", header: "متقاضی" },
       {
         accessorKey: "applicationCategory",
-        header: "نوع درخواست",
+        header: "نوع خدمت",
         cell: ({ row }) =>
           SUPPLIER_APPLICATION_CATEGORY_LABELS[
             row.original.applicationCategory ?? "SUPPLIER"
           ],
-      },
-      {
-        accessorKey: "equipmentCapabilities",
-        header: "ماشین‌آلات",
-        cell: ({ row }) => {
-          const capabilities = row.original.equipmentCapabilities ?? [];
-          return capabilities.length
-            ? capabilities.map((item) => (item === "DRONE" ? "پهپاد" : "کمباین")).join("، ")
-            : "—";
-        },
       },
       {
         accessorKey: "status",
@@ -165,11 +146,11 @@ export const AdminSupplierApplicationsPage = () => {
   return (
     <section className="space-y-4">
       <AdminPageHeader
-        title="درخواست‌های تأمین‌کننده"
-        description="بررسی مدارک، تأیید و ساخت کسب‌وکار"
+        title="درخواست‌های خدمات"
+        description="تأمین‌کننده، پهپاد و کمباین — بررسی مدارک و تأیید"
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <AdminSelectField
           label="فیلتر وضعیت"
           value={statusFilter || null}
@@ -177,16 +158,10 @@ export const AdminSupplierApplicationsPage = () => {
           options={STATUS_OPTIONS}
         />
         <AdminSelectField
-          label="نوع درخواست"
+          label="نوع خدمت"
           value={categoryFilter || null}
           onChange={(value) => setCategoryFilter(value ?? "")}
           options={CATEGORY_OPTIONS}
-        />
-        <AdminSelectField
-          label="ماشین‌آلات"
-          value={equipmentFilter || null}
-          onChange={(value) => setEquipmentFilter(value ?? "")}
-          options={EQUIPMENT_OPTIONS}
         />
       </div>
 
@@ -223,7 +198,7 @@ export const AdminSupplierApplicationsPage = () => {
       />
 
       <AdminDetailSheet
-        title="جزئیات درخواست تأمین‌کننده"
+        title="جزئیات درخواست خدمت"
         description={detail?.displayName}
         isLoading={detailQuery.isLoading}
       >
@@ -235,7 +210,7 @@ export const AdminSupplierApplicationsPage = () => {
             </div>
             <InfoRow label="متقاضی" value={detail.displayName} />
             <InfoRow
-              label="نوع درخواست"
+              label="نوع خدمت"
               value={
                 SUPPLIER_APPLICATION_CATEGORY_LABELS[detail.applicationCategory ?? "SUPPLIER"]
               }
@@ -259,14 +234,6 @@ export const AdminSupplierApplicationsPage = () => {
             {detail.operatingHours ? <InfoRow label="ساعات کاری" value={detail.operatingHours} /> : null}
             {detail.offeredServices?.length ? (
               <InfoRow label="خدمات" value={detail.offeredServices.join("، ")} />
-            ) : null}
-            {detail.equipmentCapabilities?.length ? (
-              <InfoRow
-                label="ماشین‌آلات"
-                value={detail.equipmentCapabilities
-                  .map((item) => (item === "DRONE" ? "پهپاد" : "کمباین"))
-                  .join("، ")}
-              />
             ) : null}
             {detail.licensesNotes ? <InfoRow label="مجوزها" value={detail.licensesNotes} /> : null}
             {detail.insuranceNotes ? <InfoRow label="بیمه" value={detail.insuranceNotes} /> : null}

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { normalizeIranPhone } from "@/lib/phone";
+
 export const SUPPLIER_APPLY_STEPS = [
   { id: "identity", label: "اطلاعات و موقعیت" },
   { id: "supply", label: "جزئیات تأمین" },
@@ -13,8 +15,16 @@ export const supplierApplySchema = z.object({
   description: z.string().max(2000).optional(),
   contactPhone: z
     .string()
-    .min(10, "شماره تماس معتبر وارد کنید")
-    .max(20, "شماره تماس معتبر وارد کنید"),
+    .trim()
+    .min(1, "شماره تماس معتبر وارد کنید")
+    .transform(normalizeIranPhone)
+    .pipe(
+      z
+        .string()
+        .regex(/^0\d{10,12}$/, "شماره تماس معتبر وارد کنید")
+        .min(11, "شماره تماس معتبر وارد کنید")
+        .max(13, "شماره تماس معتبر وارد کنید"),
+    ),
   contactEmail: z.string().email("ایمیل نامعتبر است").optional().or(z.literal("")),
   websiteUrl: z.string().max(512).optional(),
   instagramUrl: z.string().max(512).optional(),

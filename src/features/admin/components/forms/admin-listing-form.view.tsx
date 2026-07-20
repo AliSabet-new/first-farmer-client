@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import { useQuery } from "@tanstack/react-query";
 import {
   CheckCircle2,
@@ -38,6 +38,7 @@ import {
   APPROVAL_OPTIONS,
 } from "@/features/admin/components/admin-form-fields.view";
 import { digitsOnly } from "@/lib/format-currency";
+import { isValidIranPhone, normalizeIranPhone, sanitizePhoneInput } from "@/lib/phone";
 import { adminApi } from "@/features/admin/api/admin.api";
 import {
   resolveCategoryAttributePreset,
@@ -57,6 +58,10 @@ import { toPersianPriceHint } from "@/features/admin/utils/admin-format.utils";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
 import { ProductDatePicker } from "@/features/products/create/components/product-date-picker.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
+import {
+  ProductWeightInput,
+  type WeightUnit,
+} from "@/features/products/create/components/product-weight-input.view";
 import { flattenCategoryTree } from "@/features/admin/utils/flatten-category-tree";
 import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
 import {
@@ -90,13 +95,6 @@ type OwnerPhoneSearchItem = {
   coverImage?: string | null;
   cityName?: string | null;
   provinceName?: string | null;
-};
-
-const normalizeOwnerPhone = (raw: string) => {
-  let cleaned = raw.replace(/\s+/g, "");
-  if (cleaned.startsWith("+98")) cleaned = cleaned.slice(3);
-  if (cleaned && !cleaned.startsWith("0")) cleaned = `0${cleaned}`;
-  return cleaned;
 };
 
 const LISTING_TYPE_OPTIONS = Object.entries(LISTING_TYPE_LABELS).map(
@@ -166,7 +164,10 @@ export const AdminListingForm = ({
   );
   const [address, setAddress] = useState(String(record?.address ?? ""));
   const [district, setDistrict] = useState(String(record?.district ?? ""));
-  const [weight, setWeight] = useState(String(record?.weight ?? ""));
+  const [weightKg, setWeightKg] = useState<number | undefined>(
+    toOptionalNumber(record?.weight),
+  );
+  const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
   const [plantedAt, setPlantedAt] = useState(
     String(record?.plantedAt ? String(record.plantedAt).slice(0, 10) : ""),
   );
@@ -237,7 +238,8 @@ export const AdminListingForm = ({
     setLongitude(toOptionalNumber(record.longitude));
     setAddress(String(record.address ?? ""));
     setDistrict(String(record.district ?? ""));
-    setWeight(String(record.weight ?? ""));
+    setWeightKg(toOptionalNumber(record.weight));
+    setWeightUnit("kg");
     setPlantedAt(
       String(record.plantedAt ? String(record.plantedAt).slice(0, 10) : ""),
     );
@@ -338,12 +340,12 @@ export const AdminListingForm = ({
   };
 
   const handleOwnerPhoneSearch = async () => {
-    const phone = normalizeOwnerPhone(ownerPhone.trim());
+    const phone = normalizeIranPhone(ownerPhone);
     if (!phone) {
       toast.error("لطفاً شماره تلفن را وارد کنید");
       return;
     }
-    if (!/^0\d{10,12}$/.test(phone)) {
+    if (!isValidIranPhone(phone)) {
       toast.error("فرمت شماره تلفن معتبر نیست");
       return;
     }
@@ -420,7 +422,7 @@ export const AdminListingForm = ({
         toast.error("انتخاب شهر الزامی است");
         return false;
       }
-      const contactPhone = phone.trim() || ownerPhone.trim();
+      const contactPhone = normalizeIranPhone(phone || ownerPhone) || undefined;
       if (!contactPhone) {
         toast.error("شماره تماس الزامی است");
         return false;
@@ -449,7 +451,7 @@ export const AdminListingForm = ({
         toast.error("انتخاب شهر الزامی است");
         return false;
       }
-      const contactPhone = phone.trim() || ownerPhone.trim();
+      const contactPhone = normalizeIranPhone(phone || ownerPhone) || undefined;
       if (!contactPhone) {
         toast.error("شماره تماس الزامی است");
         return false;
@@ -458,7 +460,7 @@ export const AdminListingForm = ({
         toast.error("وضعیت محصول را انتخاب کنید");
         return false;
       }
-      if (!(Number(weight) > 0)) {
+      if (!(weightKg != null && weightKg > 0)) {
         toast.error("مقدار / وزن باید بیشتر از صفر باشد");
         return false;
       }
@@ -478,7 +480,7 @@ export const AdminListingForm = ({
         toast.error("برای فعال شدن فرم، ابتدا شماره تلفن را جستجو کنید");
         return;
       }
-      if (!userId && !ownerPhone.trim()) {
+      if (!userId && !normalizeIranPhone(ownerPhone)) {
         toast.error("شماره موبایل مالک یا انتخاب کاربر موجود الزامی است");
         return;
       }
@@ -492,7 +494,7 @@ export const AdminListingForm = ({
         toast.error("وقتی قیمت توافقی نیست، قیمت باید بیشتر از صفر باشد");
         return;
       }
-      const contactPhone = phone.trim() || ownerPhone.trim() || undefined;
+      const contactPhone = normalizeIranPhone(phone || ownerPhone) || undefined;
       const body: Record<string, unknown> = {
         title: title.trim(),
         description: description.trim() || undefined,
@@ -508,7 +510,7 @@ export const AdminListingForm = ({
       if (userId) {
         body.userId = Number(userId);
       } else {
-        body.ownerPhone = ownerPhone.trim();
+        body.ownerPhone = normalizeIranPhone(ownerPhone);
         if (ownerFirstName.trim()) body.ownerFirstName = ownerFirstName.trim();
         if (ownerLastName.trim()) body.ownerLastName = ownerLastName.trim();
       }
@@ -523,7 +525,7 @@ export const AdminListingForm = ({
         if (district.trim()) body.district = district.trim();
       } else {
         body.phone = contactPhone;
-        body.weight = weight ? Number(weight) : undefined;
+        body.weight = weightKg;
         body.plantedAt = plantedAt || undefined;
         body.harvestedAt = harvestedAt || undefined;
         body.processStatus = processStatus || undefined;
@@ -567,13 +569,13 @@ export const AdminListingForm = ({
       publishedAt: publishedAt || null,
       attributes: Object.keys(attributes).length ? attributes : undefined,
       contactPhone:
-        kind === "classified" ? phone.trim() || undefined : undefined,
-      phone: kind === "owner-product" ? phone.trim() : undefined,
+        kind === "classified" ? normalizeIranPhone(phone) || undefined : undefined,
+      phone: kind === "owner-product" ? normalizeIranPhone(phone) || undefined : undefined,
       latitude: latitude,
       longitude: longitude,
       address: address.trim() || undefined,
       district: district.trim() || undefined,
-      weight: kind === "owner-product" && weight ? Number(weight) : undefined,
+      weight: kind === "owner-product" ? weightKg : undefined,
       plantedAt: kind === "owner-product" ? plantedAt || null : undefined,
       harvestedAt: kind === "owner-product" ? harvestedAt || null : undefined,
       processStatus: kind === "owner-product" ? processStatus || null : undefined,
@@ -610,7 +612,7 @@ export const AdminListingForm = ({
                   label="موبایل مالک *"
                   value={ownerPhone}
                   onChange={(value) => {
-                    setOwnerPhone(value);
+                    setOwnerPhone(sanitizePhoneInput(value));
                     if (isPhoneSearched) resetPhoneSearch();
                   }}
                   dir="ltr"
@@ -986,18 +988,22 @@ export const AdminListingForm = ({
             <AdminTextField
               label={kind === "classified" ? "تلفن تماس *" : "شماره تماس *"}
               value={phone}
-              onChange={setPhone}
+              onChange={(value) => setPhone(sanitizePhoneInput(value))}
               dir="ltr"
             />
           </div>
           {kind === "owner-product" ? (
-            <AdminTextField
-              label="مقدار / وزن *"
-              value={weight}
-              onChange={setWeight}
-              dir="ltr"
-              placeholder="کیلوگرم"
-            />
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">مقدار / وزن *</Label>
+              <ProductWeightInput
+                value={weightKg}
+                unit={weightUnit}
+                disabled={isPending || formLocked}
+                onUnitChange={setWeightUnit}
+                onValueChange={setWeightKg}
+                hint="مقدار قابل عرضه محصول"
+              />
+            </div>
           ) : null}
           <ListingVideoUploader
             channel={kind === "classified" ? "advertisement" : "products"}
@@ -1297,18 +1303,22 @@ export const AdminListingForm = ({
             <AdminTextField
               label={kind === "classified" ? "تلفن تماس *" : "شماره تماس *"}
               value={phone}
-              onChange={setPhone}
+              onChange={(value) => setPhone(sanitizePhoneInput(value))}
               dir="ltr"
             />
           </div>
           {kind === "owner-product" ? (
-            <AdminTextField
-              label="مقدار / وزن *"
-              value={weight}
-              onChange={setWeight}
-              dir="ltr"
-              placeholder="کیلوگرم"
-            />
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">مقدار / وزن *</Label>
+              <ProductWeightInput
+                value={weightKg}
+                unit={weightUnit}
+                disabled={isPending || formLocked}
+                onUnitChange={setWeightUnit}
+                onValueChange={setWeightKg}
+                hint="مقدار قابل عرضه محصول"
+              />
+            </div>
           ) : null}
           <div className="space-y-1">
             <PersianDateTimePicker

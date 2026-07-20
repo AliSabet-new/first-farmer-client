@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -24,6 +24,7 @@ import "swiper/css";
 import "swiper/css/free-mode";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { DroneIcon } from "@/components/drone-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,6 +45,7 @@ import {
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
 import { cn } from "@/lib/utils";
+import { getPromotionBadgeTone, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
@@ -194,7 +196,7 @@ export const SuppliersFeedView = () => {
             className="flex items-center gap-3 rounded-2xl border border-primary/15 bg-primary/5 p-3 transition hover:border-primary/30 active:scale-[0.99]"
           >
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Tractor className="size-5" />
+              <DroneIcon className="size-5" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[13px] font-bold">پهپاد و کمباین</span>
@@ -264,15 +266,28 @@ const SupplierProfileCard = ({ business }: { business: BusinessProfile }) => {
   const avatarUrl = resolveStorageUrl(owner?.avatar || business.logoPath || business.logoUrl);
   const location = [business.cityName, business.provinceName].filter(Boolean).join("، ");
   const products = business.products ?? [];
+  const badgeTone = business.promotionBadgeLabel
+    ? getPromotionBadgeTone(business.promotionTier)
+    : null;
 
   return (
     <Link
       href={`/businesses/${business.slug}`}
       className={cn(
-        "block rounded-2xl border border-border bg-card p-3 transition",
+        "relative block rounded-2xl border border-border bg-card p-3 transition",
         "hover:border-primary/25 active:scale-[0.99]",
       )}
     >
+      {business.promotionBadgeLabel && badgeTone && business.promotionTier !== PROMOTION_TIER.DISCOUNT ? (
+        <span
+          className={cn(
+            "absolute left-3 top-3 z-10 rounded-md px-1.5 py-0.5 text-[9px] font-bold",
+            promotionBadgeClassName(badgeTone),
+          )}
+        >
+          {business.promotionBadgeLabel}
+        </span>
+      ) : null}
       <div className="flex items-center gap-3">
         <Avatar className="size-11">
           {avatarUrl ? <AvatarImage src={avatarUrl} alt="" className="object-cover" /> : null}

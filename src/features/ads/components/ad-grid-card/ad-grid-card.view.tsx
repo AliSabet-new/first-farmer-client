@@ -1,7 +1,7 @@
 "use client";
 
 import { MapPin, Play, Zap } from "lucide-react";
-import Image from "next/image";
+import { Image } from "@/components/app-image";
 import Link from "next/link";
 
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";

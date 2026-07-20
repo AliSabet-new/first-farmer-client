@@ -31,6 +31,11 @@ const MAP_GLYPHS = "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf"
 /** map.ir tile styles used in avalkeshavarz-4 (`p` = streets, `y` = satellite with labels). */
 const MAP_IR_API_KEY = process.env.NEXT_PUBLIC_MAP_IR_API_KEY?.trim() ?? "";
 
+/** Same public Mapbox token used by avalkeshavarz-4 MapConfig (override via env). */
+const MAPBOX_ACCESS_TOKEN =
+  process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim() ||
+  "pk.eyJ1IjoiemltYWRldiIsImEiOiJjbHRmbWNzZWUwNTBzMmlvNWxxemxibmNkIn0._smmoJa2p-PkgquRI-q4sw";
+
 const mapIrTileUrl = (styleCode: "p" | "y") =>
   `https://map.ir/raster/xyz/1.0.0/google:${styleCode}@EPSG:900913@png/{z}/{x}/{y}.png?x-api-key=${MAP_IR_API_KEY}`;
 
@@ -39,6 +44,7 @@ const rasterStyle = (
   tiles: string[],
   attribution: string,
   paint?: { saturation?: number; contrast?: number },
+  maxzoom = 22,
 ): StyleSpecification => ({
   version: 8,
   glyphs: MAP_GLYPHS,
@@ -56,7 +62,7 @@ const rasterStyle = (
       type: "raster",
       source: id,
       minzoom: 0,
-      maxzoom: 19,
+      maxzoom,
       paint: {
         "raster-saturation": paint?.saturation ?? 0,
         "raster-contrast": paint?.contrast ?? 0,
@@ -79,19 +85,45 @@ const esriSatelliteFallback = rasterStyle(
   { saturation: 0, contrast: 0.06 },
 );
 
+/** avalkeshavarz-4 `default` — map.ir urban streets (`google:p`). */
 const mapIrStreets = MAP_IR_API_KEY
   ? rasterStyle("mapir-streets", [mapIrTileUrl("p")], "© map.ir")
   : cartoStreetsFallback;
 
+/** avalkeshavarz-4 `satellite` — map.ir satellite (`google:y`). */
 const mapIrSatellite = MAP_IR_API_KEY
   ? rasterStyle("mapir-satellite", [mapIrTileUrl("y")], "© map.ir")
   : esriSatelliteFallback;
 
-/** Default basemap for create forms, equipment map, and product maps. */
-export const DEFAULT_MAP_STYLE = mapIrStreets;
+/** avalkeshavarz-4 `standard` — Mapbox streets-v11 (main `/map` default). */
+const mapboxStreets = rasterStyle(
+  "mapbox-streets",
+  [
+    `https://api.mapbox.com/styles/v1/mapbox/streets-v11/tiles/{z}/{x}/{y}?access_token=${MAPBOX_ACCESS_TOKEN}`,
+  ],
+  "© Mapbox",
+);
+
+/** avalkeshavarz-4 `openstreet`. */
+const openStreetMap = rasterStyle(
+  "openstreet",
+  ["https://a.tile.openstreetmap.org/{z}/{x}/{y}.png"],
+  "© OpenStreetMap contributors",
+);
+
+/**
+ * Default basemap — matches avalkeshavarz-4 main map (`standard`).
+ * Used by create forms, equipment map, and product maps.
+ */
+export const DEFAULT_MAP_STYLE = mapboxStreets;
 
 export const MAP_STYLES: Record<MapBaseStyleId, StyleSpecification> = {
-  streets: mapIrStreets,
+  // Core layers from avalkeshavarz-4 (same IDs + tile sources)
+  default: mapIrStreets,
+  satellite: mapIrSatellite,
+  standard: mapboxStreets,
+  openstreet: openStreetMap,
+  // Extra layers kept from this client
   light: rasterStyle(
     "carto-positron",
     ["https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png"],
@@ -104,7 +136,6 @@ export const MAP_STYLES: Record<MapBaseStyleId, StyleSpecification> = {
     "© CARTO · © OpenStreetMap",
     { saturation: 0.05, contrast: 0.08 },
   ),
-  satellite: mapIrSatellite,
   terrain: rasterStyle(
     "opentopomap",
     ["https://tile.opentopomap.org/{z}/{x}/{y}.png"],

@@ -1,7 +1,8 @@
 "use client";
 
-import { Drone, Tractor } from "lucide-react";
+import { Tractor } from "lucide-react";
 
+import { DroneIcon } from "@/components/drone-icon";
 import { EQUIPMENT_AVAILABILITY_LABELS, type EquipmentKind } from "@/features/equipment/types";
 import { cn } from "@/lib/utils";
 
@@ -12,8 +13,11 @@ export const EquipmentKindIcon = ({
   kind: EquipmentKind;
   className?: string;
 }) => {
-  const Icon = kind === "DRONE" ? Drone : Tractor;
-  return <Icon className={className} />;
+  if (kind === "DRONE") {
+    return <DroneIcon className={className} />;
+  }
+
+  return <Tractor className={className} />;
 };
 
 export const AvailabilityBadge = ({

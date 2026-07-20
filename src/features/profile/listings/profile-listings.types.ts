@@ -43,7 +43,7 @@ export type MyListingsApiResponse = {
 export type MyListingItem = {
   id: number;
   title: string;
-  coverImageUrl: string | null;
+  coverImageUrl: string;
   locationLabel: string | null;
   categoryName: string | null;
   priceLabel: string | null;

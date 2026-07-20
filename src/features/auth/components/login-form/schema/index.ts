@@ -1,5 +1,7 @@
 import * as z from "zod";
 
+import { normalizeIranPhone } from "@/lib/phone";
+
 export const loginSchema = z.object({
   phone: z
     .string({
@@ -7,16 +9,7 @@ export const loginSchema = z.object({
     })
     .trim()
     .min(1, "شماره تلفن اجباری است")
-    .transform((val) => {
-      let cleaned = val.replace(/\s+/g, "");
-      if (cleaned.startsWith("+98")) {
-        cleaned = cleaned.slice(3);
-      }
-      if (!cleaned.startsWith("0")) {
-        cleaned = `0${cleaned}`;
-      }
-      return cleaned;
-    })
+    .transform(normalizeIranPhone)
     .pipe(
       z
         .string()

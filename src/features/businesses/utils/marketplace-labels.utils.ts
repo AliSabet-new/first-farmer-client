@@ -23,6 +23,54 @@ export const SUPPLIER_APPLICATION_CATEGORY_LABELS: Record<SupplierApplicationCat
   COMBINE: "خدمات کمباین",
 };
 
+export const resolveBusinessServiceCategory = (
+  business: {
+    equipmentCapabilities?: Array<"DRONE" | "COMBINE"> | null;
+    equipmentCount?: number | null;
+    productCount?: number | null;
+    productsCount?: number | null;
+    equipmentOfferings?: Array<{ equipmentKind?: "DRONE" | "COMBINE" | string }> | null;
+    applicationCategory?: SupplierApplicationCategory | null;
+  },
+): SupplierApplicationCategory => {
+  if (business.applicationCategory) return business.applicationCategory;
+
+  const caps = business.equipmentCapabilities ?? [];
+  if (caps.includes("DRONE") && caps.includes("COMBINE")) return "DRONE";
+  if (caps.includes("DRONE")) return "DRONE";
+  if (caps.includes("COMBINE")) return "COMBINE";
+
+  const productCount = business.productCount ?? business.productsCount ?? 0;
+  if ((business.equipmentCount ?? 0) > 0 && productCount === 0) {
+    const kinds = new Set(
+      (business.equipmentOfferings ?? [])
+        .map((item) => item.equipmentKind)
+        .filter((kind): kind is "DRONE" | "COMBINE" => kind === "DRONE" || kind === "COMBINE"),
+    );
+    if (kinds.has("DRONE") && kinds.has("COMBINE")) return "DRONE";
+    if (kinds.has("DRONE")) return "DRONE";
+    if (kinds.has("COMBINE")) return "COMBINE";
+  }
+
+  return "SUPPLIER";
+};
+
+export const businessServiceCategoryLabel = (
+  business: Parameters<typeof resolveBusinessServiceCategory>[0],
+): string => {
+  const caps = business.equipmentCapabilities ?? [];
+  if (caps.includes("DRONE") && caps.includes("COMBINE")) return "پهپاد و کمباین";
+
+  const kinds = new Set(
+    (business.equipmentOfferings ?? [])
+      .map((item) => item.equipmentKind)
+      .filter((kind): kind is "DRONE" | "COMBINE" => kind === "DRONE" || kind === "COMBINE"),
+  );
+  if (kinds.has("DRONE") && kinds.has("COMBINE")) return "پهپاد و کمباین";
+
+  return SUPPLIER_APPLICATION_CATEGORY_LABELS[resolveBusinessServiceCategory(business)];
+};
+
 export const MARKETPLACE_REQUEST_STATUS_LABELS: Record<MarketplaceRequestStatus, string> = {
   OPEN: "باز",
   CLOSED: "بسته",

@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { API_URL, STORAGE_URL } from "@/constants";
+import { API_URL } from "@/constants";
 import { apiRequest } from "@/lib/api-request";
 import { formatCurrency } from "@/lib/format-currency";
+import { resolveProductCoverUrl } from "@/features/ads/api/listing-media.utils";
 import { getProcessStatusDisplayLabel } from "@/features/products/utils/process-status";
 
 import type {
@@ -10,18 +11,6 @@ import type {
   LandingOwnerProductItem,
   LandingOwnerProductsApiResponse,
 } from "@/features/home/components/landing-owner-products/api/landing-owner-products.types";
-
-const resolveMediaUrl = (value?: string | null): string | null => {
-  if (!value?.trim()) return null;
-
-  if (value.startsWith("http://") || value.startsWith("https://")) {
-    return value;
-  }
-
-  if (!STORAGE_URL) return value;
-
-  return `${STORAGE_URL}${value.startsWith("/") ? value : `/${value}`}`;
-};
 
 const formatWeight = (weight: string | null | undefined) => {
   if (weight == null || weight === "") return { label: null, unit: null };
@@ -44,9 +33,8 @@ const formatWeight = (weight: string | null | undefined) => {
   };
 };
 
-const normalizeItem = (item: LandingOwnerProductApiItem): LandingOwnerProductItem | null => {
-  const coverImageUrl = resolveMediaUrl(item.coverImage);
-  if (!coverImageUrl) return null;
+const normalizeItem = (item: LandingOwnerProductApiItem): LandingOwnerProductItem => {
+  const coverImageUrl = resolveProductCoverUrl(item.coverImage);
 
   const price = Number(item.price);
   const isNegotiable = Boolean(item.isNegotiable);
@@ -90,10 +78,7 @@ export const useLandingOwnerProducts = () => {
         "GET",
       );
 
-      return (response.data?.items ?? [])
-        .map(normalizeItem)
-        .filter((item): item is LandingOwnerProductItem => item != null)
-        .slice(0, 8);
+      return (response.data?.items ?? []).map(normalizeItem).slice(0, 8);
     },
   });
 };

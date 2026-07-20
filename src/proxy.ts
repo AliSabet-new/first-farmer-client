@@ -5,8 +5,7 @@ import {
   matchesRoute,
   redirectTo,
   redirectToLogin,
-  shouldAttemptSessionRefresh,
-  tryRefreshSession,
+  tryRecoverSession,
   verifyAccessCookie,
   withForwardedSetCookies,
 } from "@/proxy.utils";
@@ -16,19 +15,16 @@ export default async function proxy(req: NextRequest): Promise<NextResponse> {
 
   let access = await verifyAccessCookie(req);
   const refreshedCookies: string[] = [];
-  let refreshedAccessToken: string | null = null;
+  let sessionRecovered = Boolean(access);
 
-  if (!access && shouldAttemptSessionRefresh(req)) {
-    const refreshed = await tryRefreshSession(req);
-    if (refreshed?.ok) {
-      refreshedCookies.push(...refreshed.setCookies);
-      access = refreshed.access;
-      refreshedAccessToken = refreshed.accessToken;
-    }
+  if (!access) {
+    const recovered = await tryRecoverSession(req);
+    refreshedCookies.push(...recovered.setCookies);
+    access = recovered.access;
+    sessionRecovered = recovered.ok;
   }
 
-  // Keep the user in if access is valid OR refresh succeeded while refresh cookie exists.
-  const hasSession = Boolean(access) || Boolean(refreshedAccessToken);
+  const hasSession = sessionRecovered;
   const isPublicAuth = matchesRoute(pathname, ROUTES.publicAuth);
   const isProtected = matchesRoute(pathname, ROUTES.protected);
 
