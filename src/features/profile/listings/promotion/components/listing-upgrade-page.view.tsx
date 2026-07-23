@@ -23,6 +23,7 @@ import type {
   ListingPromotionEntity,
   ListingPromotionType,
   PromotionEntityFees,
+  PromotionFeeQuote,
 } from "@/features/profile/listings/manage/listing-manage.types";
 
 type UpgradeKind = "products" | "ads" | "business" | "equipment";
@@ -219,7 +220,9 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
             <section className="space-y-2">
               {upgradeOptions.map((option) => {
                 const Icon = option.icon;
-                const amount = entityFees ? resolvePayableAmount(entityFees, option.id, specialSaleDays) : 0;
+                const quote = entityFees
+                  ? resolveFeeQuote(entityFees, option.id, specialSaleDays)
+                  : null;
                 const isActive = selectedType === option.id;
 
                 return (
@@ -251,9 +254,7 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
                         </span>
                       </span>
                     </span>
-                    <span className="shrink-0 text-left text-sm font-bold text-foreground">
-                      {formatCurrency(amount)}
-                    </span>
+                    <FeePriceLabel quote={quote} />
                   </button>
                 );
               })}
@@ -262,6 +263,24 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
             {selectedOption.hasSpecialDays && entityFees ? (
               <section className="rounded-2xl border border-border bg-card p-4">
                 <p className="mb-2 text-sm font-semibold text-foreground">مدت نمایش ویژه</p>
+                {entityFees.specialSalePerDay ? (
+                  <p className="mb-3 text-[11px] text-muted-foreground">
+                    نرخ روزانه:{" "}
+                    {entityFees.specialSalePerDay.listAmount != null &&
+                    entityFees.specialSalePerDay.listAmount > entityFees.specialSalePerDay.amount ? (
+                      <>
+                        <span className="line-through">
+                          {formatCurrency(entityFees.specialSalePerDay.listAmount)}
+                        </span>
+                        {" → "}
+                      </>
+                    ) : null}
+                    <span className="font-semibold text-foreground">
+                      {formatCurrency(entityFees.specialSalePerDay.amount)}
+                    </span>{" "}
+                    تومان
+                  </p>
+                ) : null}
                 <div className="grid grid-cols-3 gap-2">
                   {entityFees.specialSalePackages.map((pkg) => (
                     <button
@@ -276,7 +295,14 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
                       )}
                     >
                       <p className="text-sm font-bold">{pkg.days.toLocaleString("fa-IR")} روز</p>
-                      <p className="mt-1 text-[11px]">{formatCurrency(pkg.amount)}</p>
+                      <div className="mt-1 flex flex-col items-center gap-0.5 text-[11px]">
+                        {pkg.listAmount != null && pkg.listAmount > pkg.amount ? (
+                          <span className="text-[10px] line-through opacity-70">
+                            {formatCurrency(pkg.listAmount)}
+                          </span>
+                        ) : null}
+                        <span className="font-bold">{formatCurrency(pkg.amount)}</span>
+                      </div>
                     </button>
                   ))}
                 </div>
@@ -307,7 +333,22 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
                   در حال پرداخت...
                 </>
               ) : (
-                `پرداخت ${formatCurrency(payableAmount)}`
+                (() => {
+                  const quote = entityFees
+                    ? resolveFeeQuote(entityFees, selectedType, specialSaleDays)
+                    : null;
+                  if (quote && quote.listAmount != null && quote.listAmount > quote.amount) {
+                    return (
+                      <span className="inline-flex flex-wrap items-center justify-center gap-2">
+                        <span className="text-xs font-medium line-through opacity-80">
+                          {formatCurrency(quote.listAmount)}
+                        </span>
+                        <span>{`پرداخت ${formatCurrency(quote.amount)}`}</span>
+                      </span>
+                    );
+                  }
+                  return `پرداخت ${formatCurrency(payableAmount)}`;
+                })()
               )}
             </Button>
           </>
@@ -319,21 +360,60 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
   );
 };
 
+const resolveFeeQuote = (
+  fees: PromotionEntityFees,
+  type: ListingPromotionType,
+  specialSaleDays: number,
+): PromotionFeeQuote => {
+  switch (type) {
+    case "UPGRADE":
+      return fees.upgrade;
+    case "DISCOUNT":
+      return fees.discount;
+    case "QUICK_SALE":
+      return fees.quickSale;
+    case "SPECIAL_SALE":
+      return (
+        fees.specialSalePackages.find((item) => item.days === specialSaleDays) ?? {
+          amount: 0,
+          listAmount: null,
+          savings: 0,
+        }
+      );
+    default:
+      return { amount: 0, listAmount: null, savings: 0 };
+  }
+};
+
 const resolvePayableAmount = (
   fees: PromotionEntityFees,
   type: ListingPromotionType,
   specialSaleDays: number,
-) => {
-  switch (type) {
-    case "UPGRADE":
-      return fees.upgrade.amount;
-    case "DISCOUNT":
-      return fees.discount.amount;
-    case "QUICK_SALE":
-      return fees.quickSale.amount;
-    case "SPECIAL_SALE":
-      return fees.specialSalePackages.find((item) => item.days === specialSaleDays)?.amount ?? 0;
-    default:
-      return 0;
+) => resolveFeeQuote(fees, type, specialSaleDays).amount;
+
+const FeePriceLabel = ({ quote }: { quote: PromotionFeeQuote | null }) => {
+  if (!quote) return <span className="shrink-0 text-sm font-bold">—</span>;
+
+  const hasDiscount = quote.listAmount != null && quote.listAmount > quote.amount;
+  if (!hasDiscount) {
+    return (
+      <span className="shrink-0 text-left text-sm font-bold text-foreground">
+        {formatCurrency(quote.amount)}
+      </span>
+    );
   }
+
+  return (
+    <span className="flex shrink-0 flex-col items-end gap-0.5 text-left">
+      {quote.discountPercent != null ? (
+        <span className="rounded bg-rose-500 px-1.5 py-0.5 text-[9px] font-bold text-white">
+          {quote.discountPercent}%
+        </span>
+      ) : null}
+      <span className="text-[10px] text-muted-foreground line-through">
+        {formatCurrency(quote.listAmount)}
+      </span>
+      <span className="text-sm font-bold text-rose-600">{formatCurrency(quote.amount)}</span>
+    </span>
+  );
 };

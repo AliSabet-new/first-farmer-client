@@ -4,6 +4,7 @@ export const ROLE_LABELS: Record<string, string> = {
   SELLER: "فروشنده",
   CUSTOMER: "کاربر",
   VERIFIED_CUSTOMER: "کاربر تأییدشده",
+  SERVICE_PROVIDER: "ارائه‌دهنده خدمات",
 };
 
 export const ENTITY_STATUS_LABELS: Record<string, string> = {

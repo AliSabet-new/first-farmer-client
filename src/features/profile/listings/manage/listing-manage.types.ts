@@ -69,6 +69,8 @@ export type PromotionFeeQuote = {
   amount: number;
   listAmount: number | null;
   savings: number;
+  hasDiscount?: boolean;
+  discountPercent?: number | null;
 };
 
 export type PromotionPackageFee = PromotionFeeQuote & {
