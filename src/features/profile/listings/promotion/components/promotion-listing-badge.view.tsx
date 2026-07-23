@@ -37,7 +37,10 @@ export const PromotionListingBadge = ({
           {promotionDiscountPercent}%
         </span>
       ) : null}
-      {promotionBadgeLabel && badgeTone && tier !== PROMOTION_TIER.DISCOUNT ? (
+      {promotionBadgeLabel &&
+      badgeTone &&
+      tier !== PROMOTION_TIER.DISCOUNT &&
+      tier !== PROMOTION_TIER.UPGRADE ? (
         <div
           className={cn(
             "absolute right-1.5 top-1.5 z-10 inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[9px] font-bold",

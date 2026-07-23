@@ -182,6 +182,7 @@ export const ProductDetailGallery = ({
                       alt={`${product.title} - ${index + 1}`}
                       fill
                       unoptimized
+                      aboveFold={index === 0}
                       className="object-cover transition-transform hover:scale-[1.02]"
                     />
                   </button>
@@ -194,6 +195,7 @@ export const ProductDetailGallery = ({
                     src={placeholderImage}
                     alt={product.title}
                     fill
+                    aboveFold
                     className="object-contain p-10"
                   />
                 </div>

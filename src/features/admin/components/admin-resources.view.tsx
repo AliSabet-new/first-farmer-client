@@ -857,7 +857,7 @@ export const AdminPlatformSettingsPage = () => {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <Button
-                        type="button"
+                type="button"
                         size="sm"
                         disabled={!metaDirty || updateBannerMutation.isPending}
                         onClick={() =>
@@ -900,16 +900,16 @@ export const AdminPlatformSettingsPage = () => {
                         type="button"
                         variant="destructive"
                         size="sm"
-                        onClick={() => {
+                onClick={() => {
                           if (!window.confirm("بنر و فایل تصویر از سرور حذف شود؟")) return;
                           deleteBannerMutation.mutate(id);
-                        }}
+                }}
                         disabled={deleteBannerMutation.isPending}
-                      >
+              >
                         حذف
                       </Button>
-                    </div>
-                  </div>
+          </div>
+        </div>
                 </div>
               );
             })

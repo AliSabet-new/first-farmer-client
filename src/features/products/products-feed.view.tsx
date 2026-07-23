@@ -212,7 +212,20 @@ export const ProductsFeed = () => {
       priceMaxParam != null,
   );
 
+  /** Excludes quick-sale — used to gate the فوری pill like avalkeshavarz-4. */
+  const hasSearchOrListFilters = Boolean(
+    searchParam ||
+      categoryId ||
+      provinceId ||
+      cityId ||
+      publishedWithin ||
+      onMap ||
+      priceMinParam != null ||
+      priceMaxParam != null,
+  );
+
   const showSpecialSales = !searchParam && !quickSale && !onMap;
+  const showQuickSalePill = !hasSearchOrListFilters && (showScrollTop || quickSale);
 
   const filterChips = useMemo(() => {
     const chips: Array<{ id: string; label: string; onRemove: () => void }> = [];
@@ -393,8 +406,11 @@ export const ProductsFeed = () => {
         {showSpecialSales && <ProductsSpecialSalesStrip />}
 
         <div
-          className="sticky border-t border-gray-100 bg-slate-50/95 shadow-sm backdrop-blur-sm"
-          style={{ top: searchBarHeight > 0 ? searchBarHeight : 56, zIndex: Z_INDEX.appHeader - 1 }}
+          className="sticky z-40 w-full border-t border-gray-100 bg-slate-50/95 shadow-sm backdrop-blur-sm"
+          style={{
+            top: searchBarHeight > 0 ? `${searchBarHeight}px` : "3.5rem",
+            zIndex: Z_INDEX.appHeader - 1,
+          }}
         >
           <AdsFilterBar
             categories={categories}
@@ -410,7 +426,8 @@ export const ProductsFeed = () => {
             activeFilterCount={drawerFilterCount}
             quickSaleActive={quickSale}
             onQuickSaleToggle={() => setQuickSale(!quickSale)}
-            showQuickSale={!hasListFilters || quickSale}
+            showQuickSale={showQuickSalePill}
+            quickSaleMuted={showSpecialSales}
           />
 
           <AdsActiveFilters chips={filterChips} onClearAll={clearAllFilters} />

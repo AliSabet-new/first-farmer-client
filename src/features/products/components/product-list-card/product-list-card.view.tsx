@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Clock, MapPin, Play, Star, Zap } from "lucide-react";
+import { Box, Clock, MapPin, Play, Star, TrendingUp, Zap } from "lucide-react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { Fragment, useMemo, type ReactNode } from "react";
@@ -126,9 +126,7 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
         key="upgrade"
         className="inline-flex items-center gap-1 text-[11px] font-semibold leading-snug text-red-600"
       >
-        <span aria-hidden className="text-[10px]">
-          ↑
-        </span>
+        <TrendingUp size={11} className="shrink-0" />
         ارتقاء یافته
       </span>,
     );

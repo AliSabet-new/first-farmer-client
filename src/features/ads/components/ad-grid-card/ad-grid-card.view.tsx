@@ -1,8 +1,9 @@
 "use client";
 
-import { MapPin, Play, Zap } from "lucide-react";
+import { MapPin, Play, TrendingUp, Zap } from "lucide-react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
+import { useMemo } from "react";
 
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
 import { getPromotionBadgeTone, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
@@ -16,9 +17,53 @@ import type { AdGridCardProps } from "@/features/ads/components/ad-grid-card/typ
 
 const GRID_IMAGE_SIZES = "(max-width: 28rem) 44vw, 10rem";
 
-export const AdGridCard = ({ item }: AdGridCardProps) => {
+function hoursSince(dateString: string | null | undefined): number {
+  if (!dateString) return Number.POSITIVE_INFINITY;
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
+  return (Date.now() - date.getTime()) / (60 * 60 * 1000);
+}
+
+function daysSince(dateString: string | null | undefined): number {
+  if (!dateString) return Number.POSITIVE_INFINITY;
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
+  return (Date.now() - date.getTime()) / (24 * 60 * 60 * 1000);
+}
+
+export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
   const hasDiscount = item.discountPercent != null && item.discountedPriceLabel != null;
-  const badgeTone = item.promotionBadgeLabel ? getPromotionBadgeTone(item.promotionTier) : null;
+  const displayTime = item.publishedAt;
+
+  const promotionMeta = useMemo(() => {
+    const tier = item.promotionTier ?? PROMOTION_TIER.NONE;
+    const specialSaleActive =
+      tier !== PROMOTION_TIER.SPECIAL_SALE ||
+      Boolean(item.promotionUntil && new Date(item.promotionUntil).getTime() > Date.now());
+
+    // Simple upgrade (tier 1): no image badge — only footer "ارتقاء یافته" (≤6h), like avalkeshavarz-4.
+    const showUpgradeText =
+      tier === PROMOTION_TIER.UPGRADE
+        ? hoursSince(displayTime) <= 6
+        : tier === PROMOTION_TIER.QUICK_SALE
+          ? hoursSince(displayTime) <= 24
+          : false;
+
+    const showUpgradeBadge = (() => {
+      if (!tier || tier === PROMOTION_TIER.NONE || tier === PROMOTION_TIER.UPGRADE) return false;
+      if (tier === PROMOTION_TIER.DISCOUNT) return false;
+      if (tier === PROMOTION_TIER.SPECIAL_SALE && !specialSaleActive) return false;
+      if (tier === PROMOTION_TIER.QUICK_SALE) return daysSince(displayTime) <= 6;
+      return true;
+    })();
+
+    const upgradeBadgeIsGray =
+      tier === PROMOTION_TIER.QUICK_SALE && hoursSince(displayTime) > 24 && daysSince(displayTime) <= 6;
+
+    return { tier, showUpgradeText, showUpgradeBadge, upgradeBadgeIsGray };
+  }, [item.promotionTier, item.promotionUntil, displayTime]);
+
+  const badgeTone = item.promotionBadgeLabel ? getPromotionBadgeTone(promotionMeta.tier) : null;
   const showTime = shouldShowListingTime(item.publishedAt);
   const timeLabel = formatRelativeListingTime(item.publishedAt);
 
@@ -36,6 +81,7 @@ export const AdGridCard = ({ item }: AdGridCardProps) => {
             alt={item.title}
             fill
             sizes={GRID_IMAGE_SIZES}
+            aboveFold={priority}
             className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
 
@@ -53,11 +99,17 @@ export const AdGridCard = ({ item }: AdGridCardProps) => {
             </span>
           )}
 
-          {item.promotionBadgeLabel && badgeTone && item.promotionTier !== PROMOTION_TIER.DISCOUNT && (
+          {promotionMeta.showUpgradeBadge && item.promotionBadgeLabel && badgeTone && (
             <div
-              className={`absolute right-1.5 top-1.5 z-10 inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[9px] font-bold ${promotionBadgeClassName(badgeTone)}`}
+              className={`absolute right-1.5 top-1.5 z-10 inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[9px] font-bold ${
+                promotionMeta.upgradeBadgeIsGray
+                  ? "bg-gray-200 text-gray-600"
+                  : promotionBadgeClassName(badgeTone)
+              }`}
             >
-              {item.promotionTier === PROMOTION_TIER.QUICK_SALE && <Zap size={10} />}
+              {promotionMeta.tier === PROMOTION_TIER.QUICK_SALE && !promotionMeta.upgradeBadgeIsGray && (
+                <Zap size={10} />
+              )}
               {item.promotionBadgeLabel}
             </div>
           )}
@@ -76,7 +128,12 @@ export const AdGridCard = ({ item }: AdGridCardProps) => {
           )}
 
           <div className="mt-auto flex items-end justify-between gap-1 border-t border-gray-100 pt-1.5">
-            {showTime ? (
+            {promotionMeta.showUpgradeText ? (
+              <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold text-red-600">
+                <TrendingUp size={10} className="shrink-0" />
+                ارتقاء یافته
+              </span>
+            ) : showTime ? (
               <span className="text-[9px] text-gray-400">{timeLabel}</span>
             ) : (
               <span />

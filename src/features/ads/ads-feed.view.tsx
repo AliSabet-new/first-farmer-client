@@ -194,7 +194,19 @@ export const AdsFeed = () => {
       priceMaxParam != null,
   );
 
+  /** Excludes quick-sale — used to gate the فوری pill like avalkeshavarz-4. */
+  const hasSearchOrListFilters = Boolean(
+    searchParam ||
+      categoryId ||
+      provinceId ||
+      cityId ||
+      publishedWithin ||
+      priceMinParam != null ||
+      priceMaxParam != null,
+  );
+
   const showSpecialSales = !searchParam && !quickSale;
+  const showQuickSalePill = !hasSearchOrListFilters && (showScrollTop || quickSale);
 
   const filterChips = useMemo(() => {
     const chips: Array<{ id: string; label: string; onRemove: () => void }> = [];
@@ -361,8 +373,11 @@ export const AdsFeed = () => {
         {showSpecialSales && <AdsSpecialSalesStrip />}
 
         <div
-          className="sticky border-t border-gray-100 bg-slate-50/95 shadow-sm backdrop-blur-sm"
-          style={{ top: searchBarHeight > 0 ? searchBarHeight : 56, zIndex: Z_INDEX.appHeader - 1 }}
+          className="sticky z-40 w-full border-t border-gray-100 bg-slate-50/95 shadow-sm backdrop-blur-sm"
+          style={{
+            top: searchBarHeight > 0 ? `${searchBarHeight}px` : "3.5rem",
+            zIndex: Z_INDEX.appHeader - 1,
+          }}
         >
           <AdsFilterBar
             categories={categories}
@@ -378,7 +393,8 @@ export const AdsFeed = () => {
             activeFilterCount={drawerFilterCount}
             quickSaleActive={quickSale}
             onQuickSaleToggle={() => setQuickSale(!quickSale)}
-            showQuickSale={!hasListFilters || quickSale}
+            showQuickSale={showQuickSalePill}
+            quickSaleMuted={showSpecialSales}
           />
 
           <AdsActiveFilters chips={filterChips} onClearAll={clearAllFilters} />
@@ -393,8 +409,8 @@ export const AdsFeed = () => {
         ) : !isWaitingForListData ? (
           <AdsListRestoreShell isRestoring={isPositioningScroll}>
             <div className="grid grid-cols-2 gap-1.5 px-1.5 pt-2">
-              {items.map((item) => (
-                <AdGridCard key={item.id} item={item} />
+              {items.map((item, index) => (
+                <AdGridCard key={item.id} item={item} priority={index < 2} />
               ))}
             </div>
 

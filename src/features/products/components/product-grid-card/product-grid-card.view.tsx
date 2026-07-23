@@ -54,7 +54,10 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
             </span>
           )}
 
-          {item.promotionBadgeLabel && badgeTone && item.promotionTier !== PROMOTION_TIER.DISCOUNT && (
+          {item.promotionBadgeLabel &&
+            badgeTone &&
+            item.promotionTier !== PROMOTION_TIER.DISCOUNT &&
+            item.promotionTier !== PROMOTION_TIER.UPGRADE && (
             <div
               className={`absolute right-1.5 top-1.5 z-10 inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[9px] font-bold ${promotionBadgeClassName(badgeTone)}`}
             >

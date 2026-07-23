@@ -57,6 +57,7 @@ export type ClassifiedFeedItem = {
   publishedAt: string | null;
   promotionTier: number | null;
   promotionBadgeLabel: string | null;
+  promotionUntil: string | null;
   promotionIsQuickSale: boolean;
   priceValue: number | null;
 };

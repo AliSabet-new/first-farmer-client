@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import { SlidersHorizontal, X, Zap } from "lucide-react";
 
+import { cn } from "@/lib/utils";
+
 import type { CategoryOption } from "@/features/ads/api/classified-feed.types";
 
 type AdsFilterBarProps = {
@@ -14,7 +16,18 @@ type AdsFilterBarProps = {
   quickSaleActive: boolean;
   onQuickSaleToggle: () => void;
   showQuickSale: boolean;
+  /** Soften idle pill when special-sales strip is present (avalkeshavarz-4). */
+  quickSaleMuted?: boolean;
 };
+
+const quickSaleActiveClass =
+  "border-rose-300/50 bg-gradient-to-r from-rose-500 to-orange-500 text-white shadow-sm ring-1 ring-white/20";
+
+const quickSaleIdleMutedClass =
+  "border-gray-200 bg-gray-50 text-gray-600 hover:bg-gray-100";
+
+const quickSaleIdleHighlightClass =
+  "border-amber-200/80 bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 text-amber-900 hover:border-amber-300";
 
 export const AdsFilterBar = ({
   categories,
@@ -25,6 +38,7 @@ export const AdsFilterBar = ({
   quickSaleActive,
   onQuickSaleToggle,
   showQuickSale,
+  quickSaleMuted = false,
 }: AdsFilterBarProps) => {
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -69,14 +83,50 @@ export const AdsFilterBar = ({
           <button
             type="button"
             onClick={onQuickSaleToggle}
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm transition-all ${
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1.5 rounded-full border py-1.5 pl-3 text-xs font-medium whitespace-nowrap transition-all duration-200 active:scale-[0.98]",
+              quickSaleActive ? "pr-1.5" : "pr-3",
               quickSaleActive
-                ? "border-amber-500 bg-gradient-to-r from-amber-500 to-orange-500 text-white"
-                : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
-            }`}
+                ? quickSaleActiveClass
+                : quickSaleMuted
+                  ? quickSaleIdleMutedClass
+                  : quickSaleIdleHighlightClass,
+            )}
+            aria-label={quickSaleActive ? "غیرفعال کردن فوری" : "فیلتر فوری"}
           >
-            <Zap size={12} />
-            فوری
+            <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
+              <span
+                className={cn(
+                  "absolute inline-flex h-full w-full animate-ping rounded-full opacity-40",
+                  quickSaleActive ? "bg-white" : "bg-rose-500",
+                )}
+              />
+              <span
+                className={cn(
+                  "relative inline-flex h-2 w-2 rounded-full",
+                  quickSaleActive
+                    ? "bg-white shadow-[0_0_8px_rgba(255,255,255,0.9)]"
+                    : "bg-rose-500 ring-2 ring-rose-200/90 shadow-sm",
+                )}
+              />
+            </span>
+            <Zap
+              size={14}
+              className={cn(
+                "shrink-0",
+                quickSaleActive
+                  ? "fill-white text-white"
+                  : quickSaleMuted
+                    ? "text-gray-500"
+                    : "fill-amber-500 text-amber-600",
+              )}
+            />
+            <span>فوری</span>
+            {quickSaleActive && (
+              <span className="mr-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white">
+                <X size={13} strokeWidth={2.5} />
+              </span>
+            )}
           </button>
         )}
 

@@ -62,11 +62,18 @@ import {
   Underline,
   WordCount,
 } from "ckeditor5";
+import { Clapperboard } from "lucide-react";
 import { toast } from "sonner";
 
 import "ckeditor5/ckeditor5.css";
 
+import { Button } from "@/components/ui/button";
 import {
+  AdminArticleVideoPicker,
+  type ArticleVideoPickerItem,
+} from "@/features/admin/components/admin-article-video-picker.view";
+import {
+  buildArticleInlineVideoHtml,
   normalizeArticleStoragePath,
   prepareArticleBodyForStorage,
   resolveArticleBodyHtml,
@@ -74,7 +81,6 @@ import {
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { api, apiForm } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
-
 type AdminRichTextEditorProps = {
   value: string;
   onChange: (value: string) => void;
@@ -118,6 +124,7 @@ const imagePathsFromHtml = (html: string) => {
   const document = new DOMParser().parseFromString(html, "text/html");
   const paths = new Set<string>();
   document.querySelectorAll("img").forEach((image) => {
+    if (image.hasAttribute("data-video-poster")) return;
     const path = normalizeImagePath(image.dataset.storagePath || image.getAttribute("src") || "");
     if (path.startsWith("public/articles/")) paths.add(path);
   });
@@ -296,6 +303,7 @@ export const AdminRichTextEditor = ({
   const visibleImagePathsRef = useRef(new Set<string>());
   const deletionTimersRef = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const [stats, setStats] = useState({ characters: 0, words: 0 });
+  const [videoPickerOpen, setVideoPickerOpen] = useState(false);
 
   onChangeRef.current = onChange;
 
@@ -329,6 +337,47 @@ export const AdminRichTextEditor = ({
     visibleImagePathsRef.current = nextPaths;
   }, [cancelPendingDeletion, scheduleUploadedImageDeletion]);
 
+  const emitEditorHtmlRef = useRef<(editor: ClassicEditor) => void>(() => {});
+  emitEditorHtmlRef.current = (editor: ClassicEditor) => {
+    const html = editor.getData();
+    syncImageLifecycle(html);
+    const storedValue = prepareArticleBodyForStorage(html);
+    lastEmittedValueRef.current = storedValue;
+    onChangeRef.current(storedValue);
+
+    const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    setStats({
+      characters: text.length,
+      words: text ? text.split(/\s+/).length : 0,
+    });
+  };
+
+  const insertVideoAtCursor = useCallback((video: ArticleVideoPickerItem) => {
+    const editor = editorRef.current;
+    if (!editor) {
+      toast.error("ویرایشگر آماده نیست.");
+      return;
+    }
+
+    const html = buildArticleInlineVideoHtml({
+      publicId: video.publicId,
+      thumbnailUrl: video.thumbnailUrl,
+      title: video.title,
+      width: 100,
+      align: "center",
+    });
+
+    editor.model.change(() => {
+      const viewFragment = editor.data.processor.toView(html);
+      const modelFragment = editor.data.toModel(viewFragment);
+      editor.model.insertContent(modelFragment);
+    });
+
+    emitEditorHtmlRef.current(editor);
+    editor.editing.view.focus();
+    toast.success("ویدیو به متن مقاله اضافه شد.");
+  }, []);
+
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor || value === lastEmittedValueRef.current) return;
@@ -354,7 +403,27 @@ export const AdminRichTextEditor = ({
       )}
       dir="rtl"
     >
-      <label className="text-sm font-medium text-gray-900">متن مقاله</label>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="text-sm font-medium text-gray-900">متن مقاله</label>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={disabled}
+          className="gap-1.5"
+          onClick={() => setVideoPickerOpen(true)}
+        >
+          <Clapperboard className="size-3.5" />
+          درج ویدیو
+        </Button>
+      </div>
+
+      <AdminArticleVideoPicker
+        open={videoPickerOpen}
+        onOpenChange={setVideoPickerOpen}
+        onSelect={insertVideoAtCursor}
+      />
+
       <div className={cn(disabled && "pointer-events-none opacity-65")}>
         <CKEditor
           editor={ClassicEditor}
@@ -442,7 +511,7 @@ export const AdminRichTextEditor = ({
               allow: [
                 {
                   name: /^(a|div|span|section|p|h[1-6]|figure|figcaption|img|table|thead|tbody|tfoot|tr|th|td|ul|ol|li|blockquote|pre|code|iframe|oembed)$/,
-                  attributes: ["id", "title", "dir", "lang", "src", "href", "target", "rel", "width", "height", /^data-/],
+                  attributes: ["id", "title", "dir", "lang", "src", "href", "target", "rel", "width", "height", "alt", /^data-/],
                   classes: true,
                   styles: true,
                 },
@@ -512,17 +581,7 @@ export const AdminRichTextEditor = ({
             }
           }}
           onChange={(_, editor) => {
-            const html = editor.getData();
-            syncImageLifecycle(html);
-            const storedValue = prepareArticleBodyForStorage(html);
-            lastEmittedValueRef.current = storedValue;
-            onChangeRef.current(storedValue);
-
-            const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-            setStats({
-              characters: text.length,
-              words: text ? text.split(/\s+/).length : 0,
-            });
+            emitEditorHtmlRef.current(editor);
           }}
           onAfterDestroy={() => {
             editorRef.current = null;
@@ -530,7 +589,7 @@ export const AdminRichTextEditor = ({
         />
       </div>
       <div className="flex items-center justify-between gap-3 text-[11px] text-muted-foreground">
-        <p>نوار ابزار هنگام پیمایش بالای ویرایشگر ثابت می‌ماند.</p>
+        <p>نوار ابزار هنگام پیمایش بالای ویرایشگر ثابت می‌ماند. از «درج ویدیو» برای افزودن ویدیوی کتابخانه استفاده کنید.</p>
         <p className="shrink-0">
           {stats.words.toLocaleString("fa-IR")} واژه · {stats.characters.toLocaleString("fa-IR")} نویسه
         </p>

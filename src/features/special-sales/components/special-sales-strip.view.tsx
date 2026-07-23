@@ -179,6 +179,7 @@ const SpecialSaleHorizontalCard = ({
           src={item.coverImageUrl}
           alt={item.title}
           fill
+          aboveFold={index === 0}
           className="object-cover transition-transform duration-300 group-hover:scale-105"
           sizes="96px"
         />

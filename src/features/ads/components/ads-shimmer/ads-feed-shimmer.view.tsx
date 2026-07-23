@@ -54,7 +54,7 @@ export const AdsFeedShimmer = ({
       <div className={showSearchBar ? "pt-0" : "pt-2"}>
         {showSpecialSales && <AdsSpecialSalesStripShimmer />}
 
-        <div className="sticky top-0 border-t border-gray-100 bg-slate-50/95 shadow-sm backdrop-blur-sm">
+        <div className="sticky z-40 top-0 w-full border-t border-gray-100 bg-slate-50/95 shadow-sm backdrop-blur-sm">
           <AdsFilterBarShimmer />
         </div>
 

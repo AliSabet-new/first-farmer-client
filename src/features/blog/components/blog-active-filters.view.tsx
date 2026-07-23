@@ -18,33 +18,29 @@ export const BlogActiveFilters = ({
   if (!search && !tagName) return null;
 
   return (
-    <div className="flex shrink-0 items-center gap-1.5 px-2">
+    <div className="flex flex-wrap items-center gap-1.5" dir="rtl">
       {search ? (
-        <div className="flex items-center gap-1 whitespace-nowrap rounded-full bg-red-500 px-2.5 py-1.5 text-[10px] font-medium text-white shadow-sm">
-          <span>{search}</span>
-          <button
-            type="button"
-            onClick={onClearSearch}
-            className="rounded-full p-0.5 transition-colors hover:bg-red-600"
-            aria-label="حذف جستجو"
-          >
-            <X size={12} />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onClearSearch}
+          className="inline-flex items-center gap-1 rounded-full bg-rose-500 px-2.5 py-1 text-[10px] font-medium text-white shadow-sm transition hover:bg-rose-600"
+          aria-label="حذف جستجو"
+        >
+          <span className="max-w-[9rem] truncate">«{search}»</span>
+          <X size={11} strokeWidth={2.5} />
+        </button>
       ) : null}
 
       {tagName ? (
-        <div className="flex items-center gap-1 whitespace-nowrap rounded-full bg-red-500 px-2.5 py-1.5 text-[10px] font-medium text-white shadow-sm">
+        <button
+          type="button"
+          onClick={onClearTag}
+          className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-medium text-white shadow-sm transition hover:bg-emerald-700"
+          aria-label="حذف برچسب"
+        >
           <span>{tagName}</span>
-          <button
-            type="button"
-            onClick={onClearTag}
-            className="rounded-full p-0.5 transition-colors hover:bg-red-600"
-            aria-label="حذف برچسب"
-          >
-            <X size={12} />
-          </button>
-        </div>
+          <X size={11} strokeWidth={2.5} />
+        </button>
       ) : null}
     </div>
   );
