@@ -20,6 +20,12 @@ type ListingVideoPlayerProps = {
   playsInline?: boolean;
   poster?: string | null;
   onEnded?: () => void;
+  /**
+   * `fill` — absolute media inside a sized parent (gallery / lightbox).
+   * `intrinsic` — normal-flow 16:9 media (article embeds). Avoids height collapse
+   * so following text cannot paint over the controls.
+   */
+  layout?: "fill" | "intrinsic";
 };
 
 const canPlayHlsNatively = () => {
@@ -36,10 +42,12 @@ export const ListingVideoPlayer = ({
   playsInline = true,
   poster,
   onEnded,
+  layout = "fill",
 }: ListingVideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [hlsReady, setHlsReady] = useState(false);
   const [hlsFailed, setHlsFailed] = useState(false);
+  const intrinsic = layout === "intrinsic";
 
   const mp4Url =
     video.mp4Url && isDirectVideoPlaybackUrl(video.mp4Url) ? video.mp4Url : null;
@@ -98,9 +106,19 @@ export const ListingVideoPlayer = ({
     };
   }, [autoPlay, hlsUrl, useHlsJs]);
 
+  const shellClass = intrinsic
+    ? cn("relative block w-full overflow-hidden rounded-lg bg-black", className)
+    : cn("relative isolate h-full w-full min-h-40 overflow-hidden bg-black", className);
+
+  const mediaClass = intrinsic
+    ? "block h-auto w-full bg-black"
+    : "absolute inset-0 z-0 size-full object-contain";
+
+  const mediaStyle = intrinsic ? ({ aspectRatio: "16 / 9" } as const) : undefined;
+
   if (mp4Url) {
     return (
-      <div className={cn("relative h-full w-full min-h-40 bg-black", className)}>
+      <div className={shellClass}>
         <video
           src={mp4Url}
           controls={controls}
@@ -109,7 +127,8 @@ export const ListingVideoPlayer = ({
           preload="metadata"
           poster={poster ?? video.thumbnailUrl ?? undefined}
           onEnded={onEnded}
-          className="absolute inset-0 h-full w-full object-contain"
+          className={mediaClass}
+          style={mediaStyle}
         />
       </div>
     );
@@ -117,13 +136,13 @@ export const ListingVideoPlayer = ({
 
   if (showEmbed && embedUrl) {
     return (
-      <div className={cn("relative h-full w-full min-h-40 bg-black", className)}>
+      <div className={shellClass} style={intrinsic ? { aspectRatio: "16 / 9" } : undefined}>
         <iframe
           src={embedUrl}
           title={video.title ?? "ویدیو"}
           allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen
-          className="absolute inset-0 h-full w-full border-0"
+          className={intrinsic ? "absolute inset-0 size-full border-0" : "absolute inset-0 z-0 size-full border-0"}
         />
       </div>
     );
@@ -133,9 +152,9 @@ export const ListingVideoPlayer = ({
     const waitingForHls = useHlsJs && !hlsReady;
 
     return (
-      <div className={cn("relative h-full w-full min-h-40 bg-black", className)}>
+      <div className={shellClass} style={intrinsic ? { aspectRatio: "16 / 9" } : undefined}>
         {waitingForHls ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white/80">
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 text-white/80">
             <Loader2 className="size-8 animate-spin" />
             <span className="text-xs">در حال آماده‌سازی پخش…</span>
           </div>
@@ -150,9 +169,10 @@ export const ListingVideoPlayer = ({
           poster={poster ?? video.thumbnailUrl ?? undefined}
           onEnded={onEnded}
           className={cn(
-            "absolute inset-0 h-full w-full object-contain",
+            intrinsic ? "absolute inset-0 size-full bg-black object-contain" : mediaClass,
             waitingForHls && "pointer-events-none opacity-0",
           )}
+          style={intrinsic ? undefined : mediaStyle}
         />
       </div>
     );
@@ -160,13 +180,13 @@ export const ListingVideoPlayer = ({
 
   if (embedUrl && isEmbedPlayerUrl(embedUrl)) {
     return (
-      <div className={cn("relative h-full w-full min-h-40 bg-black", className)}>
+      <div className={shellClass} style={intrinsic ? { aspectRatio: "16 / 9" } : undefined}>
         <iframe
           src={embedUrl}
           title={video.title ?? "ویدیو"}
           allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen
-          className="absolute inset-0 h-full w-full border-0"
+          className="absolute inset-0 size-full border-0"
         />
       </div>
     );
@@ -175,7 +195,9 @@ export const ListingVideoPlayer = ({
   return (
     <div
       className={cn(
-        "flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 bg-black text-white/70",
+        intrinsic
+          ? "flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-lg bg-black text-white/70"
+          : "flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 bg-black text-white/70",
         className,
       )}
     >

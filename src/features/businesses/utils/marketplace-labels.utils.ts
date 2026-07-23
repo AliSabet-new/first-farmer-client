@@ -16,6 +16,7 @@ export const SUPPLIER_APPLICATION_STATUS_LABELS: Record<SupplierApplicationStatu
   PENDING: "در انتظار بررسی",
   APPROVED: "تأیید شده",
   REJECTED: "رد شده",
+  CHANGES_REQUESTED: "نیاز به اصلاح",
 };
 
 export const SUPPLIER_APPLICATION_CATEGORY_LABELS: Record<SupplierApplicationCategory, string> = {

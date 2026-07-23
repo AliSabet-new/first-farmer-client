@@ -99,7 +99,6 @@ export const ROUTES = {
   protected: [
     "/profile",
     "/products/new",
-    "/land/new",
     "/ads/new",
     "/chats",
     "/chat",

@@ -119,7 +119,9 @@ export const ProfileBusinessPageView = () => {
   );
 
   const pendingApps = applications.filter((app) => app.status === "PENDING");
-  const rejectedApps = applications.filter((app) => app.status === "REJECTED");
+  const rejectedApps = applications.filter(
+    (app) => app.status === "REJECTED" || app.status === "CHANGES_REQUESTED",
+  );
 
   if (isLoading) {
     return (
@@ -429,8 +431,9 @@ const BusinessRow = ({ business }: { business: BusinessProfile }) => {
 
 const ApplicationRow = ({ application }: { application: SupplierApplication }) => {
   const category = application.applicationCategory ?? "SUPPLIER";
-  const isRejected = application.status === "REJECTED";
-  const href = isRejected
+  const canResubmit =
+    application.status === "REJECTED" || application.status === "CHANGES_REQUESTED";
+  const href = canResubmit
     ? `/suppliers/apply?category=${category}&applicationId=${application.id}${
         category !== "SUPPLIER" ? `&equipment=${category}` : ""
       }`
@@ -446,6 +449,7 @@ const ApplicationRow = ({ application }: { application: SupplierApplication }) =
           application.status === "PENDING" && "bg-amber-50 text-amber-700",
           application.status === "APPROVED" && "bg-emerald-50 text-emerald-700",
           application.status === "REJECTED" && "bg-rose-50 text-rose-600",
+          application.status === "CHANGES_REQUESTED" && "bg-orange-50 text-orange-700",
         )}
       >
         {category === "DRONE" ? (
@@ -463,7 +467,7 @@ const ApplicationRow = ({ application }: { application: SupplierApplication }) =
         </span>
         <span className="mt-0.5 block text-[11px] text-muted-foreground">
           {new Date(application.createdAt).toLocaleDateString("fa-IR")}
-          {isRejected && application.rejectReason ? ` · ${application.rejectReason}` : ""}
+          {canResubmit && application.rejectReason ? ` · ${application.rejectReason}` : ""}
         </span>
       </div>
       {href ? <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" /> : null}

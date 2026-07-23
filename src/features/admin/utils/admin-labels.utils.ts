@@ -16,6 +16,7 @@ export const APPROVAL_STATUS_LABELS: Record<string, string> = {
   PENDING: "در انتظار بررسی",
   APPROVED: "تأیید شده",
   REJECTED: "رد شده",
+  CHANGES_REQUESTED: "نیاز به اصلاح",
 };
 
 export const CONTENT_STATUS_LABELS: Record<string, string> = {

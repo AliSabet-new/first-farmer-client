@@ -1,4 +1,4 @@
-export type SupplierApplicationStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type SupplierApplicationStatus = "PENDING" | "APPROVED" | "REJECTED" | "CHANGES_REQUESTED";
 export type SupplierApplicationCategory = "SUPPLIER" | "DRONE" | "COMBINE";
 export type BusinessProfileStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED";
 export type ProductOfferStatus = "ACTIVE" | "INACTIVE";
@@ -6,6 +6,8 @@ export type MarketplaceRequestVisibility = "OPEN_BID" | "DIRECT";
 export type MarketplaceRequestStatus = "OPEN" | "CLOSED" | "CANCELLED" | "FULFILLED";
 export type MarketplaceProposalStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
 export type PriceUnit = "KG" | "TON" | "UNIT" | "BOX" | "BUNCH";
+export type SupplierCapacityUnit = "KG" | "TON";
+export type SupplierCapacityPeriod = "DAY" | "WEEK" | "MONTH" | "YEAR";
 
 export type ApiResponse<T> = {
   status: string;
@@ -49,6 +51,7 @@ export type SupplierApplication = {
   websiteUrl?: string | null;
   instagramUrl?: string | null;
   telegramUrl?: string | null;
+  whatsappPhone?: string | null;
   addressLine?: string | null;
   latitude?: number | string | null;
   longitude?: number | string | null;
@@ -64,8 +67,16 @@ export type SupplierApplication = {
   provinceName?: string | null;
   cityName?: string | null;
   capacityNotes?: string | null;
+  capacityAmount?: number | null;
+  capacityUnit?: SupplierCapacityUnit | null;
+  capacityPeriod?: SupplierCapacityPeriod | null;
   coverageNotes?: string | null;
+  coverageProvinceIds?: number[];
+  coverageNationwide?: boolean;
+  coverageExport?: boolean;
   interestTags?: string[];
+  supplierRoles?: string[];
+  activityScopes?: string[];
   documents: SupplierDocument[];
   rejectReason?: string | null;
   reviewedAt?: string | null;
@@ -156,6 +167,7 @@ export type BusinessProfile = PromotionListingFields & {
   websiteUrl?: string | null;
   instagramUrl?: string | null;
   telegramUrl?: string | null;
+  whatsappPhone?: string | null;
   addressLine?: string | null;
   latitude?: number | null;
   longitude?: number | null;
@@ -174,6 +186,11 @@ export type BusinessProfile = PromotionListingFields & {
   cityName?: string | null;
   capacityNotes?: string | null;
   coverageNotes?: string | null;
+  supplierRoles?: string[];
+  activityScopes?: string[];
+  specialtyProfile?: Record<string, unknown> | null;
+  specialtyCompletedAt?: string | null;
+  profileCompletionPercent?: number;
   status: BusinessProfileStatus;
   createdAt: string;
   updatedAt?: string;

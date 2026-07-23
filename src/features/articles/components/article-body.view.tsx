@@ -46,7 +46,7 @@ export const ArticleBodyView = ({ body, className = "" }: ArticleBodyViewProps) 
 
   if (isArticleHtmlBody(body) && hasVideoMarkers && segments) {
     return (
-      <div className={`space-y-1 ${className}`} dir="rtl">
+      <div className={`space-y-4 ${className}`} dir="rtl">
         {segments.map((segment, index) => {
           if (segment.type === "video") {
             const prefetched = embedById.get(segment.publicId) ?? null;
@@ -57,8 +57,6 @@ export const ArticleBodyView = ({ body, className = "" }: ArticleBodyViewProps) 
                 video={prefetched}
                 parentLoading={embedsLoading}
                 managed
-                width={segment.width}
-                align={segment.align}
               />
             );
           }
@@ -69,7 +67,7 @@ export const ArticleBodyView = ({ body, className = "" }: ArticleBodyViewProps) 
           return (
             <div
               key={`html-${index}`}
-              className={proseClassName}
+              className={`${proseClassName} flow-root`}
               dangerouslySetInnerHTML={{ __html: html }}
             />
           );

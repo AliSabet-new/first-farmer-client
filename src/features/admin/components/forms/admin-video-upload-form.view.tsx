@@ -269,7 +269,7 @@ export const AdminVideoUploadPanel = ({ onComplete }: { onComplete?: () => void 
   useEffect(() => {
     if (!isReady || !publicId || savedToLibrary) return;
     setSavedToLibrary(true);
-    toast.success("ویدیو در کتابخانه ذخیره شد — هنوز در صفحه /videos نیست.");
+    toast.success("ویدیو در کتابخانه ذخیره شد — هنوز منتشر نشده.");
     onComplete?.();
   }, [isReady, publicId, savedToLibrary, onComplete]);
 
@@ -321,7 +321,7 @@ export const AdminVideoUploadPanel = ({ onComplete }: { onComplete?: () => void 
           <div>
             <h3 className="text-base font-bold text-gray-900">آپلود به کتابخانه</h3>
             <p className="text-xs text-muted-foreground">
-              ویدیوها اینجا ذخیره می‌شوند. برای نمایش در /videos بعداً از فهرست منتشر کنید.
+              ویدیوها اینجا ذخیره می‌شوند. برای انتشار بعداً از فهرست اقدام کنید.
             </p>
           </div>
         </div>
@@ -339,7 +339,7 @@ export const AdminVideoUploadPanel = ({ onComplete }: { onComplete?: () => void 
             <div>
               <p className="font-semibold text-gray-900">در کتابخانه ذخیره شد</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                این ویدیو در سیستم است ولی در /videos نیست. از فهرست پایین هر روز می‌توانید یکی را منتشر کنید.
+                این ویدیو در سیستم است ولی هنوز منتشر نشده. از فهرست پایین می‌توانید یکی را منتشر کنید.
               </p>
             </div>
             <Button type="button" className="gap-2" onClick={handleReset}>

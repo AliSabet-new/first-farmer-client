@@ -27,8 +27,24 @@ import {
   SUPPLIER_APPLICATION_CATEGORY_LABELS,
   SUPPLIER_APPLICATION_STATUS_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
+import {
+  SUPPLIER_ACTIVITY_SCOPE_LABELS,
+  SUPPLIER_ROLE_LABELS,
+  type SupplierActivityScope,
+  type SupplierRole,
+} from "@/features/suppliers/apply/supplier-apply.constants";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { asStringList } from "@/lib/as-string-list";
+
+const labelRoles = (roles: string[]) =>
+  roles
+    .map((role) => SUPPLIER_ROLE_LABELS[role as SupplierRole] ?? role)
+    .join("، ");
+
+const labelScopes = (scopes: string[]) =>
+  scopes
+    .map((scope) => SUPPLIER_ACTIVITY_SCOPE_LABELS[scope as SupplierActivityScope] ?? scope)
+    .join("، ");
 
 const STATUS_OPTIONS = [
   { value: "", label: "همه" },
@@ -114,7 +130,10 @@ export const AdminSupplierApplicationsPage = ({
   }, [recordId]);
 
   const reviewMutation = useMutation({
-    mutationFn: async (body: { status: "APPROVED" | "REJECTED"; rejectReason?: string }) => {
+    mutationFn: async (body: {
+      status: "APPROVED" | "REJECTED" | "CHANGES_REQUESTED";
+      rejectReason?: string;
+    }) => {
       return adminApi.update<SupplierApplication, typeof body>(
         "supplier-applications",
         recordId!,
@@ -125,7 +144,9 @@ export const AdminSupplierApplicationsPage = ({
       toast.success(
         variables.status === "APPROVED"
           ? "درخواست تأیید و کسب‌وکار ایجاد شد"
-          : "درخواست رد شد",
+          : variables.status === "CHANGES_REQUESTED"
+            ? "درخواست اصلاح برای متقاضی ارسال شد"
+            : "درخواست رد شد",
       );
       await queryClient.invalidateQueries({ queryKey: ["admin", "supplier-applications"] });
       close();
@@ -159,7 +180,6 @@ export const AdminSupplierApplicationsPage = ({
   const pagination = listQuery.data?.pagination;
   const detail = detailQuery.data;
   const interestTags = asStringList(detail?.interestTags);
-  const offeredServices = asStringList(detail?.offeredServices);
   const documents = Array.isArray(detail?.documents) ? detail.documents : [];
 
   return (
@@ -235,30 +255,19 @@ export const AdminSupplierApplicationsPage = ({
             {detail.description ? <p className="text-muted-foreground">{detail.description}</p> : null}
             {detail.capacityNotes ? <InfoRow label="ظرفیت" value={detail.capacityNotes} /> : null}
             {detail.coverageNotes ? <InfoRow label="پوشش" value={detail.coverageNotes} /> : null}
-            {detail.serviceRadiusKm ? (
-              <InfoRow label="شعاع پوشش" value={`${detail.serviceRadiusKm} کیلومتر`} />
+            {asStringList(detail?.supplierRoles).length > 0 ? (
+              <InfoRow label="نوع تأمین" value={labelRoles(asStringList(detail?.supplierRoles))} />
             ) : null}
+            {asStringList(detail?.activityScopes).length > 0 ? (
+              <InfoRow
+                label="حوزه فعالیت"
+                value={labelScopes(asStringList(detail?.activityScopes))}
+              />
+            ) : null}
+            {detail.whatsappPhone ? <InfoRow label="واتساپ" value={detail.whatsappPhone} /> : null}
             {detail.yearsOfExperience != null ? (
               <InfoRow label="سابقه" value={`${detail.yearsOfExperience} سال`} />
             ) : null}
-            {detail.operatingHours ? <InfoRow label="ساعات کاری" value={detail.operatingHours} /> : null}
-            {offeredServices.length > 0 ? (
-              <div className="space-y-2">
-                <p className="text-muted-foreground">خدمات</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {offeredServices.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-foreground"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-            {detail.licensesNotes ? <InfoRow label="مجوزها" value={detail.licensesNotes} /> : null}
-            {detail.insuranceNotes ? <InfoRow label="بیمه" value={detail.insuranceNotes} /> : null}
             {detail.websiteUrl ? <InfoRow label="وب‌سایت" value={detail.websiteUrl} /> : null}
             {detail.instagramUrl ? <InfoRow label="اینستاگرام" value={detail.instagramUrl} /> : null}
             {detail.telegramUrl ? <InfoRow label="تلگرام" value={detail.telegramUrl} /> : null}
@@ -295,14 +304,14 @@ export const AdminSupplierApplicationsPage = ({
             {detail.status === "PENDING" ? (
               <div className="space-y-3 border-t pt-4">
                 <Textarea
-                  placeholder="دلیل رد (در صورت رد)"
+                  placeholder="دلیل رد یا توضیح اصلاحات"
                   value={rejectReason}
                   onChange={(e) => setRejectReason(e.target.value)}
                   rows={2}
                 />
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2">
                   <Button
-                    className="flex-1"
+                    className="w-full"
                     onClick={() => reviewMutation.mutate({ status: "APPROVED" })}
                     disabled={reviewMutation.isPending}
                   >
@@ -313,20 +322,35 @@ export const AdminSupplierApplicationsPage = ({
                     )}
                     تأیید و ایجاد کسب‌وکار
                   </Button>
-                  <Button
-                    variant="destructive"
-                    className="flex-1"
-                    onClick={() =>
-                      reviewMutation.mutate({
-                        status: "REJECTED",
-                        rejectReason: rejectReason || "مدارک ناقص",
-                      })
-                    }
-                    disabled={reviewMutation.isPending}
-                  >
-                    <X className="size-4" />
-                    رد
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() =>
+                        reviewMutation.mutate({
+                          status: "CHANGES_REQUESTED",
+                          rejectReason: rejectReason || "لطفاً اطلاعات را اصلاح کنید",
+                        })
+                      }
+                      disabled={reviewMutation.isPending}
+                    >
+                      درخواست اصلاح
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      className="flex-1"
+                      onClick={() =>
+                        reviewMutation.mutate({
+                          status: "REJECTED",
+                          rejectReason: rejectReason || "مدارک ناقص",
+                        })
+                      }
+                      disabled={reviewMutation.isPending}
+                    >
+                      <X className="size-4" />
+                      رد
+                    </Button>
+                  </div>
                 </div>
               </div>
             ) : null}

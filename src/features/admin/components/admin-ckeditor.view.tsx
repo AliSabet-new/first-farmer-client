@@ -75,6 +75,7 @@ import {
 import {
   buildArticleInlineVideoHtml,
   normalizeArticleStoragePath,
+  normalizeArticleVideoMarkersForStorage,
   prepareArticleBodyForStorage,
   resolveArticleBodyHtml,
 } from "@/features/articles/utils/article-body-html.utils";
@@ -363,6 +364,8 @@ export const AdminRichTextEditor = ({
       publicId: video.publicId,
       thumbnailUrl: video.thumbnailUrl,
       title: video.title,
+      mp4Url: video.mp4Url,
+      playerUrl: video.playerUrl,
       width: 100,
       align: "center",
     });
@@ -381,7 +384,7 @@ export const AdminRichTextEditor = ({
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor || value === lastEmittedValueRef.current) return;
-    const resolved = resolveArticleBodyHtml(value || "");
+    const resolved = resolveArticleBodyHtml(normalizeArticleVideoMarkersForStorage(value || ""));
     if (editor.getData() !== resolved) editor.setData(resolved);
     visibleImagePathsRef.current = imagePathsFromHtml(resolved);
     lastEmittedValueRef.current = value;
@@ -428,7 +431,7 @@ export const AdminRichTextEditor = ({
         <CKEditor
           editor={ClassicEditor}
           disabled={disabled}
-          data={resolveArticleBodyHtml(value || "")}
+          data={resolveArticleBodyHtml(normalizeArticleVideoMarkersForStorage(value || ""))}
           config={{
             licenseKey: "GPL",
             language: {
@@ -510,8 +513,32 @@ export const AdminRichTextEditor = ({
             htmlSupport: {
               allow: [
                 {
-                  name: /^(a|div|span|section|p|h[1-6]|figure|figcaption|img|table|thead|tbody|tfoot|tr|th|td|ul|ol|li|blockquote|pre|code|iframe|oembed)$/,
-                  attributes: ["id", "title", "dir", "lang", "src", "href", "target", "rel", "width", "height", "alt", /^data-/],
+                  name: /^(a|div|span|section|p|h[1-6]|figure|figcaption|img|table|thead|tbody|tfoot|tr|th|td|ul|ol|li|blockquote|pre|code|iframe|oembed|video|source)$/,
+                  attributes: [
+                    "id",
+                    "title",
+                    "dir",
+                    "lang",
+                    "src",
+                    "href",
+                    "target",
+                    "rel",
+                    "width",
+                    "height",
+                    "alt",
+                    "contenteditable",
+                    "controls",
+                    "playsinline",
+                    "preload",
+                    "poster",
+                    "controlslist",
+                    "allow",
+                    "allowfullscreen",
+                    "loading",
+                    "role",
+                    "aria-label",
+                    /^data-/,
+                  ],
                   classes: true,
                   styles: true,
                 },

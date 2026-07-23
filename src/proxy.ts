@@ -51,8 +51,6 @@ export const config = {
     "/profile/:path*",
     "/products/new",
     "/products/new/:path*",
-    "/land/new",
-    "/land/new/:path*",
     "/ads/new",
     "/ads/new/:path*",
     "/chats/:path*",

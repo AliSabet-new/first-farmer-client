@@ -25,12 +25,14 @@ export const useUpdateSupplierApplication = () => {
       const formData = new FormData();
       appendSupplierApplicationFields(formData, {
         applicationCategory: payload.applicationCategory,
+        displayName: payload.displayName,
         description: payload.description,
         contactPhone: payload.contactPhone || "",
         contactEmail: payload.contactEmail,
         websiteUrl: payload.websiteUrl,
         instagramUrl: payload.instagramUrl,
         telegramUrl: payload.telegramUrl,
+        whatsappPhone: payload.whatsappPhone,
         addressLine: payload.addressLine,
         latitude: payload.latitude,
         longitude: payload.longitude,
@@ -44,10 +46,19 @@ export const useUpdateSupplierApplication = () => {
         provinceId: payload.provinceId || 0,
         cityId: payload.cityId || 0,
         capacityNotes: payload.capacityNotes,
+        capacityAmount: payload.capacityAmount,
+        capacityUnit: payload.capacityUnit,
+        capacityPeriod: payload.capacityPeriod,
         coverageNotes: payload.coverageNotes,
+        coverageProvinceIds: payload.coverageProvinceIds,
+        coverageNationwide: payload.coverageNationwide,
+        coverageExport: payload.coverageExport,
         interestTags: payload.interestTags,
+        supplierRoles: payload.supplierRoles,
+        activityScopes: payload.activityScopes,
+        termsAccepted: payload.termsAccepted,
       });
-      if (payload.keptDocumentPaths?.length) {
+      if (payload.keptDocumentPaths) {
         formData.append("keptDocumentPaths", JSON.stringify(payload.keptDocumentPaths));
       }
       if (payload.documents?.length) {

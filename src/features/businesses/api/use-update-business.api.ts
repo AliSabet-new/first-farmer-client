@@ -9,12 +9,17 @@ import { businessKeys } from "@/features/businesses/api/use-my-business.api";
 import type { ApiResponse, BusinessProfile } from "@/features/businesses/types";
 
 export type UpdateBusinessPayload = {
+  name?: string;
   description?: string | null;
   contactPhone?: string;
   provinceId?: number;
   cityId?: number;
   capacityNotes?: string | null;
   coverageNotes?: string | null;
+  offeredServices?: string[];
+  whatsappPhone?: string | null;
+  specialtyProfile?: Record<string, unknown> | null;
+  markSpecialtyComplete?: boolean;
 };
 
 export const useUpdateBusiness = (businessId: number) => {

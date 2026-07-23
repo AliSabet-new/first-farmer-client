@@ -356,34 +356,39 @@
 
 .admin-article-editor .ck-content .article-inline-video {
   position: relative;
-  display: flex;
-  align-items: flex-end;
+  z-index: 2;
+  display: block;
+  clear: both;
   width: 100%;
   max-width: 100%;
-  min-height: 11rem;
-  aspect-ratio: 16 / 7;
   margin-block: 1.25rem;
   overflow: hidden;
   border-radius: 0.75rem;
   background-color: #0f172a;
+  isolation: isolate;
+  user-select: none;
+}
+
+.admin-article-editor .ck-content .article-inline-video__player,
+.admin-article-editor .ck-content .article-inline-video__poster {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-width: 100%;
+  border: 0;
+  background-color: #0f172a;
   background-size: cover;
   background-position: center;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  pointer-events: auto;
 }
 
-.admin-article-editor .ck-content .article-inline-video::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(transparent 35%, rgba(0, 0, 0, 0.72));
-  pointer-events: none;
-}
-
-.admin-article-editor .ck-content .article-inline-video::after {
-  content: "ویدیو";
+.admin-article-editor .ck-content .article-inline-video__badge {
   position: absolute;
   top: 0.65rem;
   inset-inline-end: 0.65rem;
+  z-index: 3;
   border-radius: 0.375rem;
   background: #0284c7;
   color: #fff;
@@ -393,16 +398,14 @@
   pointer-events: none;
 }
 
-.admin-article-editor .ck-content .article-inline-video .article-inline-video__label {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  padding: 0.75rem;
-  color: #fff;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.4;
+/* Hide accidental typed text inside the marker — never cover the player. */
+.admin-article-editor
+  .ck-content
+  .article-inline-video
+  > :not(.article-inline-video__player):not(.article-inline-video__poster):not(
+    .article-inline-video__badge
+  ) {
+  display: none !important;
 }
 
 .admin-article-editor .ck-content img {

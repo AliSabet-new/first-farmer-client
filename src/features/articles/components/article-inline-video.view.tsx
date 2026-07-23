@@ -5,10 +5,6 @@ import { Clapperboard } from "lucide-react";
 import { ListingVideoPlayer } from "@/features/video/components/listing-video-player.view";
 import { useVideoEmbed } from "@/features/video/api/use-video-embed.api";
 import type { ListingVideo } from "@/features/video/api/video.types";
-import {
-  buildArticleVideoWrapperStyle,
-  type ArticleImageAlign,
-} from "@/features/articles/utils/article-body-html.utils";
 import { cn } from "@/lib/utils";
 
 type ArticleInlineVideoProps = {
@@ -19,8 +15,6 @@ type ArticleInlineVideoProps = {
   parentLoading?: boolean;
   /** When true, never self-fetch — parent owns loading/error. */
   managed?: boolean;
-  width?: number;
-  align?: ArticleImageAlign;
   className?: string;
 };
 
@@ -29,8 +23,6 @@ export const ArticleInlineVideo = ({
   video: prefetched = null,
   parentLoading = false,
   managed = false,
-  width = 100,
-  align = "center",
   className,
 }: ArticleInlineVideoProps) => {
   const shouldFetch = !managed && !prefetched;
@@ -38,17 +30,18 @@ export const ArticleInlineVideo = ({
   const video = prefetched ?? fetched ?? null;
   const loading = managed ? parentLoading : Boolean(isLoading);
   const failed = !loading && (managed ? !video : isError || !video);
-  const wrapperStyle = buildArticleVideoWrapperStyle(width, align);
 
   return (
-    <div
-      className={cn("article-inline-video-host overflow-hidden rounded-lg", className)}
-      style={wrapperStyle}
+    <figure
+      className={cn(
+        "article-inline-video-host not-prose relative my-6 block w-full max-w-full clear-both",
+        className,
+      )}
       data-video-public-id={publicId}
     >
       {loading ? (
         <div
-          className="relative aspect-video w-full animate-pulse bg-linear-to-br from-slate-200 to-slate-300"
+          className="relative aspect-video w-full animate-pulse rounded-lg bg-linear-to-br from-slate-200 to-slate-300"
           aria-busy
           aria-label="در حال بارگذاری ویدیو"
         >
@@ -59,7 +52,7 @@ export const ArticleInlineVideo = ({
       ) : null}
 
       {!loading && failed ? (
-        <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 bg-slate-100 px-4 text-center">
+        <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-lg bg-slate-100 px-4 text-center">
           <Clapperboard className="size-7 text-slate-400" />
           <p className="text-xs font-medium text-slate-600">ویدیو در دسترس نیست</p>
         </div>
@@ -68,12 +61,13 @@ export const ArticleInlineVideo = ({
       {!loading && video ? (
         <ListingVideoPlayer
           video={video}
-          className="aspect-video w-full overflow-hidden rounded-lg bg-black"
+          layout="intrinsic"
+          className="w-full rounded-lg bg-black"
           controls
           playsInline
           poster={video.thumbnailUrl}
         />
       ) : null}
-    </div>
+    </figure>
   );
 };

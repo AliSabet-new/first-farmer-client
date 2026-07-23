@@ -30,7 +30,6 @@ export const PRODUCTS_LIST_PENDING_DETAIL_RESTORE_KEY = "products-list-pending-d
 
 export const PRODUCTS_LIST_SCROLL: ListScrollSessionConfig = {
   listPath: "/products",
-  alternateListPaths: ["/land/all"],
   pendingKey: PRODUCTS_LIST_PENDING_DETAIL_RESTORE_KEY,
   scrollYKey: "products-list-scrollY",
   selectedIdKey: "products-list-selectedId",

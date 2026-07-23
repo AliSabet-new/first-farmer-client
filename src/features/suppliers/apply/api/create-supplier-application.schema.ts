@@ -1,80 +1,110 @@
 import { z } from "zod";
 
 import { normalizeIranPhone } from "@/lib/phone";
+import {
+  SUPPLIER_ACTIVITY_SCOPES,
+  SUPPLIER_CAPACITY_PERIODS,
+  SUPPLIER_CAPACITY_UNITS,
+  SUPPLIER_ROLES,
+} from "@/features/suppliers/apply/supplier-apply.constants";
 
 export const SUPPLIER_APPLY_STEPS = [
-  { id: "identity", label: "اطلاعات و موقعیت" },
-  { id: "supply", label: "جزئیات تأمین" },
-  { id: "documents", label: "مدارک" },
+  { id: "intro", label: "معرفی کسب‌وکار" },
+  { id: "activity", label: "حوزه و نوع فعالیت" },
+  { id: "contacts", label: "راه‌های ارتباطی" },
   { id: "review", label: "بازبینی و ارسال" },
 ] as const;
 
 export type SupplierApplyStepId = (typeof SUPPLIER_APPLY_STEPS)[number]["id"];
 
-export const supplierApplySchema = z.object({
-  description: z.string().max(2000).optional(),
-  contactPhone: z
-    .string()
-    .trim()
-    .min(1, "شماره تماس معتبر وارد کنید")
-    .transform(normalizeIranPhone)
-    .pipe(
-      z
-        .string()
-        .regex(/^0\d{10,12}$/, "شماره تماس معتبر وارد کنید")
-        .min(11, "شماره تماس معتبر وارد کنید")
-        .max(13, "شماره تماس معتبر وارد کنید"),
-    ),
-  contactEmail: z.string().email("ایمیل نامعتبر است").optional().or(z.literal("")),
-  websiteUrl: z.string().max(512).optional(),
-  instagramUrl: z.string().max(512).optional(),
-  telegramUrl: z.string().max(512).optional(),
-  addressLine: z.string().max(500).optional(),
-  latitude: z.number().min(-90).max(90).optional(),
-  longitude: z.number().min(-180).max(180).optional(),
-  serviceRadiusKm: z.string().optional(),
-  operatingHours: z.string().max(500).optional(),
-  offeredServices: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
-  yearsOfExperience: z.string().optional(),
-  licensesNotes: z.string().max(2000).optional(),
-  insuranceNotes: z.string().max(2000).optional(),
-  equipmentCapabilities: z.array(z.enum(["DRONE", "COMBINE"])).default([]),
-  provinceId: z.number().min(1, "استان را انتخاب کنید"),
-  cityId: z.number().min(1, "شهر را انتخاب کنید"),
-  capacityNotes: z.string().max(2000).optional(),
-  coverageNotes: z.string().max(2000).optional(),
-  interestTags: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
-});
+export const supplierApplySchema = z
+  .object({
+    displayName: z.string().trim().min(2, "نام کسب‌وکار الزامی است").max(200),
+    description: z.string().max(2000).optional(),
+    contactPhone: z
+      .string()
+      .trim()
+      .min(1, "شماره تماس معتبر وارد کنید")
+      .transform(normalizeIranPhone)
+      .pipe(
+        z
+          .string()
+          .regex(/^0\d{10,12}$/, "شماره تماس معتبر وارد کنید")
+          .min(11)
+          .max(13),
+      ),
+    websiteUrl: z.string().max(512).optional(),
+    instagramUrl: z.string().max(512).optional(),
+    telegramUrl: z.string().max(512).optional(),
+    whatsappPhone: z.string().max(20).optional(),
+    provinceId: z.number().min(1, "استان را انتخاب کنید"),
+    cityId: z.number().min(1, "شهر را انتخاب کنید"),
+    supplierRoles: z.array(z.enum(SUPPLIER_ROLES)).min(1, "حداقل یک نوع تأمین‌کننده را انتخاب کنید"),
+    activityScopes: z
+      .array(z.enum(SUPPLIER_ACTIVITY_SCOPES))
+      .min(1, "حداقل یک حوزه فعالیت را انتخاب کنید"),
+    interestTags: z.array(z.string().trim().min(1).max(80)).min(1, "حداقل یک محصول انتخاب کنید").max(20),
+    capacityAmount: z.string().optional(),
+    capacityUnit: z.enum(SUPPLIER_CAPACITY_UNITS).optional(),
+    capacityPeriod: z.enum(SUPPLIER_CAPACITY_PERIODS).optional(),
+    coverageProvinceIds: z.array(z.number().int().positive()).default([]),
+    coverageNationwide: z.boolean().default(false),
+    coverageExport: z.boolean().default(false),
+    yearsOfExperience: z.string().optional(),
+    termsAccepted: z.boolean(),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.coverageNationwide && !data.coverageExport && data.coverageProvinceIds.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: "حداقل یک منطقه تحت پوشش را انتخاب کنید",
+        path: ["coverageProvinceIds"],
+      });
+    }
+    if (data.capacityAmount?.trim()) {
+      const amount = Number(data.capacityAmount);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: "ظرفیت باید عدد معتبر باشد",
+          path: ["capacityAmount"],
+        });
+      }
+      if (!data.capacityUnit || !data.capacityPeriod) {
+        ctx.addIssue({
+          code: "custom",
+          message: "واحد و بازه زمانی ظرفیت را مشخص کنید",
+          path: ["capacityUnit"],
+        });
+      }
+    }
+    if (!data.termsAccepted) {
+      ctx.addIssue({
+        code: "custom",
+        message: "پذیرش قوانین الزامی است",
+        path: ["termsAccepted"],
+      });
+    }
+  });
 
 export type SupplierApplyFormValues = z.infer<typeof supplierApplySchema>;
 
 export const SUPPLIER_APPLY_STEP_FIELDS: Record<
-  Exclude<SupplierApplyStepId, "documents" | "review">,
+  Exclude<SupplierApplyStepId, "review">,
   (keyof SupplierApplyFormValues)[]
 > = {
-  identity: [
-    "description",
-    "contactPhone",
-    "contactEmail",
-    "addressLine",
-    "provinceId",
-    "cityId",
-    "latitude",
-    "longitude",
-  ],
-  supply: [
-    "capacityNotes",
-    "coverageNotes",
+  intro: ["displayName", "description", "provinceId", "cityId", "contactPhone"],
+  activity: [
+    "supplierRoles",
+    "activityScopes",
     "interestTags",
-    "offeredServices",
+    "capacityAmount",
+    "capacityUnit",
+    "capacityPeriod",
+    "coverageProvinceIds",
+    "coverageNationwide",
+    "coverageExport",
     "yearsOfExperience",
-    "serviceRadiusKm",
-    "operatingHours",
-    "licensesNotes",
-    "insuranceNotes",
-    "equipmentCapabilities",
-    "websiteUrl",
-    "instagramUrl",
-    "telegramUrl",
   ],
+  contacts: ["instagramUrl", "telegramUrl", "whatsappPhone", "websiteUrl"],
 };

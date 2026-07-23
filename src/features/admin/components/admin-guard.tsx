@@ -6,19 +6,26 @@ import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/ui/spinner";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { isAdminRole } from "@/features/profile/profile.utils";
+import { useIsClient } from "@/lib/use-is-client";
+import { useSession } from "@/providers/session-provider";
 
 export const AdminGuard = ({ children }: { children: React.ReactNode }) => {
   const router = useRouter();
-  const { data: profile, isLoading, isError } = useProfile();
+  const isClient = useIsClient();
+  const { hasSession } = useSession();
+  const { data: profile, isLoading, isError, isFetched, fetchStatus } = useProfile();
+
+  const waitingForProfile =
+    hasSession && (!isClient || isLoading || fetchStatus === "fetching" || !isFetched);
+  const isAdmin = Boolean(profile && isAdminRole(profile.role));
+  const shouldKick = isClient && !waitingForProfile && (!hasSession || isError || !isAdmin);
 
   useEffect(() => {
-    if (isLoading) return;
-    if (isError || !isAdminRole(profile?.role)) {
-      router.replace("/");
-    }
-  }, [isError, isLoading, profile?.role, router]);
+    if (!shouldKick) return;
+    router.replace("/");
+  }, [router, shouldKick]);
 
-  if (isLoading || !profile || !isAdminRole(profile.role)) {
+  if (!isAdmin) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <Spinner className="size-6" />

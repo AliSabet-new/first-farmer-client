@@ -54,11 +54,11 @@ export const AdminVideoMetadataForm = ({
 
       if (response.status === "success") {
         if (options.publish) {
-          toast.success("ویدیو در صفحه /videos منتشر شد.");
+          toast.success("ویدیو منتشر شد.");
         } else if (options.unpublish) {
-          toast.success("ویدیو به کتابخانه برگشت — دیگر در /videos نیست.");
+          toast.success("ویدیو به کتابخانه برگشت.");
         } else {
-          toast.success(isPublished ? "تغییرات ذخیره شد." : "در کتابخانه ذخیره شد — هنوز در /videos نیست.");
+          toast.success(isPublished ? "تغییرات ذخیره شد." : "در کتابخانه ذخیره شد — هنوز منتشر نشده.");
         }
         onSaved?.();
       } else {
@@ -73,7 +73,7 @@ export const AdminVideoMetadataForm = ({
 
   return (
     <div className="space-y-4">
-      <AdminTextField label="عنوان" value={title} onChange={setTitle} placeholder="عنوان نمایشی در صفحه ویدیوها" />
+      <AdminTextField label="عنوان" value={title} onChange={setTitle} placeholder="عنوان نمایشی ویدیو" />
       <AdminTextareaField
         label="توضیحات"
         value={description}
@@ -97,14 +97,14 @@ export const AdminVideoMetadataForm = ({
             onClick={() => void save({ unpublish: true })}
           >
             {isPending ? <Loader2 className="size-4 animate-spin" /> : <Archive className="size-4" />}
-            بازگشت به کتابخانه (حذف از /videos)
+            بازگشت به کتابخانه (لغو انتشار)
           </Button>
         </div>
       ) : (
         <div className="flex flex-col gap-2">
           <Button type="button" className="w-full gap-2" disabled={isPending} onClick={() => void save({ publish: true })}>
             {isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-            انتشار در صفحه /videos
+            انتشار ویدیو
           </Button>
           <Button
             type="button"

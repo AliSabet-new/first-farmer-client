@@ -90,8 +90,9 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/fun/user", destination: "/video/new", permanent: true },
-      { source: "/videos/new", destination: "/video/new", permanent: false },
+      // Legacy singular upload path → unified under /videos
+      { source: "/video/new", destination: "/videos/new", permanent: true },
+      { source: "/fun/user", destination: "/videos/new", permanent: true },
     ];
   },
   images: {

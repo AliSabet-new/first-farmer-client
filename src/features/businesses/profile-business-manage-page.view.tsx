@@ -20,6 +20,11 @@ import {
 } from "lucide-react";
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
+import {
+  ProvinceMultiSelect,
+  coverageNotesFromProvinceIds,
+  provinceIdsFromCoverageNotes,
+} from "@/components/province-multi-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,6 +53,7 @@ import {
   SUPPLIER_APPLICATION_CATEGORY_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
+import { SpecialtyCompleteSheet } from "@/features/businesses/components/specialty-complete-sheet.view";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +67,7 @@ export const ProfileBusinessManagePageView = ({
   const router = useRouter();
   const { data: business, isLoading, isError } = useMyBusinessById(businessId);
   const [editOpen, setEditOpen] = useState(false);
+  const [specialtyOpen, setSpecialtyOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -161,6 +168,34 @@ export const ProfileBusinessManagePageView = ({
               {business.coverageNotes ? <p>پوشش: {business.coverageNotes}</p> : null}
             </div>
           )}
+
+          {category === "SUPPLIER" && isActive ? (
+            <button
+              type="button"
+              onClick={() => setSpecialtyOpen(true)}
+              className="mt-2 w-full rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-3 text-right transition hover:bg-emerald-50"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-[13px] font-bold text-emerald-900">تکمیل پروفایل تخصصی</p>
+                  <p className="mt-0.5 text-[11px] text-emerald-800/80">
+                    {business.specialtyCompletedAt
+                      ? "پروفایل تخصصی ذخیره شده — برای ویرایش بزنید"
+                      : "پس از تأیید ادمین، اطلاعات تخصصی را کامل کنید"}
+                  </p>
+                </div>
+                <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                  {(business.profileCompletionPercent ?? 0).toLocaleString("fa-IR")}٪
+                </span>
+              </div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-emerald-100">
+                <div
+                  className="h-full rounded-full bg-emerald-600 transition-all"
+                  style={{ width: `${Math.min(100, business.profileCompletionPercent ?? 0)}%` }}
+                />
+              </div>
+            </button>
+          ) : null}
         </section>
 
         <div className="flex items-stretch border-b border-border pb-4">
@@ -308,6 +343,13 @@ export const ProfileBusinessManagePageView = ({
           coverageNotes: business.coverageNotes ?? "",
         }}
       />
+      {category === "SUPPLIER" ? (
+        <SpecialtyCompleteSheet
+          open={specialtyOpen}
+          onOpenChange={setSpecialtyOpen}
+          business={business}
+        />
+      ) : null}
     </div>
   );
 };
@@ -493,7 +535,9 @@ const EditBusinessSheet = ({
   const [provinceId, setProvinceId] = useState(defaults.provinceId);
   const [cityId, setCityId] = useState(defaults.cityId);
   const [capacityNotes, setCapacityNotes] = useState(defaults.capacityNotes);
-  const [coverageNotes, setCoverageNotes] = useState(defaults.coverageNotes);
+  const [coverageProvinceIds, setCoverageProvinceIds] = useState<number[]>(() =>
+    provinceIdsFromCoverageNotes(defaults.coverageNotes, []),
+  );
 
   const { data: cities = [], isLoading: citiesLoading } = useCities(provinceId || null);
 
@@ -504,8 +548,8 @@ const EditBusinessSheet = ({
     setProvinceId(defaults.provinceId);
     setCityId(defaults.cityId);
     setCapacityNotes(defaults.capacityNotes);
-    setCoverageNotes(defaults.coverageNotes);
-  }, [open, defaults]);
+    setCoverageProvinceIds(provinceIdsFromCoverageNotes(defaults.coverageNotes, provinces));
+  }, [open, defaults, provinces]);
 
   const provinceLabel = useMemo(
     () => provinces.find((p) => p.id === provinceId)?.name ?? null,
@@ -527,7 +571,7 @@ const EditBusinessSheet = ({
         provinceId: provinceId || undefined,
         cityId: cityId || undefined,
         capacityNotes: capacityNotes || null,
-        coverageNotes: coverageNotes || null,
+        coverageNotes: coverageNotesFromProvinceIds(coverageProvinceIds, provinces) || null,
       },
       { onSuccess: () => onOpenChange(false) },
     );
@@ -586,15 +630,15 @@ const EditBusinessSheet = ({
                 onChange={(e) => setCapacityNotes(e.target.value)}
               />
             </div>
-            <div>
-              <label className="text-[13px] font-medium">پوشش جغرافیایی</label>
-              <Textarea
-                className="mt-1"
-                rows={2}
-                value={coverageNotes}
-                onChange={(e) => setCoverageNotes(e.target.value)}
-              />
-            </div>
+            <ProvinceMultiSelect
+              provinces={provinces}
+              value={coverageProvinceIds}
+              onChange={setCoverageProvinceIds}
+              loading={provincesLoading}
+              disabled={isPending}
+              label="استان‌های تحت پوشش"
+              hint="استان‌هایی که پوشش می‌دهید را انتخاب کنید"
+            />
             <Button type="submit" className="w-full rounded-lg" disabled={isPending}>
               {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
               ذخیره تغییرات

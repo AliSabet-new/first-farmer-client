@@ -81,12 +81,16 @@ export const buildArticleVideoWrapperStyle = (
   const marginRight = align === "right" ? "0" : "auto";
 
   return {
+    display: "block",
     width: `${width}%`,
     maxWidth: "100%",
     marginTop: "1rem",
     marginBottom: "1rem",
     marginLeft,
     marginRight,
+    clear: "both" as const,
+    position: "relative" as const,
+    zIndex: 1,
   } as const;
 };
 
@@ -295,6 +299,8 @@ export const buildArticleInlineVideoHtml = (input: {
   publicId: string;
   thumbnailUrl?: string | null;
   title?: string | null;
+  mp4Url?: string | null;
+  playerUrl?: string | null;
   width?: number;
   align?: ArticleImageAlign;
 }) => {
@@ -302,21 +308,52 @@ export const buildArticleInlineVideoHtml = (input: {
   const align = readArticleImageAlign(input.align);
   const title = input.title?.trim() || "ویدیو";
   const poster = input.thumbnailUrl?.trim() || "";
+  const mp4 = input.mp4Url?.trim() || "";
+  const player = input.playerUrl?.trim() || "";
   const safeTitle = escapeHtmlAttr(title);
   const safePoster = escapeHtmlAttr(poster);
-  const bg = poster ? ` style="background-image:url('${safePoster}')"` : "";
+  const safeMp4 = escapeHtmlAttr(mp4);
+  const safePlayer = escapeHtmlAttr(player);
 
-  // No <img>/<figure> — CKEditor Image plugin otherwise hijacks the marker and
-  // leaves the poster mid-article while the player lands elsewhere.
+  // Real media preview so admin can see/use controls. Reader replaces this
+  // whole marker with ArticleInlineVideo — keep data-* on the outer div only.
+  // No <img>/<figure> — CKEditor Image otherwise hijacks the marker.
+  let media = "";
+  if (mp4) {
+    media =
+      `<video class="article-inline-video__player"` +
+      ` src="${safeMp4}"` +
+      (poster ? ` poster="${safePoster}"` : "") +
+      ` controls playsinline preload="metadata"` +
+      ` controlslist="nodownload"></video>`;
+  } else if (player) {
+    media =
+      `<iframe class="article-inline-video__player"` +
+      ` src="${safePlayer}"` +
+      ` title="${safeTitle}"` +
+      ` allow="autoplay; fullscreen; picture-in-picture"` +
+      ` allowfullscreen` +
+      ` loading="lazy"></iframe>`;
+  } else if (poster) {
+    media =
+      `<div class="article-inline-video__poster" style="background-image:url('${safePoster}')" role="img" aria-label="${safeTitle}"></div>`;
+  } else {
+    media = `<div class="article-inline-video__poster" role="img" aria-label="${safeTitle}"></div>`;
+  }
+
   return (
     `<div class="${ARTICLE_INLINE_VIDEO_CLASS}"` +
+    ` contenteditable="false"` +
     ` data-video-public-id="${escapeHtmlAttr(input.publicId)}"` +
     ` data-article-width="${width}"` +
     ` data-article-align="${align}"` +
     ` data-video-title="${safeTitle}"` +
     (poster ? ` data-video-poster-url="${safePoster}"` : "") +
-    `${bg}>` +
-    `<span class="article-inline-video__label">ویدیو — ${safeTitle}</span>` +
+    (mp4 ? ` data-video-mp4-url="${safeMp4}"` : "") +
+    (player ? ` data-video-player-url="${safePlayer}"` : "") +
+    `>` +
+    media +
+    `<span class="article-inline-video__badge" contenteditable="false">ویدیو</span>` +
     `</div>`
   );
 };
@@ -397,6 +434,55 @@ const toStoredArticleImagePath = (raw: string): string => {
   return value.startsWith("public/articles/") ? value : "";
 };
 
+const appendArticleVideoMarkerMedia = (
+  doc: Document,
+  host: HTMLElement,
+  input: {
+    title: string;
+    poster?: string;
+    mp4?: string;
+    player?: string;
+  },
+) => {
+  host.replaceChildren();
+
+  if (input.mp4) {
+    const video = doc.createElement("video");
+    video.className = "article-inline-video__player";
+    video.setAttribute("src", input.mp4);
+    if (input.poster) video.setAttribute("poster", input.poster);
+    video.setAttribute("controls", "");
+    video.setAttribute("playsinline", "");
+    video.setAttribute("preload", "metadata");
+    video.setAttribute("controlslist", "nodownload");
+    host.appendChild(video);
+  } else if (input.player) {
+    const iframe = doc.createElement("iframe");
+    iframe.className = "article-inline-video__player";
+    iframe.setAttribute("src", input.player);
+    iframe.setAttribute("title", input.title);
+    iframe.setAttribute("allow", "autoplay; fullscreen; picture-in-picture");
+    iframe.setAttribute("allowfullscreen", "");
+    iframe.setAttribute("loading", "lazy");
+    host.appendChild(iframe);
+  } else {
+    const poster = doc.createElement("div");
+    poster.className = "article-inline-video__poster";
+    poster.setAttribute("role", "img");
+    poster.setAttribute("aria-label", input.title);
+    if (input.poster) {
+      poster.style.backgroundImage = `url('${input.poster.replace(/'/g, "%27")}')`;
+    }
+    host.appendChild(poster);
+  }
+
+  const badge = doc.createElement("span");
+  badge.className = "article-inline-video__badge";
+  badge.setAttribute("contenteditable", "false");
+  badge.textContent = "ویدیو";
+  host.appendChild(badge);
+};
+
 /** Normalize legacy figure/img video markers into Image-safe div markers on save. */
 export const normalizeArticleVideoMarkersForStorage = (html: string): string => {
   if (!html || typeof DOMParser === "undefined") return html;
@@ -406,10 +492,6 @@ export const normalizeArticleVideoMarkersForStorage = (html: string): string => 
   if (!root) return html;
 
   root.querySelectorAll("[data-video-public-id]").forEach((el) => {
-    if (el.tagName.toLowerCase() === "div" && el.classList.contains(ARTICLE_INLINE_VIDEO_CLASS)) {
-      return;
-    }
-
     const publicId = el.getAttribute("data-video-public-id")?.trim();
     if (!publicId) {
       el.remove();
@@ -418,43 +500,55 @@ export const normalizeArticleVideoMarkersForStorage = (html: string): string => 
 
     const title =
       el.getAttribute("data-video-title")?.trim() ||
+      el.querySelector(".article-inline-video__label")?.textContent?.replace(/^ویدیو\s*—\s*/, "").trim() ||
       el.querySelector("figcaption")?.textContent?.trim() ||
       el.getAttribute("alt")?.trim() ||
       "ویدیو";
     const poster =
       el.getAttribute("data-video-poster-url")?.trim() ||
+      el.querySelector("video[poster]")?.getAttribute("poster")?.trim() ||
       el.querySelector("img[data-video-poster]")?.getAttribute("src")?.trim() ||
       (el.tagName.toLowerCase() === "img" ? el.getAttribute("src")?.trim() : "") ||
       "";
+    const mp4 =
+      el.getAttribute("data-video-mp4-url")?.trim() ||
+      el.querySelector("video.article-inline-video__player")?.getAttribute("src")?.trim() ||
+      "";
+    const player =
+      el.getAttribute("data-video-player-url")?.trim() ||
+      el.querySelector("iframe.article-inline-video__player")?.getAttribute("src")?.trim() ||
+      "";
 
-    const replacement = doc.createElement("div");
-    replacement.className = ARTICLE_INLINE_VIDEO_CLASS;
-    replacement.setAttribute("data-video-public-id", publicId);
-    replacement.setAttribute(
+    const host =
+      el.tagName.toLowerCase() === "div" && el.classList.contains(ARTICLE_INLINE_VIDEO_CLASS)
+        ? (el as HTMLElement)
+        : doc.createElement("div");
+
+    if (host !== el) {
+      host.className = ARTICLE_INLINE_VIDEO_CLASS;
+      el.replaceWith(host);
+    }
+
+    host.setAttribute("contenteditable", "false");
+    host.setAttribute("data-video-public-id", publicId);
+    host.setAttribute(
       "data-article-width",
       String(readArticleImageWidth(el.getAttribute("data-article-width"))),
     );
-    replacement.setAttribute(
+    host.setAttribute(
       "data-article-align",
       readArticleImageAlign(el.getAttribute("data-article-align")),
     );
-    replacement.setAttribute("data-video-title", title);
-    if (poster) {
-      replacement.setAttribute("data-video-poster-url", poster);
-      replacement.style.backgroundImage = `url('${poster.replace(/'/g, "%27")}')`;
-    }
-    const label = doc.createElement("span");
-    label.className = "article-inline-video__label";
-    label.textContent = `ویدیو — ${title}`;
-    replacement.appendChild(label);
+    host.setAttribute("data-video-title", title);
+    host.removeAttribute("style");
+    if (poster) host.setAttribute("data-video-poster-url", poster);
+    else host.removeAttribute("data-video-poster-url");
+    if (mp4) host.setAttribute("data-video-mp4-url", mp4);
+    else host.removeAttribute("data-video-mp4-url");
+    if (player) host.setAttribute("data-video-player-url", player);
+    else host.removeAttribute("data-video-player-url");
 
-    const parent = el.parentElement;
-    el.replaceWith(replacement);
-    parent?.querySelectorAll("img[data-video-poster]").forEach((img) => {
-      const figure = img.closest("figure");
-      if (figure && !figure.hasAttribute("data-video-public-id")) figure.remove();
-      else img.remove();
-    });
+    appendArticleVideoMarkerMedia(doc, host, { title, poster, mp4, player });
   });
 
   root.querySelectorAll("img[data-video-poster]").forEach((img) => {

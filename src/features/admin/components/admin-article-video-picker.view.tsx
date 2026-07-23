@@ -22,6 +22,8 @@ export type ArticleVideoPickerItem = {
   publicId: string;
   title: string | null;
   thumbnailUrl: string | null;
+  mp4Url: string | null;
+  playerUrl: string | null;
   durationSec: number | null;
   publishedAt: string | null;
 };
@@ -66,6 +68,8 @@ export const AdminArticleVideoPicker = ({
           publicId,
           title: row.title != null ? String(row.title) : null,
           thumbnailUrl: row.thumbnailUrl != null ? String(row.thumbnailUrl) : null,
+          mp4Url: row.mp4Url != null ? String(row.mp4Url) : null,
+          playerUrl: row.playerUrl != null ? String(row.playerUrl) : null,
           durationSec:
             row.durationSec != null && Number.isFinite(Number(row.durationSec))
               ? Number(row.durationSec)

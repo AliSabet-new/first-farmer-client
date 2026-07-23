@@ -341,7 +341,7 @@ export const AdminVideosPage = () => {
           }
           return row.original.publishedAt ? (
             <Badge variant="outline" className="border-emerald-200 text-emerald-700">
-              منتشر در /videos
+              منتشر شده
             </Badge>
           ) : (
             <Badge variant="outline" className="border-slate-300 text-slate-700">
@@ -415,7 +415,7 @@ export const AdminVideosPage = () => {
     <section className="space-y-4">
       <AdminPageHeader
         title="مدیریت ویدیوها"
-        description="ویدیوها را به کتابخانه آپلود کنید؛ هر زمان که خواستید از فهرست یکی را در /videos منتشر کنید."
+        description="ویدیوها را به کتابخانه آپلود کنید؛ هر زمان که خواستید از فهرست یکی را منتشر کنید."
         action={
           <Button
             variant="destructive"
@@ -446,7 +446,7 @@ export const AdminVideosPage = () => {
           onChange={(value) => setPublishFilter(value ?? "")}
           options={[
             { value: "", label: "همه" },
-            { value: "draft", label: "در کتابخانه (هنوز در /videos نیست)" },
+            { value: "draft", label: "در کتابخانه (منتشر نشده)" },
             { value: "published", label: "منتشر شده" },
           ]}
         />
@@ -500,7 +500,7 @@ export const AdminVideosPage = () => {
             <DialogDescription>
               {editVideoQuery.data?.publishedAt
                 ? "عنوان، توضیحات و برچسب‌ها را ویرایش کنید."
-                : "اطلاعات را تکمیل کنید و برای نمایش در /videos منتشر کنید."}
+                : "اطلاعات را تکمیل کنید و ویدیو را منتشر کنید."}
             </DialogDescription>
           </DialogHeader>
 
