@@ -31,7 +31,9 @@ export const REPORT_STATUS_LABELS: Record<string, string> = {
 };
 
 export const REPORT_ENTITY_TYPE_LABELS: Record<string, string> = {
-  LISTING: "آگهی / محصول",
+  CLASSIFIED: "آگهی",
+  OWNER_PRODUCT: "محصول",
+  LISTING: "آگهی/محصول (قدیمی)",
   FEED_ITEM: "فید",
   ARTICLE: "مقاله",
   MEDIA_ASSET: "رسانه",

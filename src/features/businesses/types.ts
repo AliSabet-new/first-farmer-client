@@ -147,6 +147,7 @@ export type BusinessProfile = PromotionListingFields & {
   ownerUserId: number;
   name: string;
   slug: string;
+  kind?: SupplierApplicationCategory;
   description?: string | null;
   logoPath?: string | null;
   logoUrl?: string | null;
@@ -161,6 +162,7 @@ export type BusinessProfile = PromotionListingFields & {
   serviceRadiusKm?: number | null;
   operatingHours?: string | null;
   offeredServices?: string[];
+  interestTags?: string[];
   yearsOfExperience?: number | null;
   licensesNotes?: string | null;
   insuranceNotes?: string | null;

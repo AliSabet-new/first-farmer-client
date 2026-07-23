@@ -43,7 +43,11 @@ export const AdDetailView = ({ adId }: AdDetailViewProps) => {
   const setFloatNavVisible = useFloatNav((state) => state.setIsVisible);
   const detailPath = `/ads/${adId}`;
 
-  const report = useListingReportDrawer({ entityId: adId, detailPath });
+  const report = useListingReportDrawer({
+    entityType: "CLASSIFIED",
+    entityId: adId,
+    detailPath,
+  });
 
   useEffect(() => {
     setFloatNavVisible(!report.isOpen);

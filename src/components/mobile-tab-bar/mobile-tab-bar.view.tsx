@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 
@@ -51,7 +51,8 @@ export const MobileTabBar = ({
   const pathname = usePathname();
   // Kept in local state (not the URL) so navigating from the hub sheet doesn't
   // leave a history entry that would re-open the sheet when the user goes back.
-  const [hubOpen, setHubOpen] = useState(false);
+  const [hubOpenPath, setHubOpenPath] = useState<string | null>(null);
+  const hubOpen = hubOpenPath === pathname;
   const { hasSession } = useSession();
   const { data: unseenMessages = null } = useQuery({
     queryKey: ["chatrooms", "unseen"],
@@ -63,16 +64,12 @@ export const MobileTabBar = ({
   const { startItems, endItems } = useMemo(() => splitTabItems(items), [items]);
 
   const openHubSheet = useCallback(() => {
-    setHubOpen(true);
-  }, [setHubOpen]);
+    setHubOpenPath(pathname);
+  }, [pathname]);
 
   const closeHubSheet = useCallback(() => {
-    setHubOpen(false);
-  }, [setHubOpen]);
-
-  useEffect(() => {
-    setHubOpen(false);
-  }, [pathname]);
+    setHubOpenPath(null);
+  }, []);
 
   const getBadgeCount = (badgeKey?: string) => {
     if (badgeKey === "unseen-messages") {
@@ -107,7 +104,9 @@ export const MobileTabBar = ({
         style={{ zIndex: Z_INDEX.mobileTabBar }}
         dir="rtl"
       >
-        <div className={dark ? BOTTOM_NAV_BAR_DARK_CLASS : BOTTOM_NAV_BAR_CLASS}>
+        <div
+          className={dark ? BOTTOM_NAV_BAR_DARK_CLASS : BOTTOM_NAV_BAR_CLASS}
+        >
           {renderTabGroup(startItems)}
 
           <NavCreateButton
@@ -132,14 +131,22 @@ export const MobileTabBar = ({
         description={hubDescription}
       />
 
-      {reserveSpace ? <div className={BOTTOM_NAV_RESERVE_CLASS} aria-hidden /> : null}
+      {reserveSpace ? (
+        <div className={BOTTOM_NAV_RESERVE_CLASS} aria-hidden />
+      ) : null}
     </>
   );
 };
 
 export const MobileTabBarWithSuspense = (props: MobileTabBarProps) => {
   return (
-    <Suspense fallback={props.reserveSpace === false ? null : <div className={BOTTOM_NAV_RESERVE_CLASS} />}>
+    <Suspense
+      fallback={
+        props.reserveSpace === false ? null : (
+          <div className={BOTTOM_NAV_RESERVE_CLASS} />
+        )
+      }
+    >
       <MobileTabBar {...props} />
     </Suspense>
   );

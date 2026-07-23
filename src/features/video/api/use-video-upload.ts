@@ -51,6 +51,8 @@ const initialState: VideoUploadState = {
 export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
   const { socket } = useSocketContext();
   const uploadRef = useRef<tus.Upload | null>(null);
+  /** Bumped on clear/cancel so in-flight startUpload ignores late results. */
+  const uploadGenerationRef = useRef(0);
   const [state, setState] = useState<VideoUploadState>(initialState);
 
   const applyVideo = useCallback((video: ListingVideo) => {
@@ -124,8 +126,11 @@ export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
 
   const startUpload = useCallback(
     async (file: File, options?: { title?: string }) => {
-      uploadRef.current?.abort(true);
+      // Local abort only — our TUS proxy has no DELETE; server cleanup is via /videos/:id.
+      void uploadRef.current?.abort(false).catch(() => {});
       uploadRef.current = null;
+      const generation = ++uploadGenerationRef.current;
+      const isCancelled = () => generation !== uploadGenerationRef.current;
 
       if (!file.type.startsWith(VIDEO_MIME_PREFIX)) {
         setState({ ...initialState, error: "فقط فایل ویدیویی مجاز است." });
@@ -152,6 +157,8 @@ export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
         // Server falls back to a single 480p profile if dimensions are missing.
       }
 
+      if (isCancelled()) return;
+
       try {
         const init = await api.post<InitVideoUploadResponse>("/videos/init", {
           body: {
@@ -162,6 +169,8 @@ export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
             channel,
           },
         });
+
+        if (isCancelled()) return;
 
         if (init.status !== "success" || !init.data) {
           throw new Error(init.message || "ایجاد جلسه آپلود ناموفق بود.");
@@ -188,6 +197,7 @@ export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
             },
             onError: (err) => reject(err),
             onProgress: (bytesSent, bytesTotal) => {
+              if (isCancelled()) return;
               const pct = bytesTotal > 0 ? Math.round((bytesSent / bytesTotal) * 100) : 0;
               setState((prev) => ({ ...prev, progress: pct }));
             },
@@ -198,11 +208,16 @@ export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
           upload.start();
         });
 
+        if (isCancelled()) return;
+
         uploadRef.current = null;
 
         const finalize = await api.post<VideoStatusResponse>(`/videos/finalize/${publicId}`, {
           body: dimensions ?? undefined,
         });
+
+        if (isCancelled()) return;
+
         if (finalize.status !== "success") {
           throw new Error(finalize.message || "ثبت ویدیو ناموفق بود.");
         }
@@ -217,6 +232,7 @@ export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
 
         void pollStatus(publicId);
       } catch (error) {
+        if (isCancelled()) return;
         uploadRef.current = null;
         const message = error instanceof Error ? error.message : "آپلود ویدیو ناموفق بود.";
         setState((prev) => ({ ...prev, status: "failed", error: message }));
@@ -226,7 +242,9 @@ export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
   );
 
   const clear = useCallback(() => {
-    uploadRef.current?.abort(true);
+    uploadGenerationRef.current += 1;
+    // Local abort only — terminate via DELETE /videos/:publicId below (TUS proxy has no DELETE).
+    void uploadRef.current?.abort(false).catch(() => {});
     uploadRef.current = null;
 
     // Drop abandoned Arvan sessions so a failed/cleared upload can be retried cleanly.

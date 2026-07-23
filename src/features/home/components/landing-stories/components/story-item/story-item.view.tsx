@@ -18,6 +18,7 @@ type StoryBadgeConfig = {
   subtitle: string;
   /** Badge image already includes its label (ads / prices). */
   hasBuiltInLabel?: boolean;
+  bgClass: string;
 };
 
 const STORY_BADGES: Partial<Record<LandingShortcutIconKey, StoryBadgeConfig>> =
@@ -28,7 +29,7 @@ const STORY_BADGES: Partial<Record<LandingShortcutIconKey, StoryBadgeConfig>> =
       pillClass: "bg-emerald-50 text-emerald-700",
       dotClass: "bg-emerald-500",
       subtitle: "هزاران محصول",
-      hasBuiltInLabel: true,
+      bgClass: "bg-[#70bc4f]",
     },
     ads: {
       badgeSrc: "/icons/ads-badge.webp",
@@ -37,6 +38,7 @@ const STORY_BADGES: Partial<Record<LandingShortcutIconKey, StoryBadgeConfig>> =
       dotClass: "bg-orange-500",
       subtitle: "۱۲٬۰۰۰+ آگهی",
       hasBuiltInLabel: true,
+      bgClass: "bg-[#70bc4f]",
     },
     price: {
       badgeSrc: undefined,
@@ -45,6 +47,7 @@ const STORY_BADGES: Partial<Record<LandingShortcutIconKey, StoryBadgeConfig>> =
       dotClass: "bg-sky-500",
       subtitle: "نرخ‌های روز",
       hasBuiltInLabel: true,
+      bgClass: "bg-[#42a3ea]",
     },
   };
 
@@ -52,6 +55,13 @@ type StoryItemProps = {
   item: LandingShortcutItem;
   /** Today's new products count — only used for the products story. */
   todayProductCount?: number;
+};
+
+/** Caps at ۹۹+ so the badge stays readable. */
+const formatTodayProductCount = (count: number) => {
+  const safe = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+  if (safe > 99) return `${(99).toLocaleString("fa-IR")}+`;
+  return `${safe.toLocaleString("fa-IR")} +`;
 };
 
 export const StoryItem = ({ item, todayProductCount }: StoryItemProps) => {
@@ -63,7 +73,7 @@ export const StoryItem = ({ item, todayProductCount }: StoryItemProps) => {
         href={item.href}
         className="group flex w-17 shrink-0 flex-col items-center gap-1 transition-transform duration-200 active:scale-[0.97]"
       >
-        <span className="rounded-full border-[2.5px] border-amber-400 bg-background p-[3px] transition duration-200 group-hover:scale-[1.03]">
+        <span className="rounded-full border-[2.5px] border-amber-400 bg-background p-0.75 transition duration-200 group-hover:scale-[1.03]">
           <span className="relative block size-[3.35rem] overflow-hidden rounded-full bg-muted">
             <ShortcutIcon iconKey={item.iconKey} alt={item.title} priority />
           </span>
@@ -75,12 +85,12 @@ export const StoryItem = ({ item, todayProductCount }: StoryItemProps) => {
     );
   }
 
-  const productCountLabel =
-    item.iconKey === "product" &&
-    todayProductCount != null &&
-    todayProductCount > 0
-      ? todayProductCount.toLocaleString("fa-IR")
-      : null;
+  const isProductStory =
+    item.iconKey === "product" || item.href === "/products";
+
+  const productCountLabel = isProductStory
+    ? formatTodayProductCount(todayProductCount ?? 0)
+    : null;
 
   return (
     <Link
@@ -90,11 +100,11 @@ export const StoryItem = ({ item, todayProductCount }: StoryItemProps) => {
       <span className="relative pt-3.5">
         <span
           className={cn(
-            "block rounded-full border-[2.5px] bg-background p-[3px] transition duration-200 group-hover:scale-[1.03]",
-            badge.ringClass,
+            "block rounded-full border-[2.5px] bg-background p-1.5 transition duration-200 group-hover:scale-[1.03] border-white shadow-sm",
+            badge.bgClass,
           )}
         >
-          <span className="relative block size-16 overflow-hidden rounded-full ">
+          <span className="relative block size-16 overflow-hidden   rounded-full ">
             <ShortcutIcon iconKey={item.iconKey} alt={item.title} priority />
           </span>
         </span>
@@ -102,8 +112,7 @@ export const StoryItem = ({ item, todayProductCount }: StoryItemProps) => {
         {/* Badge overlapping the top of the circle */}
         <span
           className={cn(
-            "pointer-events-none absolute  -right-7  z-10 -translate-x-1/2",
-            badge.hasBuiltInLabel ? "top-2 w-10" : "top-0 w-[2.15rem]",
+            "pointer-events-none absolute w-[2.65rem] -right-7 top-2 z-10 -translate-x-1/2",
           )}
         >
           {badge.badgeSrc && (
@@ -113,13 +122,20 @@ export const StoryItem = ({ item, todayProductCount }: StoryItemProps) => {
                 alt=""
                 width={44}
                 height={44}
-                className="h-auto w-full object-contain drop-shadow-md"
+                className="h-auto w-full object-contain drop-shadow-[0_0_1.5px_#fff,0_1px_5px_rgba(255,255,255,0.95)]"
                 priority
               />
-              {item.iconKey === "product" ? (
-                <span className="absolute inset-0 flex flex-col items-center justify-center px-0.5 text-center leading-none text-white">
-                  <span className="text-[9px] font-extrabold tabular-nums drop-shadow-sm">
-                    {productCountLabel ? `+${productCountLabel}` : "+"}
+              {isProductStory && productCountLabel ? (
+                <span className="absolute inset-0 z-10 flex flex-col items-center justify-center px-0.5 text-center leading-none text-white">
+                  <span
+                    className={cn(
+                      "font-extrabold tabular-nums drop-shadow-sm",
+                      productCountLabel.length > 3
+                        ? "text-[8px]"
+                        : "text-[9px]",
+                    )}
+                  >
+                    {productCountLabel}
                   </span>
                   <span className="mt-px text-[7px] font-bold drop-shadow-sm">
                     امروز

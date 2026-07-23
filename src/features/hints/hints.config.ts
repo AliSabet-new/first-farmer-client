@@ -1,14 +1,15 @@
-import type { LucideIcon } from "lucide-react";
-import {
-  Eye,
-  Headphones,
-  LayoutGrid,
-  Pencil,
-  Search,
-  SlidersHorizontal,
-  Star,
-  Trash2,
-} from "lucide-react";
+export const HINT_FEATURE_ICON_NAMES = [
+  "search",
+  "filters",
+  "categories",
+  "star",
+  "eye",
+  "pencil",
+  "headphones",
+  "trash",
+] as const;
+
+export type HintFeatureIcon = (typeof HINT_FEATURE_ICON_NAMES)[number];
 
 export type HintHubItem = {
   slug: string;
@@ -19,7 +20,7 @@ export type HintHubItem = {
 export type HintFeatureBlock = {
   title: string;
   description: string;
-  icon: LucideIcon;
+  icon: HintFeatureIcon;
   tone?: "default" | "primary" | "secondary" | "warning" | "info";
 };
 
@@ -174,21 +175,21 @@ export const HINT_ARTICLES: Record<string, HintArticle> = {
         title: "استفاده از نوار جستجو",
         description:
           "نام محصول، رقم، مزرعه یا هر عبارت مرتبط را جستجو کنید تا نتایج مرتبط نمایش داده شوند.",
-        icon: Search,
+        icon: "search",
         tone: "info",
       },
       {
         title: "استفاده از فیلترها",
         description:
           "با فیلتر استان، دسته‌بندی، محدوده قیمت و سایر گزینه‌ها نتایج را دقیق‌تر کنید.",
-        icon: SlidersHorizontal,
+        icon: "filters",
         tone: "primary",
       },
       {
         title: "استفاده از دسته‌بندی",
         description:
           "اگر دسته محصول را می‌دانید، مستقیماً از بخش دسته‌بندی وارد شوید.",
-        icon: LayoutGrid,
+        icon: "categories",
         tone: "secondary",
       },
     ],
@@ -221,31 +222,31 @@ export const HINT_ARTICLES: Record<string, HintArticle> = {
       {
         title: "خدمات ویژه",
         description: "برای افزایش بازدید و ارتقاء از خدمات ویژه استفاده کنید.",
-        icon: Star,
+        icon: "star",
         tone: "warning",
       },
       {
         title: "مشاهده جزئیات",
         description: "نمایش همان اطلاعاتی که سایر کاربران می‌بینند.",
-        icon: Eye,
+        icon: "eye",
         tone: "info",
       },
       {
         title: "ویرایش",
         description: "تغییر اطلاعات و ارسال مجدد برای بررسی.",
-        icon: Pencil,
+        icon: "pencil",
         tone: "primary",
       },
       {
         title: "تماس با پشتیبان",
         description: "در صورت نیاز با تیم پشتیبانی تماس بگیرید.",
-        icon: Headphones,
+        icon: "headphones",
         tone: "secondary",
       },
       {
         title: "حذف",
         description: "حذف دائمی محصول یا آگهی از سامانه.",
-        icon: Trash2,
+        icon: "trash",
         tone: "warning",
       },
     ],
@@ -277,6 +278,14 @@ export const HINT_ARTICLES: Record<string, HintArticle> = {
   },
 };
 
-export const getHintArticle = (slug: string) => HINT_ARTICLES[slug] ?? null;
+export const HINT_ARTICLE_ALIASES: Record<string, string> = {
+  pay: "promotions",
+  diffrents: "differences",
+};
+
+export const getHintArticle = (slug: string) => {
+  const resolvedSlug = HINT_ARTICLE_ALIASES[slug] ?? slug;
+  return HINT_ARTICLES[resolvedSlug] ?? null;
+};
 
 export const getHintHubHref = (slug: string) => `/hints/${slug}`;

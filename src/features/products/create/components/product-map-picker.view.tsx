@@ -1,22 +1,19 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import Map, { Marker, type MarkerDragEvent } from "react-map-gl/maplibre";
-import { Crosshair, LocateFixed, Maximize2, X } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import Map, { Marker, type ViewState } from "react-map-gl/maplibre";
+import { LocateFixed, Maximize2, X } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { cn } from "@/lib/utils";
 import { DEFAULT_MAP_STYLE, IRAN_CENTER } from "@/features/map/map.utils";
 
 const DEFAULT_CENTER = { latitude: IRAN_CENTER.latitude, longitude: IRAN_CENTER.longitude };
+const PREVIEW_ZOOM = 14;
+const EMPTY_ZOOM = 5;
+const PICKER_ZOOM = 12;
 
-const ProductMapMarker = ({
-  draggable = false,
-  label = "محصول",
-}: {
-  draggable?: boolean;
-  label?: string;
-}) => (
+const ProductMapMarker = ({ label = "محصول" }: { label?: string }) => (
   <div className="relative flex flex-col items-center">
     <div className="absolute -bottom-1 size-10 animate-ping rounded-full bg-emerald-500/25" />
     <div className="relative z-10 flex flex-col items-center drop-shadow-[0_8px_16px_rgba(0,0,0,0.28)]">
@@ -28,11 +25,6 @@ const ProductMapMarker = ({
       </div>
       <div className="h-3 w-3 -mt-1 rotate-45 rounded-sm bg-emerald-700 shadow-sm" />
     </div>
-    {draggable ? (
-      <span className="mt-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-medium text-white">
-        بکشید یا روی نقشه بزنید
-      </span>
-    ) : null}
   </div>
 );
 
@@ -50,6 +42,9 @@ type ProductMapPickerProps = {
   hideHeader?: boolean;
 };
 
+const toFiniteCoord = (value: number | undefined | null) =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+
 export const ProductMapPicker = ({
   latitude,
   longitude,
@@ -63,59 +58,49 @@ export const ProductMapPicker = ({
 }: ProductMapPickerProps) => {
   const [fullscreen, setFullscreen] = useState(false);
 
-  const hasPin = latitude != null && longitude != null;
-  const center = hasPin ? { latitude, longitude } : DEFAULT_CENTER;
+  const pinLat = toFiniteCoord(latitude);
+  const pinLng = toFiniteCoord(longitude);
+  const hasPin = pinLat != null && pinLng != null;
 
-  const setCoords = useCallback(
-    (lat: number, lng: number) => {
-      onChange({ latitude: lat, longitude: lng });
-    },
-    [onChange],
+  const center = useMemo(
+    () => (hasPin ? { latitude: pinLat, longitude: pinLng } : DEFAULT_CENTER),
+    [hasPin, pinLat, pinLng],
   );
 
-  const handleMarkerDrag = useCallback(
-    (event: MarkerDragEvent) => {
-      setCoords(event.lngLat.lat, event.lngLat.lng);
-    },
-    [setCoords],
-  );
+  const [viewState, setViewState] = useState<Partial<ViewState>>(() => ({
+    ...center,
+    zoom: hasPin ? PREVIEW_ZOOM : EMPTY_ZOOM,
+  }));
 
-  const renderMap = (interactive: boolean, height: string, draggableMarker: boolean) => (
-    <Map
-      initialViewState={{
-        ...center,
-        zoom: hasPin ? 14 : 5,
-      }}
-      mapStyle={DEFAULT_MAP_STYLE}
-      style={{ width: "100%", height }}
-      scrollZoom={interactive && !disabled}
-      dragPan={interactive && !disabled}
-      dragRotate={false}
-      pitchWithRotate={false}
-      doubleClickZoom={interactive && !disabled}
-      touchZoomRotate={interactive && !disabled}
-      attributionControl={interactive ? { compact: true } : false}
-      onClick={
-        interactive && !disabled
-          ? (event) => {
-              setCoords(event.lngLat.lat, event.lngLat.lng);
-            }
-          : undefined
-      }
-    >
-      {hasPin ? (
-        <Marker
-          longitude={longitude!}
-          latitude={latitude!}
-          anchor="bottom"
-          draggable={draggableMarker && !disabled}
-          onDragEnd={handleMarkerDrag}
-        >
-          <ProductMapMarker draggable={draggableMarker} label={markerLabel} />
-        </Marker>
-      ) : null}
-    </Map>
-  );
+  /** Live center under the fixed pin while the fullscreen map is open. */
+  const [draftCenter, setDraftCenter] = useState(center);
+
+  const openFullscreen = useCallback(() => {
+    if (disabled) return;
+    const nextCenter = hasPin ? { latitude: pinLat, longitude: pinLng } : DEFAULT_CENTER;
+    setDraftCenter(nextCenter);
+    setViewState({
+      ...nextCenter,
+      zoom: hasPin ? PREVIEW_ZOOM : PICKER_ZOOM,
+    });
+    setFullscreen(true);
+  }, [disabled, hasPin, pinLat, pinLng]);
+
+  const confirmLocation = useCallback(() => {
+    const lat = draftCenter.latitude;
+    const lng = draftCenter.longitude;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    onChange({ latitude: lat, longitude: lng });
+    setFullscreen(false);
+  }, [draftCenter, onChange]);
+
+  const closeWithoutConfirm = useCallback(() => {
+    setFullscreen(false);
+  }, []);
+
+  const previewKey = hasPin
+    ? `preview-${pinLat.toFixed(6)}-${pinLng.toFixed(6)}`
+    : "preview-empty";
 
   return (
     <>
@@ -130,11 +115,6 @@ export const ProductMapPicker = ({
                 ) : (
                   <span className="text-xs font-normal text-muted-foreground">(اختیاری)</span>
                 )}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {required
-                  ? "برای وضعیت قبل از برداشت، انتخاب موقعیت روی نقشه الزامی است"
-                  : "با ثبت موقعیت، خریدار محل محصول را دقیق‌تر می‌بیند"}
               </p>
             </div>
             {hasPin && !required ? (
@@ -161,12 +141,6 @@ export const ProductMapPicker = ({
           </div>
         ) : null}
 
-        {required ? (
-          <div className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-800">
-            با ثبت موقعیت، خریدار می‌تواند دقیق‌تر محل محصول شما را ببیند و سریع‌تر هماهنگ شود.
-          </div>
-        ) : null}
-
         <div
           className={cn(
             "overflow-hidden rounded-xl border bg-muted/30 shadow-sm",
@@ -177,16 +151,39 @@ export const ProductMapPicker = ({
           <button
             type="button"
             disabled={disabled}
-            onClick={() => setFullscreen(true)}
+            onClick={openFullscreen}
             className="relative block w-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
             aria-label="باز کردن نقشه"
           >
-            {renderMap(false, "180px", false)}
+            <Map
+              key={previewKey}
+              initialViewState={{
+                latitude: center.latitude,
+                longitude: center.longitude,
+                zoom: hasPin ? PREVIEW_ZOOM : EMPTY_ZOOM,
+              }}
+              mapStyle={DEFAULT_MAP_STYLE}
+              style={{ width: "100%", height: "180px" }}
+              scrollZoom={false}
+              dragPan={false}
+              dragRotate={false}
+              pitchWithRotate={false}
+              doubleClickZoom={false}
+              touchZoomRotate={false}
+              attributionControl={false}
+              reuseMaps={false}
+            >
+              {hasPin ? (
+                <Marker longitude={pinLng} latitude={pinLat} anchor="bottom" draggable={false}>
+                  <ProductMapMarker label={markerLabel} />
+                </Marker>
+              ) : null}
+            </Map>
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
             {!hasPin ? (
               <span className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 text-rose-700">
                 <LocateFixed className="size-8 opacity-90" />
-                <span className="text-sm font-semibold">کلیک کنید</span>
+                <span className="text-sm font-semibold">انتخاب موقعیت</span>
               </span>
             ) : (
               <span className="pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-gray-800 shadow">
@@ -199,7 +196,7 @@ export const ProductMapPicker = ({
 
         {hasPin ? (
           <p className="text-center text-[11px] text-muted-foreground" dir="ltr">
-            {latitude!.toFixed(5)}, {longitude!.toFixed(5)}
+            {pinLat.toFixed(5)}, {pinLng.toFixed(5)}
           </p>
         ) : null}
 
@@ -215,7 +212,7 @@ export const ProductMapPicker = ({
             </p>
             <button
               type="button"
-              onClick={() => setFullscreen(false)}
+              onClick={closeWithoutConfirm}
               className="inline-flex size-9 items-center justify-center rounded-full bg-muted"
               aria-label="بستن"
             >
@@ -223,34 +220,42 @@ export const ProductMapPicker = ({
             </button>
           </div>
           <p className="border-b border-border bg-emerald-50 px-4 py-2 text-xs text-emerald-800">
-            {required
-              ? "برای وضعیت قبل از برداشت، موقعیت روی نقشه الزامی است — روی نقشه لمس کنید یا نشانگر را بکشید"
-              : "روی نقشه لمس کنید یا نشانگر سبز را بکشید تا موقعیت دقیق محصول ثبت شود"}
+            نقشه را جابه‌جا کنید تا نشانگر وسط روی موقعیت موردنظر قرار بگیرد، سپس تایید کنید
           </p>
           <div className="relative min-h-0 flex-1">
-            {renderMap(true, "100%", true)}
-            {!hasPin ? (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <div className="rounded-full border-2 border-emerald-500/30 p-3">
-                  <Crosshair className="size-8 text-emerald-600/80" />
-                </div>
+            <Map
+              {...viewState}
+              onMove={(event) => setViewState(event.viewState)}
+              onMoveEnd={(event) => {
+                const { latitude: lat, longitude: lng } = event.viewState;
+                if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+                setDraftCenter({ latitude: lat, longitude: lng });
+              }}
+              mapStyle={DEFAULT_MAP_STYLE}
+              style={{ width: "100%", height: "100%" }}
+              scrollZoom={!disabled}
+              dragPan={!disabled}
+              dragRotate={false}
+              pitchWithRotate={false}
+              doubleClickZoom={!disabled}
+              touchZoomRotate={!disabled}
+              attributionControl={{ compact: true }}
+            />
+            {/* Fixed center pin — no map click needed */}
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div className="-translate-y-1/2">
+                <ProductMapMarker label={markerLabel} />
               </div>
-            ) : null}
+            </div>
           </div>
           <div className="space-y-2 border-t border-border p-4">
-            {hasPin ? (
-              <p className="text-center text-xs text-muted-foreground" dir="ltr">
-                {latitude!.toFixed(6)}, {longitude!.toFixed(6)}
-              </p>
-            ) : required ? (
-              <p className="text-center text-xs font-medium text-destructive">
-                موقعیت را روی نقشه انتخاب کنید
-              </p>
-            ) : null}
+            <p className="text-center text-xs text-muted-foreground" dir="ltr">
+              {draftCenter.latitude.toFixed(6)}, {draftCenter.longitude.toFixed(6)}
+            </p>
             <button
               type="button"
-              onClick={() => setFullscreen(false)}
-              disabled={required && !hasPin}
+              onClick={confirmLocation}
+              disabled={disabled}
               className="w-full rounded-xl bg-newreezGreen py-3 text-sm font-bold text-white disabled:opacity-50"
             >
               تایید موقعیت

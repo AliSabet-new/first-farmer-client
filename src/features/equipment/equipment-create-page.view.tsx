@@ -33,6 +33,7 @@ import {
   type EquipmentPricingBasis,
 } from "@/features/equipment/types";
 import { equipmentListPath } from "@/features/equipment/equipment-routes";
+import { useComingSoonRouteGuard } from "@/features/services/hooks/use-coming-soon-service-disabled";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import { cn } from "@/lib/utils";
@@ -77,6 +78,7 @@ const STEPS = [
 type StepId = (typeof STEPS)[number]["id"];
 
 export const EquipmentCreatePageView = () => {
+  const blocked = useComingSoonRouteGuard("/equipment/new");
   const router = useRouter();
   const searchParams = useSearchParams();
   const businessId = Number(searchParams.get("businessId") || 0) || undefined;
@@ -262,6 +264,8 @@ export const EquipmentCreatePageView = () => {
       },
     });
   });
+
+  if (blocked) return null;
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md bg-background" dir="rtl">
@@ -542,9 +546,9 @@ export const EquipmentCreatePageView = () => {
                     </div>
                     <div>
                       <p className="mb-1 text-xs font-medium text-muted-foreground">
-                        محصولات قابل برداشت (با ویرگول)
+                        محصولات قابل برداشت
                       </p>
-                      <Input placeholder="گندم، جو، ذرت" {...form.register("supportedCropsText")} />
+                      <Input placeholder="مثلاً گندم" {...form.register("supportedCropsText")} />
                     </div>
                     <div>
                       <p className="mb-1 text-xs font-medium text-muted-foreground">مجوز / بیمه</p>

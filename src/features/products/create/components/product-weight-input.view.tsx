@@ -1,52 +1,50 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
+import { digitsOnly, formatGroupedDigits } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 
 export type WeightUnit = "kg" | "ton" | "gram" | "pack" | "count";
 
-const WEIGHT_UNITS: Array<{ id: WeightUnit; label: string }> = [
-  { id: "kg", label: "کیلوگرم" },
-  { id: "ton", label: "تن" },
-  { id: "gram", label: "گرم" },
-  { id: "pack", label: "بسته" },
-  { id: "count", label: "عدد" },
+export const WEIGHT_UNITS: Array<{ id: WeightUnit; label: string; api: string }> = [
+  { id: "kg", label: "کیلوگرم", api: "KG" },
+  { id: "ton", label: "تن", api: "TON" },
+  { id: "gram", label: "گرم", api: "GRAM" },
+  { id: "pack", label: "بسته", api: "PACK" },
+  { id: "count", label: "عدد", api: "COUNT" },
 ];
 
-/** API stores weight in kilograms */
-export const weightToKilograms = (amount: number, unit: WeightUnit) => {
-  if (!amount || amount <= 0) return undefined;
-  switch (unit) {
-    case "ton":
-      return amount * 1000;
-    case "gram":
-      return amount / 1000;
-    default:
-      return amount;
-  }
+export const weightUnitToApi = (unit: WeightUnit): string =>
+  WEIGHT_UNITS.find((item) => item.id === unit)?.api ?? "KG";
+
+export const weightUnitFromApi = (unit?: string | null): WeightUnit => {
+  const normalized = String(unit ?? "KG").trim().toUpperCase();
+  const match = WEIGHT_UNITS.find((item) => item.api === normalized);
+  return match?.id ?? "kg";
 };
 
-export const kilogramsToDisplay = (kg?: number, unit: WeightUnit = "kg") => {
-  if (kg == null || kg <= 0) return "";
-  switch (unit) {
-    case "ton":
-      return String(kg / 1000);
-    case "gram":
-      return String(kg * 1000);
-    default:
-      return String(kg);
-  }
+export const weightUnitLabel = (unit?: string | null): string => {
+  const id = weightUnitFromApi(unit);
+  return WEIGHT_UNITS.find((item) => item.id === id)?.label ?? "کیلوگرم";
 };
 
 type ProductWeightInputProps = {
+  /** Display amount as entered by the user (not converted). */
   value?: number;
   unit: WeightUnit;
-  onValueChange: (kg: number | undefined) => void;
+  onValueChange: (amount: number | undefined) => void;
   onUnitChange: (unit: WeightUnit) => void;
   disabled?: boolean;
   className?: string;
   hint?: string;
+};
+
+const toDisplay = (value?: number) => {
+  const numeric = Number(value);
+  return Number.isFinite(numeric) && numeric > 0
+    ? formatGroupedDigits(String(Math.round(numeric)))
+    : "";
 };
 
 export const ProductWeightInput = ({
@@ -56,21 +54,24 @@ export const ProductWeightInput = ({
   onUnitChange,
   disabled = false,
   className,
-  hint = "مقدار قابل عرضه محصول (اختیاری)",
+  hint = "مقدار قابل عرضه محصول",
 }: ProductWeightInputProps) => {
-  const displayValue = useMemo(() => kilogramsToDisplay(value, unit), [value, unit]);
-  const unitMeta = WEIGHT_UNITS.find((item) => item.id === unit) ?? WEIGHT_UNITS[0];
+  const focusedRef = useRef(false);
+  const [display, setDisplay] = useState(() => toDisplay(value));
+  const unitMeta = useMemo(
+    () => WEIGHT_UNITS.find((item) => item.id === unit) ?? WEIGHT_UNITS[0]!,
+    [unit],
+  );
+
+  useEffect(() => {
+    if (focusedRef.current) return;
+    setDisplay(toDisplay(value));
+  }, [value]);
 
   const preview = useMemo(() => {
     if (!value || value <= 0) return null;
-
-    const kgLabel = `${value.toLocaleString("fa-IR")} کیلوگرم`;
-    if (unit === "kg") return kgLabel;
-    if (unit === "ton") return `${(value / 1000).toLocaleString("fa-IR")} تن (${kgLabel})`;
-    if (unit === "gram") return `${(value * 1000).toLocaleString("fa-IR")} گرم (${kgLabel})`;
-    if (unit === "pack") return `${displayValue} بسته`;
-    return `${displayValue} عدد`;
-  }, [value, unit, displayValue]);
+    return `${formatGroupedDigits(String(Math.round(value)))} ${unitMeta.label}`;
+  }, [value, unitMeta.label]);
 
   return (
     <div className={cn("space-y-2", className)}>
@@ -82,32 +83,7 @@ export const ProductWeightInput = ({
         )}
         dir="ltr"
       >
-        <input
-          type="text"
-          inputMode="decimal"
-          disabled={disabled}
-          placeholder="0"
-          value={displayValue}
-          className="min-w-0 flex-1 border-0 bg-transparent px-4 py-3 text-left text-base font-semibold outline-none placeholder:font-normal placeholder:text-muted-foreground"
-          onChange={(event) => {
-            const raw = event.target.value.replace(/[^\d.]/g, "");
-            if (!raw) {
-              onValueChange(undefined);
-              return;
-            }
-
-            const amount = Number(raw);
-            if (!Number.isFinite(amount) || amount <= 0) {
-              onValueChange(undefined);
-              return;
-            }
-
-            onValueChange(weightToKilograms(amount, unit));
-          }}
-        />
-
-        <div className="w-px shrink-0 self-stretch bg-border" />
-
+        {/* Unit on the left (LTR): select first */}
         <select
           disabled={disabled}
           value={unit}
@@ -121,6 +97,33 @@ export const ProductWeightInput = ({
             </option>
           ))}
         </select>
+
+        <div className="w-px shrink-0 self-stretch bg-border" />
+
+        <input
+          type="text"
+          inputMode="numeric"
+          disabled={disabled}
+          placeholder="0"
+          value={display}
+          autoComplete="off"
+          className="min-w-0 flex-1 border-0 bg-transparent px-4 py-3 text-left text-base font-semibold outline-none placeholder:text-[0.9em] placeholder:font-normal placeholder:text-muted-foreground"
+          onFocus={() => {
+            focusedRef.current = true;
+          }}
+          onBlur={() => {
+            focusedRef.current = false;
+            const numeric = Number(digitsOnly(display)) || 0;
+            onValueChange(numeric > 0 ? numeric : undefined);
+            setDisplay(toDisplay(numeric > 0 ? numeric : undefined));
+          }}
+          onChange={(event) => {
+            const digits = digitsOnly(event.target.value);
+            setDisplay(formatGroupedDigits(digits));
+            const numeric = Number(digits) || 0;
+            onValueChange(numeric > 0 ? numeric : undefined);
+          }}
+        />
       </div>
 
       {preview ? (

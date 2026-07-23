@@ -116,7 +116,7 @@ export const useAdminVideoUpload = () => {
   }, [status, publicId, pollStatus]);
 
   const startUpload = useCallback(async (nextFile: File, title?: string) => {
-    uploadRef.current?.abort(true);
+    void uploadRef.current?.abort(false).catch(() => {});
     uploadRef.current = null;
 
     if (!nextFile.type.startsWith(VIDEO_MIME_PREFIX)) {
@@ -209,7 +209,7 @@ export const useAdminVideoUpload = () => {
   }, [pollStatus]);
 
   const clear = useCallback(() => {
-    uploadRef.current?.abort(true);
+    void uploadRef.current?.abort(false).catch(() => {});
     uploadRef.current = null;
     setFile(null);
     setPublicId(null);

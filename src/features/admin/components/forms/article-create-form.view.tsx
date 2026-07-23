@@ -97,7 +97,12 @@ export const ArticleCreateForm = ({ isPending, onSubmit }: ArticleCreateFormProp
         />
       </div>
 
-      <AdminContentTagPicker value={tagIds} onChange={setTagIds} disabled={isPending} />
+      <AdminContentTagPicker
+        variant="card"
+        value={tagIds}
+        onChange={setTagIds}
+        disabled={isPending}
+      />
 
       <Button type="submit" className="w-full" disabled={isPending || !title.trim()}>
         {isPending ? "در حال ایجاد..." : "ایجاد و رفتن به ویرایشگر"}
@@ -111,9 +116,14 @@ export const articlePayloadToFormData = (body: Record<string, unknown>) => {
   const coverFile = body.coverFile;
 
   Object.entries(body).forEach(([key, value]) => {
-    if (key === "coverFile" || value == null || value === "") return;
+    if (key === "coverFile") return;
     if (key === "tagIds" && Array.isArray(value)) {
       formData.append("tagIds", JSON.stringify(value));
+      return;
+    }
+    if (value == null || value === "") return;
+    if (typeof value === "boolean") {
+      formData.append(key, value ? "true" : "false");
       return;
     }
     formData.append(key, String(value));

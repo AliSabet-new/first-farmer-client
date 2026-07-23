@@ -4,6 +4,8 @@ import { ChevronLeft } from "lucide-react";
 
 import { Image } from "@/components/app-image";
 import { Link } from "@/components/link";
+import { shortcutDisabledClasses } from "@/features/home/components/landing-shortcut/components/shortcut-disabled-link.view";
+import { useComingSoonServiceDisabled } from "@/features/services/hooks/use-coming-soon-service-disabled";
 import { cn } from "@/lib/utils";
 
 import type { ServicesLinkItem } from "@/features/services/services.config";
@@ -36,9 +38,12 @@ const ServiceItemIcon = ({
 type ServicesRowCardProps = {
   item: ServicesLinkItem;
   onClick?: () => void;
+  disable?: boolean;
 };
 
-export const ServicesRowCard = ({ item, onClick }: ServicesRowCardProps) => {
+export const ServicesRowCard = ({ item, onClick, disable = false }: ServicesRowCardProps) => {
+  const { resolveDisabled } = useComingSoonServiceDisabled();
+  const isDisabled = resolveDisabled(disable || item.disable);
   const badge = item.badgeLabel?.trim();
 
   const content = (
@@ -59,7 +64,14 @@ export const ServicesRowCard = ({ item, onClick }: ServicesRowCardProps) => {
               {badge}
             </span>
           ) : null}
-          <p className="truncate text-[13px] font-semibold text-foreground">{item.title}</p>
+          <p
+            className={cn(
+              "truncate text-[13px] font-semibold",
+              isDisabled ? "text-muted-foreground" : "text-foreground",
+            )}
+          >
+            {item.title}
+          </p>
         </div>
         {item.subtitle ? (
           <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{item.subtitle}</p>
@@ -76,8 +88,18 @@ export const ServicesRowCard = ({ item, onClick }: ServicesRowCardProps) => {
     </>
   );
 
-  const className =
-    "flex w-full items-center gap-3 rounded-xl border border-border/70 bg-card px-3 py-3 transition active:scale-[0.99]";
+  const className = cn(
+    "flex w-full items-center gap-3 rounded-xl border border-border/70 bg-card px-3 py-3 transition active:scale-[0.99]",
+    isDisabled && shortcutDisabledClasses,
+  );
+
+  if (isDisabled) {
+    return (
+      <div aria-disabled="true" className={className}>
+        {content}
+      </div>
+    );
+  }
 
   if (onClick) {
     return (

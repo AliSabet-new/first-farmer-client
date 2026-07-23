@@ -7,12 +7,10 @@ import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
-  ArrowRight,
   ChevronRight,
   Handshake,
   Loader2,
   MapPin,
-  Smartphone,
   Tag,
 } from "lucide-react";
 
@@ -47,6 +45,8 @@ import {
   attributesAreEqual,
   pruneAttributesForFields,
 } from "@/features/category/category-attribute-fields.utils";
+import { isAdStepReady } from "@/features/listings/create/listing-form-step-ready";
+import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
 import { ProductCategorySheet } from "@/features/products/create/components/product-category-sheet.view";
 import { ProductImageUploader } from "@/features/products/create/components/product-image-uploader.view";
 import type { ListingImageGalleryItem } from "@/features/products/create/components/listing-image-gallery.types";
@@ -117,7 +117,15 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
   const { mutate: updateAd, isPending: isUpdating } = useUpdateAd(editAdId ?? 0);
   const isPending = isCreating || isUpdating;
 
-  const [stepIndex, setStepIndex] = useState(0);
+  const {
+    stepIndex,
+    setStepIndex,
+    goToPreviousStep,
+    goToNextStep,
+    stepAdvanceLockRef,
+    currentStep,
+  } = useListingFormWizardStep(CREATE_AD_STEPS);
+
   const [galleryItems, setGalleryItems] = useState<ListingImageGalleryItem[]>([]);
   const [videoPublicId, setVideoPublicId] = useState<string | null>(null);
   const initialVideoPublicIdRef = useRef<string | null>(null);
@@ -128,7 +136,6 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
   const [locationSheetOpen, setLocationSheetOpen] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
 
-  const currentStep = CREATE_AD_STEPS[stepIndex];
   const manageHref = editAdId ? `/profile/ads/${editAdId}` : "/profile";
 
   const form = useForm<CreateAdFormValues>({
@@ -154,6 +161,10 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
     },
     mode: "onChange",
   });
+
+  const watchedValues = form.watch();
+  const canProceed =
+    isAdStepReady(currentStep.id, watchedValues, galleryItems.length) && !videoUploadBusy;
 
   const provinceId = form.watch("provinceId");
   const cityId = form.watch("cityId");
@@ -253,29 +264,29 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
   };
 
   const goNext = async () => {
-    const valid = await validateCurrentStep();
-    if (!valid) return;
-    setStepIndex((current) => Math.min(current + 1, CREATE_AD_STEPS.length - 1));
+    await goToNextStep(validateCurrentStep);
   };
 
   const goBack = () => {
-    if (stepIndex === 0) {
-      router.back();
-      return;
-    }
-    setStepIndex((current) => Math.max(current - 1, 0));
+    goToPreviousStep();
   };
 
   const submitValues = (values: CreateAdFormValues) => {
     if (videoUploadBusy) {
       setMediaError("لطفاً تا پایان آپلود ویدیو صبر کنید.");
-      setStepIndex(0);
+      setStepIndex(0, "replace");
       return;
     }
 
     if (galleryItems.length < 1) {
       setMediaError("حداقل یک تصویر برای آگهی الزامی است.");
-      setStepIndex(0);
+      setStepIndex(0, "replace");
+      return;
+    }
+
+    const contactPhone = values.contactPhone || profile?.phone || "";
+    if (!contactPhone) {
+      form.setError("contactPhone", { message: "شماره تماس پروفایل یافت نشد" });
       return;
     }
 
@@ -284,10 +295,16 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
     const resolvedVideoPublicId =
       isEditMode && videoPublicId === initialVideoPublicIdRef.current ? undefined : videoPublicId;
 
+    const payload = {
+      ...values,
+      contactPhone,
+      address: "",
+    };
+
     if (isEditMode && editAdId) {
       updateAd(
         {
-          ...values,
+          ...payload,
           media: media.length > 0 ? media : undefined,
           keptMediaIds,
           videoPublicId: resolvedVideoPublicId,
@@ -302,24 +319,26 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
     }
 
     createAd(
-      { ...values, media, videoPublicId },
+      { ...payload, media, videoPublicId },
       {
         onSuccess: (data) => {
-          if (data.status === "success" && data.data?.id) {
-            router.push(`/ads/${data.data.id}`);
+          if (data.status === "success") {
+            router.push("/ads");
           }
         },
       },
     );
   };
 
-  /** Enter on early steps must advance (not submit) — edit mode is fully prefilled. */
+  /** Enter advances steps; submit only on the last (location) step — never skip location. */
   const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!canProceed) return;
     if (stepIndex < CREATE_AD_STEPS.length - 1) {
       void goNext();
       return;
     }
+    if (stepAdvanceLockRef.current) return;
     void form.handleSubmit(submitValues)(event);
   };
 
@@ -456,12 +475,12 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
         return (
           <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
             <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3">
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">قیمت توافقی</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                   {form.watch("isNegotiable")
                     ? "فعال = بدون مبلغ، در همه جا «توافقی» نمایش داده می‌شود"
-                    : "غیرفعال = وارد کردن قیمت الزامی است"}
+                    : "درصورت غیر فعال بودن این گزینه، وارد کردن قیمت الزامی است"}
                 </p>
               </div>
               <FormField
@@ -499,7 +518,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
                           value={field.value ?? 0}
                           disabled={isPending}
                           negotiable={false}
-                          onChange={(next) => field.onChange(next > 0 ? next : undefined)}
+                          onChange={(next) => field.onChange(next > 0 ? next : null)}
                         />
                       </FormControl>
                       <FormMessage />
@@ -519,6 +538,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
                       <FormControl>
                         <ProductDiscountInput
                           value={field.value}
+                          price={form.watch("price")}
                           disabled={isPending}
                           onChange={field.onChange}
                         />
@@ -613,7 +633,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
               <div className="mb-3">
                 <p className="text-sm font-semibold">موقعیت روی نقشه</p>
                 <p className="text-xs text-muted-foreground">
-                  روی نقشه بزنید یا نشانگر را بکشید (اختیاری)
+                  نقشه را جابه‌جا کنید و موقعیت را تایید کنید (اختیاری)
                 </p>
               </div>
               <ProductMapPicker
@@ -623,31 +643,17 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
                 disabled={isPending}
                 onChange={(coords) => {
                   if (!coords) {
-                    form.setValue("latitude", undefined);
-                    form.setValue("longitude", undefined);
+                    form.setValue("latitude", undefined, { shouldValidate: true, shouldDirty: true });
+                    form.setValue("longitude", undefined, { shouldValidate: true, shouldDirty: true });
                     return;
                   }
-                  form.setValue("latitude", coords.latitude);
-                  form.setValue("longitude", coords.longitude);
+                  form.setValue("latitude", coords.latitude, { shouldValidate: true, shouldDirty: true });
+                  form.setValue("longitude", coords.longitude, { shouldValidate: true, shouldDirty: true });
                 }}
               />
             </div>
 
             <div className="space-y-4 rounded-2xl border border-border bg-card p-4">
-              <FormField
-                control={form.control}
-                name="address"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>آدرس</FormLabel>
-                    <FormControl>
-                      <Input {...field} disabled={isPending} placeholder="نشانی دقیق یا معیار تحویل..." />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
               <FormField
                 control={form.control}
                 name="district"
@@ -656,30 +662,6 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
                     <FormLabel>منطقه / محله</FormLabel>
                     <FormControl>
                       <Input {...field} disabled={isPending} placeholder="اختیاری" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="contactPhone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>شماره تماس *</FormLabel>
-                    <FormControl>
-                      <div className="relative" dir="ltr">
-                        <Smartphone className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                          {...field}
-                          type="tel"
-                          inputMode="numeric"
-                          className="pl-10 text-center font-mono tracking-wide"
-                          disabled={isPending}
-                          placeholder="09123456789"
-                        />
-                      </div>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -708,8 +690,8 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
   }
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
-      <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
+    <div className="relative mx-auto min-h-dvh w-full max-w-md bg-muted/30 pb-28" dir="rtl">
+      <header className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-md border-b border-border bg-background/95 backdrop-blur">
         <div className="flex items-center gap-2 px-4 py-3">
           <Button type="button" variant="ghost" size="icon" className="shrink-0" onClick={goBack}>
             <ChevronRight className="size-5" />
@@ -741,7 +723,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
       </header>
 
       <Form {...form}>
-        <form onSubmit={onFormSubmit} className="space-y-4 px-4 py-5">
+        <form onSubmit={onFormSubmit} className="space-y-4 px-4 pb-5 pt-[5.75rem]">
           {isEditMode ? (
             <ListingRejectionNotice
               approvalStatus={editData?.approvalStatus}
@@ -753,12 +735,30 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
 
           <div className="sticky bottom-0 -mx-4 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
             {stepIndex < CREATE_AD_STEPS.length - 1 ? (
-              <Button type="button" className="w-full rounded-xl py-5" onClick={() => void goNext()}>
+              <Button
+                type="button"
+                className={cn(
+                  "w-full rounded-xl py-5",
+                  !canProceed &&
+                    "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
+                )}
+                disabled={!canProceed}
+                onClick={() => void goNext()}
+              >
                 مرحله بعد
                 <ArrowLeft className="size-4" />
               </Button>
             ) : (
-              <Button type="submit" className="w-full rounded-xl py-5" disabled={isPending}>
+              <Button
+                type="button"
+                className={cn(
+                  "w-full rounded-xl py-5",
+                  !canProceed &&
+                    "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
+                )}
+                disabled={!canProceed || isPending}
+                onClick={() => void form.handleSubmit(submitValues)()}
+              >
                 {isPending ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
@@ -767,7 +767,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
                 ) : (
                   <>
                     {isEditMode ? "ذخیره تغییرات" : "ثبت آگهی"}
-                    <ArrowRight className="size-4" />
+                    <ArrowLeft className="size-4" />
                   </>
                 )}
               </Button>

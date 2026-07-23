@@ -44,7 +44,11 @@ export const ProductDetailView = ({ productId }: ProductDetailViewProps) => {
   const setFloatNavVisible = useFloatNav((state) => state.setIsVisible);
   const detailPath = `/products/${productId}`;
 
-  const report = useListingReportDrawer({ entityId: productId, detailPath });
+  const report = useListingReportDrawer({
+    entityType: "OWNER_PRODUCT",
+    entityId: productId,
+    detailPath,
+  });
 
   useEffect(() => {
     setFloatNavVisible(!report.isOpen);

@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Map as MapIcon,
   MapPin,
+  Megaphone,
   Plus,
   Search,
 } from "lucide-react";
@@ -21,11 +22,13 @@ import {
 } from "@/features/businesses/components/apply-category-sheet.view";
 import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
 import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
+import { categoriesOccupiedByBusiness } from "@/features/businesses/utils/marketplace-labels.utils";
 import { useEquipmentFeed } from "@/features/equipment/api/use-equipment.api";
 import {
   AvailabilityBadge,
   EquipmentKindIcon,
 } from "@/features/equipment/components/equipment-badges";
+import { EquipmentRequestSheet } from "@/features/equipment/components/equipment-request-sheet.view";
 import {
   EQUIPMENT_LIST_SUBTITLES,
   equipmentMapPath,
@@ -42,6 +45,8 @@ import { PromotionListingBadge } from "@/features/profile/listings/promotion/com
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
+import { useProfile } from "@/features/profile/api/use-profile.api";
+import { useComingSoonRouteGuard } from "@/features/services/hooks/use-coming-soon-service-disabled";
 import { cn } from "@/lib/utils";
 
 type EquipmentListPageViewProps = {
@@ -50,11 +55,15 @@ type EquipmentListPageViewProps = {
 
 export const EquipmentListPageView = ({ kind }: EquipmentListPageViewProps) => {
   const router = useRouter();
+  const listPath = kind === "DRONE" ? "/equipment/drone" : "/equipment/combine";
+  const blocked = useComingSoonRouteGuard(listPath);
+  const { isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
   const [mode, setMode] = useState<EquipmentMode | undefined>();
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 350);
   const [applySheetOpen, setApplySheetOpen] = useState(false);
+  const [requestOpen, setRequestOpen] = useState(false);
 
   const { data: myBusinesses = [], isLoading: myBizLoading } = useMyBusinesses(isAuthenticated);
   const { data: myApplications = [], isLoading: myAppLoading } =
@@ -63,10 +72,7 @@ export const EquipmentListPageView = ({ kind }: EquipmentListPageViewProps) => {
   const ownsThisKind = useMemo(() => {
     for (const business of myBusinesses) {
       if (business.status !== "ACTIVE") continue;
-      if ((business.equipmentCapabilities ?? []).includes(kind)) return true;
-      if ((business.equipmentOfferings ?? []).some((item) => item.equipmentKind === kind)) {
-        return true;
-      }
+      if (categoriesOccupiedByBusiness(business).includes(kind)) return true;
     }
     for (const application of myApplications) {
       if (application.status !== "PENDING" && application.status !== "APPROVED") continue;
@@ -97,8 +103,6 @@ export const EquipmentListPageView = ({ kind }: EquipmentListPageViewProps) => {
   const canShowApply =
     !isAuthenticated || (!myBizLoading && !myAppLoading && applyOptions.length > 0);
 
-  const listPath =
-    kind === "DRONE" ? "/equipment/drone" : "/equipment/combine";
   const mapHref = equipmentMapPath(kind);
 
   const openApplySheet = () => {
@@ -120,6 +124,8 @@ export const EquipmentListPageView = ({ kind }: EquipmentListPageViewProps) => {
   const items = feed.data?.data ?? [];
   const emptyHint = "ماشینی با این فیلترها پیدا نشد.";
 
+  if (blocked) return null;
+
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-muted/20 pb-24" dir="rtl">
       <header className="sticky top-0 z-20 border-b border-border/70 bg-background/95 backdrop-blur">
@@ -136,9 +142,25 @@ export const EquipmentListPageView = ({ kind }: EquipmentListPageViewProps) => {
             <h1 className="truncate text-[15px] font-bold">{EQUIPMENT_KIND_LABELS[kind]}</h1>
             <p className="text-[11px] text-muted-foreground">{EQUIPMENT_LIST_SUBTITLES[kind]}</p>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (profileLoading) return;
+              if (!isAuthenticated) {
+                window.location.href = `/auth/signin?backlink=${encodeURIComponent(listPath)}`;
+                return;
+              }
+              setRequestOpen(true);
+            }}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition active:scale-95"
+            aria-label={`درخواست به همه ${EQUIPMENT_KIND_LABELS[kind]}`}
+            title="درخواست به همه"
+          >
+            <Megaphone className="size-4" />
+          </button>
           <Link
             href={mapHref}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition active:scale-95"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition hover:bg-muted active:scale-95"
             aria-label="نمایش روی نقشه"
             title="نمایش روی نقشه"
           >
@@ -285,6 +307,16 @@ export const EquipmentListPageView = ({ kind }: EquipmentListPageViewProps) => {
         onOpenChange={setApplySheetOpen}
         options={applyOptions}
         title="ارائه‌دهنده این خدمت شوید"
+      />
+
+      <EquipmentRequestSheet
+        open={requestOpen}
+        onOpenChange={setRequestOpen}
+        equipmentKind={kind}
+        visibility="OPEN_BID"
+        defaultTitle={
+          kind === "DRONE" ? "درخواست خدمات پهپاد" : "درخواست خدمات کمباین"
+        }
       />
     </div>
   );

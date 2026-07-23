@@ -34,13 +34,18 @@ export const LandingStories = ({ embedded = false }: LandingStoriesProps) => {
     >
       <div className="flex w-full items-center gap-2 py-1 ps-1">
         <div className="flex shrink-0 items-start gap-1">
-          {storyItems.map((item) => (
-            <StoryItem
-              key={item.id}
-              item={item}
-              todayProductCount={item.iconKey === "product" ? todayProductCount : undefined}
-            />
-          ))}
+          {storyItems.map((item) => {
+            const isProductStory =
+              item.iconKey === "product" || item.href === "/products";
+
+            return (
+              <StoryItem
+                key={item.id}
+                item={item}
+                todayProductCount={isProductStory ? todayProductCount : undefined}
+              />
+            );
+          })}
         </div>
         <StorySpecialsLink />
       </div>

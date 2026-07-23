@@ -1,4 +1,5 @@
 import type { StyleSpecification } from "maplibre-gl";
+import type { FeatureCollection, LineString, Point } from "geojson";
 
 import { formatCurrency } from "@/lib/format-currency";
 
@@ -152,7 +153,7 @@ export const MAP_STYLES: Record<MapBaseStyleId, StyleSpecification> = {
 
 export const markersToGeoJson = (
   items: MapMarkerItem[],
-): GeoJSON.FeatureCollection<GeoJSON.Point> => ({
+): FeatureCollection<Point> => ({
   type: "FeatureCollection",
   features: items.map((item) => ({
     type: "Feature",
@@ -203,7 +204,7 @@ export const fetchDrivingRoute = async (
     routes?: Array<{
       distance: number;
       duration: number;
-      geometry: GeoJSON.LineString;
+      geometry: LineString;
     }>;
   };
   const route = payload.routes?.[0];

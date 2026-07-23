@@ -13,9 +13,13 @@ const normalizeItem = (item: LandingNewsApiItem): LandingNewsItem | null => {
   const title = item.title?.trim();
   if (!title) return null;
 
+  const tagName = item.tag?.name?.trim();
+  const tagSlug = item.tag?.slug?.trim();
+
   return {
     id: item.id,
     title,
+    tag: tagName && tagSlug ? { name: tagName, slug: tagSlug } : null,
   };
 };
 

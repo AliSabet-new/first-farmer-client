@@ -9,10 +9,92 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { shortcutDisabledClasses } from "@/features/home/components/landing-shortcut/components/shortcut-disabled-link.view";
+import { isComingSoonService } from "@/features/services/services.config";
+import { useComingSoonServiceDisabled } from "@/features/services/hooks/use-coming-soon-service-disabled";
 import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 import { cn } from "@/lib/utils";
 
-import type { CreateHubSheetProps } from "@/components/mobile-tab-bar/types";
+import type { CreateHubSheetProps, HubAction } from "@/components/mobile-tab-bar/types";
+
+const isHubActionDisabled = (action: HubAction) =>
+  Boolean(action.disable || isComingSoonService(action.href));
+
+type HubActionRowProps = {
+  action: HubAction;
+  onAction: (action: HubAction) => void;
+};
+
+const HubActionRow = ({ action, onAction }: HubActionRowProps) => {
+  const { resolveDisabled } = useComingSoonServiceDisabled();
+  const isDisabled = resolveDisabled(isHubActionDisabled(action));
+  const badge = action.badgeLabel?.trim();
+
+  const content = (
+    <>
+      <div
+        className={cn(
+          "flex size-12 shrink-0 items-center justify-center rounded-full bg-primary",
+          isDisabled && "bg-muted",
+        )}
+      >
+        <Plus
+          className={cn(
+            "size-7 text-primary-foreground",
+            isDisabled && "text-muted-foreground",
+          )}
+        />
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-end gap-1.5">
+          {badge ? (
+            <span className="shrink-0 rounded-[5px] bg-[#ff5722] px-1.5 py-0.5 text-[9px] font-bold leading-none text-white">
+              {badge}
+            </span>
+          ) : null}
+          <span
+            className={cn(
+              "block font-semibold",
+              isDisabled ? "text-muted-foreground" : "text-foreground",
+            )}
+          >
+            {action.title}
+          </span>
+        </div>
+        <span className="mt-0.5 block text-sm text-muted-foreground">{action.description}</span>
+      </div>
+
+      <ChevronLeft
+        className={cn(
+          "size-5 shrink-0 text-muted-foreground",
+          !isDisabled && "group-hover:text-primary",
+        )}
+      />
+    </>
+  );
+
+  const className = cn(
+    "group flex items-center gap-4 rounded-2xl border bg-card p-4 text-right shadow-sm transition-all",
+    isDisabled
+      ? cn(shortcutDisabledClasses, "border-border/70")
+      : "hover:border-primary/30 hover:bg-primary/5 hover:shadow-md active:scale-[0.99]",
+  );
+
+  if (isDisabled) {
+    return (
+      <div aria-disabled="true" className={className}>
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <button type="button" onClick={() => onAction(action)} className={className}>
+      {content}
+    </button>
+  );
+};
 
 export const CreateHubSheet = ({
   open,
@@ -21,7 +103,11 @@ export const CreateHubSheet = ({
   title,
   description,
 }: CreateHubSheetProps) => {
-  const handleActionClick = (action: CreateHubSheetProps["actions"][number]) => {
+  const { resolveDisabled } = useComingSoonServiceDisabled();
+
+  const handleActionClick = (action: HubAction) => {
+    if (resolveDisabled(isHubActionDisabled(action))) return;
+
     onOpenChange(false);
     navigateToProtectedRoute(action.href);
   };
@@ -46,30 +132,7 @@ export const CreateHubSheet = ({
 
         <div className="flex flex-col gap-4 overflow-y-auto px-6 pt-4 scrollbar-none" dir="rtl">
           {actions.map((action) => (
-            <button
-              key={action.id}
-              type="button"
-              onClick={() => handleActionClick(action)}
-              className={cn(
-                "group flex items-center gap-4 rounded-2xl border bg-card p-4 text-right shadow-sm",
-                "transition-all hover:border-primary/30 hover:bg-primary/5 hover:shadow-md active:scale-[0.99]",
-              )}
-            >
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary">
-                <Plus className="size-7 text-primary-foreground" />
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <span className="block font-semibold text-foreground">
-                  {action.title}
-                </span>
-                <span className="mt-0.5 block text-sm text-muted-foreground">
-                  {action.description}
-                </span>
-              </div>
-
-              <ChevronLeft className="size-5 shrink-0 text-muted-foreground group-hover:text-primary" />
-            </button>
+            <HubActionRow key={action.id} action={action} onAction={handleActionClick} />
           ))}
         </div>
       </SheetContent>

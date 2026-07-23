@@ -84,7 +84,7 @@ export const MapMarkerSheet = ({
           >
             <div className="relative h-44 w-full overflow-hidden">
               <Image
-                src={coverImage}
+                src={coverImage ?? resolveMapMarkerCoverUrl(item.coverImage, item.kind)}
                 alt={title}
                 fill
                 className="object-cover"

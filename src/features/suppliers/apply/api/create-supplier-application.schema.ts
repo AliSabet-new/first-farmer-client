@@ -34,7 +34,7 @@ export const supplierApplySchema = z.object({
   longitude: z.number().min(-180).max(180).optional(),
   serviceRadiusKm: z.string().optional(),
   operatingHours: z.string().max(500).optional(),
-  offeredServicesText: z.string().max(500).optional(),
+  offeredServices: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
   yearsOfExperience: z.string().optional(),
   licensesNotes: z.string().max(2000).optional(),
   insuranceNotes: z.string().max(2000).optional(),
@@ -43,7 +43,7 @@ export const supplierApplySchema = z.object({
   cityId: z.number().min(1, "شهر را انتخاب کنید"),
   capacityNotes: z.string().max(2000).optional(),
   coverageNotes: z.string().max(2000).optional(),
-  interestTagsText: z.string().max(500).optional(),
+  interestTags: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
 });
 
 export type SupplierApplyFormValues = z.infer<typeof supplierApplySchema>;
@@ -65,8 +65,8 @@ export const SUPPLIER_APPLY_STEP_FIELDS: Record<
   supply: [
     "capacityNotes",
     "coverageNotes",
-    "interestTagsText",
-    "offeredServicesText",
+    "interestTags",
+    "offeredServices",
     "yearsOfExperience",
     "serviceRadiusKm",
     "operatingHours",

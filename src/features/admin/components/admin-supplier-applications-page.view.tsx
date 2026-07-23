@@ -18,12 +18,17 @@ import { AdminDetailSheet } from "@/features/admin/components/admin-detail-sheet
 import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
 import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-sheet";
 import { ADMIN_SEARCH_DEBOUNCE_MS, PAGE_SIZE } from "@/features/admin/utils/admin-format.utils";
-import type { SupplierApplication, SupplierDocument } from "@/features/businesses/types";
+import type {
+  SupplierApplication,
+  SupplierApplicationCategory,
+  SupplierDocument,
+} from "@/features/businesses/types";
 import {
   SUPPLIER_APPLICATION_CATEGORY_LABELS,
   SUPPLIER_APPLICATION_STATUS_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import { asStringList } from "@/lib/as-string-list";
 
 const STATUS_OPTIONS = [
   { value: "", label: "همه" },
@@ -33,36 +38,55 @@ const STATUS_OPTIONS = [
   })),
 ];
 
-const CATEGORY_OPTIONS = [
-  { value: "", label: "همه انواع" },
-  ...Object.entries(SUPPLIER_APPLICATION_CATEGORY_LABELS).map(([value, label]) => ({
-    value,
-    label,
-  })),
-];
+const PAGE_COPY: Record<
+  SupplierApplicationCategory,
+  { title: string; description: string; empty: string }
+> = {
+  SUPPLIER: {
+    title: "درخواست‌های تأمین‌کننده محصول",
+    description: "بررسی و تأیید درخواست‌های تأمین عمده محصول",
+    empty: "درخواست تأمین‌کننده‌ای با این فیلتر نیست.",
+  },
+  DRONE: {
+    title: "درخواست‌های خدمات پهپاد",
+    description: "بررسی و تأیید درخواست‌های ارائه‌دهنده پهپاد",
+    empty: "درخواست پهپادی با این فیلتر نیست.",
+  },
+  COMBINE: {
+    title: "درخواست‌های خدمات کمباین",
+    description: "بررسی و تأیید درخواست‌های ارائه‌دهنده کمباین",
+    empty: "درخواست کمباینی با این فیلتر نیست.",
+  },
+};
 
-export const AdminSupplierApplicationsPage = () => {
+type AdminSupplierApplicationsPageProps = {
+  category: SupplierApplicationCategory;
+};
+
+export const AdminSupplierApplicationsPage = ({
+  category,
+}: AdminSupplierApplicationsPageProps) => {
   const queryClient = useQueryClient();
   const { openEdit, mode, recordId, close } = useAdminUrlSheet();
   const [pageIndex, setPageIndex] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("PENDING");
-  const [categoryFilter, setCategoryFilter] = useState("");
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
   const [rejectReason, setRejectReason] = useState("");
+  const copy = PAGE_COPY[category];
 
   useEffect(() => {
     setPageIndex(0);
-  }, [debouncedSearch, statusFilter, categoryFilter]);
+  }, [debouncedSearch, statusFilter, category]);
 
   const listQuery = useQuery({
     queryKey: [
       "admin",
       "supplier-applications",
+      category,
       pageIndex,
       debouncedSearch,
       statusFilter,
-      categoryFilter,
     ],
     queryFn: async () => {
       const response = await adminApi.list<SupplierApplication>("supplier-applications", {
@@ -70,7 +94,7 @@ export const AdminSupplierApplicationsPage = () => {
         limit: PAGE_SIZE,
         search: debouncedSearch || undefined,
         status: statusFilter || undefined,
-        applicationCategory: categoryFilter || undefined,
+        applicationCategory: category,
       });
       return response.data;
     },
@@ -114,14 +138,6 @@ export const AdminSupplierApplicationsPage = () => {
       { accessorKey: "id", header: "شناسه" },
       { accessorKey: "displayName", header: "متقاضی" },
       {
-        accessorKey: "applicationCategory",
-        header: "نوع خدمت",
-        cell: ({ row }) =>
-          SUPPLIER_APPLICATION_CATEGORY_LABELS[
-            row.original.applicationCategory ?? "SUPPLIER"
-          ],
-      },
-      {
         accessorKey: "status",
         header: "وضعیت",
         cell: ({ row }) => <AdminApprovalBadge status={row.original.status} />,
@@ -142,26 +158,20 @@ export const AdminSupplierApplicationsPage = () => {
   const rows = listQuery.data?.data ?? [];
   const pagination = listQuery.data?.pagination;
   const detail = detailQuery.data;
+  const interestTags = asStringList(detail?.interestTags);
+  const offeredServices = asStringList(detail?.offeredServices);
+  const documents = Array.isArray(detail?.documents) ? detail.documents : [];
 
   return (
     <section className="space-y-4">
-      <AdminPageHeader
-        title="درخواست‌های خدمات"
-        description="تأمین‌کننده، پهپاد و کمباین — بررسی مدارک و تأیید"
-      />
+      <AdminPageHeader title={copy.title} description={copy.description} />
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="max-w-sm">
         <AdminSelectField
           label="فیلتر وضعیت"
           value={statusFilter || null}
           onChange={(value) => setStatusFilter(value ?? "")}
           options={STATUS_OPTIONS}
-        />
-        <AdminSelectField
-          label="نوع خدمت"
-          value={categoryFilter || null}
-          onChange={(value) => setCategoryFilter(value ?? "")}
-          options={CATEGORY_OPTIONS}
         />
       </div>
 
@@ -192,13 +202,13 @@ export const AdminSupplierApplicationsPage = () => {
           emptyState: {
             icon: Building2,
             title: "درخواستی یافت نشد",
-            description: "با این فیلتر درخواستی وجود ندارد.",
+            description: copy.empty,
           },
         }}
       />
 
       <AdminDetailSheet
-        title="جزئیات درخواست خدمت"
+        title={`جزئیات — ${SUPPLIER_APPLICATION_CATEGORY_LABELS[category]}`}
         description={detail?.displayName}
         isLoading={detailQuery.isLoading}
       >
@@ -212,7 +222,7 @@ export const AdminSupplierApplicationsPage = () => {
             <InfoRow
               label="نوع خدمت"
               value={
-                SUPPLIER_APPLICATION_CATEGORY_LABELS[detail.applicationCategory ?? "SUPPLIER"]
+                SUPPLIER_APPLICATION_CATEGORY_LABELS[detail.applicationCategory ?? category]
               }
             />
             <InfoRow label="تماس" value={detail.contactPhone} />
@@ -232,26 +242,50 @@ export const AdminSupplierApplicationsPage = () => {
               <InfoRow label="سابقه" value={`${detail.yearsOfExperience} سال`} />
             ) : null}
             {detail.operatingHours ? <InfoRow label="ساعات کاری" value={detail.operatingHours} /> : null}
-            {detail.offeredServices?.length ? (
-              <InfoRow label="خدمات" value={detail.offeredServices.join("، ")} />
+            {offeredServices.length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-muted-foreground">خدمات</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {offeredServices.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-foreground"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
             ) : null}
             {detail.licensesNotes ? <InfoRow label="مجوزها" value={detail.licensesNotes} /> : null}
             {detail.insuranceNotes ? <InfoRow label="بیمه" value={detail.insuranceNotes} /> : null}
             {detail.websiteUrl ? <InfoRow label="وب‌سایت" value={detail.websiteUrl} /> : null}
             {detail.instagramUrl ? <InfoRow label="اینستاگرام" value={detail.instagramUrl} /> : null}
             {detail.telegramUrl ? <InfoRow label="تلگرام" value={detail.telegramUrl} /> : null}
-            {detail.interestTags?.length ? (
-              <InfoRow label="حوزه‌ها" value={detail.interestTags.join("، ")} />
+            {interestTags.length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-muted-foreground">محصولات قابل تأمین</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {interestTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-500/15"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
             ) : null}
             {detail.businessProfileId ? (
               <InfoRow label="کسب‌وکار" value={`#${detail.businessProfileId}`} />
             ) : null}
 
-            {detail.documents?.length ? (
+            {documents.length > 0 ? (
               <div>
-                <p className="mb-2 font-medium">مدارک ({detail.documents.length})</p>
+                <p className="mb-2 font-medium">مدارک ({documents.length})</p>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {detail.documents.map((doc) => (
+                  {documents.map((doc) => (
                     <DocumentPreview key={doc.path} doc={doc} />
                   ))}
                 </div>

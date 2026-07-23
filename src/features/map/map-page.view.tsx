@@ -10,6 +10,7 @@ import MapGL, {
   type MapRef,
 } from "react-map-gl/maplibre";
 import type { GeoJSONSource } from "maplibre-gl";
+import type { FeatureCollection, LineString, Point, Position } from "geojson";
 import { motion } from "framer-motion";
 import { parseAsStringEnum, useQueryState } from "nuqs";
 import { ChevronRight, LocateFixed, Route, Wheat, X } from "lucide-react";
@@ -17,7 +18,10 @@ import { toast } from "sonner";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { useMapMarkers } from "@/features/map/api/use-map-markers.api";
-import type { MapBaseStyleId, MapMarkerItem } from "@/features/map/api/map.types";
+import type {
+  MapBaseStyleId,
+  MapMarkerItem,
+} from "@/features/map/api/map.types";
 import { MapMarkerSheet } from "@/features/map/components/map-marker-sheet.view";
 import { MapPhotoPin } from "@/features/map/components/map-photo-pin.view";
 import { MapProductRail } from "@/features/map/components/map-product-rail.view";
@@ -76,7 +80,8 @@ const mapLayerParser = parseAsStringEnum<MapBaseStyleId>([...MAP_LAYER_OPTIONS])
   .withDefault("standard")
   .withOptions({ history: "replace", shallow: true });
 
-const markerKey = (item: Pick<MapMarkerItem, "kind" | "id">) => `${item.kind}:${item.id}`;
+const markerKey = (item: Pick<MapMarkerItem, "kind" | "id">) =>
+  `${item.kind}:${item.id}`;
 
 const readNumberProp = (
   feature: { properties?: Record<string, unknown> | null },
@@ -94,13 +99,18 @@ export const MapPageView = () => {
 
   const [baseStyle, setBaseStyle] = useQueryState("layer", mapLayerParser);
   const [selected, setSelected] = useState<MapMarkerItem | null>(null);
-  const [userLocation, setUserLocation] = useState<UserGeoPosition | null>(null);
-  const userLocationRef = useRef<UserGeoPosition | null>(null);
-  const stopWatchRef = useRef<(() => void) | null>(null);
-  const [routeGeoJson, setRouteGeoJson] = useState<GeoJSON.FeatureCollection | null>(null);
-  const [routeMeta, setRouteMeta] = useState<{ distanceKm: number; durationMin: number } | null>(
+  const [userLocation, setUserLocation] = useState<UserGeoPosition | null>(
     null,
   );
+  const userLocationRef = useRef<UserGeoPosition | null>(null);
+  const stopWatchRef = useRef<(() => void) | null>(null);
+  const [routeGeoJson, setRouteGeoJson] = useState<FeatureCollection | null>(
+    null,
+  );
+  const [routeMeta, setRouteMeta] = useState<{
+    distanceKm: number;
+    durationMin: number;
+  } | null>(null);
   const [routeTargetId, setRouteTargetId] = useState<number | null>(null);
   const [isRouting, setIsRouting] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
@@ -109,10 +119,12 @@ export const MapPageView = () => {
   const [visiblePinIds, setVisiblePinIds] = useState<number[]>([]);
   const [railCollapseSignal, setRailCollapseSignal] = useState(0);
 
-  const { data, isLoading, isError, isFetching } = useMapMarkers([...PRODUCT_LAYERS], 80);
+  const { data, isLoading, isError } = useMapMarkers(
+    [...PRODUCT_LAYERS],
+    80,
+  );
 
   const items = data?.items ?? [];
-  const productCount = data?.counts?.products ?? items.length;
   const geojson = useMemo(() => markersToGeoJson(items), [items]);
   const showPhotoPins = zoom >= PHOTO_PIN_MIN_ZOOM;
 
@@ -287,15 +299,24 @@ export const MapPageView = () => {
         longitude: destination.longitude,
       });
 
-      setRouteMeta({ distanceKm: route.distanceKm, durationMin: route.durationMin });
+      setRouteMeta({
+        distanceKm: route.distanceKm,
+        durationMin: route.durationMin,
+      });
       setRouteGeoJson(route.geojson);
       setRouteTargetId(destination.id);
       setSelected(null);
 
       const map = mapRef.current;
-      const geometry = route.geojson.features[0]?.geometry;
-      if (map && geometry?.type === "LineString" && geometry.coordinates.length > 1) {
-        const coords = geometry.coordinates;
+      const geometry = route.geojson.features[0]?.geometry as
+        | LineString
+        | undefined;
+      if (
+        map &&
+        geometry?.type === "LineString" &&
+        geometry.coordinates.length > 1
+      ) {
+        const coords: Position[] = geometry.coordinates;
         const lngs = coords.map((c) => c[0]);
         const lats = coords.map((c) => c[1]);
         map.fitBounds(
@@ -333,13 +354,19 @@ export const MapPageView = () => {
         if (clusterId == null) return;
 
         const map = mapRef.current;
-        const source = map?.getSource(MARKERS_SOURCE_ID) as GeoJSONSource | undefined;
+        const source = map?.getSource(MARKERS_SOURCE_ID) as
+          | GeoJSONSource
+          | undefined;
         if (!map || !source) return;
 
         try {
           const nextZoom = await source.getClusterExpansionZoom(clusterId);
-          const [longitude, latitude] = (feature.geometry as GeoJSON.Point).coordinates;
-          map.easeTo({ center: [longitude, latitude], zoom: nextZoom, duration: 600 });
+          const [longitude, latitude] = (feature.geometry as Point).coordinates;
+          map.easeTo({
+            center: [longitude, latitude],
+            zoom: nextZoom,
+            duration: 600,
+          });
         } catch {
           /* ignore */
         }
@@ -348,7 +375,9 @@ export const MapPageView = () => {
 
       if (feature.layer?.id === UNCLUSTERED_HIT_LAYER_ID) {
         const id = readNumberProp(feature, "id");
-        const kind = (feature.properties?.kind as MapMarkerItem["kind"] | undefined) ?? "product";
+        const kind =
+          (feature.properties?.kind as MapMarkerItem["kind"] | undefined) ??
+          "product";
         if (id == null) return;
         const item = itemsByKey.get(`${kind}:${id}`);
         if (item) focusItem(item);
@@ -376,14 +405,8 @@ export const MapPageView = () => {
     didFitBounds.current = true;
   }, [items]);
 
-  const statusLabel = isLoading || isFetching
-    ? "در حال کشف محصولات…"
-    : isError
-      ? "خطا در دریافت نقاط"
-      : `${productCount.toLocaleString("fa-IR")} محصول زنده روی نقشه`;
-
   return (
-    <div className="map-experience fixed inset-0 z-[200] overflow-hidden bg-[#020806]">
+    <div className="map-experience fixed inset-0 z-[200] overflow-hidden bg-background">
       <style
         dangerouslySetInnerHTML={{
           __html: `
@@ -456,7 +479,15 @@ export const MapPageView = () => {
             filter={["has", "point_count"]}
             paint={{
               "circle-color": MAP_PRIMARY_SOFT,
-              "circle-radius": ["step", ["get", "point_count"], 34, 8, 44, 20, 56],
+              "circle-radius": [
+                "step",
+                ["get", "point_count"],
+                34,
+                8,
+                44,
+                20,
+                56,
+              ],
               "circle-opacity": 0.2,
               "circle-blur": 0.7,
             }}
@@ -475,7 +506,15 @@ export const MapPageView = () => {
                 20,
                 MAP_PRIMARY_DEEP,
               ],
-              "circle-radius": ["step", ["get", "point_count"], 22, 8, 28, 20, 36],
+              "circle-radius": [
+                "step",
+                ["get", "point_count"],
+                22,
+                8,
+                28,
+                20,
+                36,
+              ],
               "circle-stroke-width": 3,
               "circle-stroke-color": "rgba(255,255,255,0.95)",
               "circle-opacity": 0.96,
@@ -513,7 +552,10 @@ export const MapPageView = () => {
             latitude={item.latitude}
             anchor="bottom"
             offset={[0, 0]}
-            style={{ zIndex: selected?.id === item.id || routeTargetId === item.id ? 20 : 10 }}
+            style={{
+              zIndex:
+                selected?.id === item.id || routeTargetId === item.id ? 20 : 10,
+            }}
           >
             <MapPhotoPin
               item={item}
@@ -526,7 +568,11 @@ export const MapPageView = () => {
         {userLocation ? (
           <>
             {userAccuracyGeo ? (
-              <Source id={USER_ACCURACY_SOURCE_ID} type="geojson" data={userAccuracyGeo}>
+              <Source
+                id={USER_ACCURACY_SOURCE_ID}
+                type="geojson"
+                data={userAccuracyGeo}
+              >
                 <Layer
                   id={USER_ACCURACY_FILL_LAYER_ID}
                   type="fill"
@@ -592,40 +638,35 @@ export const MapPageView = () => {
         className="map-aurora pointer-events-none absolute -right-16 top-40 z-10 h-64 w-64 rounded-full bg-secondary/15 blur-[80px]"
         style={{ animationDelay: "2s" }}
       />
-      <div className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_center,transparent_38%,rgba(2,8,6,0.72)_100%)]" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-40 bg-gradient-to-b from-[#020806]/90 via-[#020806]/40 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-48 bg-gradient-to-t from-[#020806]/85 via-[#020806]/35 to-transparent" />
 
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 pt-[max(0.85rem,env(safe-area-inset-top))]">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-center px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <motion.div
-          initial={{ y: -24, opacity: 0 }}
+          initial={{ y: -20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ type: "spring", stiffness: 260, damping: 24 }}
-          className="pointer-events-auto mx-auto flex max-w-3xl items-center gap-2.5 px-3"
+          className="pointer-events-auto flex w-full max-w-md items-start gap-2"
         >
           <button
             type="button"
             onClick={() => router.back()}
-            className="inline-flex size-12 shrink-0 items-center justify-center rounded-[1.15rem] border border-white/15 bg-black/40 text-white shadow-2xl backdrop-blur-2xl"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl border border-border/70 bg-background/95 text-foreground shadow-md backdrop-blur-md transition hover:bg-background"
             aria-label="بازگشت"
           >
             <ChevronRight className="size-5" />
           </button>
 
-          <div className="relative min-w-0 flex-1 overflow-hidden rounded-[1.4rem] border border-white/15 bg-black/40 px-4 py-2.5 shadow-2xl backdrop-blur-2xl">
-            <div className="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-primary/20 to-transparent" />
-            <div className="relative flex items-center justify-center gap-2.5">
-              <span className="inline-flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-primary-foreground shadow-lg shadow-primary/30">
-                <Wheat className="size-4" />
-              </span>
-              <div className="min-w-0 text-center">
-                <p className="truncate text-sm font-black text-white">نقشه زنده محصولات</p>
-                <p className="truncate text-[11px] text-white/55">{statusLabel}</p>
-              </div>
-            </div>
+          <div className="min-w-0 flex-1 rounded-2xl border border-border/70 bg-background/95 px-3.5 py-2.5 text-center shadow-md backdrop-blur-md">
+            <p className="text-[13px] font-semibold leading-5 tracking-tight text-foreground">
+              محصولات سرِ زمین
+            </p>
+            <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
+              (محصولات در حال برداشت و قبل از برداشت)
+            </p>
+            <p className="mt-1.5 text-[11px] leading-4">
+              <span className="font-medium text-destructive">توجه:</span>{" "}
+              <span className="text-foreground/85">برای مشاهده روی نقشه کلیک کنید</span>
+            </p>
           </div>
-
-          <div className="size-12 shrink-0" aria-hidden />
         </motion.div>
       </header>
 
@@ -633,7 +674,7 @@ export const MapPageView = () => {
         initial={{ x: 20, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 280, damping: 24, delay: 0.1 }}
-        className="absolute right-3 top-[max(5.75rem,calc(env(safe-area-inset-top)+4.85rem))] z-20 flex flex-col items-end gap-2"
+        className="absolute right-3 top-[max(6.75rem,calc(env(safe-area-inset-top)+5.75rem))] z-20 flex flex-col items-end gap-2"
       >
         <MapStyleDock
           baseStyle={baseStyle}
@@ -648,7 +689,9 @@ export const MapPageView = () => {
           className="inline-flex size-11 items-center justify-center rounded-2xl border border-primary/40 bg-primary text-primary-foreground shadow-xl shadow-primary/25 transition hover:bg-primary/90 disabled:opacity-70"
           aria-label="موقعیت من"
         >
-          <LocateFixed className={`size-5 ${isLocating ? "animate-pulse" : ""}`} />
+          <LocateFixed
+            className={`size-5 ${isLocating ? "animate-pulse" : ""}`}
+          />
         </button>
       </motion.div>
 
@@ -656,7 +699,9 @@ export const MapPageView = () => {
         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-[#020806]/35 backdrop-blur-[2px]">
           <div className="rounded-[1.5rem] border border-white/15 bg-black/50 px-5 py-4 text-center shadow-2xl backdrop-blur-xl">
             <div className="mx-auto mb-2 size-8 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />
-            <p className="text-sm font-bold text-white">در حال آماده‌سازی نقشه…</p>
+            <p className="text-sm font-bold text-white">
+              در حال آماده‌سازی نقشه…
+            </p>
           </div>
         </div>
       ) : null}
@@ -667,9 +712,12 @@ export const MapPageView = () => {
             <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-primary/25 to-secondary/15 text-primary">
               <Wheat className="size-7" />
             </div>
-            <p className="text-base font-black text-white">هنوز محصولی روی نقشه نیست</p>
+            <p className="text-base font-black text-white">
+              هنوز محصولی روی نقشه نیست
+            </p>
             <p className="mt-2 text-xs leading-6 text-white/55">
-              با ثبت موقعیت روی محصول، اینجا به‌صورت خوشه و پین عکسی دیده می‌شود.
+              با ثبت موقعیت روی محصول، اینجا به‌صورت خوشه و پین عکسی دیده
+              می‌شود.
             </p>
           </div>
         </div>

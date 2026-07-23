@@ -14,7 +14,7 @@ export const useSocket = (config?: SocketConfig): UseSocketReturn => {
   const [error, setError] = useState<Error | null>(null);
   const socketRef = useRef<Socket | null>(null);
   const eventHandlersRef = useRef<Map<string, Set<(data: unknown) => void>>>(
-    new Map()
+    new Map(),
   );
 
   const getSocketUrl = useCallback((): string => {
@@ -184,7 +184,7 @@ export const useSocket = (config?: SocketConfig): UseSocketReturn => {
         }
       };
     },
-    []
+    [],
   );
 
   const emit = useCallback(<T = unknown>(event: string, data?: T) => {

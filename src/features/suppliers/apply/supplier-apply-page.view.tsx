@@ -28,6 +28,8 @@ import { SUPPLIER_APPLICATION_CATEGORY_LABELS } from "@/features/businesses/util
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { profileDisplayName } from "@/features/profile/profile.utils";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
+import { TagChipInput } from "@/components/tag-chip-input";
+import { useCatalogProducts } from "@/features/catalog/api/use-catalog-products.api";
 import {
   SUPPLIER_APPLY_STEP_FIELDS,
   SUPPLIER_APPLY_STEPS,
@@ -39,6 +41,10 @@ import {
   type DocumentItem,
 } from "@/features/suppliers/apply/components/document-uploader.view";
 import { cn } from "@/lib/utils";
+
+const DRONE_SERVICE_SUGGESTIONS = ["سم‌پاشی", "بذرپاشی", "مانیتورینگ مزرعه", "نقشه‌برداری"];
+const COMBINE_SERVICE_SUGGESTIONS = ["برداشت گندم", "برداشت جو", "برداشت کلزا", "اجاره با اپراتور"];
+const SUPPLY_FALLBACK_SUGGESTIONS = ["گندم", "جو", "ذرت", "برنج", "نهاده دامی", "کود شیمیایی"];
 
 const resolveCategory = (
   categoryParam: string | null,
@@ -95,7 +101,7 @@ export const SupplierApplyPageView = () => {
       addressLine: "",
       serviceRadiusKm: "50",
       operatingHours: "",
-      offeredServicesText: "",
+      offeredServices: [],
       yearsOfExperience: "",
       licensesNotes: "",
       insuranceNotes: "",
@@ -109,7 +115,7 @@ export const SupplierApplyPageView = () => {
       cityId: 0,
       capacityNotes: "",
       coverageNotes: "",
-      interestTagsText: "",
+      interestTags: [],
     },
     mode: "onChange",
   });
@@ -117,6 +123,19 @@ export const SupplierApplyPageView = () => {
   const provinceId = form.watch("provinceId");
   const cityId = form.watch("cityId");
   const { data: cities = [], isLoading: citiesLoading } = useCities(provinceId || null);
+  const { data: catalogProducts = [] } = useCatalogProducts();
+
+  const supplySuggestions = useMemo(() => {
+    const fromCatalog = catalogProducts.map((item) => item.name).filter(Boolean);
+    return fromCatalog.length > 0 ? fromCatalog : SUPPLY_FALLBACK_SUGGESTIONS;
+  }, [catalogProducts]);
+
+  const serviceSuggestions =
+    applicationCategory === "DRONE"
+      ? DRONE_SERVICE_SUGGESTIONS
+      : applicationCategory === "COMBINE"
+        ? COMBINE_SERVICE_SUGGESTIONS
+        : [];
 
   useEffect(() => {
     if (existing || prefilled) return;
@@ -131,7 +150,7 @@ export const SupplierApplyPageView = () => {
       "equipmentCapabilities",
       applicationCategory === "DRONE" ? ["DRONE"] : ["COMBINE"],
     );
-    form.setValue("offeredServicesText", label);
+    form.setValue("offeredServices", [label]);
     form.setValue(
       "description",
       applicationCategory === "DRONE"
@@ -155,7 +174,7 @@ export const SupplierApplyPageView = () => {
       serviceRadiusKm:
         existing.serviceRadiusKm != null ? String(existing.serviceRadiusKm) : "50",
       operatingHours: existing.operatingHours ?? "",
-      offeredServicesText: (existing.offeredServices ?? []).join("، "),
+      offeredServices: existing.offeredServices ?? [],
       yearsOfExperience:
         existing.yearsOfExperience != null ? String(existing.yearsOfExperience) : "",
       licensesNotes: existing.licensesNotes ?? "",
@@ -170,7 +189,7 @@ export const SupplierApplyPageView = () => {
       cityId: existing.cityId ?? 0,
       capacityNotes: existing.capacityNotes ?? "",
       coverageNotes: existing.coverageNotes ?? "",
-      interestTagsText: (existing.interestTags ?? []).join("، "),
+      interestTags: existing.interestTags ?? [],
       latitude: existing.latitude != null ? Number(existing.latitude) : undefined,
       longitude: existing.longitude != null ? Number(existing.longitude) : undefined,
     });
@@ -223,19 +242,6 @@ export const SupplierApplyPageView = () => {
   };
 
   const buildPayload = (values: SupplierApplyFormValues) => {
-    const interestTags = values.interestTagsText
-      ? values.interestTagsText
-          .split(/[،,]/)
-          .map((t) => t.trim())
-          .filter(Boolean)
-      : [];
-    const offeredServices = values.offeredServicesText
-      ? values.offeredServicesText
-          .split(/[،,]/)
-          .map((t) => t.trim())
-          .filter(Boolean)
-      : [];
-
     const newFiles = documents
       .filter((d): d is Extract<DocumentItem, { source: "new" }> => d.source === "new")
       .map((d) => d.file);
@@ -264,7 +270,7 @@ export const SupplierApplyPageView = () => {
       longitude: values.longitude,
       serviceRadiusKm: values.serviceRadiusKm ? Number(values.serviceRadiusKm) : undefined,
       operatingHours: values.operatingHours || undefined,
-      offeredServices,
+      offeredServices: values.offeredServices ?? [],
       yearsOfExperience: values.yearsOfExperience ? Number(values.yearsOfExperience) : undefined,
       licensesNotes: values.licensesNotes || undefined,
       insuranceNotes: values.insuranceNotes || undefined,
@@ -273,7 +279,7 @@ export const SupplierApplyPageView = () => {
       cityId: values.cityId,
       capacityNotes: values.capacityNotes,
       coverageNotes: values.coverageNotes,
-      interestTags,
+      interestTags: values.interestTags ?? [],
       documents: newFiles,
       keptDocumentPaths,
     };
@@ -587,12 +593,24 @@ export const SupplierApplyPageView = () => {
                 />
                 <FormField
                   control={form.control}
-                  name="interestTagsText"
+                  name="interestTags"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>حوزه‌های فعالیت (اختیاری)</FormLabel>
                       <FormControl>
-                        <Input placeholder="گندم، برنج، ..." {...field} />
+                        <TagChipInput
+                          label={
+                            applicationCategory === "SUPPLIER"
+                              ? "محصولات قابل تأمین"
+                              : "حوزه‌های فعالیت"
+                          }
+                          value={field.value ?? []}
+                          onChange={field.onChange}
+                          suggestions={
+                            applicationCategory === "SUPPLIER" ? supplySuggestions : serviceSuggestions
+                          }
+                          placeholder="مثلاً گندم"
+                          disabled={isPending}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -600,12 +618,22 @@ export const SupplierApplyPageView = () => {
                 />
                 <FormField
                   control={form.control}
-                  name="offeredServicesText"
+                  name="offeredServices"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>خدمات قابل ارائه</FormLabel>
                       <FormControl>
-                        <Input placeholder="تأمین محصول، پهپاد، کمباین..." {...field} />
+                        <TagChipInput
+                          label={
+                            applicationCategory === "SUPPLIER"
+                              ? "خدمات جانبی (اختیاری)"
+                              : "خدمات قابل ارائه"
+                          }
+                          value={field.value ?? []}
+                          onChange={field.onChange}
+                          suggestions={serviceSuggestions}
+                          placeholder="مثلاً ارسال سراسری"
+                          disabled={isPending}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -730,6 +758,8 @@ export const SupplierApplyPageView = () => {
                 onChange={setDocuments}
                 disabled={isPending}
                 error={documentsError}
+                title="مدارک کسب‌وکار"
+                description="چند فایل تصویر یا PDF مربوط به این کسب‌وکار — حداقل ۱ و حداکثر ۱۰"
               />
             ) : null}
 
@@ -749,6 +779,23 @@ export const SupplierApplyPageView = () => {
                   <ReviewRow label="متقاضی" value={profileDisplayName(profile)} />
                   <ReviewRow label="موقعیت" value={locationLabel ?? "—"} />
                   <ReviewRow label="تماس" value={form.getValues("contactPhone")} />
+                  {(form.getValues("interestTags")?.length ?? 0) > 0 ? (
+                    <div className="space-y-2">
+                      <p className="text-[12px] text-muted-foreground">
+                        {applicationCategory === "SUPPLIER" ? "محصولات قابل تأمین" : "حوزه‌ها"}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {form.getValues("interestTags").map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-800"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
                   <ReviewRow
                     label="مدارک"
                     value={`${documents.length.toLocaleString("fa-IR")} فایل`}

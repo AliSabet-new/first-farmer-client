@@ -154,7 +154,9 @@ export const REPORT_STATUS_OPTIONS = [
 ] as const;
 
 export const REPORT_ENTITY_TYPE_OPTIONS = [
-  { value: "LISTING", label: "آگهی / محصول" },
+  { value: "CLASSIFIED", label: "آگهی" },
+  { value: "OWNER_PRODUCT", label: "محصول" },
+  { value: "LISTING", label: "آگهی/محصول (قدیمی)" },
   { value: "FEED_ITEM", label: "فید" },
   { value: "ARTICLE", label: "مقاله" },
   { value: "MEDIA_ASSET", label: "رسانه" },

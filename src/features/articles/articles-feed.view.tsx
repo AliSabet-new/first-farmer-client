@@ -10,6 +10,7 @@ import { ArticlesFeedShimmer } from "@/features/articles/components/articles-fee
 import { useArticleHeadlines } from "@/features/articles/api/use-article-headlines.api";
 import { useArticlesFeed } from "@/features/articles/api/use-articles-feed.api";
 import { NewsRotator } from "@/features/home/components/landing-news/components/news-rotator";
+import type { LandingNewsItem } from "@/features/home/components/landing-news/api/landing-news.types";
 
 function SectionHeader({ title }: { title: string }) {
   return (
@@ -75,16 +76,17 @@ export const ArticlesFeedView = () => {
   }
 
   const showHeadlines = !searchParam && !selectedKind && headlines.length > 0;
-  const rotatorItems = headlines
+  const rotatorItems: LandingNewsItem[] = headlines
     .filter((item) => Boolean(item.coverImageUrl))
-    .map((item) => ({
-      id: item.id,
-      title: item.title,
-      slug: item.slug,
-      coverImageUrl: item.coverImageUrl!,
-      categoryName: item.categoryName,
-      publishedAt: item.publishedAt,
-    }));
+    .map((item) => {
+      const firstTag = item.tags.find((tag) => tag.name?.trim() && tag.slug?.trim());
+
+      return {
+        id: item.id,
+        title: item.title,
+        tag: firstTag ? { name: firstTag.name, slug: firstTag.slug } : null,
+      };
+    });
 
   return (
     <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-20">

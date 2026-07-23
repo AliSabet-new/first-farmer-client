@@ -86,7 +86,9 @@ export const normalizeMyListingItem = (
   kind: "products" | "ads",
 ): MyListingItem => {
   const weightParts =
-    kind === "products" ? formatProductWeight(item.weight ?? null) : { label: null, unit: null };
+    kind === "products"
+      ? formatProductWeight(item.weight ?? null, item.weightUnit ?? null)
+      : { label: null, unit: null };
   const weightWithUnit =
     weightParts.label && weightParts.unit
       ? `${weightParts.label} ${weightParts.unit}`.trim()

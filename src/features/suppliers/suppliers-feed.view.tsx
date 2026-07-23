@@ -14,7 +14,6 @@ import {
   Package,
   Plus,
   Search,
-  Tractor,
   UserRound,
 } from "lucide-react";
 import { FreeMode } from "swiper/modules";
@@ -24,51 +23,36 @@ import "swiper/css";
 import "swiper/css/free-mode";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { DroneIcon } from "@/components/drone-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBusinessesFeed } from "@/features/businesses/api/use-businesses-feed.api";
 import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
 import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
-import {
-  ApplyCategorySheet,
-  buildApplyHref,
-  type ApplyCategoryOption,
-} from "@/features/businesses/components/apply-category-sheet.view";
+import { buildApplyHref } from "@/features/businesses/components/apply-category-sheet.view";
 import { BusinessRequestSheet } from "@/features/businesses/components/business-request-sheet.view";
-import type { BusinessProfile, SupplierApplicationCategory } from "@/features/businesses/types";
-import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
+import type { BusinessProfile } from "@/features/businesses/types";
+import {
+  categoriesOccupiedByBusiness,
+  formatPrice,
+} from "@/features/businesses/utils/marketplace-labels.utils";
 import {
   profileDisplayName,
   profileInitials,
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
 import { cn } from "@/lib/utils";
+import { asStringList } from "@/lib/as-string-list";
 import { getPromotionBadgeTone, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
+import { useComingSoonRouteGuard } from "@/features/services/hooks/use-coming-soon-service-disabled";
 
-const ALL_APPLY_OPTIONS: ApplyCategoryOption[] = [
-  {
-    category: "SUPPLIER",
-    subtitle: "فروش و تأمین محصولات کشاورزی",
-    href: buildApplyHref("SUPPLIER"),
-  },
-  {
-    category: "DRONE",
-    subtitle: "سم‌پاشی، بذرپاشی و مانیتورینگ",
-    href: buildApplyHref("DRONE"),
-  },
-  {
-    category: "COMBINE",
-    subtitle: "برداشت و اجاره با اپراتور",
-    href: buildApplyHref("COMBINE"),
-  },
-];
+const SUPPLIER_APPLY_HREF = buildApplyHref("SUPPLIER");
 
 export const SuppliersFeedView = () => {
+  const blocked = useComingSoonRouteGuard("/suppliers");
   const router = useRouter();
   const { isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
@@ -81,39 +65,30 @@ export const SuppliersFeedView = () => {
     useMySupplierApplicationsList(isAuthenticated);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const [requestOpen, setRequestOpen] = useState(false);
-  const [applySheetOpen, setApplySheetOpen] = useState(false);
 
-  const blockedCategories = useMemo(() => {
-    const blocked = new Set<SupplierApplicationCategory>();
+  const alreadyProductSupplier = useMemo(() => {
     for (const app of myApplications) {
       const category = app.applicationCategory ?? "SUPPLIER";
-      if (app.status === "PENDING" || app.status === "APPROVED") blocked.add(category);
+      if (category !== "SUPPLIER") continue;
+      if (app.status === "PENDING" || app.status === "APPROVED") return true;
     }
     for (const business of myBusinesses) {
       if (business.status !== "ACTIVE") continue;
-      const caps = business.equipmentCapabilities ?? [];
-      if (caps.includes("DRONE") && !caps.includes("COMBINE")) blocked.add("DRONE");
-      else if (caps.includes("COMBINE") && !caps.includes("DRONE")) blocked.add("COMBINE");
-      else blocked.add("SUPPLIER");
+      if (categoriesOccupiedByBusiness(business).includes("SUPPLIER")) return true;
     }
-    return blocked;
+    return false;
   }, [myApplications, myBusinesses]);
 
-  const applyOptions = useMemo(
-    () => ALL_APPLY_OPTIONS.filter((option) => !blockedCategories.has(option.category)),
-    [blockedCategories],
-  );
-
   const canShowBecomeSupplier =
-    !isAuthenticated || (!myBizLoading && !myAppLoading && applyOptions.length > 0);
+    !isAuthenticated || (!myBizLoading && !myAppLoading && !alreadyProductSupplier);
 
-  const openApplySheet = () => {
+  const openSupplierApply = () => {
     if (profileLoading) return;
     if (!isAuthenticated) {
-      window.location.href = `/auth/signin?backlink=${encodeURIComponent("/suppliers")}`;
+      window.location.href = `/auth/signin?backlink=${encodeURIComponent(SUPPLIER_APPLY_HREF)}`;
       return;
     }
-    setApplySheetOpen(true);
+    router.push(SUPPLIER_APPLY_HREF);
   };
 
   useEffect(() => {
@@ -130,6 +105,8 @@ export const SuppliersFeedView = () => {
     return () => observer.disconnect();
   }, [canLoadMore, fetchNextPage]);
 
+  if (blocked) return null;
+
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
       <header className="sticky top-0 z-10 border-b border-border/80 bg-background/95 backdrop-blur">
@@ -143,8 +120,8 @@ export const SuppliersFeedView = () => {
             <ChevronRight className="size-5" />
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[15px] font-bold">تأمین‌کنندگان</h1>
-            <p className="text-[11px] text-muted-foreground">جستجو و درخواست خرید</p>
+            <h1 className="truncate text-[15px] font-bold">تأمین‌کنندگان محصول</h1>
+            <p className="text-[11px] text-muted-foreground">بازار خرید و تأمین — جدا از پهپاد و کمباین</p>
           </div>
 
           <button
@@ -167,10 +144,10 @@ export const SuppliersFeedView = () => {
           {canShowBecomeSupplier ? (
             <button
               type="button"
-              onClick={openApplySheet}
+              onClick={openSupplierApply}
               className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition hover:bg-muted active:scale-95"
-              aria-label="درخواست ارائه خدمت"
-              title="درخواست ارائه خدمت"
+              aria-label="ثبت‌نام تأمین‌کننده محصول"
+              title="ثبت‌نام تأمین‌کننده محصول"
             >
               <Plus className="size-5" />
             </button>
@@ -190,24 +167,6 @@ export const SuppliersFeedView = () => {
       </header>
 
       <main className="space-y-4 px-4 py-4">
-        {!debouncedSearch ? (
-          <Link
-            href="/equipment/drone"
-            className="flex items-center gap-3 rounded-2xl border border-primary/15 bg-primary/5 p-3 transition hover:border-primary/30 active:scale-[0.99]"
-          >
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <DroneIcon className="size-5" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-bold">پهپاد و کمباین</span>
-              <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                نزدیک‌ترین سرویس سم‌پاشی و برداشت را پیدا کنید
-              </span>
-            </span>
-            <ChevronLeft className="size-4 shrink-0 text-primary/60" />
-          </Link>
-        ) : null}
-
         {isInitialLoading ? (
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -225,11 +184,11 @@ export const SuppliersFeedView = () => {
             <p className="mt-1 text-xs text-muted-foreground">
               {debouncedSearch
                 ? "عبارت دیگری را امتحان کنید"
-                : "اولین نفر باشید و با هویت خود عضو شوید"}
+                : "اولین تأمین‌کننده محصول باشید — پهپاد و کمباین جداگانه در بخش ماشین‌هاست"}
             </p>
             {!debouncedSearch && canShowBecomeSupplier ? (
-              <Button className="mt-5" onClick={openApplySheet}>
-                شروع درخواست
+              <Button className="mt-5" onClick={openSupplierApply}>
+                ثبت‌نام تأمین‌کننده محصول
               </Button>
             ) : null}
           </div>
@@ -251,11 +210,6 @@ export const SuppliersFeedView = () => {
         onOpenChange={setRequestOpen}
         visibility="OPEN_BID"
       />
-      <ApplyCategorySheet
-        open={applySheetOpen}
-        onOpenChange={setApplySheetOpen}
-        options={applyOptions}
-      />
     </div>
   );
 };
@@ -266,6 +220,7 @@ const SupplierProfileCard = ({ business }: { business: BusinessProfile }) => {
   const avatarUrl = resolveStorageUrl(owner?.avatar || business.logoPath || business.logoUrl);
   const location = [business.cityName, business.provinceName].filter(Boolean).join("، ");
   const products = business.products ?? [];
+  const interestTags = asStringList(business.interestTags);
   const badgeTone = business.promotionBadgeLabel
     ? getPromotionBadgeTone(business.promotionTier)
     : null;
@@ -321,6 +276,19 @@ const SupplierProfileCard = ({ business }: { business: BusinessProfile }) => {
 
         <ChevronLeft className="size-4 shrink-0 text-muted-foreground/60" />
       </div>
+
+      {interestTags.length > 0 ? (
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {interestTags.slice(0, 6).map((tag) => (
+            <span
+              key={tag}
+              className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 ring-1 ring-emerald-500/15"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      ) : null}
 
       {products.length > 0 ? (
         <div className="mt-3">

@@ -43,8 +43,8 @@ export const MobileSearchPickerRow = ({
         ) : (
           <p
             className={cn(
-              "mt-0.5 truncate text-sm font-semibold",
-              hasValue ? "text-gray-900" : "text-gray-400",
+              "mt-0.5 truncate font-semibold",
+              hasValue ? "text-sm text-gray-900" : "text-[0.8125rem] text-gray-400",
             )}
           >
             {value ?? placeholder}

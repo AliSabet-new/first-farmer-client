@@ -23,6 +23,8 @@ export type LandingShortcutItem = {
   count?: number | null;
   /** Small corner badge on tile cards (e.g. جدید) */
   badgeLabel?: string | null;
+  /** Disable the item */
+  disable?: boolean;
 };
 
 export type LandingShortcutSection = {
@@ -67,20 +69,23 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     title: "تأمین‌کنندگان",
     href: "/suppliers",
     iconKey: "suppliers",
-    badgeLabel: "جدید",
+    badgeLabel: "به‌زودی",
+    disable: true,
   },
   {
     id: "equipment-drone",
     title: "پهپاد",
     href: "/equipment/drone",
     iconKey: "equipmentDrone",
-    badgeLabel: "جدید",
+    badgeLabel: "به‌زودی",
+    disable: true,
   },
   {
     id: "equipment-combine",
     title: "کمباین",
     href: "/equipment/combine",
     iconKey: "equipmentCombine",
-    badgeLabel: "جدید",
+    badgeLabel: "به‌زودی",
+    disable: true,
   },
 ];

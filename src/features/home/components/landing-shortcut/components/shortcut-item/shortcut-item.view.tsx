@@ -1,9 +1,11 @@
 "use client";
 
-import { Link } from "@/components/link";
+import { ShortcutDisabledLink } from "@/features/home/components/landing-shortcut/components/shortcut-disabled-link.view";
 import { ShortcutTileRingBadge } from "@/features/home/components/landing-shortcut/components/shortcut-tile-ring-badge.view";
 import { formatCountLabel } from "@/features/home/components/landing-shortcut/utils/format-count-label";
 import { ShortcutIcon } from "@/features/home/components/landing-shortcut/utils/shortcut-icons";
+import { useComingSoonServiceDisabled } from "@/features/services/hooks/use-coming-soon-service-disabled";
+import { cn } from "@/lib/utils";
 
 import type { ShortcutItemProps } from "@/features/home/components/landing-shortcut/components/shortcut-item/types";
 
@@ -18,7 +20,10 @@ export const ShortcutItem = ({
   isLoadingCount = false,
   priority = false,
   variant = "default",
+  disable = false,
 }: ShortcutItemProps) => {
+  const { resolveDisabled } = useComingSoonServiceDisabled();
+  const isDisabled = resolveDisabled(disable || item.disable);
   const badge = item.description?.trim();
   const shouldShowCount = showCount && item.count != null;
   const isMinimal = variant === "minimal";
@@ -34,8 +39,9 @@ export const ShortcutItem = ({
     );
 
     return (
-      <Link
+      <ShortcutDisabledLink
         href={item.href}
+        isDisabled={isDisabled}
         className="group flex w-full flex-col items-center justify-center gap-1.5 rounded-xl bg-card px-1.5 py-2.5 shadow-[0_3px_10px_-6px_rgba(15,23,42,0.18)] ring-1 ring-border/60 transition duration-200 hover:ring-primary/25 active:scale-[0.97]"
       >
         {tileBadge ? (
@@ -46,35 +52,58 @@ export const ShortcutItem = ({
           </div>
         )}
 
-        <span className="line-clamp-2 w-full text-center text-[10px] font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
+        <span
+          className={cn(
+            "line-clamp-2 w-full text-center text-[10px] font-semibold leading-snug transition-colors",
+            isDisabled ? "text-muted-foreground" : "text-foreground group-hover:text-primary",
+          )}
+        >
           {item.title}
         </span>
-      </Link>
+      </ShortcutDisabledLink>
     );
   }
 
   if (isMinimal) {
     return (
-      <Link
+      <ShortcutDisabledLink
         href={item.href}
+        isDisabled={isDisabled}
         className="group mx-auto flex w-full max-w-16 flex-col items-center gap-1.5 transition-transform duration-200 active:scale-[0.97]"
       >
-        <div className="relative aspect-square w-[3.35rem] overflow-hidden rounded-full bg-muted/40 ring-1 ring-border/50 transition duration-200 group-hover:ring-primary/25">
+        <div
+          className={cn(
+            "relative aspect-square w-[3.35rem] overflow-hidden rounded-full bg-muted/40 ring-1 ring-border/50 transition duration-200",
+            !isDisabled && "group-hover:ring-primary/25",
+          )}
+        >
           <ShortcutIcon iconKey={item.iconKey} alt={item.title} priority={priority} />
         </div>
-        <span className="line-clamp-2 w-full text-center text-[11px] font-medium leading-snug text-foreground/85 transition-colors group-hover:text-primary">
+        <span
+          className={cn(
+            "line-clamp-2 w-full text-center text-[11px] font-medium leading-snug transition-colors",
+            isDisabled ? "text-muted-foreground" : "text-foreground/85 group-hover:text-primary",
+          )}
+        >
           {item.title}
         </span>
-      </Link>
+      </ShortcutDisabledLink>
     );
   }
 
   return (
-    <Link
+    <ShortcutDisabledLink
       href={item.href}
+      isDisabled={isDisabled}
       className="group mx-auto flex w-full max-w-17 flex-col items-center transition-transform duration-200 active:scale-[0.96]"
     >
-      <div className="relative aspect-square w-full overflow-hidden rounded-full shadow-[0_8px_18px_-10px_rgba(15,23,42,0.55)] ring-2 ring-background transition duration-200 group-hover:ring-primary/30 group-hover:shadow-[0_10px_22px_-10px_rgba(0,140,69,0.45)]">
+      <div
+        className={cn(
+          "relative aspect-square w-full overflow-hidden rounded-full shadow-[0_8px_18px_-10px_rgba(15,23,42,0.55)] ring-2 ring-background transition duration-200",
+          !isDisabled &&
+            "group-hover:ring-primary/30 group-hover:shadow-[0_10px_22px_-10px_rgba(0,140,69,0.45)]",
+        )}
+      >
         <ShortcutIcon iconKey={item.iconKey} alt={item.title} priority={priority} />
 
         <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 via-black/55 to-transparent px-1 pb-1.5 pt-6">
@@ -99,6 +128,6 @@ export const ShortcutItem = ({
           </span>
         ) : null}
       </div>
-    </Link>
+    </ShortcutDisabledLink>
   );
 };

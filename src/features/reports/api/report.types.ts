@@ -1,6 +1,8 @@
 import type { ApiResponse } from "@/features/admin/api/admin.types";
 
 export type ReportEntityType =
+  | "CLASSIFIED"
+  | "OWNER_PRODUCT"
   | "LISTING"
   | "FEED_ITEM"
   | "ARTICLE"

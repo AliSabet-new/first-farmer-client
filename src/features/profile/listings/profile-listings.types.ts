@@ -6,6 +6,7 @@ export type MyListingApiItem = {
   title: string | null;
   price: string | null;
   weight?: string | null;
+  weightUnit?: string | null;
   isFixedPrice: boolean;
   isNegotiable?: boolean;
   coverImage: string | null;

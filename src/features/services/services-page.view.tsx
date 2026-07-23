@@ -3,6 +3,7 @@
 import { Image } from "@/components/app-image";
 import { Link } from "@/components/link";
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
+import { useComingSoonServiceDisabled } from "@/features/services/hooks/use-coming-soon-service-disabled";
 import { useServicesPageData } from "@/features/services/api/use-services-page-data.api";
 import { ServicesGridCard } from "@/features/services/components/services-grid-card.view";
 import { ServicesGridShimmer } from "@/features/services/components/services-grid-shimmer.view";
@@ -10,8 +11,6 @@ import { ServicesRowCard } from "@/features/services/components/services-row-car
 import { ServicesSectionHeader } from "@/features/services/components/services-section-header.view";
 import {
   SERVICES_APP_LINK,
-  SERVICES_EQUIPMENT_COMBINE_MAP_LINK,
-  SERVICES_EQUIPMENT_MAP_LINK,
   SERVICES_QUICK_ACTIONS,
   SERVICES_SUPPORT_LINKS,
 } from "@/features/services/services.config";
@@ -19,8 +18,10 @@ import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 
 export const ServicesPageView = () => {
   const { featuredItems, otherItems, isLoading } = useServicesPageData();
+  const { resolveDisabled } = useComingSoonServiceDisabled();
 
-  const handleProtectedNav = (href: string) => {
+  const handleProtectedNav = (href: string, disabled?: boolean) => {
+    if (resolveDisabled(disabled)) return;
     navigateToProtectedRoute(href);
   };
 
@@ -85,8 +86,9 @@ export const ServicesPageView = () => {
                   icon: action.icon,
                   iconSrc: action.iconSrc,
                   badgeLabel: action.badgeLabel,
+                  disable: action.disable,
                 }}
-                onClick={() => handleProtectedNav(action.href)}
+                onClick={() => handleProtectedNav(action.href, action.disable)}
               />
             ))}
           </div>
@@ -95,14 +97,6 @@ export const ServicesPageView = () => {
         <section>
           <ServicesSectionHeader title="اپلیکیشن" />
           <ServicesRowCard item={SERVICES_APP_LINK} />
-        </section>
-
-        <section>
-          <ServicesSectionHeader title="نقشه ماشین‌آلات" />
-          <div className="space-y-2">
-            <ServicesRowCard item={SERVICES_EQUIPMENT_MAP_LINK} />
-            <ServicesRowCard item={SERVICES_EQUIPMENT_COMBINE_MAP_LINK} />
-          </div>
         </section>
 
         <section>

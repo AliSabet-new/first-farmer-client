@@ -14,6 +14,7 @@ type InfoPageShellProps = {
   backHref?: string;
   className?: string;
   contentClassName?: string;
+  fixedHeader?: boolean;
 };
 
 export const InfoPageShell = ({
@@ -24,6 +25,7 @@ export const InfoPageShell = ({
   backHref,
   className,
   contentClassName,
+  fixedHeader = false,
 }: InfoPageShellProps) => {
   const router = useRouter();
 
@@ -39,12 +41,20 @@ export const InfoPageShell = ({
     <div
       className={cn(
         "mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30",
+        subtitle ? "[--info-page-header-height:4.25rem]" : "[--info-page-header-height:3.75rem]",
         showTabBar ? "pb-28" : "pb-6",
         className,
       )}
       dir="rtl"
     >
-      <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
+      <header
+        className={cn(
+          "z-30 border-b border-border bg-background/95 backdrop-blur",
+          fixedHeader
+            ? "fixed top-0 left-1/2 w-full max-w-md -translate-x-1/2"
+            : "sticky top-0",
+        )}
+      >
         <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 px-3 py-3">
           <button
             type="button"
@@ -64,7 +74,15 @@ export const InfoPageShell = ({
         </div>
       </header>
 
-      <main className={cn("min-w-0 space-y-4 px-4 py-5", contentClassName)}>{children}</main>
+      <main
+        className={cn(
+          "min-w-0 space-y-4 px-4 py-5",
+          fixedHeader && "pt-[var(--info-page-header-height)]",
+          contentClassName,
+        )}
+      >
+        {children}
+      </main>
 
       {showTabBar ? <MobileTabBarWithSuspense /> : null}
     </div>

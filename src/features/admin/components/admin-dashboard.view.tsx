@@ -30,6 +30,7 @@ type DashboardCard = {
   title: string;
   icon: React.ComponentType<{ className?: string }>;
   resource?: string;
+  countParams?: Record<string, string>;
   href: string;
   countless?: boolean;
 };
@@ -67,28 +68,71 @@ const sections: DashboardSection[] = [
   },
   {
     title: "خدمات و تأمین",
-    description: "تأمین‌کننده، پهپاد، کمباین",
+    description: "تأمین‌کننده، پهپاد و کمباین — جدا از هم",
     cards: [
       {
         key: "supplier-applications",
-        title: "درخواست‌های خدمات",
+        title: "درخواست تأمین‌کننده",
         icon: Building2,
         resource: "supplier-applications",
+        countParams: { applicationCategory: "SUPPLIER" },
         href: "/admin/supplier-applications",
       },
       {
+        key: "drone-applications",
+        title: "درخواست پهپاد",
+        icon: Building2,
+        resource: "supplier-applications",
+        countParams: { applicationCategory: "DRONE" },
+        href: "/admin/drone-applications",
+      },
+      {
+        key: "combine-applications",
+        title: "درخواست کمباین",
+        icon: Building2,
+        resource: "supplier-applications",
+        countParams: { applicationCategory: "COMBINE" },
+        href: "/admin/combine-applications",
+      },
+      {
         key: "businesses",
-        title: "کسب‌وکارهای خدماتی",
+        title: "تأمین‌کنندگان",
         icon: Store,
         resource: "businesses",
+        countParams: { applicationCategory: "SUPPLIER" },
         href: "/admin/businesses",
       },
       {
-        key: "equipment",
-        title: "ماشین‌آلات",
+        key: "drone-businesses",
+        title: "کسب‌وکار پهپاد",
+        icon: Store,
+        resource: "businesses",
+        countParams: { applicationCategory: "DRONE" },
+        href: "/admin/drone-businesses",
+      },
+      {
+        key: "combine-businesses",
+        title: "کسب‌وکار کمباین",
+        icon: Store,
+        resource: "businesses",
+        countParams: { applicationCategory: "COMBINE" },
+        href: "/admin/combine-businesses",
+      },
+      {
+        key: "equipment-drone",
+        title: "ماشین‌های پهپاد",
         icon: Tractor,
         resource: "equipment",
-        href: "/admin/equipment",
+        countParams: { equipmentKind: "DRONE" },
+        href: "/admin/equipment/drone",
+      },
+      {
+        key: "equipment-combine",
+        title: "ماشین‌های کمباین",
+        icon: Tractor,
+        resource: "equipment",
+        countParams: { equipmentKind: "COMBINE" },
+        href: "/admin/equipment/combine",
       },
     ],
   },
@@ -149,16 +193,20 @@ const countableCards = sections.flatMap((section) =>
 export const AdminDashboard = () => {
   const queries = useQueries({
     queries: countableCards.map((card) => ({
-      queryKey: ["admin", "dashboard-count", card.resource],
+      queryKey: ["admin", "dashboard-count", card.key],
       queryFn: async () => {
-        const response = await adminApi.list(card.resource!, { page: 0, limit: 1 });
+        const response = await adminApi.list(card.resource!, {
+          page: 0,
+          limit: 1,
+          ...card.countParams,
+        });
         return response.data.pagination.total;
       },
     })),
   });
 
-  const countByResource = Object.fromEntries(
-    countableCards.map((card, index) => [card.resource, queries[index]?.data]),
+  const countByKey = Object.fromEntries(
+    countableCards.map((card, index) => [card.key, queries[index]?.data]),
   );
 
   return (
@@ -166,7 +214,7 @@ export const AdminDashboard = () => {
       <div>
         <h1 className="text-xl font-semibold">داشبورد مدیریت</h1>
         <p className="text-sm text-muted-foreground">
-          آگهی، محصول، تأمین‌کننده، پهپاد/کمباین، ارتقاء رایگان و پشتیبانی
+          آگهی، محصول، تأمین‌کننده، پهپاد، کمباین، ارتقاء رایگان و پشتیبانی
         </p>
       </div>
 
@@ -180,7 +228,7 @@ export const AdminDashboard = () => {
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {section.cards.map((card) => {
-              const total = card.resource ? countByResource[card.resource] : null;
+              const total = countByKey[card.key];
               const Icon = card.icon;
               return (
                 <Link key={card.key} href={card.href} className="block transition-opacity hover:opacity-90">

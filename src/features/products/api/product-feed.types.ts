@@ -3,6 +3,7 @@ export type ProductFeedApiItem = {
   title: string;
   price: string | null;
   weight: string | null;
+  weightUnit?: string | null;
   isFixedPrice: boolean;
   isNegotiable?: boolean;
   isExchangeable?: boolean;

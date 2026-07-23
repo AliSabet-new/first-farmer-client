@@ -42,7 +42,11 @@ import {
   AvailabilityBadge,
   EquipmentKindIcon,
 } from "@/features/equipment/components/equipment-badges";
-import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
+import {
+  formatPrice,
+  resolveBusinessServiceCategory,
+  SUPPLIER_APPLICATION_CATEGORY_LABELS,
+} from "@/features/businesses/utils/marketplace-labels.utils";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { cn } from "@/lib/utils";
@@ -84,6 +88,9 @@ export const ProfileBusinessManagePageView = ({
   const pendingCount = products.filter((p) => p.approvalStatus === "PENDING").length;
   const approvedCount = products.filter((p) => p.approvalStatus === "APPROVED").length;
   const isActive = business.status === "ACTIVE";
+  const category = resolveBusinessServiceCategory(business);
+  const kindLabel = SUPPLIER_APPLICATION_CATEGORY_LABELS[category];
+  const isEquipmentKind = category === "DRONE" || category === "COMBINE";
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
@@ -98,7 +105,7 @@ export const ProfileBusinessManagePageView = ({
             <ChevronRight className="size-5" />
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[15px] font-bold">مدیریت کسب‌وکار</h1>
+            <h1 className="truncate text-[15px] font-bold">{kindLabel}</h1>
           </div>
           {isActive ? (
             <button
@@ -117,6 +124,7 @@ export const ProfileBusinessManagePageView = ({
         <section className="space-y-2">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
+              <p className="text-[11px] font-semibold text-primary">{kindLabel}</p>
               <h2 className="text-[17px] font-bold leading-7">{business.name}</h2>
               {location ? (
                 <p className="mt-1 flex items-center gap-1 text-[12px] text-muted-foreground">
@@ -156,42 +164,56 @@ export const ProfileBusinessManagePageView = ({
         </section>
 
         <div className="flex items-stretch border-b border-border pb-4">
-          <StatCell label="همه" value={business.productCount ?? products.length} />
-          <div className="w-px self-stretch bg-border" aria-hidden />
-          <StatCell label="تأیید شده" value={approvedCount} />
-          <div className="w-px self-stretch bg-border" aria-hidden />
-          <StatCell label="در انتظار" value={pendingCount} />
+          {category === "SUPPLIER" ? (
+            <>
+              <StatCell label="همه" value={business.productCount ?? products.length} />
+              <div className="w-px self-stretch bg-border" aria-hidden />
+              <StatCell label="تأیید شده" value={approvedCount} />
+              <div className="w-px self-stretch bg-border" aria-hidden />
+              <StatCell label="در انتظار" value={pendingCount} />
+            </>
+          ) : (
+            <>
+              <StatCell
+                label="ماشین"
+                value={business.equipmentCount ?? business.equipmentOfferings?.length ?? 0}
+              />
+              <div className="w-px self-stretch bg-border" aria-hidden />
+              <StatCell
+                label="آماده"
+                value={
+                  (business.equipmentOfferings ?? []).filter((item) => item.isAvailable !== false)
+                    .length
+                }
+              />
+            </>
+          )}
         </div>
 
         {isActive ? (
-          <div
-            className={cn(
-              "grid gap-2",
-              (business.equipmentCapabilities?.length ?? 0) > 0 ? "grid-cols-2" : "grid-cols-1",
-            )}
-          >
-            <button
-              type="button"
-              onClick={() => router.push(`/products/new?businessId=${business.id}`)}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2.5 text-[13px] font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]"
-            >
-              <Plus className="size-4" strokeWidth={2.5} />
-              محصول جدید
-            </button>
-            {(business.equipmentCapabilities?.length ?? 0) > 0 ? (
+          <div className="grid grid-cols-1 gap-2">
+            {category === "SUPPLIER" ? (
               <button
                 type="button"
-                onClick={() => router.push(`/equipment/new?businessId=${business.id}`)}
+                onClick={() => router.push(`/products/new?businessId=${business.id}`)}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2.5 text-[13px] font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]"
+              >
+                <Plus className="size-4" strokeWidth={2.5} />
+                محصول جدید
+              </button>
+            ) : null}
+            {isEquipmentKind ? (
+              <button
+                type="button"
+                onClick={() =>
+                  router.push(
+                    `/equipment/new?businessId=${business.id}&kind=${category}`,
+                  )
+                }
                 className="flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-600 bg-emerald-50 px-3 py-2.5 text-[13px] font-semibold text-emerald-800 transition hover:bg-emerald-100 active:scale-[0.98]"
               >
                 <Plus className="size-4" strokeWidth={2.5} />
-                {(business.equipmentCapabilities ?? []).includes("DRONE") &&
-                !(business.equipmentCapabilities ?? []).includes("COMBINE")
-                  ? "پهپاد جدید"
-                  : (business.equipmentCapabilities ?? []).includes("COMBINE") &&
-                      !(business.equipmentCapabilities ?? []).includes("DRONE")
-                    ? "کمباین جدید"
-                    : "پهپاد / کمباین"}
+                {category === "DRONE" ? "پهپاد جدید" : "کمباین جدید"}
               </button>
             ) : null}
           </div>
@@ -227,44 +249,50 @@ export const ProfileBusinessManagePageView = ({
           ) : null}
         </MenuSection>
 
-        <section className="space-y-1.5">
-          <h3 className="px-1 text-[11px] font-semibold text-muted-foreground">پهپاد و کمباین</h3>
-          {(business.equipmentOfferings?.length ?? 0) === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border/70 bg-card px-5 py-8 text-center shadow-sm">
-              <Tractor className="mx-auto size-8 text-muted-foreground/40" />
-              <p className="mt-3 text-[13px] font-medium">ماشینی ثبت نشده</p>
-              <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-                پهپاد و کمباین را با موقعیت دقیق روی نقشه ثبت کنید
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-0.5 rounded-2xl border border-border/70 bg-card p-1.5 shadow-sm">
-              {(business.equipmentOfferings ?? []).map((item) => (
-                <OwnedEquipmentRow key={item.id} item={item} />
-              ))}
-            </div>
-          )}
-        </section>
+        {isEquipmentKind ? (
+          <section className="space-y-1.5">
+            <h3 className="px-1 text-[11px] font-semibold text-muted-foreground">
+              {category === "DRONE" ? "پهپادها" : "کمباین‌ها"}
+            </h3>
+            {(business.equipmentOfferings?.length ?? 0) === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border/70 bg-card px-5 py-8 text-center shadow-sm">
+                <Tractor className="mx-auto size-8 text-muted-foreground/40" />
+                <p className="mt-3 text-[13px] font-medium">ماشینی ثبت نشده</p>
+                <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                  ماشین را با موقعیت دقیق روی نقشه ثبت کنید
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-0.5 rounded-2xl border border-border/70 bg-card p-1.5 shadow-sm">
+                {(business.equipmentOfferings ?? []).map((item) => (
+                  <OwnedEquipmentRow key={item.id} item={item} />
+                ))}
+              </div>
+            )}
+          </section>
+        ) : null}
 
-        <section className="space-y-1.5">
-          <h3 className="px-1 text-[11px] font-semibold text-muted-foreground">محصولات</h3>
+        {category === "SUPPLIER" ? (
+          <section className="space-y-1.5">
+            <h3 className="px-1 text-[11px] font-semibold text-muted-foreground">محصولات</h3>
 
-          {products.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border/70 bg-card px-5 py-10 text-center shadow-sm">
-              <Package className="mx-auto size-8 text-muted-foreground/40" />
-              <p className="mt-3 text-[13px] font-medium">محصولی ثبت نشده</p>
-              <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-                پس از تأیید ادمین در صفحه عمومی نمایش داده می‌شوند
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-0.5 rounded-2xl border border-border/70 bg-card p-1.5 shadow-sm">
-              {products.map((product) => (
-                <OwnedProductRow key={product.id} product={product} />
-              ))}
-            </div>
-          )}
-        </section>
+            {products.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border/70 bg-card px-5 py-10 text-center shadow-sm">
+                <Package className="mx-auto size-8 text-muted-foreground/40" />
+                <p className="mt-3 text-[13px] font-medium">محصولی ثبت نشده</p>
+                <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                  پس از تأیید ادمین در صفحه عمومی نمایش داده می‌شوند
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-0.5 rounded-2xl border border-border/70 bg-card p-1.5 shadow-sm">
+                {products.map((product) => (
+                  <OwnedProductRow key={product.id} product={product} />
+                ))}
+              </div>
+            )}
+          </section>
+        ) : null}
       </div>
 
       <EditBusinessSheet

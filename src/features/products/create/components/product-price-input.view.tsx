@@ -1,19 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Banknote } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import { digitsOnly, formatCurrency, formatGroupedDigits } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 
 type ProductPriceInputProps = {
-  value?: number;
+  value?: number | null;
   onChange: (value: number) => void;
   disabled?: boolean;
   /** When true, input is locked and shows توافقی (separate from form pending disabled). */
   negotiable?: boolean;
   className?: string;
+};
+
+const toDisplay = (value?: number | null) => {
+  const numeric = Number(value);
+  return Number.isFinite(numeric) && numeric > 0
+    ? formatGroupedDigits(String(Math.round(numeric)))
+    : "";
+};
+
+const toAmount = (raw: string) => {
+  const digits = digitsOnly(raw);
+  return digits ? Number(digits) : 0;
 };
 
 export const ProductPriceInput = ({
@@ -23,22 +34,21 @@ export const ProductPriceInput = ({
   negotiable = false,
   className,
 }: ProductPriceInputProps) => {
-  const [display, setDisplay] = useState(() =>
-    value && value > 0 ? formatGroupedDigits(String(value)) : "",
-  );
+  const focusedRef = useRef(false);
+  const [display, setDisplay] = useState(() => toDisplay(value));
 
   useEffect(() => {
-    const next = value && value > 0 ? formatGroupedDigits(String(Math.round(value))) : "";
-    setDisplay((current) => (digitsOnly(current) === String(value ?? "") ? current : next));
+    // While typing, never overwrite local text from parent (avoids snap-back).
+    if (focusedRef.current) return;
+    setDisplay(toDisplay(value));
   }, [value]);
 
-  const numericValue = Number(digitsOnly(display)) || 0;
+  const numericValue = toAmount(display);
   const locked = disabled || negotiable;
 
   return (
     <div className={cn("space-y-2", className)}>
       <div className="relative" dir="ltr">
-        <Banknote className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           type="text"
           inputMode="numeric"
@@ -52,11 +62,26 @@ export const ProductPriceInput = ({
           data-1p-ignore
           data-lpignore="true"
           data-form-type="other"
-          className="pl-10 text-left text-lg font-semibold tracking-wide"
+          className="text-left text-lg font-semibold tracking-wide tabular-nums"
+          onFocus={() => {
+            focusedRef.current = true;
+          }}
+          onBlur={() => {
+            focusedRef.current = false;
+            const numeric = toAmount(display);
+            onChange(numeric);
+            setDisplay(toDisplay(numeric));
+          }}
           onChange={(event) => {
             const digits = digitsOnly(event.target.value);
             setDisplay(formatGroupedDigits(digits));
-            onChange(Number(digits) || 0);
+            onChange(digits ? Number(digits) : 0);
+          }}
+          onPaste={(event) => {
+            event.preventDefault();
+            const digits = digitsOnly(event.clipboardData.getData("text"));
+            setDisplay(formatGroupedDigits(digits));
+            onChange(digits ? Number(digits) : 0);
           }}
         />
         <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-medium text-muted-foreground">

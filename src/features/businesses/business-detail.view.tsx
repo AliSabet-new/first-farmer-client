@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBusinessBySlug } from "@/features/businesses/api/use-business-by-slug.api";
 import { BusinessRequestSheet } from "@/features/businesses/components/business-request-sheet.view";
+import { EquipmentRequestSheet } from "@/features/equipment/components/equipment-request-sheet.view";
 import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import {
@@ -35,6 +36,7 @@ import {
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
 import { cn } from "@/lib/utils";
+import { asStringList } from "@/lib/as-string-list";
 
 export type BusinessDetailViewProps = {
   slug: string;
@@ -107,7 +109,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
   const products = business.products ?? [];
   const productsCount = business.productsCount ?? products.length;
   const stats = business.stats;
-  const interestTags = business.interestTags ?? [];
+  const interestTags = asStringList(business.interestTags);
   const recentReviews = business.recentReviews ?? [];
   const memberSince = formatMemberSince(business.createdAt);
   const isVerified = Boolean(owner?.isVerified);
@@ -115,6 +117,21 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
   const isOwnBusiness =
     Boolean(profile?.id) &&
     (business.ownerUserId === profile?.id || owner?.id === profile?.id);
+  const businessKind =
+    business.kind === "DRONE" || business.kind === "COMBINE" || business.kind === "SUPPLIER"
+      ? business.kind
+      : business.applicationCategory === "DRONE" ||
+          business.applicationCategory === "COMBINE" ||
+          business.applicationCategory === "SUPPLIER"
+        ? business.applicationCategory
+        : "SUPPLIER";
+  const isEquipmentBusiness = businessKind === "DRONE" || businessKind === "COMBINE";
+  const activeTab: ProfileTabId =
+    tab === "equipment" && !isEquipmentBusiness
+      ? "details"
+      : tab === "products" && isEquipmentBusiness
+        ? "details"
+        : tab;
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
@@ -128,7 +145,13 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
           >
             <ChevronRight className="size-5" />
           </button>
-          <h1 className="truncate text-[15px] font-bold">پروفایل تأمین‌کننده</h1>
+          <h1 className="truncate text-[15px] font-bold">
+            {isEquipmentBusiness
+              ? businessKind === "DRONE"
+                ? "پروفایل خدمات پهپاد"
+                : "پروفایل خدمات کمباین"
+              : "پروفایل تأمین‌کننده"}
+          </h1>
         </div>
       </header>
 
@@ -219,9 +242,17 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
           <div>
             <div className="flex items-center justify-center gap-1">
               <Package className="size-3.5 text-primary" />
-              <p className="text-sm font-bold tabular-nums">{faNumber(productsCount)}</p>
+              <p className="text-sm font-bold tabular-nums">
+                {faNumber(
+                  isEquipmentBusiness
+                    ? (business.equipmentCount ?? business.equipmentOfferings?.length ?? 0)
+                    : productsCount,
+                )}
+              </p>
             </div>
-            <p className="mt-0.5 text-[10px] text-muted-foreground">محصول فعال</p>
+            <p className="mt-0.5 text-[10px] text-muted-foreground">
+              {isEquipmentBusiness ? "ماشین فعال" : "محصول فعال"}
+            </p>
           </div>
           <div>
             <div className="flex items-center justify-center gap-1">
@@ -237,26 +268,31 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
               <Eye className="size-3.5 text-primary" />
               <p className="text-sm font-bold tabular-nums">{faNumber(stats?.totalViews ?? 0)}</p>
             </div>
-            <p className="mt-0.5 text-[10px] text-muted-foreground">بازدید محصولات</p>
+            <p className="mt-0.5 text-[10px] text-muted-foreground">بازدید</p>
           </div>
         </div>
 
-        {/* Tabs — underline style */}
+        {/* Tabs — underline style; kind-specific */}
         <div className="sticky top-[57px] z-10 flex border-b border-border bg-background/95 px-4 backdrop-blur">
           {(
             [
               { id: "details" as const, label: "جزئیات" },
-              {
-                id: "equipment" as const,
-                label:
-                  (business.equipmentCount ?? business.equipmentOfferings?.length ?? 0) > 0
-                    ? `ماشین‌ها (${faNumber(business.equipmentCount ?? business.equipmentOfferings?.length ?? 0)})`
-                    : "ماشین‌ها",
-              },
-              {
-                id: "products" as const,
-                label: productsCount > 0 ? `محصولات (${faNumber(productsCount)})` : "محصولات",
-              },
+              ...(isEquipmentBusiness
+                ? [
+                    {
+                      id: "equipment" as const,
+                      label:
+                        (business.equipmentCount ?? business.equipmentOfferings?.length ?? 0) > 0
+                          ? `ماشین‌ها (${faNumber(business.equipmentCount ?? business.equipmentOfferings?.length ?? 0)})`
+                          : "ماشین‌ها",
+                    },
+                  ]
+                : [
+                    {
+                      id: "products" as const,
+                      label: productsCount > 0 ? `محصولات (${faNumber(productsCount)})` : "محصولات",
+                    },
+                  ]),
               {
                 id: "reviews" as const,
                 label:
@@ -272,7 +308,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
               onClick={() => setTab(item.id)}
               className={cn(
                 "flex-1 border-b-2 py-2.5 text-xs font-bold transition",
-                tab === item.id
+                activeTab === item.id
                   ? "border-primary text-primary"
                   : "border-transparent text-muted-foreground hover:text-foreground",
               )}
@@ -283,7 +319,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
         </div>
 
         {/* Details tab */}
-        {tab === "details" ? (
+        {activeTab === "details" ? (
           <div className="divide-y divide-border px-4">
             {interestTags.length > 0 ? (
               <section className="py-5">
@@ -353,7 +389,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
         ) : null}
 
         {/* Equipment tab */}
-        {tab === "equipment" ? (
+        {activeTab === "equipment" ? (
           (business.equipmentOfferings?.length ?? 0) === 0 ? (
             <div className="px-4 py-12 text-center">
               <Truck className="mx-auto size-8 text-muted-foreground/40" />
@@ -395,7 +431,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
         ) : null}
 
         {/* Products tab */}
-        {tab === "products" ? (
+        {activeTab === "products" ? (
           products.length === 0 ? (
             <div className="px-4 py-12 text-center">
               <Package className="mx-auto size-8 text-muted-foreground/40" />
@@ -442,7 +478,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
         ) : null}
 
         {/* Reviews tab */}
-        {tab === "reviews" ? (
+        {activeTab === "reviews" ? (
           recentReviews.length === 0 ? (
             <div className="px-4 py-12 text-center">
               <Star className="mx-auto size-8 text-muted-foreground/40" />
@@ -493,14 +529,23 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
           <div className="mx-auto flex max-w-md gap-2">
             {contactPhone ? (
               <Button asChild variant="outline" className="shrink-0">
-                <a href={`tel:${contactPhone}`} aria-label="تماس با تأمین‌کننده">
+                <a
+                  href={`tel:${contactPhone}`}
+                  aria-label={isEquipmentBusiness ? "تماس با ارائه‌دهنده" : "تماس با تأمین‌کننده"}
+                >
                   <Phone className="size-4" />
                 </a>
               </Button>
             ) : null}
             <Button className="flex-1" onClick={() => setRequestOpen(true)}>
-              <ShoppingCart className="size-4" />
-              درخواست مستقیم از این تأمین‌کننده
+              {isEquipmentBusiness ? (
+                <>درخواست مستقیم از این ارائه‌دهنده</>
+              ) : (
+                <>
+                  <ShoppingCart className="size-4" />
+                  درخواست مستقیم از این تأمین‌کننده
+                </>
+              )}
             </Button>
           </div>
         </footer>
@@ -515,13 +560,24 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
       )}
 
       {!isOwnBusiness ? (
-        <BusinessRequestSheet
-          open={requestOpen}
-          onOpenChange={setRequestOpen}
-          businessId={business.id}
-          businessName={displayName}
-          visibility="DIRECT"
-        />
+        isEquipmentBusiness ? (
+          <EquipmentRequestSheet
+            open={requestOpen}
+            onOpenChange={setRequestOpen}
+            equipmentKind={businessKind}
+            targetBusinessId={business.id}
+            visibility="DIRECT"
+            defaultTitle={`درخواست از ${displayName}`}
+          />
+        ) : (
+          <BusinessRequestSheet
+            open={requestOpen}
+            onOpenChange={setRequestOpen}
+            businessId={business.id}
+            businessName={displayName}
+            visibility="DIRECT"
+          />
+        )
       ) : null}
     </div>
   );

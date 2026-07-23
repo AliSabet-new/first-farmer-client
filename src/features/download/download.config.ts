@@ -1,4 +1,4 @@
-export const DOWNLOAD_HERO_IMAGE = "/new-banners/download-pic.webp";
+export const DOWNLOAD_HERO_IMAGE = "/download/download.webp";
 
 export const ANDROID_APK_URL =
   process.env.NEXT_PUBLIC_APK_URL?.trim() ||

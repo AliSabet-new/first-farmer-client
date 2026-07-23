@@ -5,13 +5,15 @@ import { useCallback, useEffect, useState } from "react";
 import { useUrlSheet } from "@/components/url-sheet";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { useCreateReport } from "@/features/reports/api/use-create-report.api";
+import type { ReportEntityType } from "@/features/reports/api/report.types";
 
 type Options = {
+  entityType: Extract<ReportEntityType, "CLASSIFIED" | "OWNER_PRODUCT">;
   entityId: number;
   detailPath: string;
 };
 
-export const useListingReportDrawer = ({ entityId, detailPath }: Options) => {
+export const useListingReportDrawer = ({ entityType, entityId, detailPath }: Options) => {
   const { isOpen, open, close, onOpenChange } = useUrlSheet("report");
   const { data: profile, isLoading: isProfileLoading } = useProfile();
   const createReport = useCreateReport();
@@ -66,7 +68,7 @@ export const useListingReportDrawer = ({ entityId, detailPath }: Options) => {
 
     try {
       await createReport.mutateAsync({
-        entityType: "LISTING",
+        entityType,
         entityId,
         description: trimmed,
       });
@@ -75,7 +77,7 @@ export const useListingReportDrawer = ({ entityId, detailPath }: Options) => {
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "خطا در ارسال گزارش");
     }
-  }, [body, close, createReport, entityId, profile?.id, redirectToSignIn]);
+  }, [body, close, createReport, entityId, entityType, profile?.id, redirectToSignIn]);
 
   return {
     isOpen: isOpen && Boolean(profile?.id),

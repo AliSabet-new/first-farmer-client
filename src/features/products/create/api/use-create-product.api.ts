@@ -5,6 +5,7 @@ import { apiForm } from "@/lib/api-client";
 
 import { businessKeys } from "@/features/businesses/api/use-my-business.api";
 import type { CreateProductFormValues } from "@/features/products/create/api/create-product.schema";
+import { weightUnitToApi } from "@/features/products/create/components/product-weight-input.view";
 
 export type CreateProductPayload = CreateProductFormValues & {
   media: File[];
@@ -20,8 +21,12 @@ type CreateProductResponse = {
   };
 };
 
-const appendIfPresent = (formData: FormData, key: string, value: string | number | boolean | undefined) => {
-  if (value === undefined || value === "") return;
+const appendIfPresent = (
+  formData: FormData,
+  key: string,
+  value: string | number | boolean | null | undefined,
+) => {
+  if (value === undefined || value === null || value === "") return;
   formData.append(key, String(value));
 };
 
@@ -43,6 +48,7 @@ export const useCreateProduct = () => {
 
       appendIfPresent(formData, "description", payload.description);
       appendIfPresent(formData, "weight", payload.weight);
+      appendIfPresent(formData, "weightUnit", weightUnitToApi(payload.weightUnit));
       if (!payload.isNegotiable) {
         appendIfPresent(formData, "discount", payload.discount);
       }

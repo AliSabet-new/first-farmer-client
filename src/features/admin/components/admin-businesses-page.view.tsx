@@ -12,7 +12,6 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { adminApi } from "@/features/admin/api/admin.api";
 import { AdminDetailSheet } from "@/features/admin/components/admin-detail-sheet";
 import { AdminPromotionGrantPanel } from "@/features/admin/components/admin-promotion-grant-panel.view";
-import { AdminSelectField } from "@/features/admin/components/admin-form-fields.view";
 import { AdminEntityBadge, AdminPromotionBadge } from "@/features/admin/components/admin-status-badges";
 import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
 import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-sheet";
@@ -22,37 +21,54 @@ import {
   resolveBusinessServiceCategory,
   SUPPLIER_APPLICATION_CATEGORY_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
-import type { BusinessProfile } from "@/features/businesses/types";
+import type { BusinessProfile, SupplierApplicationCategory } from "@/features/businesses/types";
 import { cn } from "@/lib/utils";
 
-const CATEGORY_OPTIONS = [
-  { value: "", label: "همه انواع خدمت" },
-  ...Object.entries(SUPPLIER_APPLICATION_CATEGORY_LABELS).map(([value, label]) => ({
-    value,
-    label,
-  })),
-];
+const PAGE_COPY: Record<
+  SupplierApplicationCategory,
+  { title: string; description: string; empty: string }
+> = {
+  SUPPLIER: {
+    title: "کسب‌وکارهای تأمین‌کننده محصول",
+    description: "پروفایل‌های فعال تأمین عمده محصول",
+    empty: "تأمین‌کننده‌ای با این فیلتر نیست.",
+  },
+  DRONE: {
+    title: "کسب‌وکارهای خدمات پهپاد",
+    description: "پروفایل‌های فعال ارائه‌دهنده پهپاد",
+    empty: "کسب‌وکار پهپادی با این فیلتر نیست.",
+  },
+  COMBINE: {
+    title: "کسب‌وکارهای خدمات کمباین",
+    description: "پروفایل‌های فعال ارائه‌دهنده کمباین",
+    empty: "کسب‌وکار کمباینی با این فیلتر نیست.",
+  },
+};
 
-export const AdminBusinessesPage = () => {
+type AdminBusinessesPageProps = {
+  category: SupplierApplicationCategory;
+};
+
+export const AdminBusinessesPage = ({ category }: AdminBusinessesPageProps) => {
   const queryClient = useQueryClient();
   const { openEdit, mode, recordId } = useAdminUrlSheet();
   const [pageIndex, setPageIndex] = useState(0);
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("");
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
+  const copy = PAGE_COPY[category];
 
   useEffect(() => {
     setPageIndex(0);
-  }, [debouncedSearch, categoryFilter]);
+  }, [debouncedSearch, category]);
 
   const listQuery = useQuery({
-    queryKey: ["admin", "businesses", pageIndex, debouncedSearch, categoryFilter],
+    queryKey: ["admin", "businesses", category, pageIndex, debouncedSearch],
     queryFn: async () => {
       const response = await adminApi.list<BusinessProfile>("businesses", {
         page: pageIndex,
         limit: PAGE_SIZE,
         search: debouncedSearch || undefined,
-        applicationCategory: categoryFilter || undefined,
+        applicationCategory: category,
       });
       return response.data;
     },
@@ -109,11 +125,6 @@ export const AdminBusinessesPage = () => {
       { accessorKey: "id", header: "شناسه" },
       { accessorKey: "name", header: "نام" },
       {
-        id: "serviceCategory",
-        header: "نوع خدمت",
-        cell: ({ row }) => businessServiceCategoryLabel(row.original),
-      },
-      {
         accessorKey: "promotionTier",
         header: "ارتقاء",
         cell: ({ row }) => (
@@ -146,6 +157,8 @@ export const AdminBusinessesPage = () => {
   const detail = detailQuery.data;
   const detailCategory = detail ? resolveBusinessServiceCategory(detail) : null;
   const showEquipmentSection =
+    category === "DRONE" ||
+    category === "COMBINE" ||
     detailCategory === "DRONE" ||
     detailCategory === "COMBINE" ||
     (detail?.equipmentOfferings?.length ?? 0) > 0;
@@ -153,19 +166,7 @@ export const AdminBusinessesPage = () => {
 
   return (
     <section className="space-y-4">
-      <AdminPageHeader
-        title="کسب‌وکارهای خدماتی"
-        description="تأمین‌کننده محصول، پهپاد و کمباین در یک فهرست مشترک"
-      />
-
-      <div className="max-w-sm">
-        <AdminSelectField
-          label="نوع خدمت"
-          value={categoryFilter || null}
-          onChange={(value) => setCategoryFilter(value ?? "")}
-          options={CATEGORY_OPTIONS}
-        />
-      </div>
+      <AdminPageHeader title={copy.title} description={copy.description} />
 
       <DataTable
         data={rows}
@@ -194,13 +195,13 @@ export const AdminBusinessesPage = () => {
           emptyState: {
             icon: Building2,
             title: "کسب‌وکاری یافت نشد",
-            description: "هنوز پروفایل کسب‌وکاری ثبت نشده است.",
+            description: copy.empty,
           },
         }}
       />
 
       <AdminDetailSheet
-        title="مدیریت کسب‌وکار"
+        title={`مدیریت — ${SUPPLIER_APPLICATION_CATEGORY_LABELS[category]}`}
         description={detail?.name}
         isLoading={detailQuery.isLoading}
       >
@@ -222,7 +223,13 @@ export const AdminBusinessesPage = () => {
             <AdminPromotionGrantPanel
               entity="BUSINESS"
               listingId={detail.id}
-              title="ارتقاء پروفایل تأمین‌کننده"
+              title={
+                category === "SUPPLIER"
+                  ? "ارتقاء پروفایل تأمین‌کننده"
+                  : category === "DRONE"
+                    ? "ارتقاء پروفایل پهپاد"
+                    : "ارتقاء پروفایل کمباین"
+              }
               currentTier={detail.promotionTier}
               currentBadge={detail.promotionBadgeLabel}
               invalidateKeys={[["admin", "businesses"], ["admin", "businesses", "detail", String(detail.id)]]}
@@ -355,7 +362,7 @@ export const AdminBusinessesPage = () => {
               </section>
             ) : (
               <section className="rounded-xl border border-dashed p-5 text-center text-muted-foreground">
-                این کسب‌وکار از نوع تأمین‌کننده محصول است و ماشین پهپاد/کمباین ندارد.
+                این کسب‌وکار ماشین پهپاد/کمباین ندارد.
               </section>
             )}
           </div>

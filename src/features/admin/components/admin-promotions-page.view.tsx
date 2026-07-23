@@ -21,14 +21,32 @@ const PROMOTION_TARGETS = [
   },
   {
     href: "/admin/businesses",
-    title: "تأمین‌کنندگان و خدمات",
-    description: "ارتقاء پروفایل کسب‌وکار و ماشین‌های زیرمجموعه",
+    title: "تأمین‌کنندگان محصول",
+    description: "ارتقاء پروفایل تأمین‌کننده",
     icon: Store,
   },
   {
-    href: "/admin/equipment",
-    title: "پهپاد و کمباین",
-    description: "ارتقاء سراسری ماشین‌ها از دکمه «ارتقاء» در هر ردیف",
+    href: "/admin/drone-businesses",
+    title: "کسب‌وکار پهپاد",
+    description: "ارتقاء پروفایل و ماشین‌های پهپاد",
+    icon: Store,
+  },
+  {
+    href: "/admin/combine-businesses",
+    title: "کسب‌وکار کمباین",
+    description: "ارتقاء پروفایل و ماشین‌های کمباین",
+    icon: Store,
+  },
+  {
+    href: "/admin/equipment/drone",
+    title: "ماشین‌های پهپاد",
+    description: "ارتقاء سراسری از دکمه «ارتقاء» در هر ردیف",
+    icon: Tractor,
+  },
+  {
+    href: "/admin/equipment/combine",
+    title: "ماشین‌های کمباین",
+    description: "ارتقاء سراسری از دکمه «ارتقاء» در هر ردیف",
     icon: Tractor,
   },
 ] as const;

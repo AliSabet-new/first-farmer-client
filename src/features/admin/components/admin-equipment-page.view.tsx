@@ -38,7 +38,7 @@ type AdminEquipmentRow = {
   promotionBadgeLabel?: string | null;
 };
 
-export const AdminEquipmentPage = () => {
+export const AdminEquipmentPage = ({ kind }: { kind: EquipmentKind }) => {
   const queryClient = useQueryClient();
   const [pageIndex, setPageIndex] = useState(0);
   const [search, setSearch] = useState("");
@@ -46,17 +46,18 @@ export const AdminEquipmentPage = () => {
 
   useEffect(() => {
     setPageIndex(0);
-  }, [debouncedSearch]);
+  }, [debouncedSearch, kind]);
 
   const [promoteRow, setPromoteRow] = useState<AdminEquipmentRow | null>(null);
 
   const listQuery = useQuery({
-    queryKey: ["admin", "equipment", pageIndex, debouncedSearch],
+    queryKey: ["admin", "equipment", kind, pageIndex, debouncedSearch],
     queryFn: async () => {
       const response = await adminApi.list<AdminEquipmentRow>("equipment", {
         page: pageIndex,
         limit: PAGE_SIZE,
         search: debouncedSearch || undefined,
+        equipmentKind: kind,
       });
       return response.data;
     },
@@ -92,11 +93,6 @@ export const AdminEquipmentPage = () => {
     () => [
       { accessorKey: "id", header: "شناسه" },
       { accessorKey: "title", header: "عنوان" },
-      {
-        accessorKey: "equipmentKind",
-        header: "نوع",
-        cell: ({ row }) => EQUIPMENT_KIND_LABELS[row.original.equipmentKind],
-      },
       {
         accessorKey: "businessName",
         header: "کسب‌وکار",
@@ -209,12 +205,13 @@ export const AdminEquipmentPage = () => {
 
   const rows = listQuery.data?.data ?? [];
   const pagination = listQuery.data?.pagination;
+  const kindLabel = EQUIPMENT_KIND_LABELS[kind];
 
   return (
     <section className="space-y-4">
       <AdminPageHeader
-        title="ماشین‌آلات (پهپاد و کمباین)"
-        description="فهرست سراسری ماشین‌های ثبت‌شده در کسب‌وکارهای خدماتی"
+        title={`ماشین‌آلات ${kindLabel}`}
+        description={`فهرست ${kindLabel}های ثبت‌شده در کسب‌وکارهای مربوط`}
       />
 
       <DataTable
@@ -241,7 +238,7 @@ export const AdminEquipmentPage = () => {
           emptyState: {
             icon: Tractor,
             title: "ماشینی یافت نشد",
-            description: "هنوز ماشینی در سامانه ثبت نشده است.",
+            description: `هنوز ${kindLabel}ی در سامانه ثبت نشده است.`,
           },
         }}
       />

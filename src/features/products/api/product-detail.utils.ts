@@ -147,7 +147,10 @@ export const normalizeProductDetail = (
   const discountPercent = getEffectiveDiscount(item);
   const discountedPrice =
     hasPrice && discountPercent > 0 ? Math.round(price * (1 - discountPercent / 100)) : null;
-  const { label: weightLabel, unit: weightUnit } = formatProductWeight(item.weight);
+  const { label: weightLabel, unit: weightUnit } = formatProductWeight(
+    item.weight,
+    item.weightUnit,
+  );
 
   const locationLabel =
     [item.provinceName, item.cityName].filter(Boolean).join("، ") || item.locationLabel;

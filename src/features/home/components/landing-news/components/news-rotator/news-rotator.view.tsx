@@ -34,8 +34,13 @@ export const NewsRotator = ({ items }: NewsRotatorProps) => {
           <Link
             key={`${item.id}-${index}`}
             href={articleDetailPath(item.id)}
-            className="inline-flex shrink-0 items-center gap-4 text-[13px] font-semibold text-foreground/85 transition-colors hover:text-primary"
+            className="group/item inline-flex shrink-0 items-center gap-2.5 text-[13px] font-semibold text-foreground/85 transition-colors hover:text-primary"
           >
+            {item.tag ? (
+              <span className="inline-flex shrink-0 items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-emerald-700 ring-1 ring-emerald-500/15 transition-colors group-hover/item:bg-emerald-500/15 group-hover/item:text-emerald-800">
+                {item.tag.name}
+              </span>
+            ) : null}
             <span className="whitespace-nowrap">{item.title}</span>
             <span
               aria-hidden

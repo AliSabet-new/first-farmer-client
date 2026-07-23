@@ -14,6 +14,8 @@ export interface HubAction {
   href: string;
   requiresAuth?: boolean;
   authRedirectHref?: string;
+  badgeLabel?: string;
+  disable?: boolean;
 }
 
 export interface MobileTabBarProps {

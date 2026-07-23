@@ -16,6 +16,7 @@ export type ProductDetailApiItem = {
   phone: string | null;
   price: string;
   weight: string | null;
+  weightUnit?: string | null;
   isFixedPrice: boolean;
   isNegotiable?: boolean;
   isExchangeable: boolean;

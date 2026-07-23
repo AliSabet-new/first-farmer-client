@@ -8,7 +8,10 @@ import type {
 } from "@/features/products/api/product-feed.types";
 import { getProcessStatusDisplayLabel } from "@/features/products/utils/process-status";
 
-export const formatProductWeight = (weight: string | null | undefined) => {
+export const formatProductWeight = (
+  weight: string | null | undefined,
+  weightUnit?: string | null,
+) => {
   if (weight == null || weight === "") return { label: null, unit: null };
 
   const numValue = Number(weight);
@@ -16,16 +19,18 @@ export const formatProductWeight = (weight: string | null | undefined) => {
     return { label: null, unit: null };
   }
 
-  if (numValue < 1 && numValue % 1 !== 0) {
-    return {
-      label: formatCurrency(Math.round(numValue * 1000)),
-      unit: "کیلوگرم",
-    };
-  }
+  const unitKey = String(weightUnit ?? "KG").trim().toUpperCase();
+  const unitLabels: Record<string, string> = {
+    KG: "کیلوگرم",
+    TON: "تن",
+    GRAM: "گرم",
+    PACK: "بسته",
+    COUNT: "عدد",
+  };
 
   return {
     label: formatCurrency(numValue),
-    unit: "تن",
+    unit: unitLabels[unitKey] ?? "کیلوگرم",
   };
 };
 
@@ -42,7 +47,10 @@ export const normalizeProductFeedItem = (item: ProductFeedApiItem): ProductFeedI
         : null;
   const discountedPrice =
     hasPrice && discountPercent != null ? Math.round(price * (1 - discountPercent / 100)) : null;
-  const { label: weightLabel, unit: weightUnit } = formatProductWeight(item.weight);
+  const { label: weightLabel, unit: weightUnit } = formatProductWeight(
+    item.weight,
+    item.weightUnit,
+  );
 
   return {
     id: item.id,

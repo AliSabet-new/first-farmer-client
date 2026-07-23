@@ -18,8 +18,12 @@ type CreateAdResponse = {
   };
 };
 
-const appendIfPresent = (formData: FormData, key: string, value: string | number | boolean | undefined) => {
-  if (value === undefined || value === "") return;
+const appendIfPresent = (
+  formData: FormData,
+  key: string,
+  value: string | number | boolean | null | undefined,
+) => {
+  if (value === undefined || value === null || value === "") return;
   formData.append(key, String(value));
 };
 

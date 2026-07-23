@@ -1,4 +1,5 @@
 import { formatCurrency } from "@/lib/format-currency";
+import { asStringList } from "@/lib/as-string-list";
 
 import type {
   MarketplaceOrderStatus,
@@ -23,42 +24,57 @@ export const SUPPLIER_APPLICATION_CATEGORY_LABELS: Record<SupplierApplicationCat
   COMBINE: "خدمات کمباین",
 };
 
-export const resolveBusinessServiceCategory = (
-  business: {
-    equipmentCapabilities?: Array<"DRONE" | "COMBINE"> | null;
-    equipmentCount?: number | null;
-    productCount?: number | null;
-    productsCount?: number | null;
-    equipmentOfferings?: Array<{ equipmentKind?: "DRONE" | "COMBINE" | string }> | null;
-    applicationCategory?: SupplierApplicationCategory | null;
-  },
-): SupplierApplicationCategory => {
-  if (business.applicationCategory) return business.applicationCategory;
+type BusinessCategorySource = {
+  kind?: SupplierApplicationCategory | null;
+  equipmentCapabilities?: Array<"DRONE" | "COMBINE"> | string | null;
+  equipmentCount?: number | null;
+  productCount?: number | null;
+  productsCount?: number | null;
+  equipmentOfferings?: Array<{ equipmentKind?: "DRONE" | "COMBINE" | string }> | null;
+  applicationCategory?: SupplierApplicationCategory | null;
+};
 
-  const caps = business.equipmentCapabilities ?? [];
-  if (caps.includes("DRONE") && caps.includes("COMBINE")) return "DRONE";
-  if (caps.includes("DRONE")) return "DRONE";
-  if (caps.includes("COMBINE")) return "COMBINE";
-
-  const productCount = business.productCount ?? business.productsCount ?? 0;
-  if ((business.equipmentCount ?? 0) > 0 && productCount === 0) {
-    const kinds = new Set(
-      (business.equipmentOfferings ?? [])
-        .map((item) => item.equipmentKind)
-        .filter((kind): kind is "DRONE" | "COMBINE" => kind === "DRONE" || kind === "COMBINE"),
-    );
-    if (kinds.has("DRONE") && kinds.has("COMBINE")) return "DRONE";
-    if (kinds.has("DRONE")) return "DRONE";
-    if (kinds.has("COMBINE")) return "COMBINE";
+const collectEquipmentKinds = (business: BusinessCategorySource) => {
+  const kinds = new Set<"DRONE" | "COMBINE">();
+  for (const cap of asStringList(business.equipmentCapabilities)) {
+    if (cap === "DRONE" || cap === "COMBINE") kinds.add(cap);
   }
+  for (const offering of business.equipmentOfferings ?? []) {
+    if (offering.equipmentKind === "DRONE" || offering.equipmentKind === "COMBINE") {
+      kinds.add(offering.equipmentKind);
+    }
+  }
+  return kinds;
+};
 
-  return "SUPPLIER";
+/**
+ * All application categories this business already occupies.
+ * Prefer first-class `kind` when present.
+ */
+export const categoriesOccupiedByBusiness = (
+  business: BusinessCategorySource,
+): SupplierApplicationCategory[] => {
+  const kind = business.kind ?? business.applicationCategory;
+  if (kind === "SUPPLIER" || kind === "DRONE" || kind === "COMBINE") return [kind];
+
+  const equipmentKinds = collectEquipmentKinds(business);
+  if (equipmentKinds.size > 0) return [...equipmentKinds];
+
+  return ["SUPPLIER"];
+};
+
+export const resolveBusinessServiceCategory = (
+  business: BusinessCategorySource,
+): SupplierApplicationCategory => {
+  const occupied = categoriesOccupiedByBusiness(business);
+  if (occupied.includes("DRONE") && occupied.includes("COMBINE")) return "DRONE";
+  return occupied[0] ?? "SUPPLIER";
 };
 
 export const businessServiceCategoryLabel = (
   business: Parameters<typeof resolveBusinessServiceCategory>[0],
 ): string => {
-  const caps = business.equipmentCapabilities ?? [];
+  const caps = asStringList(business.equipmentCapabilities);
   if (caps.includes("DRONE") && caps.includes("COMBINE")) return "پهپاد و کمباین";
 
   const kinds = new Set(

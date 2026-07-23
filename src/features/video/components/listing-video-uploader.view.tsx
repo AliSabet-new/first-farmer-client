@@ -257,17 +257,36 @@ export const ListingVideoUploader = ({
 
             {overlayActive ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/55 backdrop-blur-[1px]">
+                {status === "uploading" && !disabled ? (
+                  <button
+                    type="button"
+                    onClick={handleClearUpload}
+                    aria-label="لغو آپلود"
+                    className="absolute left-2 top-2 z-10 flex size-9 items-center justify-center rounded-full bg-black/55 text-white transition hover:bg-destructive"
+                  >
+                    <X className="size-4" />
+                  </button>
+                ) : null}
                 <Loader2 className="size-8 animate-spin text-white" />
                 <span className="text-xs font-semibold text-white">
                   {status === "uploading" ? `در حال آپلود… ${progress}%` : "در حال فشرده‌سازی…"}
                 </span>
                 {status === "uploading" ? (
-                  <div className="h-1.5 w-3/4 overflow-hidden rounded-full bg-white/25">
-                    <div
-                      className="h-full rounded-full bg-white transition-all duration-300"
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
+                  <>
+                    <div className="h-1.5 w-3/4 overflow-hidden rounded-full bg-white/25">
+                      <div
+                        className="h-full rounded-full bg-white transition-all duration-300"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+                    <p className="flex items-center gap-1 text-[11px] text-white/85">
+                      برای لغو آپلود روی
+                      <span className="inline-flex size-4 items-center justify-center rounded-full bg-white/20">
+                        <X className="size-2.5" />
+                      </span>
+                      بزنید
+                    </p>
+                  </>
                 ) : null}
               </div>
             ) : null}
@@ -301,15 +320,15 @@ export const ListingVideoUploader = ({
               ) : null}
             </div>
 
-            {!isBusy ? (
+            {!isBusy || status === "uploading" ? (
               <button
                 type="button"
                 onClick={handleClearUpload}
                 disabled={disabled}
-                aria-label="حذف ویدیو"
+                aria-label={status === "uploading" ? "لغو آپلود" : "حذف ویدیو"}
                 className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive disabled:opacity-60"
               >
-                <Trash2 className="size-4" />
+                {status === "uploading" ? <X className="size-4" /> : <Trash2 className="size-4" />}
               </button>
             ) : null}
           </div>

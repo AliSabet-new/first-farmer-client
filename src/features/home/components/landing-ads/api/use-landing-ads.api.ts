@@ -37,10 +37,6 @@ const normalizeItem = (item: LandingAdApiItem): LandingAdItem => {
     discountPercent,
     categoryName: item.categoryName,
     publishedAt: item.publishedAt ?? item.createdAt ?? null,
-    promotionTier: item.promotionTier ?? null,
-    promotionBadgeLabel: item.promotionBadgeLabel ?? null,
-    promotionUntil: item.promotionUntil ?? null,
-    promotionIsQuickSale: item.promotionIsQuickSale ?? item.promotionTier === 3,
   };
 };
 

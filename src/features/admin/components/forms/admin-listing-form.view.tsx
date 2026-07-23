@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Image } from "@/components/app-image";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -60,6 +60,8 @@ import { ProductDatePicker } from "@/features/products/create/components/product
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import {
   ProductWeightInput,
+  weightUnitFromApi,
+  weightUnitToApi,
   type WeightUnit,
 } from "@/features/products/create/components/product-weight-input.view";
 import { flattenCategoryTree } from "@/features/admin/utils/flatten-category-tree";
@@ -167,7 +169,9 @@ export const AdminListingForm = ({
   const [weightKg, setWeightKg] = useState<number | undefined>(
     toOptionalNumber(record?.weight),
   );
-  const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
+  const [weightUnit, setWeightUnit] = useState<WeightUnit>(
+    weightUnitFromApi((record as { weightUnit?: string | null } | undefined)?.weightUnit),
+  );
   const [plantedAt, setPlantedAt] = useState(
     String(record?.plantedAt ? String(record.plantedAt).slice(0, 10) : ""),
   );
@@ -192,6 +196,7 @@ export const AdminListingForm = ({
   const [phoneSearchUser, setPhoneSearchUser] = useState<OwnerPhoneSearchUser | null>(null);
   const [phoneSearchItems, setPhoneSearchItems] = useState<OwnerPhoneSearchItem[]>([]);
   const [phoneResultIndex, setPhoneResultIndex] = useState(0);
+  const hydratedRecordIdRef = useRef<string | null>(null);
 
   const { data: provinces = [] } = useProvinces();
   const { data: cities = [] } = useCities(Number(provinceId) || undefined);
@@ -218,6 +223,11 @@ export const AdminListingForm = ({
 
   useEffect(() => {
     if (!record) return;
+    const recordId = record.id != null ? String(record.id) : "";
+    // Only hydrate when switching records — not on every new object reference from refetch.
+    if (hydratedRecordIdRef.current === recordId && recordId !== "") return;
+    hydratedRecordIdRef.current = recordId;
+
     setUserId(String(record.userId ?? ""));
     setTitle(String(record.title ?? ""));
     setDescription(String(record.description ?? ""));
@@ -239,7 +249,7 @@ export const AdminListingForm = ({
     setAddress(String(record.address ?? ""));
     setDistrict(String(record.district ?? ""));
     setWeightKg(toOptionalNumber(record.weight));
-    setWeightUnit("kg");
+    setWeightUnit(weightUnitFromApi((record as { weightUnit?: string | null }).weightUnit));
     setPlantedAt(
       String(record.plantedAt ? String(record.plantedAt).slice(0, 10) : ""),
     );
@@ -526,6 +536,7 @@ export const AdminListingForm = ({
       } else {
         body.phone = contactPhone;
         body.weight = weightKg;
+        body.weightUnit = weightUnitToApi(weightUnit);
         body.plantedAt = plantedAt || undefined;
         body.harvestedAt = harvestedAt || undefined;
         body.processStatus = processStatus || undefined;
@@ -576,6 +587,7 @@ export const AdminListingForm = ({
       address: address.trim() || undefined,
       district: district.trim() || undefined,
       weight: kind === "owner-product" ? weightKg : undefined,
+      weightUnit: kind === "owner-product" ? weightUnitToApi(weightUnit) : undefined,
       plantedAt: kind === "owner-product" ? plantedAt || null : undefined,
       harvestedAt: kind === "owner-product" ? harvestedAt || null : undefined,
       processStatus: kind === "owner-product" ? processStatus || null : undefined,

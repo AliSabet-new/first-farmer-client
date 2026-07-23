@@ -8,10 +8,18 @@ import {
   MapPinned,
   PackagePlus,
   Phone,
-  Tractor,
 } from "lucide-react";
 
-import { DRONE_ICON_SRC } from "@/components/drone-icon";
+export const COMING_SOON_SERVICE_HREFS = new Set([
+  "/suppliers",
+  "/equipment/new",
+  "/equipment/drone",
+  "/equipment/combine",
+  "/equipment/drone/map",
+  "/equipment/combine/map",
+]);
+
+export const isComingSoonService = (href: string) => COMING_SOON_SERVICE_HREFS.has(href);
 
 export type ServicesQuickAction = {
   id: string;
@@ -22,6 +30,7 @@ export type ServicesQuickAction = {
   iconSrc?: string;
   requiresAuth?: boolean;
   badgeLabel?: string;
+  disable?: boolean;
 };
 
 export type ServicesLinkItem = {
@@ -34,6 +43,7 @@ export type ServicesLinkItem = {
   highlight?: boolean;
   ctaLabel?: string;
   badgeLabel?: string;
+  disable?: boolean;
 };
 
 export const SERVICES_QUICK_ACTIONS: ServicesQuickAction[] = [
@@ -52,22 +62,6 @@ export const SERVICES_QUICK_ACTIONS: ServicesQuickAction[] = [
     href: "/ads/new",
     icon: CopyPlus,
     requiresAuth: true,
-  },
-  {
-    id: "equipment-drone",
-    title: "خدمات پهپاد",
-    subtitle: "سم‌پاشی، پایش و نقشه‌برداری نزدیک شما",
-    href: "/equipment/drone",
-    iconSrc: DRONE_ICON_SRC,
-    badgeLabel: "جدید",
-  },
-  {
-    id: "equipment-combine",
-    title: "خدمات کمباین",
-    subtitle: "برداشت و اجاره کمباین نزدیک شما",
-    href: "/equipment/combine",
-    icon: Tractor,
-    badgeLabel: "جدید",
   },
 ];
 
@@ -95,24 +89,6 @@ export const SERVICES_MAP_LINK: ServicesLinkItem = {
   subtitle: "آخرین محصولات روی نقشه با خوشه‌بندی و مسیریابی",
   href: "/map",
   icon: MapPinned,
-};
-
-export const SERVICES_EQUIPMENT_MAP_LINK: ServicesLinkItem = {
-  id: "equipment-drone-map",
-  title: "نقشه پهپادها",
-  subtitle: "نزدیک‌ترین پهپادها بر اساس موقعیت شما",
-  href: "/equipment/drone/map",
-  iconSrc: DRONE_ICON_SRC,
-  badgeLabel: "جدید",
-};
-
-export const SERVICES_EQUIPMENT_COMBINE_MAP_LINK: ServicesLinkItem = {
-  id: "equipment-combine-map",
-  title: "نقشه کمباین‌ها",
-  subtitle: "نزدیک‌ترین کمباین‌ها بر اساس موقعیت شما",
-  href: "/equipment/combine/map",
-  icon: Tractor,
-  badgeLabel: "جدید",
 };
 
 export const SERVICES_SUPPORT_LINKS: ServicesLinkItem[] = [

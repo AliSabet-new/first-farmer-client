@@ -55,6 +55,7 @@ export const createProductSchema = z
       .positive("انتخاب شهر الزامی است"),
     price: z.coerce.number({ error: "قیمت الزامی است" }).nonnegative("قیمت نامعتبر است").default(0),
     weight: z.coerce.number({ error: "مقدار / وزن الزامی است" }).positive("مقدار باید بیشتر از صفر باشد"),
+    weightUnit: z.enum(["kg", "ton", "gram", "pack", "count"]).default("kg"),
     isFixedPrice: z.boolean().default(false),
     isNegotiable: z.boolean().default(false),
     isExchangeable: z.boolean().default(false),
@@ -128,15 +129,7 @@ export const CREATE_PRODUCT_STEP_FIELDS: Record<
   (keyof CreateProductFormValues)[]
 > = {
   media: [],
-  details: ["title", "categoryId", "description", "processStatus", "harvestedAt", "plantedAt", "attributes"],
-  pricing: ["price", "weight", "isFixedPrice", "isNegotiable", "isExchangeable", "discount"],
-  location: [
-    "provinceId",
-    "cityId",
-    "phone",
-    "latitude",
-    "longitude",
-    "address",
-    "district",
-  ],
+  details: ["title", "categoryId", "description", "processStatus", "harvestedAt", "attributes"],
+  pricing: ["price", "weight", "weightUnit", "isFixedPrice", "isNegotiable", "isExchangeable", "discount"],
+  location: ["provinceId", "cityId", "latitude", "longitude", "district"],
 };

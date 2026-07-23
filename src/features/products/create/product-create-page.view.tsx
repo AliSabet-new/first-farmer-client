@@ -7,12 +7,10 @@ import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
-  ArrowRight,
   ChevronRight,
   Handshake,
   Loader2,
   MapPin,
-  Smartphone,
   Tag,
 } from "lucide-react";
 
@@ -54,10 +52,11 @@ import { ProductLocationSheet } from "@/features/products/create/components/prod
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import { ProductPriceInput } from "@/features/products/create/components/product-price-input.view";
 import { ProductDiscountInput } from "@/features/products/create/components/product-discount-input.view";
-import { ProductWeightInput,
-  type WeightUnit,
+import {
+  ProductWeightInput,
+  weightUnitFromApi,
 } from "@/features/products/create/components/product-weight-input.view";
-import { shouldShowAgricultureTimingFields, resolveOwnerProductAttributePreset } from "@/features/ads/create/utils/category-attribute-presets";
+import { resolveOwnerProductAttributePreset } from "@/features/ads/create/utils/category-attribute-presets";
 import {
   isHarvestDateOptionalForProcessStatus,
   isHarvestDateRequiredForProcessStatus,
@@ -75,6 +74,8 @@ import {
   attributesAreEqual,
   pruneAttributesForFields,
 } from "@/features/category/category-attribute-fields.utils";
+import { isProductStepReady } from "@/features/listings/create/listing-form-step-ready";
+import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { ListingRejectionNotice } from "@/features/profile/listings/components/listing-rejection-notice.view";
@@ -117,26 +118,48 @@ export type ProductCreatePageViewProps = {
   editProductId?: number;
 };
 
-export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewProps = {}) => {
+export const ProductCreatePageView = ({
+  editProductId,
+}: ProductCreatePageViewProps = {}) => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const businessIdParam = searchParams.get("businessId");
   const businessId =
-    businessIdParam && Number.isFinite(Number(businessIdParam)) && Number(businessIdParam) > 0
+    businessIdParam &&
+    Number.isFinite(Number(businessIdParam)) &&
+    Number(businessIdParam) > 0
       ? Number(businessIdParam)
       : undefined;
   const isEditMode = Boolean(editProductId);
   const { data: profile } = useProfile();
-  const { data: linkedBusiness } = useMyBusinessById(businessId ?? 0, Boolean(businessId));
-  const { data: categories = [], isLoading: categoriesLoading } = useProductCategories("OWNER_PRODUCT");
+  const { data: linkedBusiness } = useMyBusinessById(
+    businessId ?? 0,
+    Boolean(businessId),
+  );
+  const { data: categories = [], isLoading: categoriesLoading } =
+    useProductCategories("OWNER_PRODUCT");
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
-  const { data: editData, isLoading: editLoading } = useMyProductDetailRaw(editProductId ?? 0);
+  const { data: editData, isLoading: editLoading } = useMyProductDetailRaw(
+    editProductId ?? 0,
+  );
   const { mutate: createProduct, isPending: isCreating } = useCreateProduct();
-  const { mutate: updateProduct, isPending: isUpdating } = useUpdateProduct(editProductId ?? 0);
+  const { mutate: updateProduct, isPending: isUpdating } = useUpdateProduct(
+    editProductId ?? 0,
+  );
   const isPending = isCreating || isUpdating;
 
-  const [stepIndex, setStepIndex] = useState(0);
-  const [galleryItems, setGalleryItems] = useState<ListingImageGalleryItem[]>([]);
+  const {
+    stepIndex,
+    setStepIndex,
+    goToPreviousStep,
+    goToNextStep,
+    stepAdvanceLockRef,
+    currentStep,
+  } = useListingFormWizardStep(CREATE_PRODUCT_STEPS);
+
+  const [galleryItems, setGalleryItems] = useState<ListingImageGalleryItem[]>(
+    [],
+  );
   const [videoPublicId, setVideoPublicId] = useState<string | null>(null);
   const initialVideoPublicIdRef = useRef<string | null>(null);
   const [videoUploadBusy, setVideoUploadBusy] = useState(false);
@@ -144,10 +167,8 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
   const [categoryLabel, setCategoryLabel] = useState<string | null>(null);
   const [categorySheetOpen, setCategorySheetOpen] = useState(false);
   const [locationSheetOpen, setLocationSheetOpen] = useState(false);
-  const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
   const [prefilled, setPrefilled] = useState(false);
 
-  const currentStep = CREATE_PRODUCT_STEPS[stepIndex];
   const manageHref = editProductId
     ? `/profile/products/${editProductId}`
     : businessId
@@ -155,7 +176,9 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
       : "/profile";
 
   const form = useForm<CreateProductFormValues>({
-    resolver: zodResolver(createProductSchema) as Resolver<CreateProductFormValues>,
+    resolver: zodResolver(
+      createProductSchema,
+    ) as Resolver<CreateProductFormValues>,
     defaultValues: {
       title: "",
       description: "",
@@ -165,6 +188,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
       cityId: 0,
       price: 0,
       weight: undefined,
+      weightUnit: "kg",
       isFixedPrice: false,
       isNegotiable: false,
       isExchangeable: false,
@@ -181,27 +205,37 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
     mode: "onChange",
   });
 
+  const watchedValues = form.watch();
+  const canProceed =
+    isProductStepReady(currentStep.id, watchedValues, galleryItems.length) &&
+    !videoUploadBusy;
+
   const provinceId = form.watch("provinceId");
   const cityId = form.watch("cityId");
   const selectedCategoryId = form.watch("categoryId");
-  const { data: cities = [], isLoading: citiesLoading } = useCities(provinceId > 0 ? provinceId : null);
+  const { data: cities = [], isLoading: citiesLoading } = useCities(
+    provinceId > 0 ? provinceId : null,
+  );
   const selectedCategory = useMemo(
-    () => (selectedCategoryId > 0 ? findCategoryInTree(categories, selectedCategoryId) : null),
+    () =>
+      selectedCategoryId > 0
+        ? findCategoryInTree(categories, selectedCategoryId)
+        : null,
     [categories, selectedCategoryId],
   );
   const attributePreset = useMemo(
     () => resolveOwnerProductAttributePreset(selectedCategory, categories),
     [selectedCategory, categories],
   );
-  const showAgricultureDates = useMemo(
-    () => shouldShowAgricultureTimingFields(selectedCategory, categories),
-    [selectedCategory, categories],
-  );
 
   useEffect(() => {
     const fields = attributePreset?.fields ?? [];
-    const current = (form.getValues("attributes") ?? {}) as Record<string, unknown>;
-    const next = fields.length === 0 ? {} : pruneAttributesForFields(current, fields);
+    const current = (form.getValues("attributes") ?? {}) as Record<
+      string,
+      unknown
+    >;
+    const next =
+      fields.length === 0 ? {} : pruneAttributesForFields(current, fields);
     if (attributesAreEqual(current, next)) return;
     form.setValue("attributes", next, { shouldValidate: true });
   }, [selectedCategoryId, attributePreset, form]);
@@ -216,7 +250,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
     if (!isEditMode || !editData || prefilled) return;
     if (editData.categoryId && categories.length === 0) return;
 
-    const provinceId =
+    const nextProvinceId =
       editData.provinceId ??
       (editData.provinceName
         ? provinces.find((item) => item.name === editData.provinceName)?.id
@@ -228,10 +262,13 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
       description: editData.description ?? "",
       phone: editData.phone ?? profile?.phone ?? "",
       categoryId: editData.categoryId ?? 0,
-      provinceId,
+      provinceId: nextProvinceId,
       cityId: editData.cityId ?? 0,
       price: Number(editData.price) || 0,
       weight: editData.weight ? Number(editData.weight) : undefined,
+      weightUnit: weightUnitFromApi(
+        (editData as { weightUnit?: string | null }).weightUnit,
+      ),
       isFixedPrice: editData.isFixedPrice,
       isNegotiable: Boolean(editData.isNegotiable),
       isExchangeable: editData.isExchangeable,
@@ -241,7 +278,9 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
       address: editData.address ?? "",
       district: editData.district ?? "",
       plantedAt: editData.plantedAt ? editData.plantedAt.slice(0, 10) : "",
-      harvestedAt: editData.harvestedAt ? editData.harvestedAt.slice(0, 10) : "",
+      harvestedAt: editData.harvestedAt
+        ? editData.harvestedAt.slice(0, 10)
+        : "",
       processStatus: normalizeProcessStatus(editData.processStatus) ?? "",
       attributes:
         editData.attributes && typeof editData.attributes === "object"
@@ -257,7 +296,15 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
     initialVideoPublicIdRef.current = existingVideoPublicId;
     setVideoPublicId(existingVideoPublicId);
     setPrefilled(true);
-  }, [isEditMode, editData, prefilled, provinces, categories, form, profile?.phone]);
+  }, [
+    isEditMode,
+    editData,
+    prefilled,
+    provinces,
+    categories,
+    form,
+    profile?.phone,
+  ]);
 
   useEffect(() => {
     if (!isEditMode || !editData?.categoryId || categories.length === 0) return;
@@ -266,17 +313,24 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
   }, [isEditMode, editData?.categoryId, categories]);
 
   const provinceLabel = useMemo(
-    () => (provinceId > 0 ? provinces.find((province) => province.id === provinceId)?.name : null) ?? null,
+    () =>
+      (provinceId > 0
+        ? provinces.find((province) => province.id === provinceId)?.name
+        : null) ?? null,
     [provinces, provinceId],
   );
 
   const cityLabel = useMemo(
-    () => (cityId > 0 ? cities.find((city) => city.id === cityId)?.name : null) ?? null,
+    () =>
+      (cityId > 0 ? cities.find((city) => city.id === cityId)?.name : null) ??
+      null,
     [cities, cityId],
   );
 
   const locationLabel =
-    provinceLabel && cityLabel ? `${provinceLabel}، ${cityLabel}` : provinceLabel;
+    provinceLabel && cityLabel
+      ? `${provinceLabel}، ${cityLabel}`
+      : provinceLabel;
 
   const validateCurrentStep = async () => {
     if (currentStep.id === "media") {
@@ -295,7 +349,9 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
     if (currentStep.id === "details") {
       const status = form.getValues("processStatus");
       if (!status) {
-        form.setError("processStatus", { message: "وضعیت محصول را انتخاب کنید" });
+        form.setError("processStatus", {
+          message: "وضعیت محصول را انتخاب کنید",
+        });
         return false;
       }
     }
@@ -305,8 +361,13 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
       const status = form.getValues("processStatus");
       const lat = form.getValues("latitude");
       const lng = form.getValues("longitude");
-      if (isMapRequiredForProcessStatus(status) && (lat == null || lng == null)) {
-        form.setError("latitude", { message: "موقعیت روی نقشه را انتخاب کنید" });
+      if (
+        isMapRequiredForProcessStatus(status) &&
+        (lat == null || lng == null)
+      ) {
+        form.setError("latitude", {
+          message: "موقعیت روی نقشه را انتخاب کنید",
+        });
         return false;
       }
     }
@@ -315,29 +376,23 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
   };
 
   const goNext = async () => {
-    const valid = await validateCurrentStep();
-    if (!valid) return;
-    setStepIndex((current) => Math.min(current + 1, CREATE_PRODUCT_STEPS.length - 1));
+    await goToNextStep(validateCurrentStep);
   };
 
   const goBack = () => {
-    if (stepIndex === 0) {
-      router.back();
-      return;
-    }
-    setStepIndex((current) => Math.max(current - 1, 0));
+    goToPreviousStep();
   };
 
   const submitValues = (values: CreateProductFormValues) => {
     if (videoUploadBusy) {
       setMediaError("لطفاً تا پایان آپلود ویدیو صبر کنید.");
-      setStepIndex(0);
+      setStepIndex(0, "replace");
       return;
     }
 
     if (galleryItems.length < 1) {
       setMediaError("حداقل یک تصویر برای محصول الزامی است.");
-      setStepIndex(0);
+      setStepIndex(0, "replace");
       return;
     }
 
@@ -347,14 +402,27 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
       (values.latitude == null || values.longitude == null)
     ) {
       form.setError("latitude", { message: "موقعیت روی نقشه را انتخاب کنید" });
-      setStepIndex(CREATE_PRODUCT_STEPS.findIndex((step) => step.id === "location"));
+      setStepIndex(
+        CREATE_PRODUCT_STEPS.findIndex((step) => step.id === "location"),
+        "replace",
+      );
+      return;
+    }
+
+    const phone = values.phone || profile?.phone || "";
+    if (!phone) {
+      form.setError("phone", { message: "شماره تماس پروفایل یافت نشد" });
       return;
     }
 
     const media = galleryItemsToNewFiles(galleryItems);
-    const keptMediaIds = isEditMode ? galleryItemsToKeptIds(galleryItems) : undefined;
+    const keptMediaIds = isEditMode
+      ? galleryItemsToKeptIds(galleryItems)
+      : undefined;
     const resolvedVideoPublicId =
-      isEditMode && videoPublicId === initialVideoPublicIdRef.current ? undefined : videoPublicId;
+      isEditMode && videoPublicId === initialVideoPublicIdRef.current
+        ? undefined
+        : videoPublicId;
 
     // Aval: در حال برداشت → harvesting_time defaults to today when empty
     const harvestedAt =
@@ -364,7 +432,13 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
           ? ""
           : values.harvestedAt;
 
-    const payload = { ...values, harvestedAt };
+    const payload = {
+      ...values,
+      phone,
+      address: "",
+      plantedAt: "",
+      harvestedAt,
+    };
 
     if (isEditMode && editProductId) {
       updateProduct(
@@ -392,22 +466,22 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
               router.push(`/profile/business/${businessId}`);
               return;
             }
-            if (data.data?.id) {
-              router.push(`/products/${data.data.id}`);
-            }
+            router.push("/products");
           }
         },
       },
     );
   };
 
-  /** Enter on early steps must advance (not submit) — edit mode is fully prefilled. */
+  /** Enter advances steps; submit only on the last (location) step — never skip location. */
   const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!canProceed) return;
     if (stepIndex < CREATE_PRODUCT_STEPS.length - 1) {
       void goNext();
       return;
     }
+    if (stepAdvanceLockRef.current) return;
     void form.handleSubmit(submitValues)(event);
   };
 
@@ -428,7 +502,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
               <ListingVideoUploader
                 channel="products"
                 disabled={isPending}
-                initialVideo={isEditMode ? editData?.video ?? null : null}
+                initialVideo={isEditMode ? (editData?.video ?? null) : null}
                 onPublicIdChange={setVideoPublicId}
                 onBusyChange={setVideoUploadBusy}
               />
@@ -499,9 +573,13 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
               <CategoryAttributeFieldsForm
                 title={attributePreset.title}
                 fields={attributePreset.fields}
-                values={(form.watch("attributes") ?? {}) as Record<string, unknown>}
+                values={
+                  (form.watch("attributes") ?? {}) as Record<string, unknown>
+                }
                 disabled={isPending}
-                onChange={(next) => form.setValue("attributes", next, { shouldValidate: true })}
+                onChange={(next) =>
+                  form.setValue("attributes", next, { shouldValidate: true })
+                }
               />
             ) : null}
 
@@ -510,10 +588,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
               name="processStatus"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    وضعیت محصول
-                    <sup className="ms-0.5 text-base font-bold text-destructive">*</sup>
-                  </FormLabel>
+                  <FormLabel>وضعیت محصول *</FormLabel>
                   <FormControl>
                     <select
                       {...field}
@@ -521,12 +596,18 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                       disabled={isPending}
                       className="flex h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       onChange={(event) => {
-                        const next = event.target.value as OwnerProductProcessStatus | "";
+                        const next = event.target.value as
+                          | OwnerProductProcessStatus
+                          | "";
                         field.onChange(next);
                         if (next === "HARVESTING") {
-                          form.setValue("harvestedAt", todayIsoDate(), { shouldValidate: true });
+                          form.setValue("harvestedAt", todayIsoDate(), {
+                            shouldValidate: true,
+                          });
                         } else if (shouldClearHarvestedAtOnStatusChange(next)) {
-                          form.setValue("harvestedAt", "", { shouldValidate: true });
+                          form.setValue("harvestedAt", "", {
+                            shouldValidate: true,
+                          });
                         }
                         // Aval: map required only for قبل از برداشت
                         if (!isMapRequiredForProcessStatus(next)) {
@@ -543,11 +624,6 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                     </select>
                   </FormControl>
                   <FormMessage />
-                  {isMapRequiredForProcessStatus(field.value) ? (
-                    <p className="text-xs text-amber-700">
-                      برای این وضعیت، در مرحله «موقعیت» انتخاب نقطه روی نقشه الزامی است.
-                    </p>
-                  ) : null}
                 </FormItem>
               )}
             />
@@ -556,7 +632,9 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
               <div className="space-y-2">
                 <ProductDatePicker
                   label={
-                    isHarvestDateRequiredForProcessStatus(form.watch("processStatus"))
+                    isHarvestDateRequiredForProcessStatus(
+                      form.watch("processStatus"),
+                    )
                       ? "زمان برداشت محصول *"
                       : "زمان برداشت محصول"
                   }
@@ -564,11 +642,17 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                   disabled={isPending}
                   minYearOffset={-2}
                   maxYearOffset={3}
-                  onChange={(iso) => form.setValue("harvestedAt", iso, { shouldValidate: true })}
-                  onClear={() => form.setValue("harvestedAt", "", { shouldValidate: true })}
+                  onChange={(iso) =>
+                    form.setValue("harvestedAt", iso, { shouldValidate: true })
+                  }
+                  onClear={() =>
+                    form.setValue("harvestedAt", "", { shouldValidate: true })
+                  }
                 />
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  {isHarvestDateOptionalForProcessStatus(form.watch("processStatus"))
+                  {isHarvestDateOptionalForProcessStatus(
+                    form.watch("processStatus"),
+                  )
                     ? "برای پیش‌فروش، ثبت تاریخ برداشت اختیاری است."
                     : "اگر زمان برداشت محصول گذشته است، نیاز به وارد کردن تاریخ نیست."}
                 </p>
@@ -579,18 +663,6 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                 ) : null}
               </div>
             ) : null}
-
-            {showAgricultureDates ? (
-              <ProductDatePicker
-                label="تاریخ کاشت"
-                value={form.watch("plantedAt")}
-                disabled={isPending}
-                minYearOffset={-5}
-                maxYearOffset={1}
-                onChange={(iso) => form.setValue("plantedAt", iso, { shouldValidate: true })}
-                onClear={() => form.setValue("plantedAt", "", { shouldValidate: true })}
-              />
-            ) : null}
           </section>
         );
 
@@ -598,12 +670,12 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
         return (
           <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
             <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3">
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">قیمت توافقی</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                   {form.watch("isNegotiable")
                     ? "فعال = بدون مبلغ، در همه جا «توافقی» نمایش داده می‌شود"
-                    : "غیرفعال = وارد کردن قیمت الزامی است"}
+                    : "درصورت غیر فعال بودن این گزینه، وارد کردن قیمت الزامی است"}
                 </p>
               </div>
               <FormField
@@ -658,9 +730,14 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                       <FormControl>
                         <ProductWeightInput
                           value={field.value}
-                          unit={weightUnit}
+                          unit={form.watch("weightUnit")}
                           disabled={isPending}
-                          onUnitChange={setWeightUnit}
+                          onUnitChange={(nextUnit) =>
+                            form.setValue("weightUnit", nextUnit, {
+                              shouldValidate: true,
+                              shouldDirty: true,
+                            })
+                          }
                           onValueChange={field.onChange}
                         />
                       </FormControl>
@@ -676,11 +753,14 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                     <FormItem>
                       <FormLabel>
                         تخفیف (درصد){" "}
-                        <span className="font-normal text-muted-foreground">— اختیاری</span>
+                        <span className="font-normal text-muted-foreground">
+                          — اختیاری
+                        </span>
                       </FormLabel>
                       <FormControl>
                         <ProductDiscountInput
                           value={field.value}
+                          price={form.watch("price")}
                           disabled={isPending}
                           onChange={field.onChange}
                         />
@@ -700,9 +780,14 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                     <FormControl>
                       <ProductWeightInput
                         value={field.value}
-                        unit={weightUnit}
+                        unit={form.watch("weightUnit")}
                         disabled={isPending}
-                        onUnitChange={setWeightUnit}
+                        onUnitChange={(nextUnit) =>
+                          form.setValue("weightUnit", nextUnit, {
+                            shouldValidate: true,
+                            shouldDirty: true,
+                          })
+                        }
                         onValueChange={field.onChange}
                       />
                     </FormControl>
@@ -717,7 +802,9 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold">قیمت مقطوع</p>
-                    <p className="text-xs text-muted-foreground">قیمت اعلام‌شده قطعی است</p>
+                    <p className="text-xs text-muted-foreground">
+                      قیمت اعلام‌شده قطعی است
+                    </p>
                   </div>
                   <FormField
                     control={form.control}
@@ -744,7 +831,9 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                   <Handshake className="size-4 text-primary" />
                   <div>
                     <p className="text-sm font-semibold">قابل معاوضه</p>
-                    <p className="text-xs text-muted-foreground">امکان تهاتر با محصول دیگر</p>
+                    <p className="text-xs text-muted-foreground">
+                      امکان تهاتر با محصول دیگر
+                    </p>
                   </div>
                 </div>
                 <FormField
@@ -794,19 +883,33 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
             <div className="rounded-2xl border border-border bg-card p-4">
               <ProductMapPicker
                 markerLabel="محصول"
-                required={isMapRequiredForProcessStatus(form.watch("processStatus"))}
+                required={isMapRequiredForProcessStatus(
+                  form.watch("processStatus"),
+                )}
                 latitude={form.watch("latitude")}
                 longitude={form.watch("longitude")}
                 disabled={isPending}
                 error={form.formState.errors.latitude?.message}
                 onChange={(coords) => {
                   if (!coords) {
-                    form.setValue("latitude", undefined, { shouldValidate: true });
-                    form.setValue("longitude", undefined, { shouldValidate: true });
+                    form.setValue("latitude", undefined, {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    });
+                    form.setValue("longitude", undefined, {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    });
                     return;
                   }
-                  form.setValue("latitude", coords.latitude, { shouldValidate: true });
-                  form.setValue("longitude", coords.longitude, { shouldValidate: true });
+                  form.setValue("latitude", coords.latitude, {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  });
+                  form.setValue("longitude", coords.longitude, {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  });
                   form.clearErrors("latitude");
                 }}
               />
@@ -815,50 +918,16 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
             <div className="space-y-4 rounded-2xl border border-border bg-card p-4">
               <FormField
                 control={form.control}
-                name="address"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>آدرس</FormLabel>
-                    <FormControl>
-                      <Input {...field} disabled={isPending} placeholder="روستا، جاده، نشانی دقیق..." />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
                 name="district"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>منطقه / محله</FormLabel>
                     <FormControl>
-                      <Input {...field} disabled={isPending} placeholder="اختیاری" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>شماره تماس *</FormLabel>
-                    <FormControl>
-                      <div className="relative" dir="ltr">
-                        <Smartphone className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                          {...field}
-                          type="tel"
-                          inputMode="numeric"
-                          className="pl-10 text-center font-mono tracking-wide"
-                          disabled={isPending}
-                          placeholder="09123456789"
-                        />
-                      </div>
+                      <Input
+                        {...field}
+                        disabled={isPending}
+                        placeholder="اختیاری"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -867,8 +936,8 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
             </div>
 
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900">
-              پس از ثبت، محصول شما برای بررسی ارسال می‌شود و پس از تایید در فهرست محصولات نمایش
-              داده خواهد شد.
+              پس از ثبت، محصول شما برای بررسی ارسال می‌شود و پس از تایید در
+              فهرست محصولات نمایش داده خواهد شد.
             </div>
           </section>
         );
@@ -880,17 +949,29 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
 
   if (isEditMode && editLoading && !editData) {
     return (
-      <div className="mx-auto flex min-h-dvh w-full max-w-md items-center justify-center bg-muted/30" dir="rtl">
+      <div
+        className="mx-auto flex min-h-dvh w-full max-w-md items-center justify-center bg-muted/30"
+        dir="rtl"
+      >
         <Loader2 className="size-6 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
-      <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
+    <div
+      className="relative mx-auto min-h-dvh w-full max-w-md bg-muted/30 pb-28"
+      dir="rtl"
+    >
+      <header className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-md border-b border-border bg-background/95 backdrop-blur">
         <div className="flex items-center gap-2 px-4 py-3">
-          <Button type="button" variant="ghost" size="icon" className="shrink-0" onClick={goBack}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="shrink-0"
+            onClick={goBack}
+          >
             <ChevronRight className="size-5" />
           </Button>
           <div className="min-w-0 flex-1">
@@ -898,7 +979,8 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
               {isEditMode ? "ویرایش محصول" : "ثبت محصول جدید"}
             </h1>
             <p className="text-xs text-muted-foreground">
-              مرحله {stepIndex + 1} از {CREATE_PRODUCT_STEPS.length} — {currentStep.label}
+              مرحله {stepIndex + 1} از {CREATE_PRODUCT_STEPS.length} —{" "}
+              {currentStep.label}
             </p>
           </div>
           <Button type="button" variant="ghost" size="sm" asChild>
@@ -920,7 +1002,10 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
       </header>
 
       <Form {...form}>
-        <form onSubmit={onFormSubmit} className="space-y-4 px-4 py-5">
+        <form
+          onSubmit={onFormSubmit}
+          className="space-y-4 px-4 pb-5 pt-[5.75rem]"
+        >
           {businessId && !isEditMode ? (
             <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
               <p className="text-xs text-muted-foreground">اتصال به کسب‌وکار</p>
@@ -943,12 +1028,30 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
 
           <div className="sticky bottom-0 -mx-4 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
             {stepIndex < CREATE_PRODUCT_STEPS.length - 1 ? (
-              <Button type="button" className="w-full rounded-xl py-5" onClick={() => void goNext()}>
+              <Button
+                type="button"
+                className={cn(
+                  "w-full rounded-xl py-5",
+                  !canProceed &&
+                    "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
+                )}
+                disabled={!canProceed}
+                onClick={() => void goNext()}
+              >
                 مرحله بعد
                 <ArrowLeft className="size-4" />
               </Button>
             ) : (
-              <Button type="submit" className="w-full rounded-xl py-5" disabled={isPending}>
+              <Button
+                type="button"
+                className={cn(
+                  "w-full rounded-xl py-5",
+                  !canProceed &&
+                    "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
+                )}
+                disabled={!canProceed || isPending}
+                onClick={() => void form.handleSubmit(submitValues)()}
+              >
                 {isPending ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
@@ -957,7 +1060,7 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
                 ) : (
                   <>
                     {isEditMode ? "ذخیره تغییرات" : "ثبت محصول"}
-                    <ArrowRight className="size-4" />
+                    <ArrowLeft className="size-4" />
                   </>
                 )}
               </Button>
@@ -989,7 +1092,9 @@ export const ProductCreatePageView = ({ editProductId }: ProductCreatePageViewPr
         provincesLoading={provincesLoading}
         citiesLoading={citiesLoading}
         onProvinceChange={(nextProvinceId) => {
-          form.setValue("provinceId", nextProvinceId ?? 0, { shouldValidate: true });
+          form.setValue("provinceId", nextProvinceId ?? 0, {
+            shouldValidate: true,
+          });
           form.setValue("cityId", 0, { shouldValidate: true });
         }}
         onCityChange={(nextCityId) => {

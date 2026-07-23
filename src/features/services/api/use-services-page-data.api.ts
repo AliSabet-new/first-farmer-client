@@ -8,11 +8,10 @@ import {
   LANDING_SECOND_SECTION_ITEMS,
   type LandingShortcutItem,
 } from "@/features/home/components/landing-shortcut/types";
+import { isComingSoonService } from "@/features/services/services.config";
 
 const FEATURED_COUNT = 3;
 
-const NEW_BADGE_LABEL = "جدید";
-const NEW_BADGE_HREFS = new Set(["/suppliers", "/equipment/drone", "/equipment/combine"]);
 const EQUIPMENT_HREFS = new Set(["/equipment/drone", "/equipment/combine"]);
 
 const EQUIPMENT_SERVICE_ITEMS: LandingShortcutItem[] = [
@@ -22,7 +21,8 @@ const EQUIPMENT_SERVICE_ITEMS: LandingShortcutItem[] = [
     href: "/equipment/drone",
     iconKey: "equipmentDrone",
     description: "سم‌پاشی، پایش و نقشه‌برداری",
-    badgeLabel: NEW_BADGE_LABEL,
+    badgeLabel: "به‌زودی",
+    disable: true,
   },
   {
     id: "combine-service",
@@ -30,7 +30,8 @@ const EQUIPMENT_SERVICE_ITEMS: LandingShortcutItem[] = [
     href: "/equipment/combine",
     iconKey: "equipmentCombine",
     description: "برداشت و اجاره کمباین",
-    badgeLabel: NEW_BADGE_LABEL,
+    badgeLabel: "به‌زودی",
+    disable: true,
   },
 ];
 
@@ -52,14 +53,14 @@ const mergeServiceItems = (
   return merged;
 };
 
-const applyNewBadges = (items: LandingShortcutItem[]) =>
+const applyDisabledFlags = (items: LandingShortcutItem[]) =>
   items.map((item) =>
-    NEW_BADGE_HREFS.has(item.href)
-      ? { ...item, badgeLabel: NEW_BADGE_LABEL }
+    isComingSoonService(item.href) || item.disable
+      ? { ...item, disable: true, badgeLabel: item.badgeLabel ?? "به‌زودی" }
       : item,
   );
 
-/** Keep پهپاد / کمباین immediately after تأمین‌کنندگان (same as landing). */
+/** Keep پهپاد / کمباین immediately after تأمین‌کنندگان. */
 const placeEquipmentNextToSuppliers = (items: LandingShortcutItem[]) => {
   const equipment: LandingShortcutItem[] = [];
   const rest: LandingShortcutItem[] = [];
@@ -91,7 +92,7 @@ export const useServicesPageData = () => {
   const items = useMemo(
     () =>
       placeEquipmentNextToSuppliers(
-        applyNewBadges(
+        applyDisabledFlags(
           mergeServiceItems(
             servicesQuery.data?.items ?? [],
             mediaQuery.data?.items ?? [],

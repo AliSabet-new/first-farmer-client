@@ -312,12 +312,9 @@ export const AdminArticleEditorPage = ({ articleId }: { articleId: number }) => 
 
   const updateMutation = useMutation({
     mutationFn: async (body: Record<string, unknown>) => {
-      const formData = new FormData();
-      Object.entries(body).forEach(([key, value]) => {
-        if (value == null || value === "") return;
-        formData.append(key, String(value));
+      return apiForm.patch(`/admin/articles/${articleId}`, {
+        body: articlePayloadToFormData(body),
       });
-      return apiForm.patch(`/admin/articles/${articleId}`, { body: formData });
     },
     onSuccess: async () => {
       toast.success("مقاله با موفقیت ذخیره شد.");

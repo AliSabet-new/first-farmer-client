@@ -43,9 +43,7 @@ export const appendSupplierApplicationFields = (
   formData: FormData,
   payload: Omit<CreateSupplierApplicationPayload, "documents">,
 ) => {
-  if (payload.applicationCategory) {
-    formData.append("applicationCategory", payload.applicationCategory);
-  }
+  formData.append("applicationCategory", payload.applicationCategory ?? "SUPPLIER");
   if (payload.description) formData.append("description", payload.description);
   if (payload.contactPhone) formData.append("contactPhone", payload.contactPhone);
   appendOptional(formData, "contactEmail", payload.contactEmail);
@@ -64,14 +62,20 @@ export const appendSupplierApplicationFields = (
   if (payload.cityId) formData.append("cityId", String(payload.cityId));
   if (payload.capacityNotes) formData.append("capacityNotes", payload.capacityNotes);
   if (payload.coverageNotes) formData.append("coverageNotes", payload.coverageNotes);
-  if (payload.interestTags?.length) {
+  if (payload.interestTags) {
     formData.append("interestTags", JSON.stringify(payload.interestTags));
+  } else if (payload.applicationCategory === "SUPPLIER") {
+    formData.append("interestTags", "[]");
   }
-  if (payload.offeredServices?.length) {
+  if (payload.offeredServices) {
     formData.append("offeredServices", JSON.stringify(payload.offeredServices));
+  } else {
+    formData.append("offeredServices", "[]");
   }
-  if (payload.equipmentCapabilities?.length) {
+  if (payload.equipmentCapabilities) {
     formData.append("equipmentCapabilities", JSON.stringify(payload.equipmentCapabilities));
+  } else if (payload.applicationCategory === "SUPPLIER") {
+    formData.append("equipmentCapabilities", "[]");
   }
 };
 

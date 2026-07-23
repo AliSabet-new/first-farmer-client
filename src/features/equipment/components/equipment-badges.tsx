@@ -1,7 +1,6 @@
 "use client";
 
-import { Tractor } from "lucide-react";
-
+import { CombineIcon } from "@/components/combine-icon";
 import { DroneIcon } from "@/components/drone-icon";
 import { EQUIPMENT_AVAILABILITY_LABELS, type EquipmentKind } from "@/features/equipment/types";
 import { cn } from "@/lib/utils";
@@ -17,7 +16,7 @@ export const EquipmentKindIcon = ({
     return <DroneIcon className={className} />;
   }
 
-  return <Tractor className={className} />;
+  return <CombineIcon className={className} />;
 };
 
 export const AvailabilityBadge = ({

@@ -1,6 +1,7 @@
 import { Shimmer } from "@/components/ui/shimmer";
 
 import { AdGridShimmer } from "@/features/ads/components/ads-shimmer/ad-grid-card-shimmer.view";
+import { SpecialSalesStripShimmer } from "@/features/special-sales/components/special-sales-strip.view";
 
 export const AdsSearchBarShimmer = () => {
   return (
@@ -29,38 +30,7 @@ export const AdsFilterBarShimmer = () => {
   );
 };
 
-export const AdsSpecialSalesStripShimmer = () => {
-  return (
-    <section
-      className="mx-auto mb-2 mt-1 w-full overflow-hidden rounded-xl border border-rose-100/60 bg-gradient-to-b from-slate-50 via-white to-rose-50/30 py-2.5"
-      aria-hidden
-    >
-      <div className="mb-2 flex items-center justify-between px-3">
-        <div className="space-y-1.5 text-right">
-          <Shimmer className="h-4 w-28" />
-          <Shimmer className="h-3 w-20" />
-        </div>
-        <Shimmer className="h-3.5 w-16" />
-      </div>
-
-      <div className="flex gap-2 overflow-hidden px-3">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <div
-            key={index}
-            className="flex h-[96px] w-[220px] shrink-0 overflow-hidden rounded-xl border border-rose-100/80 bg-white shadow-sm"
-          >
-            <Shimmer rounded="none" className="h-full w-20 shrink-0" />
-            <div className="flex flex-1 flex-col justify-between gap-2 p-2">
-              <Shimmer className="h-3 w-full" />
-              <Shimmer className="h-3 w-4/5" />
-              <Shimmer className="h-3 w-16 self-end" />
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-};
+export const AdsSpecialSalesStripShimmer = SpecialSalesStripShimmer;
 
 type AdsFeedShimmerProps = {
   showSpecialSales?: boolean;

@@ -1,5 +1,5 @@
-import { AdminEquipmentPage } from "@/features/admin/components/admin-equipment-page.view";
+import { redirect } from "next/navigation";
 
 export default function AdminEquipmentRoutePage() {
-  return <AdminEquipmentPage />;
+  redirect("/admin/equipment/drone");
 }

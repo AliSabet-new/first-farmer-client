@@ -33,11 +33,25 @@ const truncate = (value: string, max = 72) =>
   value.length > max ? `${value.slice(0, max)}…` : value;
 
 const buildEntityHref = (entityType: string, entityId: number) => {
-  if (entityType !== "LISTING") return null;
-  return [
-    { href: `/ads/${entityId}`, label: "مشاهده آگهی" },
-    { href: `/products/${entityId}`, label: "مشاهده محصول" },
-  ];
+  if (entityType === "CLASSIFIED") {
+    return [{ href: `/ads/${entityId}`, label: "مشاهده آگهی" }];
+  }
+  if (entityType === "OWNER_PRODUCT") {
+    return [{ href: `/products/${entityId}`, label: "مشاهده محصول" }];
+  }
+  if (entityType === "LISTING") {
+    return [
+      { href: `/ads/${entityId}`, label: "مشاهده آگهی (احتمالی)" },
+      { href: `/products/${entityId}`, label: "مشاهده محصول (احتمالی)" },
+    ];
+  }
+  if (entityType === "USER") {
+    return [{ href: `/users/${entityId}`, label: "مشاهده کاربر" }];
+  }
+  if (entityType === "ARTICLE") {
+    return [{ href: `/articles/${entityId}`, label: "مشاهده مقاله" }];
+  }
+  return null;
 };
 
 export const AdminReportsPage = () => {
@@ -115,11 +129,19 @@ export const AdminReportsPage = () => {
       {
         accessorKey: "entityId",
         header: "موجودیت",
-        cell: ({ row }) => (
-          <span dir="ltr" className="font-mono text-xs">
-            #{String(row.original.entityId ?? "—")}
-          </span>
-        ),
+        cell: ({ row }) => {
+          const type = String(row.original.entityType ?? "");
+          const id = String(row.original.entityId ?? "—");
+          const typeLabel = REPORT_ENTITY_TYPE_LABELS[type] ?? type;
+          return (
+            <span className="text-xs">
+              <span className="font-medium">{typeLabel}</span>{" "}
+              <span dir="ltr" className="font-mono text-muted-foreground">
+                #{id}
+              </span>
+            </span>
+          );
+        },
       },
       {
         accessorKey: "description",

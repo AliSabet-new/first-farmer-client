@@ -18,6 +18,7 @@ export type ProductSpecialSaleItem = {
   discountedPriceLabel: string | null;
   discountPercent: number | null;
   href: string;
+  promotionUntil: string | null;
 };
 
 type SpecialSalesApiResponse = {
@@ -50,6 +51,7 @@ const normalizeItem = (item: ProductFeedApiItem): ProductSpecialSaleItem => {
     discountedPriceLabel: discountedPrice != null ? formatCurrency(discountedPrice) : null,
     discountPercent,
     href: `/products/${item.id}`,
+    promotionUntil: item.promotionUntil ?? null,
   };
 };
 

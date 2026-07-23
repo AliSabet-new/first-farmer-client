@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Building2, ChevronLeft, Tractor } from "lucide-react";
+import { Building2, ChevronLeft } from "lucide-react";
 
+import { CombineIcon } from "@/components/combine-icon";
 import { DroneIcon } from "@/components/drone-icon";
 
 import {
@@ -25,7 +26,7 @@ export type ApplyCategoryOption = {
 const CATEGORY_ICON: Record<SupplierApplicationCategory, React.ReactNode> = {
   SUPPLIER: <Building2 className="size-5" />,
   DRONE: <DroneIcon className="size-5" />,
-  COMBINE: <Tractor className="size-5" />,
+  COMBINE: <CombineIcon className="size-5" />,
 };
 
 const CATEGORY_TONE: Record<SupplierApplicationCategory, string> = {

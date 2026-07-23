@@ -4,6 +4,7 @@ import { API_URL } from "@/constants";
 import { apiRequest } from "@/lib/api-request";
 import { formatCurrency } from "@/lib/format-currency";
 import { resolveProductCoverUrl } from "@/features/ads/api/listing-media.utils";
+import { formatProductWeight } from "@/features/products/api/product-feed.utils";
 import { getProcessStatusDisplayLabel } from "@/features/products/utils/process-status";
 
 import type {
@@ -11,27 +12,6 @@ import type {
   LandingOwnerProductItem,
   LandingOwnerProductsApiResponse,
 } from "@/features/home/components/landing-owner-products/api/landing-owner-products.types";
-
-const formatWeight = (weight: string | null | undefined) => {
-  if (weight == null || weight === "") return { label: null, unit: null };
-
-  const numValue = Number(weight);
-  if (!Number.isFinite(numValue) || numValue <= 0) {
-    return { label: null, unit: null };
-  }
-
-  if (numValue < 1 && numValue % 1 !== 0) {
-    return {
-      label: formatCurrency(Math.round(numValue * 1000)),
-      unit: "کیلوگرم",
-    };
-  }
-
-  return {
-    label: formatCurrency(numValue),
-    unit: "تن",
-  };
-};
 
 const normalizeItem = (item: LandingOwnerProductApiItem): LandingOwnerProductItem => {
   const coverImageUrl = resolveProductCoverUrl(item.coverImage);
@@ -43,7 +23,10 @@ const normalizeItem = (item: LandingOwnerProductApiItem): LandingOwnerProductIte
     item.discount != null && Number(item.discount) > 0 ? Number(item.discount) : null;
   const discountedPrice =
     hasPrice && discountPercent != null ? Math.round(price * (1 - discountPercent / 100)) : null;
-  const { label: weightLabel, unit: weightUnit } = formatWeight(item.weight);
+  const { label: weightLabel, unit: weightUnit } = formatProductWeight(
+    item.weight,
+    item.weightUnit,
+  );
 
   return {
     id: item.id,
@@ -58,10 +41,6 @@ const normalizeItem = (item: LandingOwnerProductApiItem): LandingOwnerProductIte
     weightUnit,
     discountPercent,
     publishedAt: item.publishedAt ?? item.createdAt ?? null,
-    promotionTier: item.promotionTier ?? null,
-    promotionBadgeLabel: item.promotionBadgeLabel ?? null,
-    promotionUntil: item.promotionUntil ?? null,
-    promotionIsQuickSale: item.promotionIsQuickSale ?? item.promotionTier === 3,
     processStatus: item.processStatus ?? null,
     processStatusLabel: getProcessStatusDisplayLabel(item.processStatus),
   };

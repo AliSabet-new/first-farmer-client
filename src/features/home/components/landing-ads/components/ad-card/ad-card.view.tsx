@@ -1,19 +1,13 @@
 "use client";
 
-import { ChevronLeft, Play, Zap } from "lucide-react";
+import { ChevronLeft, Play } from "lucide-react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
 
 import {
-  getPromotionBadgeTone,
-  promotionBadgeClassName,
-  PROMOTION_TIER,
-} from "@/lib/listing-promotion";
-import {
   formatRelativeItemTime,
   shouldShowRelativeItemTime,
 } from "@/lib/format-relative-time";
-import { cn } from "@/lib/utils";
 
 import type { AdCardProps } from "@/features/home/components/landing-ads/components/ad-card/types";
 
@@ -22,9 +16,6 @@ const AD_IMAGE_SIZES = "(max-width: 28rem) 82vw, 22rem";
 export const AdCard = ({ item, priority = false }: AdCardProps) => {
   const hasDiscount =
     item.discountPercent != null && item.discountedPriceLabel != null;
-  const badgeTone = item.promotionBadgeLabel
-    ? getPromotionBadgeTone(item.promotionTier)
-    : null;
   const timeLabel = shouldShowRelativeItemTime(item.publishedAt)
     ? formatRelativeItemTime(item.publishedAt)
     : null;
@@ -53,23 +44,6 @@ export const AdCard = ({ item, priority = false }: AdCardProps) => {
         {hasDiscount ? (
           <span className="absolute inset-e-2 top-1.5 z-10 rounded-md bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
             {item.discountPercent}%
-          </span>
-        ) : null}
-
-        {item.promotionBadgeLabel &&
-        badgeTone &&
-        item.promotionTier !== PROMOTION_TIER.DISCOUNT ? (
-          <span
-            className={cn(
-              "absolute inset-s-2 top-1.5 z-10 inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[9px] font-bold shadow-sm",
-              item.hasVideo && "top-8",
-              promotionBadgeClassName(badgeTone),
-            )}
-          >
-            {item.promotionTier === PROMOTION_TIER.QUICK_SALE ? (
-              <Zap size={10} />
-            ) : null}
-            {item.promotionBadgeLabel}
           </span>
         ) : null}
       </div>

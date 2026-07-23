@@ -8,4 +8,5 @@ export type ShortcutItemProps = {
   priority?: boolean;
   /** Quiet circle grid, or square tile cards (3-up home services) */
   variant?: "default" | "minimal" | "tile";
+  disable?: boolean;
 };

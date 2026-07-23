@@ -545,6 +545,8 @@ export const AdminPlatformSettingsPage = () => {
   const [newBannerSortOrder, setNewBannerSortOrder] = useState("0");
   const [newBannerActive, setNewBannerActive] = useState(true);
   const [newBannerFile, setNewBannerFile] = useState<File | null>(null);
+  const [bannerLinkDrafts, setBannerLinkDrafts] = useState<Record<string, string>>({});
+  const [bannerTitleDrafts, setBannerTitleDrafts] = useState<Record<string, string>>({});
 
   const userVideoQuery = useQuery({
     queryKey: ["admin", "platform-settings", "user_video_upload"],
@@ -612,18 +614,36 @@ export const AdminPlatformSettingsPage = () => {
   });
 
   const updateBannerMutation = useMutation({
-    mutationFn: async ({ itemId, isActive }: { itemId: string; isActive: boolean }) =>
-      adminApi.patch(`platform-settings/landing-banners/${itemId}`, { isActive }),
+    mutationFn: async ({
+      itemId,
+      isActive,
+      linkUrl,
+      title,
+    }: {
+      itemId: string;
+      isActive?: boolean;
+      linkUrl?: string | null;
+      title?: string | null;
+    }) => {
+      const body: Record<string, unknown> = {};
+      if (isActive !== undefined) body.isActive = isActive;
+      if (linkUrl !== undefined) body.linkUrl = linkUrl?.trim() ? linkUrl.trim() : null;
+      if (title !== undefined) body.title = title?.trim() ? title.trim() : null;
+      return adminApi.patch(`platform-settings/landing-banners/${itemId}`, body);
+    },
     onSuccess: async () => {
-      toast.success("وضعیت بنر به‌روزرسانی شد.");
+      toast.success("بنر به‌روزرسانی شد.");
       await queryClient.invalidateQueries({ queryKey: ["admin", "platform-settings", "landing-banners"] });
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || "به‌روزرسانی بنر انجام نشد");
     },
   });
 
   const deleteBannerMutation = useMutation({
     mutationFn: async (itemId: string) => adminApi.remove("platform-settings/landing-banners", itemId),
     onSuccess: async () => {
-      toast.success("بنر حذف شد.");
+      toast.success("بنر و تصویر آن حذف شد.");
       await queryClient.invalidateQueries({ queryKey: ["admin", "platform-settings", "landing-banners"] });
     },
   });
@@ -734,7 +754,7 @@ export const AdminPlatformSettingsPage = () => {
         <div className="flex items-center justify-between gap-3">
           <div>
             <h3 className="font-medium">بنرهای صفحه اصلی</h3>
-            <p className="text-sm text-muted-foreground">آپلود بنر جدید، فعال/غیرفعال و حذف</p>
+            <p className="text-sm text-muted-foreground">آپلود بنر جدید، ویرایش لینک، فعال/غیرفعال و حذف (همراه فایل تصویر)</p>
             <p className="mt-1 text-xs font-medium text-primary" dir="rtl">
               {LANDING_BANNER_UPLOAD.hintFa}
             </p>
@@ -789,43 +809,108 @@ export const AdminPlatformSettingsPage = () => {
               const id = String(item.id ?? "");
               const image = resolveStorageUrl(String(item.imagePath ?? "")) ?? "";
               const isActive = Boolean(item.isActive);
+              const savedLink = String(item.linkUrl ?? "");
+              const savedTitle = String(item.title ?? "");
+              const draftLink = bannerLinkDrafts[id] ?? savedLink;
+              const draftTitle = bannerTitleDrafts[id] ?? savedTitle;
+              const linkDirty = draftLink.trim() !== savedLink.trim();
+              const titleDirty = draftTitle.trim() !== savedTitle.trim();
+              const metaDirty = linkDirty || titleDirty;
+
               return (
-                <div key={id} className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
-                  <div
-                    className="relative h-14 w-28 overflow-hidden rounded border"
-                    style={{ aspectRatio: LANDING_BANNER_UPLOAD.aspectRatio }}
-                  >
-                    <Image
-                      src={image}
-                      alt={String(item.title ?? "banner")}
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
+                <div key={id} className="space-y-3 rounded-lg border p-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div
+                      className="relative h-14 w-28 overflow-hidden rounded border"
+                      style={{ aspectRatio: LANDING_BANNER_UPLOAD.aspectRatio }}
+                    >
+                      <Image
+                        src={image}
+                        alt={savedTitle || "banner"}
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="min-w-52 flex-1 space-y-2">
+                      <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">عنوان</Label>
+                        <Input
+                          value={draftTitle}
+                          onChange={(e) =>
+                            setBannerTitleDrafts((prev) => ({ ...prev, [id]: e.target.value }))
+                          }
+                          placeholder="بدون عنوان"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">لینک</Label>
+                        <Input
+                          value={draftLink}
+                          onChange={(e) =>
+                            setBannerLinkDrafts((prev) => ({ ...prev, [id]: e.target.value }))
+                          }
+                          placeholder="/products یا https://..."
+                          dir="ltr"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={!metaDirty || updateBannerMutation.isPending}
+                        onClick={() =>
+                          updateBannerMutation.mutate(
+                            {
+                              itemId: id,
+                              linkUrl: draftLink,
+                              title: draftTitle,
+                            },
+                            {
+                              onSuccess: () => {
+                                setBannerLinkDrafts((prev) => {
+                                  const next = { ...prev };
+                                  delete next[id];
+                                  return next;
+                                });
+                                setBannerTitleDrafts((prev) => {
+                                  const next = { ...prev };
+                                  delete next[id];
+                                  return next;
+                                });
+                              },
+                            },
+                          )
+                        }
+                      >
+                        ذخیره لینک
+                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          checked={isActive}
+                          onCheckedChange={(next) =>
+                            updateBannerMutation.mutate({ itemId: id, isActive: next })
+                          }
+                          disabled={updateBannerMutation.isPending}
+                        />
+                        <span className="text-sm">{isActive ? "فعال" : "غیرفعال"}</span>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => {
+                          if (!window.confirm("بنر و فایل تصویر از سرور حذف شود؟")) return;
+                          deleteBannerMutation.mutate(id);
+                        }}
+                        disabled={deleteBannerMutation.isPending}
+                      >
+                        حذف
+                      </Button>
+                    </div>
                   </div>
-                  <div className="min-w-52 flex-1">
-                    <p className="font-medium">{String(item.title ?? "بدون عنوان")}</p>
-                    <p className="text-xs text-muted-foreground" dir="ltr">
-                      {String(item.linkUrl ?? "—")}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Switch
-                      checked={isActive}
-                      onCheckedChange={(next) => updateBannerMutation.mutate({ itemId: id, isActive: next })}
-                      disabled={updateBannerMutation.isPending}
-                    />
-                    <span className="text-sm">{isActive ? "فعال" : "غیرفعال"}</span>
-                  </div>
-                  <Button
-                type="button"
-                    variant="destructive"
-                    onClick={() => deleteBannerMutation.mutate(id)}
-                    disabled={deleteBannerMutation.isPending}
-                  >
-                    حذف
-                  </Button>
-          </div>
+                </div>
               );
             })
           )}

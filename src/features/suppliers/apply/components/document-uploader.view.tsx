@@ -19,6 +19,8 @@ type DocumentUploaderProps = {
   onChange: (items: DocumentItem[]) => void;
   disabled?: boolean;
   error?: string | null;
+  title?: string;
+  description?: string;
 };
 
 const createClientId = () => `doc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -28,6 +30,8 @@ export const DocumentUploader = ({
   onChange,
   disabled = false,
   error,
+  title = "مدارک کسب‌وکار",
+  description = "چند فایل تصویر یا PDF — حداقل ۱ و حداکثر ۱۰",
 }: DocumentUploaderProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -76,10 +80,8 @@ export const DocumentUploader = ({
       <div className="rounded-xl border border-dashed border-border bg-muted/20 p-4">
         <div className="flex flex-col items-center gap-2 text-center">
           <Upload className="size-8 text-muted-foreground/60" />
-          <p className="text-sm font-medium text-foreground">بارگذاری مدارک</p>
-          <p className="text-xs text-muted-foreground">
-            تصویر یا PDF — حداقل ۱ و حداکثر ۱۰ فایل
-          </p>
+          <p className="text-sm font-medium text-foreground">{title}</p>
+          <p className="text-xs text-muted-foreground">{description}</p>
           <Button
             type="button"
             variant="outline"
@@ -88,7 +90,7 @@ export const DocumentUploader = ({
             onClick={() => inputRef.current?.click()}
           >
             <ImagePlus className="size-4" />
-            انتخاب فایل
+            افزودن فایل
           </Button>
           <input
             ref={inputRef}

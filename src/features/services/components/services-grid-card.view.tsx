@@ -1,23 +1,28 @@
 "use client";
 
-import { Link } from "@/components/link";
+import { ShortcutDisabledLink } from "@/features/home/components/landing-shortcut/components/shortcut-disabled-link.view";
 import { ShortcutTileRingBadge } from "@/features/home/components/landing-shortcut/components/shortcut-tile-ring-badge.view";
 import { ShortcutIcon } from "@/features/home/components/landing-shortcut/utils/shortcut-icons";
 import { formatCountLabel } from "@/features/home/components/landing-shortcut/utils/format-count-label";
 import type { LandingShortcutItem } from "@/features/home/components/landing-shortcut/types";
+import { useComingSoonServiceDisabled } from "@/features/services/hooks/use-coming-soon-service-disabled";
 import { cn } from "@/lib/utils";
 
 type ServicesGridCardProps = {
   item: LandingShortcutItem;
   featured?: boolean;
   showCount?: boolean;
+  disable?: boolean;
 };
 
 export const ServicesGridCard = ({
   item,
   featured = false,
   showCount = false,
+  disable = false,
 }: ServicesGridCardProps) => {
+  const { resolveDisabled } = useComingSoonServiceDisabled();
+  const isDisabled = resolveDisabled(disable || item.disable);
   const hasCount = showCount && item.count != null;
   const badge = item.badgeLabel?.trim();
 
@@ -30,21 +35,30 @@ export const ServicesGridCard = ({
       </span>
     </span>
   ) : (
-    <span className="relative block size-[3.6rem] overflow-hidden rounded-full bg-muted/45 ring-1 ring-border/50 transition duration-200 group-hover:ring-primary/30">
+    <span
+      className={cn(
+        "relative block size-[3.6rem] overflow-hidden rounded-full bg-muted/45 ring-1 ring-border/50 transition duration-200",
+        !isDisabled && "group-hover:ring-primary/30",
+      )}
+    >
       <ShortcutIcon iconKey={item.iconKey} alt={item.title} />
     </span>
   );
 
   return (
-    <Link
+    <ShortcutDisabledLink
       href={item.href}
+      isDisabled={isDisabled}
       className="group mx-auto flex w-full max-w-[5.25rem] flex-col items-center gap-1.5 text-center transition-transform active:scale-[0.97]"
     >
       {badge ? <ShortcutTileRingBadge label={badge}>{icon}</ShortcutTileRingBadge> : icon}
 
       <span
         className={cn(
-          "line-clamp-2 w-full leading-snug text-foreground transition-colors group-hover:text-primary",
+          "line-clamp-2 w-full leading-snug transition-colors",
+          isDisabled
+            ? "text-muted-foreground"
+            : "text-foreground group-hover:text-primary",
           featured ? "text-[12px] font-semibold" : "text-[11px] font-medium",
         )}
       >
@@ -56,6 +70,6 @@ export const ServicesGridCard = ({
           {formatCountLabel(item.count ?? 0)}
         </span>
       ) : null}
-    </Link>
+    </ShortcutDisabledLink>
   );
 };

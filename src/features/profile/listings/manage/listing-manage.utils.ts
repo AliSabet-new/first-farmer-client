@@ -35,7 +35,10 @@ export const normalizeMyProductManageDetail = (
   const approvalMeta = getListingApprovalMeta(item.approvalStatus);
   const activeMeta = getListingActiveMeta(item.status);
   const statusMeta = getListingStatusMeta(item.approvalStatus, item.status);
-  const { label: weightLabel, unit: weightUnit } = formatProductWeight(item.weight);
+  const { label: weightLabel, unit: weightUnit } = formatProductWeight(
+    item.weight,
+    item.weightUnit,
+  );
 
   return {
     id: item.id,

@@ -17,14 +17,22 @@ type ProductDetailMapProps = {
 export const ProductDetailMap = ({ latitude, longitude, className }: ProductDetailMapProps) => {
   const [fullscreen, setFullscreen] = useState(false);
 
-  const center = { latitude, longitude };
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  const hasValidCoords = Number.isFinite(lat) && Number.isFinite(lng);
+
+  if (!hasValidCoords) return null;
+
+  const mapKey = `${lat.toFixed(6)}-${lng.toFixed(6)}`;
   const initialView = {
-    ...center,
-    zoom: 13,
+    latitude: lat,
+    longitude: lng,
+    zoom: 14,
   };
 
   const previewMap = (interactive: boolean, height: string) => (
     <Map
+      key={`${interactive ? "full" : "preview"}-${mapKey}`}
       initialViewState={initialView}
       mapStyle={DEFAULT_MAP_STYLE}
       style={{ width: "100%", height }}
@@ -35,8 +43,9 @@ export const ProductDetailMap = ({ latitude, longitude, className }: ProductDeta
       doubleClickZoom={interactive}
       touchZoomRotate={interactive}
       attributionControl={interactive ? { compact: true } : false}
+      reuseMaps={false}
     >
-      <Marker longitude={longitude} latitude={latitude} anchor="bottom">
+      <Marker longitude={lng} latitude={lat} anchor="bottom">
         <div className="flex flex-col items-center">
           <div className="rounded-full bg-rose-500 p-1.5 shadow-lg ring-2 ring-white">
             <MapPin className="h-5 w-5 text-white" fill="white" />

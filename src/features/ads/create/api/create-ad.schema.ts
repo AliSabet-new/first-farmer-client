@@ -90,13 +90,5 @@ export const CREATE_AD_STEP_FIELDS: Record<CreateAdStepId, (keyof CreateAdFormVa
   media: [],
   details: ["title", "categoryId", "listingType", "description", "attributes"],
   pricing: ["price", "isFixedPrice", "isNegotiable", "isExchangeable", "discount"],
-  location: [
-    "provinceId",
-    "cityId",
-    "contactPhone",
-    "latitude",
-    "longitude",
-    "address",
-    "district",
-  ],
+  location: ["provinceId", "cityId", "latitude", "longitude", "district"],
 };

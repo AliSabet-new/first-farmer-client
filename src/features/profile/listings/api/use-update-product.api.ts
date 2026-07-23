@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { apiForm } from "@/lib/api-client";
 
 import type { CreateProductFormValues } from "@/features/products/create/api/create-product.schema";
+import { weightUnitToApi } from "@/features/products/create/components/product-weight-input.view";
 
 export type UpdateProductPayload = CreateProductFormValues & {
   media?: File[];
@@ -13,8 +14,12 @@ export type UpdateProductPayload = CreateProductFormValues & {
   videoPublicId?: string | null;
 };
 
-const appendIfPresent = (formData: FormData, key: string, value: string | number | boolean | undefined) => {
-  if (value === undefined || value === "") return;
+const appendIfPresent = (
+  formData: FormData,
+  key: string,
+  value: string | number | boolean | null | undefined,
+) => {
+  if (value === undefined || value === null || value === "") return;
   formData.append(key, String(value));
 };
 
@@ -36,6 +41,7 @@ export const useUpdateProduct = (productId: number) => {
 
       appendIfPresent(formData, "description", payload.description);
       appendIfPresent(formData, "weight", payload.weight);
+      appendIfPresent(formData, "weightUnit", weightUnitToApi(payload.weightUnit));
       if (!payload.isNegotiable) {
         appendIfPresent(formData, "discount", payload.discount);
       }
