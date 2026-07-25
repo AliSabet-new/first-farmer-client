@@ -6,6 +6,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Disables double-tap zoom; keeps normal pan/scroll */
   touch-action: manipulation;
 }
 

@@ -15,7 +15,8 @@ type Rule = {
   render: (inner: ReactNode, key: string) => ReactNode;
 };
 
-const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegExp = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * open + non-space-led content + optional spaces + close
@@ -76,7 +77,11 @@ const RULES: Rule[] = [
 
 const HAS_MARKER = /[*_~`|]/;
 
-const applyRule = (nodes: ReactNode[], rule: Rule, ruleIndex: number): ReactNode[] =>
+const applyRule = (
+  nodes: ReactNode[],
+  rule: Rule,
+  ruleIndex: number,
+): ReactNode[] =>
   nodes.flatMap((node, nodeIndex) => {
     if (typeof node !== "string") return node;
 

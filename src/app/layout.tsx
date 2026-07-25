@@ -1,3 +1,4 @@
+import { DisableZoom } from "@/components/disable-zoom";
 import { Toaster } from "sonner";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 
@@ -28,6 +29,7 @@ export default async function RootLayout({
       <body
         className={`antialiased ${snapp.className} ${kalameh.className} ${iransans.className} font-[iransans]`}
       >
+        <DisableZoom />
         <SessionProvider initialHasSession={hasSession}>
           <NuqsAdapter>
             <QueryProvider>

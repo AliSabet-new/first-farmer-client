@@ -22,16 +22,27 @@ export const TicketMessageBubble = ({
     return (
       <div className="flex justify-center py-1">
         <div className="max-w-[90%] rounded-xl border border-dashed border-amber-500/40 bg-amber-500/10 px-3 py-2 text-center">
-          <p className="text-[10px] font-medium text-amber-800">یادداشت داخلی</p>
-          <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-6 text-foreground">{body}</p>
-          <p className="mt-1 text-[10px] text-muted-foreground">{formatMessageTime(createdAt)}</p>
+          <p className="text-[10px] font-medium text-amber-800">
+            یادداشت داخلی
+          </p>
+          <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-6 text-foreground">
+            {body}
+          </p>
+          <p className="mt-1 text-[10px] text-muted-foreground">
+            {formatMessageTime(createdAt)}
+          </p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className={cn("flex w-full px-1", isOwn ? "justify-end" : "justify-start")}>
+    <div
+      className={cn(
+        "flex w-full px-1",
+        isOwn ? "justify-end" : "justify-start",
+      )}
+    >
       <div
         className={cn(
           "max-w-[82%] overflow-hidden rounded-2xl text-sm shadow-sm",
@@ -41,9 +52,13 @@ export const TicketMessageBubble = ({
         )}
       >
         {!isOwn && senderLabel ? (
-          <p className="px-3 pt-2 text-[10px] font-medium text-muted-foreground">{senderLabel}</p>
+          <p className="px-3 pt-2 text-[10px] font-medium text-muted-foreground">
+            {senderLabel}
+          </p>
         ) : null}
-        <p className="whitespace-pre-wrap break-words px-3 py-2 leading-6">{body}</p>
+        <p className="whitespace-pre-wrap break-words px-3 py-2 leading-6">
+          {body}
+        </p>
         <div
           className={cn(
             "flex justify-end px-2 pb-1.5 text-[10px]",
