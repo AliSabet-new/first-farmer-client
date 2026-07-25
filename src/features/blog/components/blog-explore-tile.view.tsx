@@ -1,0 +1,113 @@
+"use client";
+
+import { Play } from "lucide-react";
+import { Image } from "@/components/app-image";
+import Link from "next/link";
+
+import { blogTagPath } from "@/features/blog/api/blog.utils";
+import type { BlogTagApiItem } from "@/features/blog/api/blog.types";
+import {
+  resolveBlogCategoryTone,
+  type BlogCategoryBadgeTone,
+} from "@/features/blog/components/blog-category-badge.utils";
+import { cn } from "@/lib/utils";
+
+type BlogExploreTileProps = {
+  tag: BlogTagApiItem;
+  variant?: "hero" | "square" | "banner";
+  priority?: boolean;
+};
+
+const TONE_GRADIENT: Record<BlogCategoryBadgeTone, string> = {
+  news: "from-emerald-500 to-emerald-950",
+  video: "from-sky-500 to-sky-950",
+  tutorial: "from-violet-500 to-violet-950",
+  experience: "from-orange-400 to-orange-950",
+  analysis: "from-teal-500 to-teal-950",
+  default: "from-stone-500 to-stone-900",
+};
+
+const toFaDigits = (value: number) =>
+  new Intl.NumberFormat("fa-IR", { useGrouping: false }).format(value);
+
+export const BlogExploreTile = ({
+  tag,
+  variant = "square",
+  priority = false,
+}: BlogExploreTileProps) => {
+  const tone = resolveBlogCategoryTone(tag.name);
+  const count = tag.postCount ?? 0;
+  const isBanner = variant === "banner";
+  const isHero = variant === "hero";
+
+  return (
+    <Link
+      href={blogTagPath(tag.slug)}
+      className={cn(
+        "group relative block overflow-hidden bg-stone-200 rounded-sm",
+        isHero && "col-span-2 row-span-2 h-full min-h-0",
+        variant === "square" && "aspect-square",
+        isBanner && "relative block w-full aspect-[2.4/1]",
+      )}
+    >
+      {tag.coverImageUrl ? (
+        <Image
+          src={tag.coverImageUrl}
+          alt={tag.name}
+          fill
+          sizes={isBanner || isHero ? "100vw" : "33vw"}
+          aboveFold={priority}
+          className="object-cover transition-transform duration-500 ease-out group-hover:scale-105 group-active:scale-[1.02]"
+        />
+      ) : (
+        <div className={cn("absolute inset-0 bg-gradient-to-br", TONE_GRADIENT[tone])} />
+      )}
+
+      <div
+        className={cn(
+          "absolute inset-0",
+          isBanner
+            ? "bg-gradient-to-t from-black/70 via-black/35 to-black/25"
+            : "bg-gradient-to-t from-black/80 via-black/20 to-transparent",
+        )}
+      />
+
+      {isBanner ? (
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 px-4">
+          <span className="flex size-14 items-center justify-center rounded-full bg-white/20 text-white shadow-lg ring-2 ring-white/40 backdrop-blur-md transition duration-300 group-hover:scale-105 group-active:scale-95">
+            <Play size={26} className="ms-0.5 fill-white" />
+          </span>
+          <h3 className="text-[15px] font-extrabold tracking-tight text-white drop-shadow">
+            {tag.name}
+          </h3>
+          {count > 0 ? (
+            <p className="text-[11px] font-medium text-white/75">
+              {toFaDigits(count)} مطلب
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <div className={cn("absolute inset-x-0 bottom-0 z-10", isHero ? "p-3" : "p-2")}>
+          <h3
+            className={cn(
+              "line-clamp-2 font-extrabold leading-snug text-white drop-shadow",
+              isHero ? "text-[16px]" : "text-[12px]",
+            )}
+          >
+            {tag.name}
+          </h3>
+          {count > 0 ? (
+            <p
+              className={cn(
+                "mt-0.5 font-medium text-white/70",
+                isHero ? "text-[11px]" : "text-[10px]",
+              )}
+            >
+              {toFaDigits(count)} مطلب
+            </p>
+          ) : null}
+        </div>
+      )}
+    </Link>
+  );
+};

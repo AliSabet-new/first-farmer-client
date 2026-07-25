@@ -33,14 +33,24 @@ export const ListingOwnerCard = ({
   };
   const displayName = profileDisplayName(profileLike);
   const avatarUrl = resolveStorageUrl(owner.avatar);
-  const { isFollowing, isPending, isSelf, toggle } = useFollowUser(owner.id, backlink);
+  const { isFollowing, isPending, isSelf, toggle } = useFollowUser(
+    owner.id,
+    backlink,
+  );
   const profileHref = isSelf ? "/profile" : `/users/${owner.id}`;
 
   return (
-    <section className={cn("mx-3 mt-5 flex items-center gap-3 border-y border-border py-4", className)}>
+    <section
+      className={cn(
+        "mx-3 mt-5 flex items-center gap-3 border-y border-border py-4",
+        className,
+      )}
+    >
       <Link href={profileHref} className="shrink-0">
         <Avatar className="size-12">
-          {avatarUrl ? <AvatarImage src={avatarUrl} alt="" className="object-cover" /> : null}
+          {avatarUrl ? (
+            <AvatarImage src={avatarUrl} alt="" className="object-cover" />
+          ) : null}
           <AvatarFallback className="bg-muted text-sm font-semibold text-muted-foreground">
             {profileInitials(profileLike)}
           </AvatarFallback>
@@ -49,10 +59,18 @@ export const ListingOwnerCard = ({
 
       <div className="min-w-0 flex-1 text-right">
         <p className="text-[11px] text-muted-foreground">{label}</p>
-        <Link href={profileHref} className="mt-0.5 inline-flex max-w-full items-center gap-1">
-          <span className="truncate text-sm font-semibold text-foreground">{displayName}</span>
+        <Link
+          href={profileHref}
+          className="mt-0.5 inline-flex max-w-full items-center gap-1"
+        >
+          <span className="truncate text-sm font-semibold text-foreground">
+            {displayName}
+          </span>
           {owner.isVerified ? (
-            <BadgeCheck className="size-3.5 shrink-0 text-secondary" aria-label="تأیید شده" />
+            <BadgeCheck
+              className="size-3.5 shrink-0 text-secondary"
+              aria-label="تأیید شده"
+            />
           ) : null}
         </Link>
       </div>
@@ -66,7 +84,11 @@ export const ListingOwnerCard = ({
           variant={isFollowing ? "outline" : "default"}
           className="h-9 shrink-0 rounded-lg px-3 text-xs"
         >
-          {isFollowing ? <UserCheck className="size-3.5" /> : <UserPlus className="size-3.5" />}
+          {isFollowing ? (
+            <UserCheck className="size-3.5" />
+          ) : (
+            <UserPlus className="size-3.5" />
+          )}
           {isFollowing ? "دنبال‌شده" : "دنبال‌کننده"}
         </Button>
       ) : (

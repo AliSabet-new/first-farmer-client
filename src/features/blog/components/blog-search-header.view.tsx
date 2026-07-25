@@ -12,7 +12,7 @@ type BlogSearchHeaderProps = {
 export const BlogSearchHeader = ({ value, onChange, onSubmit, onClear }: BlogSearchHeaderProps) => {
   return (
     <form
-      className="px-3 pt-2"
+      className="px-3 py-1.5"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
@@ -26,7 +26,7 @@ export const BlogSearchHeader = ({ value, onChange, onSubmit, onClear }: BlogSea
           onChange={(event) => onChange(event.target.value)}
           placeholder="جستجوی مقالات"
           aria-label="جستجوی مقالات"
-          className="w-full rounded-xl bg-transparent py-2.5 pe-3 ps-16 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none"
+          className="w-full rounded-xl bg-transparent py-2 pe-3 ps-16 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none"
         />
 
         <div className="absolute inset-s-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5">

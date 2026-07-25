@@ -25,6 +25,9 @@ export type BlogTagApiItem = {
   id: number;
   name: string;
   slug: string;
+  postCount?: number;
+  coverImagePath?: string | null;
+  coverImageUrl?: string | null;
 };
 
 export type BlogFeedPagination = {

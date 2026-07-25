@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { parseAsStringEnum, useQueryState } from "nuqs";
 
 /**
  * Survives client-side step changes within the same JS session, but resets on full
@@ -11,17 +12,23 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 let listingWizardSessionActive = false;
 
 /**
- * Multi-step form navigation via `?step=` in the URL.
+ * Multi-step form navigation via nuqs `?step=` in the URL.
  * - Next uses history.push so the browser back button returns one form step.
  * - Refresh / cold load always returns to the first step (form data is lost).
- * - Never call router inside a React setState updater (that triggers Router updates during render).
  */
 export function useListingFormWizardStep<TId extends string>(
   steps: readonly { id: TId; label: string }[],
 ) {
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const stepIds = useMemo(() => steps.map((step) => step.id) as [TId, ...TId[]], [steps]);
+  const firstId = steps[0]!.id;
+
+  const stepParser = useMemo(
+    () => parseAsStringEnum<TId>(stepIds).withDefault(firstId),
+    [firstId, stepIds],
+  );
+
+  const [stepId, setStepId] = useQueryState("step", stepParser);
   const stepAdvanceLockRef = useRef(false);
   /** How many in-session forward navigations can be undone with history.back(). */
   const pushDepthRef = useRef(0);
@@ -29,14 +36,12 @@ export function useListingFormWizardStep<TId extends string>(
   const coldStartHandledRef = useRef(false);
 
   const stepIndex = useMemo(() => {
-    const raw = searchParams.get("step");
-    const idx = steps.findIndex((step) => step.id === raw);
+    const idx = steps.findIndex((step) => step.id === stepId);
     return idx >= 0 ? idx : 0;
-  }, [searchParams, steps]);
+  }, [stepId, steps]);
 
   const currentStep = steps[stepIndex]!;
 
-  // Keep push-depth aligned when the user uses browser back/forward.
   useEffect(() => {
     const prev = prevStepIndexRef.current;
     if (stepIndex < prev) {
@@ -45,53 +50,34 @@ export function useListingFormWizardStep<TId extends string>(
     prevStepIndexRef.current = stepIndex;
   }, [stepIndex]);
 
-  const buildStepUrl = useCallback(
-    (stepId: string) => {
-      const params = new URLSearchParams(searchParams.toString());
-      params.set("step", stepId);
-      return `${pathname}?${params.toString()}`;
-    },
-    [pathname, searchParams],
-  );
-
   // Cold load / refresh: form state is empty → always land on the first step.
   useEffect(() => {
     if (coldStartHandledRef.current) return;
     coldStartHandledRef.current = true;
 
-    const firstId = steps[0]!.id;
-    const raw = searchParams.get("step");
-
-    if (!listingWizardSessionActive && raw !== firstId) {
+    if (!listingWizardSessionActive && stepId !== firstId) {
       pushDepthRef.current = 0;
       prevStepIndexRef.current = 0;
-      router.replace(buildStepUrl(firstId), { scroll: false });
-      return;
+      void setStepId(firstId, { history: "replace" });
     }
-
-    if (raw == null || !steps.some((step) => step.id === raw)) {
-      router.replace(buildStepUrl(firstId), { scroll: false });
-    }
-  }, [buildStepUrl, router, searchParams, steps]);
+  }, [firstId, setStepId, stepId]);
 
   const navigateToStep = useCallback(
     (nextIndex: number, mode: "push" | "replace") => {
       const clamped = Math.max(0, Math.min(nextIndex, steps.length - 1));
       const nextId = steps[clamped]!.id;
-      if (searchParams.get("step") === nextId) return;
-
-      const url = buildStepUrl(nextId);
+      if (stepId === nextId) return;
 
       if (mode === "push") {
         listingWizardSessionActive = true;
         pushDepthRef.current += 1;
-        router.push(url, { scroll: false });
+        void setStepId(nextId, { history: "push" });
       } else {
         if (clamped > 0) listingWizardSessionActive = true;
-        router.replace(url, { scroll: false });
+        void setStepId(nextId, { history: "replace" });
       }
     },
-    [buildStepUrl, router, searchParams, steps],
+    [setStepId, stepId, steps],
   );
 
   const setStepIndex = useCallback(
@@ -107,12 +93,10 @@ export function useListingFormWizardStep<TId extends string>(
       router.back();
       return;
     }
-    // Prefer popping history so browser back stack matches form steps.
     if (pushDepthRef.current > 0) {
       router.back();
       return;
     }
-    // Refresh / deep-link mid-wizard: no matching push — just rewrite the step param.
     navigateToStep(stepIndex - 1, "replace");
   }, [navigateToStep, router, stepIndex]);
 

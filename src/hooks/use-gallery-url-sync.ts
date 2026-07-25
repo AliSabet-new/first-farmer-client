@@ -1,164 +1,86 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-
-function getCurrentUrl() {
-  return new URL(window.location.href);
-}
-
-function clearGalleryParams(url: URL) {
-  url.searchParams.delete("gallery");
-  url.searchParams.delete("image");
-  url.searchParams.delete("video");
-}
-
-function setPhotoGalleryQuery(photoIndex: number) {
-  const url = getCurrentUrl();
-  url.searchParams.set("gallery", "open");
-  url.searchParams.set("image", String(photoIndex));
-  url.searchParams.delete("video");
-  window.history.pushState({ gallery: "open", image: photoIndex }, "", url.toString());
-}
-
-function setVideoGalleryQuery() {
-  const url = getCurrentUrl();
-  url.searchParams.set("gallery", "open");
-  url.searchParams.set("video", "open");
-  url.searchParams.delete("image");
-  window.history.pushState({ gallery: "open", video: "open" }, "", url.toString());
-}
-
-function removeGalleryQuery() {
-  const url = getCurrentUrl();
-  clearGalleryParams(url);
-  window.history.replaceState({}, "", url.toString());
-}
-
-function replacePhotoGalleryQuery(photoIndex: number) {
-  const url = getCurrentUrl();
-  url.searchParams.set("gallery", "open");
-  url.searchParams.set("image", String(photoIndex));
-  url.searchParams.delete("video");
-  window.history.replaceState({ gallery: "open", image: photoIndex }, "", url.toString());
-}
+import { useCallback, useEffect } from "react";
+import {
+  parseAsInteger,
+  parseAsStringLiteral,
+  useQueryStates,
+} from "nuqs";
 
 type UseGalleryUrlSyncOptions = {
   photoCount: number;
   hasVideo: boolean;
 };
 
+const galleryParsers = {
+  gallery: parseAsStringLiteral(["open"] as const),
+  image: parseAsInteger,
+  video: parseAsStringLiteral(["open"] as const),
+};
+
+/**
+ * Photo/video gallery open state synced to the URL via nuqs
+ * (?gallery=open&image=N or ?gallery=open&video=open).
+ */
 export const useGalleryUrlSync = ({ photoCount, hasVideo }: UseGalleryUrlSyncOptions) => {
-  const [visiblePhotoIndex, setVisiblePhotoIndex] = useState(-1);
-  const [videoOpen, setVideoOpen] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
+  const [params, setParams] = useQueryStates(galleryParsers, {
+    history: "replace",
+  });
 
   const isValidPhotoIndex = useCallback(
     (index: number) => !Number.isNaN(index) && index >= 0 && index < photoCount,
     [photoCount],
   );
 
-  const readUrlState = useCallback(() => {
-    const url = getCurrentUrl();
-    if (url.searchParams.get("gallery") !== "open") {
-      return { photoIndex: -1, video: false };
-    }
+  const galleryOpen = params.gallery === "open";
+  const videoOpen = galleryOpen && params.video === "open" && hasVideo;
+  const visiblePhotoIndex =
+    galleryOpen && !videoOpen && params.image != null && isValidPhotoIndex(params.image)
+      ? params.image
+      : -1;
 
-    if (url.searchParams.get("video") === "open") {
-      return { photoIndex: -1, video: hasVideo };
-    }
-
-    const photoIndex = Number(url.searchParams.get("image"));
-    if (isValidPhotoIndex(photoIndex)) {
-      return { photoIndex, video: false };
-    }
-
-    return { photoIndex: -1, video: false, invalid: true as const };
-  }, [hasVideo, isValidPhotoIndex]);
-
-  const applyUrlState = useCallback(
-    (state: ReturnType<typeof readUrlState>) => {
-      if ("invalid" in state && state.invalid) {
-        removeGalleryQuery();
-        setVisiblePhotoIndex(-1);
-        setVideoOpen(false);
-        return;
-      }
-
-      setVideoOpen(state.video);
-      setVisiblePhotoIndex(state.video ? -1 : state.photoIndex);
-    },
-    [],
-  );
-
+  // Clear invalid deep links
   useEffect(() => {
-    setIsMounted(true);
-  }, []);
+    if (!galleryOpen) return;
 
-  useEffect(() => {
-    if (!isMounted) return;
-    if (photoCount === 0 && !hasVideo) return;
-
-    const state = readUrlState();
-    if ("invalid" in state && state.invalid) {
-      applyUrlState(state);
+    if (params.video === "open" && !hasVideo) {
+      void setParams({ gallery: null, image: null, video: null }, { history: "replace" });
       return;
     }
 
-    if (state.video && !hasVideo) {
-      removeGalleryQuery();
-      setVideoOpen(false);
-      return;
+    if (params.video !== "open" && params.image != null && !isValidPhotoIndex(params.image)) {
+      void setParams({ gallery: null, image: null, video: null }, { history: "replace" });
     }
-
-    applyUrlState(state);
-  }, [applyUrlState, hasVideo, isMounted, photoCount, readUrlState]);
-
-  useEffect(() => {
-    const handlePopState = () => {
-      const state = readUrlState();
-      if ("invalid" in state && state.invalid) {
-        applyUrlState({ photoIndex: -1, video: false, invalid: true });
-        return;
-      }
-
-      if (getCurrentUrl().searchParams.get("gallery") !== "open") {
-        setVisiblePhotoIndex(-1);
-        setVideoOpen(false);
-        return;
-      }
-
-      applyUrlState(state);
-    };
-
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, [applyUrlState, readUrlState]);
+  }, [galleryOpen, hasVideo, isValidPhotoIndex, params.image, params.video, setParams]);
 
   const openPhoto = useCallback(
     (photoIndex: number) => {
       if (!isValidPhotoIndex(photoIndex)) return;
-      setVideoOpen(false);
-      setVisiblePhotoIndex(photoIndex);
-      setPhotoGalleryQuery(photoIndex);
+      void setParams(
+        { gallery: "open", image: photoIndex, video: null },
+        { history: "push" },
+      );
     },
-    [isValidPhotoIndex],
+    [isValidPhotoIndex, setParams],
   );
 
   const openVideo = useCallback(() => {
     if (!hasVideo) return;
-    setVisiblePhotoIndex(-1);
-    setVideoOpen(true);
-    setVideoGalleryQuery();
-  }, [hasVideo]);
+    void setParams(
+      { gallery: "open", video: "open", image: null },
+      { history: "push" },
+    );
+  }, [hasVideo, setParams]);
 
   const onPhotoIndexChange = useCallback(
     (photoIndex: number) => {
       if (!isValidPhotoIndex(photoIndex)) return;
-      setVideoOpen(false);
-      setVisiblePhotoIndex(photoIndex);
-      replacePhotoGalleryQuery(photoIndex);
+      void setParams(
+        { gallery: "open", image: photoIndex, video: null },
+        { history: "replace" },
+      );
     },
-    [isValidPhotoIndex],
+    [isValidPhotoIndex, setParams],
   );
 
   const closeGallery = useCallback(() => {
@@ -166,10 +88,8 @@ export const useGalleryUrlSync = ({ photoCount, hasVideo }: UseGalleryUrlSyncOpt
       window.history.back();
       return;
     }
-    setVisiblePhotoIndex(-1);
-    setVideoOpen(false);
-    removeGalleryQuery();
-  }, [videoOpen, visiblePhotoIndex]);
+    void setParams({ gallery: null, image: null, video: null }, { history: "replace" });
+  }, [setParams, videoOpen, visiblePhotoIndex]);
 
   const closePhoto = closeGallery;
 
@@ -178,9 +98,8 @@ export const useGalleryUrlSync = ({ photoCount, hasVideo }: UseGalleryUrlSyncOpt
       window.history.back();
       return;
     }
-    setVideoOpen(false);
-    removeGalleryQuery();
-  }, [videoOpen]);
+    void setParams({ gallery: null, image: null, video: null }, { history: "replace" });
+  }, [setParams, videoOpen]);
 
   return {
     visiblePhotoIndex,

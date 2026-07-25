@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { parseAsString, useQueryState } from "nuqs";
 import { Calendar, Clapperboard, Clock } from "lucide-react";
 
 import { BottomNavigationPlus } from "@/components/bottom-navigation-plus";
@@ -26,71 +26,64 @@ const parseTagsParam = (value: string | null) => {
   return [...new Set(value.split(",").map((item) => item.trim()).filter(Boolean))];
 };
 
+const serializeTagsParam = (slugs: string[]) =>
+  slugs.length > 0 ? slugs.join(",") : null;
+
 export const VideosPageView = () => {
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
-  const initialTags = useMemo(() => parseTagsParam(searchParams.get("tags")), [searchParams]);
-  const [selectedTagSlugs, setSelectedTagSlugs] = useState<string[]>(initialTags);
+  const [tagsParam, setTagsParam] = useQueryState("tags", parseAsString);
+  const [deepLinkId, setDeepLinkId] = useQueryState("v", parseAsString);
 
-  useEffect(() => {
-    setSelectedTagSlugs(parseTagsParam(searchParams.get("tags")));
-  }, [searchParams]);
+  const selectedTagSlugs = useMemo(() => parseTagsParam(tagsParam), [tagsParam]);
+  const tagsKey = selectedTagSlugs.join(",");
 
   const { data: tagOptions = [], isLoading: tagsLoading } = useVideoTags();
-  const { items, isInitialLoading, isEmpty, canLoadMore, fetchNextPage, isFetchingNextPage } = useVideosFeed({
-    tags: selectedTagSlugs,
-  });
+  const { items, isInitialLoading, isEmpty, canLoadMore, fetchNextPage, isFetchingNextPage } =
+    useVideosFeed({
+      tags: selectedTagSlugs,
+    });
   const { enabled: uploadEnabled } = useUserVideoUploadSetting();
 
-  const deepLinkId = searchParams.get("v");
-
-  const [selectedVideo, setSelectedVideo] = useState<FeedVideoItem | null>(null);
+  const [pickedPublicId, setPickedPublicId] = useState<string | null>(null);
   const [videoEnded, setVideoEnded] = useState(false);
+  const [prevTagsKey, setPrevTagsKey] = useState(tagsKey);
+  if (tagsKey !== prevTagsKey) {
+    setPrevTagsKey(tagsKey);
+    setPickedPublicId(null);
+    setVideoEnded(false);
+  }
+
+  const selectedVideo = useMemo(() => {
+    if (items.length === 0) return null;
+    if (pickedPublicId) {
+      const picked = items.find((item) => item.publicId === pickedPublicId);
+      if (picked) return picked;
+    }
+    if (deepLinkId) {
+      const deepLinked = items.find((item) => item.publicId === deepLinkId);
+      if (deepLinked) return deepLinked;
+    }
+    return items[0] ?? null;
+  }, [items, deepLinkId, pickedPublicId]);
 
   const updateTagFilter = useCallback(
     (slugs: string[]) => {
-      setSelectedTagSlugs(slugs);
-      setSelectedVideo(null);
+      setPickedPublicId(null);
       setVideoEnded(false);
-
-      const params = new URLSearchParams(searchParams.toString());
-      if (slugs.length > 0) {
-        params.set("tags", slugs.join(","));
-      } else {
-        params.delete("tags");
-      }
-      const query = params.toString();
-      router.replace(query ? `/videos?${query}` : "/videos", { scroll: false });
+      void setTagsParam(serializeTagsParam(slugs), { history: "replace" });
     },
-    [router, searchParams],
+    [setTagsParam],
   );
 
-  useEffect(() => {
-    if (items.length === 0) {
-      setSelectedVideo(null);
-      return;
-    }
-
-    if (deepLinkId) {
-      const match = items.find((item) => item.publicId === deepLinkId);
-      if (match) {
-        setSelectedVideo(match);
-        return;
-      }
-    }
-
-    setSelectedVideo((prev) => {
-      if (prev && items.some((item) => item.publicId === prev.publicId)) return prev;
-      return items[0];
-    });
-  }, [items, deepLinkId]);
-
-  const handleVideoSelect = useCallback((video: FeedVideoItem) => {
-    setSelectedVideo(video);
-    setVideoEnded(false);
-  }, []);
+  const handleVideoSelect = useCallback(
+    (video: FeedVideoItem) => {
+      setPickedPublicId(video.publicId);
+      setVideoEnded(false);
+      void setDeepLinkId(video.publicId, { history: "replace" });
+    },
+    [setDeepLinkId],
+  );
 
   useEffect(() => {
     if (!canLoadMore || !loadMoreRef.current) return;
@@ -148,7 +141,9 @@ export const VideosPageView = () => {
               <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-gray-500">
                 <Clapperboard className="size-10" />
                 <span className="text-sm">
-                  {selectedTagSlugs.length > 0 ? "ویدیویی با این برچسب‌ها نیست" : "ویدیویی برای نمایش نیست"}
+                  {selectedTagSlugs.length > 0
+                    ? "ویدیویی با این برچسب‌ها نیست"
+                    : "ویدیویی برای نمایش نیست"}
                 </span>
               </div>
             )}

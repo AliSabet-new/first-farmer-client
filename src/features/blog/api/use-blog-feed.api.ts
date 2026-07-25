@@ -26,9 +26,14 @@ export const blogFeedQueryKey = (filters: BlogFeedFilters) =>
     filters.excludeId ?? "none",
   ] as const;
 
-export const useBlogFeed = (filters: BlogFeedFilters = {}) => {
+export const useBlogFeed = (
+  filters: BlogFeedFilters = {},
+  options: { enabled?: boolean } = {},
+) => {
+  const enabled = options.enabled ?? true;
   const query = useInfiniteQuery({
     queryKey: blogFeedQueryKey(filters),
+    enabled,
     queryFn: async ({ pageParam = 0 }) => {
       if (!API_URL) {
         return { items: [] as BlogPostItem[], hasNextPage: false };
@@ -61,8 +66,8 @@ export const useBlogFeed = (filters: BlogFeedFilters = {}) => {
   return {
     ...query,
     items,
-    isInitialLoading: query.isLoading && !query.data,
-    isEmpty: !query.isLoading && items.length === 0,
-    canLoadMore: Boolean(query.hasNextPage && !query.isFetchingNextPage),
+    isInitialLoading: enabled && query.isLoading && !query.data,
+    isEmpty: enabled && !query.isLoading && items.length === 0,
+    canLoadMore: Boolean(enabled && query.hasNextPage && !query.isFetchingNextPage),
   };
 };

@@ -7,6 +7,7 @@ import type {
   BlogPostDetailItem,
   BlogPostItem,
   BlogFeedFilters,
+  BlogTagApiItem,
 } from "@/features/blog/api/blog.types";
 
 export const resolveBlogMediaUrl = (value?: string | null): string | null => {
@@ -89,3 +90,16 @@ export const buildBlogFeedQuery = (
 };
 
 export const blogPostDetailPath = (id: number) => `/blog/${id}`;
+
+/** Tag filter on /blog via nuqs `?tag=` */
+export const blogTagPath = (slug: string) =>
+  `/blog?tag=${encodeURIComponent(slug)}`;
+
+export const normalizeBlogTagItem = (item: BlogTagApiItem): BlogTagApiItem => ({
+  id: item.id,
+  name: item.name,
+  slug: item.slug,
+  postCount: item.postCount ?? 0,
+  coverImagePath: item.coverImagePath ?? null,
+  coverImageUrl: resolveBlogMediaUrl(item.coverImagePath ?? item.coverImageUrl),
+});

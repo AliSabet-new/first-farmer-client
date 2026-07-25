@@ -2,13 +2,13 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { parseAsInteger, parseAsStringEnum, useQueryState } from "nuqs";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   CheckCircle2,
   ChevronRight,
   Clock3,
@@ -18,8 +18,9 @@ import {
 } from "lucide-react";
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
+import { ChipSearchMultiSelect } from "@/components/chip-search-multi-select";
 import { ProvinceMultiSelect } from "@/components/province-multi-select";
-import { TagChipInput } from "@/components/tag-chip-input";
+import { SearchMultiSelect } from "@/components/search-multi-select";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -61,21 +62,17 @@ import { cn } from "@/lib/utils";
 
 const SUPPLY_FALLBACK = ["گندم", "جو", "ذرت", "برنج", "نهاده دامی", "کود شیمیایی", "صیفی‌جات"];
 
-const resolveCategory = (categoryParam: string | null): SupplierApplicationCategory => {
-  if (categoryParam === "DRONE" || categoryParam === "COMBINE" || categoryParam === "SUPPLIER") {
-    return categoryParam;
-  }
-  return "SUPPLIER";
-};
-
-const toggleInList = <T,>(list: T[], item: T) =>
-  list.includes(item) ? list.filter((value) => value !== item) : [...list, item];
+const CATEGORY_VALUES = ["SUPPLIER", "DRONE", "COMBINE"] as const;
 
 export const SupplierApplyPageView = () => {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const applicationCategory = resolveCategory(searchParams.get("category"));
-  const applicationIdParam = Number(searchParams.get("applicationId") || 0) || null;
+  const [categoryParam] = useQueryState(
+    "category",
+    parseAsStringEnum([...CATEGORY_VALUES]).withDefault("SUPPLIER"),
+  );
+  const [applicationIdParam] = useQueryState("applicationId", parseAsInteger);
+  const applicationCategory = categoryParam;
+  const applicationId = applicationIdParam && applicationIdParam > 0 ? applicationIdParam : null;
 
   const { data: profile } = useProfile();
   const { data: existing, isLoading: existingLoading } = useMySupplierApplication(
@@ -131,6 +128,25 @@ export const SupplierApplyPageView = () => {
     return fromCatalog.length > 0 ? fromCatalog : SUPPLY_FALLBACK;
   }, [catalogProducts]);
 
+  const productOptions = useMemo(
+    () => supplySuggestions.map((name) => ({ id: name, label: name })),
+    [supplySuggestions],
+  );
+
+  const roleOptions = useMemo(
+    () => SUPPLIER_ROLES.map((role) => ({ id: role, label: SUPPLIER_ROLE_LABELS[role] })),
+    [],
+  );
+
+  const scopeOptions = useMemo(
+    () =>
+      SUPPLIER_ACTIVITY_SCOPES.map((scope) => ({
+        id: scope,
+        label: SUPPLIER_ACTIVITY_SCOPE_LABELS[scope],
+      })),
+    [],
+  );
+
   useEffect(() => {
     if (existing || prefilled) return;
     if (!profile?.phone) return;
@@ -142,7 +158,7 @@ export const SupplierApplyPageView = () => {
   useEffect(() => {
     if (!existing || prefilled) return;
     if (existing.status !== "REJECTED" && existing.status !== "CHANGES_REQUESTED") return;
-    if (applicationIdParam && existing.id !== applicationIdParam) return;
+    if (applicationId && existing.id !== applicationId) return;
     if (provincesLoading) return;
 
     form.reset({
@@ -170,7 +186,7 @@ export const SupplierApplyPageView = () => {
     });
     setEditMode(true);
     setPrefilled(true);
-  }, [applicationIdParam, existing, form, prefilled, provincesLoading]);
+  }, [applicationId, existing, form, prefilled, provincesLoading]);
 
   const provinceLabel = useMemo(
     () => provinces.find((p) => p.id === provinceId)?.name ?? null,
@@ -424,28 +440,17 @@ export const SupplierApplyPageView = () => {
                 name="supplierRoles"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>نوع تأمین‌کننده</FormLabel>
-                    <div className="flex flex-wrap gap-1.5">
-                      {SUPPLIER_ROLES.map((role) => {
-                        const selected = field.value.includes(role);
-                        return (
-                          <button
-                            key={role}
-                            type="button"
-                            onClick={() => field.onChange(toggleInList(field.value, role))}
-                            className={cn(
-                              "rounded-full border px-3 py-1.5 text-[11px] font-semibold transition",
-                              selected
-                                ? "border-emerald-600 bg-emerald-600 text-white"
-                                : "border-border bg-background text-foreground",
-                            )}
-                          >
-                            {selected ? <Check className="me-1 inline size-3" /> : null}
-                            {SUPPLIER_ROLE_LABELS[role]}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <FormControl>
+                      <ChipSearchMultiSelect
+                        label="نوع تأمین‌کننده"
+                        hint="می‌توانید چند مورد را انتخاب کنید"
+                        placeholder="انتخاب نوع تأمین‌کننده"
+                        options={roleOptions}
+                        value={field.value}
+                        onChange={field.onChange}
+                        disabled={isPending}
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -456,27 +461,16 @@ export const SupplierApplyPageView = () => {
                 name="activityScopes"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>حوزه فعالیت</FormLabel>
-                    <div className="flex flex-wrap gap-1.5">
-                      {SUPPLIER_ACTIVITY_SCOPES.map((scope) => {
-                        const selected = field.value.includes(scope);
-                        return (
-                          <button
-                            key={scope}
-                            type="button"
-                            onClick={() => field.onChange(toggleInList(field.value, scope))}
-                            className={cn(
-                              "rounded-full border px-3 py-1.5 text-[11px] font-semibold transition",
-                              selected
-                                ? "border-emerald-600 bg-emerald-600 text-white"
-                                : "border-border bg-background text-foreground",
-                            )}
-                          >
-                            {SUPPLIER_ACTIVITY_SCOPE_LABELS[scope]}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <FormControl>
+                      <ChipSearchMultiSelect
+                        label="حوزه فعالیت"
+                        placeholder="خرید، فروش، صادرات..."
+                        options={scopeOptions}
+                        value={field.value}
+                        onChange={field.onChange}
+                        disabled={isPending}
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -488,12 +482,16 @@ export const SupplierApplyPageView = () => {
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
-                      <TagChipInput
+                      <SearchMultiSelect
                         label="محصولات قابل تأمین"
+                        hint="جستجو کنید و انتخاب کنید؛ در صورت نیاز مورد جدید بسازید"
+                        placeholder="انتخاب محصولات"
+                        searchPlaceholder="جستجوی محصول..."
+                        options={productOptions}
                         value={field.value}
                         onChange={field.onChange}
-                        suggestions={supplySuggestions}
-                        placeholder="جستجو یا افزودن محصول"
+                        allowCustom
+                        disabled={isPending}
                       />
                     </FormControl>
                     <FormMessage />
@@ -501,16 +499,17 @@ export const SupplierApplyPageView = () => {
                 )}
               />
 
-              <div className="space-y-2 rounded-2xl border border-border p-3">
-                <p className="text-sm font-medium">حداکثر ظرفیت تأمین (اختیاری ولی پیشنهادی)</p>
-                <div className="grid grid-cols-3 gap-2">
+              <div className="space-y-2 rounded-2xl border border-border/80 bg-card p-3.5 shadow-sm">
+                <p className="text-sm font-medium">حداکثر ظرفیت تأمین</p>
+                <p className="text-[11px] text-muted-foreground">اختیاری ولی برای بررسی ادمین مفید است</p>
+                <div className="grid grid-cols-3 gap-2 pt-1">
                   <FormField
                     control={form.control}
                     name="capacityAmount"
                     render={({ field }) => (
                       <FormItem className="col-span-1">
                         <FormControl>
-                          <Input dir="ltr" inputMode="decimal" placeholder="100" {...field} />
+                          <Input dir="ltr" inputMode="decimal" placeholder="100" className="rounded-xl" {...field} />
                         </FormControl>
                       </FormItem>
                     )}
@@ -522,7 +521,7 @@ export const SupplierApplyPageView = () => {
                       <FormItem>
                         <FormControl>
                           <select
-                            className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+                            className="h-10 w-full rounded-xl border border-input bg-background px-2 text-sm"
                             value={field.value ?? "TON"}
                             onChange={(event) =>
                               field.onChange(event.target.value as (typeof SUPPLIER_CAPACITY_UNITS)[number])
@@ -545,7 +544,7 @@ export const SupplierApplyPageView = () => {
                       <FormItem>
                         <FormControl>
                           <select
-                            className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+                            className="h-10 w-full rounded-xl border border-input bg-background px-2 text-sm"
                             value={field.value ?? "DAY"}
                             onChange={(event) =>
                               field.onChange(
@@ -578,6 +577,7 @@ export const SupplierApplyPageView = () => {
                         value={field.value}
                         onChange={field.onChange}
                         loading={provincesLoading}
+                        disabled={isPending}
                         label="مناطق تحت پوشش"
                         hint="استان‌هایی که امکان تأمین و ارسال دارید"
                       />
@@ -628,7 +628,7 @@ export const SupplierApplyPageView = () => {
                   <FormItem>
                     <FormLabel>سابقه فعالیت (سال) — اختیاری</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="۵" {...field} />
+                      <Input type="number" placeholder="۵" className="rounded-xl" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -647,7 +647,7 @@ export const SupplierApplyPageView = () => {
                   <FormItem>
                     <FormLabel>اینستاگرام</FormLabel>
                     <FormControl>
-                      <Input dir="ltr" placeholder="@business" {...field} />
+                      <Input dir="ltr" placeholder="@business" className="rounded-xl" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -660,7 +660,7 @@ export const SupplierApplyPageView = () => {
                   <FormItem>
                     <FormLabel>تلگرام</FormLabel>
                     <FormControl>
-                      <Input dir="ltr" placeholder="@business" {...field} />
+                      <Input dir="ltr" placeholder="@business" className="rounded-xl" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -673,7 +673,7 @@ export const SupplierApplyPageView = () => {
                   <FormItem>
                     <FormLabel>واتساپ (اگر متفاوت است)</FormLabel>
                     <FormControl>
-                      <Input dir="ltr" placeholder="09..." {...field} />
+                      <Input dir="ltr" placeholder="09..." className="rounded-xl" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -686,7 +686,7 @@ export const SupplierApplyPageView = () => {
                   <FormItem>
                     <FormLabel>وب‌سایت</FormLabel>
                     <FormControl>
-                      <Input dir="ltr" placeholder="https://" {...field} />
+                      <Input dir="ltr" placeholder="https://" className="rounded-xl" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

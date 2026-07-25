@@ -20,6 +20,8 @@ type BlogBreakingNewsProps = {
   headlines?: ArticleFeedItem[];
   fallbackPosts?: BlogPostItem[];
   className?: string;
+  /** Edge-to-edge strip (no side radius/margin) */
+  fullBleed?: boolean;
 };
 
 const toBreakingItems = (
@@ -45,6 +47,7 @@ export const BlogBreakingNews = ({
   headlines = [],
   fallbackPosts = [],
   className,
+  fullBleed = false,
 }: BlogBreakingNewsProps) => {
   const items = toBreakingItems(headlines, fallbackPosts);
   const [index, setIndex] = useState(0);
@@ -59,26 +62,30 @@ export const BlogBreakingNews = ({
 
   if (items.length === 0) return null;
 
-  const active = items[index] ?? items[0];
+  const active = items[index] ?? items[0]!;
 
   return (
     <Link
       href={active.href}
       className={cn(
-        "flex items-center gap-2 rounded-lg border border-rose-100 bg-rose-50/90 px-2.5 py-2 transition hover:bg-rose-50",
+        "flex w-full items-center gap-2.5 bg-rose-600 px-3 py-2 text-white transition hover:bg-rose-600/95 rounded-sm",
+        
         className,
       )}
       dir="rtl"
     >
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-rose-500/10 px-1.5 py-1 text-[10px] font-bold text-rose-600">
-        <Zap size={12} className="fill-rose-500 text-rose-500" />
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white/20 px-2 py-1 text-[10px] font-extrabold tracking-wide backdrop-blur-sm">
+        <Zap size={12} className="fill-white text-white" />
         خبر فوری
       </span>
-      <span aria-hidden className="h-3 w-px shrink-0 bg-rose-200" />
-      <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-gray-800">
+      <span aria-hidden className="h-4 w-px shrink-0 bg-white/30" />
+      <span
+        key={active.id}
+        className="min-w-0 flex-1 truncate text-[12px] font-semibold"
+      >
         {active.title}
       </span>
-      <ChevronLeft size={14} className="shrink-0 text-rose-400" />
+      <ChevronLeft size={15} className="shrink-0 opacity-80" />
     </Link>
   );
 };

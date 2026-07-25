@@ -12,7 +12,7 @@ import { BlogDetailShimmer } from "@/features/blog/components/blog-detail-shimme
 import { BlogRecommendedRow } from "@/features/blog/components/blog-recommended-row.view";
 import { useBlogPostDetail } from "@/features/blog/api/use-blog-post-detail.api";
 import { useBlogRecommended } from "@/features/blog/api/use-blog-recommended.api";
-import { blogPostDetailPath } from "@/features/blog/api/blog.utils";
+import { blogPostDetailPath, blogTagPath } from "@/features/blog/api/blog.utils";
 import {
   formatRelativeListingTime,
   shouldShowListingTime,
@@ -106,7 +106,7 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
                 {post.tags.map((tag) => (
                   <Link
                     key={tag.id}
-                    href={`/blog?tag=${encodeURIComponent(tag.slug)}`}
+                    href={blogTagPath(tag.slug)}
                     className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-medium text-emerald-700"
                   >
                     {tag.name}

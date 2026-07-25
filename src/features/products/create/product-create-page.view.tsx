@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { parseAsInteger, useQueryState } from "nuqs";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -122,14 +123,9 @@ export const ProductCreatePageView = ({
   editProductId,
 }: ProductCreatePageViewProps = {}) => {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const businessIdParam = searchParams.get("businessId");
+  const [businessIdParam] = useQueryState("businessId", parseAsInteger);
   const businessId =
-    businessIdParam &&
-    Number.isFinite(Number(businessIdParam)) &&
-    Number(businessIdParam) > 0
-      ? Number(businessIdParam)
-      : undefined;
+    businessIdParam && businessIdParam > 0 ? businessIdParam : undefined;
   const isEditMode = Boolean(editProductId);
   const { data: profile } = useProfile();
   const { data: linkedBusiness } = useMyBusinessById(

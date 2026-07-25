@@ -14,6 +14,7 @@ import {
   Phone,
   Plus,
   Settings2,
+  ShieldCheck,
   Tractor,
   Trash2,
   TrendingUp,
@@ -55,6 +56,8 @@ import {
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { SpecialtyCompleteSheet } from "@/features/businesses/components/specialty-complete-sheet.view";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import { TrustUpgradeSheet } from "@/features/trust/components/trust-upgrade-sheet.view";
+import { SupplierTrustBadge } from "@/features/trust/components/supplier-trust-badge.view";
 import { cn } from "@/lib/utils";
 
 export type ProfileBusinessManagePageViewProps = {
@@ -68,6 +71,7 @@ export const ProfileBusinessManagePageView = ({
   const { data: business, isLoading, isError } = useMyBusinessById(businessId);
   const [editOpen, setEditOpen] = useState(false);
   const [specialtyOpen, setSpecialtyOpen] = useState(false);
+  const [trustOpen, setTrustOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -132,7 +136,12 @@ export const ProfileBusinessManagePageView = ({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[11px] font-semibold text-primary">{kindLabel}</p>
-              <h2 className="text-[17px] font-bold leading-7">{business.name}</h2>
+              <div className="flex items-center gap-1.5">
+                <h2 className="text-[17px] font-bold leading-7">{business.name}</h2>
+                {category === "SUPPLIER" ? (
+                  <SupplierTrustBadge trustLevel={business.trustLevel ?? (isActive ? 1 : 0)} />
+                ) : null}
+              </div>
               {location ? (
                 <p className="mt-1 flex items-center gap-1 text-[12px] text-muted-foreground">
                   <MapPin className="size-3.5 shrink-0" />
@@ -192,6 +201,33 @@ export const ProfileBusinessManagePageView = ({
                 <div
                   className="h-full rounded-full bg-emerald-600 transition-all"
                   style={{ width: `${Math.min(100, business.profileCompletionPercent ?? 0)}%` }}
+                />
+              </div>
+            </button>
+          ) : null}
+
+          {category === "SUPPLIER" && isActive ? (
+            <button
+              type="button"
+              onClick={() => setTrustOpen(true)}
+              className="mt-2 w-full rounded-xl border border-sky-200 bg-sky-50/80 px-3 py-3 text-right transition hover:bg-sky-50"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-[13px] font-bold text-sky-950">
+                    <ShieldCheck className="size-4 text-sky-700" />
+                    ارتقاء اعتماد (سطح ۲)
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-sky-900/80">
+                    {(business.trustLevel ?? 1) >= 2
+                      ? "هویت شما تأیید شده است"
+                      : "عکس و کد ملی بفرستید تا نشان هویت تأییدشده بگیرید"}
+                  </p>
+                </div>
+                <SupplierTrustBadge
+                  trustLevel={business.trustLevel ?? 1}
+                  showLabel
+                  className="shrink-0"
                 />
               </div>
             </button>
@@ -344,11 +380,19 @@ export const ProfileBusinessManagePageView = ({
         }}
       />
       {category === "SUPPLIER" ? (
-        <SpecialtyCompleteSheet
-          open={specialtyOpen}
-          onOpenChange={setSpecialtyOpen}
-          business={business}
-        />
+        <>
+          <SpecialtyCompleteSheet
+            open={specialtyOpen}
+            onOpenChange={setSpecialtyOpen}
+            business={business}
+          />
+          <TrustUpgradeSheet
+            open={trustOpen}
+            onOpenChange={setTrustOpen}
+            businessId={business.id}
+            trustLevel={business.trustLevel ?? 1}
+          />
+        </>
       ) : null}
     </div>
   );

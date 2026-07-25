@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { parseAsInteger, useQueryState } from "nuqs";
 import MapGL, { Marker, type MapRef } from "react-map-gl/maplibre";
 import { ChevronLeft, List, Loader2, LocateFixed, MapPinOff, X } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -42,8 +42,8 @@ type EquipmentMapPageViewProps = {
 
 export const EquipmentMapPageView = ({ kind }: EquipmentMapPageViewProps) => {
   const mapRef = useRef<MapRef>(null);
-  const searchParams = useSearchParams();
-  const focusId = Number(searchParams.get("focus") || 0) || null;
+  const [focusParam] = useQueryState("focus", parseAsInteger);
+  const focusId = focusParam && focusParam > 0 ? focusParam : null;
   const [userLocation, setUserLocation] = useState<UserGeoPosition | null>(null);
   const [selected, setSelected] = useState<EquipmentMarker | null>(null);
   const [locating, setLocating] = useState(false);

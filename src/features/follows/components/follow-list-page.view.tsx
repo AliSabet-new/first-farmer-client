@@ -3,7 +3,13 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BadgeCheck, ChevronRight, Loader2, UserCheck, UserPlus } from "lucide-react";
+import {
+  BadgeCheck,
+  ChevronRight,
+  Loader2,
+  UserCheck,
+  UserPlus,
+} from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -32,7 +38,10 @@ const FollowRow = ({
   user: FollowPeerUser;
   backlink: string;
 }) => {
-  const { isFollowing, isPending, isSelf, toggle } = useFollowUser(user.id, backlink);
+  const { isFollowing, isPending, isSelf, toggle } = useFollowUser(
+    user.id,
+    backlink,
+  );
   const href = isSelf ? "/profile" : `/users/${user.id}`;
   const avatarUrl = resolveStorageUrl(user.avatar);
 
@@ -40,7 +49,9 @@ const FollowRow = ({
     <div className="flex items-center gap-3 px-4 py-3">
       <Link href={href} className="shrink-0">
         <Avatar className="size-11">
-          {avatarUrl ? <AvatarImage src={avatarUrl} alt="" className="object-cover" /> : null}
+          {avatarUrl ? (
+            <AvatarImage src={avatarUrl} alt="" className="object-cover" />
+          ) : null}
           <AvatarFallback className="bg-primary/10 text-sm font-bold text-primary">
             {profileInitials(user)}
           </AvatarFallback>
@@ -51,7 +62,9 @@ const FollowRow = ({
           <span className="truncate text-sm font-semibold text-foreground">
             {profileDisplayName(user)}
           </span>
-          {user.isVerified ? <BadgeCheck className="size-3.5 shrink-0 text-secondary" /> : null}
+          {user.isVerified ? (
+            <BadgeCheck className="size-3.5 shrink-0 text-secondary" />
+          ) : null}
         </span>
       </Link>
       {!isSelf ? (
@@ -61,9 +74,16 @@ const FollowRow = ({
           disabled={isPending}
           onClick={toggle}
           variant={isFollowing ? "outline" : "default"}
-          className={cn("shrink-0 gap-1 rounded-xl", isFollowing && "border-primary/30 text-primary")}
+          className={cn(
+            "shrink-0 gap-1 rounded-xl",
+            isFollowing && "border-primary/30 text-primary",
+          )}
         >
-          {isFollowing ? <UserCheck className="size-3.5" /> : <UserPlus className="size-3.5" />}
+          {isFollowing ? (
+            <UserCheck className="size-3.5" />
+          ) : (
+            <UserPlus className="size-3.5" />
+          )}
           {isFollowing ? "دنبال‌شده" : "دنبال کردن"}
         </Button>
       ) : null}
@@ -71,9 +91,14 @@ const FollowRow = ({
   );
 };
 
-export const FollowListPageView = ({ kind, userId, title }: FollowListPageViewProps) => {
+export const FollowListPageView = ({
+  kind,
+  userId,
+  title,
+}: FollowListPageViewProps) => {
   const router = useRouter();
-  const backlink = userId != null ? `/users/${userId}/${kind}` : `/profile/${kind}`;
+  const backlink =
+    userId != null ? `/users/${userId}/${kind}` : `/profile/${kind}`;
   const { data: profile, isLoading: isProfileLoading } = useProfile();
   const isAuthenticated = Boolean(profile?.id);
 
@@ -83,8 +108,14 @@ export const FollowListPageView = ({ kind, userId, title }: FollowListPageViewPr
     }
   }, [backlink, isAuthenticated, isProfileLoading]);
 
-  const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    useFollowList(kind, { userId, enabled: isAuthenticated });
+  const {
+    data,
+    isLoading,
+    isError,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useFollowList(kind, { userId, enabled: isAuthenticated });
 
   const items = data?.pages.flatMap((page) => page.data) ?? [];
 
@@ -109,13 +140,21 @@ export const FollowListPageView = ({ kind, userId, title }: FollowListPageViewPr
           ))}
         </div>
       ) : isError ? (
-        <p className="px-4 py-10 text-center text-sm text-muted-foreground">خطا در دریافت لیست</p>
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground">
+          خطا در دریافت لیست
+        </p>
       ) : items.length === 0 ? (
-        <p className="px-4 py-10 text-center text-sm text-muted-foreground">هنوز کسی اینجا نیست</p>
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground">
+          هنوز کسی اینجا نیست
+        </p>
       ) : (
         <div className="divide-y divide-border overflow-hidden border-y border-border bg-card">
           {items.map((item) => (
-            <FollowRow key={`${kind}-${item.id}`} user={item.user} backlink={backlink} />
+            <FollowRow
+              key={`${kind}-${item.id}`}
+              user={item.user}
+              backlink={backlink}
+            />
           ))}
         </div>
       )}
@@ -129,7 +168,11 @@ export const FollowListPageView = ({ kind, userId, title }: FollowListPageViewPr
             onClick={() => void fetchNextPage()}
             className="rounded-xl"
           >
-            {isFetchingNextPage ? <Loader2 className="size-4 animate-spin" /> : "بیشتر"}
+            {isFetchingNextPage ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              "بیشتر"
+            )}
           </Button>
         </div>
       ) : null}

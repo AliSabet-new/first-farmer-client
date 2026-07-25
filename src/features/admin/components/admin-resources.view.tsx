@@ -1632,10 +1632,12 @@ export const AdminMarketPricesPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally depend on hub id only
   }, [selectedHub?.id]);
 
-  useEffect(() => {
+  const [prevSelectedHubId, setPrevSelectedHubId] = useState(selectedHubId);
+  if (selectedHubId !== prevSelectedHubId) {
+    setPrevSelectedHubId(selectedHubId);
     setExpandedHistoryId(null);
     setGridDrafts({});
-  }, [selectedHubId]);
+  }
 
   useEffect(() => {
     setGridDrafts((prev) => {

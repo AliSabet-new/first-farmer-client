@@ -24,6 +24,7 @@ import {
   DollarSign,
   Megaphone,
   MessageSquareQuote,
+  Shield,
   type LucideIcon,
 } from "lucide-react";
 
@@ -40,11 +41,7 @@ import {
   SidebarFooter,
 } from "@/components/ui/sidebar";
 
-
-import type {
-  AppSidebarProps,
-  IconName,
-} from "@/components/dashboard/types";
+import type { AppSidebarProps, IconName } from "@/components/dashboard/types";
 
 const iconMap: Record<IconName, LucideIcon> = {
   Home,
@@ -68,6 +65,7 @@ const iconMap: Record<IconName, LucideIcon> = {
   DollarSign,
   Megaphone,
   MessageSquareQuote,
+  Shield,
 };
 
 function Icon({ name, className }: { name: IconName; className?: string }) {

@@ -28,7 +28,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useLogout } from "@/features/auth/api/logout";
 import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
 import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
-import { useProfile, useProfileBadges } from "@/features/profile/api/use-profile.api";
+import {
+  useProfile,
+  useProfileBadges,
+} from "@/features/profile/api/use-profile.api";
 import {
   formatProfilePhone,
   isAdminRole,
@@ -76,7 +79,11 @@ const MenuItem = ({
         <span
           className={cn(
             "block text-[13px] font-semibold",
-            danger ? "text-red-600" : highlight ? "text-primary" : "text-foreground",
+            danger
+              ? "text-red-600"
+              : highlight
+                ? "text-primary"
+                : "text-foreground",
           )}
         >
           {title}
@@ -125,7 +132,9 @@ const MenuSection = ({
 }) => (
   <section className="space-y-1.5">
     {title ? (
-      <h3 className="px-1 text-[11px] font-semibold text-muted-foreground">{title}</h3>
+      <h3 className="px-1 text-[11px] font-semibold text-muted-foreground">
+        {title}
+      </h3>
     ) : null}
     <div className="space-y-0.5 rounded-2xl border border-border/70 bg-card p-1.5 shadow-sm">
       {children}
@@ -167,13 +176,14 @@ export const ProfilePageView = () => {
   const { data: badges } = useProfileBadges();
   const { waitingCount } = useMyTickets();
   const { data: myBusinesses = [] } = useMyBusinesses(Boolean(profile?.id));
-  const { data: myApplications = [] } = useMySupplierApplicationsList(Boolean(profile?.id));
+  const { data: myApplications = [] } = useMySupplierApplicationsList(
+    Boolean(profile?.id),
+  );
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(108);
 
-  const hasBusinessHub =
-    myBusinesses.length > 0 || myApplications.length > 0;
+  const hasBusinessHub = myBusinesses.length > 0 || myApplications.length > 0;
   const isAdmin = isAdminRole(profile?.role);
 
   useEffect(() => {
@@ -210,7 +220,9 @@ export const ProfilePageView = () => {
         >
           <div className="flex items-center gap-3">
             <Avatar className="size-12 shrink-0 border-2 border-white/80">
-              {avatarUrl ? <AvatarImage src={avatarUrl} alt="" className="object-cover" /> : null}
+              {avatarUrl ? (
+                <AvatarImage src={avatarUrl} alt="" className="object-cover" />
+              ) : null}
               <AvatarFallback className="bg-white/15 text-sm font-bold">
                 {profileInitials(profile)}
               </AvatarFallback>
@@ -220,7 +232,10 @@ export const ProfilePageView = () => {
               <div className="flex items-center gap-1">
                 <h1 className="truncate text-sm font-bold">{displayName}</h1>
                 {profile?.isVerified ? (
-                  <BadgeCheck className="size-3.5 shrink-0 text-secondary" aria-label="تأیید شده" />
+                  <BadgeCheck
+                    className="size-3.5 shrink-0 text-secondary"
+                    aria-label="تأیید شده"
+                  />
                 ) : null}
               </div>
               <p
@@ -265,7 +280,9 @@ export const ProfilePageView = () => {
               className="mr-auto inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 font-medium hover:bg-white/15"
             >
               <Wallet className="size-3" />
-              <span className="tabular-nums">{walletBalance.toLocaleString("fa-IR")}</span>
+              <span className="tabular-nums">
+                {walletBalance.toLocaleString("fa-IR")}
+              </span>
               <span className="text-primary-foreground/65">تومان</span>
             </Link>
           </div>
@@ -321,9 +338,21 @@ export const ProfilePageView = () => {
             subtitle={`${walletBalance.toLocaleString("fa-IR")} تومان`}
             href="/profile/wallet"
           />
-          <MenuItem icon={<Package size={18} />} title="محصولات من" href="/profile/products" />
-          <MenuItem icon={<ShoppingBag size={18} />} title="آگهی‌های من" href="/profile/ads" />
-          <MenuItem icon={<Bookmark size={18} />} title="علاقه‌مندی‌ها" href="/profile/bookmarks" />
+          <MenuItem
+            icon={<Package size={18} />}
+            title="محصولات من"
+            href="/profile/products"
+          />
+          <MenuItem
+            icon={<ShoppingBag size={18} />}
+            title="آگهی‌های من"
+            href="/profile/ads"
+          />
+          <MenuItem
+            icon={<Bookmark size={18} />}
+            title="علاقه‌مندی‌ها"
+            href="/profile/bookmarks"
+          />
           <MenuItem
             icon={<Bell size={18} />}
             title="اعلان‌ها"

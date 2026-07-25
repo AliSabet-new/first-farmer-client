@@ -35,7 +35,7 @@ export const VideoTagFilter = ({ tags, selectedSlugs, onChange, loading = false 
 
   return (
     <div className="border-b border-gray-800/80 bg-black/95" dir="rtl">
-      <div className="flex items-center gap-2 overflow-x-auto px-3 py-2.5 scrollbar-hide">
+      <div className="flex items-center gap-2 overflow-x-auto px-3 py-2.5 scrollbar-none">
         <button
           type="button"
           onClick={() => onChange([])}

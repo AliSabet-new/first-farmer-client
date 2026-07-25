@@ -5,7 +5,6 @@ import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  BadgeCheck,
   CalendarDays,
   ChevronRight,
   Eye,
@@ -13,7 +12,6 @@ import {
   Package,
   PackageCheck,
   Phone,
-  ShieldCheck,
   ShoppingCart,
   Sprout,
   Star,
@@ -35,6 +33,7 @@ import {
   profileInitials,
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
+import { SupplierTrustBadge } from "@/features/trust/components/supplier-trust-badge.view";
 import { cn } from "@/lib/utils";
 import { asStringList } from "@/lib/as-string-list";
 
@@ -54,10 +53,23 @@ const formatMemberSince = (value?: string | null) => {
 };
 
 const formatScore = (score: number) =>
-  score.toLocaleString("fa-IR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  score.toLocaleString("fa-IR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 
-const StarRow = ({ score, size = "size-3.5" }: { score: number; size?: string }) => (
-  <div className="flex items-center gap-0.5" dir="ltr" aria-label={`امتیاز ${score} از ۵`}>
+const StarRow = ({
+  score,
+  size = "size-3.5",
+}: {
+  score: number;
+  size?: string;
+}) => (
+  <div
+    className="flex items-center gap-0.5"
+    dir="ltr"
+    aria-label={`امتیاز ${score} از ۵`}
+  >
     {[1, 2, 3, 4, 5].map((star) => (
       <Star
         key={star}
@@ -95,7 +107,11 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
         <p className="text-sm text-muted-foreground">تأمین‌کننده یافت نشد</p>
-        <Button variant="outline" className="mt-4" onClick={() => router.push("/suppliers")}>
+        <Button
+          variant="outline"
+          className="mt-4"
+          onClick={() => router.push("/suppliers")}
+        >
           بازگشت
         </Button>
       </div>
@@ -104,28 +120,36 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
 
   const owner = business.owner;
   const displayName = owner ? profileDisplayName(owner) : business.name;
-  const location = [business.cityName, business.provinceName].filter(Boolean).join("، ");
-  const avatarUrl = resolveStorageUrl(owner?.avatar || business.logoPath || business.logoUrl);
+  const location = [business.cityName, business.provinceName]
+    .filter(Boolean)
+    .join("، ");
+  const avatarUrl = resolveStorageUrl(
+    owner?.avatar || business.logoPath || business.logoUrl,
+  );
   const products = business.products ?? [];
   const productsCount = business.productsCount ?? products.length;
   const stats = business.stats;
   const interestTags = asStringList(business.interestTags);
   const recentReviews = business.recentReviews ?? [];
   const memberSince = formatMemberSince(business.createdAt);
-  const isVerified = Boolean(owner?.isVerified);
+  const trustLevel =
+    business.trustLevel ?? (owner?.isVerified || business.status === "ACTIVE" ? 1 : 0);
   const contactPhone = business.contactPhone?.trim() || null;
   const isOwnBusiness =
     Boolean(profile?.id) &&
     (business.ownerUserId === profile?.id || owner?.id === profile?.id);
   const businessKind =
-    business.kind === "DRONE" || business.kind === "COMBINE" || business.kind === "SUPPLIER"
+    business.kind === "DRONE" ||
+    business.kind === "COMBINE" ||
+    business.kind === "SUPPLIER"
       ? business.kind
       : business.applicationCategory === "DRONE" ||
           business.applicationCategory === "COMBINE" ||
           business.applicationCategory === "SUPPLIER"
         ? business.applicationCategory
         : "SUPPLIER";
-  const isEquipmentBusiness = businessKind === "DRONE" || businessKind === "COMBINE";
+  const isEquipmentBusiness =
+    businessKind === "DRONE" || businessKind === "COMBINE";
   const activeTab: ProfileTabId =
     tab === "equipment" && !isEquipmentBusiness
       ? "details"
@@ -134,7 +158,10 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
         : tab;
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
+    <div
+      className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28"
+      dir="rtl"
+    >
       <header className="sticky top-0 z-20 border-b border-border/80 bg-background/95 backdrop-blur">
         <div className="flex items-center gap-3 px-3 py-3">
           <button
@@ -165,10 +192,9 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                 "radial-gradient(circle at 20% 120%, rgba(255,255,255,0.5) 0, transparent 45%), radial-gradient(circle at 85% -20%, rgba(255,255,255,0.35) 0, transparent 40%)",
             }}
           />
-          {isVerified ? (
-            <span className="absolute left-4 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-primary shadow-sm">
-              <ShieldCheck className="size-3.5" />
-              تأمین‌کننده تأیید شده
+          {trustLevel >= 1 ? (
+            <span className="absolute left-4 top-3">
+              <SupplierTrustBadge trustLevel={trustLevel} showLabel />
             </span>
           ) : null}
         </div>
@@ -176,7 +202,9 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
         <div className="px-4">
           <div className="-mt-10 flex items-end justify-between">
             <Avatar className="size-20 border-4 border-background shadow-md">
-              {avatarUrl ? <AvatarImage src={avatarUrl} alt="" className="object-cover" /> : null}
+              {avatarUrl ? (
+                <AvatarImage src={avatarUrl} alt="" className="object-cover" />
+              ) : null}
               <AvatarFallback className="bg-muted text-xl font-semibold text-muted-foreground">
                 {profileInitials(owner ?? { firstName: displayName })}
               </AvatarFallback>
@@ -184,7 +212,9 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
             {stats?.averageScore != null ? (
               <div className="mb-1 flex items-center gap-1.5">
                 <Star className="size-4 fill-amber-400 text-amber-400" />
-                <span className="text-sm font-bold">{formatScore(stats.averageScore)}</span>
+                <span className="text-sm font-bold">
+                  {formatScore(stats.averageScore)}
+                </span>
                 <span className="text-[11px] text-muted-foreground">
                   ({faNumber(stats.reviewsCount)} نظر)
                 </span>
@@ -195,9 +225,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
           <div className="mt-3">
             <div className="flex items-center gap-1.5">
               <h2 className="truncate text-lg font-bold">{displayName}</h2>
-              {isVerified ? (
-                <BadgeCheck className="size-5 shrink-0 text-secondary" aria-label="تأیید شده" />
-              ) : null}
+              <SupplierTrustBadge trustLevel={trustLevel} size="md" />
             </div>
 
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
@@ -245,7 +273,9 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
               <p className="text-sm font-bold tabular-nums">
                 {faNumber(
                   isEquipmentBusiness
-                    ? (business.equipmentCount ?? business.equipmentOfferings?.length ?? 0)
+                    ? (business.equipmentCount ??
+                        business.equipmentOfferings?.length ??
+                        0)
                     : productsCount,
                 )}
               </p>
@@ -261,12 +291,16 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                 {faNumber(stats?.completedOrders ?? 0)}
               </p>
             </div>
-            <p className="mt-0.5 text-[10px] text-muted-foreground">سفارش موفق</p>
+            <p className="mt-0.5 text-[10px] text-muted-foreground">
+              سفارش موفق
+            </p>
           </div>
           <div>
             <div className="flex items-center justify-center gap-1">
               <Eye className="size-3.5 text-primary" />
-              <p className="text-sm font-bold tabular-nums">{faNumber(stats?.totalViews ?? 0)}</p>
+              <p className="text-sm font-bold tabular-nums">
+                {faNumber(stats?.totalViews ?? 0)}
+              </p>
             </div>
             <p className="mt-0.5 text-[10px] text-muted-foreground">بازدید</p>
           </div>
@@ -282,7 +316,9 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                     {
                       id: "equipment" as const,
                       label:
-                        (business.equipmentCount ?? business.equipmentOfferings?.length ?? 0) > 0
+                        (business.equipmentCount ??
+                          business.equipmentOfferings?.length ??
+                          0) > 0
                           ? `ماشین‌ها (${faNumber(business.equipmentCount ?? business.equipmentOfferings?.length ?? 0)})`
                           : "ماشین‌ها",
                     },
@@ -290,7 +326,10 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                 : [
                     {
                       id: "products" as const,
-                      label: productsCount > 0 ? `محصولات (${faNumber(productsCount)})` : "محصولات",
+                      label:
+                        productsCount > 0
+                          ? `محصولات (${faNumber(productsCount)})`
+                          : "محصولات",
                     },
                   ]),
               {
@@ -393,7 +432,9 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
           (business.equipmentOfferings?.length ?? 0) === 0 ? (
             <div className="px-4 py-12 text-center">
               <Truck className="mx-auto size-8 text-muted-foreground/40" />
-              <p className="mt-2 text-xs text-muted-foreground">پهپاد یا کمباینی ثبت نشده</p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                پهپاد یا کمباینی ثبت نشده
+              </p>
             </div>
           ) : (
             <div className="space-y-2 px-4 py-4">
@@ -407,7 +448,13 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                   >
                     <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted">
                       {cover ? (
-                        <Image src={cover} alt="" fill unoptimized className="object-cover" />
+                        <Image
+                          src={cover}
+                          alt=""
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
                       ) : (
                         <div className="flex size-full items-center justify-center text-muted-foreground">
                           <Truck className="size-5" />
@@ -416,9 +463,13 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[11px] font-medium text-primary">
-                        {item.equipmentKind === "DRONE" ? "پهپاد / درون" : "کمباین"}
+                        {item.equipmentKind === "DRONE"
+                          ? "پهپاد / درون"
+                          : "کمباین"}
                       </p>
-                      <p className="truncate text-sm font-semibold">{item.title}</p>
+                      <p className="truncate text-sm font-semibold">
+                        {item.title}
+                      </p>
                       <p className="mt-1 text-xs font-bold text-primary">
                         {formatPrice(item.priceRate)}
                       </p>
@@ -435,7 +486,9 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
           products.length === 0 ? (
             <div className="px-4 py-12 text-center">
               <Package className="mx-auto size-8 text-muted-foreground/40" />
-              <p className="mt-2 text-xs text-muted-foreground">هنوز محصولی ثبت نشده</p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                هنوز محصولی ثبت نشده
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-x-3 gap-y-5 px-4 py-4">
@@ -449,7 +502,13 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                   >
                     <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
                       {cover ? (
-                        <Image src={cover} alt="" fill unoptimized className="object-cover" />
+                        <Image
+                          src={cover}
+                          alt=""
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
                       ) : (
                         <div className="flex size-full items-center justify-center text-muted-foreground">
                           <Package className="size-6" />
@@ -482,14 +541,18 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
           recentReviews.length === 0 ? (
             <div className="px-4 py-12 text-center">
               <Star className="mx-auto size-8 text-muted-foreground/40" />
-              <p className="mt-2 text-xs text-muted-foreground">هنوز نظری ثبت نشده</p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                هنوز نظری ثبت نشده
+              </p>
             </div>
           ) : (
             <div className="px-4">
               {stats?.averageScore != null ? (
                 <div className="flex items-center justify-between border-b border-border py-4">
                   <div>
-                    <p className="text-2xl font-bold">{formatScore(stats.averageScore)}</p>
+                    <p className="text-2xl font-bold">
+                      {formatScore(stats.averageScore)}
+                    </p>
                     <p className="mt-0.5 text-[11px] text-muted-foreground">
                       از {faNumber(stats.reviewsCount)} نظر خریداران
                     </p>
@@ -501,12 +564,16 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                 {recentReviews.map((review) => (
                   <div key={review.id} className="py-4">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-xs font-bold">{review.reviewerName}</p>
+                      <p className="truncate text-xs font-bold">
+                        {review.reviewerName}
+                      </p>
                       {review.score != null && review.score > 0 ? (
                         <StarRow score={review.score} size="size-3" />
                       ) : null}
                     </div>
-                    <p className="mt-2 text-xs leading-6 text-muted-foreground">{review.body}</p>
+                    <p className="mt-2 text-xs leading-6 text-muted-foreground">
+                      {review.body}
+                    </p>
                     {review.productTitle ? (
                       <Link
                         href={`/products/${review.productId}`}
@@ -531,7 +598,11 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
               <Button asChild variant="outline" className="shrink-0">
                 <a
                   href={`tel:${contactPhone}`}
-                  aria-label={isEquipmentBusiness ? "تماس با ارائه‌دهنده" : "تماس با تأمین‌کننده"}
+                  aria-label={
+                    isEquipmentBusiness
+                      ? "تماس با ارائه‌دهنده"
+                      : "تماس با تأمین‌کننده"
+                  }
                 >
                   <Phone className="size-4" />
                 </a>
@@ -553,7 +624,9 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
         <footer className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto max-w-md">
             <Button asChild variant="outline" className="w-full">
-              <Link href={`/profile/business/${business.id}`}>مدیریت این کسب‌وکار</Link>
+              <Link href={`/profile/business/${business.id}`}>
+                مدیریت این کسب‌وکار
+              </Link>
             </Button>
           </div>
         </footer>

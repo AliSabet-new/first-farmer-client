@@ -19,7 +19,8 @@ export type IconName =
   | "Hash"
   | "DollarSign"
   | "Megaphone"
-  | "MessageSquareQuote";
+  | "MessageSquareQuote"
+  | "Shield";
 
 export interface MenuItem {
   title: string;

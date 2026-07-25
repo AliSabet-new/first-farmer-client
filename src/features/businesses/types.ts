@@ -191,6 +191,8 @@ export type BusinessProfile = PromotionListingFields & {
   specialtyProfile?: Record<string, unknown> | null;
   specialtyCompletedAt?: string | null;
   profileCompletionPercent?: number;
+  /** Supplier trust: 1 = approved supplier, 2 = identity verified */
+  trustLevel?: number | null;
   status: BusinessProfileStatus;
   createdAt: string;
   updatedAt?: string;

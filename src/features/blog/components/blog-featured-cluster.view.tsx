@@ -10,7 +10,7 @@ import {
   isBlogVideoPost,
   resolveBlogCategoryTone,
 } from "@/features/blog/components/blog-category-badge.utils";
-import { blogPostDetailPath, estimateBlogReadingTimeMinutes } from "@/features/blog/api/blog.utils";
+import { blogPostDetailPath, blogTagPath, estimateBlogReadingTimeMinutes } from "@/features/blog/api/blog.utils";
 import type { BlogPostItem } from "@/features/blog/api/blog.types";
 import { formatRelativeItemTime } from "@/lib/format-relative-time";
 import { cn } from "@/lib/utils";
@@ -31,19 +31,24 @@ const postMetaLabel = (post: BlogPostItem) => {
 
 const CategoryBadge = ({ post }: { post: BlogPostItem }) => {
   const label = getBlogCategoryLabel(post);
-  if (!label) return null;
-  const tone = resolveBlogCategoryTone(label);
-
-  return (
-    <span
-      className={cn(
-        "absolute right-1.5 top-1.5 z-10 rounded-md px-1.5 py-0.5 text-[9px] font-bold shadow-sm",
-        blogCategoryBadgeClassName(tone),
-      )}
-    >
-      {label}
-    </span>
+  const primaryTag = post.tags[0] ?? null;
+  const badgeLabel = primaryTag?.name || label;
+  if (!badgeLabel) return null;
+  const tone = resolveBlogCategoryTone(badgeLabel);
+  const className = cn(
+    "absolute right-1.5 top-1.5 z-20 rounded-md px-1.5 py-0.5 text-[9px] font-bold shadow-sm",
+    blogCategoryBadgeClassName(tone),
   );
+
+  if (primaryTag) {
+    return (
+      <Link href={blogTagPath(primaryTag.slug)} className={className}>
+        {badgeLabel}
+      </Link>
+    );
+  }
+
+  return <span className={className}>{badgeLabel}</span>;
 };
 
 const SideCard = ({ post, priority = false }: { post: BlogPostItem; priority?: boolean }) => {
@@ -51,39 +56,38 @@ const SideCard = ({ post, priority = false }: { post: BlogPostItem; priority?: b
   const meta = postMetaLabel(post);
 
   return (
-    <Link
-      href={blogPostDetailPath(post.id)}
-      className="group relative block min-h-0 overflow-hidden rounded-lg bg-gray-100 shadow-sm"
-    >
-      {post.coverImageUrl ? (
-        <Image
-          src={post.coverImageUrl}
-          alt={post.title}
-          fill
-          sizes="33vw"
-          aboveFold={priority}
-          className="object-cover transition-transform duration-300 group-hover:scale-105"
-        />
-      ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-emerald-600 to-emerald-900" />
-      )}
+    <article className="group relative min-h-0 overflow-hidden rounded-lg bg-gray-100 shadow-sm">
+      <Link href={blogPostDetailPath(post.id)} className="absolute inset-0 block">
+        {post.coverImageUrl ? (
+          <Image
+            src={post.coverImageUrl}
+            alt={post.title}
+            fill
+            sizes="33vw"
+            aboveFold={priority}
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-br from-emerald-600 to-emerald-900" />
+        )}
 
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-      <CategoryBadge post={post} />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
 
-      {isVideo ? (
-        <span className="absolute inset-0 z-10 flex items-center justify-center">
-          <span className="flex size-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm">
-            <Play size={16} className="ms-0.5 fill-white" />
+        {isVideo ? (
+          <span className="absolute inset-0 z-10 flex items-center justify-center">
+            <span className="flex size-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm">
+              <Play size={16} className="ms-0.5 fill-white" />
+            </span>
           </span>
-        </span>
-      ) : null}
+        ) : null}
 
-      <div className="absolute inset-x-0 bottom-0 z-10 space-y-0.5 p-2">
-        <h3 className="line-clamp-2 text-[11px] font-bold leading-snug text-white">{post.title}</h3>
-        <p className="text-[9px] text-white/80">{meta}</p>
-      </div>
-    </Link>
+        <div className="absolute inset-x-0 bottom-0 z-10 space-y-0.5 p-2">
+          <h3 className="line-clamp-2 text-[11px] font-bold leading-snug text-white">{post.title}</h3>
+          <p className="text-[9px] text-white/80">{meta}</p>
+        </div>
+      </Link>
+      <CategoryBadge post={post} />
+    </article>
   );
 };
 
@@ -93,11 +97,8 @@ export const BlogFeaturedCluster = ({ featured, sidePosts }: BlogFeaturedCluster
 
   return (
     <section className="mt-1.5 grid grid-cols-3 gap-1.5 px-3" dir="rtl">
-      <Link
-        href={blogPostDetailPath(featured.id)}
-        className="group col-span-2 flex min-h-[260px] flex-col overflow-hidden rounded-lg border border-gray-100 bg-white shadow-sm"
-      >
-        <div className="relative min-h-0 flex-[1.35] overflow-hidden bg-gray-100">
+      <article className="group relative col-span-2 flex min-h-[260px] flex-col overflow-hidden rounded-lg border border-gray-100 bg-white shadow-sm">
+        <Link href={blogPostDetailPath(featured.id)} className="relative min-h-0 flex-[1.35] overflow-hidden bg-gray-100">
           {featured.coverImageUrl ? (
             <Image
               src={featured.coverImageUrl}
@@ -110,7 +111,6 @@ export const BlogFeaturedCluster = ({ featured, sidePosts }: BlogFeaturedCluster
           ) : (
             <div className="absolute inset-0 bg-gradient-to-br from-emerald-600 to-emerald-900" />
           )}
-          <CategoryBadge post={featured} />
           {isVideo ? (
             <span className="absolute inset-0 z-10 flex items-center justify-center">
               <span className="flex size-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm">
@@ -118,15 +118,16 @@ export const BlogFeaturedCluster = ({ featured, sidePosts }: BlogFeaturedCluster
               </span>
             </span>
           ) : null}
-        </div>
+        </Link>
+        <CategoryBadge post={featured} />
 
-        <div className="space-y-1 px-2.5 py-2.5">
+        <Link href={blogPostDetailPath(featured.id)} className="space-y-1 px-2.5 py-2.5">
           <h3 className="line-clamp-2 text-[13px] font-bold leading-snug text-gray-900">
             {featured.title}
           </h3>
           {timeLabel ? <p className="text-[10px] text-gray-500">{timeLabel}</p> : null}
-        </div>
-      </Link>
+        </Link>
+      </article>
 
       <div className="col-span-1 grid min-h-[260px] grid-rows-2 gap-1.5">
         {sidePosts[0] ? <SideCard post={sidePosts[0]} priority /> : <div className="rounded-lg bg-gray-200/70" />}

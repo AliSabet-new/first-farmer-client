@@ -2,7 +2,8 @@
 
 import { Image } from "@/components/app-image";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { parseAsInteger, parseAsStringEnum, useQueryState } from "nuqs";
 import { ArrowLeft, ArrowRight, ChevronRight, ImagePlus, Loader2, MapPin, X } from "lucide-react";
 import { useForm } from "react-hook-form";
 
@@ -80,8 +81,12 @@ type StepId = (typeof STEPS)[number]["id"];
 export const EquipmentCreatePageView = () => {
   const blocked = useComingSoonRouteGuard("/equipment/new");
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const businessId = Number(searchParams.get("businessId") || 0) || undefined;
+  const [businessIdParam] = useQueryState("businessId", parseAsInteger);
+  const [kindParam] = useQueryState(
+    "kind",
+    parseAsStringEnum(["DRONE", "COMBINE"] as const),
+  );
+  const businessId = businessIdParam && businessIdParam > 0 ? businessIdParam : undefined;
   const { data: myBusinesses = [] } = useMyBusinesses(Boolean(businessId));
   const selectedBusiness = useMemo(
     () => myBusinesses.find((business) => business.id === businessId),
@@ -91,7 +96,10 @@ export const EquipmentCreatePageView = () => {
     const caps = selectedBusiness?.equipmentCapabilities ?? [];
     return (["DRONE", "COMBINE"] as EquipmentKind[]).filter((kind) => caps.includes(kind));
   }, [selectedBusiness]);
-  const defaultKind = allowedKinds[0] ?? "DRONE";
+  const defaultKind =
+    (kindParam && allowedKinds.includes(kindParam) ? kindParam : null) ??
+    allowedKinds[0] ??
+    "DRONE";
   const createMutation = useCreateEquipmentOffering();
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
   const [locationOpen, setLocationOpen] = useState(false);

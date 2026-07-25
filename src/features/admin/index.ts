@@ -26,6 +26,10 @@ export { AdminReportsPage } from "@/features/admin/reports/components/admin-repo
 export { AdminReviewsPage } from "@/features/admin/reviews/components/admin-reviews-page.view";
 export { AdminUsersPage } from "@/features/admin/user/components/admin-users-page.view";
 export { AdminSupplierApplicationsPage } from "@/features/admin/components/admin-supplier-applications-page.view";
+export {
+  AdminSupplierTrustPage,
+  AdminIdentityVerificationsPage,
+} from "@/features/admin/components/admin-identity-verifications-page.view";
 export { AdminBusinessesPage } from "@/features/admin/components/admin-businesses-page.view";
 export { AdminEquipmentPage } from "@/features/admin/components/admin-equipment-page.view";
 export { AdminPromotionsPage } from "@/features/admin/components/admin-promotions-page.view";
