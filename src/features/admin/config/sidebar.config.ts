@@ -30,7 +30,7 @@ export const adminSidebarConfig: AppSidebarProps = {
       icon: "FileText",
     },
     {
-      title: "احراز هویت تأمین‌کننده",
+      title: "اعتبارسنجی تأمین‌کننده",
       url: "/admin/supplier-trust-verifications",
       icon: "Shield",
     },

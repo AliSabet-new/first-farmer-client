@@ -108,3 +108,40 @@ export const SUPPLIER_APPLY_STEP_FIELDS: Record<
   ],
   contacts: ["instagramUrl", "telegramUrl", "whatsappPhone", "websiteUrl"],
 };
+
+const isPhoneReady = (phone: string | undefined) => {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  // Accept 11–13 digits after optional normalize (09… or 989…)
+  return digits.length >= 10 && digits.length <= 13;
+};
+
+/** Soft readiness check used to enable/disable Continue — mirrors required fields per step. */
+export const isSupplierApplyStepReady = (
+  stepId: SupplierApplyStepId,
+  values: SupplierApplyFormValues,
+) => {
+  switch (stepId) {
+    case "intro":
+      return (
+        values.displayName.trim().length >= 2 &&
+        values.provinceId > 0 &&
+        values.cityId > 0 &&
+        isPhoneReady(values.contactPhone)
+      );
+    case "activity":
+      return (
+        values.supplierRoles.length > 0 &&
+        values.activityScopes.length > 0 &&
+        values.interestTags.length > 0 &&
+        (values.coverageNationwide ||
+          values.coverageExport ||
+          values.coverageProvinceIds.length > 0)
+      );
+    case "contacts":
+      return true;
+    case "review":
+      return Boolean(values.termsAccepted);
+    default:
+      return false;
+  }
+};

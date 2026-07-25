@@ -14,6 +14,7 @@ export const MobileSearchPickerRow = ({
   onClick,
   disabled = false,
   isLoading = false,
+  required = false,
   icon,
 }: MobileSearchPickerRowProps) => {
   const hasValue = Boolean(value);
@@ -37,7 +38,10 @@ export const MobileSearchPickerRow = ({
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium text-gray-500">{label}</p>
+        <p className="flex items-center gap-1 text-xs font-medium text-gray-500">
+          {required ? <span className="text-destructive">*</span> : null}
+          <span>{label}</span>
+        </p>
         {isLoading ? (
           <Shimmer className="mt-1.5 h-4 w-32" aria-hidden />
         ) : (

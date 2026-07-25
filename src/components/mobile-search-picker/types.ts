@@ -24,5 +24,6 @@ export type MobileSearchPickerRowProps = {
   onClick: () => void;
   disabled?: boolean;
   isLoading?: boolean;
+  required?: boolean;
   icon?: ReactNode;
 };

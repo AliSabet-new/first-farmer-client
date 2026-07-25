@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ImageIcon, Loader2, ShieldCheck, Trash2 } from "lucide-react";
+import { FileUp, ImageIcon, Loader2, ShieldCheck, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,11 +13,11 @@ import {
 } from "@/components/ui/sheet";
 import {
   useCreateSupplierTrustVerification,
-  useSupplierTrustVerification,
+  useSupplierTrustSummary,
 } from "@/features/trust/api/use-supplier-trust.api";
 import {
   SUPPLIER_TRUST_STATUS_LABELS,
-  TRUST_LEVEL_LABELS,
+  TRUST_LEVEL,
 } from "@/features/trust/trust.types";
 import { cn } from "@/lib/utils";
 
@@ -28,56 +28,67 @@ type TrustUpgradeSheetProps = {
   trustLevel?: number | null;
 };
 
+/** Simple advanced KYC — national ID + id card + selfie (+ optional docs). */
 export const TrustUpgradeSheet = ({
   open,
   onOpenChange,
   businessId,
   trustLevel = 1,
 }: TrustUpgradeSheetProps) => {
-  const { data: verification, isLoading } = useSupplierTrustVerification(businessId, open);
+  const { data: summary, isLoading } = useSupplierTrustSummary(businessId, open);
   const { mutate: submit, isPending } = useCreateSupplierTrustVerification(businessId);
-  const [photo, setPhoto] = useState<File | null>(null);
   const [nationalId, setNationalId] = useState("");
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [idCard, setIdCard] = useState<File | null>(null);
+  const [selfie, setSelfie] = useState<File | null>(null);
+  const [idCardPreview, setIdCardPreview] = useState<string | null>(null);
+  const [selfiePreview, setSelfiePreview] = useState<string | null>(null);
+  const [extraDocs, setExtraDocs] = useState<File[]>([]);
 
-  const level = trustLevel ?? 1;
+  const level = summary?.trustLevel ?? trustLevel ?? 1;
+  const verification = summary?.identity;
   const status = verification?.status;
   const canSubmit =
-    level < 2 &&
+    level >= TRUST_LEVEL.VERIFIED &&
+    level < TRUST_LEVEL.ACTIVE &&
     (!status || status === "REJECTED" || status === "CHANGES_REQUESTED");
 
   const nationalIdDigits = nationalId.replace(/\D/g, "").slice(0, 10);
-  const canSend = Boolean(photo && nationalIdDigits.length === 10);
+  const canSend = Boolean(idCard && selfie && nationalIdDigits.length === 10);
 
   const statusHint = useMemo(() => {
-    if (level >= 2) return "پروفایل شما به سطح ۲ رسیده است.";
-    if (!verification) return null;
-    if (status === "PENDING") return "درخواست شما در صف بررسی ادمین است.";
-    if (status === "APPROVED") return "احراز هویت تأیید شده است.";
-    if (status === "CHANGES_REQUESTED") {
-      return verification.rejectReason
-        ? `نیاز به اصلاح: ${verification.rejectReason}`
-        : "ادمین درخواست اصلاح اطلاعات کرده است.";
+    if (level < TRUST_LEVEL.VERIFIED) {
+      return "ابتدا اطلاعات تخصصی را تکمیل کنید.";
     }
-    if (status === "REJECTED") {
-      return verification.rejectReason
-        ? `رد شده: ${verification.rejectReason}`
-        : "درخواست قبلی رد شده؛ می‌توانید دوباره ارسال کنید.";
+    if (level >= TRUST_LEVEL.ACTIVE) return "نشان آبی تأمین‌کننده فعال است.";
+    if (!verification) return null;
+    if (status === "PENDING") return "در صف بررسی ادمین است.";
+    if (status === "CHANGES_REQUESTED" || status === "REJECTED") {
+      return verification.rejectReason || "می‌توانید دوباره ارسال کنید.";
     }
     return null;
   }, [level, status, verification]);
 
   const resetForm = () => {
-    setPhoto(null);
     setNationalId("");
-    if (photoPreview) URL.revokeObjectURL(photoPreview);
-    setPhotoPreview(null);
+    setIdCard(null);
+    setSelfie(null);
+    if (idCardPreview) URL.revokeObjectURL(idCardPreview);
+    if (selfiePreview) URL.revokeObjectURL(selfiePreview);
+    setIdCardPreview(null);
+    setSelfiePreview(null);
+    setExtraDocs([]);
   };
 
   const onSubmit = () => {
-    if (!photo || nationalIdDigits.length !== 10) return;
+    if (!idCard || !selfie || nationalIdDigits.length !== 10) return;
     submit(
-      { photo, nationalId: nationalIdDigits },
+      {
+        nationalId: nationalIdDigits,
+        idCard,
+        selfie,
+        documents: extraDocs,
+        documentKinds: extraDocs.map(() => "OTHER"),
+      },
       {
         onSuccess: () => {
           resetForm();
@@ -103,19 +114,13 @@ export const TrustUpgradeSheet = ({
       >
         <div className="mx-auto h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
         <SheetHeader className="px-5 pb-0 pt-3 text-right">
-          <SheetTitle className="text-base">ارتقاء اعتماد — سطح ۲</SheetTitle>
+          <SheetTitle className="text-base">احراز هویت پیشرفته</SheetTitle>
+          <p className="text-[12px] leading-6 text-muted-foreground">
+            برای دریافت نشان آبی تأمین‌کننده فعال
+          </p>
         </SheetHeader>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pt-4">
-          <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-2.5 text-[12px] leading-6 text-emerald-900">
-            <p className="font-semibold">
-              وضعیت فعلی: {TRUST_LEVEL_LABELS[level] ?? `سطح ${level}`}
-            </p>
-            <p className="mt-1 text-emerald-800/90">
-              فقط یک عکس و کد ملی کافی است تا نشان «هویت تأییدشده» دریافت کنید.
-            </p>
-          </div>
-
           {isLoading ? (
             <div className="flex justify-center py-8">
               <Loader2 className="size-5 animate-spin text-muted-foreground" />
@@ -123,80 +128,97 @@ export const TrustUpgradeSheet = ({
           ) : null}
 
           {statusHint ? (
-            <div
+            <p
               className={cn(
-                "rounded-xl border px-3 py-2.5 text-[12px] leading-6",
-                status === "PENDING"
-                  ? "border-amber-200 bg-amber-50 text-amber-900"
-                  : status === "REJECTED" || status === "CHANGES_REQUESTED"
-                    ? "border-orange-200 bg-orange-50 text-orange-900"
-                    : "border-border bg-muted/40 text-foreground",
+                "text-[12px] leading-6",
+                status === "PENDING" ? "text-amber-800" : "text-muted-foreground",
               )}
             >
-              {verification?.status ? (
-                <p className="font-semibold">
-                  {SUPPLIER_TRUST_STATUS_LABELS[verification.status]}
-                </p>
-              ) : null}
-              <p className="mt-0.5">{statusHint}</p>
-            </div>
+              {verification?.status ? `${SUPPLIER_TRUST_STATUS_LABELS[verification.status]} — ` : ""}
+              {statusHint}
+            </p>
           ) : null}
 
           {canSubmit ? (
             <>
-              <div className="space-y-2">
-                <p className="text-sm font-medium">کد ملی</p>
+              <div>
+                <label className="text-[13px] font-medium">کد ملی</label>
                 <Input
+                  className="mt-1 text-center tracking-widest"
                   dir="ltr"
                   inputMode="numeric"
                   maxLength={10}
                   placeholder="0012345678"
-                  className="rounded-xl text-center tracking-widest"
                   value={nationalIdDigits}
                   onChange={(event) => setNationalId(event.target.value)}
                 />
               </div>
 
+              <SimplePhoto
+                label="تصویر کارت ملی"
+                preview={idCardPreview}
+                onPick={(file) => {
+                  if (idCardPreview) URL.revokeObjectURL(idCardPreview);
+                  setIdCard(file);
+                  setIdCardPreview(file ? URL.createObjectURL(file) : null);
+                }}
+                onClear={() => {
+                  setIdCard(null);
+                  if (idCardPreview) URL.revokeObjectURL(idCardPreview);
+                  setIdCardPreview(null);
+                }}
+              />
+
+              <SimplePhoto
+                label="تصویر سلفی"
+                preview={selfiePreview}
+                onPick={(file) => {
+                  if (selfiePreview) URL.revokeObjectURL(selfiePreview);
+                  setSelfie(file);
+                  setSelfiePreview(file ? URL.createObjectURL(file) : null);
+                }}
+                onClear={() => {
+                  setSelfie(null);
+                  if (selfiePreview) URL.revokeObjectURL(selfiePreview);
+                  setSelfiePreview(null);
+                }}
+              />
+
               <div className="space-y-2">
-                <p className="text-sm font-medium">عکس</p>
+                <label className="text-[13px] font-medium">مدارک تکمیلی</label>
                 <p className="text-[11px] text-muted-foreground">
-                  تصویر کارت ملی یا چهره واضح کافی است
+                  اختیاری — مالکیت، مالی، مجوزها
                 </p>
-                {photoPreview ? (
-                  <div className="relative overflow-hidden rounded-2xl border border-border">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={photoPreview} alt="" className="h-44 w-full object-cover" />
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border py-3 text-[13px] font-medium text-muted-foreground">
+                  <FileUp className="size-4" />
+                  افزودن فایل
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+                    multiple
+                    className="hidden"
+                    onChange={(event) => {
+                      const files = Array.from(event.target.files ?? []);
+                      setExtraDocs((prev) => [...prev, ...files].slice(0, 8));
+                      event.target.value = "";
+                    }}
+                  />
+                </label>
+                {extraDocs.map((file, index) => (
+                  <div
+                    key={`${file.name}-${index}`}
+                    className="flex items-center justify-between gap-2 py-1 text-[12px]"
+                  >
+                    <span className="truncate">{file.name}</span>
                     <button
                       type="button"
-                      onClick={() => {
-                        setPhoto(null);
-                        if (photoPreview) URL.revokeObjectURL(photoPreview);
-                        setPhotoPreview(null);
-                      }}
-                      className="absolute left-2 top-2 rounded-full bg-black/60 p-1.5 text-white"
-                      aria-label="حذف عکس"
+                      onClick={() => setExtraDocs((prev) => prev.filter((_, i) => i !== index))}
+                      aria-label="حذف"
                     >
-                      <Trash2 className="size-3.5" />
+                      <Trash2 className="size-3.5 text-muted-foreground" />
                     </button>
                   </div>
-                ) : (
-                  <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-emerald-300 bg-emerald-50/40 px-3 py-8 text-[13px] font-semibold text-emerald-800">
-                    <ImageIcon className="size-6" />
-                    انتخاب عکس
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/gif"
-                      className="hidden"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0] ?? null;
-                        if (photoPreview) URL.revokeObjectURL(photoPreview);
-                        setPhoto(file);
-                        setPhotoPreview(file ? URL.createObjectURL(file) : null);
-                        event.target.value = "";
-                      }}
-                    />
-                  </label>
-                )}
+                ))}
               </div>
 
               <Button
@@ -204,24 +226,63 @@ export const TrustUpgradeSheet = ({
                 disabled={isPending || !canSend}
                 onClick={onSubmit}
               >
-                {isPending ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <ShieldCheck className="size-4" />
-                )}
+                {isPending ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
                 ارسال برای بررسی
               </Button>
             </>
           ) : null}
 
-          {level >= 2 ? (
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-[13px] font-semibold text-emerald-900">
-              <ShieldCheck className="size-5 text-emerald-600" />
-              نشان هویت تأییدشده فعال است
-            </div>
+          {level >= TRUST_LEVEL.ACTIVE ? (
+            <p className="text-center text-[13px] font-semibold text-sky-700">
+              نشان آبی تأمین‌کننده فعال است
+            </p>
           ) : null}
         </div>
       </SheetContent>
     </Sheet>
   );
 };
+
+const SimplePhoto = ({
+  label,
+  preview,
+  onPick,
+  onClear,
+}: {
+  label: string;
+  preview: string | null;
+  onPick: (file: File | null) => void;
+  onClear: () => void;
+}) => (
+  <div className="space-y-2">
+    <label className="text-[13px] font-medium">{label}</label>
+    {preview ? (
+      <div className="relative overflow-hidden rounded-xl border border-border">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={preview} alt="" className="h-36 w-full object-cover" />
+        <button
+          type="button"
+          onClick={onClear}
+          className="absolute left-2 top-2 rounded-full bg-black/55 p-1.5 text-white"
+          aria-label="حذف"
+        >
+          <Trash2 className="size-3.5" />
+        </button>
+      </div>
+    ) : (
+      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border py-8 text-[13px] font-medium text-muted-foreground">
+        <ImageIcon className="size-5" />
+        انتخاب عکس
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          className="hidden"
+          onChange={(event) => {
+            onPick(event.target.files?.[0] ?? null);
+            event.target.value = "";
+          }}
+        />
+      </label>
+    )}
+  </div>
+);

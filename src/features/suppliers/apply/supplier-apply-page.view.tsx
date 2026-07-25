@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsInteger, parseAsStringEnum, useQueryState } from "nuqs";
@@ -19,7 +19,6 @@ import {
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
 import { ChipSearchMultiSelect } from "@/components/chip-search-multi-select";
-import { ProvinceMultiSelect } from "@/components/province-multi-select";
 import { SearchMultiSelect } from "@/components/search-multi-select";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,11 +39,12 @@ import type { SupplierApplicationCategory } from "@/features/businesses/types";
 import { SUPPLIER_APPLICATION_CATEGORY_LABELS } from "@/features/businesses/utils/marketplace-labels.utils";
 import { useCatalogProducts } from "@/features/catalog/api/use-catalog-products.api";
 import { useProfile } from "@/features/profile/api/use-profile.api";
-import { profileDisplayName } from "@/features/profile/profile.utils";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
+import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
 import {
   SUPPLIER_APPLY_STEP_FIELDS,
   SUPPLIER_APPLY_STEPS,
+  isSupplierApplyStepReady,
   supplierApplySchema,
   type SupplierApplyFormValues,
 } from "@/features/suppliers/apply/api/create-supplier-application.schema";
@@ -63,6 +63,22 @@ import { cn } from "@/lib/utils";
 const SUPPLY_FALLBACK = ["گندم", "جو", "ذرت", "برنج", "نهاده دامی", "کود شیمیایی", "صیفی‌جات"];
 
 const CATEGORY_VALUES = ["SUPPLIER", "DRONE", "COMBINE"] as const;
+
+const COVERAGE_NATIONWIDE = "__nationwide__";
+const COVERAGE_EXPORT = "__export__";
+
+const RequiredMark = () => (
+  <span className="text-destructive" aria-hidden>
+    *
+  </span>
+);
+
+const RequiredFieldLabel = ({ children }: { children: ReactNode }) => (
+  <span className="inline-flex items-center gap-1">
+    <RequiredMark />
+    <span>{children}</span>
+  </span>
+);
 
 export const SupplierApplyPageView = () => {
   const router = useRouter();
@@ -83,14 +99,25 @@ export const SupplierApplyPageView = () => {
   const { mutate: updateApplication, isPending: isUpdating } = useUpdateSupplierApplication();
   const isPending = isCreating || isUpdating;
 
-  const [stepIndex, setStepIndex] = useState(0);
+  const exitApply = useCallback(() => {
+    router.push("/profile/business");
+  }, [router]);
+
+  const {
+    stepIndex,
+    currentStep,
+    goToPreviousStep,
+    goToNextStep,
+  } = useListingFormWizardStep(SUPPLIER_APPLY_STEPS, {
+    onExit: exitApply,
+  });
+
   const [locationSheetOpen, setLocationSheetOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
 
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
   const { data: catalogProducts = [] } = useCatalogProducts();
-  const currentStep = SUPPLIER_APPLY_STEPS[stepIndex]!;
 
   const form = useForm<SupplierApplyFormValues>({
     resolver: zodResolver(supplierApplySchema) as Resolver<SupplierApplyFormValues>,
@@ -114,10 +141,13 @@ export const SupplierApplyPageView = () => {
       coverageNationwide: false,
       coverageExport: false,
       yearsOfExperience: "",
-      termsAccepted: false,
+      termsAccepted: true,
     },
     mode: "onChange",
   });
+
+  const watchedValues = form.watch();
+  const canProceed = isSupplierApplyStepReady(currentStep.id, watchedValues);
 
   const provinceId = form.watch("provinceId");
   const cityId = form.watch("cityId");
@@ -147,12 +177,53 @@ export const SupplierApplyPageView = () => {
     [],
   );
 
+  const coverageOptions = useMemo(
+    () => [
+      { id: COVERAGE_NATIONWIDE, label: "سراسر ایران" },
+      { id: COVERAGE_EXPORT, label: "صادرات" },
+      ...provinces.map((province) => ({
+        id: String(province.id),
+        label: province.name,
+      })),
+    ],
+    [provinces],
+  );
+
+  const coverageNationwide = form.watch("coverageNationwide");
+  const coverageExport = form.watch("coverageExport");
+  const coverageProvinceIds = form.watch("coverageProvinceIds");
+
+  const coverageValue = useMemo(() => {
+    const selected: string[] = [];
+    if (coverageNationwide) selected.push(COVERAGE_NATIONWIDE);
+    if (coverageExport) selected.push(COVERAGE_EXPORT);
+    for (const id of coverageProvinceIds) {
+      selected.push(String(id));
+    }
+    return selected;
+  }, [coverageNationwide, coverageExport, coverageProvinceIds]);
+
+  const setCoverageValue = (selected: string[]) => {
+    form.setValue("coverageNationwide", selected.includes(COVERAGE_NATIONWIDE), {
+      shouldValidate: true,
+    });
+    form.setValue("coverageExport", selected.includes(COVERAGE_EXPORT), {
+      shouldValidate: true,
+    });
+    form.setValue(
+      "coverageProvinceIds",
+      selected
+        .filter((id) => id !== COVERAGE_NATIONWIDE && id !== COVERAGE_EXPORT)
+        .map((id) => Number(id))
+        .filter((id) => Number.isFinite(id) && id > 0),
+      { shouldValidate: true },
+    );
+  };
+
   useEffect(() => {
     if (existing || prefilled) return;
     if (!profile?.phone) return;
     form.setValue("contactPhone", profile.phone, { shouldValidate: true });
-    const name = profileDisplayName(profile);
-    if (name) form.setValue("displayName", name);
   }, [existing, form, prefilled, profile]);
 
   useEffect(() => {
@@ -182,7 +253,7 @@ export const SupplierApplyPageView = () => {
       coverageExport: Boolean(existing.coverageExport),
       yearsOfExperience:
         existing.yearsOfExperience != null ? String(existing.yearsOfExperience) : "",
-      termsAccepted: false,
+      termsAccepted: true,
     });
     setEditMode(true);
     setPrefilled(true);
@@ -206,12 +277,13 @@ export const SupplierApplyPageView = () => {
   };
 
   const goNext = async () => {
-    const ok = await validateCurrentStep();
-    if (!ok) return;
-    setStepIndex((index) => Math.min(index + 1, SUPPLIER_APPLY_STEPS.length - 1));
+    if (!canProceed) return;
+    await goToNextStep(validateCurrentStep);
   };
 
-  const goBack = () => setStepIndex((index) => Math.max(index - 1, 0));
+  const goBack = () => {
+    goToPreviousStep();
+  };
 
   const buildPayload = (values: SupplierApplyFormValues) => ({
     applicationCategory,
@@ -238,22 +310,33 @@ export const SupplierApplyPageView = () => {
     documents: [] as File[],
   });
 
-  const handleSubmit = form.handleSubmit((values) => {
+  const submitValues = (values: SupplierApplyFormValues) => {
     const payload = buildPayload(values);
     if (editMode && existing) {
       updateApplication(
         { applicationId: existing.id, ...payload, keptDocumentPaths: [] },
-        { onSuccess: () => router.push("/profile/business") },
+        { onSuccess: () => exitApply() },
       );
       return;
     }
-    createApplication(payload, { onSuccess: () => router.push("/profile/business") });
-  });
+    createApplication(payload, { onSuccess: () => exitApply() });
+  };
+
+  /** Enter advances steps; submit only on the last (review) step — never skip review. */
+  const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canProceed) return;
+    if (stepIndex < SUPPLIER_APPLY_STEPS.length - 1) {
+      void goNext();
+      return;
+    }
+    void form.handleSubmit(submitValues)(event);
+  };
 
   if (applicationCategory !== "SUPPLIER") {
     return (
       <StatusScreen
-        onBack={() => router.push("/profile/business")}
+        onBack={exitApply}
         title="ثبت درخواست خدمات"
         subtitle={SUPPLIER_APPLICATION_CATEGORY_LABELS[applicationCategory]}
       >
@@ -281,7 +364,7 @@ export const SupplierApplyPageView = () => {
 
   if (existing?.status === "PENDING") {
     return (
-      <StatusScreen onBack={() => router.push("/profile/business")} title="درخواست شما" subtitle="وضعیت بررسی">
+      <StatusScreen onBack={exitApply} title="درخواست شما" subtitle="وضعیت بررسی">
         <div className="mx-4 mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-center">
           <Clock3 className="mx-auto size-10 text-amber-600" />
           <h2 className="mt-3 text-base font-bold text-amber-900">در حال بررسی</h2>
@@ -295,7 +378,7 @@ export const SupplierApplyPageView = () => {
 
   if (existing?.status === "APPROVED") {
     return (
-      <StatusScreen onBack={() => router.push("/profile/business")} title="تأیید شد" subtitle="کسب‌وکار فعال است">
+      <StatusScreen onBack={exitApply} title="تأیید شد" subtitle="کسب‌وکار فعال است">
         <div className="mx-4 mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
           <CheckCircle2 className="mx-auto size-10 text-emerald-600" />
           <h2 className="mt-3 text-base font-bold text-emerald-900">درخواست تأیید شد</h2>
@@ -318,8 +401,9 @@ export const SupplierApplyPageView = () => {
         <div className="flex items-center gap-3 px-4 py-3">
           <button
             type="button"
-            onClick={() => (stepIndex === 0 ? router.push("/profile/business") : goBack())}
+            onClick={goBack}
             className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
+            aria-label="بازگشت"
           >
             <ChevronRight className="size-5" />
           </button>
@@ -366,19 +450,21 @@ export const SupplierApplyPageView = () => {
       ) : null}
 
       <Form {...form}>
-        <form onSubmit={handleSubmit} className="px-4 pt-4">
+        <form onSubmit={onFormSubmit} className="px-4 pt-4">
           {currentStep.id === "intro" ? (
             <div className="space-y-4">
-              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 px-3.5 py-3 text-[12px] leading-6 text-emerald-900">
+              <p className="text-[12px] leading-6 text-muted-foreground">
                 شما در حال ثبت درخواست فعالیت به‌عنوان تأمین‌کننده محصولات در اول کشاورز هستید. پس از بررسی
                 کارشناسان، درخواست تأیید یا رد می‌شود.
-              </div>
+              </p>
               <FormField
                 control={form.control}
                 name="displayName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>نام کسب‌وکار</FormLabel>
+                    <FormLabel>
+                      <RequiredFieldLabel>نام کسب‌وکار</RequiredFieldLabel>
+                    </FormLabel>
                     <FormControl>
                       <Input placeholder="مثلاً بازرگانی جنوب" {...field} />
                     </FormControl>
@@ -405,6 +491,7 @@ export const SupplierApplyPageView = () => {
               />
               <MobileSearchPickerRow
                 label="محل فعالیت"
+                required
                 value={locationLabel}
                 placeholder="انتخاب استان و شهر"
                 icon={<MapPin className="h-5 w-5" />}
@@ -421,7 +508,9 @@ export const SupplierApplyPageView = () => {
                 name="contactPhone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>شماره تماس متقاضی</FormLabel>
+                    <FormLabel>
+                      <RequiredFieldLabel>شماره تماس متقاضی</RequiredFieldLabel>
+                    </FormLabel>
                     <FormControl>
                       <Input dir="ltr" {...field} />
                     </FormControl>
@@ -443,6 +532,7 @@ export const SupplierApplyPageView = () => {
                     <FormControl>
                       <ChipSearchMultiSelect
                         label="نوع تأمین‌کننده"
+                        required
                         hint="می‌توانید چند مورد را انتخاب کنید"
                         placeholder="انتخاب نوع تأمین‌کننده"
                         options={roleOptions}
@@ -464,6 +554,7 @@ export const SupplierApplyPageView = () => {
                     <FormControl>
                       <ChipSearchMultiSelect
                         label="حوزه فعالیت"
+                        required
                         placeholder="خرید، فروش، صادرات..."
                         options={scopeOptions}
                         value={field.value}
@@ -484,6 +575,7 @@ export const SupplierApplyPageView = () => {
                     <FormControl>
                       <SearchMultiSelect
                         label="محصولات قابل تأمین"
+                        required
                         hint="جستجو کنید و انتخاب کنید؛ در صورت نیاز مورد جدید بسازید"
                         placeholder="انتخاب محصولات"
                         searchPlaceholder="جستجوی محصول..."
@@ -499,7 +591,7 @@ export const SupplierApplyPageView = () => {
                 )}
               />
 
-              <div className="space-y-2 rounded-2xl border border-border/80 bg-card p-3.5 shadow-sm">
+              <div className="space-y-2">
                 <p className="text-sm font-medium">حداکثر ظرفیت تأمین</p>
                 <p className="text-[11px] text-muted-foreground">اختیاری ولی برای بررسی ادمین مفید است</p>
                 <div className="grid grid-cols-3 gap-2 pt-1">
@@ -569,53 +661,23 @@ export const SupplierApplyPageView = () => {
               <FormField
                 control={form.control}
                 name="coverageProvinceIds"
-                render={({ field }) => (
+                render={() => (
                   <FormItem>
                     <FormControl>
-                      <ProvinceMultiSelect
-                        provinces={provinces}
-                        value={field.value}
-                        onChange={field.onChange}
-                        loading={provincesLoading}
-                        disabled={isPending}
+                      <SearchMultiSelect
                         label="مناطق تحت پوشش"
-                        hint="استان‌هایی که امکان تأمین و ارسال دارید"
+                        required
+                        hint="سراسر ایران، صادرات یا استان‌های موردنظر را جستجو و انتخاب کنید"
+                        placeholder="انتخاب محدوده پوشش"
+                        searchPlaceholder="جستجوی استان..."
+                        options={coverageOptions}
+                        value={coverageValue}
+                        onChange={setCoverageValue}
+                        allowCustom={false}
+                        maxItems={40}
+                        disabled={isPending}
                       />
                     </FormControl>
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          form.setValue("coverageNationwide", !form.getValues("coverageNationwide"), {
-                            shouldValidate: true,
-                          })
-                        }
-                        className={cn(
-                          "rounded-full border px-3 py-1.5 text-[11px] font-semibold",
-                          form.watch("coverageNationwide")
-                            ? "border-emerald-600 bg-emerald-600 text-white"
-                            : "border-border bg-background",
-                        )}
-                      >
-                        سراسر ایران
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          form.setValue("coverageExport", !form.getValues("coverageExport"), {
-                            shouldValidate: true,
-                          })
-                        }
-                        className={cn(
-                          "rounded-full border px-3 py-1.5 text-[11px] font-semibold",
-                          form.watch("coverageExport")
-                            ? "border-emerald-600 bg-emerald-600 text-white"
-                            : "border-border bg-background",
-                        )}
-                      >
-                        صادرات
-                      </button>
-                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -696,15 +758,15 @@ export const SupplierApplyPageView = () => {
           ) : null}
 
           {currentStep.id === "review" ? (
-            <div className="space-y-4">
-              <div className="text-center">
-                <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <CheckCircle2 className="size-6" />
-                </span>
-                <h2 className="mt-3 text-[15px] font-bold">بازبینی و ارسال درخواست</h2>
-                <p className="mt-1 text-[12px] text-muted-foreground">خلاصه اطلاعات را بررسی کنید</p>
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-[15px] font-bold">بازبینی و ارسال</h2>
+                <p className="mt-1 text-[12px] text-muted-foreground">
+                  خلاصه اطلاعات را بررسی کنید و ارسال کنید
+                </p>
               </div>
-              <div className="divide-y divide-border/60 rounded-2xl border border-border bg-card px-4 text-sm [&>div]:py-3">
+
+              <div className="space-y-3.5 text-sm">
                 <ReviewRow label="نام کسب‌وکار" value={form.getValues("displayName")} />
                 <ReviewRow label="محل فعالیت" value={locationLabel ?? "—"} />
                 <ReviewRow
@@ -748,19 +810,23 @@ export const SupplierApplyPageView = () => {
                   }
                 />
               </div>
+
               <FormField
                 control={form.control}
                 name="termsAccepted"
                 render={({ field }) => (
                   <FormItem>
-                    <label className="flex items-start gap-2 rounded-xl border border-border bg-muted/30 p-3 text-[12px] leading-6">
+                    <label className="flex items-start gap-2.5 text-[12px] leading-6">
                       <input
                         type="checkbox"
-                        className="mt-1 size-4 accent-emerald-600"
+                        className="mt-1 size-4 shrink-0 accent-emerald-600"
                         checked={field.value}
                         onChange={(event) => field.onChange(event.target.checked)}
                       />
-                      <span>اطلاعات وارد شده صحیح است و قوانین اول کشاورز را می‌پذیرم.</span>
+                      <span className="inline-flex items-start gap-1">
+                        <RequiredMark />
+                        <span>اطلاعات وارد شده صحیح است و قوانین اول کشاورز را می‌پذیرم.</span>
+                      </span>
                     </label>
                     <FormMessage />
                   </FormItem>
@@ -772,17 +838,35 @@ export const SupplierApplyPageView = () => {
           <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
             <div className="mx-auto flex max-w-md gap-2">
               {stepIndex < SUPPLIER_APPLY_STEPS.length - 1 ? (
-                <Button type="button" className="flex-1" onClick={goNext}>
+                <Button
+                  type="button"
+                  className={cn(
+                    "flex-1",
+                    !canProceed &&
+                      "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
+                  )}
+                  disabled={!canProceed}
+                  onClick={() => void goNext()}
+                >
                   ادامه
                   <ArrowLeft className="size-4" />
                 </Button>
               ) : (
-                <Button type="submit" className="flex-1" disabled={isPending}>
+                <Button
+                  type="button"
+                  className={cn(
+                    "flex-1",
+                    !canProceed &&
+                      "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
+                  )}
+                  disabled={!canProceed || isPending}
+                  onClick={() => void form.handleSubmit(submitValues)()}
+                >
                   {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
                   {editMode ? "ارسال مجدد" : "ارسال درخواست"}
                 </Button>
               )}
-              {stepIndex > 0 && stepIndex < SUPPLIER_APPLY_STEPS.length - 1 ? (
+              {stepIndex > 0 ? (
                 <Button type="button" variant="outline" onClick={goBack}>
                   <ArrowRight className="size-4" />
                 </Button>
@@ -843,8 +927,8 @@ const StatusScreen = ({
 );
 
 const ReviewRow = ({ label, value }: { label: string; value: string }) => (
-  <div className="flex items-start justify-between gap-3">
-    <span className="text-muted-foreground">{label}</span>
-    <span className="max-w-[65%] text-left font-medium">{value}</span>
+  <div className="flex items-start justify-between gap-4">
+    <span className="shrink-0 text-[12px] text-muted-foreground">{label}</span>
+    <span className="max-w-[70%] text-left text-[13px] font-medium leading-6">{value}</span>
   </div>
 );

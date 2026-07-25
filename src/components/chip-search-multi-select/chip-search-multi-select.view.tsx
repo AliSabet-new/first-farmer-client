@@ -23,6 +23,7 @@ type ChipSearchMultiSelectProps = {
   hint?: string;
   placeholder?: string;
   disabled?: boolean;
+  required?: boolean;
 };
 
 /** Compact trigger + searchable multi-select sheet for enum-like options (roles/scopes). */
@@ -34,6 +35,7 @@ export const ChipSearchMultiSelect = ({
   hint,
   placeholder = "انتخاب کنید",
   disabled = false,
+  required = false,
 }: ChipSearchMultiSelectProps) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -59,7 +61,12 @@ export const ChipSearchMultiSelect = ({
 
   return (
     <div className="space-y-2" dir="rtl">
-      {label ? <p className="text-sm font-medium">{label}</p> : null}
+      {label ? (
+        <p className="flex items-center gap-1 text-sm font-medium">
+          {required ? <span className="text-destructive">*</span> : null}
+          <span>{label}</span>
+        </p>
+      ) : null}
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
 
       <Sheet open={open} onOpenChange={setOpen}>

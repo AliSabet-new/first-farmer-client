@@ -4,56 +4,130 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { api, apiForm } from "@/lib/api-client";
-import { businessKeys } from "@/features/businesses/api/use-my-business.api";
-import type { ApiResponse } from "@/features/businesses/types";
-import type { SupplierTrustVerification } from "@/features/trust/trust.types";
+import type {
+  SupplierTrustSummary,
+  SupplierTrustVerification,
+} from "@/features/trust/trust.types";
 
-export const supplierTrustKeys = {
-  all: ["supplier-trust"] as const,
-  mine: (businessId: number) => [...supplierTrustKeys.all, "mine", businessId] as const,
-};
+type ApiSuccess<T> = { success: true; data: T; message?: string };
 
-export const useSupplierTrustVerification = (businessId: number, enabled = true) => {
-  return useQuery({
-    queryKey: supplierTrustKeys.mine(businessId),
+export const useSupplierTrustSummary = (businessId: number, enabled = true) =>
+  useQuery({
+    queryKey: ["businesses", "me", businessId, "trust"],
     enabled: enabled && businessId > 0,
     queryFn: async () => {
-      const response = await api.get<ApiResponse<SupplierTrustVerification | null>>(
+      const res = await api.get<ApiSuccess<SupplierTrustSummary>>(
+        `/businesses/me/${businessId}/trust`,
+      );
+      return res.data;
+    },
+  });
+
+/** @deprecated use useSupplierTrustSummary */
+export const useSupplierTrustVerification = (businessId: number, enabled = true) =>
+  useQuery({
+    queryKey: ["businesses", "me", businessId, "trust-verification"],
+    enabled: enabled && businessId > 0,
+    queryFn: async () => {
+      const res = await api.get<ApiSuccess<SupplierTrustVerification | null>>(
         `/businesses/me/${businessId}/trust-verification`,
       );
-      return response.data ?? null;
+      return res.data;
     },
-    staleTime: 15_000,
-    retry: false,
   });
-};
 
-export type CreateSupplierTrustPayload = {
-  photo: File;
-  nationalId: string;
+export const useCreateSpecialtyVerification = (businessId: number) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      specialtyProfile: Record<string, string>;
+      offeredServices: string[];
+      social?: {
+        instagram?: string;
+        telegram?: string;
+        whatsapp?: string;
+        website?: string;
+      };
+      documents?: File[];
+      documentKinds?: string[];
+    }) => {
+      const form = new FormData();
+      form.append("specialtyProfile", JSON.stringify(input.specialtyProfile));
+      form.append("offeredServices", JSON.stringify(input.offeredServices));
+      if (input.social) form.append("social", JSON.stringify(input.social));
+      if (input.documentKinds?.length) {
+        form.append("documentKinds", JSON.stringify(input.documentKinds));
+      }
+      for (const file of input.documents ?? []) {
+        form.append("documents", file);
+      }
+      const res = await apiForm.post<ApiSuccess<SupplierTrustVerification>>(
+        `/businesses/me/${businessId}/specialty-verification`,
+        { body: form },
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      toast.success("اطلاعات تخصصی برای بررسی ارسال شد");
+      void queryClient.invalidateQueries({ queryKey: ["businesses", "me", businessId] });
+      void queryClient.invalidateQueries({ queryKey: ["businesses", "me", businessId, "trust"] });
+    },
+    onError: (error: Error) => toast.error(error.message || "ارسال ناموفق بود"),
+  });
 };
 
 export const useCreateSupplierTrustVerification = (businessId: number) => {
   const queryClient = useQueryClient();
-
   return useMutation({
-    mutationFn: async (payload: CreateSupplierTrustPayload) => {
-      const formData = new FormData();
-      formData.append("photo", payload.photo);
-      formData.append("nationalId", payload.nationalId);
-
-      return apiForm.post<ApiResponse<SupplierTrustVerification>>(
+    mutationFn: async (input: {
+      nationalId: string;
+      idCard: File;
+      selfie: File;
+      documents?: File[];
+      documentKinds?: string[];
+    }) => {
+      const form = new FormData();
+      form.append("nationalId", input.nationalId);
+      form.append("idCard", input.idCard);
+      form.append("selfie", input.selfie);
+      if (input.documentKinds?.length) {
+        form.append("documentKinds", JSON.stringify(input.documentKinds));
+      }
+      for (const file of input.documents ?? []) {
+        form.append("documents", file);
+      }
+      const res = await apiForm.post<ApiSuccess<SupplierTrustVerification>>(
         `/businesses/me/${businessId}/trust-verification`,
-        { body: formData },
+        { body: form },
       );
+      return res.data;
     },
     onSuccess: () => {
-      toast.success("درخواست احراز هویت ثبت شد");
-      void queryClient.invalidateQueries({ queryKey: supplierTrustKeys.mine(businessId) });
-      void queryClient.invalidateQueries({ queryKey: businessKeys.mineDetail(businessId) });
+      toast.success("درخواست احراز هویت پیشرفته ثبت شد");
+      void queryClient.invalidateQueries({ queryKey: ["businesses", "me", businessId] });
+      void queryClient.invalidateQueries({ queryKey: ["businesses", "me", businessId, "trust"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["businesses", "me", businessId, "trust-verification"],
+      });
     },
-    onError: (error: Error) => {
-      toast.error(error.message || "ثبت درخواست ناموفق بود");
+    onError: (error: Error) => toast.error(error.message || "ارسال ناموفق بود"),
+  });
+};
+
+export const useCreateFeaturedRequest = (businessId: number) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { note?: string }) => {
+      const res = await api.post<ApiSuccess<SupplierTrustVerification>, { note?: string }>(
+        `/businesses/me/${businessId}/featured-request`,
+        { body: input },
+      );
+      return res.data;
     },
+    onSuccess: () => {
+      toast.success("درخواست ارزیابی منتخب ثبت شد");
+      void queryClient.invalidateQueries({ queryKey: ["businesses", "me", businessId, "trust"] });
+    },
+    onError: (error: Error) => toast.error(error.message || "ارسال ناموفق بود"),
   });
 };

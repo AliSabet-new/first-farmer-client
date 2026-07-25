@@ -18,8 +18,13 @@ let listingWizardSessionActive = false;
  */
 export function useListingFormWizardStep<TId extends string>(
   steps: readonly { id: TId; label: string }[],
+  options?: {
+    /** Called when leaving the first step (instead of `router.back()`). */
+    onExit?: () => void;
+  },
 ) {
   const router = useRouter();
+  const onExit = options?.onExit;
   const stepIds = useMemo(() => steps.map((step) => step.id) as [TId, ...TId[]], [steps]);
   const firstId = steps[0]!.id;
 
@@ -90,6 +95,10 @@ export function useListingFormWizardStep<TId extends string>(
 
   const goToPreviousStep = useCallback(() => {
     if (stepIndex <= 0) {
+      if (onExit) {
+        onExit();
+        return;
+      }
       router.back();
       return;
     }
@@ -98,7 +107,7 @@ export function useListingFormWizardStep<TId extends string>(
       return;
     }
     navigateToStep(stepIndex - 1, "replace");
-  }, [navigateToStep, router, stepIndex]);
+  }, [navigateToStep, onExit, router, stepIndex]);
 
   const goToNextStep = useCallback(
     async (validate: () => Promise<boolean>) => {

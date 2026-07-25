@@ -21,8 +21,10 @@ import { ADMIN_SEARCH_DEBOUNCE_MS, PAGE_SIZE } from "@/features/admin/utils/admi
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import {
   SUPPLIER_TRUST_STATUS_LABELS,
+  TRUST_KIND_LABELS,
   TRUST_LEVEL_LABELS,
   type SupplierTrustVerification,
+  type SupplierTrustVerificationKind,
   type SupplierTrustVerificationStatus,
   type TrustDocument,
 } from "@/features/trust/trust.types";
@@ -31,7 +33,9 @@ type AdminTrustListItem = {
   id: number;
   businessId: number;
   userId: number;
+  kind?: SupplierTrustVerificationKind;
   targetLevel: number;
+  targetLabel?: string | null;
   status: SupplierTrustVerificationStatus;
   rejectReason?: string | null;
   reviewedAt?: string | null;
@@ -45,8 +49,16 @@ type AdminTrustListItem = {
 };
 
 const STATUS_OPTIONS = [
-  { value: "", label: "همه" },
+  { value: "", label: "همه وضعیت‌ها" },
   ...Object.entries(SUPPLIER_TRUST_STATUS_LABELS).map(([value, label]) => ({
+    value,
+    label,
+  })),
+];
+
+const KIND_OPTIONS = [
+  { value: "", label: "همه انواع" },
+  ...Object.entries(TRUST_KIND_LABELS).map(([value, label]) => ({
     value,
     label,
   })),
@@ -60,21 +72,23 @@ export const AdminSupplierTrustPage = () => {
   const [pageIndex, setPageIndex] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("PENDING");
+  const [kindFilter, setKindFilter] = useState("");
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
   const [rejectReason, setRejectReason] = useState("");
 
   useEffect(() => {
     setPageIndex(0);
-  }, [debouncedSearch, statusFilter]);
+  }, [debouncedSearch, statusFilter, kindFilter]);
 
   const listQuery = useQuery({
-    queryKey: ["admin", RESOURCE, pageIndex, debouncedSearch, statusFilter],
+    queryKey: ["admin", RESOURCE, pageIndex, debouncedSearch, statusFilter, kindFilter],
     queryFn: async () => {
       const response = await adminApi.list<AdminTrustListItem>(RESOURCE, {
         page: pageIndex,
         limit: PAGE_SIZE,
         search: debouncedSearch || undefined,
         status: statusFilter || undefined,
+        kind: kindFilter || undefined,
       });
       return response.data;
     },
@@ -103,7 +117,7 @@ export const AdminSupplierTrustPage = () => {
     onSuccess: async (_data, variables) => {
       toast.success(
         variables.status === "APPROVED"
-          ? "احراز هویت تأیید شد"
+          ? "درخواست اعتبار تأیید شد"
           : variables.status === "CHANGES_REQUESTED"
             ? "درخواست اصلاح برای تأمین‌کننده ارسال شد"
             : "درخواست رد شد",
@@ -131,10 +145,20 @@ export const AdminSupplierTrustPage = () => {
           `کاربر #${row.original.userId}`,
       },
       {
+        accessorKey: "kind",
+        header: "نوع",
+        cell: ({ row }) =>
+          row.original.kind
+            ? TRUST_KIND_LABELS[row.original.kind]
+            : "—",
+      },
+      {
         accessorKey: "targetLevel",
         header: "سطح هدف",
         cell: ({ row }) =>
-          TRUST_LEVEL_LABELS[row.original.targetLevel] ?? `سطح ${row.original.targetLevel}`,
+          row.original.targetLabel ||
+          TRUST_LEVEL_LABELS[row.original.targetLevel] ||
+          `سطح ${row.original.targetLevel}`,
       },
       {
         accessorKey: "status",
@@ -162,16 +186,22 @@ export const AdminSupplierTrustPage = () => {
   return (
     <section className="space-y-4">
       <AdminPageHeader
-        title="احراز هویت تأمین‌کننده (سطح ۲)"
-        description="بررسی عکس و کد ملی تأمین‌کنندگان برای ارتقا به سطح ۲"
+        title="اعتبارسنجی تأمین‌کنندگان"
+        description="بررسی تکمیل پروفایل تخصصی (سبز)، احراز هویت پیشرفته (آبی) و ارزیابی منتخب (طلایی)"
       />
 
-      <div className="max-w-sm">
+      <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
         <AdminSelectField
           label="فیلتر وضعیت"
           value={statusFilter || null}
           onChange={(value) => setStatusFilter(value ?? "")}
           options={STATUS_OPTIONS}
+        />
+        <AdminSelectField
+          label="نوع درخواست"
+          value={kindFilter || null}
+          onChange={(value) => setKindFilter(value ?? "")}
+          options={KIND_OPTIONS}
         />
       </div>
 
@@ -199,16 +229,16 @@ export const AdminSupplierTrustPage = () => {
           onRowClick: (row) => {
             if (typeof row.id === "number") openEdit(row.id);
           },
-          emptyState: {
+            emptyState: {
             icon: Shield,
             title: "درخواستی یافت نشد",
-            description: "درخواست احراز هویتی با این فیلتر نیست.",
+            description: "درخواست اعتباری با این فیلتر نیست.",
           },
         }}
       />
 
       <AdminDetailSheet
-        title="جزئیات احراز هویت"
+        title="جزئیات درخواست اعتبار"
         description={detail?.businessName ?? (detail ? `کسب‌وکار #${detail.businessId}` : undefined)}
         isLoading={detailQuery.isLoading}
       >
@@ -218,10 +248,16 @@ export const AdminSupplierTrustPage = () => {
               <span className="text-muted-foreground">وضعیت</span>
               <AdminApprovalBadge status={detail.status} />
             </div>
+            <InfoRow
+              label="نوع"
+              value={detail.kind ? TRUST_KIND_LABELS[detail.kind] : "—"}
+            />
             <InfoRow label="کسب‌وکار" value={detail.businessName || `کسب‌وکار #${detail.businessId}`} />
             <InfoRow label="مالک" value={detail.userName || `کاربر #${detail.userId}`} />
             <InfoRow label="تماس" value={detail.userPhone || "—"} />
-            <InfoRow label="کد ملی" value={detail.nationalId || "—"} />
+            {detail.kind === "IDENTITY" ? (
+              <InfoRow label="کد ملی" value={detail.nationalId || "—"} />
+            ) : null}
             <InfoRow
               label="سطح فعلی"
               value={
@@ -231,15 +267,27 @@ export const AdminSupplierTrustPage = () => {
             />
             <InfoRow
               label="سطح هدف"
-              value={TRUST_LEVEL_LABELS[detail.targetLevel] ?? `سطح ${detail.targetLevel}`}
+              value={
+                detail.targetLabel ||
+                TRUST_LEVEL_LABELS[detail.targetLevel] ||
+                `سطح ${detail.targetLevel}`
+              }
             />
+            {detail.payload && typeof detail.payload === "object" ? (
+              <div className="rounded-xl border border-border bg-muted/30 p-3">
+                <p className="mb-2 font-medium">اطلاعات ارسالی</p>
+                <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-5 text-muted-foreground" dir="rtl">
+                  {JSON.stringify(detail.payload, null, 2)}
+                </pre>
+              </div>
+            ) : null}
             {detail.rejectReason ? (
               <InfoRow label="آخرین توضیح ادمین" value={detail.rejectReason} />
             ) : null}
 
             {documents.length > 0 ? (
               <div>
-                <p className="mb-2 font-medium">عکس ({documents.length.toLocaleString("fa-IR")})</p>
+                <p className="mb-2 font-medium">مدارک ({documents.length.toLocaleString("fa-IR")})</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {documents.map((doc) => (
                     <DocumentPreview key={doc.path} doc={doc} />
@@ -267,7 +315,9 @@ export const AdminSupplierTrustPage = () => {
                     ) : (
                       <Check className="size-4" />
                     )}
-                    تأیید سطح {detail.targetLevel.toLocaleString("fa-IR")}
+                    تأیید و ارتقا به{" "}
+                    {TRUST_LEVEL_LABELS[detail.targetLevel] ??
+                      `سطح ${detail.targetLevel.toLocaleString("fa-IR")}`}
                   </Button>
                   <div className="flex gap-2">
                     <Button
@@ -276,7 +326,7 @@ export const AdminSupplierTrustPage = () => {
                       onClick={() =>
                         reviewMutation.mutate({
                           status: "CHANGES_REQUESTED",
-                          rejectReason: rejectReason || "لطفاً عکس یا کد ملی را اصلاح کنید",
+                          rejectReason: rejectReason || "لطفاً اطلاعات را اصلاح کنید",
                         })
                       }
                       disabled={reviewMutation.isPending}
@@ -289,7 +339,7 @@ export const AdminSupplierTrustPage = () => {
                       onClick={() =>
                         reviewMutation.mutate({
                           status: "REJECTED",
-                          rejectReason: rejectReason || "عکس یا کد ملی نامعتبر است",
+                          rejectReason: rejectReason || "درخواست رد شد",
                         })
                       }
                       disabled={reviewMutation.isPending}

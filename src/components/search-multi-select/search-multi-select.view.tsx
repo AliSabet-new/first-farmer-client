@@ -26,6 +26,7 @@ type SearchMultiSelectProps = {
   allowCustom?: boolean;
   maxItems?: number;
   disabled?: boolean;
+  required?: boolean;
   className?: string;
 };
 
@@ -40,6 +41,7 @@ export const SearchMultiSelect = ({
   allowCustom = true,
   maxItems = 20,
   disabled = false,
+  required = false,
   className,
 }: SearchMultiSelectProps) => {
   const [open, setOpen] = useState(false);
@@ -86,7 +88,12 @@ export const SearchMultiSelect = ({
 
   return (
     <div className={cn("space-y-2", className)} dir="rtl">
-      {label ? <p className="text-sm font-medium text-foreground">{label}</p> : null}
+      {label ? (
+        <p className="flex items-center gap-1 text-sm font-medium text-foreground">
+          {required ? <span className="text-destructive">*</span> : null}
+          <span>{label}</span>
+        </p>
+      ) : null}
       {hint ? <p className="text-xs leading-5 text-muted-foreground">{hint}</p> : null}
 
       <Sheet
