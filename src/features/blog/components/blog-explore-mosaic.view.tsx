@@ -99,10 +99,11 @@ export const BlogExploreMosaic = ({ tags }: BlogExploreMosaicProps) => {
 
     return {
       top: layoutExploreBlock(otherTags.slice(0, mid), true),
-      banners: videoTags.map((tag) => ({
+      banners: videoTags.map((tag, index) => ({
         tag,
         variant: "banner" as const,
-        priority: false,
+        // Full-width video banners are frequent LCP candidates on /blog.
+        priority: index === 0,
       })),
       bottom: layoutExploreBlock(otherTags.slice(mid), false),
     };
