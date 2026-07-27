@@ -36,6 +36,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
 import { useMyBusinessById } from "@/features/businesses/api/use-my-business.api";
 import { useUpdateBusiness } from "@/features/businesses/api/use-update-business.api";
+import {
+  galleryKeptPaths,
+  galleryNewFiles,
+  ImageGalleryPicker,
+  type GalleryItem,
+} from "@/features/businesses/components/image-gallery-picker.view";
+import type { ListingVideo } from "@/features/video/api/video.types";
+import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import type { BusinessProduct, BusinessProfile } from "@/features/businesses/types";
 import {
   useDeleteEquipmentOffering,
@@ -51,7 +59,7 @@ import {
   SUPPLIER_APPLICATION_CATEGORY_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
-import { SpecialtyCompleteSheet } from "@/features/businesses/components/specialty-complete-sheet.view";
+import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { TrustUpgradeSheet } from "@/features/trust/components/trust-upgrade-sheet.view";
 import { FeaturedRequestSheet } from "@/features/trust/components/featured-request-sheet.view";
@@ -69,7 +77,6 @@ export const ProfileBusinessManagePageView = ({
   const router = useRouter();
   const { data: business, isLoading, isError } = useMyBusinessById(businessId);
   const [editOpen, setEditOpen] = useState(false);
-  const [specialtyOpen, setSpecialtyOpen] = useState(false);
   const [trustOpen, setTrustOpen] = useState(false);
   const [featuredOpen, setFeaturedOpen] = useState(false);
 
@@ -148,16 +155,15 @@ export const ProfileBusinessManagePageView = ({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <h1 className="truncate text-sm font-bold">{business.name}</h1>
+              <BusinessStatusBadge status={business.status} />
               {isSupplier ? (
                 <SupplierTrustBadge trustLevel={business.trustLevel ?? (isActive ? 1 : 0)} />
               ) : null}
             </div>
             <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-              {[kindLabel, isActive ? "فعال" : business.status, location || null]
-                .filter(Boolean)
-                .join(" · ")}
+              {[kindLabel, location || null].filter(Boolean).join(" · ")}
             </p>
           </div>
         </div>
@@ -167,7 +173,7 @@ export const ProfileBusinessManagePageView = ({
             <SupplierTrustHub
               businessId={business.id}
               trustLevel={business.trustLevel ?? 1}
-              onOpenSpecialty={() => setSpecialtyOpen(true)}
+              onOpenSpecialty={() => router.push(`/profile/business/${business.id}/complete`)}
               onOpenIdentity={() => setTrustOpen(true)}
               onOpenFeatured={() => setFeaturedOpen(true)}
             />
@@ -330,15 +336,13 @@ export const ProfileBusinessManagePageView = ({
           cityId: business.cityId ?? 0,
           capacityNotes: business.capacityNotes ?? "",
           coverageNotes: business.coverageNotes ?? "",
+          gallery: business.media?.gallery ?? (business.galleryPaths ?? []).map((path) => ({ path, url: path })),
+          videoPublicId: business.media?.videoPublicId ?? business.videoPublicId ?? null,
+          video: toListingVideo(business.media?.video ?? business.video ?? null),
         }}
       />
       {isSupplier ? (
         <>
-          <SpecialtyCompleteSheet
-            open={specialtyOpen}
-            onOpenChange={setSpecialtyOpen}
-            business={business}
-          />
           <TrustUpgradeSheet
             open={trustOpen}
             onOpenChange={setTrustOpen}
@@ -465,6 +469,26 @@ const OwnedProductRow = ({ product }: { product: BusinessProduct }) => {
   );
 };
 
+const toListingVideo = (
+  video: BusinessProfile["media"] extends infer M
+    ? M extends { video?: infer V }
+      ? V
+      : null
+    : null,
+): ListingVideo | null => {
+  if (!video?.publicId) return null;
+  return {
+    publicId: video.publicId,
+    title: video.title ?? null,
+    status: (video.status as ListingVideo["status"]) ?? "ready",
+    playerUrl: video.playerUrl ?? null,
+    hlsUrl: video.hlsUrl ?? null,
+    mp4Url: video.mp4Url ?? null,
+    thumbnailUrl: video.thumbnailUrl ?? null,
+    durationSec: video.durationSec ?? null,
+  };
+};
+
 const EditBusinessSheet = ({
   open,
   onOpenChange,
@@ -481,6 +505,9 @@ const EditBusinessSheet = ({
     cityId: number;
     capacityNotes: string;
     coverageNotes: string;
+    gallery: Array<{ path: string; url: string }>;
+    videoPublicId: string | null;
+    video: ListingVideo | null;
   };
 }) => {
   const { mutate: updateBusiness, isPending } = useUpdateBusiness(businessId);
@@ -494,6 +521,10 @@ const EditBusinessSheet = ({
   const [coverageProvinceIds, setCoverageProvinceIds] = useState<number[]>(() =>
     provinceIdsFromCoverageNotes(defaults.coverageNotes, []),
   );
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
+  const [videoPublicId, setVideoPublicId] = useState<string | null>(defaults.videoPublicId);
+  const [initialVideo, setInitialVideo] = useState<ListingVideo | null>(defaults.video);
+  const [videoBusy, setVideoBusy] = useState(false);
 
   const { data: cities = [], isLoading: citiesLoading } = useCities(provinceId || null);
 
@@ -505,6 +536,15 @@ const EditBusinessSheet = ({
     setCityId(defaults.cityId);
     setCapacityNotes(defaults.capacityNotes);
     setCoverageProvinceIds(provinceIdsFromCoverageNotes(defaults.coverageNotes, provinces));
+    setGalleryItems(
+      defaults.gallery.map((item) => ({
+        source: "existing" as const,
+        path: item.path,
+        url: item.url,
+      })),
+    );
+    setVideoPublicId(defaults.videoPublicId);
+    setInitialVideo(defaults.video);
   }, [open, defaults, provinces]);
 
   const provinceLabel = useMemo(
@@ -537,6 +577,10 @@ const EditBusinessSheet = ({
         cityId: cityId || undefined,
         capacityNotes: capacityNotes || null,
         coverageNotes: coverageNotesFromProvinceIds(coverageProvinceIds, provinces) || null,
+        gallery: galleryNewFiles(galleryItems),
+        keptGalleryPaths: galleryKeptPaths(galleryItems),
+        videoPublicId: videoPublicId || undefined,
+        clearVideo: !videoPublicId && Boolean(defaults.videoPublicId),
       },
       { onSuccess: () => onOpenChange(false) },
     );
@@ -613,7 +657,26 @@ const EditBusinessSheet = ({
               maxItems={40}
               disabled={isPending || provincesLoading}
             />
-            <Button type="submit" className="w-full rounded-xl" disabled={isPending}>
+            <ImageGalleryPicker
+              title="گالری تصاویر"
+              description="تصاویر عمومی پروفایل — حداکثر ۱۲ عدد"
+              items={galleryItems}
+              onChange={setGalleryItems}
+              maxCount={12}
+              disabled={isPending}
+            />
+            <div className="space-y-2">
+              <p className="text-[13px] font-medium">ویدیوی معرفی</p>
+              <ListingVideoUploader
+                channel="general"
+                size="compact"
+                disabled={isPending}
+                initialVideo={initialVideo}
+                onPublicIdChange={setVideoPublicId}
+                onBusyChange={setVideoBusy}
+              />
+            </div>
+            <Button type="submit" className="w-full rounded-xl" disabled={isPending || videoBusy}>
               {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
               ذخیره تغییرات
             </Button>

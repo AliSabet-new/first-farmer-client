@@ -20,3 +20,14 @@ export const asStringList = (value: unknown): string[] => {
   }
   return [];
 };
+
+/** Coerce API id/number arrays that MariaDB may return as arrays or JSON strings. */
+export const asNumberList = (value: unknown): number[] =>
+  asStringList(value)
+    .map((item) => Number(item))
+    .filter((item) => Number.isInteger(item) && item > 0);
+
+export const asPositiveInt = (value: unknown, fallback = 0): number => {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : fallback;
+};

@@ -12,20 +12,31 @@ import type {
 
 export const supplierApplicationKeys = {
   all: ["supplier-application"] as const,
-  mine: (category?: SupplierApplicationCategory) =>
-    [...supplierApplicationKeys.all, "mine", category ?? "latest"] as const,
+  mine: (category?: SupplierApplicationCategory, applicationId?: number | null) =>
+    [
+      ...supplierApplicationKeys.all,
+      "mine",
+      category ?? "latest",
+      applicationId ?? "latest",
+    ] as const,
   mineList: () => [...supplierApplicationKeys.all, "mine", "list"] as const,
 };
 
 export const useMySupplierApplication = (
   enabled = true,
   category?: SupplierApplicationCategory,
+  applicationId?: number | null,
 ) => {
   return useQuery({
-    queryKey: supplierApplicationKeys.mine(category),
+    queryKey: supplierApplicationKeys.mine(category, applicationId),
     enabled,
     queryFn: async () => {
-      const query = category ? `?category=${category}` : "";
+      const params = new URLSearchParams();
+      if (category) params.set("category", category);
+      if (applicationId != null && applicationId > 0) {
+        params.set("applicationId", String(applicationId));
+      }
+      const query = params.toString() ? `?${params.toString()}` : "";
       const response = await api.get<ApiResponse<SupplierApplication | null>>(
         `/supplier-applications/mine${query}`,
       );

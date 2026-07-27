@@ -49,6 +49,12 @@ export type CreateSupplierApplicationPayload = {
   activityScopes?: SupplierActivityScope[];
   termsAccepted?: boolean;
   documents?: File[];
+  gallery?: File[];
+  logo?: File | null;
+  cover?: File | null;
+  videoPublicId?: string | null;
+  keptGalleryPaths?: string[];
+  keptDocumentPaths?: string[];
 };
 
 const appendOptional = (formData: FormData, key: string, value: string | number | boolean | undefined | null) => {
@@ -58,7 +64,7 @@ const appendOptional = (formData: FormData, key: string, value: string | number 
 
 export const appendSupplierApplicationFields = (
   formData: FormData,
-  payload: Omit<CreateSupplierApplicationPayload, "documents">,
+  payload: Omit<CreateSupplierApplicationPayload, "documents" | "gallery" | "logo" | "cover">,
 ) => {
   formData.append("applicationCategory", payload.applicationCategory ?? "SUPPLIER");
   appendOptional(formData, "displayName", payload.displayName);
@@ -83,6 +89,7 @@ export const appendSupplierApplicationFields = (
   appendOptional(formData, "coverageNationwide", payload.coverageNationwide ?? false);
   appendOptional(formData, "coverageExport", payload.coverageExport ?? false);
   appendOptional(formData, "termsAccepted", payload.termsAccepted ?? false);
+  appendOptional(formData, "videoPublicId", payload.videoPublicId);
   if (payload.provinceId) formData.append("provinceId", String(payload.provinceId));
   if (payload.cityId) formData.append("cityId", String(payload.cityId));
   if (payload.capacityNotes) formData.append("capacityNotes", payload.capacityNotes);
@@ -98,6 +105,19 @@ export const appendSupplierApplicationFields = (
   );
 };
 
+export const appendSupplierMediaFiles = (
+  formData: FormData,
+  payload: Pick<CreateSupplierApplicationPayload, "documents" | "gallery" | "logo" | "cover" | "keptGalleryPaths">,
+) => {
+  for (const file of payload.documents ?? []) formData.append("documents", file);
+  for (const file of payload.gallery ?? []) formData.append("gallery", file);
+  if (payload.logo) formData.append("logo", payload.logo);
+  if (payload.cover) formData.append("cover", payload.cover);
+  if (payload.keptGalleryPaths) {
+    formData.append("keptGalleryPaths", JSON.stringify(payload.keptGalleryPaths));
+  }
+};
+
 export const useCreateSupplierApplication = () => {
   const queryClient = useQueryClient();
 
@@ -105,9 +125,7 @@ export const useCreateSupplierApplication = () => {
     mutationFn: async (payload: CreateSupplierApplicationPayload) => {
       const formData = new FormData();
       appendSupplierApplicationFields(formData, payload);
-      for (const file of payload.documents ?? []) {
-        formData.append("documents", file);
-      }
+      appendSupplierMediaFiles(formData, payload);
 
       return apiForm.post<ApiResponse<SupplierApplication>>("/supplier-applications", {
         body: formData,

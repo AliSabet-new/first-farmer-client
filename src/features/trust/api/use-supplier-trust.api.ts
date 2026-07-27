@@ -40,27 +40,43 @@ export const useCreateSpecialtyVerification = (businessId: number) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: {
-      specialtyProfile: Record<string, string>;
-      offeredServices: string[];
+      specialtyProfile: Record<string, unknown>;
+      offeredServices?: string[];
       social?: {
         instagram?: string;
         telegram?: string;
         whatsapp?: string;
         website?: string;
       };
+      nationalId: string;
+      fatherName: string;
+      referralCode?: string;
       documents?: File[];
       documentKinds?: string[];
+      gallery?: File[];
+      logo?: File | null;
+      cover?: File | null;
+      keptGalleryPaths?: string[];
+      videoPublicId?: string;
     }) => {
       const form = new FormData();
       form.append("specialtyProfile", JSON.stringify(input.specialtyProfile));
-      form.append("offeredServices", JSON.stringify(input.offeredServices));
+      form.append("offeredServices", JSON.stringify(input.offeredServices ?? []));
+      form.append("nationalId", input.nationalId);
+      form.append("fatherName", input.fatherName);
+      if (input.referralCode?.trim()) form.append("referralCode", input.referralCode.trim());
       if (input.social) form.append("social", JSON.stringify(input.social));
       if (input.documentKinds?.length) {
         form.append("documentKinds", JSON.stringify(input.documentKinds));
       }
-      for (const file of input.documents ?? []) {
-        form.append("documents", file);
+      if (input.videoPublicId) form.append("videoPublicId", input.videoPublicId);
+      if (input.keptGalleryPaths) {
+        form.append("keptGalleryPaths", JSON.stringify(input.keptGalleryPaths));
       }
+      for (const file of input.documents ?? []) form.append("documents", file);
+      for (const file of input.gallery ?? []) form.append("gallery", file);
+      if (input.logo) form.append("logo", input.logo);
+      if (input.cover) form.append("cover", input.cover);
       const res = await apiForm.post<ApiSuccess<SupplierTrustVerification>>(
         `/businesses/me/${businessId}/specialty-verification`,
         { body: form },
@@ -68,7 +84,7 @@ export const useCreateSpecialtyVerification = (businessId: number) => {
       return res.data;
     },
     onSuccess: () => {
-      toast.success("اطلاعات تخصصی برای بررسی ارسال شد");
+      toast.success("درخواست تکمیل اطلاعات برای بررسی ارسال شد");
       void queryClient.invalidateQueries({ queryKey: ["businesses", "me", businessId] });
       void queryClient.invalidateQueries({ queryKey: ["businesses", "me", businessId, "trust"] });
     },

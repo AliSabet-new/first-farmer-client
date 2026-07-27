@@ -8,8 +8,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 
 const statusStyles: Record<string, string> = {
-  ACTIVE: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  INACTIVE: "border-slate-200 bg-slate-50 text-slate-600",
+  ACTIVE: "rounded-full border-emerald-200 bg-emerald-50 text-emerald-800 ring-1 ring-emerald-500/15",
+  INACTIVE: "rounded-full border-slate-200 bg-slate-50 text-slate-700 ring-1 ring-slate-500/10",
+  SUSPENDED: "rounded-full border-amber-200 bg-amber-50 text-amber-900 ring-1 ring-amber-500/15",
   OPEN: "border-amber-200 bg-amber-50 text-amber-700",
   IN_PROGRESS: "border-blue-200 bg-blue-50 text-blue-700",
   RESOLVED: "border-emerald-200 bg-emerald-50 text-emerald-700",
@@ -28,10 +29,10 @@ const statusStyles: Record<string, string> = {
 };
 
 const approvalStyles: Record<string, string> = {
-  APPROVED: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  PENDING: "border-amber-200 bg-amber-50 text-amber-700",
-  REJECTED: "border-rose-200 bg-rose-50 text-rose-700",
-  CHANGES_REQUESTED: "border-orange-200 bg-orange-50 text-orange-700",
+  APPROVED: "rounded-full border-emerald-200 bg-emerald-50 text-emerald-800 ring-1 ring-emerald-500/15",
+  PENDING: "rounded-full border-amber-200 bg-amber-50 text-amber-900 ring-1 ring-amber-500/15",
+  REJECTED: "rounded-full border-rose-200 bg-rose-50 text-rose-800 ring-1 ring-rose-500/15",
+  CHANGES_REQUESTED: "rounded-full border-orange-200 bg-orange-50 text-orange-900 ring-1 ring-orange-500/20",
 };
 
 export const AdminEntityBadge = ({ status }: { status?: string | null }) => {

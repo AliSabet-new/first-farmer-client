@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 const MAX_FILES = 10;
 const MAX_BYTES = 10 * 1024 * 1024;
-const ACCEPT = "image/*,application/pdf";
+const ACCEPT = "image/jpeg,image/jpg,image/png,application/pdf";
 
 export type DocumentItem =
   | { source: "existing"; path: string; name: string; url?: string }
@@ -25,13 +25,19 @@ type DocumentUploaderProps = {
 
 const createClientId = () => `doc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
+const formatBytes = (bytes: number) => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
 export const DocumentUploader = ({
   items,
   onChange,
   disabled = false,
   error,
   title = "مدارک کسب‌وکار",
-  description = "چند فایل تصویر یا PDF — حداقل ۱ و حداکثر ۱۰",
+  description = "چند فایل تصویر JPG/PNG یا PDF — حداکثر ۱۰ (اختیاری)",
 }: DocumentUploaderProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -58,10 +64,10 @@ export const DocumentUploader = ({
         setLocalError("حجم هر فایل حداکثر ۱۰ مگابایت است");
         continue;
       }
-      const isImage = file.type.startsWith("image/");
+      const isImage = file.type === "image/jpeg" || file.type === "image/png" || file.type === "image/jpg";
       const isPdf = file.type === "application/pdf";
       if (!isImage && !isPdf) {
-        setLocalError("فقط تصویر یا PDF مجاز است");
+        setLocalError("فقط JPG، PNG یا PDF مجاز است");
         continue;
       }
       next.push({ source: "new", clientId: createClientId(), file });
@@ -89,8 +95,7 @@ export const DocumentUploader = ({
             disabled={disabled || items.length >= MAX_FILES}
             onClick={() => inputRef.current?.click()}
           >
-            <ImagePlus className="size-4" />
-            افزودن فایل
+            بارگذاری مدارک
           </Button>
           <input
             ref={inputRef}
@@ -130,7 +135,14 @@ export const DocumentUploader = ({
                     <ImagePlus className="size-4 text-muted-foreground" />
                   )}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm">{name}</span>
+                  {item.source === "new" ? (
+                    <span className="text-[11px] text-muted-foreground">
+                      {formatBytes(item.file.size)}
+                    </span>
+                  ) : null}
+                </span>
                 <button
                   type="button"
                   disabled={disabled}

@@ -12,10 +12,12 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { adminApi } from "@/features/admin/api/admin.api";
 import { AdminDetailSheet } from "@/features/admin/components/admin-detail-sheet";
 import { AdminPromotionGrantPanel } from "@/features/admin/components/admin-promotion-grant-panel.view";
-import { AdminEntityBadge, AdminPromotionBadge } from "@/features/admin/components/admin-status-badges";
+import { AdminPromotionBadge } from "@/features/admin/components/admin-status-badges";
 import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
+import { AdminSupplierMediaPreview } from "@/features/admin/components/admin-supplier-media-preview.view";
 import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-sheet";
 import { ADMIN_SEARCH_DEBOUNCE_MS, PAGE_SIZE } from "@/features/admin/utils/admin-format.utils";
+import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
 import {
   businessServiceCategoryLabel,
   resolveBusinessServiceCategory,
@@ -137,7 +139,7 @@ export const AdminBusinessesPage = ({ category }: AdminBusinessesPageProps) => {
       {
         accessorKey: "status",
         header: "وضعیت",
-        cell: ({ row }) => <AdminEntityBadge status={row.original.status} />,
+        cell: ({ row }) => <BusinessStatusBadge status={row.original.status} size="md" />,
       },
       { accessorKey: "contactPhone", header: "تماس" },
       {
@@ -209,16 +211,27 @@ export const AdminBusinessesPage = ({ category }: AdminBusinessesPageProps) => {
           <div className="space-y-6 text-sm" dir="rtl">
             <section className="rounded-xl border p-4">
               <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="font-bold">{detail.name}</p>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-bold">{detail.name}</p>
+                    <BusinessStatusBadge status={detail.status} size="md" />
+                  </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {businessServiceCategoryLabel(detail)}
                     {detail.contactPhone ? ` · ${detail.contactPhone}` : ""}
                   </p>
                 </div>
-                <AdminEntityBadge status={detail.status} />
               </div>
             </section>
+
+            <AdminSupplierMediaPreview
+              logoPath={detail.media?.logoUrl ?? detail.logoPath}
+              coverPath={detail.media?.coverUrl ?? detail.coverPath}
+              gallery={detail.media?.gallery}
+              galleryPaths={detail.galleryPaths}
+              video={detail.media?.video ?? detail.video}
+              title="رسانه پروفایل"
+            />
 
             <AdminPromotionGrantPanel
               entity="BUSINESS"

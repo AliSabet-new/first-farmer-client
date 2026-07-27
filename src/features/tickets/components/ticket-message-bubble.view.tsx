@@ -1,7 +1,10 @@
 "use client";
 
+import { useMemo } from "react";
+
 import { cn } from "@/lib/utils";
 import { formatMessageTime } from "@/features/chat/api/chat.utils";
+import { renderRichText } from "@/features/chat/api/rich-text";
 
 type Props = {
   body: string;
@@ -18,6 +21,8 @@ export const TicketMessageBubble = ({
   variant = "default",
   senderLabel,
 }: Props) => {
+  const formattedBody = useMemo(() => renderRichText(body), [body]);
+
   if (variant === "internal") {
     return (
       <div className="flex justify-center py-1">
@@ -26,7 +31,7 @@ export const TicketMessageBubble = ({
             یادداشت داخلی
           </p>
           <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-6 text-foreground">
-            {body}
+            {formattedBody}
           </p>
           <p className="mt-1 text-[10px] text-muted-foreground">
             {formatMessageTime(createdAt)}
@@ -57,7 +62,7 @@ export const TicketMessageBubble = ({
           </p>
         ) : null}
         <p className="whitespace-pre-wrap break-words px-3 py-2 leading-6">
-          {body}
+          {formattedBody}
         </p>
         <div
           className={cn(

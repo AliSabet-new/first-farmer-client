@@ -7,6 +7,7 @@ import { apiForm } from "@/lib/api-client";
 
 import {
   appendSupplierApplicationFields,
+  appendSupplierMediaFiles,
   type CreateSupplierApplicationPayload,
 } from "@/features/businesses/api/use-create-supplier-application.api";
 import { supplierApplicationKeys } from "@/features/businesses/api/use-my-supplier-application.api";
@@ -15,6 +16,7 @@ import type { ApiResponse, SupplierApplication } from "@/features/businesses/typ
 export type UpdateSupplierApplicationPayload = Partial<CreateSupplierApplicationPayload> & {
   applicationId: number;
   keptDocumentPaths?: string[];
+  keptGalleryPaths?: string[];
 };
 
 export const useUpdateSupplierApplication = () => {
@@ -57,15 +59,18 @@ export const useUpdateSupplierApplication = () => {
         supplierRoles: payload.supplierRoles,
         activityScopes: payload.activityScopes,
         termsAccepted: payload.termsAccepted,
+        videoPublicId: payload.videoPublicId,
       });
       if (payload.keptDocumentPaths) {
         formData.append("keptDocumentPaths", JSON.stringify(payload.keptDocumentPaths));
       }
-      if (payload.documents?.length) {
-        for (const file of payload.documents) {
-          formData.append("documents", file);
-        }
-      }
+      appendSupplierMediaFiles(formData, {
+        documents: payload.documents,
+        gallery: payload.gallery,
+        logo: payload.logo,
+        cover: payload.cover,
+        keptGalleryPaths: payload.keptGalleryPaths,
+      });
 
       return apiForm.patch<ApiResponse<SupplierApplication>>(
         `/supplier-applications/mine/${payload.applicationId}`,

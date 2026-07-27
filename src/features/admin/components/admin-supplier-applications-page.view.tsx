@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Image } from "@/components/app-image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
-import { Building2, Check, ExternalLink, FileText, Loader2, X } from "lucide-react";
+import { Building2, Check, ExternalLink, FileText, Loader2, PencilLine, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { DataTable } from "@/components/table";
@@ -16,6 +16,7 @@ import { AdminSelectField } from "@/features/admin/components/admin-form-fields.
 import { AdminApprovalBadge } from "@/features/admin/components/admin-status-badges";
 import { AdminDetailSheet } from "@/features/admin/components/admin-detail-sheet";
 import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
+import { AdminSupplierMediaPreview } from "@/features/admin/components/admin-supplier-media-preview.view";
 import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-sheet";
 import { ADMIN_SEARCH_DEBOUNCE_MS, PAGE_SIZE } from "@/features/admin/utils/admin-format.utils";
 import type {
@@ -33,8 +34,13 @@ import {
   type SupplierActivityScope,
   type SupplierRole,
 } from "@/features/suppliers/apply/supplier-apply.constants";
+import {
+  SUPPLIER_CORRECTION_SECTIONS,
+  buildSupplierCorrectionReason,
+} from "@/features/suppliers/apply/supplier-correction.utils";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { asStringList } from "@/lib/as-string-list";
+import { cn } from "@/lib/utils";
 
 const labelRoles = (roles: string[]) =>
   roles
@@ -89,11 +95,17 @@ export const AdminSupplierApplicationsPage = ({
   const [statusFilter, setStatusFilter] = useState("PENDING");
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
   const [rejectReason, setRejectReason] = useState("");
+  const [correctionSections, setCorrectionSections] = useState<string[]>([]);
   const copy = PAGE_COPY[category];
 
   useEffect(() => {
     setPageIndex(0);
   }, [debouncedSearch, statusFilter, category]);
+
+  useEffect(() => {
+    setRejectReason("");
+    setCorrectionSections([]);
+  }, [recordId]);
 
   const listQuery = useQuery({
     queryKey: [
@@ -125,10 +137,6 @@ export const AdminSupplierApplicationsPage = ({
     },
   });
 
-  useEffect(() => {
-    setRejectReason("");
-  }, [recordId]);
-
   const reviewMutation = useMutation({
     mutationFn: async (body: {
       status: "APPROVED" | "REJECTED" | "CHANGES_REQUESTED";
@@ -153,6 +161,42 @@ export const AdminSupplierApplicationsPage = ({
     },
     onError: (error: Error) => toast.error(error.message),
   });
+
+  const toggleCorrectionSection = (id: string) => {
+    setCorrectionSections((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
+  const submitReview = (status: "APPROVED" | "REJECTED" | "CHANGES_REQUESTED") => {
+    if (status === "APPROVED") {
+      reviewMutation.mutate({ status: "APPROVED" });
+      return;
+    }
+
+    const note = rejectReason.trim();
+    if (status === "CHANGES_REQUESTED") {
+      if (correctionSections.length === 0) {
+        toast.error("حداقل یک بخش نیازمند اصلاح را انتخاب کنید");
+        return;
+      }
+      if (note.length < 3) {
+        toast.error("توضیح اصلاحات را برای متقاضی بنویسید");
+        return;
+      }
+      reviewMutation.mutate({
+        status,
+        rejectReason: buildSupplierCorrectionReason(correctionSections, note),
+      });
+      return;
+    }
+
+    if (note.length < 3) {
+      toast.error("دلیل رد درخواست را بنویسید");
+      return;
+    }
+    reviewMutation.mutate({ status, rejectReason: note });
+  };
 
   const columns = useMemo<ColumnDef<SupplierApplication>[]>(
     () => [
@@ -231,6 +275,76 @@ export const AdminSupplierApplicationsPage = ({
         title={`جزئیات — ${SUPPLIER_APPLICATION_CATEGORY_LABELS[category]}`}
         description={detail?.displayName}
         isLoading={detailQuery.isLoading}
+        footer={
+          detail?.status === "PENDING" ? (
+            <div className="space-y-3" dir="rtl">
+              <div>
+                <p className="mb-2 text-[12px] font-semibold text-foreground">
+                  بخش‌های نیازمند اصلاح
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {SUPPLIER_CORRECTION_SECTIONS.map((section) => {
+                    const selected = correctionSections.includes(section.id);
+                    return (
+                      <button
+                        key={section.id}
+                        type="button"
+                        onClick={() => toggleCorrectionSection(section.id)}
+                        className={cn(
+                          "rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 transition",
+                          selected
+                            ? "bg-orange-500/10 text-orange-800 ring-orange-500/25"
+                            : "bg-muted/40 text-muted-foreground ring-border hover:bg-muted",
+                        )}
+                      >
+                        {section.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <Textarea
+                placeholder="توضیح اصلاحات برای متقاضی، یا دلیل رد کامل درخواست…"
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                rows={3}
+              />
+              <Button
+                className="w-full"
+                onClick={() => submitReview("APPROVED")}
+                disabled={reviewMutation.isPending}
+              >
+                {reviewMutation.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Check className="size-4" />
+                )}
+                تأیید و ایجاد کسب‌وکار
+              </Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="border-orange-200 bg-orange-50 text-orange-900 hover:bg-orange-100 hover:text-orange-950"
+                  onClick={() => submitReview("CHANGES_REQUESTED")}
+                  disabled={reviewMutation.isPending}
+                >
+                  <PencilLine className="size-4" />
+                  نیاز به اصلاح
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={() => submitReview("REJECTED")}
+                  disabled={reviewMutation.isPending}
+                >
+                  <X className="size-4" />
+                  رد کامل
+                </Button>
+              </div>
+            </div>
+          ) : null
+        }
       >
         {detail ? (
           <div className="space-y-4 text-sm">
@@ -256,11 +370,11 @@ export const AdminSupplierApplicationsPage = ({
             {detail.capacityNotes ? <InfoRow label="ظرفیت" value={detail.capacityNotes} /> : null}
             {detail.coverageNotes ? <InfoRow label="پوشش" value={detail.coverageNotes} /> : null}
             {asStringList(detail?.supplierRoles).length > 0 ? (
-              <InfoRow label="نوع تأمین" value={labelRoles(asStringList(detail?.supplierRoles))} />
+              <InfoRow label="زمینه فعالیت" value={labelRoles(asStringList(detail?.supplierRoles))} />
             ) : null}
             {asStringList(detail?.activityScopes).length > 0 ? (
               <InfoRow
-                label="حوزه فعالیت"
+                label="نوع همکاری"
                 value={labelScopes(asStringList(detail?.activityScopes))}
               />
             ) : null}
@@ -273,7 +387,7 @@ export const AdminSupplierApplicationsPage = ({
             {detail.telegramUrl ? <InfoRow label="تلگرام" value={detail.telegramUrl} /> : null}
             {interestTags.length > 0 ? (
               <div className="space-y-2">
-                <p className="text-muted-foreground">محصولات قابل تأمین</p>
+                <p className="text-muted-foreground">محصولات تخصصی قابل تامین</p>
                 <div className="flex flex-wrap gap-1.5">
                   {interestTags.map((tag) => (
                     <span
@@ -289,6 +403,21 @@ export const AdminSupplierApplicationsPage = ({
             {detail.businessProfileId ? (
               <InfoRow label="کسب‌وکار" value={`#${detail.businessProfileId}`} />
             ) : null}
+            {detail.rejectReason ? (
+              <div className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-2.5 text-[12px] text-orange-950">
+                <p className="font-semibold">یادداشت قبلی ادمین</p>
+                <p className="mt-1 whitespace-pre-wrap opacity-90">{detail.rejectReason}</p>
+              </div>
+            ) : null}
+
+            <AdminSupplierMediaPreview
+              logoPath={detail.media?.logoUrl ?? detail.logoPath}
+              coverPath={detail.media?.coverUrl ?? detail.coverPath}
+              gallery={detail.media?.gallery}
+              galleryPaths={detail.galleryPaths}
+              video={detail.media?.video ?? detail.video}
+              title="رسانه درخواست"
+            />
 
             {documents.length > 0 ? (
               <div>
@@ -297,60 +426,6 @@ export const AdminSupplierApplicationsPage = ({
                   {documents.map((doc) => (
                     <DocumentPreview key={doc.path} doc={doc} />
                   ))}
-                </div>
-              </div>
-            ) : null}
-
-            {detail.status === "PENDING" ? (
-              <div className="space-y-3 border-t pt-4">
-                <Textarea
-                  placeholder="دلیل رد یا توضیح اصلاحات"
-                  value={rejectReason}
-                  onChange={(e) => setRejectReason(e.target.value)}
-                  rows={2}
-                />
-                <div className="flex flex-col gap-2">
-                  <Button
-                    className="w-full"
-                    onClick={() => reviewMutation.mutate({ status: "APPROVED" })}
-                    disabled={reviewMutation.isPending}
-                  >
-                    {reviewMutation.isPending ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <Check className="size-4" />
-                    )}
-                    تأیید و ایجاد کسب‌وکار
-                  </Button>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      className="flex-1"
-                      onClick={() =>
-                        reviewMutation.mutate({
-                          status: "CHANGES_REQUESTED",
-                          rejectReason: rejectReason || "لطفاً اطلاعات را اصلاح کنید",
-                        })
-                      }
-                      disabled={reviewMutation.isPending}
-                    >
-                      درخواست اصلاح
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      className="flex-1"
-                      onClick={() =>
-                        reviewMutation.mutate({
-                          status: "REJECTED",
-                          rejectReason: rejectReason || "مدارک ناقص",
-                        })
-                      }
-                      disabled={reviewMutation.isPending}
-                    >
-                      <X className="size-4" />
-                      رد
-                    </Button>
-                  </div>
                 </div>
               </div>
             ) : null}

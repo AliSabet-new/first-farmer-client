@@ -255,8 +255,28 @@ export const AdminSupplierTrustPage = () => {
             <InfoRow label="کسب‌وکار" value={detail.businessName || `کسب‌وکار #${detail.businessId}`} />
             <InfoRow label="مالک" value={detail.userName || `کاربر #${detail.userId}`} />
             <InfoRow label="تماس" value={detail.userPhone || "—"} />
-            {detail.kind === "IDENTITY" ? (
+            {detail.kind === "IDENTITY" || detail.nationalId ? (
               <InfoRow label="کد ملی" value={detail.nationalId || "—"} />
+            ) : null}
+            {detail.payload &&
+            typeof detail.payload === "object" &&
+            detail.payload.identity &&
+            typeof detail.payload.identity === "object" ? (
+              <>
+                {"fatherName" in (detail.payload.identity as object) ? (
+                  <InfoRow
+                    label="نام پدر"
+                    value={String((detail.payload.identity as { fatherName?: string }).fatherName || "—")}
+                  />
+                ) : null}
+                {"referralCode" in (detail.payload.identity as object) &&
+                (detail.payload.identity as { referralCode?: string | null }).referralCode ? (
+                  <InfoRow
+                    label="کد معرف"
+                    value={String((detail.payload.identity as { referralCode?: string }).referralCode)}
+                  />
+                ) : null}
+              </>
             ) : null}
             <InfoRow
               label="سطح فعلی"

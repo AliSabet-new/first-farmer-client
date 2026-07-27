@@ -9,7 +9,6 @@ import {
   Info,
   Loader2,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 
 import {
@@ -36,7 +35,7 @@ type SupplierTrustHubProps = {
 };
 
 const LEVEL_ICONS = {
-  1: Sparkles,
+  1: null,
   2: BadgeCheck,
   3: ShieldCheck,
   4: Award,
@@ -55,7 +54,7 @@ export const SupplierTrustHub = ({
   const level = data?.trustLevel ?? trustLevelProp ?? TRUST_LEVEL.BASE;
   const next = data?.nextStep;
   const nextLevel = Math.min(level + 1, 4);
-  const LevelIcon = LEVEL_ICONS[level as keyof typeof LEVEL_ICONS] ?? Sparkles;
+  const LevelIcon = LEVEL_ICONS[level as keyof typeof LEVEL_ICONS] ?? null;
 
   const onCta = () => {
     if (!next || next.action !== "SUBMIT") return;
@@ -76,7 +75,7 @@ export const SupplierTrustHub = ({
     <>
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <LevelIcon className="size-4 shrink-0 text-muted-foreground" />
+          {LevelIcon ? <LevelIcon className="size-4 shrink-0 text-muted-foreground" /> : null}
           <div className="min-w-0">
             <p className="truncate text-[13px] font-semibold">{TRUST_LEVEL_LABELS[level]}</p>
             <p className="text-[11px] text-muted-foreground">سطح {TRUST_LEVEL_SHORT[level]}</p>
@@ -137,12 +136,14 @@ export const SupplierTrustHub = ({
               return (
                 <div key={itemLevel} className="py-3.5">
                   <div className="flex items-center gap-2">
-                    <Icon
-                      className={cn(
-                        "size-4",
-                        unlocked ? "text-primary" : "text-muted-foreground/40",
-                      )}
-                    />
+                    {Icon ? (
+                      <Icon
+                        className={cn(
+                          "size-4",
+                          unlocked ? "text-primary" : "text-muted-foreground/40",
+                        )}
+                      />
+                    ) : null}
                     <p className="text-[13px] font-bold">{TRUST_LEVEL_LABELS[itemLevel]}</p>
                     {current ? (
                       <span className="text-[10px] font-bold text-primary">فعلی</span>

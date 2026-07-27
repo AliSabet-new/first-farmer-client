@@ -10,6 +10,7 @@ export const ROLE_LABELS: Record<string, string> = {
 export const ENTITY_STATUS_LABELS: Record<string, string> = {
   ACTIVE: "فعال",
   INACTIVE: "غیرفعال",
+  SUSPENDED: "معلق",
 };
 
 export const APPROVAL_STATUS_LABELS: Record<string, string> = {

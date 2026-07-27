@@ -34,6 +34,8 @@ import {
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
 import { SupplierTrustBadge } from "@/features/trust/components/supplier-trust-badge.view";
+import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
+import { ListingVideoPlayer } from "@/features/video/components/listing-video-player.view";
 import { cn } from "@/lib/utils";
 import { asStringList } from "@/lib/as-string-list";
 
@@ -124,8 +126,21 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
     .filter(Boolean)
     .join("، ");
   const avatarUrl = resolveStorageUrl(
-    owner?.avatar || business.logoPath || business.logoUrl,
+    business.media?.logoUrl ||
+      business.logoPath ||
+      business.logoUrl ||
+      owner?.avatar ||
+      business.media?.ownerAvatarUrl,
   );
+  const coverUrl = resolveStorageUrl(
+    business.media?.coverUrl || business.coverPath,
+  );
+  const galleryUrls =
+    business.media?.galleryUrls ??
+    business.media?.gallery?.map((item) => item.url) ??
+    business.galleryPaths ??
+    [];
+  const introVideo = business.media?.video ?? business.video ?? null;
   const products = business.products ?? [];
   const productsCount = business.productsCount ?? products.length;
   const stats = business.stats;
@@ -183,15 +198,20 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
       </header>
 
       <main>
-        {/* Hero — full-bleed banner flowing into the page */}
-        <div className="relative h-28 bg-gradient-to-l from-primary via-primary/85 to-secondary">
-          <div
-            className="absolute inset-0 opacity-20"
-            style={{
-              backgroundImage:
-                "radial-gradient(circle at 20% 120%, rgba(255,255,255,0.5) 0, transparent 45%), radial-gradient(circle at 85% -20%, rgba(255,255,255,0.35) 0, transparent 40%)",
-            }}
-          />
+        {/* Hero — cover image or brand gradient */}
+        <div className="relative h-36 overflow-hidden bg-gradient-to-l from-primary via-primary/85 to-secondary">
+          {coverUrl ? (
+            <Image src={coverUrl} alt="" fill unoptimized className="object-cover" />
+          ) : (
+            <div
+              className="absolute inset-0 opacity-20"
+              style={{
+                backgroundImage:
+                  "radial-gradient(circle at 20% 120%, rgba(255,255,255,0.5) 0, transparent 45%), radial-gradient(circle at 85% -20%, rgba(255,255,255,0.35) 0, transparent 40%)",
+              }}
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/10 to-transparent" />
           {trustLevel >= 1 ? (
             <span className="absolute left-4 top-3">
               <SupplierTrustBadge trustLevel={trustLevel} showLabel />
@@ -223,8 +243,9 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
           </div>
 
           <div className="mt-3">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <h2 className="truncate text-lg font-bold">{displayName}</h2>
+              <BusinessStatusBadge status={business.status} size="md" />
               <SupplierTrustBadge trustLevel={trustLevel} size="md" />
             </div>
 
@@ -360,11 +381,56 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
         {/* Details tab */}
         {activeTab === "details" ? (
           <div className="divide-y divide-border px-4">
+            {galleryUrls.length > 0 ? (
+              <section className="py-5">
+                <h3 className="text-sm font-bold">گالری تصاویر</h3>
+                <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                  {galleryUrls.map((url) => {
+                    const src = resolveStorageUrl(url) || url;
+                    return (
+                      <div
+                        key={url}
+                        className="relative size-28 shrink-0 overflow-hidden rounded-xl bg-muted"
+                      >
+                        <Image src={src} alt="" fill unoptimized className="object-cover" />
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
+
+            {introVideo &&
+            (introVideo.playerUrl || introVideo.hlsUrl || introVideo.mp4Url) ? (
+              <section className="py-5">
+                <h3 className="text-sm font-bold">ویدیوی معرفی</h3>
+                <div className="relative mt-3 aspect-video overflow-hidden rounded-2xl bg-black">
+                  <ListingVideoPlayer
+                    video={{
+                      publicId: introVideo.publicId,
+                      title: introVideo.title ?? null,
+                      description: null,
+                      status: (introVideo.status as "ready") || "ready",
+                      playerUrl: introVideo.playerUrl ?? null,
+                      hlsUrl: introVideo.hlsUrl ?? null,
+                      mp4Url: introVideo.mp4Url ?? null,
+                      thumbnailUrl: introVideo.thumbnailUrl ?? null,
+                      durationSec: introVideo.durationSec ?? null,
+                      publishedAt: null,
+                      viewCount: 0,
+                      tags: [],
+                    }}
+                    layout="fill"
+                  />
+                </div>
+              </section>
+            ) : null}
+
             {interestTags.length > 0 ? (
               <section className="py-5">
                 <h3 className="flex items-center gap-1.5 text-sm font-bold">
                   <Sprout className="size-4 text-primary" />
-                  زمینه‌های تأمین
+                  محصولات تخصصی قابل تامین
                 </h3>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {interestTags.map((tag) => (
@@ -419,7 +485,9 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
             {!business.description &&
             !business.capacityNotes &&
             !business.coverageNotes &&
-            interestTags.length === 0 ? (
+            interestTags.length === 0 &&
+            galleryUrls.length === 0 &&
+            !introVideo ? (
               <p className="py-12 text-center text-xs text-muted-foreground">
                 جزئیاتی ثبت نشده است
               </p>
@@ -565,7 +633,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                   <div key={review.id} className="py-4">
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-xs font-bold">
-                        {review.reviewerName}
+                        {profileDisplayName(review.user)}
                       </p>
                       {review.score != null && review.score > 0 ? (
                         <StarRow score={review.score} size="size-3" />
@@ -574,7 +642,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                     <p className="mt-2 text-xs leading-6 text-muted-foreground">
                       {review.body}
                     </p>
-                    {review.productTitle ? (
+                    {review.productTitle && review.productId != null ? (
                       <Link
                         href={`/products/${review.productId}`}
                         className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-primary"

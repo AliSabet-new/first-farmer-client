@@ -24,7 +24,18 @@ type ChipSearchMultiSelectProps = {
   placeholder?: string;
   disabled?: boolean;
   required?: boolean;
+  /** When set, selection cannot grow past this size (deselection still allowed). */
+  maxItems?: number;
 };
+
+const MULTI_PICK_HINT = "می‌توانید چند مورد را انتخاب کنید";
+
+const SelectedChip = ({ label }: { label: string }) => (
+  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+    <Check className="size-3 shrink-0" strokeWidth={3} />
+    {label}
+  </span>
+);
 
 /** Compact trigger + searchable multi-select sheet for enum-like options (roles/scopes). */
 export const ChipSearchMultiSelect = ({
@@ -36,6 +47,7 @@ export const ChipSearchMultiSelect = ({
   placeholder = "انتخاب کنید",
   disabled = false,
   required = false,
+  maxItems,
 }: ChipSearchMultiSelectProps) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -54,10 +66,22 @@ export const ChipSearchMultiSelect = ({
     return options.filter((option) => option.label.toLowerCase().includes(normalized));
   }, [options, query]);
 
+  const atMax = maxItems != null && value.length >= maxItems;
+
   const toggle = (id: string) => {
     if (disabled) return;
-    onChange(value.includes(id) ? value.filter((item) => item !== id) : [...value, id]);
+    if (value.includes(id)) {
+      onChange(value.filter((item) => item !== id));
+      return;
+    }
+    if (atMax) return;
+    onChange([...value, id]);
   };
+
+  const pickHint =
+    maxItems != null
+      ? `حداکثر ${maxItems.toLocaleString("fa-IR")} مورد قابل انتخاب است`
+      : MULTI_PICK_HINT;
 
   return (
     <div className="space-y-2" dir="rtl">
@@ -85,17 +109,12 @@ export const ChipSearchMultiSelect = ({
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {selectedLabels.map((item) => (
-                    <span
-                      key={item}
-                      className="rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white"
-                    >
-                      {item}
-                    </span>
+                    <SelectedChip key={item} label={item} />
                   ))}
                 </div>
               )}
             </span>
-            <ChevronLeft className="size-5 text-gray-300" />
+            <ChevronLeft className="size-5 shrink-0 text-gray-300" />
           </button>
         </SheetTrigger>
 
@@ -105,17 +124,20 @@ export const ChipSearchMultiSelect = ({
           className="mx-auto flex h-[75vh] max-h-[75vh] max-w-md flex-col gap-0 overflow-hidden rounded-t-3xl border-0 p-0"
         >
           <div className="mx-auto mt-2 h-1.5 w-12 rounded-full bg-muted-foreground/30" />
-          <div className="flex items-center justify-between px-4 py-3">
-            <h3 className="font-bold">{label ?? placeholder}</h3>
+          <div className="flex items-start justify-between gap-3 border-b border-gray-100 px-4 py-3">
+            <div className="min-w-0 space-y-1">
+              <h3 className="font-bold">{label ?? placeholder}</h3>
+              <p className="text-[11px] text-muted-foreground">{pickHint}</p>
+            </div>
             <button
               type="button"
-              className="rounded-full bg-emerald-600 px-3 py-1.5 text-[12px] font-semibold text-white"
+              className="shrink-0 rounded-full bg-emerald-600 px-3 py-1.5 text-[12px] font-semibold text-white"
               onClick={() => setOpen(false)}
             >
               تأیید
             </button>
           </div>
-          <div className="px-3 pb-2">
+          <div className="px-3 pb-2 pt-3">
             <div className="relative">
               <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" />
               <input
@@ -130,14 +152,17 @@ export const ChipSearchMultiSelect = ({
             <ul className="space-y-1">
               {filtered.map((option) => {
                 const selected = value.includes(option.id);
+                const blocked = atMax && !selected;
                 return (
                   <li key={option.id}>
                     <button
                       type="button"
                       onClick={() => toggle(option.id)}
+                      disabled={blocked}
                       className={cn(
                         "flex w-full items-center justify-between rounded-2xl px-4 py-3.5 text-sm",
                         selected ? "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200" : "",
+                        blocked ? "cursor-not-allowed opacity-40" : "",
                       )}
                     >
                       {option.label}

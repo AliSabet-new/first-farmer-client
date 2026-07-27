@@ -47,12 +47,108 @@ export type TrustNextStep = {
   label: string;
 };
 
+export type SpecialtyFieldOption = { value: string; label: string };
+
+export type SpecialtyFieldDef = {
+  key: string;
+  label: string;
+  type: "text" | "textarea" | "number" | "tags" | "select" | "multi_select";
+  required?: boolean;
+  helperText?: string;
+  placeholder?: string;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  unit?: string;
+  options?: SpecialtyFieldOption[];
+};
+
+export type SpecialtyStepKind =
+  | "intro"
+  | "shared"
+  | "role"
+  | "identity"
+  | "media"
+  | "documents"
+  | "review";
+
+export type SpecialtyFormStep = {
+  id: string;
+  kind: SpecialtyStepKind;
+  title: string;
+  description: string;
+  role?: string;
+  fields: SpecialtyFieldDef[];
+  uploads?: {
+    gallery?: { maxCount: number; accept: string; label: string; helperText: string };
+    logo?: { maxCount: number; accept: string; label: string; helperText: string };
+    cover?: { maxCount: number; accept: string; label: string; helperText: string };
+    video?: {
+      label: string;
+      helperText: string;
+      channel: "general";
+      initPath: string;
+      fieldName: "videoPublicId";
+    };
+    documents?: {
+      maxCount: number;
+      accept: string;
+      label: string;
+      helperText: string;
+      fieldName: "documents";
+      kindsFieldName: "documentKinds";
+      suggestedKinds: SpecialtyFieldOption[];
+    };
+  };
+};
+
+export type SpecialtyFormBlueprint = {
+  version: number;
+  title: string;
+  subtitle: string;
+  roles: string[];
+  steps: SpecialtyFormStep[];
+  submit: { method: string; pathHint: string; contentType: string };
+};
+
+export type BusinessMediaPayload = {
+  logoUrl?: string | null;
+  coverUrl?: string | null;
+  displayLogoUrl?: string | null;
+  ownerAvatarUrl?: string | null;
+  gallery?: Array<{ path: string; url: string }>;
+  galleryUrls?: string[];
+  video?: {
+    publicId: string;
+    title?: string | null;
+    status?: string;
+    playerUrl?: string | null;
+    hlsUrl?: string | null;
+    mp4Url?: string | null;
+    thumbnailUrl?: string | null;
+    durationSec?: number | null;
+  } | null;
+  videoPublicId?: string | null;
+  hasVideo?: boolean;
+  imageCount?: number;
+};
+
 export type SupplierTrustSummary = {
   trustLevel: number;
   trustLabel: string;
   specialtyReviewStatus: string;
   specialtyRejectReason?: string | null;
   specialtyCompletedAt?: string | null;
+  supplierRoles?: string[];
+  specialtyForm?: SpecialtyFormBlueprint;
+  prefill?: {
+    specialtyProfile?: {
+      shared?: Record<string, unknown>;
+      byRole?: Record<string, Record<string, unknown>>;
+    };
+    offeredServices?: string[];
+  };
+  media?: BusinessMediaPayload;
   specialty: SupplierTrustVerification | null;
   identity: SupplierTrustVerification | null;
   featured: SupplierTrustVerification | null;

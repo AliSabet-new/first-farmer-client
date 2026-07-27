@@ -35,6 +35,26 @@ export type LandingShortcutSection = {
 /** Second home services grid — icons from /public/icons/new */
 export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   {
+    id: "suppliers",
+    title: "تأمین‌کنندگان محصولات",
+    href: "/suppliers",
+    iconKey: "suppliers",
+    badgeLabel: "به‌زودی",
+    disable: true,
+  },
+  {
+    id: "products-map",
+    title: "نقشه محصولات",
+    href: "/map",
+    iconKey: "productsMap",
+  },
+  {
+    id: "analytics",
+    title: "آمار و تحلیل",
+    href: "/analytics",
+    iconKey: "analytics",
+  },
+  {
     id: "articles",
     title: "مجله",
     href: "/blog",
@@ -52,40 +72,21 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     href: "/events",
     iconKey: "events",
   },
-  {
-    id: "products-map",
-    title: "نقشه محصولات",
-    href: "/map",
-    iconKey: "productsMap",
-  },
-  {
-    id: "analytics",
-    title: "آمار و تحلیل",
-    href: "/analytics",
-    iconKey: "analytics",
-  },
-  {
-    id: "suppliers",
-    title: "تأمین‌کنندگان",
-    href: "/suppliers",
-    iconKey: "suppliers",
-    badgeLabel: "به‌زودی",
-    disable: true,
-  },
-  {
-    id: "equipment-drone",
-    title: "پهپاد",
-    href: "/equipment/drone",
-    iconKey: "equipmentDrone",
-    badgeLabel: "به‌زودی",
-    disable: true,
-  },
-  {
-    id: "equipment-combine",
-    title: "کمباین",
-    href: "/equipment/combine",
-    iconKey: "equipmentCombine",
-    badgeLabel: "به‌زودی",
-    disable: true,
-  },
+
+  // {
+  //   id: "equipment-drone",
+  //   title: "پهپاد",
+  //   href: "/equipment/drone",
+  //   iconKey: "equipmentDrone",
+  //   badgeLabel: "به‌زودی",
+  //   disable: true,
+  // },
+  // {
+  //   id: "equipment-combine",
+  //   title: "کمباین",
+  //   href: "/equipment/combine",
+  //   iconKey: "equipmentCombine",
+  //   badgeLabel: "به‌زودی",
+  //   disable: true,
+  // },
 ];

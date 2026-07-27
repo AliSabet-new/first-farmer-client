@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, ChevronLeft, Plus, Search, X } from "lucide-react";
+import { Check, ChevronLeft, Plus, Search } from "lucide-react";
 
 import {
   Sheet,
@@ -29,6 +29,15 @@ type SearchMultiSelectProps = {
   required?: boolean;
   className?: string;
 };
+
+const MULTI_PICK_HINT = "می‌توانید چند مورد را انتخاب کنید";
+
+const SelectedChip = ({ label }: { label: string }) => (
+  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+    <Check className="size-3 shrink-0" strokeWidth={3} />
+    {label}
+  </span>
+);
 
 export const SearchMultiSelect = ({
   value,
@@ -121,15 +130,10 @@ export const SearchMultiSelect = ({
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {selectedLabels.slice(0, 4).map((item) => (
-                    <span
-                      key={item}
-                      className="rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white"
-                    >
-                      {item}
-                    </span>
+                    <SelectedChip key={item} label={item} />
                   ))}
                   {selectedLabels.length > 4 ? (
-                    <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                    <span className="rounded-full border border-emerald-500/20 bg-emerald-50/70 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
                       +{(selectedLabels.length - 4).toLocaleString("fa-IR")}
                     </span>
                   ) : null}
@@ -146,12 +150,15 @@ export const SearchMultiSelect = ({
           className="mx-auto flex h-[88vh] max-h-[88vh] max-w-md flex-col gap-0 overflow-hidden rounded-t-3xl border-0 p-0 pb-2 shadow-[0_-8px_40px_rgba(0,0,0,0.12)]"
         >
           <div className="mx-auto mt-2 h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
-          <div className="flex items-center justify-between gap-2 border-b border-gray-100 px-4 py-3">
-            <h3 className="text-base font-bold">{label ?? placeholder}</h3>
+          <div className="flex items-start justify-between gap-3 border-b border-gray-100 px-4 py-3">
+            <div className="min-w-0 space-y-1">
+              <h3 className="text-base font-bold">{label ?? placeholder}</h3>
+              <p className="text-[11px] text-muted-foreground">{MULTI_PICK_HINT}</p>
+            </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-full bg-emerald-600 px-3 py-1.5 text-[12px] font-semibold text-white"
+              className="shrink-0 rounded-full bg-emerald-600 px-3 py-1.5 text-[12px] font-semibold text-white"
             >
               تأیید ({value.length.toLocaleString("fa-IR")})
             </button>
@@ -176,10 +183,10 @@ export const SearchMultiSelect = ({
                   key={`${item}-${index}`}
                   type="button"
                   onClick={() => toggle(value[index]!)}
-                  className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+                  className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700"
                 >
+                  <Check className="size-3 shrink-0" strokeWidth={3} />
                   {item}
-                  <X className="size-3" />
                 </button>
               ))}
             </div>

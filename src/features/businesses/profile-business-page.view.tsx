@@ -30,9 +30,10 @@ import {
 } from "@/components/ui/sheet";
 import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
 import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
+import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
+import { AdminApprovalBadge } from "@/features/admin/components/admin-status-badges";
 import type {
   BusinessProfile,
-  BusinessProfileStatus,
   SupplierApplication,
   SupplierApplicationCategory,
 } from "@/features/businesses/types";
@@ -40,7 +41,6 @@ import {
   MARKETPLACE_VISIBILITY_LABELS,
   PRICE_UNIT_LABELS,
   SUPPLIER_APPLICATION_CATEGORY_LABELS,
-  SUPPLIER_APPLICATION_STATUS_LABELS,
   categoriesOccupiedByBusiness,
   resolveBusinessServiceCategory,
 } from "@/features/businesses/utils/marketplace-labels.utils";
@@ -370,12 +370,6 @@ const MenuRow = ({
   </Link>
 );
 
-const BUSINESS_STATUS_LABELS: Record<BusinessProfileStatus, string> = {
-  ACTIVE: "فعال",
-  INACTIVE: "غیرفعال",
-  SUSPENDED: "معلق",
-};
-
 const BusinessRow = ({ business }: { business: BusinessProfile }) => {
   const category = resolveBusinessServiceCategory(business);
   const kindLabel = SUPPLIER_APPLICATION_CATEGORY_LABELS[category];
@@ -384,9 +378,7 @@ const BusinessRow = ({ business }: { business: BusinessProfile }) => {
     category === "SUPPLIER"
       ? `${(business.productCount ?? 0).toLocaleString("fa-IR")} محصول`
       : `${(business.equipmentCount ?? 0).toLocaleString("fa-IR")} ماشین`;
-  const subtitle = [BUSINESS_STATUS_LABELS[business.status], location || null, countLabel]
-    .filter(Boolean)
-    .join(" · ");
+  const subtitle = [location || null, countLabel].filter(Boolean).join(" · ");
 
   const categoryIcon =
     category === "DRONE" ? (
@@ -407,7 +399,10 @@ const BusinessRow = ({ business }: { business: BusinessProfile }) => {
           {categoryIcon}
         </span>
         <div className="min-w-0 flex-1 text-right">
-          <span className="block truncate text-[13px] font-semibold">{kindLabel}</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="truncate text-[13px] font-semibold">{kindLabel}</span>
+            <BusinessStatusBadge status={business.status} />
+          </div>
           <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
             {business.name}
             {subtitle ? ` · ${subtitle}` : ""}
@@ -461,13 +456,17 @@ const ApplicationRow = ({ application }: { application: SupplierApplication }) =
         )}
       </span>
       <div className="min-w-0 flex-1 text-right">
-        <span className="block text-[13px] font-semibold">
-          {SUPPLIER_APPLICATION_CATEGORY_LABELS[category]} ·{" "}
-          {SUPPLIER_APPLICATION_STATUS_LABELS[application.status]}
-        </span>
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <span className="text-[13px] font-semibold">
+            {SUPPLIER_APPLICATION_CATEGORY_LABELS[category]}
+          </span>
+          <AdminApprovalBadge status={application.status} />
+        </div>
         <span className="mt-0.5 block text-[11px] text-muted-foreground">
           {new Date(application.createdAt).toLocaleDateString("fa-IR")}
-          {canResubmit && application.rejectReason ? ` · ${application.rejectReason}` : ""}
+          {canResubmit && application.rejectReason
+            ? ` · ${application.rejectReason.split("\n")[0]}`
+            : ""}
         </span>
       </div>
       {href ? <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" /> : null}

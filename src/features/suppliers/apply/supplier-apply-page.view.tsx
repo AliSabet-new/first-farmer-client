@@ -8,7 +8,6 @@ import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
-  ArrowRight,
   CheckCircle2,
   ChevronRight,
   Clock3,
@@ -35,6 +34,15 @@ import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
 import { useCreateSupplierApplication } from "@/features/businesses/api/use-create-supplier-application.api";
 import { useMySupplierApplication } from "@/features/businesses/api/use-my-supplier-application.api";
 import { useUpdateSupplierApplication } from "@/features/businesses/api/use-update-supplier-application.api";
+import { asNumberList, asPositiveInt, asStringList } from "@/lib/as-string-list";
+import {
+  galleryKeptPaths,
+  galleryNewFiles,
+  ImageGalleryPicker,
+  type GalleryItem,
+} from "@/features/businesses/components/image-gallery-picker.view";
+import type { ListingVideo } from "@/features/video/api/video.types";
+import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import type { SupplierApplicationCategory } from "@/features/businesses/types";
 import { SUPPLIER_APPLICATION_CATEGORY_LABELS } from "@/features/businesses/utils/marketplace-labels.utils";
 import { useCatalogProducts } from "@/features/catalog/api/use-catalog-products.api";
@@ -58,6 +66,8 @@ import {
   SUPPLIER_ROLE_LABELS,
   SUPPLIER_ROLES,
 } from "@/features/suppliers/apply/supplier-apply.constants";
+import { parseSupplierCorrectionReason } from "@/features/suppliers/apply/supplier-correction.utils";
+import { Z_INDEX } from "@/constants";
 import { cn } from "@/lib/utils";
 
 const SUPPLY_FALLBACK = ["گندم", "جو", "ذرت", "برنج", "نهاده دامی", "کود شیمیایی", "صیفی‌جات"];
@@ -94,6 +104,7 @@ export const SupplierApplyPageView = () => {
   const { data: existing, isLoading: existingLoading } = useMySupplierApplication(
     true,
     applicationCategory,
+    applicationId,
   );
   const { mutate: createApplication, isPending: isCreating } = useCreateSupplierApplication();
   const { mutate: updateApplication, isPending: isUpdating } = useUpdateSupplierApplication();
@@ -115,6 +126,10 @@ export const SupplierApplyPageView = () => {
   const [locationSheetOpen, setLocationSheetOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
+  const [videoPublicId, setVideoPublicId] = useState<string | null>(null);
+  const [initialVideo, setInitialVideo] = useState<ListingVideo | null>(null);
+  const [videoBusy, setVideoBusy] = useState(false);
 
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
   const { data: catalogProducts = [] } = useCatalogProducts();
@@ -147,7 +162,7 @@ export const SupplierApplyPageView = () => {
   });
 
   const watchedValues = form.watch();
-  const canProceed = isSupplierApplyStepReady(currentStep.id, watchedValues);
+  const canProceed = isSupplierApplyStepReady(currentStep.id, watchedValues) && !videoBusy;
 
   const provinceId = form.watch("provinceId");
   const cityId = form.watch("cityId");
@@ -229,8 +244,18 @@ export const SupplierApplyPageView = () => {
   useEffect(() => {
     if (!existing || prefilled) return;
     if (existing.status !== "REJECTED" && existing.status !== "CHANGES_REQUESTED") return;
-    if (applicationId && existing.id !== applicationId) return;
-    if (provincesLoading) return;
+
+    const existingId = asPositiveInt(existing.id);
+    if (applicationId && existingId !== applicationId) return;
+
+    const roleSet = new Set<string>(SUPPLIER_ROLES);
+    const scopeSet = new Set<string>(SUPPLIER_ACTIVITY_SCOPES);
+    const supplierRoles = asStringList(existing.supplierRoles)
+      .filter((role): role is SupplierApplyFormValues["supplierRoles"][number] => roleSet.has(role))
+      .slice(0, 2);
+    const activityScopes = asStringList(existing.activityScopes).filter((scope): scope is SupplierApplyFormValues["activityScopes"][number] =>
+      scopeSet.has(scope),
+    );
 
     form.reset({
       displayName: existing.displayName ?? "",
@@ -240,24 +265,53 @@ export const SupplierApplyPageView = () => {
       instagramUrl: existing.instagramUrl ?? "",
       telegramUrl: existing.telegramUrl ?? "",
       whatsappPhone: existing.whatsappPhone ?? "",
-      provinceId: existing.provinceId ?? 0,
-      cityId: existing.cityId ?? 0,
-      supplierRoles: (existing.supplierRoles as SupplierApplyFormValues["supplierRoles"]) ?? [],
-      activityScopes: (existing.activityScopes as SupplierApplyFormValues["activityScopes"]) ?? [],
-      interestTags: existing.interestTags ?? [],
+      provinceId: asPositiveInt(existing.provinceId),
+      cityId: asPositiveInt(existing.cityId),
+      supplierRoles,
+      activityScopes,
+      interestTags: asStringList(existing.interestTags),
       capacityAmount: existing.capacityAmount != null ? String(existing.capacityAmount) : "",
       capacityUnit: existing.capacityUnit ?? "TON",
       capacityPeriod: existing.capacityPeriod ?? "DAY",
-      coverageProvinceIds: existing.coverageProvinceIds ?? [],
+      coverageProvinceIds: asNumberList(existing.coverageProvinceIds),
       coverageNationwide: Boolean(existing.coverageNationwide),
       coverageExport: Boolean(existing.coverageExport),
       yearsOfExperience:
         existing.yearsOfExperience != null ? String(existing.yearsOfExperience) : "",
       termsAccepted: true,
     });
+
+    setGalleryItems(
+      asStringList(existing.galleryPaths).map((path) => ({
+        source: "existing" as const,
+        path,
+        url: path,
+      })),
+    );
+    const existingVideo = existing.video?.publicId
+      ? ({
+          publicId: existing.video.publicId,
+          title: existing.video.title ?? null,
+          status: existing.video.status ?? "ready",
+          playerUrl: existing.video.playerUrl ?? null,
+          hlsUrl: existing.video.hlsUrl ?? null,
+          mp4Url: existing.video.mp4Url ?? null,
+          thumbnailUrl: existing.video.thumbnailUrl ?? null,
+          durationSec: existing.video.durationSec ?? null,
+        } as ListingVideo)
+      : null;
+    setInitialVideo(existingVideo);
+    setVideoPublicId(existing.videoPublicId ?? existingVideo?.publicId ?? null);
+
     setEditMode(true);
     setPrefilled(true);
-  }, [applicationId, existing, form, prefilled, provincesLoading]);
+  }, [applicationId, existing, form, prefilled]);
+
+  const correctionNote = useMemo(() => {
+    if (!existing) return null;
+    if (existing.status !== "REJECTED" && existing.status !== "CHANGES_REQUESTED") return null;
+    return parseSupplierCorrectionReason(existing.rejectReason);
+  }, [existing]);
 
   const provinceLabel = useMemo(
     () => provinces.find((p) => p.id === provinceId)?.name ?? null,
@@ -271,7 +325,7 @@ export const SupplierApplyPageView = () => {
     provinceLabel && cityLabel ? `${provinceLabel}، ${cityLabel}` : provinceLabel;
 
   const validateCurrentStep = async () => {
-    if (currentStep.id === "review") return true;
+    if (currentStep.id === "review" || currentStep.id === "media") return true;
     const fields = SUPPLIER_APPLY_STEP_FIELDS[currentStep.id];
     return form.trigger(fields);
   };
@@ -307,19 +361,26 @@ export const SupplierApplyPageView = () => {
     coverageExport: values.coverageExport,
     yearsOfExperience: values.yearsOfExperience ? Number(values.yearsOfExperience) : undefined,
     termsAccepted: values.termsAccepted,
-    documents: [] as File[],
+    gallery: galleryNewFiles(galleryItems),
+    videoPublicId: videoPublicId || undefined,
+    keptGalleryPaths: galleryKeptPaths(galleryItems),
   });
 
   const submitValues = (values: SupplierApplyFormValues) => {
-    const payload = buildPayload(values);
+    const base = buildPayload(values);
     if (editMode && existing) {
       updateApplication(
-        { applicationId: existing.id, ...payload, keptDocumentPaths: [] },
+        {
+          applicationId: existing.id,
+          ...base,
+          keptGalleryPaths: base.keptGalleryPaths,
+        },
         { onSuccess: () => exitApply() },
       );
       return;
     }
-    createApplication(payload, { onSuccess: () => exitApply() });
+    const { keptGalleryPaths: _gallery, ...createPayload } = base;
+    createApplication(createPayload, { onSuccess: () => exitApply() });
   };
 
   /** Enter advances steps; submit only on the last (review) step — never skip review. */
@@ -383,11 +444,17 @@ export const SupplierApplyPageView = () => {
           <CheckCircle2 className="mx-auto size-10 text-emerald-600" />
           <h2 className="mt-3 text-base font-bold text-emerald-900">درخواست تأیید شد</h2>
           <p className="mt-2 text-sm text-emerald-800">
-            اکنون می‌توانید پروفایل تخصصی کسب‌وکار را تکمیل کنید.
+            اکنون می‌توانید اطلاعات تخصصی، احراز هویت و مدارک را تکمیل کنید تا نشان تأمین‌کننده تأییدشده را دریافت کنید.
           </p>
           <Button asChild className="mt-4 w-full">
-            <Link href={existing.businessProfileId ? `/profile/business/${existing.businessProfileId}` : "/profile/business"}>
-              مدیریت کسب‌وکار
+            <Link
+              href={
+                existing.businessProfileId
+                  ? `/profile/business/${existing.businessProfileId}/complete`
+                  : "/profile/business"
+              }
+            >
+              تکمیل اطلاعات و دریافت نشان
             </Link>
           </Button>
         </div>
@@ -397,7 +464,10 @@ export const SupplierApplyPageView = () => {
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
-      <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
+      <header
+        className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-md border-b border-border bg-background/95 backdrop-blur"
+        style={{ zIndex: Z_INDEX.appHeader }}
+      >
         <div className="flex items-center gap-3 px-4 py-3">
           <button
             type="button"
@@ -408,7 +478,7 @@ export const SupplierApplyPageView = () => {
             <ChevronRight className="size-5" />
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="text-[15px] font-bold">ثبت تأمین‌کننده محصول</h1>
+            <h1 className="text-[15px] font-bold">ثبت‌نام تأمین‌کننده محصول</h1>
             <p className="text-[11px] text-muted-foreground">
               مرحله {(stepIndex + 1).toLocaleString("fa-IR")} از{" "}
               {SUPPLIER_APPLY_STEPS.length.toLocaleString("fa-IR")} · {currentStep.label}
@@ -427,23 +497,36 @@ export const SupplierApplyPageView = () => {
           ))}
         </div>
       </header>
+      <div className="h-21" aria-hidden />
 
-      {(existing?.status === "REJECTED" || existing?.status === "CHANGES_REQUESTED") && editMode ? (
+      {(existing?.status === "REJECTED" || existing?.status === "CHANGES_REQUESTED") ? (
         <div
           className={cn(
-            "mx-4 mt-3 rounded-xl border px-3 py-2.5 text-[12px]",
+            "mx-4 mt-3 rounded-2xl border px-3.5 py-3 text-[12px] leading-6",
             existing.status === "CHANGES_REQUESTED"
-              ? "border-amber-200 bg-amber-50 text-amber-900"
-              : "border-red-200 bg-red-50 text-red-800",
+              ? "border-amber-200 bg-amber-50 text-amber-950"
+              : "border-red-200 bg-red-50 text-red-900",
           )}
         >
           <div className="flex items-start gap-2">
             <XCircle className="mt-0.5 size-4 shrink-0" />
-            <div>
-              <p className="font-semibold">
-                {existing.status === "CHANGES_REQUESTED" ? "نیاز به اصلاح" : "درخواست رد شده"}
+            <div className="min-w-0 flex-1">
+              <p className="font-bold">
+                {existing.status === "CHANGES_REQUESTED"
+                  ? "نیاز به اصلاح — اطلاعات قبلی پر شده است"
+                  : "درخواست رد شده — می‌توانید اصلاح و دوباره ارسال کنید"}
               </p>
-              {existing.rejectReason ? <p className="mt-1 opacity-90">{existing.rejectReason}</p> : null}
+              {correctionNote?.sections.length ? (
+                <p className="mt-1.5">
+                  <span className="font-semibold">بخش‌های نیازمند اصلاح: </span>
+                  {correctionNote.sections.join("، ")}
+                </p>
+              ) : null}
+              {correctionNote?.note ? (
+                <p className="mt-1 whitespace-pre-wrap opacity-90">{correctionNote.note}</p>
+              ) : existing.rejectReason && !correctionNote?.sections.length ? (
+                <p className="mt-1 whitespace-pre-wrap opacity-90">{existing.rejectReason}</p>
+              ) : null}
             </div>
           </div>
         </div>
@@ -531,14 +614,15 @@ export const SupplierApplyPageView = () => {
                   <FormItem>
                     <FormControl>
                       <ChipSearchMultiSelect
-                        label="نوع تأمین‌کننده"
+                        label="زمینه فعالیت"
                         required
-                        hint="می‌توانید چند مورد را انتخاب کنید"
-                        placeholder="انتخاب نوع تأمین‌کننده"
+                        placeholder="انتخاب زمینه فعالیت"
+                        hint="حداکثر ۲ مورد"
                         options={roleOptions}
                         value={field.value}
                         onChange={field.onChange}
                         disabled={isPending}
+                        maxItems={2}
                       />
                     </FormControl>
                     <FormMessage />
@@ -553,9 +637,9 @@ export const SupplierApplyPageView = () => {
                   <FormItem>
                     <FormControl>
                       <ChipSearchMultiSelect
-                        label="حوزه فعالیت"
+                        label="نوع همکاری"
                         required
-                        placeholder="خرید، فروش، صادرات..."
+                        placeholder="انتخاب نوع همکاری"
                         options={scopeOptions}
                         value={field.value}
                         onChange={field.onChange}
@@ -574,7 +658,7 @@ export const SupplierApplyPageView = () => {
                   <FormItem>
                     <FormControl>
                       <SearchMultiSelect
-                        label="محصولات قابل تأمین"
+                        label="محصولات تخصصی قابل تامین"
                         required
                         hint="جستجو کنید و انتخاب کنید؛ در صورت نیاز مورد جدید بسازید"
                         placeholder="انتخاب محصولات"
@@ -667,7 +751,6 @@ export const SupplierApplyPageView = () => {
                       <SearchMultiSelect
                         label="مناطق تحت پوشش"
                         required
-                        hint="سراسر ایران، صادرات یا استان‌های موردنظر را جستجو و انتخاب کنید"
                         placeholder="انتخاب محدوده پوشش"
                         searchPlaceholder="جستجوی استان..."
                         options={coverageOptions}
@@ -757,6 +840,34 @@ export const SupplierApplyPageView = () => {
             </div>
           ) : null}
 
+          {currentStep.id === "media" ? (
+            <div className="space-y-5 pb-4">
+              <p className="text-[12px] leading-6 text-muted-foreground">
+                گالری تصاویر و ویدیوی معرفی — هر دو اختیاری‌اند و در پروفایل عمومی نمایش داده می‌شوند.
+              </p>
+              <ImageGalleryPicker
+                title="گالری تصاویر"
+                description="عکس از انبار، محصول یا محل فعالیت — حداکثر ۱۲ تصویر"
+                items={galleryItems}
+                onChange={setGalleryItems}
+                maxCount={12}
+                disabled={isPending}
+              />
+              <div className="space-y-2">
+                <p className="text-[13px] font-medium">ویدیوی معرفی</p>
+                <ListingVideoUploader
+                  channel="general"
+                  title={form.getValues("displayName") || "معرفی تأمین‌کننده"}
+                  size="compact"
+                  disabled={isPending}
+                  initialVideo={initialVideo}
+                  onPublicIdChange={setVideoPublicId}
+                  onBusyChange={setVideoBusy}
+                />
+              </div>
+            </div>
+          ) : null}
+
           {currentStep.id === "review" ? (
             <div className="space-y-5">
               <div>
@@ -770,15 +881,31 @@ export const SupplierApplyPageView = () => {
                 <ReviewRow label="نام کسب‌وکار" value={form.getValues("displayName")} />
                 <ReviewRow label="محل فعالیت" value={locationLabel ?? "—"} />
                 <ReviewRow
-                  label="نوع تأمین"
+                  label="زمینه فعالیت"
                   value={form
                     .getValues("supplierRoles")
                     .map((role) => SUPPLIER_ROLE_LABELS[role])
                     .join("، ") || "—"}
                 />
                 <ReviewRow
-                  label="محصولات"
+                  label="نوع همکاری"
+                  value={form
+                    .getValues("activityScopes")
+                    .map((scope) => SUPPLIER_ACTIVITY_SCOPE_LABELS[scope])
+                    .join("، ") || "—"}
+                />
+                <ReviewRow
+                  label="محصولات تخصصی قابل تامین"
                   value={form.getValues("interestTags").join("، ") || "—"}
+                />
+                <ReviewRow
+                  label="رسانه"
+                  value={[
+                    galleryItems.length ? `${galleryItems.length} تصویر گالری` : null,
+                    videoPublicId ? "ویدیو" : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "بدون رسانه"}
                 />
                 <ReviewRow
                   label="ظرفیت"
@@ -836,12 +963,12 @@ export const SupplierApplyPageView = () => {
           ) : null}
 
           <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
-            <div className="mx-auto flex max-w-md gap-2">
+            <div className="mx-auto max-w-md">
               {stepIndex < SUPPLIER_APPLY_STEPS.length - 1 ? (
                 <Button
                   type="button"
                   className={cn(
-                    "flex-1",
+                    "w-full",
                     !canProceed &&
                       "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
                   )}
@@ -855,7 +982,7 @@ export const SupplierApplyPageView = () => {
                 <Button
                   type="button"
                   className={cn(
-                    "flex-1",
+                    "w-full",
                     !canProceed &&
                       "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
                   )}
@@ -866,11 +993,6 @@ export const SupplierApplyPageView = () => {
                   {editMode ? "ارسال مجدد" : "ارسال درخواست"}
                 </Button>
               )}
-              {stepIndex > 0 ? (
-                <Button type="button" variant="outline" onClick={goBack}>
-                  <ArrowRight className="size-4" />
-                </Button>
-              ) : null}
             </div>
           </footer>
         </form>

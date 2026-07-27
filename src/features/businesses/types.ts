@@ -78,6 +78,37 @@ export type SupplierApplication = {
   supplierRoles?: string[];
   activityScopes?: string[];
   documents: SupplierDocument[];
+  logoPath?: string | null;
+  coverPath?: string | null;
+  galleryPaths?: string[];
+  media?: {
+    logoUrl?: string | null;
+    coverUrl?: string | null;
+    gallery?: Array<{ path: string; url: string }>;
+    galleryUrls?: string[];
+    video?: {
+      publicId: string;
+      title?: string | null;
+      status?: string;
+      playerUrl?: string | null;
+      hlsUrl?: string | null;
+      mp4Url?: string | null;
+      thumbnailUrl?: string | null;
+      durationSec?: number | null;
+    } | null;
+    videoPublicId?: string | null;
+  };
+  video?: {
+    publicId: string;
+    title?: string | null;
+    status?: string;
+    playerUrl?: string | null;
+    hlsUrl?: string | null;
+    mp4Url?: string | null;
+    thumbnailUrl?: string | null;
+    durationSec?: number | null;
+  } | null;
+  videoPublicId?: string | null;
   rejectReason?: string | null;
   reviewedAt?: string | null;
   businessProfileId?: number | null;
@@ -136,11 +167,11 @@ export type BusinessTrustStats = {
 export type BusinessProductReview = {
   id: number;
   score: number | null;
-  body: string;
-  createdAt: string;
-  productId: number;
-  productTitle: string | null;
-  reviewerName: string;
+  body?: string | null;
+  createdAt?: string;
+  productId?: number;
+  productTitle?: string | null;
+  user?: { firstName?: string | null; lastName?: string | null };
 };
 
 export type PromotionListingFields = {
@@ -162,6 +193,36 @@ export type BusinessProfile = PromotionListingFields & {
   description?: string | null;
   logoPath?: string | null;
   logoUrl?: string | null;
+  coverPath?: string | null;
+  galleryPaths?: string[];
+  media?: {
+    logoUrl?: string | null;
+    coverUrl?: string | null;
+    displayLogoUrl?: string | null;
+    ownerAvatarUrl?: string | null;
+    gallery?: Array<{ path: string; url: string }>;
+    galleryUrls?: string[];
+    video?: {
+      publicId: string;
+      title?: string | null;
+      status?: string;
+      playerUrl?: string | null;
+      hlsUrl?: string | null;
+      mp4Url?: string | null;
+      thumbnailUrl?: string | null;
+      durationSec?: number | null;
+    } | null;
+    videoPublicId?: string | null;
+    hasVideo?: boolean;
+    imageCount?: number;
+  };
+  video?: BusinessProfile["media"] extends infer M
+    ? M extends { video?: infer V }
+      ? V
+      : null
+    : null;
+  videoPublicId?: string | null;
+  hasVideo?: boolean;
   contactPhone?: string | null;
   contactEmail?: string | null;
   websiteUrl?: string | null;
@@ -215,6 +276,13 @@ export type BusinessProfile = PromotionListingFields & {
   >;
   equipmentCount?: number;
   types?: BusinessType[];
+  stats?: {
+    averageScore?: number | null;
+    reviewCount?: number;
+    orderCount?: number;
+    viewCount?: number;
+  };
+  recentReviews?: BusinessProductReview[];
   owner?: {
     id: number;
     firstName?: string | null;

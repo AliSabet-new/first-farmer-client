@@ -12,6 +12,7 @@ export const SUPPLIER_APPLY_STEPS = [
   { id: "intro", label: "معرفی کسب‌وکار" },
   { id: "activity", label: "حوزه و نوع فعالیت" },
   { id: "contacts", label: "راه‌های ارتباطی" },
+  { id: "media", label: "تصاویر و ویدیو" },
   { id: "review", label: "بازبینی و ارسال" },
 ] as const;
 
@@ -39,11 +40,17 @@ export const supplierApplySchema = z
     whatsappPhone: z.string().max(20).optional(),
     provinceId: z.number().min(1, "استان را انتخاب کنید"),
     cityId: z.number().min(1, "شهر را انتخاب کنید"),
-    supplierRoles: z.array(z.enum(SUPPLIER_ROLES)).min(1, "حداقل یک نوع تأمین‌کننده را انتخاب کنید"),
+    supplierRoles: z
+      .array(z.enum(SUPPLIER_ROLES))
+      .min(1, "حداقل یک زمینه فعالیت را انتخاب کنید")
+      .max(2, "حداکثر دو زمینه فعالیت قابل انتخاب است"),
     activityScopes: z
       .array(z.enum(SUPPLIER_ACTIVITY_SCOPES))
-      .min(1, "حداقل یک حوزه فعالیت را انتخاب کنید"),
-    interestTags: z.array(z.string().trim().min(1).max(80)).min(1, "حداقل یک محصول انتخاب کنید").max(20),
+      .min(1, "حداقل یک نوع همکاری را انتخاب کنید"),
+    interestTags: z
+      .array(z.string().trim().min(1).max(80))
+      .min(1, "حداقل یک محصول تخصصی قابل تامین انتخاب کنید")
+      .max(20),
     capacityAmount: z.string().optional(),
     capacityUnit: z.enum(SUPPLIER_CAPACITY_UNITS).optional(),
     capacityPeriod: z.enum(SUPPLIER_CAPACITY_PERIODS).optional(),
@@ -107,6 +114,7 @@ export const SUPPLIER_APPLY_STEP_FIELDS: Record<
     "yearsOfExperience",
   ],
   contacts: ["instagramUrl", "telegramUrl", "whatsappPhone", "websiteUrl"],
+  media: [],
 };
 
 const isPhoneReady = (phone: string | undefined) => {
@@ -138,6 +146,8 @@ export const isSupplierApplyStepReady = (
           values.coverageProvinceIds.length > 0)
       );
     case "contacts":
+      return true;
+    case "media":
       return true;
     case "review":
       return Boolean(values.termsAccepted);
