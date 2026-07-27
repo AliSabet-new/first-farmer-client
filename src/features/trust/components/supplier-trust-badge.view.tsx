@@ -1,4 +1,4 @@
-import { Award, BadgeCheck, ShieldCheck } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { TRUST_LEVEL_SHORT } from "@/features/trust/trust.types";
@@ -32,13 +32,13 @@ export const SupplierTrustBadge = ({
             className,
           )}
         >
-          <Award className="size-3.5" />
+          <BadgeCheck className="size-3.5" />
           منتخب اول کشاورز
         </span>
       );
     }
     return (
-      <Award
+      <BadgeCheck
         className={cn(iconClass, "shrink-0 text-amber-500", className)}
         aria-label="تأمین‌کننده منتخب اول کشاورز"
       />
@@ -54,13 +54,13 @@ export const SupplierTrustBadge = ({
             className,
           )}
         >
-          <ShieldCheck className="size-3.5" />
+          <BadgeCheck className="size-3.5" />
           تأمین‌کننده فعال
         </span>
       );
     }
     return (
-      <ShieldCheck
+      <BadgeCheck
         className={cn(iconClass, "shrink-0 text-sky-600", className)}
         aria-label="تأمین‌کننده فعال"
       />

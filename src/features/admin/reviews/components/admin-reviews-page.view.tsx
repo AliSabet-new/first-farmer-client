@@ -23,7 +23,11 @@ import { ConfirmDeleteDialog } from "@/features/admin/components/confirm-delete-
 import { ReviewForm } from "@/features/admin/components/forms/review-form.view";
 import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-sheet";
 import { APPROVAL_STATUS_LABELS } from "@/features/admin/utils/admin-labels.utils";
-import { ADMIN_SEARCH_DEBOUNCE_MS, PAGE_SIZE, toPersianDate } from "@/features/admin/utils/admin-format.utils";
+import {
+  ADMIN_SEARCH_DEBOUNCE_MS,
+  PAGE_SIZE,
+  toPersianDate,
+} from "@/features/admin/utils/admin-format.utils";
 
 const ENTITY_TYPE_OPTIONS = [
   { value: "OWNER_PRODUCT", label: "محصول" },
@@ -50,7 +54,14 @@ export const AdminReviewsPage = () => {
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
 
   const listQuery = useQuery({
-    queryKey: ["admin", "reviews", pageIndex, debouncedSearch, approvalFilter, entityTypeFilter],
+    queryKey: [
+      "admin",
+      "reviews",
+      pageIndex,
+      debouncedSearch,
+      approvalFilter,
+      entityTypeFilter,
+    ],
     queryFn: async () => {
       const response = await adminApi.list<Record<string, unknown>>("reviews", {
         page: pageIndex,
@@ -67,7 +78,10 @@ export const AdminReviewsPage = () => {
     queryKey: ["admin", "reviews", "detail", recordId],
     enabled: mode === "edit" && recordId != null,
     queryFn: async () => {
-      const response = await adminApi.one<Record<string, unknown>>("reviews", recordId!);
+      const response = await adminApi.one<Record<string, unknown>>(
+        "reviews",
+        recordId!,
+      );
       return response.data;
     },
   });
@@ -120,7 +134,12 @@ export const AdminReviewsPage = () => {
       {
         accessorKey: "entityTitle",
         header: "آگهی / محصول",
-        cell: ({ row }) => truncate(String(row.original.entityTitle ?? `#${row.original.entityId ?? "—"}`)),
+        cell: ({ row }) =>
+          truncate(
+            String(
+              row.original.entityTitle ?? `#${row.original.entityId ?? "—"}`,
+            ),
+          ),
       },
       {
         accessorKey: "body",
@@ -131,7 +150,9 @@ export const AdminReviewsPage = () => {
         accessorKey: "score",
         header: "امتیاز",
         cell: ({ row }) =>
-          row.original.score != null ? `${Number(row.original.score).toLocaleString("fa-IR")}★` : "—",
+          row.original.score != null
+            ? `${Number(row.original.score).toLocaleString("fa-IR")}★`
+            : "—",
       },
       {
         accessorKey: "authorName",
@@ -141,13 +162,19 @@ export const AdminReviewsPage = () => {
           const phone = String(row.original.authorPhone ?? "").trim();
           if (name) return name;
           if (phone) return phone;
-          return row.original.userId != null ? `کاربر #${row.original.userId}` : "—";
+          return row.original.userId != null
+            ? `کاربر #${row.original.userId}`
+            : "—";
         },
       },
       {
         accessorKey: "approvalStatus",
         header: "وضعیت",
-        cell: ({ row }) => <AdminApprovalBadge status={String(row.original.approvalStatus ?? "")} />,
+        cell: ({ row }) => (
+          <AdminApprovalBadge
+            status={String(row.original.approvalStatus ?? "")}
+          />
+        ),
       },
       {
         accessorKey: "createdAt",
@@ -158,7 +185,8 @@ export const AdminReviewsPage = () => {
         id: "actions",
         header: "عملیات",
         cell: ({ row }) => {
-          const id = typeof row.original.id === "number" ? row.original.id : null;
+          const id =
+            typeof row.original.id === "number" ? row.original.id : null;
           return (
             <AdminRowActions
               onEdit={id != null ? () => openEdit(id) : undefined}
@@ -181,7 +209,8 @@ export const AdminReviewsPage = () => {
   const rows = listQuery.data?.data ?? [];
   const pagination = listQuery.data?.pagination;
   const review = detailQuery.data;
-  const publicHref = typeof review?.publicHref === "string" ? review.publicHref : null;
+  const publicHref =
+    typeof review?.publicHref === "string" ? review.publicHref : null;
 
   return (
     <section className="space-y-4">
@@ -268,8 +297,9 @@ export const AdminReviewsPage = () => {
                 {
                   label: "وضعیت",
                   value:
-                    APPROVAL_STATUS_LABELS[String(review.approvalStatus ?? "")] ??
-                    String(review.approvalStatus ?? "—"),
+                    APPROVAL_STATUS_LABELS[
+                      String(review.approvalStatus ?? "")
+                    ] ?? String(review.approvalStatus ?? "—"),
                 },
                 {
                   label: "نوع",
@@ -279,7 +309,9 @@ export const AdminReviewsPage = () => {
                 },
                 {
                   label: "آگهی / محصول",
-                  value: String(review.entityTitle ?? `#${review.entityId ?? "—"}`),
+                  value: String(
+                    review.entityTitle ?? `#${review.entityId ?? "—"}`,
+                  ),
                 },
                 {
                   label: "امتیاز",
@@ -302,7 +334,11 @@ export const AdminReviewsPage = () => {
                 {
                   label: "لینک عمومی",
                   value: publicHref ? (
-                    <Link href={publicHref} className="text-primary underline" target="_blank">
+                    <Link
+                      href={publicHref}
+                      className="text-primary underline"
+                      target="_blank"
+                    >
                       مشاهده صفحه
                     </Link>
                   ) : (
@@ -312,7 +348,9 @@ export const AdminReviewsPage = () => {
               ]}
             />
             <div className="rounded-xl border border-border bg-muted/30 p-3">
-              <p className="mb-1 text-xs font-medium text-muted-foreground">متن نظر</p>
+              <p className="mb-1 text-xs font-medium text-muted-foreground">
+                متن نظر
+              </p>
               <p className="whitespace-pre-wrap text-sm leading-7 text-foreground">
                 {String(review.body ?? "—")}
               </p>

@@ -61,7 +61,6 @@ import {
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
-import { TrustUpgradeSheet } from "@/features/trust/components/trust-upgrade-sheet.view";
 import { FeaturedRequestSheet } from "@/features/trust/components/featured-request-sheet.view";
 import { SupplierTrustBadge } from "@/features/trust/components/supplier-trust-badge.view";
 import { SupplierTrustHub } from "@/features/trust/components/supplier-trust-hub.view";
@@ -77,15 +76,15 @@ export const ProfileBusinessManagePageView = ({
   const router = useRouter();
   const { data: business, isLoading, isError } = useMyBusinessById(businessId);
   const [editOpen, setEditOpen] = useState(false);
-  const [trustOpen, setTrustOpen] = useState(false);
   const [featuredOpen, setFeaturedOpen] = useState(false);
 
   if (isLoading) {
     return (
-      <div className="mx-auto min-h-dvh max-w-md space-y-4 bg-background px-4 py-5" dir="rtl">
-        <Skeleton className="h-14 w-full rounded-lg" />
-        <Skeleton className="h-10 w-full rounded-lg" />
-        <Skeleton className="h-24 w-full rounded-lg" />
+      <div className="mx-auto min-h-dvh max-w-md space-y-4 bg-[#f6f8f6] px-5 py-5" dir="rtl">
+        <Skeleton className="h-10 w-full rounded-xl" />
+        <Skeleton className="h-16 w-full rounded-2xl" />
+        <Skeleton className="h-20 w-full rounded-2xl" />
+        <Skeleton className="h-28 w-full rounded-2xl" />
       </div>
     );
   }
@@ -113,28 +112,40 @@ export const ProfileBusinessManagePageView = ({
   const logo = resolveStorageUrl(business.logoUrl || business.logoPath);
   const productTotal = business.productCount ?? products.length;
   const equipmentTotal = business.equipmentCount ?? business.equipmentOfferings?.length ?? 0;
+  const trustLevel = business.trustLevel ?? (isActive ? 1 : 0);
+  const availableEquipment = (business.equipmentOfferings ?? []).filter(
+    (item) => item.isAvailable !== false,
+  ).length;
+  const busyEquipment = (business.equipmentOfferings ?? []).filter(
+    (item) => item.isAvailable === false,
+  ).length;
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
-      {/* Top section: profile + upgrade */}
-      <header className="border-b border-border px-4 pb-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <div className="mb-4 flex items-center gap-1">
+    <div className="mx-auto min-h-dvh w-full max-w-md bg-[#f6f8f6] pb-28 text-foreground" dir="rtl">
+      <header className="border-b border-black/[0.04] bg-[#f6f8f6]/95 px-4 pb-5 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md">
+        <div className="mb-5 flex items-center gap-1">
           <button
             type="button"
-            onClick={() => router.push("/profile/business")}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
+            onClick={() => {
+              if (window.history.length > 1) {
+                router.back();
+              } else {
+                router.push("/profile/business");
+              }
+            }}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-foreground transition hover:bg-black/[0.07]"
             aria-label="بازگشت"
           >
             <ChevronRight className="size-5" />
           </button>
-          <p className="min-w-0 flex-1 truncate text-center text-[13px] font-semibold">
+          <p className="min-w-0 flex-1 truncate text-center text-[13px] font-bold">
             مدیریت کسب‌وکار
           </p>
           {isActive ? (
             <button
               type="button"
               onClick={() => setEditOpen(true)}
-              className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-foreground transition hover:bg-black/[0.07]"
               aria-label="ویرایش"
             >
               <Settings2 className="size-4" />
@@ -145,83 +156,67 @@ export const ProfileBusinessManagePageView = ({
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="relative size-12 shrink-0 overflow-hidden rounded-full bg-muted">
+          <div className="relative size-14 shrink-0 overflow-hidden rounded-full bg-emerald-100 shadow-[0_8px_20px_rgba(15,40,20,0.1)] ring-[3px] ring-[#f6f8f6]">
             {logo ? (
               <Image src={logo} alt="" fill unoptimized className="object-cover" />
             ) : (
-              <div className="flex size-full items-center justify-center text-sm font-bold text-muted-foreground">
+              <div className="flex size-full items-center justify-center text-base font-bold text-emerald-800">
                 {business.name?.charAt(0) || "ک"}
               </div>
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <h1 className="truncate text-sm font-bold">{business.name}</h1>
-              <BusinessStatusBadge status={business.status} />
-              {isSupplier ? (
-                <SupplierTrustBadge trustLevel={business.trustLevel ?? (isActive ? 1 : 0)} />
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <h1 className="truncate text-[1.05rem] font-bold tracking-tight">{business.name}</h1>
+              {business.status && business.status !== "ACTIVE" ? (
+                <BusinessStatusBadge status={business.status} />
               ) : null}
+              {isSupplier ? <SupplierTrustBadge trustLevel={trustLevel} size="md" /> : null}
             </div>
-            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+            <p className="mt-1 truncate text-[12px] text-muted-foreground">
               {[kindLabel, location || null].filter(Boolean).join(" · ")}
             </p>
           </div>
         </div>
 
         {isSupplier && isActive ? (
-          <div className="mt-4">
+          <div className="mt-4 rounded-2xl bg-white/80 p-3.5 ring-1 ring-black/[0.04]">
             <SupplierTrustHub
               businessId={business.id}
-              trustLevel={business.trustLevel ?? 1}
+              trustLevel={trustLevel}
               onOpenSpecialty={() => router.push(`/profile/business/${business.id}/complete`)}
-              onOpenIdentity={() => setTrustOpen(true)}
+              onOpenIdentity={() => undefined}
               onOpenFeatured={() => setFeaturedOpen(true)}
             />
           </div>
         ) : null}
       </header>
 
-      <div className="space-y-6 px-4 py-5">
-        <div className="flex items-stretch border-b border-border pb-4">
+      <div className="space-y-4 px-4 py-5">
+        <div className="grid grid-cols-3 overflow-hidden rounded-2xl bg-white/80 shadow-[0_1px_0_rgba(15,40,20,0.04)] ring-1 ring-black/[0.04]">
           {isSupplier ? (
             <>
               <StatCell label="محصولات" value={productTotal} />
-              <div className="w-px self-stretch bg-border" aria-hidden />
-              <StatCell label="تأیید شده" value={approvedCount} />
-              <div className="w-px self-stretch bg-border" aria-hidden />
-              <StatCell label="در انتظار" value={pendingCount} />
+              <StatCell label="تأیید شده" value={approvedCount} bordered />
+              <StatCell label="در انتظار" value={pendingCount} bordered />
             </>
           ) : (
             <>
               <StatCell label="ماشین‌ها" value={equipmentTotal} />
-              <div className="w-px self-stretch bg-border" aria-hidden />
-              <StatCell
-                label="آماده"
-                value={
-                  (business.equipmentOfferings ?? []).filter((item) => item.isAvailable !== false)
-                    .length
-                }
-              />
-              <div className="w-px self-stretch bg-border" aria-hidden />
-              <StatCell
-                label="مشغول"
-                value={
-                  (business.equipmentOfferings ?? []).filter((item) => item.isAvailable === false)
-                    .length
-                }
-              />
+              <StatCell label="آماده" value={availableEquipment} bordered />
+              <StatCell label="مشغول" value={busyEquipment} bordered />
             </>
           )}
         </div>
 
         {isActive ? (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <div className="grid grid-cols-2 gap-2.5">
               {isSupplier ? (
                 <button
                   type="button"
                   onClick={() => router.push(`/products/new?businessId=${business.id}`)}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2.5 text-[13px] font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]"
+                  className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-3 py-3 text-[13px] font-bold text-white transition hover:bg-emerald-800 active:scale-[0.98]"
                 >
                   <Plus className="size-4" strokeWidth={2.5} />
                   محصول جدید
@@ -233,7 +228,7 @@ export const ProfileBusinessManagePageView = ({
                   onClick={() =>
                     router.push(`/equipment/new?businessId=${business.id}&kind=${category}`)
                   }
-                  className="flex items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2.5 text-[13px] font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]"
+                  className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-3 py-3 text-[13px] font-bold text-white transition hover:bg-emerald-800 active:scale-[0.98]"
                 >
                   <Plus className="size-4" strokeWidth={2.5} />
                   {category === "DRONE" ? "پهپاد جدید" : "کمباین جدید"}
@@ -242,7 +237,7 @@ export const ProfileBusinessManagePageView = ({
               <button
                 type="button"
                 onClick={() => setEditOpen(true)}
-                className="flex items-center justify-center gap-2 rounded-lg border border-border px-3 py-2.5 text-[13px] font-semibold transition hover:bg-muted/50 active:scale-[0.98]"
+                className="flex items-center justify-center gap-2 rounded-2xl bg-white/80 px-3 py-3 text-[13px] font-bold ring-1 ring-black/[0.06] transition hover:bg-white active:scale-[0.98]"
               >
                 <Settings2 className="size-4" />
                 ویرایش
@@ -250,13 +245,13 @@ export const ProfileBusinessManagePageView = ({
             </div>
             <Link
               href={`/businesses/${business.slug}`}
-              className="flex items-center justify-between py-1 text-[13px] font-medium text-muted-foreground transition hover:text-foreground"
+              className="flex items-center justify-between rounded-2xl bg-white/80 px-3.5 py-3 text-[13px] font-semibold ring-1 ring-black/[0.04] transition hover:bg-white"
             >
-              <span className="inline-flex items-center gap-2">
+              <span className="inline-flex items-center gap-2 text-emerald-800">
                 <ExternalLink className="size-4" />
-                صفحه عمومی
+                مشاهده صفحه عمومی
               </span>
-              <ChevronLeft className="size-4" />
+              <ChevronLeft className="size-4 text-muted-foreground" />
             </Link>
           </div>
         ) : null}
@@ -265,15 +260,25 @@ export const ProfileBusinessManagePageView = ({
           business.capacityNotes ||
           business.coverageNotes ||
           business.contactPhone) && (
-          <section>
-            <h3 className="mb-2 text-[11px] font-semibold text-muted-foreground">درباره</h3>
-            <div className="space-y-1.5 text-[12px] leading-6 text-muted-foreground">
+          <section className="rounded-2xl bg-white/80 p-4 ring-1 ring-black/[0.04]">
+            <h3 className="text-[12px] font-bold text-emerald-900/70">درباره</h3>
+            <div className="mt-2.5 space-y-2 text-[12px] leading-6 text-foreground/75">
               {business.description ? <p>{business.description}</p> : null}
-              {business.capacityNotes ? <p>ظرفیت: {business.capacityNotes}</p> : null}
-              {business.coverageNotes ? <p>پوشش: {business.coverageNotes}</p> : null}
+              {business.capacityNotes ? (
+                <p>
+                  <span className="font-semibold text-foreground/90">ظرفیت: </span>
+                  {business.capacityNotes}
+                </p>
+              ) : null}
+              {business.coverageNotes ? (
+                <p>
+                  <span className="font-semibold text-foreground/90">پوشش: </span>
+                  {business.coverageNotes}
+                </p>
+              ) : null}
               {business.contactPhone ? (
-                <p className="flex items-center gap-1.5" dir="ltr">
-                  <Phone className="size-3.5" />
+                <p className="flex items-center gap-1.5 font-medium" dir="ltr">
+                  <Phone className="size-3.5 text-emerald-700" />
                   {business.contactPhone}
                 </p>
               ) : null}
@@ -283,13 +288,22 @@ export const ProfileBusinessManagePageView = ({
 
         {isEquipmentKind ? (
           <section>
-            <h3 className="mb-1 text-[11px] font-semibold text-muted-foreground">
-              {category === "DRONE" ? "پهپادها" : "کمباین‌ها"}
-            </h3>
+            <div className="mb-2.5 flex items-center justify-between px-0.5">
+              <h3 className="text-[12px] font-bold text-emerald-900/70">
+                {category === "DRONE" ? "پهپادها" : "کمباین‌ها"}
+              </h3>
+              {equipmentTotal > 0 ? (
+                <span className="text-[11px] tabular-nums text-muted-foreground">
+                  {equipmentTotal.toLocaleString("fa-IR")} مورد
+                </span>
+              ) : null}
+            </div>
             {(business.equipmentOfferings?.length ?? 0) === 0 ? (
-              <p className="py-6 text-center text-[13px] text-muted-foreground">ماشینی ثبت نشده</p>
+              <div className="rounded-2xl bg-white/80 px-4 py-10 text-center ring-1 ring-black/[0.04]">
+                <p className="text-[13px] text-muted-foreground">ماشینی ثبت نشده</p>
+              </div>
             ) : (
-              <div className="divide-y divide-border/60">
+              <div className="space-y-2">
                 {(business.equipmentOfferings ?? []).map((item) => (
                   <OwnedEquipmentRow key={item.id} item={item} />
                 ))}
@@ -300,22 +314,29 @@ export const ProfileBusinessManagePageView = ({
 
         {isSupplier ? (
           <section>
-            <h3 className="mb-1 text-[11px] font-semibold text-muted-foreground">محصولات</h3>
+            <div className="mb-2.5 flex items-center justify-between px-0.5">
+              <h3 className="text-[12px] font-bold text-emerald-900/70">محصولات</h3>
+              {products.length > 0 ? (
+                <span className="text-[11px] tabular-nums text-muted-foreground">
+                  {products.length.toLocaleString("fa-IR")} مورد
+                </span>
+              ) : null}
+            </div>
             {products.length === 0 ? (
-              <div className="py-6 text-center">
+              <div className="rounded-2xl bg-white/80 px-4 py-10 text-center ring-1 ring-black/[0.04]">
                 <p className="text-[13px] text-muted-foreground">محصولی ثبت نشده</p>
                 {isActive ? (
                   <button
                     type="button"
                     onClick={() => router.push(`/products/new?businessId=${business.id}`)}
-                    className="mt-2 text-[12px] font-bold text-primary"
+                    className="mt-2 text-[12px] font-bold text-emerald-700"
                   >
                     ثبت اولین محصول
                   </button>
                 ) : null}
               </div>
             ) : (
-              <div className="divide-y divide-border/60">
+              <div className="space-y-2">
                 {products.map((product) => (
                   <OwnedProductRow key={product.id} product={product} />
                 ))}
@@ -342,28 +363,35 @@ export const ProfileBusinessManagePageView = ({
         }}
       />
       {isSupplier ? (
-        <>
-          <TrustUpgradeSheet
-            open={trustOpen}
-            onOpenChange={setTrustOpen}
-            businessId={business.id}
-            trustLevel={business.trustLevel ?? 1}
-          />
-          <FeaturedRequestSheet
-            open={featuredOpen}
-            onOpenChange={setFeaturedOpen}
-            businessId={business.id}
-          />
-        </>
+        <FeaturedRequestSheet
+          open={featuredOpen}
+          onOpenChange={setFeaturedOpen}
+          businessId={business.id}
+        />
       ) : null}
     </div>
   );
 };
 
-const StatCell = ({ label, value }: { label: string; value: number }) => (
-  <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5 py-1 text-center">
-    <span className="text-base font-bold tabular-nums">{value.toLocaleString("fa-IR")}</span>
-    <span className="text-[11px] text-muted-foreground">{label}</span>
+const StatCell = ({
+  label,
+  value,
+  bordered = false,
+}: {
+  label: string;
+  value: number;
+  bordered?: boolean;
+}) => (
+  <div
+    className={cn(
+      "flex min-w-0 flex-1 flex-col items-center gap-0.5 px-2 py-3.5 text-center",
+      bordered && "border-r border-black/[0.04]",
+    )}
+  >
+    <span className="text-[15px] font-bold tabular-nums tracking-tight">
+      {value.toLocaleString("fa-IR")}
+    </span>
+    <span className="text-[10px] font-medium text-muted-foreground">{label}</span>
   </div>
 );
 
@@ -387,10 +415,10 @@ const OwnedEquipmentRow = ({ item }: { item: OwnedEquipmentItem }) => {
   };
 
   return (
-    <div className="flex items-center gap-2.5 py-3">
+    <div className="flex items-center gap-2.5 rounded-2xl bg-white/80 p-3 ring-1 ring-black/[0.04]">
       <Link
         href={`/equipment/${item.id}`}
-        className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-muted"
+        className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-muted"
       >
         {cover ? (
           <Image src={cover} alt="" fill unoptimized className="object-cover" />
@@ -423,7 +451,7 @@ const OwnedEquipmentRow = ({ item }: { item: OwnedEquipmentItem }) => {
         type="button"
         onClick={remove}
         disabled={deleteMutation.isPending}
-        className="flex size-8 shrink-0 items-center justify-center text-muted-foreground"
+        className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-rose-50 hover:text-rose-600"
         aria-label="حذف"
       >
         {deleteMutation.isPending ? (
@@ -448,9 +476,9 @@ const OwnedProductRow = ({ product }: { product: BusinessProduct }) => {
   return (
     <Link
       href={`/profile/products/${product.id}`}
-      className="flex items-center gap-3 py-3 transition-opacity hover:opacity-80"
+      className="flex items-center gap-3 rounded-2xl bg-white/80 p-3 ring-1 ring-black/[0.04] transition active:scale-[0.99]"
     >
-      <div className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-muted">
+      <div className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-muted">
         {cover ? (
           <Image src={cover} alt="" fill unoptimized className="object-cover" />
         ) : (
@@ -461,9 +489,23 @@ const OwnedProductRow = ({ product }: { product: BusinessProduct }) => {
       </div>
       <div className="min-w-0 flex-1 text-right">
         <p className="truncate text-[13px] font-semibold">{product.title || "بدون عنوان"}</p>
-        <p className="mt-0.5 text-[11px] text-muted-foreground">{formatPrice(product.price)}</p>
+        <p className="mt-0.5 text-[11px] font-medium text-emerald-800">
+          {formatPrice(product.price, {
+            isNegotiable: Boolean(product.isNegotiable) || Number(product.price) <= 0,
+          })}
+        </p>
       </div>
-      <span className={cn("text-[10px] font-semibold", approval.className)}>{approval.label}</span>
+      <span
+        className={cn(
+          "rounded-full px-2 py-0.5 text-[10px] font-bold",
+          product.approvalStatus === "APPROVED" && "bg-emerald-50 text-emerald-700",
+          product.approvalStatus === "REJECTED" && "bg-rose-50 text-rose-700",
+          (!product.approvalStatus || product.approvalStatus === "PENDING") &&
+            "bg-amber-50 text-amber-800",
+        )}
+      >
+        {approval.label}
+      </span>
       <ChevronLeft className="size-4 shrink-0 text-muted-foreground/40" />
     </Link>
   );

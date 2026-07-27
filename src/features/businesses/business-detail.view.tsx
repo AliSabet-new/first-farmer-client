@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,17 +17,28 @@ import {
   Sprout,
   Star,
   Truck,
-  User,
   Warehouse,
 } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useBusinessBySlug } from "@/features/businesses/api/use-business-by-slug.api";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  useBusinessBySlug,
+  useBusinessEquipmentByBusiness,
+  useBusinessProductsByOwner,
+  useBusinessReviewsByOwner,
+  useCreateBusinessReview,
+} from "@/features/businesses/api/use-business-by-slug.api";
+import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
+import { BusinessMediaHero } from "@/features/businesses/components/business-media-hero.view";
 import { BusinessRequestSheet } from "@/features/businesses/components/business-request-sheet.view";
+import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
+import { resolveBusinessDisplayName } from "@/features/businesses/utils/business-display-name";
 import { EquipmentRequestSheet } from "@/features/equipment/components/equipment-request-sheet.view";
 import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
+import { ProductGridCard } from "@/features/products/components/product-grid-card/product-grid-card.view";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import {
   profileDisplayName,
@@ -34,10 +46,10 @@ import {
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
 import { SupplierTrustBadge } from "@/features/trust/components/supplier-trust-badge.view";
-import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
-import { ListingVideoPlayer } from "@/features/video/components/listing-video-player.view";
+import { TRUST_LEVEL_SHORT } from "@/features/trust/trust.types";
 import { cn } from "@/lib/utils";
 import { asStringList } from "@/lib/as-string-list";
+import { toast } from "sonner";
 
 export type BusinessDetailViewProps = {
   slug: string;
@@ -78,10 +90,25 @@ const StarRow = ({
         className={`${size} ${
           star <= Math.round(score)
             ? "fill-amber-400 text-amber-400"
-            : "fill-muted text-muted-foreground/30"
+            : "fill-muted text-muted-foreground/25"
         }`}
       />
     ))}
+  </div>
+);
+
+const EmptyState = ({
+  icon: Icon,
+  message,
+}: {
+  icon: typeof Package;
+  message: string;
+}) => (
+  <div className="flex flex-col items-center px-6 py-16 text-center">
+    <div className="flex size-14 items-center justify-center rounded-full bg-muted/60">
+      <Icon className="size-6 text-muted-foreground/50" />
+    </div>
+    <p className="mt-3 text-[13px] text-muted-foreground">{message}</p>
   </div>
 );
 
@@ -89,17 +116,74 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
   const router = useRouter();
   const { data: profile } = useProfile();
   const { data: business, isLoading, isError } = useBusinessBySlug(slug);
+  const { data: myBusinesses = [] } = useMyBusinesses(Boolean(profile?.id));
   const [requestOpen, setRequestOpen] = useState(false);
-  const [tab, setTab] = useState<ProfileTabId>("details");
+  const TAB_IDS = ["details", "products", "equipment", "reviews"] as const;
+  const [tab, setTab] = useQueryState(
+    "tab",
+    parseAsStringLiteral(TAB_IDS).withDefault("details"),
+  );
+  const scrolled = useSyncExternalStore(
+    (onStoreChange) => {
+      window.addEventListener("scroll", onStoreChange, { passive: true });
+      return () => window.removeEventListener("scroll", onStoreChange);
+    },
+    () => window.scrollY > 40,
+    () => false,
+  );
+  const businessKind =
+    business?.kind === "DRONE" ||
+    business?.kind === "COMBINE" ||
+    business?.kind === "SUPPLIER"
+      ? business.kind
+      : business?.applicationCategory === "DRONE" ||
+          business?.applicationCategory === "COMBINE" ||
+          business?.applicationCategory === "SUPPLIER"
+        ? business.applicationCategory
+        : "SUPPLIER";
+  const isEquipmentBusiness =
+    businessKind === "DRONE" || businessKind === "COMBINE";
+  const activeTab: ProfileTabId =
+    tab === "equipment" && !isEquipmentBusiness
+      ? "details"
+      : tab === "products" && isEquipmentBusiness
+        ? "details"
+        : tab;
+  const productsQuery = useBusinessProductsByOwner(
+    {
+      businessId: business?.id,
+      ownerUserId: business?.ownerUserId,
+    },
+    activeTab === "products" && !isEquipmentBusiness,
+  );
+  const equipmentQuery = useBusinessEquipmentByBusiness(
+    business?.id,
+    activeTab === "equipment" && isEquipmentBusiness,
+  );
+  const reviewsQuery = useBusinessReviewsByOwner(
+    business?.id,
+    activeTab === "reviews",
+  );
+  const createReviewMutation = useCreateBusinessReview(business?.id ?? 0);
+  const [reviewScore, setReviewScore] = useState(0);
+  const [reviewBody, setReviewBody] = useState("");
+  const [reviewHover, setReviewHover] = useState(0);
+  const [reviewSubmitted, setReviewSubmitted] = useState(false);
+
+  const mergedBusiness = ((myBusinesses.find(
+    (item) =>
+      item.id === business?.id || (item.slug && item.slug === business?.slug),
+  ) as typeof business) ?? business) as NonNullable<typeof business>;
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-md space-y-4 py-6">
-        <Skeleton className="h-40 w-full" />
-        <div className="space-y-4 px-4">
-          <Skeleton className="h-20 w-full rounded-2xl" />
-          <Skeleton className="h-28 w-full rounded-2xl" />
-          <Skeleton className="h-28 w-full rounded-2xl" />
+      <div className="mx-auto max-w-md bg-[#f6f8f6] pb-10" dir="rtl">
+        <Skeleton className="h-40 w-full rounded-none" />
+        <div className="space-y-3 px-5">
+          <Skeleton className="-mt-9 size-16 rounded-full border-4 border-[#f6f8f6]" />
+          <Skeleton className="h-7 w-1/2" />
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="mt-6 h-14 w-full rounded-2xl" />
         </div>
       </div>
     );
@@ -107,7 +191,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
 
   if (isError || !business) {
     return (
-      <div className="mx-auto max-w-md px-4 py-16 text-center">
+      <div className="mx-auto max-w-md px-4 py-16 text-center" dir="rtl">
         <p className="text-sm text-muted-foreground">تأمین‌کننده یافت نشد</p>
         <Button
           variant="outline"
@@ -120,323 +204,304 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
     );
   }
 
-  const owner = business.owner;
-  const displayName = owner ? profileDisplayName(owner) : business.name;
-  const location = [business.cityName, business.provinceName]
+  const owner = mergedBusiness.owner;
+  const businessName = resolveBusinessDisplayName(mergedBusiness);
+  const ownerName = owner ? profileDisplayName(owner) : null;
+  const location = [mergedBusiness.cityName, mergedBusiness.provinceName]
     .filter(Boolean)
     .join("، ");
   const avatarUrl = resolveStorageUrl(
-    business.media?.logoUrl ||
-      business.logoPath ||
-      business.logoUrl ||
+    mergedBusiness.media?.logoUrl ||
+      mergedBusiness.logoPath ||
+      mergedBusiness.logoUrl ||
       owner?.avatar ||
-      business.media?.ownerAvatarUrl,
+      mergedBusiness.media?.ownerAvatarUrl,
   );
   const coverUrl = resolveStorageUrl(
-    business.media?.coverUrl || business.coverPath,
+    mergedBusiness.media?.coverUrl || mergedBusiness.coverPath,
   );
   const galleryUrls =
-    business.media?.galleryUrls ??
-    business.media?.gallery?.map((item) => item.url) ??
-    business.galleryPaths ??
+    mergedBusiness.media?.galleryUrls ??
+    mergedBusiness.media?.gallery?.map((item) => item.url) ??
+    mergedBusiness.galleryPaths ??
     [];
-  const introVideo = business.media?.video ?? business.video ?? null;
-  const products = business.products ?? [];
-  const productsCount = business.productsCount ?? products.length;
-  const stats = business.stats;
-  const interestTags = asStringList(business.interestTags);
-  const recentReviews = business.recentReviews ?? [];
-  const memberSince = formatMemberSince(business.createdAt);
+  const introVideo =
+    mergedBusiness.media?.video ?? mergedBusiness.video ?? null;
+  const productsCount = mergedBusiness.productsCount ?? 0;
+  const stats = mergedBusiness.stats;
+  const interestTags = asStringList(mergedBusiness.interestTags);
+  const memberSince = formatMemberSince(mergedBusiness.createdAt);
   const trustLevel =
-    business.trustLevel ?? (owner?.isVerified || business.status === "ACTIVE" ? 1 : 0);
-  const contactPhone = business.contactPhone?.trim() || null;
+    mergedBusiness.trustLevel ??
+    (owner?.isVerified || mergedBusiness.status === "ACTIVE" ? 1 : 0);
+  const contactPhone = mergedBusiness.contactPhone?.trim() || null;
+  const ownerProfileHref = owner?.id ? `/users/${owner.id}` : null;
   const isOwnBusiness =
     Boolean(profile?.id) &&
-    (business.ownerUserId === profile?.id || owner?.id === profile?.id);
-  const businessKind =
-    business.kind === "DRONE" ||
-    business.kind === "COMBINE" ||
-    business.kind === "SUPPLIER"
-      ? business.kind
-      : business.applicationCategory === "DRONE" ||
-          business.applicationCategory === "COMBINE" ||
-          business.applicationCategory === "SUPPLIER"
-        ? business.applicationCategory
-        : "SUPPLIER";
-  const isEquipmentBusiness =
-    businessKind === "DRONE" || businessKind === "COMBINE";
-  const activeTab: ProfileTabId =
-    tab === "equipment" && !isEquipmentBusiness
-      ? "details"
-      : tab === "products" && isEquipmentBusiness
-        ? "details"
-        : tab;
+    (mergedBusiness.ownerUserId === profile?.id || owner?.id === profile?.id);
+  const hasDetailContent =
+    Boolean(mergedBusiness.description) ||
+    Boolean(mergedBusiness.capacityNotes) ||
+    Boolean(mergedBusiness.coverageNotes) ||
+    interestTags.length > 0;
+  const equipmentCount = mergedBusiness.equipmentCount ?? 0;
+  const trustLabel =
+    trustLevel >= 2 ? (TRUST_LEVEL_SHORT[trustLevel] ?? null) : null;
+  const products = productsQuery.data?.items ?? [];
+  const productsTotal = productsQuery.data?.total ?? productsCount;
+  const equipmentItems = equipmentQuery.data?.items ?? [];
+  const equipmentTotal = equipmentQuery.data?.total ?? equipmentCount;
+  const reviewsStats = reviewsQuery.data?.stats;
+  const recentReviews = reviewsQuery.data?.reviews ?? [];
+
+  const tabs = [
+    { id: "details" as const, label: "جزئیات" },
+    ...(isEquipmentBusiness
+      ? [
+          {
+            id: "equipment" as const,
+            label:
+              equipmentTotal > 0
+                ? `ماشین‌ها · ${faNumber(equipmentTotal)}`
+                : "ماشین‌ها",
+          },
+        ]
+      : [
+          {
+            id: "products" as const,
+            label:
+              productsTotal > 0
+                ? `محصولات · ${faNumber(productsTotal)}`
+                : "محصولات",
+          },
+        ]),
+    {
+      id: "reviews" as const,
+      label:
+        (reviewsStats?.reviewsCount ?? stats?.reviewsCount ?? 0) > 0
+          ? `نظرات · ${faNumber(reviewsStats?.reviewsCount ?? stats?.reviewsCount ?? 0)}`
+          : "نظرات",
+    },
+  ] as const;
+
+  const avatarNode = (
+    <Avatar className="size-16 border-[3px] border-[#f6f8f6] shadow-[0_8px_24px_rgba(15,40,20,0.12)] transition duration-200 group-hover:shadow-[0_10px_28px_rgba(15,40,20,0.16)] group-active:scale-[0.98]">
+      {avatarUrl ? (
+        <AvatarImage src={avatarUrl} alt="" className="object-cover" />
+      ) : null}
+      <AvatarFallback className="bg-emerald-100 text-lg font-bold text-emerald-800">
+        {profileInitials({ firstName: businessName })}
+      </AvatarFallback>
+    </Avatar>
+  );
 
   return (
     <div
-      className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28"
+      className="mx-auto min-h-dvh w-full max-w-md bg-[#f6f8f6] pb-28 text-foreground"
       dir="rtl"
     >
-      <header className="sticky top-0 z-20 border-b border-border/80 bg-background/95 backdrop-blur">
-        <div className="flex items-center gap-3 px-3 py-3">
+      <header
+        className={cn(
+          "fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-md transition-all duration-300",
+          scrolled
+            ? "border-b border-black/5 bg-[#f6f8f6]/95 backdrop-blur-md"
+            : "bg-transparent",
+        )}
+      >
+        <div className="flex items-center gap-2.5 px-3 py-3">
           <button
             type="button"
             onClick={() => router.back()}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
+            className={cn(
+              "flex size-9 shrink-0 items-center justify-center rounded-full transition",
+              scrolled
+                ? "bg-black/[0.04] text-foreground hover:bg-black/[0.07]"
+                : "bg-black/55 text-white shadow-sm backdrop-blur-md hover:bg-black/65",
+            )}
             aria-label="بازگشت"
           >
             <ChevronRight className="size-5" />
           </button>
-          <h1 className="truncate text-[15px] font-bold">
-            {isEquipmentBusiness
-              ? businessKind === "DRONE"
-                ? "پروفایل خدمات پهپاد"
-                : "پروفایل خدمات کمباین"
-              : "پروفایل تأمین‌کننده"}
-          </h1>
+          <div
+            className={cn(
+              "min-w-0 flex-1 transition-opacity duration-200",
+              scrolled ? "opacity-100" : "pointer-events-none opacity-0",
+            )}
+          >
+            <p className="truncate text-[15px] font-bold text-foreground">
+              {businessName}
+            </p>
+          </div>
         </div>
       </header>
 
       <main>
-        {/* Hero — cover image or brand gradient */}
-        <div className="relative h-36 overflow-hidden bg-gradient-to-l from-primary via-primary/85 to-secondary">
-          {coverUrl ? (
-            <Image src={coverUrl} alt="" fill unoptimized className="object-cover" />
-          ) : (
-            <div
-              className="absolute inset-0 opacity-20"
-              style={{
-                backgroundImage:
-                  "radial-gradient(circle at 20% 120%, rgba(255,255,255,0.5) 0, transparent 45%), radial-gradient(circle at 85% -20%, rgba(255,255,255,0.35) 0, transparent 40%)",
-              }}
-            />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/10 to-transparent" />
-          {trustLevel >= 1 ? (
-            <span className="absolute left-4 top-3">
-              <SupplierTrustBadge trustLevel={trustLevel} showLabel />
-            </span>
-          ) : null}
-        </div>
+        <BusinessMediaHero
+          coverUrl={coverUrl}
+          galleryUrls={galleryUrls}
+          video={introVideo}
+          className="h-40!"
+        />
 
-        <div className="px-4">
-          <div className="-mt-10 flex items-end justify-between">
-            <Avatar className="size-20 border-4 border-background shadow-md">
-              {avatarUrl ? (
-                <AvatarImage src={avatarUrl} alt="" className="object-cover" />
-              ) : null}
-              <AvatarFallback className="bg-muted text-xl font-semibold text-muted-foreground">
-                {profileInitials(owner ?? { firstName: displayName })}
-              </AvatarFallback>
-            </Avatar>
+        {/* Identity — name below banner so it never fights the video */}
+        <section className="relative z-10 -mt-8 px-5">
+          <div className="flex items-end justify-between gap-3">
+            {ownerProfileHref ? (
+              <Link
+                href={ownerProfileHref}
+                className="group shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+                aria-label="مشاهده پروفایل کاربری"
+              >
+                {avatarNode}
+              </Link>
+            ) : (
+              <div className="shrink-0">{avatarNode}</div>
+            )}
+
             {stats?.averageScore != null ? (
-              <div className="mb-1 flex items-center gap-1.5">
-                <Star className="size-4 fill-amber-400 text-amber-400" />
-                <span className="text-sm font-bold">
+              <button
+                type="button"
+                onClick={() => setTab("reviews")}
+                className="mb-1 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1.5 text-[12px] font-medium shadow-sm ring-1 ring-black/[0.04] transition hover:text-emerald-700"
+              >
+                <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                <span className="tabular-nums text-foreground">
                   {formatScore(stats.averageScore)}
                 </span>
-                <span className="text-[11px] text-muted-foreground">
-                  ({faNumber(stats.reviewsCount)} نظر)
+                <span className="text-muted-foreground">
+                  ({faNumber(stats.reviewsCount)})
                 </span>
-              </div>
+              </button>
             ) : null}
           </div>
 
-          <div className="mt-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <h2 className="truncate text-lg font-bold">{displayName}</h2>
-              <BusinessStatusBadge status={business.status} size="md" />
-              <SupplierTrustBadge trustLevel={trustLevel} size="md" />
+          <div className="mt-3.5 space-y-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <h1 className="text-[1.35rem] font-bold leading-tight tracking-tight text-foreground">
+                {businessName}
+              </h1>
+              {trustLevel >= 2 ? (
+                <SupplierTrustBadge trustLevel={trustLevel} size="md" />
+              ) : null}
+              {mergedBusiness.status && mergedBusiness.status !== "ACTIVE" ? (
+                <BusinessStatusBadge status={mergedBusiness.status} size="sm" />
+              ) : null}
             </div>
 
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+            {trustLabel ? (
+              <p className="text-[11px] font-semibold text-emerald-700">
+                {trustLabel}
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted-foreground">
               {location ? (
-                <span className="flex items-center gap-1">
-                  <MapPin className="size-3.5" />
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="size-3.5 opacity-60" />
                   {location}
                 </span>
               ) : null}
               {memberSince ? (
-                <span className="flex items-center gap-1">
-                  <CalendarDays className="size-3.5" />
-                  عضو از {memberSince}
+                <span className="inline-flex items-center gap-1">
+                  <CalendarDays className="size-3.5 opacity-60" />
+                  از {memberSince}
+                </span>
+              ) : null}
+              {ownerName ? (
+                <span className="truncate text-muted-foreground/80">
+                  مالک: {ownerName}
                 </span>
               ) : null}
             </div>
           </div>
+        </section>
 
-          {/* Quick actions */}
-          <div className="mt-4 flex gap-2">
-            {contactPhone ? (
-              <Button asChild variant="outline" size="sm" className="flex-1">
-                <a href={`tel:${contactPhone}`}>
-                  <Phone className="size-4" />
-                  تماس
-                </a>
-              </Button>
-            ) : null}
-            {owner?.id ? (
-              <Button asChild variant="outline" size="sm" className="flex-1">
-                <Link href={`/users/${owner.id}`}>
-                  <User className="size-4" />
-                  پروفایل کاربری
-                </Link>
-              </Button>
-            ) : null}
-          </div>
-        </div>
-
-        {/* Trust stats — divider row, no boxes */}
-        <div className="mt-5 flex items-center justify-around border-y border-border py-3 text-center">
-          <div>
-            <div className="flex items-center justify-center gap-1">
-              <Package className="size-3.5 text-primary" />
-              <p className="text-sm font-bold tabular-nums">
-                {faNumber(
-                  isEquipmentBusiness
-                    ? (business.equipmentCount ??
-                        business.equipmentOfferings?.length ??
-                        0)
-                    : productsCount,
-                )}
-              </p>
-            </div>
-            <p className="mt-0.5 text-[10px] text-muted-foreground">
-              {isEquipmentBusiness ? "ماشین فعال" : "محصول فعال"}
-            </p>
-          </div>
-          <div>
-            <div className="flex items-center justify-center gap-1">
-              <PackageCheck className="size-3.5 text-primary" />
-              <p className="text-sm font-bold tabular-nums">
-                {faNumber(stats?.completedOrders ?? 0)}
-              </p>
-            </div>
-            <p className="mt-0.5 text-[10px] text-muted-foreground">
-              سفارش موفق
-            </p>
-          </div>
-          <div>
-            <div className="flex items-center justify-center gap-1">
-              <Eye className="size-3.5 text-primary" />
-              <p className="text-sm font-bold tabular-nums">
-                {faNumber(stats?.totalViews ?? 0)}
-              </p>
-            </div>
-            <p className="mt-0.5 text-[10px] text-muted-foreground">بازدید</p>
-          </div>
-        </div>
-
-        {/* Tabs — underline style; kind-specific */}
-        <div className="sticky top-[57px] z-10 flex border-b border-border bg-background/95 px-4 backdrop-blur">
+        {/* Stats */}
+        <section className="mx-5 mt-5 grid grid-cols-3 overflow-hidden rounded-2xl bg-white/80 shadow-[0_1px_0_rgba(15,40,20,0.04)] ring-1 ring-black/[0.04]">
           {(
             [
-              { id: "details" as const, label: "جزئیات" },
-              ...(isEquipmentBusiness
-                ? [
-                    {
-                      id: "equipment" as const,
-                      label:
-                        (business.equipmentCount ??
-                          business.equipmentOfferings?.length ??
-                          0) > 0
-                          ? `ماشین‌ها (${faNumber(business.equipmentCount ?? business.equipmentOfferings?.length ?? 0)})`
-                          : "ماشین‌ها",
-                    },
-                  ]
-                : [
-                    {
-                      id: "products" as const,
-                      label:
-                        productsCount > 0
-                          ? `محصولات (${faNumber(productsCount)})`
-                          : "محصولات",
-                    },
-                  ]),
               {
-                id: "reviews" as const,
-                label:
-                  (stats?.reviewsCount ?? 0) > 0
-                    ? `نظرات (${faNumber(stats?.reviewsCount ?? 0)})`
-                    : "نظرات",
+                icon: Package,
+                value: faNumber(
+                  isEquipmentBusiness ? equipmentTotal : productsTotal,
+                ),
+                label: isEquipmentBusiness ? "ماشین" : "محصول",
+              },
+              {
+                icon: PackageCheck,
+                value: faNumber(stats?.completedOrders ?? 0),
+                label: "سفارش",
+              },
+              {
+                icon: Eye,
+                value: faNumber(stats?.totalViews ?? 0),
+                label: "بازدید",
               },
             ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
+          ).map((stat, index) => (
+            <div
+              key={stat.label}
               className={cn(
-                "flex-1 border-b-2 py-2.5 text-xs font-bold transition",
-                activeTab === item.id
-                  ? "border-primary text-primary"
-                  : "border-transparent text-muted-foreground hover:text-foreground",
+                "px-2 py-3.5 text-center",
+                index > 0 && "border-r border-black/[0.04]",
               )}
             >
-              {item.label}
-            </button>
+              <p className="text-[15px] font-bold tabular-nums tracking-tight">
+                {stat.value}
+              </p>
+              <p className="mt-0.5 text-[10px] font-medium text-muted-foreground">
+                {stat.label}
+              </p>
+            </div>
           ))}
+        </section>
+
+        {/* Tabs */}
+        <div className="sticky top-[57px] z-10 mt-5 bg-[#f6f8f6]/95 px-5 pb-0 pt-1 backdrop-blur-md">
+          <div className="flex gap-1 rounded-2xl bg-black/[0.035] p-1">
+            {tabs.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={cn(
+                  "flex-1 rounded-xl py-2 text-[11px] font-bold transition",
+                  activeTab === item.id
+                    ? "bg-white text-emerald-900 shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Details tab */}
+        {/* Details */}
         {activeTab === "details" ? (
-          <div className="divide-y divide-border px-4">
-            {galleryUrls.length > 0 ? (
-              <section className="py-5">
-                <h3 className="text-sm font-bold">گالری تصاویر</h3>
-                <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-                  {galleryUrls.map((url) => {
-                    const src = resolveStorageUrl(url) || url;
-                    return (
-                      <div
-                        key={url}
-                        className="relative size-28 shrink-0 overflow-hidden rounded-xl bg-muted"
-                      >
-                        <Image src={src} alt="" fill unoptimized className="object-cover" />
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            ) : null}
-
-            {introVideo &&
-            (introVideo.playerUrl || introVideo.hlsUrl || introVideo.mp4Url) ? (
-              <section className="py-5">
-                <h3 className="text-sm font-bold">ویدیوی معرفی</h3>
-                <div className="relative mt-3 aspect-video overflow-hidden rounded-2xl bg-black">
-                  <ListingVideoPlayer
-                    video={{
-                      publicId: introVideo.publicId,
-                      title: introVideo.title ?? null,
-                      description: null,
-                      status: (introVideo.status as "ready") || "ready",
-                      playerUrl: introVideo.playerUrl ?? null,
-                      hlsUrl: introVideo.hlsUrl ?? null,
-                      mp4Url: introVideo.mp4Url ?? null,
-                      thumbnailUrl: introVideo.thumbnailUrl ?? null,
-                      durationSec: introVideo.durationSec ?? null,
-                      publishedAt: null,
-                      viewCount: 0,
-                      tags: [],
-                    }}
-                    layout="fill"
-                  />
-                </div>
+          <div className="space-y-3 px-5 py-4">
+            {mergedBusiness.description ? (
+              <section className="rounded-2xl bg-white/80 p-4 ring-1 ring-black/[0.04]">
+                <h3 className="text-[12px] font-bold text-emerald-900/70">
+                  درباره
+                </h3>
+                <p className="mt-2 text-[13px] leading-7 text-foreground/80">
+                  {mergedBusiness.description}
+                </p>
               </section>
             ) : null}
 
             {interestTags.length > 0 ? (
-              <section className="py-5">
-                <h3 className="flex items-center gap-1.5 text-sm font-bold">
-                  <Sprout className="size-4 text-primary" />
-                  محصولات تخصصی قابل تامین
+              <section className="rounded-2xl bg-white/80 p-4 ring-1 ring-black/[0.04]">
+                <h3 className="flex items-center gap-1.5 text-[12px] font-bold text-emerald-900/70">
+                  <Sprout className="size-3.5" />
+                  تخصص‌ها
                 </h3>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {interestTags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-full bg-primary/5 px-3 py-1 text-xs font-medium text-primary"
+                      className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-800"
                     >
                       {tag}
                     </span>
@@ -445,76 +510,67 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
               </section>
             ) : null}
 
-            {business.description ? (
-              <section className="py-5">
-                <h3 className="text-sm font-bold">درباره تأمین‌کننده</h3>
-                <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                  {business.description}
-                </p>
+            {mergedBusiness.capacityNotes || mergedBusiness.coverageNotes ? (
+              <section className="overflow-hidden rounded-2xl bg-white/80 ring-1 ring-black/[0.04]">
+                {mergedBusiness.capacityNotes ? (
+                  <div className="flex gap-3 p-4">
+                    <Warehouse className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+                    <div>
+                      <p className="text-[12px] font-bold text-emerald-900/70">
+                        ظرفیت تأمین
+                      </p>
+                      <p className="mt-1 text-[12px] leading-6 text-foreground/75">
+                        {mergedBusiness.capacityNotes}
+                      </p>
+                    </div>
+                  </div>
+                ) : null}
+                {mergedBusiness.capacityNotes &&
+                mergedBusiness.coverageNotes ? (
+                  <div className="mx-4 border-t border-black/[0.04]" />
+                ) : null}
+                {mergedBusiness.coverageNotes ? (
+                  <div className="flex gap-3 p-4">
+                    <Truck className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+                    <div>
+                      <p className="text-[12px] font-bold text-emerald-900/70">
+                        پوشش جغرافیایی
+                      </p>
+                      <p className="mt-1 text-[12px] leading-6 text-foreground/75">
+                        {mergedBusiness.coverageNotes}
+                      </p>
+                    </div>
+                  </div>
+                ) : null}
               </section>
             ) : null}
 
-            {business.capacityNotes ? (
-              <section className="flex items-start gap-3 py-5">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <Warehouse className="size-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-bold">ظرفیت تأمین</p>
-                  <p className="mt-1 text-xs leading-6 text-muted-foreground">
-                    {business.capacityNotes}
-                  </p>
-                </div>
-              </section>
-            ) : null}
-
-            {business.coverageNotes ? (
-              <section className="flex items-start gap-3 py-5">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <Truck className="size-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-bold">پوشش جغرافیایی</p>
-                  <p className="mt-1 text-xs leading-6 text-muted-foreground">
-                    {business.coverageNotes}
-                  </p>
-                </div>
-              </section>
-            ) : null}
-
-            {!business.description &&
-            !business.capacityNotes &&
-            !business.coverageNotes &&
-            interestTags.length === 0 &&
-            galleryUrls.length === 0 &&
-            !introVideo ? (
-              <p className="py-12 text-center text-xs text-muted-foreground">
-                جزئیاتی ثبت نشده است
-              </p>
+            {!hasDetailContent ? (
+              <EmptyState icon={Sprout} message="جزئیاتی ثبت نشده است" />
             ) : null}
           </div>
         ) : null}
 
-        {/* Equipment tab */}
         {activeTab === "equipment" ? (
-          (business.equipmentOfferings?.length ?? 0) === 0 ? (
-            <div className="px-4 py-12 text-center">
-              <Truck className="mx-auto size-8 text-muted-foreground/40" />
-              <p className="mt-2 text-xs text-muted-foreground">
-                پهپاد یا کمباینی ثبت نشده
-              </p>
+          equipmentQuery.isLoading ? (
+            <div className="space-y-2 px-5 py-4">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <Skeleton key={index} className="h-24 rounded-2xl" />
+              ))}
             </div>
+          ) : equipmentTotal === 0 ? (
+            <EmptyState icon={Truck} message="پهپاد یا کمباینی ثبت نشده" />
           ) : (
-            <div className="space-y-2 px-4 py-4">
-              {(business.equipmentOfferings ?? []).map((item) => {
+            <div className="space-y-2 px-5 py-4">
+              {equipmentItems.map((item) => {
                 const cover = resolveStorageUrl(item.coverImage);
                 return (
                   <Link
                     key={item.id}
                     href={`/equipment/${item.id}`}
-                    className="flex gap-3 rounded-2xl border p-3 transition hover:border-primary/40"
+                    className="flex gap-3 rounded-2xl bg-white/80 p-3 ring-1 ring-black/[0.04] transition active:scale-[0.99]"
                   >
-                    <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted">
+                    <div className="relative size-[4.25rem] shrink-0 overflow-hidden rounded-xl bg-muted">
                       {cover ? (
                         <Image
                           src={cover}
@@ -529,16 +585,14 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                         </div>
                       )}
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-medium text-primary">
-                        {item.equipmentKind === "DRONE"
-                          ? "پهپاد / درون"
-                          : "کمباین"}
+                    <div className="min-w-0 flex-1 self-center">
+                      <p className="text-[10px] font-bold tracking-wide text-emerald-700">
+                        {item.equipmentKind === "DRONE" ? "پهپاد" : "کمباین"}
                       </p>
-                      <p className="truncate text-sm font-semibold">
+                      <p className="mt-0.5 truncate text-[13px] font-semibold">
                         {item.title}
                       </p>
-                      <p className="mt-1 text-xs font-bold text-primary">
+                      <p className="mt-1 text-[12px] font-bold text-emerald-800">
                         {formatPrice(item.priceRate)}
                       </p>
                     </div>
@@ -549,121 +603,148 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
           )
         ) : null}
 
-        {/* Products tab */}
         {activeTab === "products" ? (
-          products.length === 0 ? (
-            <div className="px-4 py-12 text-center">
-              <Package className="mx-auto size-8 text-muted-foreground/40" />
-              <p className="mt-2 text-xs text-muted-foreground">
-                هنوز محصولی ثبت نشده
-              </p>
+          productsQuery.isLoading ? (
+            <div className="grid grid-cols-2 gap-3 px-4 py-4">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <Skeleton key={index} className="aspect-[3/4] rounded-md" />
+              ))}
             </div>
+          ) : productsTotal === 0 ? (
+            <EmptyState icon={Package} message="هنوز محصولی ثبت نشده" />
           ) : (
-            <div className="grid grid-cols-2 gap-x-3 gap-y-5 px-4 py-4">
-              {products.map((product) => {
-                const cover = resolveStorageUrl(product.coverImage);
-                return (
-                  <Link
-                    key={product.id}
-                    href={`/products/${product.id}`}
-                    className="group transition active:scale-[0.98]"
-                  >
-                    <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
-                      {cover ? (
-                        <Image
-                          src={cover}
-                          alt=""
-                          fill
-                          unoptimized
-                          className="object-cover"
-                        />
-                      ) : (
-                        <div className="flex size-full items-center justify-center text-muted-foreground">
-                          <Package className="size-6" />
-                        </div>
-                      )}
-                    </div>
-                    <div className="mt-2 px-0.5">
-                      <p className="truncate text-xs font-semibold">
-                        {product.title || "بدون عنوان"}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs font-bold text-primary">
-                        {formatPrice(product.price)}
-                      </p>
-                      {product.cityName ? (
-                        <p className="mt-0.5 flex items-center gap-0.5 text-[10px] text-muted-foreground">
-                          <MapPin className="size-2.5" />
-                          {product.cityName}
-                        </p>
-                      ) : null}
-                    </div>
-                  </Link>
-                );
-              })}
+            <div className="grid grid-cols-2 gap-3 px-4 py-4">
+              {products.map((product) => (
+                <ProductGridCard key={product.id} item={product} />
+              ))}
             </div>
           )
         ) : null}
 
-        {/* Reviews tab */}
         {activeTab === "reviews" ? (
-          recentReviews.length === 0 ? (
-            <div className="px-4 py-12 text-center">
-              <Star className="mx-auto size-8 text-muted-foreground/40" />
-              <p className="mt-2 text-xs text-muted-foreground">
-                هنوز نظری ثبت نشده
-              </p>
+          reviewsQuery.isLoading ? (
+            <div className="space-y-2 px-5 py-4">
+              <Skeleton className="h-24 rounded-2xl" />
+              <Skeleton className="h-28 rounded-2xl" />
+              <Skeleton className="h-28 rounded-2xl" />
             </div>
           ) : (
-            <div className="px-4">
-              {stats?.averageScore != null ? (
-                <div className="flex items-center justify-between border-b border-border py-4">
+            <div className="space-y-3 px-5 py-4">
+              {(reviewsStats?.averageScore ?? stats?.averageScore) != null ? (
+                <div className="flex items-center justify-between rounded-2xl bg-white/80 px-4 py-4 ring-1 ring-black/[0.04]">
                   <div>
-                    <p className="text-2xl font-bold">
-                      {formatScore(stats.averageScore)}
+                    <p className="text-[1.75rem] font-bold tabular-nums leading-none">
+                      {formatScore(reviewsStats?.averageScore ?? stats?.averageScore ?? 0)}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
-                      از {faNumber(stats.reviewsCount)} نظر خریداران
+                    <p className="mt-1.5 text-[11px] text-muted-foreground">
+                      از {faNumber(reviewsStats?.reviewsCount ?? stats?.reviewsCount ?? 0)} نظر
                     </p>
                   </div>
-                  <StarRow score={stats.averageScore} size="size-4" />
+                  <StarRow score={reviewsStats?.averageScore ?? stats?.averageScore ?? 0} size="size-4" />
                 </div>
               ) : null}
-              <div className="divide-y divide-border">
-                {recentReviews.map((review) => (
-                  <div key={review.id} className="py-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-xs font-bold">
-                        {profileDisplayName(review.user)}
-                      </p>
-                      {review.score != null && review.score > 0 ? (
-                        <StarRow score={review.score} size="size-3" />
-                      ) : null}
-                    </div>
-                    <p className="mt-2 text-xs leading-6 text-muted-foreground">
-                      {review.body}
-                    </p>
-                    {review.productTitle && review.productId != null ? (
-                      <Link
-                        href={`/products/${review.productId}`}
-                        className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-primary"
-                      >
-                        <Package className="size-3" />
-                        {review.productTitle}
-                      </Link>
-                    ) : null}
+
+              {profile?.id && !isOwnBusiness ? (
+                reviewSubmitted ? (
+                  <div className="rounded-2xl bg-emerald-50 px-4 py-5 text-center ring-1 ring-emerald-100">
+                    <p className="text-[13px] font-semibold text-emerald-800">نظر شما ثبت شد</p>
+                    <p className="mt-1 text-[11px] text-emerald-700/70">پس از بررسی نمایش داده خواهد شد</p>
                   </div>
-                ))}
-              </div>
+                ) : (
+                  <div className="rounded-2xl bg-white/80 px-4 py-4 ring-1 ring-black/[0.04]">
+                    <p className="mb-3 text-[13px] font-bold">نظر خود را بنویسید</p>
+                    <div className="mb-3 flex items-center gap-1" dir="ltr">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => setReviewScore(star)}
+                          onMouseEnter={() => setReviewHover(star)}
+                          onMouseLeave={() => setReviewHover(0)}
+                          className="transition"
+                          aria-label={`امتیاز ${star}`}
+                        >
+                          <Star
+                            className={cn(
+                              "size-6",
+                              star <= (reviewHover || reviewScore)
+                                ? "fill-amber-400 text-amber-400"
+                                : "fill-muted text-muted-foreground/30",
+                            )}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                    <Textarea
+                      placeholder="تجربه خود از همکاری با این کسب‌وکار را بنویسید..."
+                      className="min-h-[80px] resize-none rounded-xl border-black/8 bg-[#f6f8f6] text-[13px]"
+                      value={reviewBody}
+                      onChange={(e) => setReviewBody(e.target.value)}
+                      maxLength={2000}
+                      dir="rtl"
+                    />
+                    <Button
+                      className="mt-2.5 h-10 w-full rounded-xl bg-emerald-700 text-[13px] font-bold hover:bg-emerald-800"
+                      disabled={createReviewMutation.isPending || (reviewScore === 0 && reviewBody.trim().length < 10)}
+                      onClick={async () => {
+                        try {
+                          await createReviewMutation.mutateAsync({
+                            score: reviewScore > 0 ? reviewScore : undefined,
+                            body: reviewBody.trim() || undefined,
+                          });
+                          setReviewSubmitted(true);
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : "خطا در ثبت نظر");
+                        }
+                      }}
+                    >
+                      {createReviewMutation.isPending ? "در حال ثبت..." : "ثبت نظر"}
+                    </Button>
+                  </div>
+                )
+              ) : null}
+
+              {recentReviews.length === 0 ? (
+                <EmptyState icon={Star} message="هنوز نظری ثبت نشده" />
+              ) : (
+                <div className="space-y-2">
+                  {recentReviews.map((review) => (
+                    <article
+                      key={review.id}
+                      className="rounded-2xl bg-white/80 px-4 py-3.5 ring-1 ring-black/[0.04]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="truncate text-[12px] font-bold">
+                          {profileDisplayName(review.user)}
+                        </p>
+                        {review.score != null && review.score > 0 ? (
+                          <StarRow score={review.score} size="size-3" />
+                        ) : null}
+                      </div>
+                      {review.body ? (
+                        <p className="mt-2 text-[12px] leading-6 text-foreground/75">{review.body}</p>
+                      ) : null}
+                      <p className="mt-2 text-[10px] text-muted-foreground/60">
+                        {new Date(review.createdAt ?? "").toLocaleDateString("fa-IR")}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              )}
             </div>
           )
         ) : null}
       </main>
 
       {!isOwnBusiness ? (
-        <footer className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
-          <div className="mx-auto flex max-w-md gap-2">
+        <footer className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-md border-t border-black/5 bg-[#f6f8f6]/95 px-4 py-3 backdrop-blur-md">
+          <div className="flex gap-2">
             {contactPhone ? (
-              <Button asChild variant="outline" className="shrink-0">
+              <Button
+                asChild
+                variant="outline"
+                className="size-11 shrink-0 rounded-2xl border-black/8 bg-white p-0 shadow-none"
+              >
                 <a
                   href={`tel:${contactPhone}`}
                   aria-label={
@@ -676,27 +757,32 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                 </a>
               </Button>
             ) : null}
-            <Button className="flex-1" onClick={() => setRequestOpen(true)}>
+            <Button
+              className="h-11 flex-1 rounded-2xl bg-emerald-700 text-[13px] font-bold hover:bg-emerald-800"
+              onClick={() => setRequestOpen(true)}
+            >
               {isEquipmentBusiness ? (
-                <>درخواست مستقیم از این ارائه‌دهنده</>
+                "درخواست مستقیم"
               ) : (
                 <>
                   <ShoppingCart className="size-4" />
-                  درخواست مستقیم از این تأمین‌کننده
+                  درخواست مستقیم
                 </>
               )}
             </Button>
           </div>
         </footer>
       ) : (
-        <footer className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
-          <div className="mx-auto max-w-md">
-            <Button asChild variant="outline" className="w-full">
-              <Link href={`/profile/business/${business.id}`}>
-                مدیریت این کسب‌وکار
-              </Link>
-            </Button>
-          </div>
+        <footer className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-md border-t border-black/5 bg-[#f6f8f6]/95 px-4 py-3 backdrop-blur-md">
+          <Button
+            asChild
+            variant="outline"
+            className="h-11 w-full rounded-2xl border-black/8 bg-white"
+          >
+            <Link href={`/profile/business/${business.id}`}>
+              مدیریت این کسب‌وکار
+            </Link>
+          </Button>
         </footer>
       )}
 
@@ -708,14 +794,14 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
             equipmentKind={businessKind}
             targetBusinessId={business.id}
             visibility="DIRECT"
-            defaultTitle={`درخواست از ${displayName}`}
+            defaultTitle={`درخواست از ${businessName}`}
           />
         ) : (
           <BusinessRequestSheet
             open={requestOpen}
             onOpenChange={setRequestOpen}
             businessId={business.id}
-            businessName={displayName}
+            businessName={businessName}
             visibility="DIRECT"
           />
         )

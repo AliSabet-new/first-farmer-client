@@ -1,10 +1,22 @@
-export type SupplierApplicationStatus = "PENDING" | "APPROVED" | "REJECTED" | "CHANGES_REQUESTED";
+export type SupplierApplicationStatus =
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED"
+  | "CHANGES_REQUESTED";
 export type SupplierApplicationCategory = "SUPPLIER" | "DRONE" | "COMBINE";
 export type BusinessProfileStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED";
 export type ProductOfferStatus = "ACTIVE" | "INACTIVE";
 export type MarketplaceRequestVisibility = "OPEN_BID" | "DIRECT";
-export type MarketplaceRequestStatus = "OPEN" | "CLOSED" | "CANCELLED" | "FULFILLED";
-export type MarketplaceProposalStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+export type MarketplaceRequestStatus =
+  | "OPEN"
+  | "CLOSED"
+  | "CANCELLED"
+  | "FULFILLED";
+export type MarketplaceProposalStatus =
+  | "PENDING"
+  | "ACCEPTED"
+  | "REJECTED"
+  | "WITHDRAWN";
 export type PriceUnit = "KG" | "TON" | "UNIT" | "BOX" | "BUNCH";
 export type SupplierCapacityUnit = "KG" | "TON";
 export type SupplierCapacityPeriod = "DAY" | "WEEK" | "MONTH" | "YEAR";
@@ -144,6 +156,7 @@ export type BusinessProduct = {
   id: number;
   title: string | null;
   price: string | number;
+  isNegotiable?: boolean;
   coverImage?: string | null;
   cityName?: string | null;
   status?: "ACTIVE" | "INACTIVE";
@@ -321,7 +334,11 @@ export type MarketplaceRequest = {
   updatedAt: string;
 };
 
-export type MarketplaceOrderStatus = "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
+export type MarketplaceOrderStatus =
+  | "PENDING"
+  | "CONFIRMED"
+  | "COMPLETED"
+  | "CANCELLED";
 
 export type MarketplaceOrder = {
   id: number;

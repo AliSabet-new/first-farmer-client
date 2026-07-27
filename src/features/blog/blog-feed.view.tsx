@@ -71,12 +71,22 @@ export const BlogFeedView = () => {
         )
   )
     .slice()
-    .sort((a, b) => (b.postCount ?? 0) - (a.postCount ?? 0));
+    .sort((a, b) => {
+      const sortDiff = (b.sortOrder ?? 0) - (a.sortOrder ?? 0);
+      if (sortDiff !== 0) return sortDiff;
+      const boldDiff = Number(Boolean(b.isBold)) - Number(Boolean(a.isBold));
+      if (boldDiff !== 0) return boldDiff;
+      return (b.postCount ?? 0) - (a.postCount ?? 0);
+    });
 
   const displayTags =
     exploreTags.length > 0
       ? exploreTags
-      : tags.slice().sort((a, b) => (b.postCount ?? 0) - (a.postCount ?? 0));
+      : tags.slice().sort((a, b) => {
+          const sortDiff = (b.sortOrder ?? 0) - (a.sortOrder ?? 0);
+          if (sortDiff !== 0) return sortDiff;
+          return (b.postCount ?? 0) - (a.postCount ?? 0);
+        });
 
   if (tagsLoading && !selectedTagSlug) {
     return (

@@ -18,6 +18,6 @@ export const useBlogTags = () => {
 
       return (response.data ?? []).map(normalizeBlogTagItem);
     },
-    staleTime: 5 * 60_000,
+    staleTime: 30_000,
   });
 };

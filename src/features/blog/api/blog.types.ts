@@ -21,6 +21,8 @@ export type BlogPostDetailApiItem = BlogPostApiItem & {
   authorName: string | null;
 };
 
+export type BlogTagDisplayStyle = "AUTO" | "BOLD" | "NORMAL" | "BANNER";
+
 export type BlogTagApiItem = {
   id: number;
   name: string;
@@ -28,6 +30,9 @@ export type BlogTagApiItem = {
   postCount?: number;
   coverImagePath?: string | null;
   coverImageUrl?: string | null;
+  displayStyle?: BlogTagDisplayStyle;
+  isBold?: boolean;
+  sortOrder?: number;
 };
 
 export type BlogFeedPagination = {

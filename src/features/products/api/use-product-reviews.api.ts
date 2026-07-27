@@ -7,8 +7,10 @@ import {
 } from "@/features/products/api/product-reviews.api";
 import { organizeProductReviews } from "@/features/products/api/product-reviews.utils";
 
-export const listingReviewsQueryKey = (resource: ListingReviewsResource, listingId: number) =>
-  [resource, listingId, "reviews"] as const;
+export const listingReviewsQueryKey = (
+  resource: ListingReviewsResource,
+  listingId: number,
+) => [resource, listingId, "reviews"] as const;
 
 export const productReviewsQueryKey = (productId: number) =>
   listingReviewsQueryKey("owner-products", productId);
@@ -41,7 +43,8 @@ export const useListingReviews = (
   };
 };
 
-export const useProductReviews = (productId: number) => useListingReviews(productId, "owner-products");
+export const useProductReviews = (productId: number) =>
+  useListingReviews(productId, "owner-products");
 
 export const useCreateListingReview = (
   listingId: number,

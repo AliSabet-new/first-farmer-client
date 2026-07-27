@@ -127,9 +127,15 @@ export const PRODUCT_OFFER_STATUS_LABELS: Record<ProductOfferStatus, string> = {
   INACTIVE: "غیرفعال",
 };
 
-export const formatPrice = (value?: string | number | null) => {
+export const formatPrice = (
+  value?: string | number | null,
+  options?: { isNegotiable?: boolean | null },
+) => {
+  if (options?.isNegotiable) return "توافقی";
   if (value == null || value === "") return "—";
   const num = typeof value === "string" ? Number(value) : value;
   if (!Number.isFinite(num)) return String(value);
+  // Negotiable products are stored as 0 — never show "۰ تومان"
+  if (num <= 0) return "توافقی";
   return `${formatCurrency(num)} تومان`;
 };

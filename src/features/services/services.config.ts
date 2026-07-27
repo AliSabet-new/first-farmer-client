@@ -15,8 +15,7 @@ export const COMING_SOON_SERVICE_HREFS = new Set([
   "/equipment/new",
   "/equipment/drone",
   "/equipment/combine",
-  "/equipment/drone/map",
-  "/equipment/combine/map",
+ 
 ]);
 
 export const isComingSoonService = (href: string) => COMING_SOON_SERVICE_HREFS.has(href);

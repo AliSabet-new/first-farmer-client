@@ -12,8 +12,10 @@ export type ListingReviewsResource = "owner-products" | "classified-listings";
 const reviewsPath = (resource: ListingReviewsResource, listingId: number) =>
   `/${resource}/${listingId}/reviews`;
 
-export const fetchListingReviews = (resource: ListingReviewsResource, listingId: number) =>
-  api.get<ProductReviewsResponse>(reviewsPath(resource, listingId));
+export const fetchListingReviews = (
+  resource: ListingReviewsResource,
+  listingId: number,
+) => api.get<ProductReviewsResponse>(reviewsPath(resource, listingId));
 
 export const createListingReview = (
   resource: ListingReviewsResource,
@@ -28,7 +30,9 @@ export const createListingReview = (
 export const fetchProductReviews = (productId: number) =>
   fetchListingReviews("owner-products", productId);
 
-export const createProductReview = (productId: number, payload: CreateProductReviewPayload) =>
-  createListingReview("owner-products", productId, payload);
+export const createProductReview = (
+  productId: number,
+  payload: CreateProductReviewPayload,
+) => createListingReview("owner-products", productId, payload);
 
 export type { ProductReview };

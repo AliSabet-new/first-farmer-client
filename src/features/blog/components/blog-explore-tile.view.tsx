@@ -16,10 +16,12 @@ type BlogExploreTileProps = {
   tag: BlogTagApiItem;
   variant?: "hero" | "square" | "banner";
   priority?: boolean;
+  /** Stretch to fill a sized parent (used by structured mosaic hero cell). */
+  fill?: boolean;
 };
 
 const TONE_GRADIENT: Record<BlogCategoryBadgeTone, string> = {
-  news: "from-emerald-500 to-emerald-950",
+  news: "from-emerald-600 to-emerald-950",
   video: "from-sky-500 to-sky-950",
   tutorial: "from-violet-500 to-violet-950",
   experience: "from-orange-400 to-orange-950",
@@ -34,6 +36,7 @@ export const BlogExploreTile = ({
   tag,
   variant = "square",
   priority = false,
+  fill = false,
 }: BlogExploreTileProps) => {
   const tone = resolveBlogCategoryTone(tag.name);
   const count = tag.postCount ?? 0;
@@ -44,10 +47,11 @@ export const BlogExploreTile = ({
     <Link
       href={blogTagPath(tag.slug)}
       className={cn(
-        "group relative block overflow-hidden bg-stone-200 rounded-sm",
-        isHero && "col-span-2 row-span-2 h-full min-h-0",
-        variant === "square" && "aspect-square",
-        isBanner && "relative block w-full aspect-[2.4/1]",
+        "group relative block overflow-hidden bg-stone-200",
+        fill ? "size-full" : null,
+        !fill && isHero && "min-h-[220px]",
+        !fill && variant === "square" && "aspect-square",
+        isBanner && "w-full aspect-[2.35/1]",
       )}
     >
       {tag.coverImageUrl ? (
@@ -55,27 +59,27 @@ export const BlogExploreTile = ({
           src={tag.coverImageUrl}
           alt={tag.name}
           fill
-          sizes={isBanner || isHero ? "100vw" : "33vw"}
+          sizes={isBanner || isHero ? "(max-width: 28rem) 100vw, 28rem" : "33vw"}
           aboveFold={priority}
-          className="object-cover transition-transform duration-500 ease-out group-hover:scale-105 group-active:scale-[1.02]"
+          className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04] group-active:scale-[1.02]"
         />
       ) : (
-        <div className={cn("absolute inset-0 bg-gradient-to-br", TONE_GRADIENT[tone])} />
+        <div className={cn("absolute inset-0 bg-linear-to-br", TONE_GRADIENT[tone])} />
       )}
 
       <div
         className={cn(
           "absolute inset-0",
           isBanner
-            ? "bg-gradient-to-t from-black/70 via-black/35 to-black/25"
-            : "bg-gradient-to-t from-black/80 via-black/20 to-transparent",
+            ? "bg-linear-to-t from-black/75 via-black/35 to-black/20"
+            : "bg-linear-to-t from-black/75 via-black/15 to-transparent",
         )}
       />
 
       {isBanner ? (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 px-4">
-          <span className="flex size-14 items-center justify-center rounded-full bg-white/20 text-white shadow-lg ring-2 ring-white/40 backdrop-blur-md transition duration-300 group-hover:scale-105 group-active:scale-95">
-            <Play size={26} className="ms-0.5 fill-white" />
+          <span className="flex size-12 items-center justify-center rounded-full bg-white/20 text-white shadow-lg ring-2 ring-white/35 backdrop-blur-md transition duration-300 group-hover:scale-105 group-active:scale-95">
+            <Play size={22} className="ms-0.5 fill-white" />
           </span>
           <h3 className="text-[15px] font-extrabold tracking-tight text-white drop-shadow">
             {tag.name}
@@ -87,11 +91,11 @@ export const BlogExploreTile = ({
           ) : null}
         </div>
       ) : (
-        <div className={cn("absolute inset-x-0 bottom-0 z-10", isHero ? "p-3" : "p-2")}>
+        <div className={cn("absolute inset-x-0 bottom-0 z-10", isHero ? "p-3.5" : "p-2")}>
           <h3
             className={cn(
-              "line-clamp-2 font-extrabold leading-snug text-white drop-shadow",
-              isHero ? "text-[16px]" : "text-[12px]",
+              "line-clamp-2 font-extrabold leading-snug text-white drop-shadow-sm",
+              isHero ? "text-[17px]" : "text-[12px]",
             )}
           >
             {tag.name}
@@ -99,7 +103,7 @@ export const BlogExploreTile = ({
           {count > 0 ? (
             <p
               className={cn(
-                "mt-0.5 font-medium text-white/70",
+                "mt-0.5 font-medium text-white/75",
                 isHero ? "text-[11px]" : "text-[10px]",
               )}
             >

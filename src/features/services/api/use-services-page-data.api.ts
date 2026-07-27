@@ -15,24 +15,7 @@ const FEATURED_COUNT = 3;
 const EQUIPMENT_HREFS = new Set(["/equipment/drone", "/equipment/combine"]);
 
 const EQUIPMENT_SERVICE_ITEMS: LandingShortcutItem[] = [
-  {
-    id: "drone-service",
-    title: "خدمات پهپاد",
-    href: "/equipment/drone",
-    iconKey: "equipmentDrone",
-    description: "سم‌پاشی، پایش و نقشه‌برداری",
-    badgeLabel: "به‌زودی",
-    disable: true,
-  },
-  {
-    id: "combine-service",
-    title: "خدمات کمباین",
-    href: "/equipment/combine",
-    iconKey: "equipmentCombine",
-    description: "برداشت و اجاره کمباین",
-    badgeLabel: "به‌زودی",
-    disable: true,
-  },
+  // TODO: Add equipment services here
 ];
 
 const mergeServiceItems = (

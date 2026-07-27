@@ -16,6 +16,8 @@ type ListingVideoPlayerProps = {
   video: ListingVideo;
   className?: string;
   autoPlay?: boolean;
+  muted?: boolean;
+  loop?: boolean;
   controls?: boolean;
   playsInline?: boolean;
   poster?: string | null;
@@ -26,6 +28,8 @@ type ListingVideoPlayerProps = {
    * so following text cannot paint over the controls.
    */
   layout?: "fill" | "intrinsic";
+  /** Fill-layout object-fit. Defaults to `contain`. Hero covers should pass `cover`. */
+  objectFit?: "contain" | "cover";
 };
 
 const canPlayHlsNatively = () => {
@@ -38,16 +42,20 @@ export const ListingVideoPlayer = ({
   video,
   className,
   autoPlay = false,
+  muted = false,
+  loop = false,
   controls = true,
   playsInline = true,
   poster,
   onEnded,
   layout = "fill",
+  objectFit = "contain",
 }: ListingVideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [hlsReady, setHlsReady] = useState(false);
   const [hlsFailed, setHlsFailed] = useState(false);
   const intrinsic = layout === "intrinsic";
+  const fitClass = objectFit === "cover" ? "object-cover" : "object-contain";
 
   const mp4Url =
     video.mp4Url && isDirectVideoPlaybackUrl(video.mp4Url) ? video.mp4Url : null;
@@ -112,7 +120,7 @@ export const ListingVideoPlayer = ({
 
   const mediaClass = intrinsic
     ? "block h-auto w-full bg-black"
-    : "absolute inset-0 z-0 size-full object-contain";
+    : cn("absolute inset-0 z-0 size-full", fitClass);
 
   const mediaStyle = intrinsic ? ({ aspectRatio: "16 / 9" } as const) : undefined;
 
@@ -123,6 +131,8 @@ export const ListingVideoPlayer = ({
           src={mp4Url}
           controls={controls}
           autoPlay={autoPlay}
+          muted={muted}
+          loop={loop}
           playsInline={playsInline}
           preload="metadata"
           poster={poster ?? video.thumbnailUrl ?? undefined}
@@ -164,12 +174,14 @@ export const ListingVideoPlayer = ({
           src={useNativeHls ? hlsUrl : undefined}
           controls={controls && !waitingForHls}
           autoPlay={autoPlay && !waitingForHls}
+          muted={muted}
+          loop={loop}
           playsInline={playsInline}
           preload="metadata"
           poster={poster ?? video.thumbnailUrl ?? undefined}
           onEnded={onEnded}
           className={cn(
-            intrinsic ? "absolute inset-0 size-full bg-black object-contain" : mediaClass,
+            intrinsic ? cn("absolute inset-0 size-full bg-black", fitClass) : mediaClass,
             waitingForHls && "pointer-events-none opacity-0",
           )}
           style={intrinsic ? undefined : mediaStyle}

@@ -2,13 +2,12 @@
 
 import { useState } from "react";
 import {
-  Award,
   BadgeCheck,
   Check,
   ChevronLeft,
   Info,
   Loader2,
-  ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 
 import {
@@ -35,10 +34,17 @@ type SupplierTrustHubProps = {
 };
 
 const LEVEL_ICONS = {
-  1: null,
+  1: Sparkles,
   2: BadgeCheck,
-  3: ShieldCheck,
-  4: Award,
+  3: BadgeCheck,
+  4: BadgeCheck,
+} as const;
+
+const LEVEL_ICON_CLASS = {
+  1: "text-muted-foreground",
+  2: "text-emerald-600",
+  3: "text-sky-600",
+  4: "text-amber-500",
 } as const;
 
 /** Unboxed: current level + one upgrade CTA + guide sheet. */
@@ -54,7 +60,9 @@ export const SupplierTrustHub = ({
   const level = data?.trustLevel ?? trustLevelProp ?? TRUST_LEVEL.BASE;
   const next = data?.nextStep;
   const nextLevel = Math.min(level + 1, 4);
-  const LevelIcon = LEVEL_ICONS[level as keyof typeof LEVEL_ICONS] ?? null;
+  const LevelIcon = LEVEL_ICONS[level as keyof typeof LEVEL_ICONS] ?? Sparkles;
+  const levelIconClass =
+    LEVEL_ICON_CLASS[level as keyof typeof LEVEL_ICON_CLASS] ?? "text-muted-foreground";
 
   const onCta = () => {
     if (!next || next.action !== "SUBMIT") return;
@@ -73,23 +81,19 @@ export const SupplierTrustHub = ({
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          {LevelIcon ? <LevelIcon className="size-4 shrink-0 text-muted-foreground" /> : null}
-          <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold">{TRUST_LEVEL_LABELS[level]}</p>
-            <p className="text-[11px] text-muted-foreground">سطح {TRUST_LEVEL_SHORT[level]}</p>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <LevelIcon className={cn("size-5 shrink-0", levelIconClass)} aria-label={TRUST_LEVEL_LABELS[level]} />
           </div>
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-muted-foreground"
+          >
+            <Info className="size-3.5" />
+            راهنما
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setGuideOpen(true)}
-          className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-muted-foreground"
-        >
-          <Info className="size-3.5" />
-          راهنما
-        </button>
-      </div>
 
       {level >= TRUST_LEVEL.FEATURED ? (
         <p className="mt-2 text-[12px] text-muted-foreground">بالاترین سطح اعتبار فعال است.</p>
@@ -111,6 +115,8 @@ export const SupplierTrustHub = ({
           </span>
           <ChevronLeft className="size-4 shrink-0 text-primary" />
         </button>
+      ) : next?.action === "DONE" && next.label ? (
+        <p className="mt-2 text-[12px] leading-6 text-muted-foreground">{next.label}</p>
       ) : null}
 
       {data?.specialtyRejectReason && level < TRUST_LEVEL.VERIFIED ? (
@@ -136,14 +142,14 @@ export const SupplierTrustHub = ({
               return (
                 <div key={itemLevel} className="py-3.5">
                   <div className="flex items-center gap-2">
-                    {Icon ? (
-                      <Icon
-                        className={cn(
-                          "size-4",
-                          unlocked ? "text-primary" : "text-muted-foreground/40",
-                        )}
-                      />
-                    ) : null}
+                    <Icon
+                      className={cn(
+                        "size-4",
+                        unlocked
+                          ? LEVEL_ICON_CLASS[itemLevel]
+                          : "text-muted-foreground/40",
+                      )}
+                    />
                     <p className="text-[13px] font-bold">{TRUST_LEVEL_LABELS[itemLevel]}</p>
                     {current ? (
                       <span className="text-[10px] font-bold text-primary">فعلی</span>

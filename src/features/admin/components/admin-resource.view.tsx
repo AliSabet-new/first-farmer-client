@@ -104,6 +104,7 @@ export const AdminResourceView = <T extends Record<string, unknown>>({
     await queryClient.invalidateQueries({ queryKey: ["admin", resourcePath] });
     if (resourcePath === "tags") {
       await queryClient.invalidateQueries({ queryKey: adminContentTagsQueryKey });
+      await queryClient.invalidateQueries({ queryKey: ["blog", "tags"] });
     }
   };
 

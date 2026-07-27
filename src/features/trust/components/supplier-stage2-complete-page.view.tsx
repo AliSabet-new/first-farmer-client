@@ -12,7 +12,6 @@ import {
   FileText,
   Loader2,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 
 import { TagChipInput } from "@/components/tag-chip-input";
@@ -42,7 +41,6 @@ const STAGE2_STEPS = [
   { id: "review", label: "بازبینی" },
 ] as const;
 
-type Stage2StepId = (typeof STAGE2_STEPS)[number]["id"];
 
 const asStringArray = (value: unknown): string[] => {
   if (!Array.isArray(value)) return [];
@@ -133,7 +131,7 @@ const SectionCard = ({
   icon?: ReactNode;
 }) => (
   <section className="overflow-hidden rounded-3xl border border-emerald-100/80 bg-white shadow-sm shadow-emerald-950/5">
-    <div className="border-b border-emerald-50 bg-gradient-to-l from-emerald-50/80 to-white px-4 py-3.5">
+    <div className="border-b border-emerald-50 bg-linear-to-l from-emerald-50/80 to-white px-4 py-3.5">
       <div className="flex items-start gap-2.5">
         {icon ? <div className="mt-0.5 text-emerald-700">{icon}</div> : null}
         <div className="min-w-0">
@@ -307,7 +305,7 @@ export const SupplierStage2CompletePageView = ({
         >
           <ChevronRight className="size-5" />
         </button>
-        <div className="rounded-3xl border border-amber-200 bg-gradient-to-b from-amber-50 to-white p-6 text-center shadow-sm">
+        <div className="rounded-3xl border border-amber-200 bg-linear-to-b from-amber-50 to-white p-6 text-center shadow-sm">
           <CheckCircle2 className="mx-auto size-12 text-amber-600" />
           <h1 className="mt-4 text-lg font-bold text-amber-950">درخواست ارسال شد</h1>
           <p className="mt-2 text-sm leading-7 text-amber-900/80">
@@ -349,7 +347,6 @@ export const SupplierStage2CompletePageView = ({
               {STAGE2_STEPS.length.toLocaleString("fa-IR")} · {currentStep.label}
             </p>
           </div>
-          <Sparkles className="size-4 shrink-0 text-emerald-600" />
         </div>
         <div className="flex gap-1 px-4 pb-3">
           {STAGE2_STEPS.map((step, index) => (

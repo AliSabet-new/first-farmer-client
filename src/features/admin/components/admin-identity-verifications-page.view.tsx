@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Image } from "@/components/app-image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
-import { Check, ExternalLink, FileText, Loader2, Shield, X } from "lucide-react";
+import { Check, ExternalLink, FileText, Loader2, Shield, BadgeCheck, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { DataTable } from "@/components/table";
@@ -20,14 +20,20 @@ import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-shee
 import { ADMIN_SEARCH_DEBOUNCE_MS, PAGE_SIZE } from "@/features/admin/utils/admin-format.utils";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import {
+  SUPPLIER_ROLE_LABELS,
+  type SupplierRole,
+} from "@/features/suppliers/apply/supplier-apply.constants";
+import {
   SUPPLIER_TRUST_STATUS_LABELS,
   TRUST_KIND_LABELS,
+  TRUST_LEVEL,
   TRUST_LEVEL_LABELS,
   type SupplierTrustVerification,
   type SupplierTrustVerificationKind,
   type SupplierTrustVerificationStatus,
   type TrustDocument,
 } from "@/features/trust/trust.types";
+import { cn } from "@/lib/utils";
 
 type AdminTrustListItem = {
   id: number;
@@ -65,6 +71,149 @@ const KIND_OPTIONS = [
 ];
 
 const RESOURCE = "supplier-trust-verifications";
+
+const FIELD_LABELS: Record<string, string> = {
+  about: "معرفی کسب‌وکار",
+  mainProducts: "محصولات اصلی",
+  yearsOfExperience: "سابقه فعالیت",
+  facilityNotes: "توضیح محل فعالیت",
+  productionType: "نوع تولید",
+  farmSizeHa: "سطح زیر کشت",
+  productionCapacity: "ظرفیت تولید",
+  harvestSeasons: "فصل برداشت",
+  contractProduction: "امکان تولید قراردادی",
+  minOrder: "حداقل مقدار سفارش",
+  settlementMethod: "روش تسویه",
+  supplyCapacity: "ظرفیت تأمین",
+  longTermContract: "امکان قرارداد بلندمدت",
+  coldCapacityTons: "ظرفیت نگهداری",
+  coldStorageType: "نوع سردخانه",
+  hallCount: "تعداد سالن",
+  preCooling: "امکان پیش‌سرد",
+  loadingCapability: "امکان بارگیری",
+  sortingCapacity: "ظرفیت سورت",
+  sortingLines: "تعداد خطوط سورت",
+  packagingServices: "خدمات بسته‌بندی",
+  packagingType: "نوع بسته‌بندی",
+  activityDomain: "حوزه فعالیت",
+  targetCountries: "کشورهای هدف",
+  canContract: "امکان عقد قرارداد",
+  commerceServices: "خدمات بازرگانی",
+  minSaleQty: "حداقل مقدار فروش",
+  saleCapacity: "ظرفیت فروش",
+  deliveryMethod: "نحوه تحویل",
+  creditSale: "امکان فروش اعتباری",
+  marketName: "نام میدان",
+  stallNumber: "شماره غرفه",
+  dailyPurchase: "امکان خرید روزانه",
+  wholesaleSale: "امکان فروش عمده",
+  brokerageArea: "حوزه فعالیت",
+  regions: "مناطق فعالیت",
+  minDealQty: "حداقل مقدار معامله",
+  plantType: "نوع کارخانه",
+  plantCapacity: "ظرفیت فرآوری",
+  servicesOffered: "خدمات قابل ارائه",
+  exportCapacity: "ظرفیت صادرات",
+  exportStandards: "استانداردهای صادراتی",
+  activityDescription: "شرح فعالیت",
+  specialNotes: "توضیحات تکمیلی",
+  notes: "توضیحات",
+};
+
+const formatFieldValue = (value: unknown): string => {
+  if (value == null || value === "") return "—";
+  if (Array.isArray(value)) {
+    const items = value.map((item) => String(item).trim()).filter(Boolean);
+    return items.length > 0 ? items.join("، ") : "—";
+  }
+  if (typeof value === "object") return "—";
+  return String(value);
+};
+
+const SpecialtyPayloadView = ({ payload }: { payload: Record<string, unknown> }) => {
+  const specialtyProfile =
+    payload.specialtyProfile && typeof payload.specialtyProfile === "object"
+      ? (payload.specialtyProfile as {
+          shared?: Record<string, unknown>;
+          byRole?: Record<string, Record<string, unknown>>;
+        })
+      : null;
+  const identity =
+    payload.identity && typeof payload.identity === "object"
+      ? (payload.identity as Record<string, unknown>)
+      : null;
+  const offeredServices = Array.isArray(payload.offeredServices)
+    ? payload.offeredServices.filter((item): item is string => typeof item === "string")
+    : [];
+  const social =
+    payload.social && typeof payload.social === "object"
+      ? (payload.social as Record<string, unknown>)
+      : null;
+
+  const sharedEntries = Object.entries(specialtyProfile?.shared ?? {}).filter(
+    ([, value]) => formatFieldValue(value) !== "—",
+  );
+  const roleEntries = Object.entries(specialtyProfile?.byRole ?? {});
+
+  return (
+    <div className="space-y-4">
+      {identity ? (
+        <div className="rounded-xl border border-border bg-muted/20 p-3 space-y-2">
+          <p className="text-sm font-semibold">احراز هویت</p>
+          <InfoRow label="کد ملی" value={formatFieldValue(identity.nationalId)} />
+          <InfoRow label="نام پدر" value={formatFieldValue(identity.fatherName)} />
+          {identity.referralCode ? (
+            <InfoRow label="کد معرف" value={formatFieldValue(identity.referralCode)} />
+          ) : null}
+        </div>
+      ) : null}
+
+      {sharedEntries.length > 0 ? (
+        <div className="rounded-xl border border-border bg-muted/20 p-3 space-y-2">
+          <p className="text-sm font-semibold">اطلاعات کلی</p>
+          {sharedEntries.map(([key, value]) => (
+            <InfoRow key={key} label={FIELD_LABELS[key] ?? key} value={formatFieldValue(value)} />
+          ))}
+        </div>
+      ) : null}
+
+      {roleEntries.map(([role, fields]) => {
+        const entries = Object.entries(fields ?? {}).filter(
+          ([, value]) => formatFieldValue(value) !== "—",
+        );
+        if (entries.length === 0) return null;
+        return (
+          <div key={role} className="rounded-xl border border-border bg-muted/20 p-3 space-y-2">
+            <p className="text-sm font-semibold">
+              اطلاعات تخصصی {SUPPLIER_ROLE_LABELS[role as SupplierRole] ?? role}
+            </p>
+            {entries.map(([key, value]) => (
+              <InfoRow key={key} label={FIELD_LABELS[key] ?? key} value={formatFieldValue(value)} />
+            ))}
+          </div>
+        );
+      })}
+
+      {offeredServices.length > 0 ? (
+        <div className="rounded-xl border border-border bg-muted/20 p-3 space-y-2">
+          <p className="text-sm font-semibold">خدمات</p>
+          <InfoRow label="خدمات ارائه‌شده" value={offeredServices.join("، ")} />
+        </div>
+      ) : null}
+
+      {social ? (
+        <div className="rounded-xl border border-border bg-muted/20 p-3 space-y-2">
+          <p className="text-sm font-semibold">شبکه‌های اجتماعی</p>
+          {Object.entries(social)
+            .filter(([, value]) => formatFieldValue(value) !== "—")
+            .map(([key, value]) => (
+              <InfoRow key={key} label={key} value={formatFieldValue(value)} />
+            ))}
+        </div>
+      ) : null}
+    </div>
+  );
+};
 
 export const AdminSupplierTrustPage = () => {
   const queryClient = useQueryClient();
@@ -128,6 +277,22 @@ export const AdminSupplierTrustPage = () => {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  const setLevelMutation = useMutation({
+    mutationFn: async (input: { businessId: number; trustLevel: number }) => {
+      return adminApi.patch<{ id: number; trustLevel: number }, { trustLevel: number }>(
+        `${RESOURCE}/business/${input.businessId}/level`,
+        { trustLevel: input.trustLevel },
+      );
+    },
+    onSuccess: async (_data, variables) => {
+      toast.success(
+        `سطح اعتبار به «${TRUST_LEVEL_LABELS[variables.trustLevel] ?? variables.trustLevel}» تغییر کرد`,
+      );
+      await queryClient.invalidateQueries({ queryKey: ["admin", RESOURCE] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   const columns = useMemo<ColumnDef<AdminTrustListItem>[]>(
     () => [
       { accessorKey: "id", header: "شناسه" },
@@ -147,10 +312,7 @@ export const AdminSupplierTrustPage = () => {
       {
         accessorKey: "kind",
         header: "نوع",
-        cell: ({ row }) =>
-          row.original.kind
-            ? TRUST_KIND_LABELS[row.original.kind]
-            : "—",
+        cell: ({ row }) => (row.original.kind ? TRUST_KIND_LABELS[row.original.kind] : "—"),
       },
       {
         accessorKey: "targetLevel",
@@ -182,12 +344,39 @@ export const AdminSupplierTrustPage = () => {
   const pagination = listQuery.data?.pagination;
   const detail = detailQuery.data;
   const documents = Array.isArray(detail?.documents) ? detail.documents : [];
+  const payload =
+    detail?.payload && typeof detail.payload === "object"
+      ? (detail.payload as Record<string, unknown>)
+      : null;
+  const currentLevel = detail?.currentTrustLevel ?? 1;
+  const levelActions = [
+    {
+      level: TRUST_LEVEL.BASE,
+      label: "پایه (بدون نشان)",
+      className: "border-border text-foreground hover:bg-muted",
+    },
+    {
+      level: TRUST_LEVEL.VERIFIED,
+      label: "نشان سبز",
+      className: "border-emerald-300 text-emerald-900 hover:bg-emerald-50",
+    },
+    {
+      level: TRUST_LEVEL.ACTIVE,
+      label: "نشان آبی",
+      className: "border-sky-300 text-sky-900 hover:bg-sky-50",
+    },
+    {
+      level: TRUST_LEVEL.FEATURED,
+      label: "نشان طلایی",
+      className: "border-amber-300 text-amber-900 hover:bg-amber-50",
+    },
+  ] as const;
 
   return (
     <section className="space-y-4">
       <AdminPageHeader
         title="اعتبارسنجی تأمین‌کنندگان"
-        description="بررسی تکمیل پروفایل تخصصی (سبز)، احراز هویت پیشرفته (آبی) و ارزیابی منتخب (طلایی)"
+        description="بررسی تکمیل پروفایل تخصصی (سبز). ارتقای سطح آبی فقط توسط ادمین انجام می‌شود."
       />
 
       <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
@@ -229,7 +418,7 @@ export const AdminSupplierTrustPage = () => {
           onRowClick: (row) => {
             if (typeof row.id === "number") openEdit(row.id);
           },
-            emptyState: {
+          emptyState: {
             icon: Shield,
             title: "درخواستی یافت نشد",
             description: "درخواست اعتباری با این فیلتر نیست.",
@@ -255,34 +444,11 @@ export const AdminSupplierTrustPage = () => {
             <InfoRow label="کسب‌وکار" value={detail.businessName || `کسب‌وکار #${detail.businessId}`} />
             <InfoRow label="مالک" value={detail.userName || `کاربر #${detail.userId}`} />
             <InfoRow label="تماس" value={detail.userPhone || "—"} />
-            {detail.kind === "IDENTITY" || detail.nationalId ? (
-              <InfoRow label="کد ملی" value={detail.nationalId || "—"} />
-            ) : null}
-            {detail.payload &&
-            typeof detail.payload === "object" &&
-            detail.payload.identity &&
-            typeof detail.payload.identity === "object" ? (
-              <>
-                {"fatherName" in (detail.payload.identity as object) ? (
-                  <InfoRow
-                    label="نام پدر"
-                    value={String((detail.payload.identity as { fatherName?: string }).fatherName || "—")}
-                  />
-                ) : null}
-                {"referralCode" in (detail.payload.identity as object) &&
-                (detail.payload.identity as { referralCode?: string | null }).referralCode ? (
-                  <InfoRow
-                    label="کد معرف"
-                    value={String((detail.payload.identity as { referralCode?: string }).referralCode)}
-                  />
-                ) : null}
-              </>
-            ) : null}
+            {detail.nationalId ? <InfoRow label="کد ملی" value={detail.nationalId} /> : null}
             <InfoRow
               label="سطح فعلی"
               value={
-                TRUST_LEVEL_LABELS[detail.currentTrustLevel ?? 1] ??
-                `سطح ${detail.currentTrustLevel ?? 1}`
+                TRUST_LEVEL_LABELS[currentLevel] ?? `سطح ${currentLevel}`
               }
             />
             <InfoRow
@@ -293,14 +459,9 @@ export const AdminSupplierTrustPage = () => {
                 `سطح ${detail.targetLevel}`
               }
             />
-            {detail.payload && typeof detail.payload === "object" ? (
-              <div className="rounded-xl border border-border bg-muted/30 p-3">
-                <p className="mb-2 font-medium">اطلاعات ارسالی</p>
-                <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-5 text-muted-foreground" dir="rtl">
-                  {JSON.stringify(detail.payload, null, 2)}
-                </pre>
-              </div>
-            ) : null}
+
+            {payload ? <SpecialtyPayloadView payload={payload} /> : null}
+
             {detail.rejectReason ? (
               <InfoRow label="آخرین توضیح ادمین" value={detail.rejectReason} />
             ) : null}
@@ -312,6 +473,57 @@ export const AdminSupplierTrustPage = () => {
                   {documents.map((doc) => (
                     <DocumentPreview key={doc.path} doc={doc} />
                   ))}
+                </div>
+              </div>
+            ) : null}
+
+            {detail ? (
+              <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
+                <div>
+                  <p className="text-sm font-semibold">تنظیم سطح اعتبار (ادمین)</p>
+                  <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
+                    می‌توانید نشان سبز، آبی یا طلایی را اختصاص دهید یا سطح را به حالت قبل برگردانید.
+                    سطح فعلی:{" "}
+                    <span className="font-semibold text-foreground">
+                      {TRUST_LEVEL_LABELS[currentLevel] ?? `سطح ${currentLevel}`}
+                    </span>
+                  </p>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {levelActions.map((action) => {
+                    const isCurrent = currentLevel === action.level;
+                    return (
+                      <Button
+                        key={action.level}
+                        type="button"
+                        variant="outline"
+                        className={cn(
+                          "h-auto justify-start gap-2 px-3 py-2.5 text-right",
+                          action.className,
+                          isCurrent && "ring-2 ring-offset-1 ring-primary/30",
+                        )}
+                        disabled={setLevelMutation.isPending || isCurrent}
+                        onClick={() =>
+                          setLevelMutation.mutate({
+                            businessId: detail.businessId,
+                            trustLevel: action.level,
+                          })
+                        }
+                      >
+                        {setLevelMutation.isPending ? (
+                          <Loader2 className="size-4 shrink-0 animate-spin" />
+                        ) : (
+                          <BadgeCheck className="size-4 shrink-0" />
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[13px] font-semibold">{action.label}</span>
+                          <span className="block text-[10px] opacity-80">
+                            {isCurrent ? "سطح فعلی" : action.level < currentLevel ? "بازگشت" : "ارتقا"}
+                          </span>
+                        </span>
+                      </Button>
+                    );
+                  })}
                 </div>
               </div>
             ) : null}
@@ -404,6 +616,9 @@ const DocumentPreview = ({ doc }: { doc: TrustDocument }) => {
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs font-medium">{name}</p>
+        {doc.kind ? (
+          <p className="mt-0.5 text-[10px] text-muted-foreground">{doc.kind}</p>
+        ) : null}
         <p className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
           <ExternalLink className="size-3" />
           باز کردن
@@ -415,7 +630,7 @@ const DocumentPreview = ({ doc }: { doc: TrustDocument }) => {
 
 const InfoRow = ({ label, value }: { label: string; value: string }) => (
   <div className="flex justify-between gap-3">
-    <span className="text-muted-foreground">{label}</span>
+    <span className="shrink-0 text-muted-foreground">{label}</span>
     <span className="text-left font-medium">{value}</span>
   </div>
 );
