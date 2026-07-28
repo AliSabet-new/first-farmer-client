@@ -14,6 +14,7 @@ import {
   MessageSquareQuote,
   Newspaper,
   Package,
+  Search,
   Settings,
   Store,
   Ticket,
@@ -166,6 +167,13 @@ const sections: DashboardSection[] = [
         title: "تنظیمات پلتفرم",
         icon: Settings,
         href: "/admin/platform-settings",
+        countless: true,
+      },
+      {
+        key: "search-suggestions",
+        title: "جستجوهای پرطرفدار",
+        icon: Search,
+        href: "/admin/platform-settings/search-suggestions",
         countless: true,
       },
       {

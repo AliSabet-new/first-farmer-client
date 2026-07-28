@@ -70,6 +70,7 @@ export const useSavedItem = (
     onSuccess: (saved) => {
       toast.success(saved ? "به ذخیره‌ها اضافه شد" : "از ذخیره‌ها حذف شد");
       void queryClient.invalidateQueries({ queryKey: ["profile", "badges"] });
+      void queryClient.invalidateQueries({ queryKey: ["profile", "bookmarks"] });
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey });

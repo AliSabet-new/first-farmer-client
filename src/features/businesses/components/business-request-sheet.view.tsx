@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
 import { Button } from "@/components/ui/button";
@@ -129,7 +130,10 @@ export const BusinessRequestSheet = ({
         targetBusinessId: visibility === "DIRECT" ? businessId : undefined,
       },
       {
-        onSuccess: () => onOpenChange(false),
+        onSuccess: () => {
+          toast.success("درخواست برای تأمین‌کنندگان ارسال شد");
+          onOpenChange(false);
+        },
       },
     );
   });

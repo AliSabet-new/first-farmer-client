@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 
 import { SupportFab } from "@/components/app-header/components/support-fab";
 import { HeaderBar } from "@/components/app-header/components/header-bar";
-import { SearchDrawer } from "@/components/app-header/components/search-drawer";
 import { SidebarDrawer } from "@/components/app-header/components/sidebar-drawer";
 import { SupportDrawer } from "@/components/app-header/components/support-drawer";
 import { APP_HEADER_DEFAULTS } from "@/components/app-header/config";
@@ -36,28 +35,25 @@ export const AppHeader = ({
   // away from an open drawer doesn't leave a "?open=true" history entry that
   // would re-open the drawer when the user presses back.
   const [isSupportOpen, setIsSupportOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const isAuthenticated = useIsAuthenticated();
 
   useEffect(() => {
-    const shouldHideOverlay = isSupportOpen || isSearchOpen;
-    setIsFloatNavVisible(!shouldHideOverlay);
+    setIsFloatNavVisible(!isSupportOpen);
 
     return () => {
       setIsFloatNavVisible(true);
     };
-  }, [isSearchOpen, isSupportOpen, setIsFloatNavVisible]);
+  }, [isSupportOpen, setIsFloatNavVisible]);
 
   useEffect(() => {
     closeSidebar();
     setIsSupportOpen(false);
-    setIsSearchOpen(false);
   }, [pathname, closeSidebar]);
 
   const showFloatingSupport =
     showFloatingSupportOnHome &&
     pathname === "/" &&
-    !isSearchOpen &&
+    !isSupportOpen &&
     isScrollingDown;
 
   return (
@@ -92,14 +88,7 @@ export const AppHeader = ({
           closeSidebar();
         }}
       />
-      <SupportDrawer
-        open={isSupportOpen}
-        onOpenChange={setIsSupportOpen}
-      />
-      <SearchDrawer
-        open={isSearchOpen}
-        onOpenChange={setIsSearchOpen}
-      />
+      <SupportDrawer open={isSupportOpen} onOpenChange={setIsSupportOpen} />
 
       {showFloatingSupport && (
         <SupportFab

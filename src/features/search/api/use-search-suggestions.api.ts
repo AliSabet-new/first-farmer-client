@@ -2,8 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { API_URL } from "@/constants";
-import { apiRequest } from "@/lib/api-request";
+import { api } from "@/lib/api-client";
 
 export type SearchSuggestionsApiResponse = {
   status: string;
@@ -18,16 +17,8 @@ export const useSearchSuggestions = () => {
   return useQuery({
     queryKey: ["search", "suggestions"],
     queryFn: async () => {
-      if (!API_URL) {
-        return { title: "جستجوهای پرطرفدار :", terms: [] as string[] };
-      }
-
-      const response = await apiRequest<undefined, SearchSuggestionsApiResponse>(
-        `${API_URL}/search/suggestions`,
-        "GET",
-      );
-
-      return response.data ?? { title: "جستجوهای پرطرفدار :", terms: [] };
+      const response = await api.get<SearchSuggestionsApiResponse>("/search/suggestions");
+      return response.data ?? { title: "جستجوهای پرطرفدار :", terms: [] as string[] };
     },
     staleTime: 60_000,
   });

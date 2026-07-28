@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { AdsSpecialSalesPage } from "@/features/ads";
 
-export default function AdsSpecialSalesRedirectPage() {
-  redirect("/special-sales?tab=ads");
+export default function AdsSpecialSalesRoutePage() {
+  return <AdsSpecialSalesPage />;
 }

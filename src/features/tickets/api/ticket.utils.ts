@@ -5,7 +5,7 @@ export const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
   IN_PROGRESS: "در حال بررسی",
   WAITING_USER: "منتظر پاسخ شما",
   RESOLVED: "حل شده",
-  CLOSED: "بسته",
+  CLOSED: "بسته شده",
 };
 
 export const TICKET_PRIORITY_LABELS = {

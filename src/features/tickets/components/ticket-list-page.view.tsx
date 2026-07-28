@@ -2,21 +2,58 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Headphones, LifeBuoy, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Headphones, LifeBuoy, Plus } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { formatInboxTime } from "@/features/chat/api/chat.utils";
 
 import { useMyTickets } from "@/features/tickets/api/use-my-tickets.api";
 import {
   TICKET_CATEGORY_LABELS,
+  TICKET_PRIORITY_LABELS,
+  TICKET_STATUS_LABELS,
   ticketNeedsUserAttention,
 } from "@/features/tickets/api/ticket.utils";
-import { TicketStatusBadge } from "@/features/tickets/components/ticket-status-badge.view";
-import type { TicketSummary } from "@/features/tickets/api/ticket.types";
+import type { TicketStatus, TicketSummary } from "@/features/tickets/api/ticket.types";
+
+const formatTicketDateTime = (value?: string | null) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+
+  const day = new Intl.DateTimeFormat("fa-IR", {
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    timeZone: "Asia/Tehran",
+  }).format(date);
+
+  const time = new Intl.DateTimeFormat("fa-IR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Tehran",
+  }).format(date);
+
+  return `${day} | ${time}`;
+};
+
+const statusBadgeClass = (status: TicketStatus) => {
+  switch (status) {
+    case "CLOSED":
+    case "RESOLVED":
+      return "bg-red-50 text-red-700 ring-red-100";
+    case "WAITING_USER":
+      return "bg-amber-50 text-amber-800 ring-amber-100";
+    case "IN_PROGRESS":
+      return "bg-sky-50 text-sky-800 ring-sky-100";
+    case "OPEN":
+    default:
+      return "bg-emerald-50 text-emerald-800 ring-emerald-100";
+  }
+};
 
 export const TicketListPageView = () => {
   const router = useRouter();
@@ -86,12 +123,10 @@ export const TicketListPageView = () => {
         ) : null}
 
         {!isInitialLoading && !isEmpty ? (
-          <div className="space-y-2">
-            <div className="overflow-hidden rounded-2xl border border-border bg-card">
-              {items.map((item, index) => (
-                <TicketRow key={item.id} ticket={item} last={index === items.length - 1} />
-              ))}
-            </div>
+          <div className="space-y-3">
+            {items.map((item) => (
+              <TicketCard key={item.id} ticket={item} />
+            ))}
 
             {canLoadMore ? (
               <Button
@@ -113,62 +148,97 @@ export const TicketListPageView = () => {
   );
 };
 
-const TicketRow = ({ ticket, last }: { ticket: TicketSummary; last: boolean }) => {
+const TicketCard = ({ ticket }: { ticket: TicketSummary }) => {
   const needsAttention = ticketNeedsUserAttention(ticket.status);
+  const categoryLabel = TICKET_CATEGORY_LABELS[ticket.category] ?? ticket.category;
+  const priorityLabel = TICKET_PRIORITY_LABELS[ticket.priority] ?? ticket.priority;
+  const statusLabel = TICKET_STATUS_LABELS[ticket.status] ?? ticket.status;
 
   return (
     <Link
       href={`/support/tickets/${ticket.id}`}
-      className={cn(
-        "flex w-full min-w-0 items-center gap-3 px-3.5 py-3.5 text-right transition hover:bg-muted/40 active:bg-muted/60",
-        !last && "border-b border-border/60",
-      )}
+      className="block rounded-2xl border border-border/80 bg-card p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition hover:border-border hover:bg-muted/20 active:bg-muted/30"
     >
-      <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-        <LifeBuoy className="size-5" />
-      </span>
-
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          <span
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <h3
             className={cn(
-              "min-w-0 flex-1 truncate text-sm",
-              needsAttention ? "font-bold text-foreground" : "font-semibold text-foreground",
+              "line-clamp-2 text-[13px] leading-6 text-foreground",
+              needsAttention ? "font-bold" : "font-semibold",
             )}
           >
             {ticket.subject}
+          </h3>
+          <span className="mt-2 inline-flex max-w-full items-center rounded-full border border-border/80 bg-background px-2.5 py-1 text-[11px] text-muted-foreground">
+            <span className="shrink-0">شماره درخواست :</span>
+            <span className="ms-1 truncate font-medium text-foreground" dir="ltr">
+              {ticket.ticketNumber}
+            </span>
           </span>
-          <span className="shrink-0 text-[11px] text-muted-foreground/70">
-            {formatInboxTime(ticket.updatedAt)}
-          </span>
-        </span>
+        </div>
 
-        <span className="mt-1 flex flex-wrap items-center gap-2">
-          <TicketStatusBadge status={ticket.status} />
-          <span className="text-[11px] text-muted-foreground">
-            {TICKET_CATEGORY_LABELS[ticket.category]}
-          </span>
+        <span className="mt-1 flex shrink-0 items-center gap-1.5">
+          {needsAttention ? (
+            <span className="size-2 rounded-full bg-red-500" aria-hidden />
+          ) : (
+            <span className="size-2 rounded-full bg-muted-foreground/30" aria-hidden />
+          )}
+          <ChevronLeft className="size-4 text-muted-foreground/70" />
         </span>
+      </div>
 
-        <span className="mt-1 block truncate text-[11px] text-muted-foreground/70" dir="ltr">
-          {ticket.ticketNumber}
-        </span>
-      </span>
+      <div className="my-3 h-px w-full bg-border/70" />
+
+      <div className="space-y-2 text-[12px] leading-6">
+        <p className="text-muted-foreground">
+          دسته‌بندی:{" "}
+          <span className="font-medium text-foreground/90">{categoryLabel}</span>
+        </p>
+        <p className="text-muted-foreground">
+          اولویت: <span className="font-medium text-foreground/90">{priorityLabel}</span>
+        </p>
+
+        <div className="flex items-center justify-between gap-3">
+          <span className="shrink-0 text-muted-foreground">آخرین به‌روزرسانی:</span>
+          <span className="min-w-0 truncate text-left font-medium text-foreground/90" dir="ltr">
+            {formatTicketDateTime(ticket.updatedAt)}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 pt-0.5">
+          <span className="shrink-0 text-muted-foreground">وضعیت:</span>
+          <span
+            className={cn(
+              "inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1 ring-inset",
+              statusBadgeClass(ticket.status),
+            )}
+          >
+            {statusLabel}
+          </span>
+        </div>
+      </div>
     </Link>
   );
 };
 
 const TicketListSkeleton = () => (
-  <div className="overflow-hidden rounded-2xl border border-border bg-card">
-    {Array.from({ length: 5 }).map((_, index) => (
-      <div
-        key={index}
-        className="flex items-center gap-3 border-b border-border/60 px-3.5 py-3.5 last:border-0"
-      >
-        <Skeleton className="size-12 shrink-0 rounded-2xl" />
-        <div className="flex-1 space-y-2">
-          <Skeleton className="h-4 w-2/3" />
+  <div className="space-y-3">
+    {Array.from({ length: 3 }).map((_, index) => (
+      <div key={index} className="rounded-2xl border border-border/80 bg-card p-3.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="h-6 w-40 rounded-full" />
+          </div>
+          <Skeleton className="mt-1 size-4 rounded-full" />
+        </div>
+        <div className="my-3 h-px w-full bg-border/60" />
+        <div className="space-y-2">
+          <Skeleton className="h-3 w-2/3" />
           <Skeleton className="h-3 w-1/2" />
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-5 w-20 rounded-full" />
         </div>
       </div>
     ))}

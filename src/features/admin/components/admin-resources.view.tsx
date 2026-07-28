@@ -680,6 +680,7 @@ export const AdminPlatformSettingsPage = () => {
       <div className="flex flex-wrap gap-2">
         {[
           { href: "/admin/platform-settings", label: "تنظیمات اصلی" },
+          { href: "/admin/platform-settings/search-suggestions", label: "جستجوهای پرطرفدار" },
           { href: "/admin/platform-settings/promotion-fees", label: "تعرفه ارتقاء" },
           { href: "/admin/promotions", label: "مدیریت ارتقاء" },
           { href: "/admin/market-prices", label: "تنظیمات قیمت میدان" },

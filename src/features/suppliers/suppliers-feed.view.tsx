@@ -13,6 +13,7 @@ import {
   Package,
   Plus,
   Search,
+  Star,
   UserRound,
 } from "lucide-react";
 
@@ -23,7 +24,6 @@ import { useBusinessesFeed } from "@/features/businesses/api/use-businesses-feed
 import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
 import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
 import { buildApplyHref } from "@/features/businesses/components/apply-category-sheet.view";
-import { BusinessRequestSheet } from "@/features/businesses/components/business-request-sheet.view";
 import type { BusinessProfile } from "@/features/businesses/types";
 import { resolveBusinessDisplayName } from "@/features/businesses/utils/business-display-name";
 import {
@@ -69,7 +69,6 @@ export const SuppliersFeedView = () => {
   const { data: myApplications = [], isLoading: myAppLoading } =
     useMySupplierApplicationsList(isAuthenticated);
   const loadMoreRef = useRef<HTMLDivElement>(null);
-  const [requestOpen, setRequestOpen] = useState(false);
 
   const alreadyProductSupplier = useMemo(() => {
     for (const app of myApplications) {
@@ -143,14 +142,14 @@ export const SuppliersFeedView = () => {
             onClick={() => {
               if (profileLoading) return;
               if (!isAuthenticated) {
-                window.location.href = `/auth/signin?backlink=${encodeURIComponent("/suppliers")}`;
+                window.location.href = `/auth/signin?backlink=${encodeURIComponent("/suppliers/request")}`;
                 return;
               }
-              setRequestOpen(true);
+              router.push("/suppliers/request");
             }}
             className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white transition hover:bg-emerald-800 active:scale-95"
-            aria-label="درخواست به همه تأمین‌کنندگان"
-            title="درخواست به همه"
+            aria-label="ثبت درخواست تأمین"
+            title="ثبت درخواست تأمین"
           >
             <Megaphone className="size-4" />
           </button>
@@ -225,15 +224,15 @@ export const SuppliersFeedView = () => {
           </div>
         ) : null}
       </main>
-
-      <BusinessRequestSheet
-        open={requestOpen}
-        onOpenChange={setRequestOpen}
-        visibility="OPEN_BID"
-      />
     </div>
   );
 };
+
+const formatSupplierScore = (score: number) =>
+  score.toLocaleString("fa-IR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 
 const SupplierProfileCard = ({ business }: { business: BusinessProfile }) => {
   const owner = business.owner;
@@ -256,6 +255,12 @@ const SupplierProfileCard = ({ business }: { business: BusinessProfile }) => {
     ? getPromotionBadgeTone(business.promotionTier)
     : null;
   const trustLevel = business.trustLevel ?? (owner?.isVerified ? 1 : 0);
+  const reviewsCount = business.stats?.reviewsCount ?? business.stats?.reviewCount ?? 0;
+  const averageScore =
+    business.stats?.averageScore != null && Number.isFinite(Number(business.stats.averageScore))
+      ? Number(business.stats.averageScore)
+      : null;
+  const showRating = averageScore != null && averageScore > 0 && reviewsCount > 0;
   const galleryFallback = (
     business.media?.galleryUrls ??
     business.media?.gallery?.map((item) => item.url) ??
@@ -315,6 +320,17 @@ const SupplierProfileCard = ({ business }: { business: BusinessProfile }) => {
           </div>
 
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-4 text-[#6b726b]">
+            {showRating ? (
+              <span
+                className="inline-flex items-center gap-0.5"
+                aria-label={`امتیاز ${averageScore} از ۵`}
+              >
+                <Star className="size-3 fill-amber-400 text-amber-400" />
+                <span className="tabular-nums text-[#1a1a1a]">
+                  {formatSupplierScore(averageScore)}
+                </span>
+              </span>
+            ) : null}
             {location ? (
               <span className="inline-flex items-center gap-0.5">
                 <MapPin className="size-3 opacity-70" />

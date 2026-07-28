@@ -4,6 +4,18 @@ export type SupplierApplicationStatus =
   | "REJECTED"
   | "CHANGES_REQUESTED";
 export type SupplierApplicationCategory = "SUPPLIER" | "DRONE" | "COMBINE";
+export type SupplierRole =
+  | "FARMER"
+  | "TRADER"
+  | "WHOLESALE"
+  | "TRADING_COMPANY"
+  | "COLD_STORAGE"
+  | "SORTING"
+  | "MARKET_STALL"
+  | "EXPORTER"
+  | "BROKER"
+  | "PROCESSING_PLANT"
+  | "OTHER";
 export type BusinessProfileStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED";
 export type ProductOfferStatus = "ACTIVE" | "INACTIVE";
 export type MarketplaceRequestVisibility = "OPEN_BID" | "DIRECT";
@@ -17,7 +29,17 @@ export type MarketplaceProposalStatus =
   | "ACCEPTED"
   | "REJECTED"
   | "WITHDRAWN";
-export type PriceUnit = "KG" | "TON" | "UNIT" | "BOX" | "BUNCH";
+export type MarketplaceRequestDeliveryMode =
+  | "FLEXIBLE"
+  | "URGENT"
+  | "WITHIN_WEEK"
+  | "WITHIN_MONTH"
+  | "EXACT_DATE";
+export type MarketplaceRequestPricePreference =
+  | "HAS_PRICE"
+  | "NEGOTIABLE"
+  | "AWAITING_SUPPLIER";
+export type PriceUnit = "KG" | "TON" | "UNIT" | "BOX" | "BUNCH" | "BASKET" | "CARTON";
 export type SupplierCapacityUnit = "KG" | "TON";
 export type SupplierCapacityPeriod = "DAY" | "WEEK" | "MONTH" | "YEAR";
 
@@ -290,7 +312,10 @@ export type BusinessProfile = PromotionListingFields & {
   equipmentCount?: number;
   types?: BusinessType[];
   stats?: {
+    reviewsCount?: number;
     averageScore?: number | null;
+    completedOrders?: number;
+    totalViews?: number;
     reviewCount?: number;
     orderCount?: number;
     viewCount?: number;
@@ -320,14 +345,21 @@ export type MarketplaceRequest = {
   catalogProductId?: number | null;
   catalogProduct?: CatalogProduct;
   title: string;
+  productType?: string | null;
   description?: string | null;
+  referenceImagePath?: string | null;
   quantity?: string | number | null;
   unit?: PriceUnit | null;
   provinceId?: number | null;
   cityId?: number | null;
   provinceName?: string | null;
   cityName?: string | null;
+  deliveryMode?: MarketplaceRequestDeliveryMode | null;
   deadlineAt?: string | null;
+  expiresAt?: string | null;
+  pricePreference?: MarketplaceRequestPricePreference | null;
+  budgetPrice?: string | number | null;
+  targetSupplierRoles?: SupplierRole[] | null;
   status: MarketplaceRequestStatus;
   proposalsCount?: number;
   createdAt: string;

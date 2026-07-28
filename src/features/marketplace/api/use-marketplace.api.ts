@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { api } from "@/lib/api-client";
+import { api, apiForm } from "@/lib/api-client";
 
 import type {
   ApiResponse,
@@ -75,6 +75,7 @@ export const useIncomingMarketplaceRequests = (enabled = true) => {
 
 export type CreateMarketplaceRequestPayload = {
   title: string;
+  productType?: string;
   description: string;
   quantity: number;
   unit?: string;
@@ -82,6 +83,13 @@ export type CreateMarketplaceRequestPayload = {
   cityId: number;
   visibility: "OPEN_BID" | "DIRECT";
   targetBusinessId?: number;
+  deliveryMode?: string;
+  deadlineAt?: string;
+  pricePreference?: string;
+  budgetPrice?: number;
+  targetSupplierRoles?: string[];
+  activeDays?: number;
+  referenceImage?: File | null;
 };
 
 export const useCreateMarketplaceRequest = () => {
@@ -89,14 +97,30 @@ export const useCreateMarketplaceRequest = () => {
 
   return useMutation({
     mutationFn: async (payload: CreateMarketplaceRequestPayload) => {
-      const response = await api.post<ApiResponse<MarketplaceRequest>, CreateMarketplaceRequestPayload>(
-        "/marketplace/requests",
-        { body: payload },
-      );
+      const form = new FormData();
+      form.set("title", payload.title);
+      if (payload.productType?.trim()) form.set("productType", payload.productType.trim());
+      form.set("description", payload.description);
+      form.set("quantity", String(payload.quantity));
+      if (payload.unit) form.set("unit", payload.unit);
+      form.set("provinceId", String(payload.provinceId));
+      form.set("cityId", String(payload.cityId));
+      form.set("visibility", payload.visibility);
+      if (payload.targetBusinessId) form.set("targetBusinessId", String(payload.targetBusinessId));
+      if (payload.deliveryMode) form.set("deliveryMode", payload.deliveryMode);
+      if (payload.deadlineAt) form.set("deadlineAt", payload.deadlineAt);
+      if (payload.pricePreference) form.set("pricePreference", payload.pricePreference);
+      if (payload.budgetPrice != null) form.set("budgetPrice", String(payload.budgetPrice));
+      if (payload.targetSupplierRoles?.length) form.set("targetSupplierRoles", JSON.stringify(payload.targetSupplierRoles));
+      if (payload.activeDays != null) form.set("activeDays", String(payload.activeDays));
+      if (payload.referenceImage) form.set("referenceImage", payload.referenceImage);
+
+      const response = await apiForm.post<ApiResponse<MarketplaceRequest>>("/marketplace/requests", {
+        body: form,
+      });
       return response.data;
     },
     onSuccess: () => {
-      toast.success("درخواست برای تأمین‌کنندگان ارسال شد");
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
     },
     onError: (error: Error) => toast.error(error.message || "ثبت درخواست ناموفق بود"),

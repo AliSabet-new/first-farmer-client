@@ -24,7 +24,7 @@ import {
 } from "@/lib/persian-date.utils";
 
 type ProductDatePickerProps = {
-  label: string;
+  label?: string;
   value?: string;
   onChange: (iso: string) => void;
   onClear?: () => void;
@@ -76,6 +76,7 @@ export const ProductDatePicker = ({
   }, [day, maxDay]);
 
   const displayLabel = formatJalaliLabel(value);
+  const pickerLabel = label?.trim() || "تاریخ";
 
   const handleConfirm = () => {
     onChange(isoFromJalali(year, month, day));
@@ -85,9 +86,11 @@ export const ProductDatePicker = ({
   return (
     <>
       <div className="space-y-1.5">
-        <p className="text-sm font-medium leading-none">{label}</p>
+        {label?.trim() ? (
+          <p className="text-sm font-medium leading-none">{label}</p>
+        ) : null}
         <MobileSearchPickerRow
-          label={label}
+          label={pickerLabel}
           value={displayLabel}
           placeholder="انتخاب تاریخ"
           icon={<CalendarDays className="h-5 w-5" />}
@@ -113,7 +116,7 @@ export const ProductDatePicker = ({
           className="z-[310] mx-auto max-h-[85vh] max-w-md rounded-t-2xl"
         >
           <SheetHeader className="text-center">
-            <SheetTitle className="text-base font-bold">{label}</SheetTitle>
+            <SheetTitle className="text-base font-bold">{pickerLabel}</SheetTitle>
             <SheetDescription className="text-xs">تاریخ شمسی را انتخاب کنید</SheetDescription>
           </SheetHeader>
 

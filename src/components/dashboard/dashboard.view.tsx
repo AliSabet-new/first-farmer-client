@@ -24,6 +24,7 @@ import {
   DollarSign,
   Megaphone,
   MessageSquareQuote,
+  Search,
   Shield,
   type LucideIcon,
 } from "lucide-react";
@@ -65,6 +66,7 @@ const iconMap: Record<IconName, LucideIcon> = {
   DollarSign,
   Megaphone,
   MessageSquareQuote,
+  Search,
   Shield,
 };
 

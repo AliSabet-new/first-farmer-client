@@ -1,6 +1,10 @@
 import { API_URL } from "@/constants";
 
-import type { HttpMethod, JsonRequestOptions, RequestOptions } from "@/lib/api-client/api-client.types";
+import type {
+  HttpMethod,
+  JsonRequestOptions,
+  RequestOptions,
+} from "@/lib/api-client/api-client.types";
 
 export type FormDataRequestOptions = RequestOptions & {
   body: FormData;
@@ -15,24 +19,45 @@ export const setSuppressAuthRefresh = (value: boolean) => {
   suppressAuthRefresh = value;
 };
 
+/**
+ * Browser must call the same-origin `/api/v1` rewrite so httpOnly cookies are
+ * sent and Set-Cookie from refresh/logout is applied. Never hit the API host
+ * directly from the browser (cross-origin cookies break silently).
+ */
 const resolveApiBase = () => {
+  const publicApi = API_URL?.replace(/\/$/, "") || "/api/v1";
+
+  if (typeof window !== "undefined") {
+    if (publicApi.startsWith("http")) return publicApi;
+    return `${window.location.origin}${publicApi.startsWith("/") ? publicApi : `/${publicApi}`}`;
+  }
+
   const configured =
-    process.env.API_SERVER_URL?.replace(/\/$/, "") ?? API_URL?.replace(/\/$/, "") ?? "";
+    process.env.API_SERVER_URL?.replace(/\/$/, "") ?? publicApi;
 
   if (configured.startsWith("http")) return configured;
-  if (!configured && typeof window !== "undefined") {
-    return window.location.origin;
-  }
-  if (typeof window !== "undefined" && configured.startsWith("/")) {
-    return `${window.location.origin}${configured}`;
-  }
-
   return configured;
 };
 
+const isTransientStatus = (status: number) =>
+  status === 408 || status === 425 || status === 429 || status >= 500;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const postRefresh = (apiBase: string, signal?: AbortSignal) =>
+  fetch(`${apiBase}/auth/refresh`, {
+    method: "POST",
+    credentials: "include",
+    cache: "no-store",
+    signal,
+  });
+
 /**
- * Single-flight refresh: concurrent 401s share one /auth/refresh call.
+ * Single-flight refresh: concurrent 401s share one `/auth/refresh` call.
  * Returns true when a new access cookie was issued.
+ *
+ * - 401/403 from refresh → definitive logout (server clears cookies)
+ * - 5xx / network → keep session; caller should not force re-login
  */
 export const refreshAccessToken = async (): Promise<boolean> => {
   if (suppressAuthRefresh) return false;
@@ -41,26 +66,41 @@ export const refreshAccessToken = async (): Promise<boolean> => {
   const apiBase = resolveApiBase();
   if (!apiBase) return false;
 
-  refreshPromise = fetch(`${apiBase}/auth/refresh`, {
-    method: "POST",
-    credentials: "include",
-    cache: "no-store",
-  })
-    .then((res) => {
+  refreshPromise = (async () => {
+    try {
+      let res = await postRefresh(apiBase).catch(() => null);
+
+      // One retry for gateway/transient failures (matches Meydan resilience needs).
+      if (res && isTransientStatus(res.status)) {
+        await sleep(350);
+        res = await postRefresh(apiBase).catch(() => null);
+      }
+
+      if (!res) return false;
+
       if (res.ok) {
-        // Recover from a stuck logout suppress if cookies were renewed.
         suppressAuthRefresh = false;
         if (typeof window !== "undefined") {
           window.dispatchEvent(new Event("auth:success"));
         }
         return true;
       }
+
+      // Invalid/expired refresh — cookies are cleared by the API Set-Cookie.
+      if (res.status === 401 || res.status === 403) {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("auth:logout"));
+        }
+        return false;
+      }
+
       return false;
-    })
-    .catch(() => false)
-    .finally(() => {
+    } catch {
+      return false;
+    } finally {
       refreshPromise = null;
-    });
+    }
+  })();
 
   return refreshPromise;
 };
@@ -124,9 +164,13 @@ const request = async <T>(
 };
 
 export const api = {
-  get: <T = unknown>(path: string, opts: RequestOptions = {}) => request<T>("GET", path, {}, opts),
+  get: <T = unknown>(path: string, opts: RequestOptions = {}) =>
+    request<T>("GET", path, {}, opts),
 
-  post: <T = unknown, TBody = unknown>(path: string, opts: JsonRequestOptions<TBody> = {}) =>
+  post: <T = unknown, TBody = unknown>(
+    path: string,
+    opts: JsonRequestOptions<TBody> = {},
+  ) =>
     request<T>(
       "POST",
       path,
@@ -137,22 +181,34 @@ export const api = {
       opts,
     ),
 
-  patch: <T = unknown, TBody = unknown>(path: string, opts: JsonRequestOptions<TBody> = {}) =>
+  patch: <T = unknown, TBody = unknown>(
+    path: string,
+    opts: JsonRequestOptions<TBody> = {},
+  ) =>
     request<T>(
       "PATCH",
       path,
       opts.body !== undefined
-        ? { body: JSON.stringify(opts.body), headers: { "Content-Type": "application/json" } }
+        ? {
+            body: JSON.stringify(opts.body),
+            headers: { "Content-Type": "application/json" },
+          }
         : {},
       opts,
     ),
 
-  delete: <T = unknown, TBody = unknown>(path: string, opts: JsonRequestOptions<TBody> = {}) =>
+  delete: <T = unknown, TBody = unknown>(
+    path: string,
+    opts: JsonRequestOptions<TBody> = {},
+  ) =>
     request<T>(
       "DELETE",
       path,
       opts.body !== undefined
-        ? { body: JSON.stringify(opts.body), headers: { "Content-Type": "application/json" } }
+        ? {
+            body: JSON.stringify(opts.body),
+            headers: { "Content-Type": "application/json" },
+          }
         : {},
       opts,
     ),

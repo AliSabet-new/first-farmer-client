@@ -234,7 +234,9 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
   const trustLevel =
     mergedBusiness.trustLevel ??
     (owner?.isVerified || mergedBusiness.status === "ACTIVE" ? 1 : 0);
-  const contactPhone = mergedBusiness.contactPhone?.trim() || null;
+  const contactPhone = isEquipmentBusiness
+    ? mergedBusiness.contactPhone?.trim() || null
+    : null;
   const ownerProfileHref = owner?.id ? `/users/${owner.id}` : null;
   const isOwnBusiness =
     Boolean(profile?.id) &&

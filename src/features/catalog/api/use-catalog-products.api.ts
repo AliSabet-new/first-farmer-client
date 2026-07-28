@@ -11,7 +11,7 @@ export const useCatalogProducts = () => {
     queryKey: ["catalog-products"],
     queryFn: async () => {
       const response = await api.get<PaginatedResponse<CatalogProduct>>("/catalog/products", {
-        params: { page: 0, limit: 100 },
+        params: { page: 0, limit: 50 },
       });
       return response.data?.data ?? [];
     },

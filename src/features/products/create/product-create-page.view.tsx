@@ -56,6 +56,7 @@ import { ProductDiscountInput } from "@/features/products/create/components/prod
 import {
   ProductWeightInput,
   weightUnitFromApi,
+  type WeightUnit,
 } from "@/features/products/create/components/product-weight-input.view";
 import { resolveOwnerProductAttributePreset } from "@/features/ads/create/utils/category-attribute-presets";
 import {
@@ -729,7 +730,7 @@ export const ProductCreatePageView = ({
                           unit={form.watch("weightUnit")}
                           disabled={isPending}
                           onUnitChange={(nextUnit) =>
-                            form.setValue("weightUnit", nextUnit, {
+                            form.setValue("weightUnit", nextUnit as WeightUnit, {
                               shouldValidate: true,
                               shouldDirty: true,
                             })
@@ -779,7 +780,7 @@ export const ProductCreatePageView = ({
                         unit={form.watch("weightUnit")}
                         disabled={isPending}
                         onUnitChange={(nextUnit) =>
-                          form.setValue("weightUnit", nextUnit, {
+                          form.setValue("weightUnit", nextUnit as WeightUnit, {
                             shouldValidate: true,
                             shouldDirty: true,
                           })

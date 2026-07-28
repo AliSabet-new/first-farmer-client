@@ -2,12 +2,15 @@ import { formatCurrency } from "@/lib/format-currency";
 import { asStringList } from "@/lib/as-string-list";
 
 import type {
+  MarketplaceRequestDeliveryMode,
+  MarketplaceRequestPricePreference,
   MarketplaceOrderStatus,
   MarketplaceProposalStatus,
   MarketplaceRequestStatus,
   MarketplaceRequestVisibility,
   PriceUnit,
   ProductOfferStatus,
+  SupplierRole,
   SupplierApplicationCategory,
   SupplierApplicationStatus,
 } from "@/features/businesses/types";
@@ -107,6 +110,20 @@ export const MARKETPLACE_VISIBILITY_LABELS: Record<MarketplaceRequestVisibility,
   DIRECT: "مستقیم به تأمین‌کننده",
 };
 
+export const MARKETPLACE_DELIVERY_MODE_LABELS: Record<MarketplaceRequestDeliveryMode, string> = {
+  FLEXIBLE: "زمان تحویل منعطف",
+  URGENT: "فوری",
+  WITHIN_WEEK: "تا یک هفته",
+  WITHIN_MONTH: "تا یک ماه",
+  EXACT_DATE: "تاریخ مشخص",
+};
+
+export const MARKETPLACE_PRICE_PREFERENCE_LABELS: Record<MarketplaceRequestPricePreference, string> = {
+  HAS_PRICE: "پیشنهاد قیمت دارم",
+  NEGOTIABLE: "قیمت توافقی",
+  AWAITING_SUPPLIER: "منتظر پیشنهاد تأمین‌کننده",
+};
+
 export const MARKETPLACE_ORDER_STATUS_LABELS: Record<MarketplaceOrderStatus, string> = {
   PENDING: "در انتظار تأیید تأمین‌کننده",
   CONFIRMED: "تأیید شده",
@@ -120,6 +137,22 @@ export const PRICE_UNIT_LABELS: Record<PriceUnit, string> = {
   UNIT: "عدد",
   BOX: "جعبه",
   BUNCH: "دسته",
+  BASKET: "سبد",
+  CARTON: "کارتن",
+};
+
+export const SUPPLIER_ROLE_LABELS: Record<SupplierRole, string> = {
+  FARMER: "کشاورز",
+  TRADER: "تاجر",
+  WHOLESALE: "عمده‌فروش",
+  TRADING_COMPANY: "شرکت بازرگانی",
+  COLD_STORAGE: "سردخانه",
+  SORTING: "شرکت بسته‌بندی",
+  MARKET_STALL: "میدان تره‌بار",
+  EXPORTER: "صادرکننده",
+  BROKER: "واسطه",
+  PROCESSING_PLANT: "کارخانه فرآوری",
+  OTHER: "سایر",
 };
 
 export const PRODUCT_OFFER_STATUS_LABELS: Record<ProductOfferStatus, string> = {

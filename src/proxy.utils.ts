@@ -80,11 +80,6 @@ const buildForwardCookieHeader = (req: NextRequest, setCookies: string[] = []): 
   return header;
 };
 
-const extractAccessFromCookieHeader = (cookieHeader: string): string | null => {
-  const jar = parseCookieHeader(cookieHeader);
-  return jar.get(COOKIES.access) ?? jar.get(COOKIES.legacyAccess) ?? null;
-};
-
 export const COOKIES = {
   access: process.env.AUTH_ACCESS_COOKIE_NAME?.trim() || "x-auth-access",
   legacyAccess: "tokens",
@@ -354,8 +349,8 @@ export type RefreshSessionResult = {
   setCookies: string[];
   access: AccessPayload | null;
   accessToken: string | null;
-  /** True when the refresh HTTP call succeeded (session must be kept). */
-  ok: true;
+  /** True when refresh issued a new access cookie/token. */
+  ok: boolean;
 };
 
 export type RecoverSessionResult = {
@@ -371,7 +366,6 @@ export const tryRefreshSession = async (
   const API_BASE = apiBaseOverride ?? resolveMiddlewareApiBase(req);
   if (!API_BASE) return null;
 
-  const refreshName = getRefreshCookieName();
   const refreshValue = getRefreshTokenFromRequest(req);
   if (!refreshValue) return null;
 
@@ -388,9 +382,21 @@ export const tryRefreshSession = async (
       signal: AbortSignal.timeout(8000),
     });
 
-    if (!response.ok) return null;
-
     const setCookies = getSetCookieLines(response);
+
+    if (!response.ok) {
+      // Forward clears from invalid refresh so browsers do not keep dead cookies.
+      if (setCookies.length > 0) {
+        return {
+          setCookies,
+          access: null,
+          accessToken: null,
+          ok: false,
+        };
+      }
+      return null;
+    }
+
     let accessToken = extractAccessTokenFromSetCookies(setCookies);
 
     if (!accessToken) {
@@ -419,62 +425,30 @@ export const tryRefreshSession = async (
       ok: true,
     };
   } catch {
+    // Transient network/502 — do not clear cookies or force logout.
     return null;
   }
 };
 
 /**
- * Recover an expired/missing access token: profile first (like the browser client),
- * then `/auth/refresh` + profile retry. Only treat the session as dead when both fail.
+ * Recover an expired/missing access token via `/auth/refresh` (Meydan-style).
+ * Profile is not required for session survival — avoids 502 profile killing a good refresh.
  */
 export const tryRecoverSession = async (
   req: NextRequest,
 ): Promise<RecoverSessionResult> => {
-  const API_BASE = resolveMiddlewareApiBase(req);
-  if (!API_BASE) return { ok: false, setCookies: [], access: null };
-
   if (!shouldAttemptSessionRefresh(req)) {
     return { ok: false, setCookies: [], access: null };
   }
 
-  const allSetCookies: string[] = [];
-  let cookies = buildForwardCookieHeader(req);
-
-  const fetchProfile = (cookieHeader: string) =>
-    fetch(`${API_BASE}/users/profile`, {
-      method: "GET",
-      headers: {
-        cookie: cookieHeader,
-        Accept: "application/json",
-      },
-      cache: "no-store",
-      signal: AbortSignal.timeout(8000),
-    });
-
-  let profileRes = await fetchProfile(cookies);
-
-  if (profileRes.status === 401) {
-    const refreshed = await tryRefreshSession(req, API_BASE);
-    if (!refreshed?.ok) {
-      return { ok: false, setCookies: allSetCookies, access: null };
-    }
-
-    allSetCookies.push(...refreshed.setCookies);
-    cookies = buildForwardCookieHeader(req, refreshed.setCookies);
-    profileRes = await fetchProfile(cookies);
+  const refreshed = await tryRefreshSession(req);
+  if (!refreshed) {
+    return { ok: false, setCookies: [], access: null };
   }
 
-  if (!profileRes.ok) {
-    return { ok: false, setCookies: allSetCookies, access: null };
-  }
-
-  let access = await verifyAccessCookie(req);
-  if (!access) {
-    const token =
-      extractAccessTokenFromSetCookies(allSetCookies) ??
-      extractAccessFromCookieHeader(cookies);
-    if (token) access = await verifyAccessJwt(token);
-  }
-
-  return { ok: true, setCookies: allSetCookies, access };
+  return {
+    ok: refreshed.ok,
+    setCookies: refreshed.setCookies,
+    access: refreshed.access,
+  };
 };

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 
-const HIDE_TAB_BAR_PATTERNS = [/^\/suppliers\/apply$/, /^\/businesses\/[^/]+$/];
+const HIDE_TAB_BAR_PATTERNS = [/^\/suppliers\/apply$/, /^\/suppliers\/request$/, /^\/businesses\/[^/]+$/];
 
 export const SuppliersLayoutShell = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();

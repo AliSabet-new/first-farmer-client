@@ -1,10 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { Search, X } from "lucide-react";
+import { Search } from "lucide-react";
 
-import { serializeSearchPage } from "@/features/search/search.params";
 import {
   buildLandingCountTickerItems,
   useLandingCounts,
@@ -22,27 +21,21 @@ export const LandingSearchBar = ({
   compact = false,
 }: LandingSearchBarProps) => {
   const router = useRouter();
-  const [value, setValue] = useState("");
-  const [isFocused, setIsFocused] = useState(false);
   const { data: counts } = useLandingCounts();
 
-  const tickerItems = useMemo(() => buildLandingCountTickerItems(counts), [counts]);
-  const showTicker = !value && !isFocused && tickerItems.length > 0;
+  const tickerItems = useMemo(
+    () => buildLandingCountTickerItems(counts),
+    [counts],
+  );
+  const showTicker = tickerItems.length > 0;
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    const q = value.trim();
-    if (!q) {
-      router.push("/search");
-      return;
-    }
-
-    router.push(serializeSearchPage("/search", { q }));
+  const openSearch = () => {
+    router.push("/search");
   };
 
   return (
     <div className={cn("w-full", className)}>
-      <form onSubmit={handleSubmit} className="relative">
+      <div className="relative">
         <label className="sr-only" htmlFor="landing-search-input">
           جستجو
         </label>
@@ -51,9 +44,7 @@ export const LandingSearchBar = ({
           className={cn(
             "relative flex items-center rounded-full border bg-white/90 backdrop-blur-md transition duration-200",
             "border-primary/10 shadow-[0_14px_36px_-20px_rgba(0,100,50,0.55)]",
-            isFocused
-              ? "border-primary/40 shadow-[0_16px_32px_-18px_rgba(0,140,69,0.45)]"
-              : "hover:border-primary/20",
+            "hover:border-primary/20",
           )}
         >
           <LandingSearchTicker
@@ -66,48 +57,40 @@ export const LandingSearchBar = ({
             id="landing-search-input"
             dir="rtl"
             type="text"
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => setIsFocused(false)}
-            placeholder={isFocused ? "دنبال چه چیزی هستی؟" : ""}
+            readOnly
+            value=""
+            onFocus={(event) => {
+              event.currentTarget.blur();
+              openSearch();
+            }}
+            onClick={openSearch}
+            placeholder={showTicker ? "" : "دنبال چه چیزی هستی؟"}
             className={cn(
-              "w-full rounded-full bg-transparent text-[13px] font-medium text-foreground",
+              "w-full cursor-pointer rounded-full bg-transparent text-[13px] font-medium text-foreground",
               "placeholder:text-muted-foreground/65 focus:outline-none",
               compact ? "py-2.5 pe-11 ps-3.5" : "py-3.5 pe-12 ps-4",
             )}
             enterKeyHint="search"
             autoComplete="off"
+            inputMode="none"
           />
 
           <div className="absolute end-1.5 z-10 flex items-center gap-1">
-            {value ? (
-              <button
-                type="button"
-                onClick={() => setValue("")}
-                className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                aria-label="پاک کردن"
-              >
-                <X size={15} />
-              </button>
-            ) : null}
-
             <button
-              type="submit"
+              type="button"
+              onClick={openSearch}
               className={cn(
                 "flex items-center justify-center rounded-full transition duration-200 active:scale-95",
                 compact ? "size-8" : "size-9",
-                value.trim()
-                  ? "bg-primary text-primary-foreground shadow-[0_8px_16px_-8px_rgba(0,140,69,0.95)]"
-                  : "bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary",
+                "bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary",
               )}
-              aria-label="برو به جستجو"
+              aria-label="جستجو"
             >
               <Search size={compact ? 15 : 16} strokeWidth={2.4} />
             </button>
           </div>
         </div>
-      </form>
+      </div>
     </div>
   );
 };

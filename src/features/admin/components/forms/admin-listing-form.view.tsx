@@ -1011,7 +1011,9 @@ export const AdminListingForm = ({
                 value={weightKg}
                 unit={weightUnit}
                 disabled={isPending || formLocked}
-                onUnitChange={setWeightUnit}
+                onUnitChange={(nextUnit) =>
+                  setWeightUnit(nextUnit as WeightUnit)
+                }
                 onValueChange={setWeightKg}
                 hint="مقدار قابل عرضه محصول"
               />
@@ -1326,7 +1328,9 @@ export const AdminListingForm = ({
                 value={weightKg}
                 unit={weightUnit}
                 disabled={isPending || formLocked}
-                onUnitChange={setWeightUnit}
+                onUnitChange={(nextUnit) =>
+                  setWeightUnit(nextUnit as WeightUnit)
+                }
                 onValueChange={setWeightKg}
                 hint="مقدار قابل عرضه محصول"
               />

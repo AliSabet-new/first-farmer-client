@@ -7,11 +7,14 @@ import { ChevronRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  MARKETPLACE_DELIVERY_MODE_LABELS,
+  MARKETPLACE_PRICE_PREFERENCE_LABELS,
   formatPrice,
   MARKETPLACE_PROPOSAL_STATUS_LABELS,
   MARKETPLACE_REQUEST_STATUS_LABELS,
   MARKETPLACE_VISIBILITY_LABELS,
   PRICE_UNIT_LABELS,
+  SUPPLIER_ROLE_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import {
   useAcceptProposal,
@@ -80,10 +83,36 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
       <main className="space-y-4 px-4 py-4">
         <section className="rounded-2xl border border-border bg-card p-4 text-sm">
           <DetailRow label="نوع" value={MARKETPLACE_VISIBILITY_LABELS[request.visibility]} />
+          {request.productType ? <DetailRow label="نوع محصول" value={request.productType} /> : null}
           {request.quantity ? (
             <DetailRow
               label="مقدار"
               value={`${Number(request.quantity).toLocaleString("fa-IR")} ${request.unit ? PRICE_UNIT_LABELS[request.unit] : ""}`}
+            />
+          ) : null}
+          {request.cityName || request.provinceName ? (
+            <DetailRow
+              label="محل تحویل"
+              value={[request.provinceName, request.cityName].filter(Boolean).join("، ")}
+            />
+          ) : null}
+          {request.deliveryMode ? (
+            <DetailRow label="زمان تحویل" value={MARKETPLACE_DELIVERY_MODE_LABELS[request.deliveryMode]} />
+          ) : null}
+          {request.pricePreference ? (
+            <DetailRow
+              label="وضعیت قیمت"
+              value={
+                request.pricePreference === "HAS_PRICE" && request.budgetPrice
+                  ? `${MARKETPLACE_PRICE_PREFERENCE_LABELS[request.pricePreference]} · ${formatPrice(request.budgetPrice)}`
+                  : MARKETPLACE_PRICE_PREFERENCE_LABELS[request.pricePreference]
+              }
+            />
+          ) : null}
+          {request.targetSupplierRoles?.length ? (
+            <DetailRow
+              label="تأمین‌کنندگان هدف"
+              value={request.targetSupplierRoles.map((role) => SUPPLIER_ROLE_LABELS[role]).join("، ")}
             />
           ) : null}
           {request.description ? (

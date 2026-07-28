@@ -20,7 +20,8 @@ export type IconName =
   | "DollarSign"
   | "Megaphone"
   | "MessageSquareQuote"
-  | "Shield";
+  | "Shield"
+  | "Search";
 
 export interface MenuItem {
   title: string;

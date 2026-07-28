@@ -23,20 +23,20 @@ export const ProfileRequestsPageView = () => {
 
   return (
     <ProfileListingsShell
-      title="درخواست‌های خرید من"
-      subtitle="نیازهایی که خودتان برای خرید ثبت کرده‌اید"
-      newHref="/suppliers"
-      newLabel="ثبت درخواست جدید"
+      title="درخواست‌های تأمین من"
+      subtitle="نیازهایی که برای دریافت پیشنهاد از تأمین‌کنندگان ثبت کرده‌اید"
+      newHref="/suppliers/request"
+      newLabel="ثبت درخواست تأمین"
       backHref="/profile/business"
     >
       {isInitialLoading ? <ProfileListingsSkeleton /> : null}
 
       {!isInitialLoading && isEmpty ? (
         <ProfileListingsEmpty
-          title="درخواست خریدی ثبت نکرده‌اید"
-          description="از صفحه تأمین‌کنندگان می‌توانید نیاز خرید ثبت کنید تا تأمین‌کنندگان پیشنهاد قیمت بدهند."
-          actionHref="/suppliers"
-          actionLabel="مشاهده تأمین‌کنندگان"
+          title="هنوز درخواست تأمینی ثبت نکرده‌اید"
+          description="از صفحه درخواست تأمین، نیاز خود را ثبت کنید تا تأمین‌کنندگان مناسب برای شما پیشنهاد بفرستند."
+          actionHref="/suppliers/request"
+          actionLabel="ثبت درخواست تأمین"
         />
       ) : null}
 

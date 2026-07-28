@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bookmark, ChevronRight, Package, ShoppingBag } from "lucide-react";
+import { Bookmark, ChevronRight, Newspaper, Package, ShoppingBag } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Button } from "@/components/ui/button";
@@ -10,9 +10,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { ProductListCard } from "@/features/products/components/product-list-card";
 import { AdGridCard } from "@/features/ads/components/ad-grid-card";
-import { useSavedAds, useSavedProducts } from "@/features/profile/bookmarks/api/use-saved-listings.api";
+import { ArticleListCard } from "@/features/articles/components/article-list-card.view";
+import {
+  useSavedAds,
+  useSavedArticles,
+  useSavedProducts,
+} from "@/features/profile/bookmarks/api/use-saved-listings.api";
 
-type BookmarkTab = "products" | "ads";
+type BookmarkTab = "products" | "ads" | "articles";
 
 export const BookmarksPageView = () => {
   const router = useRouter();
@@ -20,6 +25,7 @@ export const BookmarksPageView = () => {
 
   const products = useSavedProducts();
   const ads = useSavedAds();
+  const articles = useSavedArticles();
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
@@ -52,14 +58,22 @@ export const BookmarksPageView = () => {
             label="آگهی‌ها"
             onClick={() => setTab("ads")}
           />
+          <TabButton
+            active={tab === "articles"}
+            icon={<Newspaper className="size-4" />}
+            label="مقالات"
+            onClick={() => setTab("articles")}
+          />
         </div>
       </header>
 
       <main className="min-w-0 px-3 py-3">
         {tab === "products" ? (
           <ProductsPanel {...products} onBrowse={() => router.push("/products")} />
-        ) : (
+        ) : tab === "ads" ? (
           <AdsPanel {...ads} onBrowse={() => router.push("/ads")} />
+        ) : (
+          <ArticlesPanel {...articles} onBrowse={() => router.push("/blog")} />
         )}
       </main>
 
@@ -151,6 +165,52 @@ const AdsPanel = ({ items, isInitialLoading, isEmpty, canLoadMore, fetchNextPage
       <div className="grid grid-cols-2 gap-1.5">
         {items.map((item) => (
           <AdGridCard key={item.id} item={item} />
+        ))}
+      </div>
+      {canLoadMore ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full rounded-2xl"
+          disabled={isFetchingNextPage}
+          onClick={() => void fetchNextPage()}
+        >
+          {isFetchingNextPage ? "در حال بارگذاری..." : "نمایش بیشتر"}
+        </Button>
+      ) : null}
+    </div>
+  );
+};
+
+type ArticlesPanelProps = ReturnType<typeof useSavedArticles> & { onBrowse: () => void };
+
+const ArticlesPanel = ({
+  items,
+  isInitialLoading,
+  isEmpty,
+  canLoadMore,
+  fetchNextPage,
+  isFetchingNextPage,
+  onBrowse,
+}: ArticlesPanelProps) => {
+  if (isInitialLoading) return <ListSkeleton variant="list" />;
+
+  if (isEmpty) {
+    return (
+      <BookmarksEmpty
+        title="هنوز مقاله‌ای ذخیره نکرده‌اید"
+        description="مقالات مفید را ذخیره کنید تا بعداً دوباره بخوانید."
+        actionLabel="مشاهده مقالات"
+        onAction={onBrowse}
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex w-full flex-col gap-[2px] overflow-hidden rounded-2xl bg-white">
+        {items.map((item) => (
+          <ArticleListCard key={item.id} item={item} />
         ))}
       </div>
       {canLoadMore ? (

@@ -66,6 +66,11 @@ export const adminSidebarConfig: AppSidebarProps = {
       icon: "Settings",
     },
     {
+      title: "جستجوهای پرطرفدار",
+      url: "/admin/platform-settings/search-suggestions",
+      icon: "Search",
+    },
+    {
       title: "تعرفه ارتقاء",
       url: "/admin/platform-settings/promotion-fees",
       icon: "Megaphone",

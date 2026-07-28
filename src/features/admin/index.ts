@@ -34,3 +34,4 @@ export { AdminBusinessesPage } from "@/features/admin/components/admin-businesse
 export { AdminEquipmentPage } from "@/features/admin/components/admin-equipment-page.view";
 export { AdminPromotionsPage } from "@/features/admin/components/admin-promotions-page.view";
 export { AdminPromotionFeesPage } from "@/features/admin/components/admin-promotion-fees-page.view";
+export { AdminSearchSuggestionsPage } from "@/features/admin/components/admin-search-suggestions-page.view";

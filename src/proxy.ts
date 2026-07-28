@@ -5,26 +5,37 @@ import {
   matchesRoute,
   redirectTo,
   redirectToLogin,
-  tryRecoverSession,
+  shouldAttemptSessionRefresh,
+  tryRefreshSession,
   verifyAccessCookie,
   withForwardedSetCookies,
 } from "@/proxy.utils";
 
+/**
+ * Auth gate aligned with Meydan:
+ * - If access JWT is missing/stale and refresh cookie exists → POST /auth/refresh
+ * - Forward Set-Cookie (new access OR clears on dead refresh)
+ * - hasSession stays true when refresh succeeded even if local JWT verify is unavailable
+ */
 export default async function proxy(req: NextRequest): Promise<NextResponse> {
   const { pathname } = req.nextUrl;
 
   let access = await verifyAccessCookie(req);
   const refreshedCookies: string[] = [];
-  let sessionRecovered = Boolean(access);
+  let refreshedAccessToken: string | null = null;
 
-  if (!access) {
-    const recovered = await tryRecoverSession(req);
-    refreshedCookies.push(...recovered.setCookies);
-    access = recovered.access;
-    sessionRecovered = recovered.ok;
+  if (!access && shouldAttemptSessionRefresh(req)) {
+    const refreshed = await tryRefreshSession(req);
+    if (refreshed) {
+      refreshedCookies.push(...refreshed.setCookies);
+      if (refreshed.ok) {
+        access = refreshed.access;
+        refreshedAccessToken = refreshed.accessToken;
+      }
+    }
   }
 
-  const hasSession = sessionRecovered;
+  const hasSession = Boolean(access) || Boolean(refreshedAccessToken);
   const isPublicAuth = matchesRoute(pathname, ROUTES.publicAuth);
   const isProtected = matchesRoute(pathname, ROUTES.protected);
 

@@ -32,9 +32,11 @@ export const weightUnitLabel = (unit?: string | null): string => {
 type ProductWeightInputProps = {
   /** Display amount as entered by the user (not converted). */
   value?: number;
-  unit: WeightUnit;
+  unit: string;
+  /** Override unit list (defaults to product weight units). */
+  units?: Array<{ id: string; label: string }>;
   onValueChange: (amount: number | undefined) => void;
-  onUnitChange: (unit: WeightUnit) => void;
+  onUnitChange: (unit: string) => void;
   disabled?: boolean;
   className?: string;
   hint?: string;
@@ -50,6 +52,7 @@ const toDisplay = (value?: number) => {
 export const ProductWeightInput = ({
   value,
   unit,
+  units,
   onValueChange,
   onUnitChange,
   disabled = false,
@@ -58,9 +61,10 @@ export const ProductWeightInput = ({
 }: ProductWeightInputProps) => {
   const focusedRef = useRef(false);
   const [display, setDisplay] = useState(() => toDisplay(value));
+  const unitOptions = units?.length ? units : WEIGHT_UNITS;
   const unitMeta = useMemo(
-    () => WEIGHT_UNITS.find((item) => item.id === unit) ?? WEIGHT_UNITS[0]!,
-    [unit],
+    () => unitOptions.find((item) => item.id === unit) ?? unitOptions[0]!,
+    [unit, unitOptions],
   );
 
   useEffect(() => {
@@ -87,11 +91,11 @@ export const ProductWeightInput = ({
         <select
           disabled={disabled}
           value={unit}
-          onChange={(event) => onUnitChange(event.target.value as WeightUnit)}
+          onChange={(event) => onUnitChange(event.target.value)}
           className="w-[30%] min-w-[5.5rem] max-w-[7.5rem] shrink-0 cursor-pointer border-0 bg-muted/40 px-2 py-3 text-center text-xs font-bold text-foreground outline-none"
           aria-label="واحد اندازه‌گیری"
         >
-          {WEIGHT_UNITS.map((item) => (
+          {unitOptions.map((item) => (
             <option key={item.id} value={item.id}>
               {item.label}
             </option>

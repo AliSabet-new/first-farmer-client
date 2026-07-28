@@ -6,12 +6,17 @@ import { api } from "@/lib/api-client";
 
 import { normalizeProductFeedItem } from "@/features/products/api/product-feed.utils";
 import { normalizeClassifiedFeedItem } from "@/features/ads/api/classified-feed.utils";
+import { normalizeArticleFeedItem } from "@/features/articles/api/article.utils";
 import type { ProductFeedApiResponse, ProductFeedItem } from "@/features/products/api/product-feed.types";
 import type { ClassifiedFeedApiResponse, ClassifiedFeedItem } from "@/features/ads/api/classified-feed.types";
+import type {
+  ArticleFeedApiResponse,
+  ArticleFeedItem,
+} from "@/features/articles/api/article.types";
 
 const PAGE_LIMIT = 20;
 
-type SaveEntityType = "OWNER_PRODUCT" | "CLASSIFIED";
+type SaveEntityType = "OWNER_PRODUCT" | "CLASSIFIED" | "ARTICLE";
 
 type SavedMineResponse = {
   status: string;
@@ -90,6 +95,41 @@ export const useSavedAds = () => {
         (response.data?.data ?? [])
           .map(normalizeClassifiedFeedItem)
           .filter((item): item is ClassifiedFeedItem => item != null),
+        ids,
+      );
+
+      return { items, hasNextPage };
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, _pages, lastPageParam) =>
+      lastPage.hasNextPage ? lastPageParam + 1 : undefined,
+    staleTime: 30_000,
+  });
+
+  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+
+  return {
+    ...query,
+    items,
+    isInitialLoading: query.isLoading && !query.data,
+    isEmpty: !query.isLoading && items.length === 0,
+    canLoadMore: Boolean(query.hasNextPage && !query.isFetchingNextPage),
+  };
+};
+
+export const useSavedArticles = () => {
+  const query = useInfiniteQuery({
+    queryKey: ["profile", "bookmarks", "articles"],
+    queryFn: async ({ pageParam = 0 }) => {
+      const { ids, hasNextPage } = await fetchSavedIds("ARTICLE", pageParam);
+      if (ids.length === 0) return { items: [] as ArticleFeedItem[], hasNextPage };
+
+      const response = await api.get<ArticleFeedApiResponse>("/articles", {
+        params: { ids: ids.join(","), limit: ids.length, sort: "newest" },
+      });
+
+      const items = orderByIds(
+        (response.data?.data ?? []).map(normalizeArticleFeedItem),
         ids,
       );
 
