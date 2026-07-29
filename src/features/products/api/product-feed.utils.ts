@@ -66,6 +66,7 @@ export const normalizeProductFeedItem = (item: ProductFeedApiItem): ProductFeedI
     discountedPriceLabel: discountedPrice != null ? formatCurrency(discountedPrice) : null,
     isNegotiable,
     discountPercent,
+    categoryId: item.categoryId ?? null,
     categoryName: item.categoryName,
     publishedAt: item.publishedAt,
     promotionTier: item.promotionTier ?? null,

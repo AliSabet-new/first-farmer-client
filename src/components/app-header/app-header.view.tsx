@@ -35,6 +35,12 @@ export const AppHeader = ({
   // away from an open drawer doesn't leave a "?open=true" history entry that
   // would re-open the drawer when the user presses back.
   const [isSupportOpen, setIsSupportOpen] = useState(false);
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setIsSupportOpen(false);
+    closeSidebar();
+  }
   const isAuthenticated = useIsAuthenticated();
 
   useEffect(() => {
@@ -44,11 +50,6 @@ export const AppHeader = ({
       setIsFloatNavVisible(true);
     };
   }, [isSupportOpen, setIsFloatNavVisible]);
-
-  useEffect(() => {
-    closeSidebar();
-    setIsSupportOpen(false);
-  }, [pathname, closeSidebar]);
 
   const showFloatingSupport =
     showFloatingSupportOnHome &&

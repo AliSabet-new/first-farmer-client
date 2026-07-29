@@ -133,11 +133,7 @@ export const AdsFilterBar = ({
         <button
           type="button"
           onClick={() => onCategorySelect(null)}
-          className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm transition-all ${
-            selectedCategoryId == null
-              ? "border-emerald-600 bg-emerald-600 text-white"
-              : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
-          }`}
+          className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm transition-all border-gray-200 bg-[#d2d2d2] text-gray-600  `}
         >
           همه
         </button>
@@ -149,11 +145,7 @@ export const AdsFilterBar = ({
               key={category.id}
               type="button"
               onClick={() => onCategorySelect(isSelected ? null : category.id)}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm transition-all ${
-                isSelected
-                  ? "border-emerald-600 bg-emerald-600 text-white"
-                  : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
-              }`}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm transition-allborder-gray-200 bg-white text-gray-600  `}
             >
               {isSelected && <X size={10} strokeWidth={3} />}
               {category.name}

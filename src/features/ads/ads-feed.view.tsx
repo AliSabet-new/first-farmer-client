@@ -44,6 +44,11 @@ export const AdsFeed = () => {
   const [priceMaxParam, setPriceMaxParam] = useQueryState("priceMax", parseAsInteger);
 
   const [searchInput, setSearchInput] = useState(searchParam);
+  const [prevSearchParam, setPrevSearchParam] = useState(searchParam);
+  if (searchParam !== prevSearchParam) {
+    setPrevSearchParam(searchParam);
+    setSearchInput(searchParam);
+  }
   const [locationOpen, setLocationOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [draftProvinceId, setDraftProvinceId] = useState<number | null>(provinceId);
@@ -61,10 +66,6 @@ export const AdsFeed = () => {
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
   const { data: cities = [], isLoading: citiesLoading } = useCities(draftProvinceId);
   const { data: selectedCities = [] } = useCities(provinceId);
-
-  useEffect(() => {
-    setSearchInput(searchParam);
-  }, [searchParam]);
 
   useEffect(() => {
     const element = searchBarRef.current;

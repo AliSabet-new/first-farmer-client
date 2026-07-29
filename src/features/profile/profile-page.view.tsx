@@ -9,6 +9,7 @@ import {
   Bookmark,
   Building2,
   ChevronLeft,
+  ClipboardList,
   Headphones,
   LayoutDashboard,
   LogOut,
@@ -16,6 +17,7 @@ import {
   MapPin,
   Package,
   Plus,
+  Receipt,
   Settings,
   ShoppingBag,
   Wallet,
@@ -392,14 +394,29 @@ export const ProfilePageView = () => {
           ) : null}
         </MenuSection>
 
+        <MenuSection title="درخواست‌های ارسال‌شده">
+          <MenuItem
+            icon={<ClipboardList size={18} />}
+            title="درخواست‌های من"
+            subtitle="درخواست‌هایی که خودتان برای تأمین ثبت کرده‌اید"
+            href="/profile/requests"
+          />
+          <MenuItem
+            icon={<Receipt size={18} />}
+            title="سفارش‌های من"
+            subtitle="سفارش‌هایی که از پیشنهاد روی درخواست‌هایتان ساخته شده"
+            href="/profile/orders?role=buyer"
+          />
+        </MenuSection>
+
         <MenuSection title="مدیریت">
           <MenuItem
             icon={<Building2 size={18} />}
             title="کسب‌وکارهای من"
             subtitle={
               hasBusinessHub
-                ? "داشبوردها و درخواست‌های فعال"
-                : "درخواست تأمین، پهپاد و کمباین"
+                ? "درخواست‌های ورودی و داشبورد تأمین‌کننده"
+                : "ثبت‌نام به‌عنوان تأمین‌کننده یا خدمات‌دهنده"
             }
             href="/profile/business"
             highlight={hasBusinessHub}

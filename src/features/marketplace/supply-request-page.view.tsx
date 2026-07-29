@@ -234,7 +234,7 @@ export const SupplyRequestPageView = () => {
       : null;
 
   const canSubmit =
-    title.trim().length >= 2 &&
+    title.trim().length >= 3 &&
     Number(quantity) > 0 &&
     Boolean(provinceId && cityId) &&
     description.trim().length >= 10 &&
@@ -416,6 +416,26 @@ export const SupplyRequestPageView = () => {
                   {[submittedRequest.provinceName, submittedRequest.cityName]
                     .filter(Boolean)
                     .join("، ")}
+                </span>
+              </div>
+            ) : null}
+            {submittedRequest.deliveryMode ? (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">زمان تحویل</span>
+                <span className="font-medium">
+                  {MARKETPLACE_DELIVERY_MODE_LABELS[submittedRequest.deliveryMode]}
+                </span>
+              </div>
+            ) : null}
+            {submittedRequest.expiresAt ? (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">فعال تا</span>
+                <span className="font-medium">
+                  {new Date(submittedRequest.expiresAt).toLocaleDateString("fa-IR", {
+                    year: "numeric",
+                    month: "short",
+                    day: "numeric",
+                  })}
                 </span>
               </div>
             ) : null}

@@ -9,7 +9,7 @@ export const ProductsSpecialSalesStrip = () => {
   return (
     <SpecialSalesStrip
       items={items}
-      seeAllHref="/products/special-sales"
+      seeAllHref="/special-sales?tab=products&hideBanner=true&hideTabs=true"
       isLoading={isLoading}
     />
   );

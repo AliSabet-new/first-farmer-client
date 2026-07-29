@@ -59,6 +59,7 @@ export type ProductFeedItem = {
   discountedPriceLabel: string | null;
   isNegotiable: boolean;
   discountPercent: number | null;
+  categoryId: number | null;
   categoryName: string | null;
   publishedAt: string | null;
   promotionTier: number | null;

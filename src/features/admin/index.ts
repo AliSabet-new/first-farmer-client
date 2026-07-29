@@ -26,6 +26,7 @@ export { AdminReportsPage } from "@/features/admin/reports/components/admin-repo
 export { AdminReviewsPage } from "@/features/admin/reviews/components/admin-reviews-page.view";
 export { AdminUsersPage } from "@/features/admin/user/components/admin-users-page.view";
 export { AdminSupplierApplicationsPage } from "@/features/admin/components/admin-supplier-applications-page.view";
+export { AdminMarketplaceRequestsPage } from "@/features/admin/components/admin-marketplace-requests-page.view";
 export {
   AdminSupplierTrustPage,
   AdminIdentityVerificationsPage,

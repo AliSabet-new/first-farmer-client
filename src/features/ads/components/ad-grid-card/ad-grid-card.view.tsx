@@ -3,7 +3,7 @@
 import { MapPin, Play, TrendingUp, Zap } from "lucide-react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
 import { getPromotionBadgeTone, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
@@ -17,21 +17,22 @@ import type { AdGridCardProps } from "@/features/ads/components/ad-grid-card/typ
 
 const GRID_IMAGE_SIZES = "(max-width: 28rem) 44vw, 10rem";
 
-function hoursSince(dateString: string | null | undefined): number {
+function hoursSince(dateString: string | null | undefined, now: number): number {
   if (!dateString) return Number.POSITIVE_INFINITY;
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
-  return (Date.now() - date.getTime()) / (60 * 60 * 1000);
+  return (now - date.getTime()) / (60 * 60 * 1000);
 }
 
-function daysSince(dateString: string | null | undefined): number {
+function daysSince(dateString: string | null | undefined, now: number): number {
   if (!dateString) return Number.POSITIVE_INFINITY;
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
-  return (Date.now() - date.getTime()) / (24 * 60 * 60 * 1000);
+  return (now - date.getTime()) / (24 * 60 * 60 * 1000);
 }
 
 export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
+  const [now] = useState(() => Date.now());
   const hasDiscount = item.discountPercent != null && item.discountedPriceLabel != null;
   const displayTime = item.publishedAt;
 
@@ -39,29 +40,31 @@ export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
     const tier = item.promotionTier ?? PROMOTION_TIER.NONE;
     const specialSaleActive =
       tier !== PROMOTION_TIER.SPECIAL_SALE ||
-      Boolean(item.promotionUntil && new Date(item.promotionUntil).getTime() > Date.now());
+      Boolean(item.promotionUntil && new Date(item.promotionUntil).getTime() > now);
 
     // Simple upgrade (tier 1): no image badge — only footer "ارتقاء یافته" (≤6h), like avalkeshavarz-4.
     const showUpgradeText =
       tier === PROMOTION_TIER.UPGRADE
-        ? hoursSince(displayTime) <= 6
+        ? hoursSince(displayTime, now) <= 6
         : tier === PROMOTION_TIER.QUICK_SALE
-          ? hoursSince(displayTime) <= 24
+          ? hoursSince(displayTime, now) <= 24
           : false;
 
     const showUpgradeBadge = (() => {
       if (!tier || tier === PROMOTION_TIER.NONE || tier === PROMOTION_TIER.UPGRADE) return false;
       if (tier === PROMOTION_TIER.DISCOUNT) return false;
       if (tier === PROMOTION_TIER.SPECIAL_SALE && !specialSaleActive) return false;
-      if (tier === PROMOTION_TIER.QUICK_SALE) return daysSince(displayTime) <= 6;
+      if (tier === PROMOTION_TIER.QUICK_SALE) return daysSince(displayTime, now) <= 6;
       return true;
     })();
 
     const upgradeBadgeIsGray =
-      tier === PROMOTION_TIER.QUICK_SALE && hoursSince(displayTime) > 24 && daysSince(displayTime) <= 6;
+      tier === PROMOTION_TIER.QUICK_SALE &&
+      hoursSince(displayTime, now) > 24 &&
+      daysSince(displayTime, now) <= 6;
 
     return { tier, showUpgradeText, showUpgradeBadge, upgradeBadgeIsGray };
-  }, [item.promotionTier, item.promotionUntil, displayTime]);
+  }, [item.promotionTier, item.promotionUntil, displayTime, now]);
 
   const badgeTone = item.promotionBadgeLabel ? getPromotionBadgeTone(promotionMeta.tier) : null;
   const showTime = shouldShowListingTime(item.publishedAt);
@@ -116,7 +119,7 @@ export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
         </div>
 
         <div className="flex flex-1 flex-col gap-1 p-2">
-          <h3 className="line-clamp-2 min-h-[2.25rem] text-xs font-bold leading-tight text-gray-900">
+          <h3 className="line-clamp-1  text-xs font-bold leading-tight text-gray-900">
             {item.title}
           </h3>
 
@@ -146,12 +149,24 @@ export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
                 <span className="text-[10px] font-bold text-gray-600">توافقی</span>
               ) : hasDiscount ? (
                 <div className="flex flex-col items-end">
-                  <span className="text-[9px] text-gray-400 line-through">{item.priceLabel}</span>
-                  <span className="text-[10px] font-bold text-red-600">{item.discountedPriceLabel}</span>
+                  <span className="text-[9px] text-gray-400 line-through">
+                    {item.priceLabel}
+                  </span>
+                  <span className="text-[10px] font-bold text-red-600">
+                    {item.discountedPriceLabel}
+                    <span className="mr-0.5 text-[9px] font-medium text-red-600">
+                      تومان
+                    </span>
+                  </span>
                 </div>
-              ) : (
-                <span className="text-[10px] font-bold text-emerald-600">{item.priceLabel}</span>
-              )}
+              ) : item.priceLabel ? (
+                <span className="text-[10px] font-bold text-gray-800">
+                  {item.priceLabel}
+                  <span className="mr-0.5 text-[9px] font-medium text-gray-500">
+                    تومان
+                  </span>
+                </span>
+              ) : null}
             </div>
           </div>
         </div>

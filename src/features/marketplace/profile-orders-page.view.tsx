@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronRight, Loader2, Package } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,11 @@ import { cn } from "@/lib/utils";
 
 export const ProfileOrdersPageView = () => {
   const router = useRouter();
-  const { items, isInitialLoading, isEmpty } = useMyMarketplaceOrders();
+  const searchParams = useSearchParams();
+  const roleFilter = searchParams.get("role") === "supplier" ? "supplier" : "buyer";
+  const isSupplierView = roleFilter === "supplier";
+
+  const { items, isInitialLoading, isEmpty } = useMyMarketplaceOrders(roleFilter);
   const { mutate: updateStatus, isPending, variables } = useUpdateMarketplaceOrderStatus();
 
   return (
@@ -29,16 +33,20 @@ export const ProfileOrdersPageView = () => {
         <div className="flex items-center gap-3 px-3 py-3">
           <button
             type="button"
-            onClick={() => router.push("/profile")}
+            onClick={() => router.push(isSupplierView ? "/profile/business" : "/profile")}
             className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
             aria-label="بازگشت"
           >
             <ChevronRight className="size-5" />
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="text-[15px] font-bold">سفارش‌های تأمین</h1>
+            <h1 className="text-[15px] font-bold">
+              {isSupplierView ? "سفارش‌های دریافتی" : "سفارش‌های من"}
+            </h1>
             <p className="text-[11px] text-muted-foreground">
-              بعد از پذیرش پیشنهاد، اینجا پیگیری می‌شود
+              {isSupplierView
+                ? "سفارش‌هایی که به‌عنوان تأمین‌کننده گرفته‌اید"
+                : "سفارش‌هایی که از درخواست‌های ارسال‌شده‌تان ساخته شده"}
             </p>
           </div>
         </div>
@@ -57,10 +65,14 @@ export const ProfileOrdersPageView = () => {
             <Package className="mx-auto size-10 text-muted-foreground/40" />
             <p className="mt-3 text-sm font-medium">سفارشی ندارید</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              بعد از پذیرش پیشنهاد قیمت، سفارش اینجا ساخته می‌شود.
+              {isSupplierView
+                ? "بعد از پذیرش پیشنهاد شما توسط خریدار، سفارش اینجا دیده می‌شود."
+                : "بعد از پذیرش پیشنهاد قیمت، سفارش اینجا ساخته می‌شود."}
             </p>
             <Button asChild className="mt-5" variant="outline">
-              <Link href="/profile/requests">درخواست‌های من</Link>
+              <Link href={isSupplierView ? "/profile/business" : "/profile/requests"}>
+                {isSupplierView ? "درخواست‌های ورودی" : "درخواست‌های من"}
+              </Link>
             </Button>
           </div>
         ) : null}
@@ -156,7 +168,9 @@ const OrderCard = ({
           </Button>
         )}
         <Button asChild size="sm" variant="ghost">
-          <Link href={`/profile/requests/${order.requestId}`}>جزئیات درخواست</Link>
+          <Link href={`/profile/requests/${order.requestId}${isSupplier ? "?from=business" : ""}`}>
+            جزئیات درخواست
+          </Link>
         </Button>
       </div>
     </div>

@@ -6,6 +6,7 @@ import {
   Bell,
   Building2,
   Calendar,
+  ClipboardList,
   DollarSign,
   FileText,
   Flag,
@@ -23,17 +24,21 @@ import {
   Video,
 } from "lucide-react";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { adminApi } from "@/features/admin/api/admin.api";
+import { cn } from "@/lib/utils";
 
 type DashboardCard = {
   key: string;
   title: string;
+  hint: string;
   icon: React.ComponentType<{ className?: string }>;
   resource?: string;
   countParams?: Record<string, string>;
   href: string;
   countless?: boolean;
+  /** When set, number means pending review items */
+  pending?: boolean;
 };
 
 type DashboardSection = {
@@ -44,92 +49,115 @@ type DashboardSection = {
 
 const sections: DashboardSection[] = [
   {
-    title: "کاربران و محتوا",
+    title: "بازار عمده",
+    description: "پیش‌درخواست خرید کشاورز تا قبل از نمایش به تأمین‌کنندگان",
     cards: [
-      { key: "users", title: "کاربران", icon: Users, resource: "users", href: "/admin/users" },
       {
-        key: "classified-listings",
-        title: "آگهی‌ها",
-        icon: FileText,
-        resource: "classified-listings",
-        href: "/admin/classified-listings",
+        key: "marketplace-requests",
+        title: "پیش‌درخواست خرید",
+        hint: "در انتظار تأیید ادمین",
+        icon: ClipboardList,
+        resource: "marketplace/requests",
+        countParams: { approvalStatus: "PENDING" },
+        href: "/admin/marketplace-requests",
+        pending: true,
       },
-      {
-        key: "owner-products",
-        title: "محصولات",
-        icon: Package,
-        resource: "owner-products",
-        href: "/admin/owner-products",
-      },
-      { key: "videos", title: "ویدیوها", icon: Video, resource: "videos", href: "/admin/videos" },
-      { key: "articles", title: "مقالات", icon: Newspaper, resource: "articles", href: "/admin/articles" },
-      { key: "tags", title: "برچسب‌ها", icon: Hash, resource: "tags", href: "/admin/tags" },
-      { key: "events", title: "رویدادها", icon: Calendar, resource: "events", href: "/admin/events" },
     ],
   },
   {
-    title: "خدمات و تأمین",
-    description: "تأمین‌کننده، پهپاد و کمباین — جدا از هم",
+    title: "تأمین‌کننده محصول",
+    description: "عضویت، کسب‌وکار و اعتبارسنجی تأمین عمده",
     cards: [
       {
         key: "supplier-applications",
-        title: "درخواست تأمین‌کننده",
+        title: "عضویت تأمین‌کننده",
+        hint: "درخواست‌های عضویت جدید",
         icon: Building2,
         resource: "supplier-applications",
         countParams: { applicationCategory: "SUPPLIER" },
         href: "/admin/supplier-applications",
-      },
-      {
-        key: "drone-applications",
-        title: "درخواست پهپاد",
-        icon: Building2,
-        resource: "supplier-applications",
-        countParams: { applicationCategory: "DRONE" },
-        href: "/admin/drone-applications",
-      },
-      {
-        key: "combine-applications",
-        title: "درخواست کمباین",
-        icon: Building2,
-        resource: "supplier-applications",
-        countParams: { applicationCategory: "COMBINE" },
-        href: "/admin/combine-applications",
+        pending: true,
       },
       {
         key: "businesses",
         title: "تأمین‌کنندگان",
+        hint: "کسب‌وکارهای فعال",
         icon: Store,
         resource: "businesses",
         countParams: { applicationCategory: "SUPPLIER" },
         href: "/admin/businesses",
       },
       {
+        key: "supplier-trust",
+        title: "اعتبار تأمین‌کننده",
+        hint: "بررسی مدارک اعتبار",
+        icon: Building2,
+        href: "/admin/supplier-trust-verifications",
+        countless: true,
+      },
+    ],
+  },
+  {
+    title: "پهپاد",
+    description: "عضویت، کسب‌وکار و ناوگان پهپاد",
+    cards: [
+      {
+        key: "drone-applications",
+        title: "عضویت پهپاد",
+        hint: "درخواست‌های عضویت",
+        icon: Building2,
+        resource: "supplier-applications",
+        countParams: { applicationCategory: "DRONE" },
+        href: "/admin/drone-applications",
+        pending: true,
+      },
+      {
         key: "drone-businesses",
-        title: "کسب‌وکار پهپاد",
+        title: "کسب‌وکارهای پهپاد",
+        hint: "پروفایل‌های تأییدشده",
         icon: Store,
         resource: "businesses",
         countParams: { applicationCategory: "DRONE" },
         href: "/admin/drone-businesses",
       },
       {
+        key: "equipment-drone",
+        title: "ناوگان پهپاد",
+        hint: "ماشین‌ها و تجهیزات",
+        icon: Tractor,
+        resource: "equipment",
+        countParams: { equipmentKind: "DRONE" },
+        href: "/admin/equipment/drone",
+      },
+    ],
+  },
+  {
+    title: "کمباین",
+    description: "عضویت، کسب‌وکار و ناوگان کمباین",
+    cards: [
+      {
+        key: "combine-applications",
+        title: "عضویت کمباین",
+        hint: "درخواست‌های عضویت",
+        icon: Building2,
+        resource: "supplier-applications",
+        countParams: { applicationCategory: "COMBINE" },
+        href: "/admin/combine-applications",
+        pending: true,
+      },
+      {
         key: "combine-businesses",
-        title: "کسب‌وکار کمباین",
+        title: "کسب‌وکارهای کمباین",
+        hint: "پروفایل‌های تأییدشده",
         icon: Store,
         resource: "businesses",
         countParams: { applicationCategory: "COMBINE" },
         href: "/admin/combine-businesses",
       },
       {
-        key: "equipment-drone",
-        title: "ماشین‌های پهپاد",
-        icon: Tractor,
-        resource: "equipment",
-        countParams: { equipmentKind: "DRONE" },
-        href: "/admin/equipment/drone",
-      },
-      {
         key: "equipment-combine",
-        title: "ماشین‌های کمباین",
+        title: "ناوگان کمباین",
+        hint: "ماشین‌ها و تجهیزات",
         icon: Tractor,
         resource: "equipment",
         countParams: { equipmentKind: "COMBINE" },
@@ -138,25 +166,67 @@ const sections: DashboardSection[] = [
     ],
   },
   {
-    title: "ارتقاء و پشتیبانی",
+    title: "محتوا و کاربران",
+    cards: [
+      { key: "users", title: "کاربران", hint: "همه حساب‌ها", icon: Users, resource: "users", href: "/admin/users" },
+      {
+        key: "classified-listings",
+        title: "آگهی‌ها",
+        hint: "آگهی‌های طبقه‌بندی‌شده",
+        icon: FileText,
+        resource: "classified-listings",
+        href: "/admin/classified-listings",
+      },
+      {
+        key: "owner-products",
+        title: "محصولات",
+        hint: "ثبت محصول مالکان",
+        icon: Package,
+        resource: "owner-products",
+        href: "/admin/owner-products",
+      },
+      { key: "videos", title: "ویدیوها", hint: "محتوای ویدیویی", icon: Video, resource: "videos", href: "/admin/videos" },
+      {
+        key: "articles",
+        title: "مقالات",
+        hint: "محتوای متنی",
+        icon: Newspaper,
+        resource: "articles",
+        href: "/admin/articles",
+      },
+      { key: "events", title: "رویدادها", hint: "تقویم رویدادها", icon: Calendar, resource: "events", href: "/admin/events" },
+      { key: "tags", title: "برچسب‌ها", hint: "برچسب محتوا", icon: Hash, resource: "tags", href: "/admin/tags" },
+    ],
+  },
+  {
+    title: "پشتیبانی و رشد",
     cards: [
       {
         key: "promotions",
-        title: "ارتقاء و تبلیغ",
+        title: "تبلیغات و ارتقاء",
+        hint: "کمپین و جایگاه ویژه",
         icon: Megaphone,
         href: "/admin/promotions",
         countless: true,
       },
-      { key: "notifications", title: "اعلان‌ها", icon: Bell, resource: "notifications", href: "/admin/notifications" },
-      { key: "reports", title: "گزارش‌ها", icon: Flag, resource: "reports", href: "/admin/reports" },
+      {
+        key: "notifications",
+        title: "اعلان‌ها",
+        hint: "پیام‌های سیستمی",
+        icon: Bell,
+        resource: "notifications",
+        href: "/admin/notifications",
+      },
+      { key: "reports", title: "گزارش‌ها", hint: "گزارش تخلف کاربران", icon: Flag, resource: "reports", href: "/admin/reports" },
       {
         key: "reviews",
         title: "نظرات",
+        hint: "بررسی نظرات",
         icon: MessageSquareQuote,
         resource: "reviews",
         href: "/admin/reviews",
       },
-      { key: "tickets", title: "تیکت‌ها", icon: Ticket, resource: "tickets", href: "/admin/tickets" },
+      { key: "tickets", title: "تیکت‌ها", hint: "پشتیبانی کاربران", icon: Ticket, resource: "tickets", href: "/admin/tickets" },
     ],
   },
   {
@@ -165,29 +235,33 @@ const sections: DashboardSection[] = [
       {
         key: "platform-settings",
         title: "تنظیمات پلتفرم",
+        hint: "پیکربندی کلی",
         icon: Settings,
         href: "/admin/platform-settings",
         countless: true,
       },
       {
         key: "search-suggestions",
-        title: "جستجوهای پرطرفدار",
+        title: "پیشنهادهای جستجو",
+        hint: "عبارت‌های پیشنهادی",
         icon: Search,
         href: "/admin/platform-settings/search-suggestions",
         countless: true,
       },
       {
-        key: "market-prices",
-        title: "قیمت‌های میدان",
-        icon: DollarSign,
-        href: "/admin/market-prices",
+        key: "promotion-fees",
+        title: "تعرفه تبلیغات",
+        hint: "هزینه ارتقاء",
+        icon: Megaphone,
+        href: "/admin/platform-settings/promotion-fees",
         countless: true,
       },
       {
-        key: "promotion-fees",
-        title: "تعرفه ارتقاء",
-        icon: Megaphone,
-        href: "/admin/platform-settings/promotion-fees",
+        key: "market-prices",
+        title: "قیمت بازار",
+        hint: "نرخ‌های میدان",
+        icon: DollarSign,
+        href: "/admin/market-prices",
         countless: true,
       },
     ],
@@ -218,41 +292,68 @@ export const AdminDashboard = () => {
   );
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-10" dir="rtl">
       <div>
-        <h1 className="text-xl font-semibold">داشبورد مدیریت</h1>
-        <p className="text-sm text-muted-foreground">
-          آگهی، محصول، تأمین‌کننده، پهپاد، کمباین، ارتقاء رایگان و پشتیبانی
+        <h1 className="text-xl font-semibold tracking-tight">داشبورد مدیریت</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          بررسی صف‌های تأیید، کسب‌وکارها، محتوا و تنظیمات
         </p>
       </div>
 
       {sections.map((section) => (
         <div key={section.title} className="space-y-3">
-          <div>
-            <h2 className="text-sm font-semibold text-foreground">{section.title}</h2>
+          <div className="border-b border-border/60 pb-2">
+            <h2 className="text-sm font-semibold">{section.title}</h2>
             {section.description ? (
-              <p className="text-xs text-muted-foreground">{section.description}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{section.description}</p>
             ) : null}
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {section.cards.map((card) => {
               const total = countByKey[card.key];
               const Icon = card.icon;
+              const showCount = !card.countless && card.resource != null;
+              const hasPending = card.pending && typeof total === "number" && total > 0;
+
               return (
-                <Link key={card.key} href={card.href} className="block transition-opacity hover:opacity-90">
-                  <Card>
-                    <CardHeader className="flex flex-row items-center justify-between pb-2">
-                      <CardTitle className="text-sm font-medium">{card.title}</CardTitle>
-                      <Icon className="size-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-2xl font-bold">
-                        {card.countless || card.resource == null
-                          ? "→"
-                          : typeof total === "number"
-                            ? total.toLocaleString("fa-IR")
-                            : "—"}
-                      </p>
+                <Link
+                  key={card.key}
+                  href={card.href}
+                  className="group block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Card
+                    className={cn(
+                      "h-full border-border/70 transition-colors group-hover:border-foreground/20 group-hover:bg-muted/30",
+                      hasPending && "border-amber-500/40 bg-amber-500/5",
+                    )}
+                  >
+                    <CardContent className="flex items-start gap-3 p-4">
+                      <div
+                        className={cn(
+                          "flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground",
+                          hasPending && "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+                        )}
+                      >
+                        <Icon className="size-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-medium leading-snug">{card.title}</p>
+                          <p
+                            className={cn(
+                              "text-lg font-semibold tabular-nums leading-none",
+                              hasPending && "text-amber-700 dark:text-amber-400",
+                            )}
+                          >
+                            {showCount
+                              ? typeof total === "number"
+                                ? total.toLocaleString("fa-IR")
+                                : "—"
+                              : "→"}
+                          </p>
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">{card.hint}</p>
+                      </div>
                     </CardContent>
                   </Card>
                 </Link>

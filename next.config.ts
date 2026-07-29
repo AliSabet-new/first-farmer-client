@@ -64,8 +64,8 @@ const storageRemotePatterns = (() => {
     "http://localhost:5000",
     "http://127.0.0.1:3000",
     "http://127.0.0.1:5000",
-    "http://192.168.1.3:3000",
-    "http://192.168.1.3:3000",
+    "http://10.47.162.98:3000",
+    "http://10.47.162.98:3000",
   ]) {
     pushRemotePattern(patterns, candidate);
   }
@@ -75,7 +75,7 @@ const storageRemotePatterns = (() => {
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
-  allowedDevOrigins: ["192.168.1.3"],
+  allowedDevOrigins: ["10.47.162.98"],
   async rewrites() {
     return [
       {

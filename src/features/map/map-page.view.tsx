@@ -655,17 +655,14 @@ export const MapPageView = () => {
             <ChevronRight className="size-5" />
           </button>
 
-          <div className="min-w-0 flex-1 rounded-2xl border border-border/70 bg-background/95 px-3.5 py-2.5 text-center shadow-md backdrop-blur-md">
+          <div className="min-w-0 flex-1 rounded-2xl border border-border/70 bg-background/95 px-3.5 py-2.25 text-center shadow-md backdrop-blur-md">
             <p className="text-[13px] font-semibold leading-5 tracking-tight text-foreground">
               محصولات سرِ زمین
             </p>
-            <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
+            {/* <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
               (محصولات در حال برداشت و قبل از برداشت)
-            </p>
-            <p className="mt-1.5 text-[11px] leading-4">
-              <span className="font-medium text-destructive">توجه:</span>{" "}
-              <span className="text-foreground/85">برای مشاهده روی نقشه کلیک کنید</span>
-            </p>
+            </p> */}
+           
           </div>
         </motion.div>
       </header>

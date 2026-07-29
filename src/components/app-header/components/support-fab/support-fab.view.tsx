@@ -24,7 +24,7 @@ export const SupportFab = ({
           onClick={onOpenWelcome}
           className={cn(
             "relative flex size-14 items-center justify-center overflow-hidden rounded-full",
-            "border border-primary/30 bg-primary/80 shadow-lg",
+            "border border-muted-foreground/50 bg-white shadow-lg",
             "transition-all hover:shadow-xl active:scale-95",
           )}
           aria-label={isOpen ? "بستن پشتیبانی" : "پشتیبانی اول کشاورز"}

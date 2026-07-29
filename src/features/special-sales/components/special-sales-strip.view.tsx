@@ -74,7 +74,10 @@ export const SpecialSalesStrip = ({
       style={SPECIAL_SALE_MESH_BG}
     >
       <div className="flex flex-col gap-2.5 px-3 pb-3 pt-0.5">
-        <header dir="rtl" className="grid grid-cols-[1fr_auto] items-center gap-2 pt-2">
+        <header
+          dir="rtl"
+          className="grid grid-cols-[1fr_auto] items-center gap-2 pt-2"
+        >
           <div className="min-w-0 text-right">
             <h2 className="text-[14px] font-bold leading-tight text-gray-900">
               🔥 پیشنهادات منتخب اول کشاورز 🔥
@@ -132,7 +135,9 @@ export const SpecialSalesStrip = ({
                   <div className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-rose-500 to-orange-500 shadow-md">
                     <ChevronLeft size={24} className="text-white" />
                   </div>
-                  <span className="text-sm font-bold text-gray-700">مشاهده همه</span>
+                  <span className="text-sm font-bold text-gray-700">
+                    مشاهده همه
+                  </span>
                   <span className="text-xs text-gray-500">فروش‌های ویژه</span>
                 </Link>
               </SwiperSlide>
@@ -155,7 +160,8 @@ const SpecialSaleHorizontalCard = ({
   index: number;
   isActive: boolean;
 }) => {
-  const hasDiscount = item.discountPercent != null && item.discountedPriceLabel != null;
+  const hasDiscount =
+    item.discountPercent != null && item.discountedPriceLabel != null;
 
   return (
     <Link
@@ -201,7 +207,9 @@ const SpecialSaleHorizontalCard = ({
         {item.cityName ? (
           <div className="flex items-center gap-0.5">
             <MapPin size={11} className="shrink-0 text-gray-400" />
-            <span className="line-clamp-1 text-[10px] text-gray-500">{item.cityName}</span>
+            <span className="line-clamp-1 text-[10px] text-gray-500">
+              {item.cityName}
+            </span>
           </div>
         ) : (
           <span className="h-[14px]" />
@@ -218,23 +226,28 @@ const SpecialSaleHorizontalCard = ({
                 ) : null}
                 <p className="text-[14px] font-bold leading-tight text-red-600">
                   {item.discountedPriceLabel}
-                  <span className="mr-0.5 text-[9px] font-medium text-red-600">تومان</span>
+                  <span className="mr-0.5 text-[9px] font-medium text-red-600">
+                    تومان
+                  </span>
                 </p>
               </>
             ) : item.priceLabel ? (
               <p className="text-[14px] font-bold text-red-600">
                 {item.priceLabel}
-                <span className="mr-0.5 text-[9px] font-medium text-red-600">تومان</span>
+                <span className="mr-0.5 text-[9px] font-medium text-red-600">
+                  تومان
+                </span>
               </p>
             ) : (
               <p className="text-[12px] font-medium text-red-600">توافقی</p>
             )}
           </div>
-          <span className="shrink-0 text-[11px] font-medium text-newreezGreen">
+         
+        </div>
+        <p className="shrink-0 text-[11px] font-medium text-muted-foreground text-left">
             مشاهده
             <ChevronLeft size={14} className="mr-0.5 inline" />
-          </span>
-        </div>
+          </p>
       </div>
     </Link>
   );
@@ -263,9 +276,16 @@ const SpecialSalesStripShimmerCards = () => {
 };
 
 export const SpecialSalesStripShimmer = () => (
-  <div className="min-w-0 w-full overflow-hidden pb-2 pt-0" style={SPECIAL_SALE_MESH_BG} aria-hidden>
+  <div
+    className="min-w-0 w-full overflow-hidden pb-2 pt-0"
+    style={SPECIAL_SALE_MESH_BG}
+    aria-hidden
+  >
     <div className="flex flex-col gap-2.5 px-3 pb-3 pt-0.5">
-      <header dir="rtl" className="grid grid-cols-[1fr_auto] items-center gap-2 pt-2">
+      <header
+        dir="rtl"
+        className="grid grid-cols-[1fr_auto] items-center gap-2 pt-2"
+      >
         <div className="space-y-1.5 text-right">
           <Shimmer className="h-4 w-48" />
           <Shimmer className="h-3 w-36" />

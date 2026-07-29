@@ -29,6 +29,11 @@ export interface MenuItem {
   icon: IconName;
 }
 
+export interface MenuGroup {
+  label: string;
+  items: MenuItem[];
+}
+
 export interface SidebarHeaderConfig {
   title: string;
   subtitle: string;
@@ -50,7 +55,9 @@ export interface SidebarLinkItem {
 
 export interface AppSidebarProps {
   linkItems?: SidebarLinkItem[];
-  menuItems: MenuItem[];
+  /** Flat menu (legacy). Prefer menuGroups for sectioned sidebars. */
+  menuItems?: MenuItem[];
+  menuGroups?: MenuGroup[];
   header: SidebarHeaderConfig;
   settingsItems?: SidebarSettingsItem[];
   showUser?: boolean;

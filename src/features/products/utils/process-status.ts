@@ -92,3 +92,13 @@ export function processStatusToneClass(processStatus?: string | null): string {
   if (status === "BEFORE_HARVEST") return "text-emerald-700";
   return "text-gray-600";
 }
+
+export function processStatusBadgeClass(processStatus?: string | null): string {
+  const status = normalizeProcessStatus(processStatus);
+  if (status === "HARVESTING") return "bg-orange-100 text-orange-700";
+  if (status === "HARVESTED") return "bg-emerald-100 text-emerald-700";
+  if (status === "READY_TO_HARVEST") return "bg-emerald-100 text-emerald-700";
+  if (status === "PRE_SALE") return "bg-amber-100 text-amber-700";
+  if (status === "BEFORE_HARVEST") return "bg-emerald-50 text-emerald-800";
+  return "bg-gray-100 text-gray-600";
+}

@@ -98,6 +98,15 @@ export const MARKETPLACE_REQUEST_STATUS_LABELS: Record<MarketplaceRequestStatus,
   FULFILLED: "تکمیل شده",
 };
 
+export const MARKETPLACE_REQUEST_APPROVAL_LABELS: Record<
+  "PENDING" | "APPROVED" | "REJECTED",
+  string
+> = {
+  PENDING: "در انتظار تأیید",
+  APPROVED: "تأیید شده",
+  REJECTED: "رد شده",
+};
+
 export const MARKETPLACE_PROPOSAL_STATUS_LABELS: Record<MarketplaceProposalStatus, string> = {
   PENDING: "در انتظار",
   ACCEPTED: "پذیرفته شده",

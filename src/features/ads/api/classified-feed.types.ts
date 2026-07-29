@@ -53,6 +53,7 @@ export type ClassifiedFeedItem = {
   isNegotiable: boolean;
   isShopInquiry: boolean;
   discountPercent: number | null;
+  categoryId: number | null;
   categoryName: string | null;
   publishedAt: string | null;
   promotionTier: number | null;

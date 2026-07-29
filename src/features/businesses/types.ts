@@ -24,6 +24,8 @@ export type MarketplaceRequestStatus =
   | "CLOSED"
   | "CANCELLED"
   | "FULFILLED";
+
+export type MarketplaceRequestApprovalStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type MarketplaceProposalStatus =
   | "PENDING"
   | "ACCEPTED"
@@ -341,7 +343,11 @@ export type MarketplaceRequest = {
   kind: "PRODUCT";
   visibility: MarketplaceRequestVisibility;
   targetBusinessId?: number | null;
-  targetBusiness?: BusinessProfile;
+  targetBusiness?: {
+    id: number;
+    name: string;
+    slug?: string;
+  } | null;
   catalogProductId?: number | null;
   catalogProduct?: CatalogProduct;
   title: string;
@@ -361,7 +367,12 @@ export type MarketplaceRequest = {
   budgetPrice?: string | number | null;
   targetSupplierRoles?: SupplierRole[] | null;
   status: MarketplaceRequestStatus;
+  approvalStatus?: MarketplaceRequestApprovalStatus | null;
+  acceptedProposalId?: number | null;
   proposalsCount?: number;
+  acceptedQuantity?: number | string | null;
+  remainingQuantity?: number | string | null;
+  proposals?: MarketplaceProposal[];
   createdAt: string;
   updatedAt: string;
 };

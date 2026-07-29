@@ -35,6 +35,7 @@ export const normalizeClassifiedFeedItem = (item: ClassifiedFeedApiItem): Classi
     isNegotiable: isNegotiable || (!hasPrice && !isShop),
     isShopInquiry: !hasPrice && isShop && !isNegotiable,
     discountPercent,
+    categoryId: item.categoryId ?? null,
     categoryName: item.categoryName,
     publishedAt: item.publishedAt,
     promotionTier: item.promotionTier ?? null,

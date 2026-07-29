@@ -56,6 +56,10 @@ export const useMarketplaceRequestDetail = (requestId: number) => {
       return response.data;
     },
     staleTime: 15_000,
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      return data?.status === "OPEN" ? 20_000 : false;
+    },
   });
 };
 
@@ -133,7 +137,7 @@ export type CreateProposalPayload = {
   price: number;
   message?: string;
   deliveryDays?: number;
-  availableQty?: number;
+  availableQty: number;
 };
 
 export const useCreateProposal = () => {
@@ -162,16 +166,24 @@ export const useAcceptProposal = (requestId: number) => {
 
   return useMutation({
     mutationFn: async (proposalId: number) => {
-      const response = await api.post<ApiResponse<{ orderId: number; requestId: number; proposalId: number }>>(
-        `/marketplace/proposals/${proposalId}/accept`,
-      );
+      const response = await api.post<
+        ApiResponse<{
+          orderId: number;
+          requestId: number;
+          proposalId: number;
+          remainingQuantity?: number;
+          fulfilled?: boolean;
+        }>
+      >(`/marketplace/proposals/${proposalId}/accept`);
       return response.data;
     },
     onSuccess: (data) => {
       toast.success(
-        data?.orderId
-          ? `پیشنهاد پذیرفته شد — سفارش #${data.orderId}`
-          : "پیشنهاد پذیرفته شد",
+        data?.fulfilled
+          ? "پیشنهاد پذیرفته شد و درخواست تکمیل شد"
+          : data?.orderId
+            ? `پیشنهاد پذیرفته شد — سفارش #${data.orderId}`
+            : "پیشنهاد پذیرفته شد",
       );
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.request(requestId) });
@@ -199,11 +211,14 @@ export const useCancelMarketplaceRequest = (requestId: number) => {
   });
 };
 
-export const useMyMarketplaceOrders = () => {
+export const useMyMarketplaceOrders = (role?: "buyer" | "supplier") => {
   const query = useQuery({
-    queryKey: marketplaceKeys.myOrders(),
+    queryKey: [...marketplaceKeys.myOrders(), role ?? "all"] as const,
     queryFn: async () => {
-      const response = await api.get<ApiResponse<MarketplaceOrder[]>>("/marketplace/orders/mine");
+      const qs = role ? `?role=${role}` : "";
+      const response = await api.get<ApiResponse<MarketplaceOrder[]>>(
+        `/marketplace/orders/mine${qs}`,
+      );
       return response.data ?? [];
     },
     staleTime: 30_000,

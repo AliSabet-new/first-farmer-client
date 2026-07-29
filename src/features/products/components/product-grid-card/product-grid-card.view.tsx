@@ -1,6 +1,7 @@
 "use client";
 
-import { Box, MapPin, Play, Zap } from "lucide-react";
+import { Fragment, type ReactNode } from "react";
+import { MapPin, Play, Zap } from "lucide-react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
 
@@ -22,6 +23,29 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
   const badgeTone = item.promotionBadgeLabel ? getPromotionBadgeTone(item.promotionTier) : null;
   const showTime = shouldShowListingTime(item.publishedAt);
   const timeLabel = formatRelativeListingTime(item.publishedAt);
+  const locationLabel = [item.provinceName, item.cityName].filter(Boolean).join("، ");
+  const weightMeta =
+    item.weightLabel && item.weightUnit
+      ? `${item.weightLabel} ${item.weightUnit}`
+      : null;
+  const metaParts = [
+    weightMeta
+      ? {
+          key: "weight",
+          node: <span className="font-semibold text-gray-700">{weightMeta}</span>,
+        }
+      : null,
+    item.processStatusLabel
+      ? {
+          key: "process",
+          node: (
+            <span className={`font-semibold ${processStatusToneClass(item.processStatus)}`}>
+              {item.processStatusLabel}
+            </span>
+          ),
+        }
+      : null,
+  ].filter(Boolean) as Array<{ key: string; node: ReactNode }>;
 
   return (
     <Link
@@ -68,51 +92,49 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
         </div>
 
         <div className="flex flex-1 flex-col gap-1 p-2">
-          <h3 className="line-clamp-2 min-h-[2.25rem] text-xs font-bold leading-tight text-gray-900">
+          <h3 className="line-clamp-1  text-xs font-bold leading-tight text-gray-900">
             {item.title}
           </h3>
 
-          <div className="flex min-w-0 items-center gap-1 text-[10px] text-gray-500">
-            {item.weightLabel && (
-              <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-gray-600">
-                <Box size={10} className="text-gray-400" />
-                {item.weightLabel} {item.weightUnit}
-              </span>
-            )}
-            {item.weightLabel && item.cityName && <span className="text-gray-300">|</span>}
-            {item.cityName && (
-              <span className="inline-flex min-w-0 items-center gap-0.5 truncate">
-                <MapPin size={10} className="shrink-0 text-gray-400" />
-                {item.cityName}
-              </span>
-            )}
-          </div>
-
-          {item.processStatusLabel ? (
-            <p className={`text-[10px] font-semibold ${processStatusToneClass(item.processStatus)}`}>
-              {item.processStatusLabel}
-            </p>
+          {metaParts.length > 0 ? (
+            <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[10px]">
+              {metaParts.map((part, index) => (
+                <Fragment key={part.key}>
+                  {index > 0 ? <span className="text-gray-300">|</span> : null}
+                  {part.node}
+                </Fragment>
+              ))}
+            </div>
           ) : null}
 
-          <div className="mt-auto flex items-end justify-between gap-1 border-t border-gray-100 pt-1.5">
-            {showTime ? (
-              <span className="text-[9px] text-gray-400">{timeLabel}</span>
-            ) : (
-              <span />
-            )}
-
-            <div className="text-left">
-              {item.isNegotiable ? (
-                <span className="text-[10px] font-bold text-gray-600">توافقی</span>
-              ) : hasDiscount ? (
-                <div className="flex flex-col items-end">
-                  <span className="text-[9px] text-gray-400 line-through">{item.priceLabel}</span>
-                  <span className="text-[10px] font-bold text-red-600">{item.discountedPriceLabel}</span>
-                </div>
-              ) : (
-                <span className="text-[10px] font-bold text-emerald-600">{item.priceLabel}</span>
-              )}
+          {locationLabel ? (
+            <div className="flex min-w-0 items-center gap-0.5 text-[10px] text-gray-500">
+              <MapPin size={10} className="shrink-0 text-gray-400" />
+              <span className="truncate">{locationLabel}</span>
             </div>
+          ) : null}
+
+          {showTime && timeLabel ? (
+            <p className="text-[9px] text-gray-400">{timeLabel}</p>
+          ) : null}
+
+          <div className="mt-auto border-t border-gray-100 pt-1.5 text-left">
+            {item.isNegotiable ? (
+              <span className="text-[10px] font-bold text-gray-600">توافقی</span>
+            ) : hasDiscount ? (
+              <div className="flex flex-col items-end">
+                <span className="text-[9px] text-gray-400 line-through">{item.priceLabel}</span>
+                <span className="text-[10px] font-bold text-gray-800">
+                  {item.discountedPriceLabel}
+                  <span className="mr-0.5 text-[9px] font-medium text-gray-500">تومان</span>
+                </span>
+              </div>
+            ) : item.priceLabel ? (
+              <span className="text-[10px] font-bold text-gray-800">
+                {item.priceLabel}
+                <span className="mr-0.5 text-[9px] font-medium text-gray-500">تومان</span>
+              </span>
+            ) : null}
           </div>
         </div>
       </article>

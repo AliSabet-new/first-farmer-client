@@ -24,8 +24,8 @@ export const BlogSearchHeader = ({ value, onChange, onSubmit, onClear }: BlogSea
           type="text"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="جستجوی مقالات"
-          aria-label="جستجوی مقالات"
+          placeholder="جستجوی مجله"
+          aria-label="جستجوی مجله"
           className="w-full rounded-xl bg-transparent py-2 pe-3 ps-16 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none"
         />
 

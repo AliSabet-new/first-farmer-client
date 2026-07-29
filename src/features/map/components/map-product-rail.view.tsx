@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Image } from "@/components/app-image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronLeft, ChevronUp, MapPin } from "lucide-react";
@@ -28,10 +28,12 @@ export const MapProductRail = ({
   collapseSignal = 0,
 }: MapProductRailProps) => {
   const [expanded, setExpanded] = useState(false);
+  const [prevCollapseSignal, setPrevCollapseSignal] = useState(collapseSignal);
 
-  useEffect(() => {
+  if (collapseSignal !== prevCollapseSignal) {
+    setPrevCollapseSignal(collapseSignal);
     if (collapseSignal > 0) setExpanded(false);
-  }, [collapseSignal]);
+  }
 
   if (hidden || items.length === 0) return null;
 
@@ -45,7 +47,7 @@ export const MapProductRail = ({
       className="pointer-events-none absolute inset-x-0 bottom-0 z-20 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
       <div className="pointer-events-auto mx-auto w-full max-w-3xl px-3">
-        <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0a1a12]/92 shadow-[0_16px_50px_rgba(0,0,0,0.45)] backdrop-blur-2xl">
+        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-[0_16px_50px_rgba(0,0,0,0.12)]">
           {/* Peek / header line */}
           <button
             type="button"
@@ -53,24 +55,14 @@ export const MapProductRail = ({
             className="relative flex w-full items-center gap-3 px-3.5 pb-2.5 pt-3.5 text-right"
             aria-expanded={expanded}
           >
-            <span className="absolute left-1/2 top-1.5 h-1 w-9 -translate-x-1/2 rounded-full bg-white/25" />
+            <span className="absolute left-1/2 top-1.5 h-1 w-9 -translate-x-1/2 rounded-full bg-gray-200" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[11px] font-semibold text-secondary/90">کاوش سریع</p>
-              <p className="truncate text-sm font-bold text-white">
+              <p className="truncate text-[11px] font-semibold text-primary">کاوش سریع</p>
+              <p className="truncate text-sm font-bold text-gray-800">
                 {expanded ? "محصولات نزدیک روی نقشه" : `${countLabel} محصول روی نقشه`}
               </p>
             </div>
-
-            <Link
-              href="/products?onMap=true"
-              onClick={(event) => event.stopPropagation()}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-primary/40 bg-primary px-2.5 py-1.5 text-[11px] font-black text-primary-foreground"
-            >
-              همه
-              <ChevronLeft className="size-3.5" />
-            </Link>
-
-            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/12 bg-white/5 text-white/80">
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-500">
               {expanded ? <ChevronDown className="size-4" /> : <ChevronUp className="size-4" />}
             </span>
           </button>
@@ -107,10 +99,10 @@ export const MapProductRail = ({
                         transition={{ delay: 0.03 + index * 0.02 }}
                         onClick={() => onSelect(item)}
                         className={cn(
-                          "group relative w-[196px] shrink-0 overflow-hidden rounded-xl border text-right shadow-lg transition duration-300",
+                          "group relative w-[196px] shrink-0 overflow-hidden rounded-xl border text-right shadow-sm transition duration-300",
                           active
-                            ? "border-primary/70 bg-[#10261a]/95 ring-1 ring-primary/40"
-                            : "border-white/12 bg-[#0b1f14]/88 hover:border-primary/40 hover:bg-[#10261a]/90",
+                            ? "border-primary ring-2 ring-primary/20"
+                            : "border-gray-200 hover:border-primary/40",
                         )}
                       >
                         <div className="relative h-[118px] w-full overflow-hidden">
@@ -122,27 +114,38 @@ export const MapProductRail = ({
                             sizes="196px"
                             unoptimized
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#07140e] via-[#07140e]/25 to-transparent" />
+                      
 
-                          {price ? (
-                            <span className="absolute bottom-2.5 right-2.5 rounded-md bg-secondary px-2.5 py-1 text-[10px] font-black text-secondary-foreground shadow-md">
-                              {price}
-                            </span>
-                          ) : (
-                            <span className="absolute bottom-2.5 right-2.5 rounded-md bg-white/90 px-2.5 py-1 text-[10px] font-bold text-slate-700">
-                              توافقی
-                            </span>
-                          )}
+                       
                         </div>
 
-                        <div className="space-y-1.5 px-3.5 py-3">
-                          <p className="line-clamp-2 min-h-[2.4rem] text-[13px] font-bold leading-5 text-white">
+                        <div className={cn(
+                          "flex flex-col gap-1.5 px-3 py-2.5 transition duration-300",
+                          active ? "bg-primary/5" : "bg-white",
+                        )}>
+                          <p className="line-clamp-2 text-[13px] font-bold leading-5 text-gray-900">
                             {title}
                           </p>
-                          <p className="inline-flex max-w-full items-center gap-1 text-[11px] text-white/55">
-                            <MapPin className="size-3 shrink-0 text-primary" />
-                            <span className="truncate">{location}</span>
-                          </p>
+                          {location && (
+                            <p className="flex max-w-full items-center gap-1 text-[11px] text-gray-500">
+                              <MapPin className="size-3 shrink-0 text-primary" />
+                              <span className="truncate">{location}</span>
+                            </p>
+                          )}
+                          <div className="pt-0.5">
+                            {price ? (
+                              <span className={cn(
+                                "inline-block rounded-lg px-2.5 py-1 text-[11px] font-bold text-primary",
+                                active ? "bg-primary/15" : "bg-primary/10",
+                              )}>
+                                {price}
+                              </span>
+                            ) : (
+                              <span className="inline-block rounded-lg bg-gray-100 px-2.5 py-1 text-[11px] font-semibold text-gray-400">
+                                توافقی
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </motion.button>
                     );

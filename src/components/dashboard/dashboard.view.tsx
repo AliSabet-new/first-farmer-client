@@ -75,8 +75,14 @@ function Icon({ name, className }: { name: IconName; className?: string }) {
   return <IconComponent className={className} />;
 }
 
+function isMenuItemActive(pathname: string, url: string) {
+  if (url === "/admin") return pathname === "/admin";
+  return pathname === url || pathname.startsWith(`${url}/`);
+}
+
 export function AppSidebar({
-  menuItems,
+  menuItems = [],
+  menuGroups,
   linkItems,
   header,
   settingsItems = [],
@@ -84,6 +90,12 @@ export function AppSidebar({
   ...props
 }: AppSidebarProps & React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname();
+  const groups =
+    menuGroups && menuGroups.length > 0
+      ? menuGroups
+      : menuItems.length > 0
+        ? [{ label: "منوی اصلی", items: menuItems }]
+        : [];
 
   return (
     <Sidebar collapsible="icon" {...props} side="right">
@@ -97,9 +109,7 @@ export function AppSidebar({
                     <Icon name={header.icon} className="size-4" />
                   </div>
                   <div className="grid flex-1 text-right text-sm leading-tight">
-                    <span className="truncate font-semibold">
-                      {header.title}
-                    </span>
+                    <span className="truncate font-semibold">{header.title}</span>
                     <span className="truncate text-xs">{header.subtitle}</span>
                   </div>
                 </Link>
@@ -119,38 +129,16 @@ export function AppSidebar({
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>لینک‌های سریع</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {linkItems?.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={pathname === item.url}
-                    tooltip={item.title}
-                  >
-                    <Link href={item.url}>
-                      <Icon name={item.icon} />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>منوی اصلی</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {menuItems.map((item) => {
-                const isActive = pathname === item.url;
-                return (
+        {linkItems && linkItems.length > 0 ? (
+          <SidebarGroup>
+            <SidebarGroupLabel>لینک‌های سریع</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {linkItems.map((item) => (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton
                       asChild
-                      isActive={isActive}
+                      isActive={pathname === item.url}
                       tooltip={item.title}
                     >
                       <Link href={item.url}>
@@ -159,49 +147,67 @@ export function AppSidebar({
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ) : null}
 
-        {settingsItems.length > 0 && (
+        {groups.map((group) => (
+          <SidebarGroup key={group.label}>
+            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {group.items.map((item) => (
+                  <SidebarMenuItem key={`${group.label}-${item.url}`}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isMenuItemActive(pathname, item.url)}
+                      tooltip={item.title}
+                    >
+                      <Link href={item.url}>
+                        <Icon name={item.icon} />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
+
+        {settingsItems.length > 0 ? (
           <SidebarGroup>
             <SidebarGroupLabel>تنظیمات</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {settingsItems.map((item) => {
-                  const isActive = pathname === item.url;
-                  return (
-                    <SidebarMenuItem key={item.title}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={isActive}
-                        tooltip={item.title}
-                      >
-                        <Link href={item.url}>
-                          <Icon name={item.icon} />
-                          <span>{item.title}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
+                {settingsItems.map((item) => (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isMenuItemActive(pathname, item.url)}
+                      tooltip={item.title}
+                    >
+                      <Link href={item.url}>
+                        <Icon name={item.icon} />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
-        )}
-        {}
+        ) : null}
       </SidebarContent>
-      {showUser && (
+      {showUser ? (
         <SidebarFooter>
           <SidebarMenu>
-            <SidebarMenuItem className="flex items-center w-full">
-              {/* Todo: Add user profile */}
-            </SidebarMenuItem>
+            <SidebarMenuItem className="flex w-full items-center" />
           </SidebarMenu>
         </SidebarFooter>
-      )}
+      ) : null}
     </Sidebar>
   );
 }

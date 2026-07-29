@@ -1,26 +1,46 @@
 "use client";
 
+import { Image } from "@/components/app-image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ChevronRight, Loader2 } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ChevronRight, Loader2, MapPin } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
+import type {
+  MarketplaceProposalStatus,
+  MarketplaceRequestStatus,
+} from "@/features/businesses/types";
 import {
   MARKETPLACE_DELIVERY_MODE_LABELS,
   MARKETPLACE_PRICE_PREFERENCE_LABELS,
   formatPrice,
   MARKETPLACE_PROPOSAL_STATUS_LABELS,
+  MARKETPLACE_REQUEST_APPROVAL_LABELS,
   MARKETPLACE_REQUEST_STATUS_LABELS,
   MARKETPLACE_VISIBILITY_LABELS,
   PRICE_UNIT_LABELS,
   SUPPLIER_ROLE_LABELS,
+  categoriesOccupiedByBusiness,
 } from "@/features/businesses/utils/marketplace-labels.utils";
+import { CreateProposalSheet } from "@/features/marketplace/create-proposal-sheet.view";
 import {
   useAcceptProposal,
   useCancelMarketplaceRequest,
   useMarketplaceRequestDetail,
 } from "@/features/marketplace/api/use-marketplace.api";
+import {
+  canAcceptMarketplaceProposal,
+  formatMarketplaceDate,
+  formatMarketplaceDateTime,
+  formatMarketplaceQuantity,
+  isMarketplaceRequestExpired,
+  toQuantityNumber,
+} from "@/features/marketplace/marketplace-request.utils";
+import { useProfile } from "@/features/profile/api/use-profile.api";
+import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { cn } from "@/lib/utils";
 
 export type RequestDetailPageViewProps = {
@@ -29,188 +49,466 @@ export type RequestDetailPageViewProps = {
 
 export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps) => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const fromBusiness = searchParams.get("from") === "business";
+
+  const { data: profile } = useProfile();
+  const { data: businesses = [] } = useMyBusinesses();
   const { data: request, isLoading, isError } = useMarketplaceRequestDetail(requestId);
   const { mutate: acceptProposal, isPending: accepting, variables: acceptingId } =
     useAcceptProposal(requestId);
   const { mutate: cancelRequest, isPending: cancelling } = useCancelMarketplaceRequest(requestId);
 
+  const [proposeOpen, setProposeOpen] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+
+  const supplierBusinesses = useMemo(
+    () =>
+      businesses.filter(
+        (b) => b.status === "ACTIVE" && categoriesOccupiedByBusiness(b).includes("SUPPLIER"),
+      ),
+    [businesses],
+  );
+
+  const backHref = fromBusiness ? "/profile/business" : "/profile/requests";
+
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-md space-y-4 px-4 py-6">
-        <Skeleton className="h-8 w-40" />
-        <Skeleton className="h-32 w-full rounded-xl" />
-        <Skeleton className="h-24 w-full rounded-xl" />
+      <div className="mx-auto min-h-dvh w-full max-w-md bg-background" dir="rtl">
+        <div className="sticky top-0 z-10 border-b border-border/60 bg-background/95 px-3 py-3 backdrop-blur">
+          <div className="flex items-center gap-2">
+            <Skeleton className="size-9 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-3 w-24" />
+            </div>
+            <Skeleton className="h-5 w-14 rounded-full" />
+          </div>
+        </div>
+        <div className="space-y-4 px-4 py-5">
+          <Skeleton className="aspect-[4/3] w-full" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="mt-6 h-4 w-28" />
+          <Skeleton className="h-20 w-full" />
+        </div>
       </div>
     );
   }
 
   if (isError || !request) {
     return (
-      <div className="mx-auto max-w-md px-4 py-16 text-center">
+      <div className="mx-auto max-w-md px-4 py-16 text-center" dir="rtl">
         <p className="text-sm text-muted-foreground">درخواست یافت نشد</p>
-        <Button variant="outline" className="mt-4" onClick={() => router.push("/profile/requests")}>
+        <Button variant="outline" className="mt-4" onClick={() => router.push(backHref)}>
           بازگشت
         </Button>
       </div>
     );
   }
 
+  const isOwner = profile?.id != null && request.requesterUserId === profile.id;
   const proposals = request.proposals ?? [];
-  const canAccept = request.status === "OPEN";
+  const myPendingProposal = !isOwner
+    ? proposals.find((item) => item.status === "PENDING")
+    : null;
+  const remainingQuantity = toQuantityNumber(
+    request.remainingQuantity ??
+      Math.max(0, toQuantityNumber(request.quantity) - toQuantityNumber(request.acceptedQuantity)),
+  );
+  const approvalStatus = request.approvalStatus ?? "PENDING";
+  const canCancel = isOwner && request.status === "OPEN";
   const fulfilled = request.status === "FULFILLED";
+  const expired = isMarketplaceRequestExpired(request.expiresAt);
+  const canPropose =
+    !isOwner &&
+    request.status === "OPEN" &&
+    approvalStatus === "APPROVED" &&
+    !expired &&
+    remainingQuantity > 0 &&
+    supplierBusinesses.length > 0 &&
+    !myPendingProposal;
+  const imageUrl = resolveStorageUrl(request.referenceImagePath);
+  const unitLabel = request.unit ? PRICE_UNIT_LABELS[request.unit] : "";
+  const quantityLabel = request.quantity
+    ? formatMarketplaceQuantity(request.quantity, unitLabel)
+    : null;
+  const locationLabel = [request.provinceName, request.cityName].filter(Boolean).join("، ");
+  const rolesLabel = request.targetSupplierRoles?.length
+    ? request.targetSupplierRoles.map((role) => SUPPLIER_ROLE_LABELS[role]).join("، ")
+    : null;
+  const deliveryLabel = request.deliveryMode
+    ? request.deliveryMode === "EXACT_DATE" && request.deadlineAt
+      ? `${MARKETPLACE_DELIVERY_MODE_LABELS[request.deliveryMode]} · ${formatMarketplaceDate(request.deadlineAt)}`
+      : MARKETPLACE_DELIVERY_MODE_LABELS[request.deliveryMode]
+    : null;
+  const priceLabel = request.pricePreference
+    ? request.pricePreference === "HAS_PRICE" && request.budgetPrice
+      ? `${MARKETPLACE_PRICE_PREFERENCE_LABELS[request.pricePreference]} · ${formatPrice(request.budgetPrice)}`
+      : MARKETPLACE_PRICE_PREFERENCE_LABELS[request.pricePreference]
+    : null;
+
+  const statusLabel =
+    expired && request.status === "OPEN"
+      ? "منقضی"
+      : MARKETPLACE_REQUEST_STATUS_LABELS[request.status];
+
+  const headerMeta = [
+    isOwner ? "درخواست ارسال‌شده" : "درخواست ورودی",
+    MARKETPLACE_REQUEST_APPROVAL_LABELS[approvalStatus],
+    MARKETPLACE_VISIBILITY_LABELS[request.visibility],
+    isOwner ? `${proposals.length.toLocaleString("fa-IR")} پیشنهاد` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-10" dir="rtl">
-      <header className="sticky top-0 z-10 border-b border-border/80 bg-background/95 backdrop-blur">
-        <div className="flex items-center gap-3 px-3 py-3">
+    <div
+      className={cn(
+        "mx-auto min-h-dvh w-full max-w-md bg-background",
+        canPropose ? "pb-28" : "pb-10",
+      )}
+      dir="rtl"
+    >
+      <header className="sticky top-0 z-10 border-b border-border/60 bg-background/95 backdrop-blur-md">
+        <div className="flex items-center gap-2 px-3 py-2.5">
           <button
             type="button"
-            onClick={() => router.push("/profile/requests")}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
+            onClick={() => router.push(backHref)}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
             aria-label="بازگشت"
           >
             <ChevronRight className="size-5" />
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[15px] font-bold">{request.title}</h1>
-            <p className="text-[11px] text-muted-foreground">
-              {MARKETPLACE_REQUEST_STATUS_LABELS[request.status]}
-            </p>
+            <h1 className="truncate text-[15px] font-bold leading-6">{request.title}</h1>
+            <p className="truncate text-[11px] text-muted-foreground">{headerMeta}</p>
           </div>
+          <span
+            className={cn(
+              "shrink-0 text-[11px] font-semibold",
+              requestStatusTextClass(
+                expired && request.status === "OPEN" ? "EXPIRED" : request.status,
+              ),
+            )}
+          >
+            {statusLabel}
+          </span>
         </div>
       </header>
 
-      <main className="space-y-4 px-4 py-4">
-        <section className="rounded-2xl border border-border bg-card p-4 text-sm">
-          <DetailRow label="نوع" value={MARKETPLACE_VISIBILITY_LABELS[request.visibility]} />
-          {request.productType ? <DetailRow label="نوع محصول" value={request.productType} /> : null}
-          {request.quantity ? (
-            <DetailRow
-              label="مقدار"
-              value={`${Number(request.quantity).toLocaleString("fa-IR")} ${request.unit ? PRICE_UNIT_LABELS[request.unit] : ""}`}
+      <main className="px-4 py-5">
+        {imageUrl ? (
+          <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted/40">
+            <Image
+              src={imageUrl}
+              alt={request.title}
+              fill
+              className="object-cover"
+              sizes="(max-width: 448px) 100vw, 448px"
+            />
+          </div>
+        ) : null}
+
+        <div className={cn("space-y-3 text-sm", imageUrl && "mt-5")}>
+          {request.productType ? <Field label="نوع محصول" value={request.productType} /> : null}
+          {quantityLabel ? <Field label="مقدار" value={quantityLabel} /> : null}
+          {isOwner || approvalStatus === "APPROVED" ? (
+            <Field
+              label="باقی‌مانده"
+              value={formatMarketplaceQuantity(remainingQuantity, unitLabel)}
             />
           ) : null}
-          {request.cityName || request.provinceName ? (
-            <DetailRow
+          <Field label="وضعیت تأیید" value={MARKETPLACE_REQUEST_APPROVAL_LABELS[approvalStatus]} />
+          {locationLabel ? (
+            <Field
               label="محل تحویل"
-              value={[request.provinceName, request.cityName].filter(Boolean).join("، ")}
-            />
-          ) : null}
-          {request.deliveryMode ? (
-            <DetailRow label="زمان تحویل" value={MARKETPLACE_DELIVERY_MODE_LABELS[request.deliveryMode]} />
-          ) : null}
-          {request.pricePreference ? (
-            <DetailRow
-              label="وضعیت قیمت"
               value={
-                request.pricePreference === "HAS_PRICE" && request.budgetPrice
-                  ? `${MARKETPLACE_PRICE_PREFERENCE_LABELS[request.pricePreference]} · ${formatPrice(request.budgetPrice)}`
-                  : MARKETPLACE_PRICE_PREFERENCE_LABELS[request.pricePreference]
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="size-3.5 shrink-0 text-muted-foreground" />
+                  {locationLabel}
+                </span>
               }
             />
           ) : null}
-          {request.targetSupplierRoles?.length ? (
-            <DetailRow
-              label="تأمین‌کنندگان هدف"
-              value={request.targetSupplierRoles.map((role) => SUPPLIER_ROLE_LABELS[role]).join("، ")}
-            />
+          {deliveryLabel ? <Field label="زمان تحویل" value={deliveryLabel} /> : null}
+          {priceLabel ? <Field label="وضعیت قیمت" value={priceLabel} /> : null}
+          {rolesLabel ? <Field label="تأمین‌کنندگان هدف" value={rolesLabel} /> : null}
+          {request.targetBusiness?.name ? (
+            <Field label="تأمین‌کننده هدف" value={request.targetBusiness.name} />
           ) : null}
-          {request.description ? (
-            <div className="mt-3 border-t border-border/60 pt-3">
-              <p className="text-[11px] font-medium text-muted-foreground">مشخصات</p>
-              <p className="mt-1 text-xs leading-5 text-foreground/90">{request.description}</p>
-            </div>
+          {formatMarketplaceDateTime(request.createdAt) ? (
+            <Field label="ثبت" value={formatMarketplaceDateTime(request.createdAt)!} />
           ) : null}
-          {canAccept ? (
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-4 w-full text-rose-600"
-              disabled={cancelling}
-              onClick={() => cancelRequest()}
-            >
-              {cancelling ? <Loader2 className="size-4 animate-spin" /> : null}
-              لغو درخواست
-            </Button>
+          {formatMarketplaceDateTime(request.expiresAt) ? (
+            <Field label="فعال تا" value={formatMarketplaceDateTime(request.expiresAt)!} />
           ) : null}
-          {fulfilled ? (
-            <Button asChild variant="outline" size="sm" className="mt-4 w-full">
-              <Link href="/profile/orders">مشاهده سفارش‌ها</Link>
-            </Button>
-          ) : null}
-        </section>
+        </div>
 
-        <section className="space-y-3">
-          <h2 className="px-0.5 text-sm font-bold">
-            پیشنهادها ({proposals.length.toLocaleString("fa-IR")})
-          </h2>
-          {proposals.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-border bg-muted/20 px-4 py-8 text-center text-xs text-muted-foreground">
-              هنوز پیشنهادی دریافت نشده
-            </p>
-          ) : (
-            proposals.map((proposal) => {
-              const isAccepting = accepting && acceptingId === proposal.id;
-              return (
-                <div key={proposal.id} className="rounded-2xl border border-border bg-card p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-semibold">
-                        {proposal.business?.name ?? `تأمین‌کننده #${proposal.businessId}`}
-                      </p>
-                      <p className="mt-1 text-lg font-bold text-primary">
-                        {formatPrice(proposal.price)}
-                      </p>
-                      {proposal.deliveryDays ? (
-                        <p className="text-xs text-muted-foreground">
-                          تحویل: {proposal.deliveryDays.toLocaleString("fa-IR")} روز
-                        </p>
+        {request.description ? (
+          <p className="mt-6 whitespace-pre-wrap text-[13px] leading-7 text-foreground/90">
+            {request.description}
+          </p>
+        ) : null}
+
+        {isOwner ? (
+          <div className="mt-8 border-t border-border/70 pt-6">
+            <h2 className="text-[13px] font-semibold">
+              پیشنهادها
+              <span className="mr-1 font-normal text-muted-foreground">
+                ({proposals.length.toLocaleString("fa-IR")})
+              </span>
+            </h2>
+            {approvalStatus === "APPROVED" && request.status === "OPEN" ? (
+              <p className="mt-1 text-[12px] text-muted-foreground">
+                می‌توانید چند پیشنهاد را بپذیرید تا مقدار کل تأمین شود.
+              </p>
+            ) : null}
+            {approvalStatus === "PENDING" ? (
+              <p className="mt-4 text-[13px] text-amber-700">
+                درخواست در انتظار تأیید ادمین است؛ بعد از تأیید، پیشنهادها فعال می‌شوند.
+              </p>
+            ) : null}
+            {approvalStatus === "REJECTED" ? (
+              <p className="mt-4 text-[13px] text-rose-700">این درخواست توسط ادمین رد شده است.</p>
+            ) : null}
+
+            {proposals.length === 0 && approvalStatus === "APPROVED" ? (
+              <p className="mt-4 text-[13px] text-muted-foreground">هنوز پیشنهادی دریافت نشده.</p>
+            ) : proposals.length === 0 ? null : (
+              <ul className="mt-2 divide-y divide-border/70">
+                {proposals.map((proposal) => {
+                  const isAccepting = accepting && acceptingId === proposal.id;
+                  const canAcceptThis = canAcceptMarketplaceProposal({
+                    requestStatus: request.status,
+                    approvalStatus,
+                    remainingQuantity,
+                    proposalStatus: proposal.status,
+                    proposalQty: proposal.availableQty ?? request.quantity,
+                  });
+                  return (
+                    <li key={proposal.id} className="py-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          {proposal.business?.slug ? (
+                            <Link
+                              href={`/businesses/${proposal.business.slug}`}
+                              className="text-[14px] font-semibold hover:text-primary"
+                            >
+                              {proposal.business.name}
+                            </Link>
+                          ) : (
+                            <p className="text-[14px] font-semibold">
+                              {proposal.business?.name ?? `تأمین‌کننده #${proposal.businessId}`}
+                            </p>
+                          )}
+                          <p className="mt-1 text-base font-bold text-primary">
+                            {formatPrice(proposal.price)}
+                          </p>
+                          <p className="mt-1 text-[12px] text-muted-foreground">
+                            {[
+                              proposal.deliveryDays
+                                ? `تحویل ${proposal.deliveryDays.toLocaleString("fa-IR")} روز`
+                                : null,
+                              proposal.availableQty
+                                ? `مقدار ${formatMarketplaceQuantity(proposal.availableQty, unitLabel)}`
+                                : null,
+                              formatMarketplaceDateTime(proposal.createdAt),
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                          {proposal.message ? (
+                            <p className="mt-2 text-[12px] leading-5 text-muted-foreground">
+                              {proposal.message}
+                            </p>
+                          ) : null}
+                        </div>
+                        <span
+                          className={cn(
+                            "shrink-0 text-[11px] font-semibold",
+                            proposalStatusTextClass(proposal.status),
+                          )}
+                        >
+                          {MARKETPLACE_PROPOSAL_STATUS_LABELS[proposal.status]}
+                        </span>
+                      </div>
+                      {canAcceptThis ? (
+                        <Button
+                          size="sm"
+                          className="mt-3"
+                          disabled={isAccepting}
+                          onClick={() =>
+                            acceptProposal(proposal.id, {
+                              onSuccess: (data) => {
+                                if (data?.fulfilled) {
+                                  router.push("/profile/orders?role=buyer");
+                                }
+                              },
+                            })
+                          }
+                        >
+                          {isAccepting ? <Loader2 className="size-4 animate-spin" /> : null}
+                          پذیرش و ایجاد سفارش
+                        </Button>
                       ) : null}
-                      {proposal.message ? (
-                        <p className="mt-2 text-xs text-muted-foreground">{proposal.message}</p>
-                      ) : null}
-                    </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <div className="mt-8 border-t border-border/70 pt-6">
+            <h2 className="text-[13px] font-semibold">پیشنهاد شما</h2>
+            {myPendingProposal ? (
+              <div className="mt-3 space-y-2 text-sm">
+                <Field label="قیمت" value={formatPrice(myPendingProposal.price)} />
+                <Field
+                  label="وضعیت"
+                  value={
                     <span
                       className={cn(
-                        "rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                        proposal.status === "PENDING" && "bg-amber-50 text-amber-700",
-                        proposal.status === "ACCEPTED" && "bg-emerald-50 text-emerald-700",
-                        proposal.status === "REJECTED" && "bg-rose-50 text-rose-700",
+                        "font-semibold",
+                        proposalStatusTextClass(myPendingProposal.status),
                       )}
                     >
-                      {MARKETPLACE_PROPOSAL_STATUS_LABELS[proposal.status]}
+                      {MARKETPLACE_PROPOSAL_STATUS_LABELS[myPendingProposal.status]}
                     </span>
-                  </div>
-                  {canAccept && proposal.status === "PENDING" ? (
+                  }
+                />
+                {myPendingProposal.deliveryDays ? (
+                  <Field
+                    label="تحویل"
+                    value={`${myPendingProposal.deliveryDays.toLocaleString("fa-IR")} روز`}
+                  />
+                ) : null}
+              </div>
+            ) : proposals.some((item) => item.status === "ACCEPTED") ? (
+              <p className="mt-3 text-[13px] text-emerald-700">پیشنهاد شما پذیرفته شده است.</p>
+            ) : (
+              <p className="mt-3 text-[13px] text-muted-foreground">
+                هنوز پیشنهادی از طرف کسب‌وکار شما ثبت نشده.
+              </p>
+            )}
+          </div>
+        )}
+
+        {(canCancel || (fulfilled && isOwner)) && (
+          <div className="mt-8 space-y-3 border-t border-border/70 pt-6">
+            {fulfilled && isOwner ? (
+              <Button asChild variant="outline" className="w-full">
+                <Link href="/profile/orders?role=buyer">مشاهده سفارش‌ها</Link>
+              </Button>
+            ) : null}
+
+            {canCancel ? (
+              !confirmCancel ? (
+                <button
+                  type="button"
+                  className="w-full py-2 text-[13px] font-medium text-rose-600"
+                  onClick={() => setConfirmCancel(true)}
+                >
+                  لغو درخواست
+                </button>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-[12px] text-muted-foreground">
+                    مطمئن هستید؟ بعد از لغو، پیشنهاد جدید پذیرفته نمی‌شود.
+                  </p>
+                  <div className="flex gap-2">
                     <Button
-                      size="sm"
-                      className="mt-3 w-full"
-                      disabled={isAccepting}
+                      variant="outline"
+                      className="flex-1"
+                      disabled={cancelling}
+                      onClick={() => setConfirmCancel(false)}
+                    >
+                      انصراف
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      className="flex-1"
+                      disabled={cancelling}
                       onClick={() =>
-                        acceptProposal(proposal.id, {
-                          onSuccess: (data) => {
-                            if (data?.orderId) router.push("/profile/orders");
-                          },
+                        cancelRequest(undefined, {
+                          onSuccess: () => router.push("/profile/requests"),
                         })
                       }
                     >
-                      {isAccepting ? <Loader2 className="size-4 animate-spin" /> : null}
-                      پذیرش و ایجاد سفارش
+                      {cancelling ? <Loader2 className="size-4 animate-spin" /> : null}
+                      تأیید لغو
                     </Button>
-                  ) : null}
+                  </div>
                 </div>
-              );
-            })
-          )}
-        </section>
+              )
+            ) : null}
+          </div>
+        )}
       </main>
+
+      {canPropose ? (
+        <div className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-md border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
+          <Button className="w-full rounded-xl py-5" onClick={() => setProposeOpen(true)}>
+            ارسال پیشنهاد قیمت
+          </Button>
+        </div>
+      ) : null}
+
+      {canPropose ? (
+        <CreateProposalSheet
+          open={proposeOpen}
+          onOpenChange={setProposeOpen}
+          requestId={request.id}
+          requestTitle={request.title}
+          businesses={supplierBusinesses}
+          remainingQuantity={remainingQuantity}
+          unit={request.unit}
+        />
+      ) : null}
     </div>
   );
 };
 
-const DetailRow = ({ label, value }: { label: string; value: string }) => (
-  <div className="flex items-center justify-between gap-3 py-1">
-    <span className="text-muted-foreground">{label}</span>
-    <span className="font-medium">{value}</span>
+const Field = ({
+  label,
+  value,
+}: {
+  label: string;
+  value: ReactNode;
+}) => (
+  <div className="flex items-baseline justify-between gap-4">
+    <span className="shrink-0 text-[12px] text-muted-foreground">{label}</span>
+    <span className="text-left text-[13px] font-medium leading-5">{value}</span>
   </div>
 );
+
+const requestStatusTextClass = (status: MarketplaceRequestStatus | "EXPIRED") => {
+  switch (status) {
+    case "OPEN":
+      return "text-emerald-700";
+    case "EXPIRED":
+      return "text-amber-700";
+    case "FULFILLED":
+      return "text-sky-700";
+    case "CANCELLED":
+      return "text-rose-700";
+    case "CLOSED":
+    default:
+      return "text-muted-foreground";
+  }
+};
+
+const proposalStatusTextClass = (status: MarketplaceProposalStatus) => {
+  switch (status) {
+    case "PENDING":
+      return "text-amber-700";
+    case "ACCEPTED":
+      return "text-emerald-700";
+    case "REJECTED":
+      return "text-rose-700";
+    case "WITHDRAWN":
+    default:
+      return "text-slate-500";
+  }
+};

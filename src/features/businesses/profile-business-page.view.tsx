@@ -10,7 +10,6 @@ import {
   ClipboardList,
   ExternalLink,
   Inbox,
-  Loader2,
   Receipt,
   Store,
 } from "lucide-react";
@@ -19,35 +18,28 @@ import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { CombineIcon } from "@/components/combine-icon";
 import { DroneIcon } from "@/components/drone-icon";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
 import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
 import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
 import { AdminApprovalBadge } from "@/features/admin/components/admin-status-badges";
 import type {
   BusinessProfile,
+  PriceUnit,
   SupplierApplication,
   SupplierApplicationCategory,
 } from "@/features/businesses/types";
 import {
+  MARKETPLACE_DELIVERY_MODE_LABELS,
   MARKETPLACE_VISIBILITY_LABELS,
   PRICE_UNIT_LABELS,
   SUPPLIER_APPLICATION_CATEGORY_LABELS,
   categoriesOccupiedByBusiness,
   resolveBusinessServiceCategory,
 } from "@/features/businesses/utils/marketplace-labels.utils";
-import {
-  useCreateProposal,
-  useIncomingMarketplaceRequests,
-} from "@/features/marketplace/api/use-marketplace.api";
+import { CreateProposalSheet } from "@/features/marketplace/create-proposal-sheet.view";
+import { useIncomingMarketplaceRequests } from "@/features/marketplace/api/use-marketplace.api";
+import { formatMarketplaceDate } from "@/features/marketplace/marketplace-request.utils";
 import { cn } from "@/lib/utils";
 
 const CATEGORY_APPLY_OPTIONS: Array<{
@@ -85,13 +77,20 @@ export const ProfileBusinessPageView = () => {
   const { data: applications = [], isLoading: appsLoading } = useMySupplierApplicationsList();
   const { data: businesses = [], isLoading: bizLoading } = useMyBusinesses();
   const activeBusinesses = businesses.filter((b) => b.status === "ACTIVE");
+  const activeSupplierBusinesses = useMemo(
+    () => activeBusinesses.filter((b) => categoriesOccupiedByBusiness(b).includes("SUPPLIER")),
+    [activeBusinesses],
+  );
   const { data: incoming = [], isLoading: incomingLoading } = useIncomingMarketplaceRequests(
-    activeBusinesses.length > 0,
+    activeSupplierBusinesses.length > 0,
   );
 
-  const [proposalSheet, setProposalSheet] = useState<{ requestId: number; title: string } | null>(
-    null,
-  );
+  const [proposalSheet, setProposalSheet] = useState<{
+    requestId: number;
+    title: string;
+    remainingQuantity?: number | string | null;
+    unit?: PriceUnit | null;
+  } | null>(null);
 
   const isLoading = appsLoading || bizLoading;
   const totalProducts = businesses.reduce((sum, b) => sum + (b.productCount ?? 0), 0);
@@ -211,8 +210,8 @@ export const ProfileBusinessPageView = () => {
           </MenuSection>
         ) : null}
 
-        {activeBusinesses.length > 0 ? (
-          <MenuSection title="نیازمندی‌های خریداران">
+        {activeSupplierBusinesses.length > 0 ? (
+          <MenuSection title="درخواست‌های ورودی">
             {incomingLoading ? (
               <div className="px-2.5 py-3">
                 <Skeleton className="h-10 w-full rounded-lg" />
@@ -220,56 +219,100 @@ export const ProfileBusinessPageView = () => {
             ) : null}
             {!incomingLoading && incoming.length === 0 ? (
               <p className="px-3 py-4 text-center text-[12px] text-muted-foreground">
-                هنوز کسی نیازمندی عمومی یا مستقیم برای تأمین از شما نفرستاده
+                هنوز پیش‌درخواست تأییدشده‌ای برای نقش تأمین شما نیست. درخواست‌های خودتان در
+                «درخواست‌های ارسال‌شده» دیده می‌شوند.
               </p>
             ) : null}
-            {incoming.map((request) => (
-              <button
-                key={request.id}
-                type="button"
-                className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-right transition-colors hover:bg-muted/60 active:bg-muted"
-                onClick={() => setProposalSheet({ requestId: request.id, title: request.title })}
-              >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/80 text-foreground/70">
-                  <Inbox size={18} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-semibold">{request.title}</span>
-                  <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
-                    {MARKETPLACE_VISIBILITY_LABELS[request.visibility]}
-                    {request.quantity
-                      ? ` · ${Number(request.quantity).toLocaleString("fa-IR")}${
-                          request.unit ? ` ${PRICE_UNIT_LABELS[request.unit]}` : ""
-                        }`
-                      : ""}
-                  </span>
+            {incoming.map((request) => {
+              const location = [request.provinceName, request.cityName].filter(Boolean).join("، ");
+              return (
+                <div
+                  key={request.id}
+                  className="rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60"
+                >
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-3 text-right"
+                    onClick={() =>
+                      router.push(`/profile/requests/${request.id}?from=business`)
+                    }
+                  >
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/80 text-foreground/70">
+                      <Inbox size={18} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold">{request.title}</span>
+                      <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                        {MARKETPLACE_VISIBILITY_LABELS[request.visibility]}
+                        {request.quantity
+                          ? ` · ${Number(request.quantity).toLocaleString("fa-IR")}${
+                              request.unit ? ` ${PRICE_UNIT_LABELS[request.unit]}` : ""
+                            }`
+                          : ""}
+                        {request.deliveryMode
+                          ? ` · ${MARKETPLACE_DELIVERY_MODE_LABELS[request.deliveryMode]}`
+                          : ""}
+                      </span>
+                      {location || formatMarketplaceDate(request.expiresAt) ? (
+                        <span className="mt-0.5 block truncate text-[10px] text-muted-foreground/80">
+                          {[location, formatMarketplaceDate(request.expiresAt)
+                            ? `تا ${formatMarketplaceDate(request.expiresAt)}`
+                            : null]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      ) : null}
+                    </div>
+                    <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
+                  </button>
+                  <div className="mt-2 flex gap-2 pr-12">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-8 flex-1 text-[11px]"
+                      onClick={() =>
+                        router.push(`/profile/requests/${request.id}?from=business`)
+                      }
+                    >
+                      جزئیات
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-8 flex-1 text-[11px]"
+                      onClick={() =>
+                        setProposalSheet({
+                          requestId: request.id,
+                          title: request.title,
+                          remainingQuantity: request.remainingQuantity,
+                          unit: request.unit,
+                        })
+                      }
+                    >
+                      پیشنهاد قیمت
+                    </Button>
+                  </div>
                 </div>
-                <span className="shrink-0 text-[11px] font-semibold text-primary">پیشنهاد قیمت</span>
-              </button>
-            ))}
+              );
+            })}
           </MenuSection>
         ) : null}
 
-        {(activeBusinesses.some((b) => categoriesOccupiedByBusiness(b).includes("SUPPLIER")) ||
+        {(activeSupplierBusinesses.length > 0 ||
           activeBusinesses.some(
             (b) =>
               categoriesOccupiedByBusiness(b).includes("DRONE") ||
               categoriesOccupiedByBusiness(b).includes("COMBINE"),
           )) ? (
           <MenuSection title="میانبرها">
-            {activeBusinesses.some((b) => categoriesOccupiedByBusiness(b).includes("SUPPLIER")) ? (
-              <>
-                <MenuRow
-                  icon={<ClipboardList size={18} />}
-                  title="درخواست‌های خرید من"
-                  href="/profile/requests"
-                />
-                <MenuRow
-                  icon={<Receipt size={18} />}
-                  title="سفارش‌های تأمین"
-                  href="/profile/orders"
-                />
-              </>
+            {activeSupplierBusinesses.length > 0 ? (
+              <MenuRow
+                icon={<Receipt size={18} />}
+                title="سفارش‌های دریافتی"
+                subtitle="سفارش‌هایی که به‌عنوان تأمین‌کننده گرفته‌اید"
+                href="/profile/orders?role=supplier"
+              />
             ) : null}
             {activeBusinesses.some(
               (b) =>
@@ -299,7 +342,9 @@ export const ProfileBusinessPageView = () => {
           onOpenChange={(open) => !open && setProposalSheet(null)}
           requestId={proposalSheet.requestId}
           requestTitle={proposalSheet.title}
-          businesses={activeBusinesses}
+          businesses={activeSupplierBusinesses}
+          remainingQuantity={proposalSheet.remainingQuantity}
+          unit={proposalSheet.unit}
         />
       ) : null}
 
@@ -485,115 +530,4 @@ const ApplicationRow = ({ application }: { application: SupplierApplication }) =
   }
 
   return <div className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5">{content}</div>;
-};
-
-const CreateProposalSheet = ({
-  open,
-  onOpenChange,
-  requestId,
-  requestTitle,
-  businesses,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  requestId: number;
-  requestTitle: string;
-  businesses: BusinessProfile[];
-}) => {
-  const { mutate: createProposal, isPending } = useCreateProposal();
-  const [businessId, setBusinessId] = useState(businesses[0]?.id ?? 0);
-  const [price, setPrice] = useState("");
-  const [message, setMessage] = useState("");
-  const [deliveryDays, setDeliveryDays] = useState("");
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!price || !businessId) return;
-    createProposal(
-      {
-        requestId,
-        businessId,
-        price: Number(price),
-        message: message || undefined,
-        deliveryDays: deliveryDays ? Number(deliveryDays) : undefined,
-      },
-      {
-        onSuccess: () => {
-          onOpenChange(false);
-          setPrice("");
-          setMessage("");
-          setDeliveryDays("");
-        },
-      },
-    );
-  };
-
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        hideCloseButton
-        overlayClassName="z-[300]"
-        className="z-[310] mx-auto max-h-[90dvh] w-full max-w-md gap-0 overflow-hidden rounded-t-3xl border-0 px-0 pb-6 pt-2"
-      >
-        <div className="mx-auto h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
-        <SheetHeader className="px-5 pb-0 pt-3 text-right">
-          <SheetTitle className="text-base">پیشنهاد برای: {requestTitle}</SheetTitle>
-        </SheetHeader>
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4 px-5" dir="rtl">
-          {businesses.length > 1 ? (
-            <div>
-              <label className="text-[13px] font-medium">از طرف کدام کسب‌وکار؟</label>
-              <select
-                className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-                value={businessId}
-                onChange={(e) => setBusinessId(Number(e.target.value))}
-                required
-              >
-                {businesses.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name} · {SUPPLIER_APPLICATION_CATEGORY_LABELS[resolveBusinessServiceCategory(b)]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : null}
-          <div>
-            <label className="text-[13px] font-medium">قیمت پیشنهادی (تومان)</label>
-            <Input
-              className="mt-1"
-              type="number"
-              dir="ltr"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              required
-            />
-          </div>
-          <div>
-            <label className="text-[13px] font-medium">زمان تحویل (روز)</label>
-            <Input
-              className="mt-1"
-              type="number"
-              dir="ltr"
-              value={deliveryDays}
-              onChange={(e) => setDeliveryDays(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="text-[13px] font-medium">پیام (اختیاری)</label>
-            <Textarea
-              className="mt-1"
-              rows={3}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-            />
-          </div>
-          <Button type="submit" className="w-full rounded-lg" disabled={isPending || !businessId}>
-            {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-            ارسال پیشنهاد
-          </Button>
-        </form>
-      </SheetContent>
-    </Sheet>
-  );
 };

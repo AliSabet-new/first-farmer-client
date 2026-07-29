@@ -1,9 +1,10 @@
 import { Image } from "@/components/app-image";
 import { FaUser } from "react-icons/fa6";
-import { RiApps2AiFill, RiSearchLine } from "react-icons/ri";
+import { RiApps2AiFill } from "react-icons/ri";
+import { IoIosChatbubbles } from "react-icons/io";
+
 
 import type { HubAction, TabItem } from "@/components/mobile-tab-bar/types";
-import { Home } from "lucide-react";
 
 const INACTIVE_ICON_COLOR = "#64748b";
 const ACTIVE_ICON_COLOR = "#15803d";
@@ -40,11 +41,11 @@ export const DEFAULT_TAB_ITEMS: TabItem[] = [
     activeIcon: <RiApps2AiFill size={ICON_SIZE} fill={ACTIVE_ICON_COLOR} />,
   },
   {
-    id: "search",
-    label: "جستجو",
-    href: "/search",
-    icon: <RiSearchLine size={ICON_SIZE} fill={INACTIVE_ICON_COLOR} />,
-    activeIcon: <RiSearchLine size={ICON_SIZE} fill={ACTIVE_ICON_COLOR} />,
+    id: "chats",
+    label: "پیام‌ها",
+    href: "/chats",
+    icon: <IoIosChatbubbles   size={ICON_SIZE} fill={INACTIVE_ICON_COLOR} />,
+    activeIcon: <IoIosChatbubbles   size={ICON_SIZE} fill={ACTIVE_ICON_COLOR} />,
   },
   {
     id: "profile",

@@ -135,9 +135,9 @@ export const ProductDetailInfo = ({ product }: ProductDetailInfoProps) => {
 
       <div className="mt-2 px-1">
         <SpecRow label="قیمت" value={priceValue} />
-        <SpecRow label="وزن" value={weightValue} valueClassName="text-emerald-700" />
+        <SpecRow label="موجودی" value={weightValue} valueClassName="text-emerald-700" />
         <SpecRow
-          label="وضعیت برداشت"
+          label="وضعیت محصول"
           value={getProcessStatusDisplayLabel(product.processStatus)}
           valueClassName={processStatusToneClass(product.processStatus)}
         />

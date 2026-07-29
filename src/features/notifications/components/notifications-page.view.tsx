@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Bell, CheckCheck, ChevronRight, Trash2 } from "lucide-react";
+import { Bell, CheckCheck, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
@@ -56,8 +56,13 @@ export const NotificationsPageView = () => {
     );
   };
 
-  const handleOpen = (item: NotificationApiItem) => {
+  const markItemRead = (item: NotificationApiItem) => {
     if (item.status === "UNREAD") markRead.mutate(item.id);
+  };
+
+  const handleOpenAction = (item: NotificationApiItem, event?: React.MouseEvent) => {
+    event?.stopPropagation();
+    markItemRead(item);
     if (item.actionUrl) router.push(item.actionUrl);
   };
 
@@ -132,7 +137,8 @@ export const NotificationsPageView = () => {
                   key={item.id}
                   item={item}
                   last={index === items.length - 1}
-                  onClick={() => handleOpen(item)}
+                  onClick={() => markItemRead(item)}
+                  onOpenAction={(event) => handleOpenAction(item, event)}
                   onDelete={(event) => handleDelete(item, event)}
                   deleting={deleteOne.isPending && deleteOne.variables === item.id}
                 />
@@ -163,12 +169,14 @@ const NotificationRow = ({
   item,
   last,
   onClick,
+  onOpenAction,
   onDelete,
   deleting,
 }: {
   item: NotificationApiItem;
   last: boolean;
   onClick: () => void;
+  onOpenAction: (event: React.MouseEvent) => void;
   onDelete: (event: React.MouseEvent) => void;
   deleting?: boolean;
 }) => {
@@ -176,7 +184,7 @@ const NotificationRow = ({
   const Icon = visual.icon;
   const isUnread = item.status === "UNREAD";
   const timeLabel = formatRelativeListingTime(item.createdAt);
-  const clickable = Boolean(item.actionUrl) || isUnread;
+  const hasAction = Boolean(item.actionUrl);
 
   return (
     <div
@@ -186,38 +194,59 @@ const NotificationRow = ({
         isUnread ? "bg-primary/[0.035]" : "bg-card",
       )}
     >
-      <button
-        type="button"
-        onClick={onClick}
-        className={cn(
-          "flex min-w-0 flex-1 items-start gap-3 text-right",
-          clickable ? "hover:opacity-90" : "cursor-default",
-        )}
-      >
-        <span
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <button
+          type="button"
+          onClick={onClick}
           className={cn(
             "relative flex size-10 shrink-0 items-center justify-center rounded-full",
             notificationToneClass[visual.tone],
+            isUnread && "hover:opacity-90",
           )}
+          aria-label={isUnread ? "علامت به‌عنوان خوانده‌شده" : undefined}
         >
           <Icon className="size-5" strokeWidth={1.75} />
-        </span>
+        </button>
 
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
-              {item.title}
+        <div className="min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={onClick}
+            className={cn(
+              "w-full text-right",
+              isUnread ? "hover:opacity-90" : "cursor-default",
+            )}
+          >
+            <span className="flex items-center gap-2">
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+                {item.title}
+              </span>
+              {isUnread ? (
+                <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden />
+              ) : null}
             </span>
-            {isUnread ? <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden /> : null}
-          </span>
-          <span className="mt-1 block whitespace-pre-line text-xs leading-6 text-muted-foreground">
-            {item.message}
-          </span>
-          {timeLabel ? (
-            <span className="mt-1.5 block text-[11px] text-muted-foreground/70">{timeLabel}</span>
-          ) : null}
-        </span>
-      </button>
+            <span className="mt-1 block whitespace-pre-line text-xs leading-6 text-muted-foreground">
+              {item.message}
+            </span>
+          </button>
+
+          <div className="mt-1.5 flex items-center justify-between gap-3">
+            {timeLabel ? (
+              <span className="text-[11px] text-muted-foreground/70">{timeLabel}</span>
+            ) : null}
+            {hasAction ? (
+              <button
+                type="button"
+                onClick={onOpenAction}
+                className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-primary transition hover:opacity-80"
+              >
+                بیشتر
+                <ChevronLeft className="size-3.5" />
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
 
       <button
         type="button"

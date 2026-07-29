@@ -1,9 +1,10 @@
 "use client";
 
-import { Box, Clock, MapPin, Play, Star, TrendingUp, Zap } from "lucide-react";
+import { Play, Star, Zap } from "lucide-react";
+import { processStatusBadgeClass } from "@/features/products/utils/process-status";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
-import { Fragment, useMemo, type ReactNode } from "react";
+import { Fragment, useMemo, useState } from "react";
 
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
 import { getPromotionBadgeTone, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
@@ -12,7 +13,6 @@ import {
   formatRelativeListingTime,
   shouldShowListingTime,
 } from "@/features/ads/utils/format-relative-time";
-import { processStatusToneClass } from "@/features/products/utils/process-status";
 
 import type { ProductListCardProps } from "@/features/products/components/product-list-card/types";
 
@@ -32,18 +32,18 @@ function formatProvinceName(province: string | null, displayTime?: string | null
   return province;
 }
 
-function hoursSince(dateString: string | null | undefined): number {
+function hoursSince(dateString: string | null | undefined, now: number): number {
   if (!dateString) return Number.POSITIVE_INFINITY;
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
-  return (Date.now() - date.getTime()) / (60 * 60 * 1000);
+  return (now - date.getTime()) / (60 * 60 * 1000);
 }
 
-function daysSince(dateString: string | null | undefined): number {
+function daysSince(dateString: string | null | undefined, now: number): number {
   if (!dateString) return Number.POSITIVE_INFINITY;
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
-  return (Date.now() - date.getTime()) / (24 * 60 * 60 * 1000);
+  return (now - date.getTime()) / (24 * 60 * 60 * 1000);
 }
 
 function ProductPromotionBadge({
@@ -53,6 +53,7 @@ function ProductPromotionBadge({
   publishedAt,
   promotionUntil,
   isGray,
+  now,
 }: {
   tier: number;
   label: string;
@@ -60,14 +61,15 @@ function ProductPromotionBadge({
   publishedAt: string | null;
   promotionUntil: string | null;
   isGray?: boolean;
+  now: number;
 }) {
   if (tier === PROMOTION_TIER.SPECIAL_SALE) {
-    if (!promotionUntil || new Date(promotionUntil).getTime() <= Date.now()) return null;
+    if (!promotionUntil || new Date(promotionUntil).getTime() <= now) return null;
   }
 
   if (tier === PROMOTION_TIER.DISCOUNT) return null;
 
-  if (tier === PROMOTION_TIER.UPGRADE && hoursSince(publishedAt) > 24) return null;
+  if (tier === PROMOTION_TIER.UPGRADE && hoursSince(publishedAt, now) > 24) return null;
 
   const tone = getPromotionBadgeTone(tier);
   const baseClass = tone ? promotionBadgeClassName(tone) : "bg-green-100 text-green-700";
@@ -85,6 +87,7 @@ function ProductPromotionBadge({
 }
 
 export const ProductListCard = ({ item }: ProductListCardProps) => {
+  const [now] = useState(() => Date.now());
   const displayTime = item.publishedAt || item.createdAt;
   const discountPercent = item.discountPercent ?? 0;
   const hasDiscount = discountPercent > 0 && item.discountedPriceLabel != null;
@@ -96,74 +99,29 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
     const tier = item.promotionTier ?? PROMOTION_TIER.NONE;
     const specialSaleActive =
       tier !== PROMOTION_TIER.SPECIAL_SALE ||
-      Boolean(item.promotionUntil && new Date(item.promotionUntil).getTime() > Date.now());
+      Boolean(item.promotionUntil && new Date(item.promotionUntil).getTime() > now);
 
     const showUpgradeText =
       tier === PROMOTION_TIER.UPGRADE
-        ? hoursSince(displayTime) <= 6
+        ? hoursSince(displayTime, now) <= 6
         : tier === PROMOTION_TIER.QUICK_SALE
-          ? hoursSince(displayTime) <= 24
+          ? hoursSince(displayTime, now) <= 24
           : false;
 
     const showUpgradeBadge = (() => {
       if (!tier || tier === PROMOTION_TIER.NONE || tier === PROMOTION_TIER.UPGRADE) return false;
       if (tier === PROMOTION_TIER.SPECIAL_SALE && !specialSaleActive) return false;
-      if (tier === PROMOTION_TIER.QUICK_SALE) return daysSince(displayTime) <= 6;
+      if (tier === PROMOTION_TIER.QUICK_SALE) return daysSince(displayTime, now) <= 6;
       return true;
     })();
 
     const upgradeBadgeIsGray =
-      tier === PROMOTION_TIER.QUICK_SALE && hoursSince(displayTime) > 24 && daysSince(displayTime) <= 6;
+      tier === PROMOTION_TIER.QUICK_SALE &&
+      hoursSince(displayTime, now) > 24 &&
+      daysSince(displayTime, now) <= 6;
 
     return { tier, showUpgradeText, showUpgradeBadge, upgradeBadgeIsGray, specialSaleActive };
-  }, [item.promotionTier, item.promotionUntil, displayTime]);
-
-  const footerItems: ReactNode[] = [];
-
-  if (promotionMeta.showUpgradeText) {
-    footerItems.push(
-      <span
-        key="upgrade"
-        className="inline-flex items-center gap-1 text-[11px] font-semibold leading-snug text-red-600"
-      >
-        <TrendingUp size={11} className="shrink-0" />
-        ارتقاء یافته
-      </span>,
-    );
-  } else if (displayTime && shouldShowListingTime(displayTime)) {
-    footerItems.push(
-      <span
-        key="time"
-        className="inline-flex items-center gap-1 text-[11px] leading-snug text-gray-500"
-      >
-        <Clock size={11} className="shrink-0" />
-        {formatRelativeListingTime(displayTime)}
-      </span>,
-    );
-  }
-
-  if (item.weightLabel && item.weightUnit) {
-    footerItems.push(
-      <span
-        key="weight"
-        className="inline-flex items-center gap-1 text-[11px] font-semibold leading-snug text-emerald-600"
-      >
-        <Box size={11} className="shrink-0" />
-        {item.weightLabel} {item.weightUnit}
-      </span>,
-    );
-  }
-
-  if (item.processStatusLabel) {
-    footerItems.push(
-      <span
-        key="process-status"
-        className={`inline-flex items-center text-[11px] font-semibold leading-snug ${processStatusToneClass(item.processStatus)}`}
-      >
-        {item.processStatusLabel}
-      </span>,
-    );
-  }
+  }, [item.promotionTier, item.promotionUntil, displayTime, now]);
 
   return (
     <Link
@@ -179,10 +137,45 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
               {item.title}
             </h3>
 
+            {/* weight | unit | process status badge */}
+            {(item.weightLabel || item.weightUnit || item.processStatusLabel) && (
+              <div className="flex min-w-0 flex-wrap items-center gap-x-1 text-[11px] leading-snug text-gray-600">
+                {(item.weightLabel || item.weightUnit) && (
+                  <span>
+                    {item.weightLabel} {item.weightUnit}
+                  </span>
+                )}
+                {(item.weightLabel || item.weightUnit) && item.processStatusLabel && (
+                  <span className="text-gray-300">|</span>
+                )}
+                {item.processStatusLabel && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${processStatusBadgeClass(item.processStatus)}`}
+                  >
+                    {item.processStatusLabel}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* location . time */}
+            {(locationLabel || (displayTime && shouldShowListingTime(displayTime))) && (
+              <div className="flex min-w-0 flex-wrap items-center gap-x-1 text-[11px] leading-snug text-gray-500">
+                {locationLabel && <span className="truncate">{locationLabel}</span>}
+                {locationLabel && displayTime && shouldShowListingTime(displayTime) && (
+                  <span className="text-gray-300">.</span>
+                )}
+                {displayTime && shouldShowListingTime(displayTime) && (
+                  <span>{formatRelativeListingTime(displayTime)}</span>
+                )}
+              </div>
+            )}
+
+            {/* price */}
             <div className="text-right">
               {!item.isNegotiable && item.priceLabel ? (
                 hasDiscount ? (
-                  <p className="text-[15px] font-bold leading-tight text-rose-600">
+                  <p className="text-[15px] font-bold leading-tight text-emerald-600">
                     <span className="ml-1 text-xs font-normal text-gray-400 line-through">
                       {item.priceLabel}
                     </span>
@@ -197,25 +190,6 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
                 )
               ) : (
                 <p className="text-[15px] font-bold leading-tight text-gray-400">توافقی</p>
-              )}
-            </div>
-
-            <div className="flex min-h-0 flex-col gap-0.5 overflow-hidden">
-              {locationLabel && (
-                <div className="flex min-w-0 items-center gap-1 text-xs leading-snug text-gray-500">
-                  <MapPin size={11} className="shrink-0" />
-                  <span className="truncate">{locationLabel}</span>
-                </div>
-              )}
-              {footerItems.length > 0 && (
-                <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0">
-                  {footerItems.map((footerItem, index) => (
-                    <Fragment key={index}>
-                      {index > 0 && <span className="text-[10px] text-gray-300">|</span>}
-                      {footerItem}
-                    </Fragment>
-                  ))}
-                </div>
               )}
             </div>
           </div>
@@ -248,6 +222,7 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
                   publishedAt={item.publishedAt}
                   promotionUntil={item.promotionUntil}
                   isGray={promotionMeta.upgradeBadgeIsGray}
+                  now={now}
                 />
               </div>
             )}
