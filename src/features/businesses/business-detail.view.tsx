@@ -636,25 +636,42 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                 <div className="flex items-center justify-between rounded-2xl bg-white/80 px-4 py-4 ring-1 ring-black/[0.04]">
                   <div>
                     <p className="text-[1.75rem] font-bold tabular-nums leading-none">
-                      {formatScore(reviewsStats?.averageScore ?? stats?.averageScore ?? 0)}
+                      {formatScore(
+                        reviewsStats?.averageScore ?? stats?.averageScore ?? 0,
+                      )}
                     </p>
                     <p className="mt-1.5 text-[11px] text-muted-foreground">
-                      از {faNumber(reviewsStats?.reviewsCount ?? stats?.reviewsCount ?? 0)} نظر
+                      از{" "}
+                      {faNumber(
+                        reviewsStats?.reviewsCount ?? stats?.reviewsCount ?? 0,
+                      )}{" "}
+                      نظر
                     </p>
                   </div>
-                  <StarRow score={reviewsStats?.averageScore ?? stats?.averageScore ?? 0} size="size-4" />
+                  <StarRow
+                    score={
+                      reviewsStats?.averageScore ?? stats?.averageScore ?? 0
+                    }
+                    size="size-4"
+                  />
                 </div>
               ) : null}
 
               {profile?.id && !isOwnBusiness ? (
                 reviewSubmitted ? (
                   <div className="rounded-2xl bg-emerald-50 px-4 py-5 text-center ring-1 ring-emerald-100">
-                    <p className="text-[13px] font-semibold text-emerald-800">نظر شما ثبت شد</p>
-                    <p className="mt-1 text-[11px] text-emerald-700/70">پس از بررسی نمایش داده خواهد شد</p>
+                    <p className="text-[13px] font-semibold text-emerald-800">
+                      نظر شما ثبت شد
+                    </p>
+                    <p className="mt-1 text-[11px] text-emerald-700/70">
+                      پس از بررسی نمایش داده خواهد شد
+                    </p>
                   </div>
                 ) : (
                   <div className="rounded-2xl bg-white/80 px-4 py-4 ring-1 ring-black/[0.04]">
-                    <p className="mb-3 text-[13px] font-bold">نظر خود را بنویسید</p>
+                    <p className="mb-3 text-[13px] font-bold">
+                      نظر خود را بنویسید
+                    </p>
                     <div className="mb-3 flex items-center gap-1" dir="ltr">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
@@ -687,7 +704,10 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                     />
                     <Button
                       className="mt-2.5 h-10 w-full rounded-xl bg-emerald-700 text-[13px] font-bold hover:bg-emerald-800"
-                      disabled={createReviewMutation.isPending || (reviewScore === 0 && reviewBody.trim().length < 10)}
+                      disabled={
+                        createReviewMutation.isPending ||
+                        (reviewScore === 0 && reviewBody.trim().length < 10)
+                      }
                       onClick={async () => {
                         try {
                           await createReviewMutation.mutateAsync({
@@ -696,11 +716,17 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                           });
                           setReviewSubmitted(true);
                         } catch (err) {
-                          toast.error(err instanceof Error ? err.message : "خطا در ثبت نظر");
+                          toast.error(
+                            err instanceof Error
+                              ? err.message
+                              : "خطا در ثبت نظر",
+                          );
                         }
                       }}
                     >
-                      {createReviewMutation.isPending ? "در حال ثبت..." : "ثبت نظر"}
+                      {createReviewMutation.isPending
+                        ? "در حال ثبت..."
+                        : "ثبت نظر"}
                     </Button>
                   </div>
                 )
@@ -724,10 +750,14 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                         ) : null}
                       </div>
                       {review.body ? (
-                        <p className="mt-2 text-[12px] leading-6 text-foreground/75">{review.body}</p>
+                        <p className="mt-2 text-[12px] leading-6 text-foreground/75">
+                          {review.body}
+                        </p>
                       ) : null}
                       <p className="mt-2 text-[10px] text-muted-foreground/60">
-                        {new Date(review.createdAt ?? "").toLocaleDateString("fa-IR")}
+                        {new Date(review.createdAt ?? "").toLocaleDateString(
+                          "fa-IR",
+                        )}
                       </p>
                     </article>
                   ))}

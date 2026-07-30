@@ -3,8 +3,6 @@ import { z } from "zod";
 import { normalizeIranPhone } from "@/lib/phone";
 import {
   SUPPLIER_ACTIVITY_SCOPES,
-  SUPPLIER_CAPACITY_PERIODS,
-  SUPPLIER_CAPACITY_UNITS,
   SUPPLIER_ROLES,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 
@@ -51,9 +49,6 @@ export const supplierApplySchema = z
       .array(z.string().trim().min(1).max(80))
       .min(1, "حداقل یک محصول تخصصی قابل تامین انتخاب کنید")
       .max(20),
-    capacityAmount: z.string().optional(),
-    capacityUnit: z.enum(SUPPLIER_CAPACITY_UNITS).optional(),
-    capacityPeriod: z.enum(SUPPLIER_CAPACITY_PERIODS).optional(),
     coverageProvinceIds: z.array(z.number().int().positive()).default([]),
     coverageNationwide: z.boolean().default(false),
     coverageExport: z.boolean().default(false),
@@ -67,23 +62,6 @@ export const supplierApplySchema = z
         message: "حداقل یک منطقه تحت پوشش را انتخاب کنید",
         path: ["coverageProvinceIds"],
       });
-    }
-    if (data.capacityAmount?.trim()) {
-      const amount = Number(data.capacityAmount);
-      if (!Number.isFinite(amount) || amount <= 0) {
-        ctx.addIssue({
-          code: "custom",
-          message: "ظرفیت باید عدد معتبر باشد",
-          path: ["capacityAmount"],
-        });
-      }
-      if (!data.capacityUnit || !data.capacityPeriod) {
-        ctx.addIssue({
-          code: "custom",
-          message: "واحد و بازه زمانی ظرفیت را مشخص کنید",
-          path: ["capacityUnit"],
-        });
-      }
     }
     if (!data.termsAccepted) {
       ctx.addIssue({
@@ -105,9 +83,6 @@ export const SUPPLIER_APPLY_STEP_FIELDS: Record<
     "supplierRoles",
     "activityScopes",
     "interestTags",
-    "capacityAmount",
-    "capacityUnit",
-    "capacityPeriod",
     "coverageProvinceIds",
     "coverageNationwide",
     "coverageExport",
@@ -119,7 +94,6 @@ export const SUPPLIER_APPLY_STEP_FIELDS: Record<
 
 const isPhoneReady = (phone: string | undefined) => {
   const digits = (phone ?? "").replace(/\D/g, "");
-  // Accept 11–13 digits after optional normalize (09… or 989…)
   return digits.length >= 10 && digits.length <= 13;
 };
 

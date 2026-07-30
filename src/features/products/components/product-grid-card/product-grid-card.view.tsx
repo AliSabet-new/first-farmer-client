@@ -6,8 +6,15 @@ import { Image } from "@/components/app-image";
 import Link from "next/link";
 
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
-import { getPromotionBadgeTone, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
-import { PRODUCTS_LIST_SCROLL, saveListScrollBeforeDetail } from "@/lib/list-scroll-session";
+import {
+  getPromotionBadgeTone,
+  promotionBadgeClassName,
+  PROMOTION_TIER,
+} from "@/lib/listing-promotion";
+import {
+  PRODUCTS_LIST_SCROLL,
+  saveListScrollBeforeDetail,
+} from "@/lib/list-scroll-session";
 import {
   formatRelativeListingTime,
   shouldShowListingTime,
@@ -19,11 +26,16 @@ import type { ProductGridCardProps } from "@/features/products/components/produc
 const GRID_IMAGE_SIZES = "(max-width: 28rem) 44vw, 10rem";
 
 export const ProductGridCard = ({ item }: ProductGridCardProps) => {
-  const hasDiscount = item.discountPercent != null && item.discountedPriceLabel != null;
-  const badgeTone = item.promotionBadgeLabel ? getPromotionBadgeTone(item.promotionTier) : null;
+  const hasDiscount =
+    item.discountPercent != null && item.discountedPriceLabel != null;
+  const badgeTone = item.promotionBadgeLabel
+    ? getPromotionBadgeTone(item.promotionTier)
+    : null;
   const showTime = shouldShowListingTime(item.publishedAt);
   const timeLabel = formatRelativeListingTime(item.publishedAt);
-  const locationLabel = [item.provinceName, item.cityName].filter(Boolean).join("، ");
+  const locationLabel = [item.provinceName, item.cityName]
+    .filter(Boolean)
+    .join("، ");
   const weightMeta =
     item.weightLabel && item.weightUnit
       ? `${item.weightLabel} ${item.weightUnit}`
@@ -32,14 +44,18 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
     weightMeta
       ? {
           key: "weight",
-          node: <span className="font-semibold text-gray-700">{weightMeta}</span>,
+          node: (
+            <span className="font-semibold text-gray-700">{weightMeta}</span>
+          ),
         }
       : null,
     item.processStatusLabel
       ? {
           key: "process",
           node: (
-            <span className={`font-semibold ${processStatusToneClass(item.processStatus)}`}>
+            <span
+              className={`font-semibold ${processStatusToneClass(item.processStatus)}`}
+            >
               {item.processStatusLabel}
             </span>
           ),
@@ -82,13 +98,15 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
             badgeTone &&
             item.promotionTier !== PROMOTION_TIER.DISCOUNT &&
             item.promotionTier !== PROMOTION_TIER.UPGRADE && (
-            <div
-              className={`absolute right-1.5 top-1.5 z-10 inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[9px] font-bold ${promotionBadgeClassName(badgeTone)}`}
-            >
-              {item.promotionTier === PROMOTION_TIER.QUICK_SALE && <Zap size={10} />}
-              {item.promotionBadgeLabel}
-            </div>
-          )}
+              <div
+                className={`absolute right-1.5 top-1.5 z-10 inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[9px] font-bold ${promotionBadgeClassName(badgeTone)}`}
+              >
+                {item.promotionTier === PROMOTION_TIER.QUICK_SALE && (
+                  <Zap size={10} />
+                )}
+                {item.promotionBadgeLabel}
+              </div>
+            )}
         </div>
 
         <div className="flex flex-1 flex-col gap-1 p-2">
@@ -120,19 +138,27 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
 
           <div className="mt-auto border-t border-gray-100 pt-1.5 text-left">
             {item.isNegotiable ? (
-              <span className="text-[10px] font-bold text-gray-600">توافقی</span>
+              <span className="text-[10px] font-bold text-gray-600">
+                توافقی
+              </span>
             ) : hasDiscount ? (
               <div className="flex flex-col items-end">
-                <span className="text-[9px] text-gray-400 line-through">{item.priceLabel}</span>
+                <span className="text-[9px] text-gray-400 line-through">
+                  {item.priceLabel}
+                </span>
                 <span className="text-[10px] font-bold text-gray-800">
                   {item.discountedPriceLabel}
-                  <span className="mr-0.5 text-[9px] font-medium text-gray-500">تومان</span>
+                  <span className="mr-0.5 text-[9px] font-medium text-gray-500">
+                    تومان
+                  </span>
                 </span>
               </div>
             ) : item.priceLabel ? (
               <span className="text-[10px] font-bold text-gray-800">
                 {item.priceLabel}
-                <span className="mr-0.5 text-[9px] font-medium text-gray-500">تومان</span>
+                <span className="mr-0.5 text-[9px] font-medium text-gray-500">
+                  تومان
+                </span>
               </span>
             ) : null}
           </div>

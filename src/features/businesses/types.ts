@@ -25,7 +25,10 @@ export type MarketplaceRequestStatus =
   | "CANCELLED"
   | "FULFILLED";
 
-export type MarketplaceRequestApprovalStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type MarketplaceRequestApprovalStatus =
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED";
 export type MarketplaceProposalStatus =
   | "PENDING"
   | "ACCEPTED"
@@ -41,7 +44,14 @@ export type MarketplaceRequestPricePreference =
   | "HAS_PRICE"
   | "NEGOTIABLE"
   | "AWAITING_SUPPLIER";
-export type PriceUnit = "KG" | "TON" | "UNIT" | "BOX" | "BUNCH" | "BASKET" | "CARTON";
+export type PriceUnit =
+  | "KG"
+  | "TON"
+  | "UNIT"
+  | "BOX"
+  | "BUNCH"
+  | "BASKET"
+  | "CARTON";
 export type SupplierCapacityUnit = "KG" | "TON";
 export type SupplierCapacityPeriod = "DAY" | "WEEK" | "MONTH" | "YEAR";
 
@@ -179,13 +189,20 @@ export type ProductOffer = {
 export type BusinessProduct = {
   id: number;
   title: string | null;
-  price: string | number;
+  price: string | number | null;
   isNegotiable?: boolean;
   coverImage?: string | null;
   cityName?: string | null;
   status?: "ACTIVE" | "INACTIVE";
   approvalStatus?: "APPROVED" | "PENDING" | "REJECTED";
   createdAt?: string;
+  /** Catalog item from supplier_products vs legacy owner listing. */
+  kind?: "SUPPLIER_CATALOG" | "OWNER_PRODUCT";
+  priceOnRequest?: boolean;
+  unit?: PriceUnit | string | null;
+  capacityAmount?: string | number | null;
+  capacityUnit?: SupplierCapacityUnit | string | null;
+  capacityPeriod?: SupplierCapacityPeriod | string | null;
 };
 
 export type BusinessType = {

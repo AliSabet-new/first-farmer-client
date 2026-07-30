@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsInteger, parseAsStringEnum, useQueryState } from "nuqs";
@@ -34,7 +40,11 @@ import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
 import { useCreateSupplierApplication } from "@/features/businesses/api/use-create-supplier-application.api";
 import { useMySupplierApplication } from "@/features/businesses/api/use-my-supplier-application.api";
 import { useUpdateSupplierApplication } from "@/features/businesses/api/use-update-supplier-application.api";
-import { asNumberList, asPositiveInt, asStringList } from "@/lib/as-string-list";
+import {
+  asNumberList,
+  asPositiveInt,
+  asStringList,
+} from "@/lib/as-string-list";
 import {
   galleryKeptPaths,
   galleryNewFiles,
@@ -59,10 +69,6 @@ import {
 import {
   SUPPLIER_ACTIVITY_SCOPE_LABELS,
   SUPPLIER_ACTIVITY_SCOPES,
-  SUPPLIER_CAPACITY_PERIOD_LABELS,
-  SUPPLIER_CAPACITY_PERIODS,
-  SUPPLIER_CAPACITY_UNIT_LABELS,
-  SUPPLIER_CAPACITY_UNITS,
   SUPPLIER_ROLE_LABELS,
   SUPPLIER_ROLES,
 } from "@/features/suppliers/apply/supplier-apply.constants";
@@ -70,7 +76,15 @@ import { parseSupplierCorrectionReason } from "@/features/suppliers/apply/suppli
 import { Z_INDEX } from "@/constants";
 import { cn } from "@/lib/utils";
 
-const SUPPLY_FALLBACK = ["گندم", "جو", "ذرت", "برنج", "نهاده دامی", "کود شیمیایی", "صیفی‌جات"];
+const SUPPLY_FALLBACK = [
+  "گندم",
+  "جو",
+  "ذرت",
+  "برنج",
+  "نهاده دامی",
+  "کود شیمیایی",
+  "صیفی‌جات",
+];
 
 const CATEGORY_VALUES = ["SUPPLIER", "DRONE", "COMBINE"] as const;
 
@@ -98,30 +112,26 @@ export const SupplierApplyPageView = () => {
   );
   const [applicationIdParam] = useQueryState("applicationId", parseAsInteger);
   const applicationCategory = categoryParam;
-  const applicationId = applicationIdParam && applicationIdParam > 0 ? applicationIdParam : null;
+  const applicationId =
+    applicationIdParam && applicationIdParam > 0 ? applicationIdParam : null;
 
   const { data: profile } = useProfile();
-  const { data: existing, isLoading: existingLoading } = useMySupplierApplication(
-    true,
-    applicationCategory,
-    applicationId,
-  );
-  const { mutate: createApplication, isPending: isCreating } = useCreateSupplierApplication();
-  const { mutate: updateApplication, isPending: isUpdating } = useUpdateSupplierApplication();
+  const { data: existing, isLoading: existingLoading } =
+    useMySupplierApplication(true, applicationCategory, applicationId);
+  const { mutate: createApplication, isPending: isCreating } =
+    useCreateSupplierApplication();
+  const { mutate: updateApplication, isPending: isUpdating } =
+    useUpdateSupplierApplication();
   const isPending = isCreating || isUpdating;
 
   const exitApply = useCallback(() => {
     router.push("/profile/business");
   }, [router]);
 
-  const {
-    stepIndex,
-    currentStep,
-    goToPreviousStep,
-    goToNextStep,
-  } = useListingFormWizardStep(SUPPLIER_APPLY_STEPS, {
-    onExit: exitApply,
-  });
+  const { stepIndex, currentStep, goToPreviousStep, goToNextStep } =
+    useListingFormWizardStep(SUPPLIER_APPLY_STEPS, {
+      onExit: exitApply,
+    });
 
   const [locationSheetOpen, setLocationSheetOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -135,7 +145,9 @@ export const SupplierApplyPageView = () => {
   const { data: catalogProducts = [] } = useCatalogProducts();
 
   const form = useForm<SupplierApplyFormValues>({
-    resolver: zodResolver(supplierApplySchema) as Resolver<SupplierApplyFormValues>,
+    resolver: zodResolver(
+      supplierApplySchema,
+    ) as Resolver<SupplierApplyFormValues>,
     defaultValues: {
       displayName: "",
       description: "",
@@ -149,9 +161,6 @@ export const SupplierApplyPageView = () => {
       supplierRoles: [],
       activityScopes: [],
       interestTags: [],
-      capacityAmount: "",
-      capacityUnit: "TON",
-      capacityPeriod: "DAY",
       coverageProvinceIds: [],
       coverageNationwide: false,
       coverageExport: false,
@@ -162,14 +171,19 @@ export const SupplierApplyPageView = () => {
   });
 
   const watchedValues = form.watch();
-  const canProceed = isSupplierApplyStepReady(currentStep.id, watchedValues) && !videoBusy;
+  const canProceed =
+    isSupplierApplyStepReady(currentStep.id, watchedValues) && !videoBusy;
 
   const provinceId = form.watch("provinceId");
   const cityId = form.watch("cityId");
-  const { data: cities = [], isLoading: citiesLoading } = useCities(provinceId || null);
+  const { data: cities = [], isLoading: citiesLoading } = useCities(
+    provinceId || null,
+  );
 
   const supplySuggestions = useMemo(() => {
-    const fromCatalog = catalogProducts.map((item) => item.name).filter(Boolean);
+    const fromCatalog = catalogProducts
+      .map((item) => item.name)
+      .filter(Boolean);
     return fromCatalog.length > 0 ? fromCatalog : SUPPLY_FALLBACK;
   }, [catalogProducts]);
 
@@ -179,7 +193,11 @@ export const SupplierApplyPageView = () => {
   );
 
   const roleOptions = useMemo(
-    () => SUPPLIER_ROLES.map((role) => ({ id: role, label: SUPPLIER_ROLE_LABELS[role] })),
+    () =>
+      SUPPLIER_ROLES.map((role) => ({
+        id: role,
+        label: SUPPLIER_ROLE_LABELS[role],
+      })),
     [],
   );
 
@@ -219,9 +237,13 @@ export const SupplierApplyPageView = () => {
   }, [coverageNationwide, coverageExport, coverageProvinceIds]);
 
   const setCoverageValue = (selected: string[]) => {
-    form.setValue("coverageNationwide", selected.includes(COVERAGE_NATIONWIDE), {
-      shouldValidate: true,
-    });
+    form.setValue(
+      "coverageNationwide",
+      selected.includes(COVERAGE_NATIONWIDE),
+      {
+        shouldValidate: true,
+      },
+    );
     form.setValue("coverageExport", selected.includes(COVERAGE_EXPORT), {
       shouldValidate: true,
     });
@@ -243,7 +265,11 @@ export const SupplierApplyPageView = () => {
 
   useEffect(() => {
     if (!existing || prefilled) return;
-    if (existing.status !== "REJECTED" && existing.status !== "CHANGES_REQUESTED") return;
+    if (
+      existing.status !== "REJECTED" &&
+      existing.status !== "CHANGES_REQUESTED"
+    )
+      return;
 
     const existingId = asPositiveInt(existing.id);
     if (applicationId && existingId !== applicationId) return;
@@ -251,10 +277,14 @@ export const SupplierApplyPageView = () => {
     const roleSet = new Set<string>(SUPPLIER_ROLES);
     const scopeSet = new Set<string>(SUPPLIER_ACTIVITY_SCOPES);
     const supplierRoles = asStringList(existing.supplierRoles)
-      .filter((role): role is SupplierApplyFormValues["supplierRoles"][number] => roleSet.has(role))
+      .filter(
+        (role): role is SupplierApplyFormValues["supplierRoles"][number] =>
+          roleSet.has(role),
+      )
       .slice(0, 2);
-    const activityScopes = asStringList(existing.activityScopes).filter((scope): scope is SupplierApplyFormValues["activityScopes"][number] =>
-      scopeSet.has(scope),
+    const activityScopes = asStringList(existing.activityScopes).filter(
+      (scope): scope is SupplierApplyFormValues["activityScopes"][number] =>
+        scopeSet.has(scope),
     );
 
     form.reset({
@@ -270,14 +300,13 @@ export const SupplierApplyPageView = () => {
       supplierRoles,
       activityScopes,
       interestTags: asStringList(existing.interestTags),
-      capacityAmount: existing.capacityAmount != null ? String(existing.capacityAmount) : "",
-      capacityUnit: existing.capacityUnit ?? "TON",
-      capacityPeriod: existing.capacityPeriod ?? "DAY",
       coverageProvinceIds: asNumberList(existing.coverageProvinceIds),
       coverageNationwide: Boolean(existing.coverageNationwide),
       coverageExport: Boolean(existing.coverageExport),
       yearsOfExperience:
-        existing.yearsOfExperience != null ? String(existing.yearsOfExperience) : "",
+        existing.yearsOfExperience != null
+          ? String(existing.yearsOfExperience)
+          : "",
       termsAccepted: true,
     });
 
@@ -309,7 +338,11 @@ export const SupplierApplyPageView = () => {
 
   const correctionNote = useMemo(() => {
     if (!existing) return null;
-    if (existing.status !== "REJECTED" && existing.status !== "CHANGES_REQUESTED") return null;
+    if (
+      existing.status !== "REJECTED" &&
+      existing.status !== "CHANGES_REQUESTED"
+    )
+      return null;
     return parseSupplierCorrectionReason(existing.rejectReason);
   }, [existing]);
 
@@ -322,7 +355,9 @@ export const SupplierApplyPageView = () => {
     [cities, cityId],
   );
   const locationLabel =
-    provinceLabel && cityLabel ? `${provinceLabel}، ${cityLabel}` : provinceLabel;
+    provinceLabel && cityLabel
+      ? `${provinceLabel}، ${cityLabel}`
+      : provinceLabel;
 
   const validateCurrentStep = async () => {
     if (currentStep.id === "review" || currentStep.id === "media") return true;
@@ -353,13 +388,12 @@ export const SupplierApplyPageView = () => {
     supplierRoles: values.supplierRoles,
     activityScopes: values.activityScopes,
     interestTags: values.interestTags,
-    capacityAmount: values.capacityAmount ? Number(values.capacityAmount) : undefined,
-    capacityUnit: values.capacityAmount ? values.capacityUnit : undefined,
-    capacityPeriod: values.capacityAmount ? values.capacityPeriod : undefined,
     coverageProvinceIds: values.coverageProvinceIds,
     coverageNationwide: values.coverageNationwide,
     coverageExport: values.coverageExport,
-    yearsOfExperience: values.yearsOfExperience ? Number(values.yearsOfExperience) : undefined,
+    yearsOfExperience: values.yearsOfExperience
+      ? Number(values.yearsOfExperience)
+      : undefined,
     termsAccepted: values.termsAccepted,
     gallery: galleryNewFiles(galleryItems),
     videoPublicId: videoPublicId || undefined,
@@ -403,10 +437,17 @@ export const SupplierApplyPageView = () => {
       >
         <div className="space-y-4 px-4 pt-6">
           <p className="text-sm text-muted-foreground">
-            برای ثبت خدمات پهپاد و کمباین از مسیر ماشین‌ها استفاده کنید. این فرم مخصوص تأمین‌کننده محصول است.
+            برای ثبت خدمات پهپاد و کمباین از مسیر ماشین‌ها استفاده کنید. این فرم
+            مخصوص تأمین‌کننده محصول است.
           </p>
           <Button asChild className="w-full">
-            <Link href={applicationCategory === "DRONE" ? "/equipment/new?kind=DRONE" : "/equipment/new?kind=COMBINE"}>
+            <Link
+              href={
+                applicationCategory === "DRONE"
+                  ? "/equipment/new?kind=DRONE"
+                  : "/equipment/new?kind=COMBINE"
+              }
+            >
               ادامه ثبت خدمت
             </Link>
           </Button>
@@ -425,12 +466,19 @@ export const SupplierApplyPageView = () => {
 
   if (existing?.status === "PENDING") {
     return (
-      <StatusScreen onBack={exitApply} title="درخواست شما" subtitle="وضعیت بررسی">
+      <StatusScreen
+        onBack={exitApply}
+        title="درخواست شما"
+        subtitle="وضعیت بررسی"
+      >
         <div className="mx-4 mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-center">
           <Clock3 className="mx-auto size-10 text-amber-600" />
-          <h2 className="mt-3 text-base font-bold text-amber-900">در حال بررسی</h2>
+          <h2 className="mt-3 text-base font-bold text-amber-900">
+            در حال بررسی
+          </h2>
           <p className="mt-2 text-sm text-amber-800">
-            درخواست «{existing.displayName}» ثبت شد و توسط کارشناسان اول کشاورز بررسی می‌شود.
+            درخواست «{existing.displayName}» ثبت شد و توسط کارشناسان اول کشاورز
+            بررسی می‌شود.
           </p>
         </div>
       </StatusScreen>
@@ -439,12 +487,19 @@ export const SupplierApplyPageView = () => {
 
   if (existing?.status === "APPROVED") {
     return (
-      <StatusScreen onBack={exitApply} title="تأیید شد" subtitle="کسب‌وکار فعال است">
+      <StatusScreen
+        onBack={exitApply}
+        title="تأیید شد"
+        subtitle="کسب‌وکار فعال است"
+      >
         <div className="mx-4 mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
           <CheckCircle2 className="mx-auto size-10 text-emerald-600" />
-          <h2 className="mt-3 text-base font-bold text-emerald-900">درخواست تأیید شد</h2>
+          <h2 className="mt-3 text-base font-bold text-emerald-900">
+            درخواست تأیید شد
+          </h2>
           <p className="mt-2 text-sm text-emerald-800">
-            اکنون می‌توانید اطلاعات تخصصی، احراز هویت و مدارک را تکمیل کنید تا نشان تأمین‌کننده تأییدشده را دریافت کنید.
+            اکنون می‌توانید اطلاعات تخصصی، احراز هویت و مدارک را تکمیل کنید تا
+            نشان تأمین‌کننده تأییدشده را دریافت کنید.
           </p>
           <Button asChild className="mt-4 w-full">
             <Link
@@ -463,7 +518,10 @@ export const SupplierApplyPageView = () => {
   }
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
+    <div
+      className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28"
+      dir="rtl"
+    >
       <header
         className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-md border-b border-border bg-background/95 backdrop-blur"
         style={{ zIndex: Z_INDEX.appHeader }}
@@ -481,7 +539,8 @@ export const SupplierApplyPageView = () => {
             <h1 className="text-[15px] font-bold">ثبت‌نام تأمین‌کننده محصول</h1>
             <p className="text-[11px] text-muted-foreground">
               مرحله {(stepIndex + 1).toLocaleString("fa-IR")} از{" "}
-              {SUPPLIER_APPLY_STEPS.length.toLocaleString("fa-IR")} · {currentStep.label}
+              {SUPPLIER_APPLY_STEPS.length.toLocaleString("fa-IR")} ·{" "}
+              {currentStep.label}
             </p>
           </div>
         </div>
@@ -499,7 +558,8 @@ export const SupplierApplyPageView = () => {
       </header>
       <div className="h-21" aria-hidden />
 
-      {(existing?.status === "REJECTED" || existing?.status === "CHANGES_REQUESTED") ? (
+      {existing?.status === "REJECTED" ||
+      existing?.status === "CHANGES_REQUESTED" ? (
         <div
           className={cn(
             "mx-4 mt-3 rounded-2xl border px-3.5 py-3 text-[12px] leading-6",
@@ -523,9 +583,13 @@ export const SupplierApplyPageView = () => {
                 </p>
               ) : null}
               {correctionNote?.note ? (
-                <p className="mt-1 whitespace-pre-wrap opacity-90">{correctionNote.note}</p>
+                <p className="mt-1 whitespace-pre-wrap opacity-90">
+                  {correctionNote.note}
+                </p>
               ) : existing.rejectReason && !correctionNote?.sections.length ? (
-                <p className="mt-1 whitespace-pre-wrap opacity-90">{existing.rejectReason}</p>
+                <p className="mt-1 whitespace-pre-wrap opacity-90">
+                  {existing.rejectReason}
+                </p>
               ) : null}
             </div>
           </div>
@@ -537,8 +601,9 @@ export const SupplierApplyPageView = () => {
           {currentStep.id === "intro" ? (
             <div className="space-y-4">
               <p className="text-[12px] leading-6 text-muted-foreground">
-                شما در حال ثبت درخواست فعالیت به‌عنوان تأمین‌کننده محصولات در اول کشاورز هستید. پس از بررسی
-                کارشناسان، درخواست تأیید یا رد می‌شود.
+                شما در حال ثبت درخواست فعالیت به‌عنوان تأمین‌کننده محصولات در
+                اول کشاورز هستید. پس از بررسی کارشناسان، درخواست تأیید یا رد
+                می‌شود.
               </p>
               <FormField
                 control={form.control}
@@ -581,9 +646,11 @@ export const SupplierApplyPageView = () => {
                 isLoading={provincesLoading}
                 onClick={() => setLocationSheetOpen(true)}
               />
-              {form.formState.errors.provinceId || form.formState.errors.cityId ? (
+              {form.formState.errors.provinceId ||
+              form.formState.errors.cityId ? (
                 <p className="text-[12px] text-destructive">
-                  {form.formState.errors.cityId?.message || form.formState.errors.provinceId?.message}
+                  {form.formState.errors.cityId?.message ||
+                    form.formState.errors.provinceId?.message}
                 </p>
               ) : null}
               <FormField
@@ -597,7 +664,9 @@ export const SupplierApplyPageView = () => {
                     <FormControl>
                       <Input dir="ltr" {...field} />
                     </FormControl>
-                    <p className="text-[11px] text-muted-foreground">از اطلاعات حساب کاربری قابل ویرایش است</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      از اطلاعات حساب کاربری قابل ویرایش است
+                    </p>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -660,7 +729,7 @@ export const SupplierApplyPageView = () => {
                       <SearchMultiSelect
                         label="محصولات تخصصی قابل تامین"
                         required
-                        hint="جستجو کنید و انتخاب کنید؛ در صورت نیاز مورد جدید بسازید"
+                        hint="حوزه کاری خود را مشخص کنید؛ ظرفیت و جزئیات هر محصول را بعد از تأیید، در ویترین تامین‌کننده ثبت می‌کنید"
                         placeholder="انتخاب محصولات"
                         searchPlaceholder="جستجوی محصول..."
                         options={productOptions}
@@ -674,73 +743,6 @@ export const SupplierApplyPageView = () => {
                   </FormItem>
                 )}
               />
-
-              <div className="space-y-2">
-                <p className="text-sm font-medium">حداکثر ظرفیت تأمین</p>
-                <p className="text-[11px] text-muted-foreground">اختیاری ولی برای بررسی ادمین مفید است</p>
-                <div className="grid grid-cols-3 gap-2 pt-1">
-                  <FormField
-                    control={form.control}
-                    name="capacityAmount"
-                    render={({ field }) => (
-                      <FormItem className="col-span-1">
-                        <FormControl>
-                          <Input dir="ltr" inputMode="decimal" placeholder="100" className="rounded-xl" {...field} />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="capacityUnit"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <select
-                            className="h-10 w-full rounded-xl border border-input bg-background px-2 text-sm"
-                            value={field.value ?? "TON"}
-                            onChange={(event) =>
-                              field.onChange(event.target.value as (typeof SUPPLIER_CAPACITY_UNITS)[number])
-                            }
-                          >
-                            {SUPPLIER_CAPACITY_UNITS.map((unit) => (
-                              <option key={unit} value={unit}>
-                                {SUPPLIER_CAPACITY_UNIT_LABELS[unit]}
-                              </option>
-                            ))}
-                          </select>
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="capacityPeriod"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <select
-                            className="h-10 w-full rounded-xl border border-input bg-background px-2 text-sm"
-                            value={field.value ?? "DAY"}
-                            onChange={(event) =>
-                              field.onChange(
-                                event.target.value as (typeof SUPPLIER_CAPACITY_PERIODS)[number],
-                              )
-                            }
-                          >
-                            {SUPPLIER_CAPACITY_PERIODS.map((period) => (
-                              <option key={period} value={period}>
-                                در {SUPPLIER_CAPACITY_PERIOD_LABELS[period]}
-                              </option>
-                            ))}
-                          </select>
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <FormMessage>{form.formState.errors.capacityUnit?.message}</FormMessage>
-              </div>
 
               <FormField
                 control={form.control}
@@ -773,7 +775,12 @@ export const SupplierApplyPageView = () => {
                   <FormItem>
                     <FormLabel>سابقه فعالیت (سال) — اختیاری</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="۵" className="rounded-xl" {...field} />
+                      <Input
+                        type="number"
+                        placeholder="۵"
+                        className="rounded-xl"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -784,7 +791,9 @@ export const SupplierApplyPageView = () => {
 
           {currentStep.id === "contacts" ? (
             <div className="space-y-4">
-              <p className="text-[12px] text-muted-foreground">همه موارد این مرحله اختیاری هستند.</p>
+              <p className="text-[12px] text-muted-foreground">
+                همه موارد این مرحله اختیاری هستند.
+              </p>
               <FormField
                 control={form.control}
                 name="instagramUrl"
@@ -792,7 +801,12 @@ export const SupplierApplyPageView = () => {
                   <FormItem>
                     <FormLabel>اینستاگرام</FormLabel>
                     <FormControl>
-                      <Input dir="ltr" placeholder="@business" className="rounded-xl" {...field} />
+                      <Input
+                        dir="ltr"
+                        placeholder="@business"
+                        className="rounded-xl"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -805,7 +819,12 @@ export const SupplierApplyPageView = () => {
                   <FormItem>
                     <FormLabel>تلگرام</FormLabel>
                     <FormControl>
-                      <Input dir="ltr" placeholder="@business" className="rounded-xl" {...field} />
+                      <Input
+                        dir="ltr"
+                        placeholder="@business"
+                        className="rounded-xl"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -818,7 +837,12 @@ export const SupplierApplyPageView = () => {
                   <FormItem>
                     <FormLabel>واتساپ (اگر متفاوت است)</FormLabel>
                     <FormControl>
-                      <Input dir="ltr" placeholder="09..." className="rounded-xl" {...field} />
+                      <Input
+                        dir="ltr"
+                        placeholder="09..."
+                        className="rounded-xl"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -831,7 +855,12 @@ export const SupplierApplyPageView = () => {
                   <FormItem>
                     <FormLabel>وب‌سایت</FormLabel>
                     <FormControl>
-                      <Input dir="ltr" placeholder="https://" className="rounded-xl" {...field} />
+                      <Input
+                        dir="ltr"
+                        placeholder="https://"
+                        className="rounded-xl"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -843,7 +872,8 @@ export const SupplierApplyPageView = () => {
           {currentStep.id === "media" ? (
             <div className="space-y-5 pb-4">
               <p className="text-[12px] leading-6 text-muted-foreground">
-                گالری تصاویر و ویدیوی معرفی — هر دو اختیاری‌اند و در پروفایل عمومی نمایش داده می‌شوند.
+                گالری تصاویر و ویدیوی معرفی — هر دو اختیاری‌اند و در پروفایل
+                عمومی نمایش داده می‌شوند.
               </p>
               <ImageGalleryPicker
                 title="گالری تصاویر"
@@ -878,21 +908,28 @@ export const SupplierApplyPageView = () => {
               </div>
 
               <div className="space-y-3.5 text-sm">
-                <ReviewRow label="نام کسب‌وکار" value={form.getValues("displayName")} />
+                <ReviewRow
+                  label="نام کسب‌وکار"
+                  value={form.getValues("displayName")}
+                />
                 <ReviewRow label="محل فعالیت" value={locationLabel ?? "—"} />
                 <ReviewRow
                   label="زمینه فعالیت"
-                  value={form
-                    .getValues("supplierRoles")
-                    .map((role) => SUPPLIER_ROLE_LABELS[role])
-                    .join("، ") || "—"}
+                  value={
+                    form
+                      .getValues("supplierRoles")
+                      .map((role) => SUPPLIER_ROLE_LABELS[role])
+                      .join("، ") || "—"
+                  }
                 />
                 <ReviewRow
                   label="نوع همکاری"
-                  value={form
-                    .getValues("activityScopes")
-                    .map((scope) => SUPPLIER_ACTIVITY_SCOPE_LABELS[scope])
-                    .join("، ") || "—"}
+                  value={
+                    form
+                      .getValues("activityScopes")
+                      .map((scope) => SUPPLIER_ACTIVITY_SCOPE_LABELS[scope])
+                      .join("، ") || "—"
+                  }
                 />
                 <ReviewRow
                   label="محصولات تخصصی قابل تامین"
@@ -900,33 +937,33 @@ export const SupplierApplyPageView = () => {
                 />
                 <ReviewRow
                   label="رسانه"
-                  value={[
-                    galleryItems.length ? `${galleryItems.length} تصویر گالری` : null,
-                    videoPublicId ? "ویدیو" : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ") || "بدون رسانه"}
-                />
-                <ReviewRow
-                  label="ظرفیت"
                   value={
-                    form.getValues("capacityAmount")
-                      ? `${form.getValues("capacityAmount")} ${SUPPLIER_CAPACITY_UNIT_LABELS[form.getValues("capacityUnit") ?? "TON"]} در ${SUPPLIER_CAPACITY_PERIOD_LABELS[form.getValues("capacityPeriod") ?? "DAY"]}`
-                      : "—"
+                    [
+                      galleryItems.length
+                        ? `${galleryItems.length} تصویر گالری`
+                        : null,
+                      videoPublicId ? "ویدیو" : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "بدون رسانه"
                   }
                 />
                 <ReviewRow
                   label="پوشش"
-                  value={[
-                    form.getValues("coverageNationwide") ? "سراسر ایران" : null,
-                    form.getValues("coverageExport") ? "صادرات" : null,
-                    ...form
-                      .getValues("coverageProvinceIds")
-                      .map((id) => provinces.find((p) => p.id === id)?.name)
-                      .filter(Boolean),
-                  ]
-                    .filter(Boolean)
-                    .join("، ") || "—"}
+                  value={
+                    [
+                      form.getValues("coverageNationwide")
+                        ? "سراسر ایران"
+                        : null,
+                      form.getValues("coverageExport") ? "صادرات" : null,
+                      ...form
+                        .getValues("coverageProvinceIds")
+                        .map((id) => provinces.find((p) => p.id === id)?.name)
+                        .filter(Boolean),
+                    ]
+                      .filter(Boolean)
+                      .join("، ") || "—"
+                  }
                 />
                 <ReviewRow
                   label="سابقه"
@@ -948,11 +985,16 @@ export const SupplierApplyPageView = () => {
                         type="checkbox"
                         className="mt-1 size-4 shrink-0 accent-emerald-600"
                         checked={field.value}
-                        onChange={(event) => field.onChange(event.target.checked)}
+                        onChange={(event) =>
+                          field.onChange(event.target.checked)
+                        }
                       />
                       <span className="inline-flex items-start gap-1">
                         <RequiredMark />
-                        <span>اطلاعات وارد شده صحیح است و قوانین اول کشاورز را می‌پذیرم.</span>
+                        <span>
+                          اطلاعات وارد شده صحیح است و قوانین اول کشاورز را
+                          می‌پذیرم.
+                        </span>
                       </span>
                     </label>
                     <FormMessage />
@@ -989,7 +1031,9 @@ export const SupplierApplyPageView = () => {
                   disabled={!canProceed || isPending}
                   onClick={() => void form.handleSubmit(submitValues)()}
                 >
-                  {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+                  {isPending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : null}
                   {editMode ? "ارسال مجدد" : "ارسال درخواست"}
                 </Button>
               )}
@@ -1011,7 +1055,9 @@ export const SupplierApplyPageView = () => {
           form.setValue("provinceId", id ?? 0, { shouldValidate: true });
           form.setValue("cityId", 0);
         }}
-        onCityChange={(id) => form.setValue("cityId", id ?? 0, { shouldValidate: true })}
+        onCityChange={(id) =>
+          form.setValue("cityId", id ?? 0, { shouldValidate: true })
+        }
       />
     </div>
   );
@@ -1051,6 +1097,8 @@ const StatusScreen = ({
 const ReviewRow = ({ label, value }: { label: string; value: string }) => (
   <div className="flex items-start justify-between gap-4">
     <span className="shrink-0 text-[12px] text-muted-foreground">{label}</span>
-    <span className="max-w-[70%] text-left text-[13px] font-medium leading-6">{value}</span>
+    <span className="max-w-[70%] text-left text-[13px] font-medium leading-6">
+      {value}
+    </span>
   </div>
 );

@@ -181,3 +181,32 @@ export const formatPrice = (
   if (num <= 0) return "توافقی";
   return `${formatCurrency(num)} تومان`;
 };
+
+/** Compact capacity label for supplier catalog tiles, e.g. «۱۲ تن/ماه». */
+export const formatSupplierCapacity = (
+  amount?: string | number | null,
+  unit?: string | null,
+  period?: string | null,
+) => {
+  if (amount == null || amount === "" || !unit) return null;
+  const num = typeof amount === "string" ? Number(amount) : amount;
+  if (!Number.isFinite(num) || num <= 0) return null;
+
+  const unitLabel =
+    unit === "TON" ? "تن" : unit === "KG" ? "کیلو" : String(unit);
+  const periodLabel =
+    period === "DAY"
+      ? "روز"
+      : period === "WEEK"
+        ? "هفته"
+        : period === "MONTH"
+          ? "ماه"
+          : period === "YEAR"
+            ? "سال"
+            : null;
+
+  const amountText = num.toLocaleString("fa-IR");
+  return periodLabel
+    ? `${amountText} ${unitLabel}/${periodLabel}`
+    : `${amountText} ${unitLabel}`;
+};

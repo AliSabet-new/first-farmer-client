@@ -44,7 +44,10 @@ import {
 } from "@/features/businesses/components/image-gallery-picker.view";
 import type { ListingVideo } from "@/features/video/api/video.types";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
-import type { BusinessProduct, BusinessProfile } from "@/features/businesses/types";
+import type {
+  BusinessProduct,
+  BusinessProfile,
+} from "@/features/businesses/types";
 import {
   useDeleteEquipmentOffering,
   useUpdateEquipmentOffering,
@@ -80,7 +83,10 @@ export const ProfileBusinessManagePageView = ({
 
   if (isLoading) {
     return (
-      <div className="mx-auto min-h-dvh max-w-md space-y-4 bg-[#f6f8f6] px-5 py-5" dir="rtl">
+      <div
+        className="mx-auto min-h-dvh max-w-md space-y-4 bg-[#f6f8f6] px-5 py-5"
+        dir="rtl"
+      >
         <Skeleton className="h-10 w-full rounded-xl" />
         <Skeleton className="h-16 w-full rounded-2xl" />
         <Skeleton className="h-20 w-full rounded-2xl" />
@@ -93,17 +99,27 @@ export const ProfileBusinessManagePageView = ({
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center" dir="rtl">
         <p className="text-sm text-muted-foreground">کسب‌وکار یافت نشد</p>
-        <Button variant="outline" className="mt-4" onClick={() => router.push("/profile/business")}>
+        <Button
+          variant="outline"
+          className="mt-4"
+          onClick={() => router.push("/profile/business")}
+        >
           بازگشت
         </Button>
       </div>
     );
   }
 
-  const location = [business.cityName, business.provinceName].filter(Boolean).join("، ");
+  const location = [business.cityName, business.provinceName]
+    .filter(Boolean)
+    .join("، ");
   const products = business.products ?? [];
-  const pendingCount = products.filter((p) => p.approvalStatus === "PENDING").length;
-  const approvedCount = products.filter((p) => p.approvalStatus === "APPROVED").length;
+  const pendingCount = products.filter(
+    (p) => p.approvalStatus === "PENDING",
+  ).length;
+  const approvedCount = products.filter(
+    (p) => p.approvalStatus === "APPROVED",
+  ).length;
   const isActive = business.status === "ACTIVE";
   const category = resolveBusinessServiceCategory(business);
   const kindLabel = SUPPLIER_APPLICATION_CATEGORY_LABELS[category];
@@ -111,7 +127,8 @@ export const ProfileBusinessManagePageView = ({
   const isSupplier = category === "SUPPLIER";
   const logo = resolveStorageUrl(business.logoUrl || business.logoPath);
   const productTotal = business.productCount ?? products.length;
-  const equipmentTotal = business.equipmentCount ?? business.equipmentOfferings?.length ?? 0;
+  const equipmentTotal =
+    business.equipmentCount ?? business.equipmentOfferings?.length ?? 0;
   const trustLevel = business.trustLevel ?? (isActive ? 1 : 0);
   const availableEquipment = (business.equipmentOfferings ?? []).filter(
     (item) => item.isAvailable !== false,
@@ -121,7 +138,10 @@ export const ProfileBusinessManagePageView = ({
   ).length;
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md bg-[#f6f8f6] pb-28 text-foreground" dir="rtl">
+    <div
+      className="mx-auto min-h-dvh w-full max-w-md bg-[#f6f8f6] pb-28 text-foreground"
+      dir="rtl"
+    >
       <header className="border-b border-black/[0.04] bg-[#f6f8f6]/95 px-4 pb-5 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md">
         <div className="mb-5 flex items-center gap-1">
           <button
@@ -158,7 +178,13 @@ export const ProfileBusinessManagePageView = ({
         <div className="flex items-center gap-3">
           <div className="relative size-14 shrink-0 overflow-hidden rounded-full bg-emerald-100 shadow-[0_8px_20px_rgba(15,40,20,0.1)] ring-[3px] ring-[#f6f8f6]">
             {logo ? (
-              <Image src={logo} alt="" fill unoptimized className="object-cover" />
+              <Image
+                src={logo}
+                alt=""
+                fill
+                unoptimized
+                className="object-cover"
+              />
             ) : (
               <div className="flex size-full items-center justify-center text-base font-bold text-emerald-800">
                 {business.name?.charAt(0) || "ک"}
@@ -167,11 +193,15 @@ export const ProfileBusinessManagePageView = ({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <h1 className="truncate text-[1.05rem] font-bold tracking-tight">{business.name}</h1>
+              <h1 className="truncate text-[1.05rem] font-bold tracking-tight">
+                {business.name}
+              </h1>
               {business.status && business.status !== "ACTIVE" ? (
                 <BusinessStatusBadge status={business.status} />
               ) : null}
-              {isSupplier ? <SupplierTrustBadge trustLevel={trustLevel} size="md" /> : null}
+              {isSupplier ? (
+                <SupplierTrustBadge trustLevel={trustLevel} size="md" />
+              ) : null}
             </div>
             <p className="mt-1 truncate text-[12px] text-muted-foreground">
               {[kindLabel, location || null].filter(Boolean).join(" · ")}
@@ -184,7 +214,9 @@ export const ProfileBusinessManagePageView = ({
             <SupplierTrustHub
               businessId={business.id}
               trustLevel={trustLevel}
-              onOpenSpecialty={() => router.push(`/profile/business/${business.id}/complete`)}
+              onOpenSpecialty={() =>
+                router.push(`/profile/business/${business.id}/complete`)
+              }
               onOpenIdentity={() => undefined}
               onOpenFeatured={() => setFeaturedOpen(true)}
             />
@@ -215,7 +247,9 @@ export const ProfileBusinessManagePageView = ({
               {isSupplier ? (
                 <button
                   type="button"
-                  onClick={() => router.push(`/products/new?businessId=${business.id}`)}
+                  onClick={() =>
+                    router.push(`/products/new?businessId=${business.id}`)
+                  }
                   className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-3 py-3 text-[13px] font-bold text-white transition hover:bg-emerald-800 active:scale-[0.98]"
                 >
                   <Plus className="size-4" strokeWidth={2.5} />
@@ -226,7 +260,9 @@ export const ProfileBusinessManagePageView = ({
                 <button
                   type="button"
                   onClick={() =>
-                    router.push(`/equipment/new?businessId=${business.id}&kind=${category}`)
+                    router.push(
+                      `/equipment/new?businessId=${business.id}&kind=${category}`,
+                    )
                   }
                   className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-3 py-3 text-[13px] font-bold text-white transition hover:bg-emerald-800 active:scale-[0.98]"
                 >
@@ -261,18 +297,24 @@ export const ProfileBusinessManagePageView = ({
           business.coverageNotes ||
           business.contactPhone) && (
           <section className="rounded-2xl bg-white/80 p-4 ring-1 ring-black/[0.04]">
-            <h3 className="text-[12px] font-bold text-emerald-900/70">درباره</h3>
+            <h3 className="text-[12px] font-bold text-emerald-900/70">
+              درباره
+            </h3>
             <div className="mt-2.5 space-y-2 text-[12px] leading-6 text-foreground/75">
               {business.description ? <p>{business.description}</p> : null}
               {business.capacityNotes ? (
                 <p>
-                  <span className="font-semibold text-foreground/90">ظرفیت: </span>
+                  <span className="font-semibold text-foreground/90">
+                    ظرفیت:{" "}
+                  </span>
                   {business.capacityNotes}
                 </p>
               ) : null}
               {business.coverageNotes ? (
                 <p>
-                  <span className="font-semibold text-foreground/90">پوشش: </span>
+                  <span className="font-semibold text-foreground/90">
+                    پوشش:{" "}
+                  </span>
                   {business.coverageNotes}
                 </p>
               ) : null}
@@ -300,7 +342,9 @@ export const ProfileBusinessManagePageView = ({
             </div>
             {(business.equipmentOfferings?.length ?? 0) === 0 ? (
               <div className="rounded-2xl bg-white/80 px-4 py-10 text-center ring-1 ring-black/[0.04]">
-                <p className="text-[13px] text-muted-foreground">ماشینی ثبت نشده</p>
+                <p className="text-[13px] text-muted-foreground">
+                  ماشینی ثبت نشده
+                </p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -315,7 +359,9 @@ export const ProfileBusinessManagePageView = ({
         {isSupplier ? (
           <section>
             <div className="mb-2.5 flex items-center justify-between px-0.5">
-              <h3 className="text-[12px] font-bold text-emerald-900/70">محصولات</h3>
+              <h3 className="text-[12px] font-bold text-emerald-900/70">
+                محصولات
+              </h3>
               {products.length > 0 ? (
                 <span className="text-[11px] tabular-nums text-muted-foreground">
                   {products.length.toLocaleString("fa-IR")} مورد
@@ -324,11 +370,15 @@ export const ProfileBusinessManagePageView = ({
             </div>
             {products.length === 0 ? (
               <div className="rounded-2xl bg-white/80 px-4 py-10 text-center ring-1 ring-black/[0.04]">
-                <p className="text-[13px] text-muted-foreground">محصولی ثبت نشده</p>
+                <p className="text-[13px] text-muted-foreground">
+                  محصولی ثبت نشده
+                </p>
                 {isActive ? (
                   <button
                     type="button"
-                    onClick={() => router.push(`/products/new?businessId=${business.id}`)}
+                    onClick={() =>
+                      router.push(`/products/new?businessId=${business.id}`)
+                    }
                     className="mt-2 text-[12px] font-bold text-emerald-700"
                   >
                     ثبت اولین محصول
@@ -357,9 +407,14 @@ export const ProfileBusinessManagePageView = ({
           cityId: business.cityId ?? 0,
           capacityNotes: business.capacityNotes ?? "",
           coverageNotes: business.coverageNotes ?? "",
-          gallery: business.media?.gallery ?? (business.galleryPaths ?? []).map((path) => ({ path, url: path })),
-          videoPublicId: business.media?.videoPublicId ?? business.videoPublicId ?? null,
-          video: toListingVideo(business.media?.video ?? business.video ?? null),
+          gallery:
+            business.media?.gallery ??
+            (business.galleryPaths ?? []).map((path) => ({ path, url: path })),
+          videoPublicId:
+            business.media?.videoPublicId ?? business.videoPublicId ?? null,
+          video: toListingVideo(
+            business.media?.video ?? business.video ?? null,
+          ),
         }}
       />
       {isSupplier ? (
@@ -391,11 +446,15 @@ const StatCell = ({
     <span className="text-[15px] font-bold tabular-nums tracking-tight">
       {value.toLocaleString("fa-IR")}
     </span>
-    <span className="text-[10px] font-medium text-muted-foreground">{label}</span>
+    <span className="text-[10px] font-medium text-muted-foreground">
+      {label}
+    </span>
   </div>
 );
 
-type OwnedEquipmentItem = NonNullable<BusinessProfile["equipmentOfferings"]>[number];
+type OwnedEquipmentItem = NonNullable<
+  BusinessProfile["equipmentOfferings"]
+>[number];
 
 const OwnedEquipmentRow = ({ item }: { item: OwnedEquipmentItem }) => {
   const cover = resolveStorageUrl(item.coverImage);
@@ -424,11 +483,17 @@ const OwnedEquipmentRow = ({ item }: { item: OwnedEquipmentItem }) => {
           <Image src={cover} alt="" fill unoptimized className="object-cover" />
         ) : (
           <span className="flex size-full items-center justify-center text-muted-foreground">
-            <EquipmentKindIcon kind={item.equipmentKind} className="size-4 opacity-45" />
+            <EquipmentKindIcon
+              kind={item.equipmentKind}
+              className="size-4 opacity-45"
+            />
           </span>
         )}
       </Link>
-      <Link href={`/equipment/${item.id}`} className="min-w-0 flex-1 text-right">
+      <Link
+        href={`/equipment/${item.id}`}
+        className="min-w-0 flex-1 text-right"
+      >
         <p className="truncate text-[13px] font-semibold">{item.title}</p>
         <p className="mt-0.5 text-[11px] text-muted-foreground">
           {item.equipmentKind === "DRONE" ? "پهپاد" : "کمباین"}
@@ -488,17 +553,21 @@ const OwnedProductRow = ({ product }: { product: BusinessProduct }) => {
         )}
       </div>
       <div className="min-w-0 flex-1 text-right">
-        <p className="truncate text-[13px] font-semibold">{product.title || "بدون عنوان"}</p>
+        <p className="truncate text-[13px] font-semibold">
+          {product.title || "بدون عنوان"}
+        </p>
         <p className="mt-0.5 text-[11px] font-medium text-emerald-800">
           {formatPrice(product.price, {
-            isNegotiable: Boolean(product.isNegotiable) || Number(product.price) <= 0,
+            isNegotiable:
+              Boolean(product.isNegotiable) || Number(product.price) <= 0,
           })}
         </p>
       </div>
       <span
         className={cn(
           "rounded-full px-2 py-0.5 text-[10px] font-bold",
-          product.approvalStatus === "APPROVED" && "bg-emerald-50 text-emerald-700",
+          product.approvalStatus === "APPROVED" &&
+            "bg-emerald-50 text-emerald-700",
           product.approvalStatus === "REJECTED" && "bg-rose-50 text-rose-700",
           (!product.approvalStatus || product.approvalStatus === "PENDING") &&
             "bg-amber-50 text-amber-800",
@@ -564,11 +633,17 @@ const EditBusinessSheet = ({
     provinceIdsFromCoverageNotes(defaults.coverageNotes, []),
   );
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
-  const [videoPublicId, setVideoPublicId] = useState<string | null>(defaults.videoPublicId);
-  const [initialVideo, setInitialVideo] = useState<ListingVideo | null>(defaults.video);
+  const [videoPublicId, setVideoPublicId] = useState<string | null>(
+    defaults.videoPublicId,
+  );
+  const [initialVideo, setInitialVideo] = useState<ListingVideo | null>(
+    defaults.video,
+  );
   const [videoBusy, setVideoBusy] = useState(false);
 
-  const { data: cities = [], isLoading: citiesLoading } = useCities(provinceId || null);
+  const { data: cities = [], isLoading: citiesLoading } = useCities(
+    provinceId || null,
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -577,7 +652,9 @@ const EditBusinessSheet = ({
     setProvinceId(defaults.provinceId);
     setCityId(defaults.cityId);
     setCapacityNotes(defaults.capacityNotes);
-    setCoverageProvinceIds(provinceIdsFromCoverageNotes(defaults.coverageNotes, provinces));
+    setCoverageProvinceIds(
+      provinceIdsFromCoverageNotes(defaults.coverageNotes, provinces),
+    );
     setGalleryItems(
       defaults.gallery.map((item) => ({
         source: "existing" as const,
@@ -598,7 +675,9 @@ const EditBusinessSheet = ({
     [cities, cityId],
   );
   const locationLabel =
-    provinceLabel && cityLabel ? `${provinceLabel}، ${cityLabel}` : provinceLabel;
+    provinceLabel && cityLabel
+      ? `${provinceLabel}، ${cityLabel}`
+      : provinceLabel;
 
   const coverageOptions = useMemo(
     () =>
@@ -618,7 +697,8 @@ const EditBusinessSheet = ({
         provinceId: provinceId || undefined,
         cityId: cityId || undefined,
         capacityNotes: capacityNotes || null,
-        coverageNotes: coverageNotesFromProvinceIds(coverageProvinceIds, provinces) || null,
+        coverageNotes:
+          coverageNotesFromProvinceIds(coverageProvinceIds, provinces) || null,
         gallery: galleryNewFiles(galleryItems),
         keptGalleryPaths: galleryKeptPaths(galleryItems),
         videoPublicId: videoPublicId || undefined,
@@ -718,7 +798,11 @@ const EditBusinessSheet = ({
                 onBusyChange={setVideoBusy}
               />
             </div>
-            <Button type="submit" className="w-full rounded-xl" disabled={isPending || videoBusy}>
+            <Button
+              type="submit"
+              className="w-full rounded-xl"
+              disabled={isPending || videoBusy}
+            >
               {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
               ذخیره تغییرات
             </Button>

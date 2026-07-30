@@ -174,7 +174,10 @@ const SpecialSaleProductCard = ({ item }: SpecialSaleProductCardProps) => {
       : null;
   const metaParts = [
     weightMeta
-      ? { key: "weight", node: <span className="text-emerald-600">{weightMeta}</span> }
+      ? {
+          key: "weight",
+          node: <span className="text-emerald-600">{weightMeta}</span>,
+        }
       : null,
     item.processStatusLabel
       ? {
@@ -444,7 +447,13 @@ const SpecialSalesPageInner = () => {
         ? bySearch
         : bySearch.filter((item) => item.categoryId === categoryId);
     return filterProductsByPriceRange(byCategory, priceMinParam, priceMaxParam);
-  }, [productsQuery.data, searchParam, categoryId, priceMinParam, priceMaxParam]);
+  }, [
+    productsQuery.data,
+    searchParam,
+    categoryId,
+    priceMinParam,
+    priceMaxParam,
+  ]);
 
   const filteredAds = useMemo(() => {
     const items = adsQuery.data ?? [];
@@ -621,9 +630,7 @@ const SpecialSalesPageInner = () => {
         onOpenChange={setFilterOpen}
         title={tab === "products" ? "جستجو در محصولات" : "جستجو در آگهی‌ها"}
         searchPlaceholder={
-          tab === "products"
-            ? "نام محصول را بنویسید…"
-            : "نام آگهی را بنویسید…"
+          tab === "products" ? "نام محصول را بنویسید…" : "نام آگهی را بنویسید…"
         }
         search={draftSearch}
         onSearchChange={setDraftSearch}
