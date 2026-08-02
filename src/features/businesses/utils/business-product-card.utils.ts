@@ -25,7 +25,8 @@ export type BusinessProductCardItem = {
 
 export const buildDirectSupplyRequestHref = (
   slug: string,
-  product?: Pick<BusinessProductCardItem, "id" | "title" | "weightLabel" | "unit"> & {
+  product?: Pick<BusinessProductCardItem, "id" | "title" | "unit"> & {
+    weightLabel?: string | null;
     quantity?: string | number | null;
   },
 ) => {

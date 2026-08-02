@@ -146,7 +146,7 @@ export const DirectSupplyRequestPageView = ({ slug }: DirectSupplyRequestPageVie
 
     const qty = Number(selectedProduct.quantity);
     if (Number.isFinite(qty) && qty > 0) {
-      form.setValue("quantity", String(qty), {
+      form.setValue("quantity", qty, {
         shouldValidate: true,
         shouldDirty: true,
       });
