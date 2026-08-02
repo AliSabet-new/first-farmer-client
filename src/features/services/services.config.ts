@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 
 export const COMING_SOON_SERVICE_HREFS = new Set([
-  "/suppliers",
   "/equipment/new",
   "/equipment/drone",
   "/equipment/combine",

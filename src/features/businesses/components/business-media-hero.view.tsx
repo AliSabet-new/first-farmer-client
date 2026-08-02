@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 import { Image } from "@/components/app-image";
-import { Autoplay, EffectFade } from "swiper/modules";
+import { Play } from "lucide-react";
+import { Pagination } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
-import type { Swiper as SwiperType } from "swiper";
 
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import type { ListingVideo } from "@/features/video/api/video.types";
@@ -17,7 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import "swiper/css";
-import "swiper/css/effect-fade";
+import "swiper/css/pagination";
 
 type RawBusinessVideo = {
   publicId: string;
@@ -41,22 +41,11 @@ type HeroSlide =
   | { kind: "video"; key: string; video: ListingVideo; poster?: string | null }
   | { kind: "image"; key: string; src: string };
 
-const IMAGE_DELAY_MS = 3800;
-const IMAGE_DELAY_REDUCED_MS = 7000;
-const HERO_HEIGHT = "h-40";
+const HERO_HEIGHT = "h-56";
 
-const usePrefersReducedMotion = () =>
-  useSyncExternalStore(
-    (onStoreChange) => {
-      const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-      media.addEventListener("change", onStoreChange);
-      return () => media.removeEventListener("change", onStoreChange);
-    },
-    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    () => false,
-  );
-
-const toPlayableListing = (video: NonNullable<RawBusinessVideo>): ListingVideo | null => {
+const toPlayableListing = (
+  video: NonNullable<RawBusinessVideo>,
+): ListingVideo | null => {
   const listing = toListingVideo({
     publicId: video.publicId,
     title: video.title ?? null,
@@ -67,49 +56,13 @@ const toPlayableListing = (video: NonNullable<RawBusinessVideo>): ListingVideo |
     thumbnailUrl: video.thumbnailUrl ?? null,
     durationSec: video.durationSec ?? null,
   });
-  if (!resolveListingStreamUrl(listing) && !resolveListingEmbedUrl(listing)) return null;
+  if (!resolveListingStreamUrl(listing) && !resolveListingEmbedUrl(listing)) {
+    return null;
+  }
   return listing;
 };
 
 const normalizeImageUrl = (value: string) => resolveStorageUrl(value) || value;
-
-const AmbientImage = ({
-  src,
-  priority,
-  reduceMotion,
-  active,
-}: {
-  src: string;
-  priority?: boolean;
-  reduceMotion: boolean;
-  active: boolean;
-}) => (
-  <div className="absolute inset-0 overflow-hidden bg-emerald-950">
-    <Image
-      src={src}
-      alt=""
-      fill
-      unoptimized
-      priority={priority}
-      sizes="(max-width: 28rem) 100vw, 28rem"
-      className="scale-125 object-cover opacity-70 blur-2xl"
-      aria-hidden
-    />
-    <Image
-      src={src}
-      alt=""
-      fill
-      unoptimized
-      priority={priority}
-      sizes="(max-width: 28rem) 100vw, 28rem"
-      className={cn(
-        "object-cover object-center transition-transform duration-[5.5s] ease-out",
-        !reduceMotion && active ? "scale-105" : "scale-100",
-      )}
-    />
-    <div className="absolute inset-0 bg-black/15 backdrop-blur-[1px]" />
-  </div>
-);
 
 export const BusinessMediaHero = ({
   coverUrl,
@@ -117,9 +70,8 @@ export const BusinessMediaHero = ({
   video,
   className,
 }: BusinessMediaHeroProps) => {
-  const reduceMotion = usePrefersReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
-  const [swiper, setSwiper] = useState<SwiperType | null>(null);
+  const [videoPlaying, setVideoPlaying] = useState(false);
 
   const slides = useMemo<HeroSlide[]>(() => {
     const next: HeroSlide[] = [];
@@ -154,23 +106,13 @@ export const BusinessMediaHero = ({
   }, [coverUrl, galleryUrls, video]);
 
   const total = slides.length;
-  const enableLoop = total > 1;
-
-  const syncAutoplayForSlide = (instance: SwiperType, index: number) => {
-    const slide = slides[index];
-    if (!instance.autoplay) return;
-    if (slide?.kind === "video") {
-      instance.autoplay.stop();
-    } else if (enableLoop) {
-      instance.autoplay.start();
-    }
-  };
+  const hasMultiple = total > 1;
 
   if (total === 0) {
     return (
       <div
         className={cn(
-          "relative w-full overflow-hidden bg-linear-to-br from-emerald-800 via-emerald-700 to-lime-700",
+          "relative w-full overflow-hidden rounded-2xl bg-linear-to-br from-emerald-800 via-emerald-700 to-lime-700",
           HERO_HEIGHT,
           className,
         )}
@@ -182,7 +124,6 @@ export const BusinessMediaHero = ({
               "radial-gradient(circle at 18% 110%, rgba(255,255,255,0.45) 0, transparent 42%), radial-gradient(circle at 88% -10%, rgba(255,255,255,0.28) 0, transparent 38%)",
           }}
         />
-        <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-[#f6f8f6] via-[#f6f8f6]/70 to-transparent" />
       </div>
     );
   }
@@ -190,94 +131,106 @@ export const BusinessMediaHero = ({
   return (
     <div
       className={cn(
-        "pointer-events-none relative w-full overflow-hidden bg-emerald-950 select-none",
+        "relative w-full overflow-hidden rounded-2xl bg-emerald-950 shadow-[0_8px_28px_rgba(23,29,24,0.12)] select-none",
         HERO_HEIGHT,
         className,
       )}
-      aria-hidden
     >
       <Swiper
-        key={`business-banner-${total}-${enableLoop ? "loop" : "single"}`}
-        modules={[Autoplay, EffectFade]}
-        effect="fade"
-        fadeEffect={{ crossFade: true }}
-        allowTouchMove={false}
-        simulateTouch={false}
+        key={`business-gallery-${total}`}
+        modules={[Pagination]}
         slidesPerView={1}
         spaceBetween={0}
-        autoplay={
-          enableLoop
+        speed={420}
+        allowTouchMove
+        onSlideChange={(instance) => {
+          setActiveIndex(instance.activeIndex);
+          if (slides[instance.activeIndex]?.kind !== "video") {
+            setVideoPlaying(false);
+          }
+        }}
+        pagination={
+          hasMultiple
             ? {
-                delay: reduceMotion ? IMAGE_DELAY_REDUCED_MS : IMAGE_DELAY_MS,
-                disableOnInteraction: false,
-                pauseOnMouseEnter: false,
+                clickable: true,
+                dynamicBullets: total > 5,
               }
             : false
         }
-        loop={enableLoop}
-        speed={reduceMotion ? 0 : 900}
-        onSwiper={(instance) => {
-          setSwiper(instance);
-          syncAutoplayForSlide(instance, instance.realIndex);
-        }}
-        onSlideChange={(instance) => {
-          setActiveIndex(instance.realIndex);
-          syncAutoplayForSlide(instance, instance.realIndex);
-        }}
-        className="h-full! w-full!"
+        className={cn(
+          "h-full! w-full!",
+          "[&_.swiper-pagination]:bottom-3!",
+          "[&_.swiper-pagination-bullet]:bg-white/45!",
+          "[&_.swiper-pagination-bullet]:opacity-100!",
+          "[&_.swiper-pagination-bullet-active]:bg-white!",
+          "[&_.swiper-pagination-bullet-active]:w-3.5!",
+          "[&_.swiper-pagination-bullet-active]:rounded-full!",
+          videoPlaying && "[&_.swiper-pagination]:hidden!",
+        )}
       >
-        {slides.map((slide, index) => {
-          const isActive = activeIndex === index;
-          return (
-            <SwiperSlide key={slide.key} className="relative! h-full! overflow-hidden!">
-              {slide.kind === "video" ? (
-                <>
-                  {slide.poster ? (
-                    <AmbientImage
-                      src={slide.poster}
-                      priority={index === 0}
-                      reduceMotion={reduceMotion}
-                      active={isActive}
-                    />
-                  ) : (
-                    <div className="absolute inset-0 bg-emerald-950" />
-                  )}
-                  {isActive ? (
-                    <div className="absolute inset-0">
-                      <ListingVideoPlayer
-                        video={slide.video}
-                        layout="fill"
-                        objectFit="cover"
-                        autoPlay
-                        muted
-                        loop={!enableLoop}
-                        controls={false}
-                        playsInline
-                        className="min-h-0! bg-transparent!"
-                        onEnded={() => {
-                          if (!enableLoop) return;
-                          swiper?.slideNext();
-                        }}
+        {slides.map((slide, index) => (
+          <SwiperSlide
+            key={slide.key}
+            className="relative! h-full! overflow-hidden!"
+          >
+            {slide.kind === "video" ? (
+              <div className="absolute inset-0 bg-black">
+                {videoPlaying && activeIndex === index ? (
+                  <ListingVideoPlayer
+                    video={slide.video}
+                    layout="fill"
+                    objectFit="cover"
+                    autoPlay
+                    muted={false}
+                    loop={false}
+                    controls
+                    playsInline
+                    className="min-h-0! bg-transparent!"
+                    onEnded={() => setVideoPlaying(false)}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setVideoPlaying(true)}
+                    className="absolute inset-0 cursor-pointer"
+                    aria-label="پخش ویدیو"
+                  >
+                    {slide.poster ? (
+                      <Image
+                        src={slide.poster}
+                        alt=""
+                        fill
+                        unoptimized
+                        aboveFold={index === 0}
+                        sizes="(max-width: 28rem) 100vw, 28rem"
+                        className="object-cover"
                       />
-                      <div className="absolute inset-0 bg-black/10 backdrop-blur-[0.5px]" />
+                    ) : (
+                      <div className="absolute inset-0 bg-emerald-950" />
+                    )}
+                    <div className="absolute inset-0 bg-black/25" />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className="flex size-14 items-center justify-center rounded-full bg-white/95 text-primary shadow-lg ring-1 ring-black/5 transition active:scale-95">
+                        <Play className="ml-0.5 size-7 fill-current" />
+                      </span>
                     </div>
-                  ) : null}
-                </>
-              ) : (
-                <AmbientImage
-                  src={slide.src}
-                  priority={index === 0}
-                  reduceMotion={reduceMotion}
-                  active={isActive}
-                />
-              )}
-            </SwiperSlide>
-          );
-        })}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <Image
+                src={slide.src}
+                alt=""
+                fill
+                unoptimized
+                aboveFold={index === 0}
+                sizes="(max-width: 28rem) 100vw, 28rem"
+                className="object-cover"
+              />
+            )}
+          </SwiperSlide>
+        ))}
       </Swiper>
-
-      <div className="absolute inset-0 bg-linear-to-b from-black/55 via-black/15 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-[#f6f8f6] via-[#f6f8f6]/80 to-transparent" />
     </div>
   );
 };

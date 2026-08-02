@@ -58,6 +58,8 @@ import { SUPPLIER_APPLICATION_CATEGORY_LABELS } from "@/features/businesses/util
 import { useCatalogProducts } from "@/features/catalog/api/use-catalog-products.api";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
+import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
+import { LogoImagePicker } from "@/features/businesses/components/logo-image-picker.view";
 import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
 import {
   SUPPLIER_APPLY_STEP_FIELDS,
@@ -137,6 +139,8 @@ export const SupplierApplyPageView = () => {
   const [editMode, setEditMode] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [existingLogoUrl, setExistingLogoUrl] = useState<string | null>(null);
   const [videoPublicId, setVideoPublicId] = useState<string | null>(null);
   const [initialVideo, setInitialVideo] = useState<ListingVideo | null>(null);
   const [videoBusy, setVideoBusy] = useState(false);
@@ -158,6 +162,9 @@ export const SupplierApplyPageView = () => {
       whatsappPhone: "",
       provinceId: 0,
       cityId: 0,
+      addressLine: "",
+      latitude: undefined,
+      longitude: undefined,
       supplierRoles: [],
       activityScopes: [],
       interestTags: [],
@@ -176,6 +183,8 @@ export const SupplierApplyPageView = () => {
 
   const provinceId = form.watch("provinceId");
   const cityId = form.watch("cityId");
+  const latitude = form.watch("latitude");
+  const longitude = form.watch("longitude");
   const { data: cities = [], isLoading: citiesLoading } = useCities(
     provinceId || null,
   );
@@ -297,6 +306,11 @@ export const SupplierApplyPageView = () => {
       whatsappPhone: existing.whatsappPhone ?? "",
       provinceId: asPositiveInt(existing.provinceId),
       cityId: asPositiveInt(existing.cityId),
+      addressLine: existing.addressLine ?? "",
+      latitude:
+        existing.latitude != null ? Number(existing.latitude) : undefined,
+      longitude:
+        existing.longitude != null ? Number(existing.longitude) : undefined,
       supplierRoles,
       activityScopes,
       interestTags: asStringList(existing.interestTags),
@@ -331,6 +345,7 @@ export const SupplierApplyPageView = () => {
       : null;
     setInitialVideo(existingVideo);
     setVideoPublicId(existing.videoPublicId ?? existingVideo?.publicId ?? null);
+    setExistingLogoUrl(existing.logoPath ?? null);
 
     setEditMode(true);
     setPrefilled(true);
@@ -385,6 +400,9 @@ export const SupplierApplyPageView = () => {
     whatsappPhone: values.whatsappPhone || undefined,
     provinceId: values.provinceId,
     cityId: values.cityId,
+    addressLine: values.addressLine || undefined,
+    latitude: values.latitude,
+    longitude: values.longitude,
     supplierRoles: values.supplierRoles,
     activityScopes: values.activityScopes,
     interestTags: values.interestTags,
@@ -395,6 +413,7 @@ export const SupplierApplyPageView = () => {
       ? Number(values.yearsOfExperience)
       : undefined,
     termsAccepted: values.termsAccepted,
+    logo: logoFile,
     gallery: galleryNewFiles(galleryItems),
     videoPublicId: videoPublicId || undefined,
     keptGalleryPaths: galleryKeptPaths(galleryItems),
@@ -646,6 +665,53 @@ export const SupplierApplyPageView = () => {
                 isLoading={provincesLoading}
                 onClick={() => setLocationSheetOpen(true)}
               />
+              <FormField
+                control={form.control}
+                name="addressLine"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>آدرس دقیق (اختیاری)</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="خیابان، کوچه، پلاک..."
+                        className="rounded-xl"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="latitude"
+                render={() => (
+                  <FormItem>
+                    <FormLabel>موقعیت روی نقشه (اختیاری)</FormLabel>
+                    <FormControl>
+                      <ProductMapPicker
+                        latitude={latitude}
+                        longitude={longitude}
+                        markerLabel="کسب‌وکار"
+                        hideHeader
+                        onChange={(coords) => {
+                          form.setValue(
+                            "latitude",
+                            coords?.latitude,
+                            { shouldDirty: true },
+                          );
+                          form.setValue(
+                            "longitude",
+                            coords?.longitude,
+                            { shouldDirty: true },
+                          );
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               {form.formState.errors.provinceId ||
               form.formState.errors.cityId ? (
                 <p className="text-[12px] text-destructive">
@@ -872,9 +938,16 @@ export const SupplierApplyPageView = () => {
           {currentStep.id === "media" ? (
             <div className="space-y-5 pb-4">
               <p className="text-[12px] leading-6 text-muted-foreground">
-                گالری تصاویر و ویدیوی معرفی — هر دو اختیاری‌اند و در پروفایل
+                لوگو، گالری تصاویر و ویدیوی معرفی — همه اختیاری‌اند و در پروفایل
                 عمومی نمایش داده می‌شوند.
               </p>
+              <LogoImagePicker
+                value={logoFile}
+                existingUrl={existingLogoUrl}
+                onChange={setLogoFile}
+                onClearExisting={() => setExistingLogoUrl(null)}
+                disabled={isPending}
+              />
               <ImageGalleryPicker
                 title="گالری تصاویر"
                 description="عکس از انبار، محصول یا محل فعالیت — حداکثر ۱۲ تصویر"
@@ -914,6 +987,14 @@ export const SupplierApplyPageView = () => {
                 />
                 <ReviewRow label="محل فعالیت" value={locationLabel ?? "—"} />
                 <ReviewRow
+                  label="موقعیت نقشه"
+                  value={
+                    latitude != null && longitude != null
+                      ? "ثبت شده"
+                      : "ثبت نشده"
+                  }
+                />
+                <ReviewRow
                   label="زمینه فعالیت"
                   value={
                     form
@@ -939,6 +1020,7 @@ export const SupplierApplyPageView = () => {
                   label="رسانه"
                   value={
                     [
+                      logoFile || existingLogoUrl ? "لوگو" : null,
                       galleryItems.length
                         ? `${galleryItems.length} تصویر گالری`
                         : null,

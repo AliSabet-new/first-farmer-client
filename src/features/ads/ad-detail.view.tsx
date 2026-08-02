@@ -89,7 +89,12 @@ export const AdDetailView = ({ adId }: AdDetailViewProps) => {
       <AdDetailInfo ad={ad} />
       <ProductDetailDescription product={ad} />
       {ad.owner ? (
-        <ListingOwnerCard owner={ad.owner} backlink={detailPath} label="آگهی‌دهنده" />
+        <ListingOwnerCard
+          owner={ad.owner}
+          backlink={detailPath}
+          label="آگهی‌دهنده"
+          business={ad.sellerBusiness}
+        />
       ) : null}
       {hasMapCoords ? (
         <ProductDetailMap latitude={ad.latitude!} longitude={ad.longitude!} />

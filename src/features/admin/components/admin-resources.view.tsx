@@ -197,6 +197,12 @@ export const AdminCategoriesPage = () => {
       { accessorKey: "name", header: "نام" },
       { accessorKey: "domain", header: "دامنه" },
       {
+        accessorKey: "parentId",
+        header: "والد",
+        cell: ({ row }) =>
+          row.original.parentId != null ? String(row.original.parentId) : "—",
+      },
+      {
         accessorKey: "status",
         header: "وضعیت",
         cell: ({ row }) => <AdminEntityBadge status={String(row.original.status ?? "")} />,
@@ -219,7 +225,12 @@ export const AdminCategoriesPage = () => {
         const formData = new FormData();
         const iconFile = body.iconFile;
         Object.entries(body).forEach(([key, value]) => {
-          if (key === "iconFile" || value == null || value === "") return;
+          if (key === "iconFile") return;
+          if (key === "parentId") {
+            formData.append("parentId", value == null || value === "" ? "" : String(value));
+            return;
+          }
+          if (value == null || value === "") return;
           if (key === "attributeFields" && Array.isArray(value)) {
             formData.append("attributeFields", JSON.stringify(value));
             return;

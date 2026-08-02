@@ -577,7 +577,7 @@ export const AdminListingForm = ({
       isFixedPrice,
       isNegotiable,
       isExchangeable,
-      publishedAt: publishedAt || null,
+      publishedAt: publishedAt || undefined,
       attributes: Object.keys(attributes).length ? attributes : undefined,
       contactPhone:
         kind === "classified" ? normalizeIranPhone(phone) || undefined : undefined,

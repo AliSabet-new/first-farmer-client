@@ -199,6 +199,7 @@ export const normalizeProductDetail = (
           avatar: item.owner.avatar,
           isVerified: Boolean(item.owner.isVerified),
           responseStatus: item.owner.responseStatus ?? null,
+          sellerBadges: item.owner.sellerBadges ?? item.sellerBadges ?? [],
         }
       : item.userId != null
         ? {
@@ -208,8 +209,21 @@ export const normalizeProductDetail = (
             avatar: null,
             isVerified: false,
             responseStatus: item.sellerResponseStatus ?? null,
+            sellerBadges: item.sellerBadges ?? [],
           }
         : null,
+    sellerBadges: item.sellerBadges ?? item.owner?.sellerBadges ?? [],
+    sellerBusiness: item.sellerBusiness
+      ? {
+          id: item.sellerBusiness.id,
+          slug: item.sellerBusiness.slug,
+          name: item.sellerBusiness.name,
+          kind: item.sellerBusiness.kind,
+          trustLevel: item.sellerBusiness.trustLevel ?? 1,
+          logoPath: item.sellerBusiness.logoPath,
+          badges: item.sellerBusiness.badges ?? item.sellerBadges ?? [],
+        }
+      : null,
     attributeRows,
     attributeGridTitle: preset?.title ?? "مشخصات فنی",
   };

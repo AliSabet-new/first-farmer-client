@@ -100,6 +100,9 @@ export const AdminClassifiedListingEditPage = ({ listingId }: { listingId: numbe
       toast.success("ذخیره شد.");
       await queryClient.invalidateQueries({ queryKey: ["admin", RESOURCE] });
       await queryClient.invalidateQueries({ queryKey: ["admin", RESOURCE, "detail", listingId] });
+      await queryClient.invalidateQueries({ queryKey: ["classified-feed"] });
+      await queryClient.invalidateQueries({ queryKey: ["landing", "ads"] });
+      await queryClient.invalidateQueries({ queryKey: ["profile", "my-ads"] });
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "خطا در ذخیره"),
   });

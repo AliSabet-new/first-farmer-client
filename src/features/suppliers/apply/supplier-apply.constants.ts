@@ -9,6 +9,7 @@ export const SUPPLIER_ROLES = [
   "EXPORTER",
   "BROKER",
   "PROCESSING_PLANT",
+  "LABORATORY",
   "OTHER",
 ] as const;
 
@@ -23,8 +24,9 @@ export const SUPPLIER_ROLE_LABELS: Record<SupplierRole, string> = {
   SORTING: "سورتینگ",
   MARKET_STALL: "میدان‌دار",
   EXPORTER: "صادرکننده",
-  BROKER: "واسطه / دلال",
+  BROKER: "واسط",
   PROCESSING_PLANT: "کارخانه فرآوری",
+  LABORATORY: "آزمایشگاه",
   OTHER: "سایر",
 };
 

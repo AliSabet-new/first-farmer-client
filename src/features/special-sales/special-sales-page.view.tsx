@@ -2,7 +2,6 @@
 
 import { Suspense, useMemo, useState, Fragment, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ChevronRight,
   Clock3,
@@ -21,6 +20,7 @@ import {
 
 import { Image } from "@/components/app-image";
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { cn } from "@/lib/utils";
 import { AdGridShimmer } from "@/features/ads/components/ads-shimmer";
 import { useClassifiedCategories } from "@/features/ads/api/use-classified-categories.api";
@@ -375,7 +375,7 @@ const SpecialSaleAdCard = ({ item }: SpecialSaleAdCardProps) => {
 };
 
 const SpecialSalesPageInner = () => {
-  const router = useRouter();
+  const goBack = useNavigateBack("/");
   const [tabParam, setTabParam] = useQueryState(
     "tab",
     parseAsString.withDefault("products"),
@@ -515,7 +515,7 @@ const SpecialSalesPageInner = () => {
         <div className="flex items-center gap-2 border-b border-border/60 px-3 py-2.5">
           <button
             type="button"
-            onClick={() => router.back()}
+            onClick={goBack}
             className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
             aria-label="بازگشت"
           >

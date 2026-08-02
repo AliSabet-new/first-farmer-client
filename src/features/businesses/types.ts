@@ -15,6 +15,7 @@ export type SupplierRole =
   | "EXPORTER"
   | "BROKER"
   | "PROCESSING_PLANT"
+  | "LABORATORY"
   | "OTHER";
 export type BusinessProfileStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED";
 export type ProductOfferStatus = "ACTIVE" | "INACTIVE";
@@ -112,10 +113,6 @@ export type SupplierApplication = {
   cityId?: number | null;
   provinceName?: string | null;
   cityName?: string | null;
-  capacityNotes?: string | null;
-  capacityAmount?: number | null;
-  capacityUnit?: SupplierCapacityUnit | null;
-  capacityPeriod?: SupplierCapacityPeriod | null;
   coverageNotes?: string | null;
   coverageProvinceIds?: number[];
   coverageNationwide?: boolean;
@@ -199,10 +196,30 @@ export type BusinessProduct = {
   /** Catalog item from supplier_products vs legacy owner listing. */
   kind?: "SUPPLIER_CATALOG" | "OWNER_PRODUCT";
   priceOnRequest?: boolean;
+  /** Optional starting price for supplier catalog («قیمت از»). */
+  basePrice?: string | number | null;
   unit?: PriceUnit | string | null;
   capacityAmount?: string | number | null;
   capacityUnit?: SupplierCapacityUnit | string | null;
   capacityPeriod?: SupplierCapacityPeriod | string | null;
+};
+
+export type SupplierCatalogProduct = {
+  id: number;
+  businessId: number;
+  title: string;
+  description?: string | null;
+  unit?: PriceUnit | string | null;
+  basePrice?: string | number | null;
+  capacityAmount?: string | number | null;
+  capacityUnit?: SupplierCapacityUnit | string | null;
+  capacityPeriod?: SupplierCapacityPeriod | string | null;
+  coverImage?: string | null;
+  priceOnRequest?: boolean;
+  kind?: "SUPPLIER_CATALOG";
+  status?: string;
+  publishedAt?: string | null;
+  category?: { id: number; name: string | null; slug: string | null } | null;
 };
 
 export type BusinessType = {
@@ -299,7 +316,6 @@ export type BusinessProfile = PromotionListingFields & {
   cityId?: number | null;
   provinceName?: string | null;
   cityName?: string | null;
-  capacityNotes?: string | null;
   coverageNotes?: string | null;
   supplierRoles?: string[];
   activityScopes?: string[];
@@ -311,6 +327,11 @@ export type BusinessProfile = PromotionListingFields & {
   status: BusinessProfileStatus;
   createdAt: string;
   updatedAt?: string;
+  publishedAt?: string | null;
+  /** Last meaningful supplier activity (catalog / quote / profile). */
+  lastActiveAt?: string | null;
+  followersCount?: number;
+  isFollowing?: boolean;
   productCount?: number;
   productsCount?: number;
   products?: BusinessProduct[];
@@ -348,6 +369,16 @@ export type BusinessProfile = PromotionListingFields & {
     avatar?: string | null;
     isVerified?: boolean;
   };
+  coworkers?: Array<{
+    id: number;
+    name: string;
+    phone?: string | null;
+    specialty?: string | null;
+    description?: string | null;
+    avatarPath?: string | null;
+    avatarUrl?: string | null;
+    displayOrder?: number;
+  }>;
 };
 
 export type MyBusinessesResponse = {

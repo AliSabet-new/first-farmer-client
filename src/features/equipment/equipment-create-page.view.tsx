@@ -34,6 +34,7 @@ import {
   type EquipmentPricingBasis,
 } from "@/features/equipment/types";
 import { equipmentListPath } from "@/features/equipment/equipment-routes";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { useComingSoonRouteGuard } from "@/features/services/hooks/use-coming-soon-service-disabled";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
@@ -100,6 +101,9 @@ export const EquipmentCreatePageView = () => {
     (kindParam && allowedKinds.includes(kindParam) ? kindParam : null) ??
     allowedKinds[0] ??
     "DRONE";
+  const leavePage = useNavigateBack(
+    businessId ? `/profile/business/${businessId}` : equipmentListPath(defaultKind),
+  );
   const createMutation = useCreateEquipmentOffering();
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
   const [locationOpen, setLocationOpen] = useState(false);
@@ -281,7 +285,7 @@ export const EquipmentCreatePageView = () => {
         <div className="flex items-center gap-3 px-4 py-3">
           <button
             type="button"
-            onClick={() => (stepIndex > 0 ? goBack() : router.back())}
+            onClick={() => (stepIndex > 0 ? goBack() : leavePage())}
             className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
             aria-label="بازگشت"
           >

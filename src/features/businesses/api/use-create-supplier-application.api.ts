@@ -9,8 +9,6 @@ import { supplierApplicationKeys } from "@/features/businesses/api/use-my-suppli
 import type { ApiResponse, SupplierApplication } from "@/features/businesses/types";
 import type {
   SupplierActivityScope,
-  SupplierCapacityPeriod,
-  SupplierCapacityUnit,
   SupplierRole,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 
@@ -36,10 +34,6 @@ export type CreateSupplierApplicationPayload = {
   equipmentCapabilities?: Array<"DRONE" | "COMBINE">;
   provinceId: number;
   cityId: number;
-  capacityNotes?: string;
-  capacityAmount?: number;
-  capacityUnit?: SupplierCapacityUnit;
-  capacityPeriod?: SupplierCapacityPeriod;
   coverageNotes?: string;
   coverageProvinceIds?: number[];
   coverageNationwide?: boolean;
@@ -83,16 +77,12 @@ export const appendSupplierApplicationFields = (
   appendOptional(formData, "yearsOfExperience", payload.yearsOfExperience);
   appendOptional(formData, "licensesNotes", payload.licensesNotes);
   appendOptional(formData, "insuranceNotes", payload.insuranceNotes);
-  appendOptional(formData, "capacityAmount", payload.capacityAmount);
-  appendOptional(formData, "capacityUnit", payload.capacityUnit);
-  appendOptional(formData, "capacityPeriod", payload.capacityPeriod);
   appendOptional(formData, "coverageNationwide", payload.coverageNationwide ?? false);
   appendOptional(formData, "coverageExport", payload.coverageExport ?? false);
   appendOptional(formData, "termsAccepted", payload.termsAccepted ?? false);
   appendOptional(formData, "videoPublicId", payload.videoPublicId);
   if (payload.provinceId) formData.append("provinceId", String(payload.provinceId));
   if (payload.cityId) formData.append("cityId", String(payload.cityId));
-  if (payload.capacityNotes) formData.append("capacityNotes", payload.capacityNotes);
   if (payload.coverageNotes) formData.append("coverageNotes", payload.coverageNotes);
   formData.append("interestTags", JSON.stringify(payload.interestTags ?? []));
   formData.append("offeredServices", JSON.stringify(payload.offeredServices ?? []));

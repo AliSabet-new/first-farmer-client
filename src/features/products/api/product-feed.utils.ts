@@ -77,6 +77,7 @@ export const normalizeProductFeedItem = (item: ProductFeedApiItem): ProductFeedI
     createdAt: item.createdAt ?? null,
     processStatus: item.processStatus ?? null,
     processStatusLabel: getProcessStatusDisplayLabel(item.processStatus),
+    sellerBadges: item.sellerBadges ?? [],
   };
 };
 

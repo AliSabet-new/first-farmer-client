@@ -1,9 +1,9 @@
 "use client";
 
 import NextLink from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 
-import { canNavigateBackInApp, resolveBackTarget } from "@/components/link/link.utils";
+import { navigateInAppBack } from "@/lib/navigation-history";
 import { cn } from "@/lib/utils";
 
 import type { LinkProps } from "@/components/link/types";
@@ -13,45 +13,19 @@ export const MyLink = ({
   className,
   href,
   children,
-  storageKey = "back_url",
+  storageKey: _storageKey,
   onClick,
   ...rest
 }: LinkProps) => {
   const router = useRouter();
-  const pathname = usePathname();
-
-  const getStoredPath = () => {
-    if (typeof window === "undefined") {
-      return null;
-    }
-    return localStorage.getItem(storageKey);
-  };
-
-  const setStoredPath = (value: string) => {
-    if (typeof window === "undefined") {
-      return;
-    }
-    localStorage.setItem(storageKey, value);
-  };
-
-  const handleRegularClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    setStoredPath(pathname);
-    onClick?.(event);
-  };
 
   if (backButton) {
-    const fallbackHref = resolveBackTarget(pathname, getStoredPath(), href);
+    const fallbackHref = href || "/";
 
     const handleBackClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
       event.preventDefault();
       onClick?.(event);
-
-      if (canNavigateBackInApp()) {
-        router.back();
-        return;
-      }
-
-      router.push(fallbackHref);
+      navigateInAppBack(router, fallbackHref);
     };
 
     return (
@@ -70,11 +44,10 @@ export const MyLink = ({
     <NextLink
       href={href}
       className={cn(className)}
-      onClick={handleRegularClick}
+      onClick={onClick}
       {...rest}
     >
       {children}
     </NextLink>
   );
 };
-

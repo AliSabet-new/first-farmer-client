@@ -22,9 +22,11 @@ import { AnalyticsModeSelector } from "@/features/analytics/components/analytics
 import { useAnalyticsStore } from "@/features/analytics/store/use-analytics-store";
 import { buildCategoryTypeMap, buildChartSeries, computeAnalyticsStats } from "@/features/analytics/analytics.utils";
 import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 
 export const AnalyticsChartPageView = () => {
   const router = useRouter();
+  const goBack = useNavigateBack("/profile");
   const {
     provinceId,
     cityId,
@@ -113,7 +115,7 @@ export const AnalyticsChartPageView = () => {
         <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 px-3 py-3">
           <button
             type="button"
-            onClick={() => router.back()}
+            onClick={goBack}
             className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
             aria-label="بازگشت"
           >

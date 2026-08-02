@@ -1,3 +1,5 @@
+import type { SellerBadge } from "@/features/listing-detail/seller-badge.types";
+
 export type ClassifiedFeedApiItem = {
   id: number;
   title: string;
@@ -20,6 +22,7 @@ export type ClassifiedFeedApiItem = {
   promotionUntil?: string | null;
   promotionIsQuickSale?: boolean;
   promotionDiscountPercent?: number | null;
+  sellerBadges?: SellerBadge[] | null;
 };
 
 export type ClassifiedFeedPagination = {
@@ -61,6 +64,7 @@ export type ClassifiedFeedItem = {
   promotionUntil: string | null;
   promotionIsQuickSale: boolean;
   priceValue: number | null;
+  sellerBadges: SellerBadge[];
 };
 
 export type ClassifiedFeedFilters = {

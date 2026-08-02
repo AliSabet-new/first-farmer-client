@@ -367,7 +367,7 @@ export const AdminSupplierApplicationsPage = ({
             />
             {detail.addressLine ? <InfoRow label="آدرس" value={detail.addressLine} /> : null}
             {detail.description ? <p className="text-muted-foreground">{detail.description}</p> : null}
-            {detail.capacityNotes ? <InfoRow label="ظرفیت" value={detail.capacityNotes} /> : null}
+            {detail.coverageNotes ? <InfoRow label="پوشش" value={detail.coverageNotes} /> : null}
             {detail.coverageNotes ? <InfoRow label="پوشش" value={detail.coverageNotes} /> : null}
             {asStringList(detail?.supplierRoles).length > 0 ? (
               <InfoRow label="زمینه فعالیت" value={labelRoles(asStringList(detail?.supplierRoles))} />

@@ -1,7 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { ChevronRight, Share2 } from "lucide-react";
+
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 
 type EventPageHeaderProps = {
   title: string;
@@ -9,14 +10,14 @@ type EventPageHeaderProps = {
 };
 
 export const EventPageHeader = ({ title, onShare }: EventPageHeaderProps) => {
-  const router = useRouter();
+  const goBack = useNavigateBack("/");
 
   return (
     <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-sm">
       <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={goBack}
           className="-mr-2 rounded-full p-2 transition hover:bg-gray-100 active:bg-gray-200"
           aria-label="بازگشت"
         >

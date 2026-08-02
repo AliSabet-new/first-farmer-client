@@ -1,5 +1,5 @@
-import { FollowListPageView } from "@/features/follows/components/follow-list-page.view";
+import { FollowingHubPageView } from "@/features/follows/components/following-hub-page.view";
 
 export default function ProfileFollowingPage() {
-  return <FollowListPageView kind="following" title="دنبال‌شونده‌های من" />;
+  return <FollowingHubPageView title="دنبال‌شونده‌های من" />;
 }

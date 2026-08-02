@@ -4,6 +4,7 @@ export type ProfileStats = {
   savedCount: number;
   followersCount?: number;
   followingCount?: number;
+  followingBusinessesCount?: number;
 };
 
 export type ProfileWallet = {

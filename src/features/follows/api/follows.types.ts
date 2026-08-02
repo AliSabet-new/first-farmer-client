@@ -63,6 +63,7 @@ export type PublicUserProfile = {
     adsCount: number;
     followersCount: number;
     followingCount: number;
+    followingBusinessesCount?: number;
   };
   isOwnProfile: boolean;
   isFollowing: boolean;
@@ -81,4 +82,5 @@ export type ListingOwner = {
   avatar: string | null;
   isVerified: boolean;
   responseStatus: "AVAILABLE" | "BUSY" | null;
+  sellerBadges?: Array<{ slug: string; label: string }> | null;
 };

@@ -1,3 +1,5 @@
+import type { SellerBadge } from "@/features/listing-detail/seller-badge.types";
+
 export type ProductFeedApiItem = {
   id: number;
   title: string;
@@ -25,6 +27,7 @@ export type ProductFeedApiItem = {
   promotionIsQuickSale?: boolean;
   promotionDiscountPercent?: number | null;
   processStatus?: string | null;
+  sellerBadges?: SellerBadge[] | null;
 };
 
 export type ProductFeedPagination = {
@@ -70,6 +73,7 @@ export type ProductFeedItem = {
   createdAt: string | null;
   processStatus: string | null;
   processStatusLabel: string | null;
+  sellerBadges: SellerBadge[];
 };
 
 export type ProductFeedFilters = {

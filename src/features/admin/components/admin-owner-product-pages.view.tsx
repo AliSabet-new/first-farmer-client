@@ -100,6 +100,9 @@ export const AdminOwnerProductEditPage = ({ productId }: { productId: number }) 
       toast.success("ذخیره شد.");
       await queryClient.invalidateQueries({ queryKey: ["admin", RESOURCE] });
       await queryClient.invalidateQueries({ queryKey: ["admin", RESOURCE, "detail", productId] });
+      await queryClient.invalidateQueries({ queryKey: ["product-feed"] });
+      await queryClient.invalidateQueries({ queryKey: ["landing", "owner-products"] });
+      await queryClient.invalidateQueries({ queryKey: ["profile", "my-products"] });
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "خطا در ذخیره"),
   });

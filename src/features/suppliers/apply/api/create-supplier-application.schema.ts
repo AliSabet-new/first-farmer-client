@@ -38,6 +38,9 @@ export const supplierApplySchema = z
     whatsappPhone: z.string().max(20).optional(),
     provinceId: z.number().min(1, "استان را انتخاب کنید"),
     cityId: z.number().min(1, "شهر را انتخاب کنید"),
+    addressLine: z.string().trim().max(500).optional(),
+    latitude: z.number().min(-90).max(90).optional(),
+    longitude: z.number().min(-180).max(180).optional(),
     supplierRoles: z
       .array(z.enum(SUPPLIER_ROLES))
       .min(1, "حداقل یک زمینه فعالیت را انتخاب کنید")
@@ -78,7 +81,7 @@ export const SUPPLIER_APPLY_STEP_FIELDS: Record<
   Exclude<SupplierApplyStepId, "review">,
   (keyof SupplierApplyFormValues)[]
 > = {
-  intro: ["displayName", "description", "provinceId", "cityId", "contactPhone"],
+  intro: ["displayName", "description", "provinceId", "cityId", "contactPhone", "addressLine"],
   activity: [
     "supplierRoles",
     "activityScopes",

@@ -33,7 +33,7 @@ export const ShortcutItem = ({
     const tileBadge = item.badgeLabel?.trim();
 
     const icon = (
-      <span className="relative block size-9 overflow-hidden rounded-full bg-muted/25">
+      <span className="relative block size-11 overflow-hidden rounded-full bg-muted/25">
         <ShortcutIcon iconKey={item.iconKey} alt={item.title} className="object-contain" priority={priority} />
       </span>
     );
@@ -42,12 +42,12 @@ export const ShortcutItem = ({
       <ShortcutDisabledLink
         href={item.href}
         isDisabled={isDisabled}
-        className="group flex w-full flex-col items-center justify-center gap-1.5 rounded-xl bg-card px-1.5 py-2.5 shadow-[0_3px_10px_-6px_rgba(15,23,42,0.18)] ring-1 ring-border/60 transition duration-200 hover:ring-primary/25 active:scale-[0.97]"
+        className="group flex w-full flex-col items-center justify-center gap-1.5 rounded-xl bg-card px-0.5 py-1.5 shadow-[0_3px_10px_-6px_rgba(15,23,42,0.18)] ring-1 ring-border/60 transition duration-200 hover:ring-primary/25 active:scale-[0.97]"
       >
         {tileBadge ? (
           <ShortcutTileRingBadge label={tileBadge}>{icon}</ShortcutTileRingBadge>
         ) : (
-          <div className="relative size-9 shrink-0 overflow-hidden rounded-lg">
+          <div className="relative size-11 shrink-0 overflow-hidden rounded-lg">
             <ShortcutIcon iconKey={item.iconKey} alt={item.title} className="object-contain" priority={priority} />
           </div>
         )}

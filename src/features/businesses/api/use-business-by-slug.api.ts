@@ -16,7 +16,12 @@ import type {
   BusinessProduct,
   BusinessProductReview,
   BusinessTrustStats,
+  SupplierCatalogProduct,
 } from "@/features/businesses/types";
+import {
+  normalizeSupplierCatalogProductToCardItem,
+  type BusinessProductCardItem,
+} from "@/features/businesses/utils/business-product-card.utils";
 
 export type BusinessDetail = BusinessProfile & {
   products?: BusinessProduct[];
@@ -32,6 +37,11 @@ type OwnerProductsResponse = ApiResponse<{
 
 type EquipmentFeedResponse = ApiResponse<{
   data: NonNullable<BusinessProfile["equipmentOfferings"]>;
+  pagination: ApiPagination;
+}>;
+
+type SupplierProductsResponse = ApiResponse<{
+  data: SupplierCatalogProduct[];
   pagination: ApiPagination;
 }>;
 
@@ -74,6 +84,58 @@ export const useBusinessBySlug = (slug: string) => {
       const response = await api.get<ApiResponse<BusinessDetail>>(`/businesses/${slug}`);
       return response.data;
     },
+    staleTime: 60_000,
+  });
+};
+
+const fetchSupplierProductsForBusiness = async (
+  businessId: number,
+  location?: { cityName?: string | null; provinceName?: string | null },
+) => {
+  const limit = 50;
+  let page = 0;
+  let hasNextPage = true;
+  const items: BusinessProductCardItem[] = [];
+  let total = 0;
+
+  while (hasNextPage) {
+    const response = await api.get<SupplierProductsResponse>("/supplier-products", {
+      params: {
+        businessId,
+        page,
+        limit,
+      },
+    });
+
+    const payload = response.data;
+    items.push(
+      ...(payload?.data ?? []).map((product) =>
+        normalizeSupplierCatalogProductToCardItem(product, location),
+      ),
+    );
+    total = payload?.pagination.total ?? items.length;
+    hasNextPage = payload?.pagination.hasNextPage ?? false;
+    page += 1;
+  }
+
+  return { items, total };
+};
+
+export const useBusinessSupplierProducts = (
+  businessId: number | undefined,
+  location?: { cityName?: string | null; provinceName?: string | null },
+  enabled = true,
+) => {
+  return useQuery({
+    queryKey: [
+      "business",
+      "supplier-products",
+      businessId ?? null,
+      location?.cityName ?? null,
+      location?.provinceName ?? null,
+    ],
+    enabled: enabled && (businessId ?? 0) > 0,
+    queryFn: async () => fetchSupplierProductsForBusiness(businessId!, location),
     staleTime: 60_000,
   });
 };

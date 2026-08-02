@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import MapGL, {
   Layer,
   Marker,
@@ -17,6 +16,7 @@ import { ChevronRight, LocateFixed, Route, Wheat, X } from "lucide-react";
 import { toast } from "sonner";
 import "maplibre-gl/dist/maplibre-gl.css";
 
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { useMapMarkers } from "@/features/map/api/use-map-markers.api";
 import type {
   MapBaseStyleId,
@@ -77,7 +77,7 @@ const MAP_LAYER_OPTIONS = [
 
 /** Default matches avalkeshavarz-4 main map (`standard` = Mapbox streets). */
 const mapLayerParser = parseAsStringEnum<MapBaseStyleId>([...MAP_LAYER_OPTIONS])
-  .withDefault("standard")
+  .withDefault("openstreet")
   .withOptions({ history: "replace", shallow: true });
 
 const markerKey = (item: Pick<MapMarkerItem, "kind" | "id">) =>
@@ -93,7 +93,7 @@ const readNumberProp = (
 };
 
 export const MapPageView = () => {
-  const router = useRouter();
+  const goBack = useNavigateBack("/");
   const mapRef = useRef<MapRef>(null);
   const didFitBounds = useRef(false);
 
@@ -648,7 +648,7 @@ export const MapPageView = () => {
         >
           <button
             type="button"
-            onClick={() => router.back()}
+            onClick={goBack}
             className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl border border-border/70 bg-background/95 text-foreground shadow-md backdrop-blur-md transition hover:bg-background"
             aria-label="بازگشت"
           >

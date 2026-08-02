@@ -261,7 +261,7 @@ export const ProfilePageView = () => {
             </Button>
           </div>
 
-          <div className="mt-3 flex items-center gap-3 text-[11px] text-primary-foreground/85">
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-primary-foreground/85">
             <Link href="/profile/followers" className="hover:text-white">
               <span className="font-bold tabular-nums">
                 {(profile?.stats.followersCount ?? 0).toLocaleString("fa-IR")}
@@ -277,11 +277,25 @@ export const ProfilePageView = () => {
               </span>{" "}
               دنبال‌شونده
             </Link>
+            <span className="text-white/25" aria-hidden>
+              ·
+            </span>
+            <Link
+              href="/profile/following?tab=businesses"
+              className="hover:text-white"
+            >
+              <span className="font-bold tabular-nums">
+                {(profile?.stats.followingBusinessesCount ?? 0).toLocaleString(
+                  "fa-IR",
+                )}
+              </span>{" "}
+              کسب و کار
+            </Link>
             <Link
               href="/profile/wallet"
               className="mr-auto inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 font-medium hover:bg-white/15"
             >
-              <Wallet className="size-3" />
+              <Wallet className="size-3" /> 
               <span className="tabular-nums">
                 {walletBalance.toLocaleString("fa-IR")}
               </span>

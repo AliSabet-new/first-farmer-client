@@ -1,7 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { ChevronRight, Heart, Share2 } from "lucide-react";
+
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { toast } from "sonner";
 
 import { useSavedItem } from "@/features/saved-items/api/use-saved-item.api";
@@ -44,7 +45,7 @@ type ProductDetailHeaderProps = {
 };
 
 export const ProductDetailHeader = ({ title, onShare, save }: ProductDetailHeaderProps) => {
-  const router = useRouter();
+  const goBack = useNavigateBack("/products");
 
   const handleShare = async () => {
     if (onShare) {
@@ -91,7 +92,7 @@ export const ProductDetailHeader = ({ title, onShare, save }: ProductDetailHeade
 
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={goBack}
           className="rounded-full p-1 transition active:bg-gray-50"
           aria-label="بازگشت"
         >

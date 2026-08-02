@@ -54,6 +54,8 @@ function mapAdApiToProductApi(item: AdDetailApiItem): ProductDetailApiItem {
     media: item.media,
     video: item.video ?? null,
     owner: item.owner ?? null,
+    sellerBadges: item.sellerBadges ?? item.owner?.sellerBadges ?? [],
+    sellerBusiness: item.sellerBusiness ?? null,
   };
 }
 

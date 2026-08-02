@@ -19,6 +19,7 @@ import { CombineIcon } from "@/components/combine-icon";
 import { DroneIcon } from "@/components/drone-icon";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
 import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
 import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
@@ -74,6 +75,7 @@ const CATEGORY_APPLY_OPTIONS: Array<{
 
 export const ProfileBusinessPageView = () => {
   const router = useRouter();
+  const goBack = useNavigateBack("/profile");
   const { data: applications = [], isLoading: appsLoading } = useMySupplierApplicationsList();
   const { data: businesses = [], isLoading: bizLoading } = useMyBusinesses();
   const activeBusinesses = businesses.filter((b) => b.status === "ACTIVE");
@@ -136,7 +138,7 @@ export const ProfileBusinessPageView = () => {
   if (applications.length === 0 && businesses.length === 0) {
     return (
       <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
-        <PageHeader title="کسب‌وکارهای من" onBack={() => router.push("/profile")} />
+        <PageHeader title="کسب‌وکارهای من" onBack={goBack} />
         <div className="space-y-4 px-4 py-6">
           <div className="rounded-2xl border border-dashed border-border/70 bg-card px-5 py-8 text-center shadow-sm">
             <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -166,7 +168,7 @@ export const ProfileBusinessPageView = () => {
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
-      <PageHeader title="کسب‌وکارهای من" onBack={() => router.push("/profile")} />
+      <PageHeader title="کسب‌وکارهای من" onBack={goBack} />
 
       <div className="space-y-6 px-4 py-5">
         <div className="flex items-stretch border-b border-border pb-4">

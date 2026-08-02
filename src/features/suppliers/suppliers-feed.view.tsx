@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { Input } from "@/components/ui/input";
 import {
   Sheet,
@@ -30,51 +31,43 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  MobileSearchListPanel,
+  MobileSearchPickerRow,
+} from "@/components/mobile-search-picker";
 import { useBusinessesFeed } from "@/features/businesses/api/use-businesses-feed.api";
-import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
-import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
-import { buildApplyHref } from "@/features/businesses/components/apply-category-sheet.view";
+import type { SupplierFeedSort } from "@/features/businesses/api/use-businesses-feed.api";
 import type {
   BusinessProfile,
   SupplierRole,
 } from "@/features/businesses/types";
 import { resolveBusinessDisplayName } from "@/features/businesses/utils/business-display-name";
 import {
-  categoriesOccupiedByBusiness,
   SUPPLIER_ROLE_LABELS,
-} from "@/features/businesses/utils/marketplace-labels.utils";
+  SUPPLIER_ROLES,
+} from "@/features/suppliers/apply/supplier-apply.constants";
 import {
   profileInitials,
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
 import { cn } from "@/lib/utils";
 import { asStringList } from "@/lib/as-string-list";
+import { Z_INDEX } from "@/constants";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
-import { useComingSoonRouteGuard } from "@/features/services/hooks/use-coming-soon-service-disabled";
 
-const SUPPLIER_APPLY_HREF = buildApplyHref("SUPPLIER");
 const PRODUCT_PREVIEW_COUNT = 3;
 
 const ROLE_FILTERS: Array<{ id: "ALL" | SupplierRole; label: string }> = [
   { id: "ALL", label: "همه" },
-  { id: "SORTING", label: "سورتینگ دار" },
-  { id: "FARMER", label: "تولیدکننده" },
-  { id: "WHOLESALE", label: "عمده‌فروش" },
-  { id: "EXPORTER", label: "صادرکننده" },
-  { id: "TRADER", label: "تاجر" },
-  { id: "COLD_STORAGE", label: "سردخانه" },
-  { id: "PROCESSING_PLANT", label: "فرآوری" },
-  { id: "MARKET_STALL", label: "میدان" },
+  ...SUPPLIER_ROLES.map((role) => ({
+    id: role as SupplierRole,
+    label: SUPPLIER_ROLE_LABELS[role],
+  })),
 ];
 
-type SupplierSort =
-  | "default"
-  | "newest"
-  | "rating"
-  | "products"
-  | "experience";
+type SupplierSort = SupplierFeedSort;
 
 const SORT_OPTIONS: Array<{ id: SupplierSort; label: string }> = [
   { id: "default", label: "پیش‌فرض" },
@@ -110,8 +103,8 @@ const getBusinessProductsCount = (business: BusinessProfile) =>
   business.productsCount ?? business.products?.length ?? 0;
 
 export const SuppliersFeedView = () => {
-  const blocked = useComingSoonRouteGuard("/suppliers");
   const router = useRouter();
+  const goBack = useNavigateBack("/");
   const { isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
   const [search, setSearch] = useState("");
@@ -119,103 +112,45 @@ export const SuppliersFeedView = () => {
   const [sortBy, setSortBy] = useState<SupplierSort>("default");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [hasProductsOnly, setHasProductsOnly] = useState(false);
-  const [draftRoleFilter, setDraftRoleFilter] = useState<"ALL" | SupplierRole>("ALL");
+  const [draftRoleFilter, setDraftRoleFilter] = useState<"ALL" | SupplierRole>(
+    "ALL",
+  );
   const [draftSortBy, setDraftSortBy] = useState<SupplierSort>("default");
   const [draftVerifiedOnly, setDraftVerifiedOnly] = useState(false);
   const [draftHasProductsOnly, setDraftHasProductsOnly] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [filterStep, setFilterStep] = useState<"filters" | "role">("filters");
   const debouncedSearch = useDebounce(search, 350);
   const {
     items,
+    total,
     isInitialLoading,
     canLoadMore,
     isFetchingNextPage,
     fetchNextPage,
-  } = useBusinessesFeed({ search: debouncedSearch.trim() || undefined });
-  const { data: myBusinesses = [], isLoading: myBizLoading } =
-    useMyBusinesses(isAuthenticated);
-  const { data: myApplications = [], isLoading: myAppLoading } =
-    useMySupplierApplicationsList(isAuthenticated);
+  } = useBusinessesFeed({
+    search: debouncedSearch.trim() || undefined,
+    supplierRole: roleFilter,
+    verified: verifiedOnly,
+    hasProducts: hasProductsOnly,
+    sort: sortBy,
+  });
   const loadMoreRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
 
-  const alreadyProductSupplier = useMemo(() => {
-    for (const app of myApplications) {
-      const category = app.applicationCategory ?? "SUPPLIER";
-      if (category !== "SUPPLIER") continue;
-      if (app.status === "PENDING" || app.status === "APPROVED") return true;
-    }
-    for (const business of myBusinesses) {
-      if (business.status !== "ACTIVE") continue;
-      if (categoriesOccupiedByBusiness(business).includes("SUPPLIER"))
-        return true;
-    }
-    return false;
-  }, [myApplications, myBusinesses]);
+  const rolePickerOptions = useMemo(
+    () =>
+      ROLE_FILTERS.map((filter) => ({
+        id: filter.id,
+        label: filter.label,
+      })),
+    [],
+  );
 
-  const canShowBecomeSupplier =
-    !isAuthenticated ||
-    (!myBizLoading && !myAppLoading && !alreadyProductSupplier);
-
-  const filteredItems = useMemo(() => {
-    let next = items;
-
-    if (roleFilter !== "ALL") {
-      next = next.filter((business) =>
-        asStringList(business.supplierRoles).includes(roleFilter),
-      );
-    }
-
-    if (verifiedOnly) {
-      next = next.filter((business) => (business.trustLevel ?? 0) >= 2);
-    }
-
-    if (hasProductsOnly) {
-      next = next.filter((business) => getBusinessProductsCount(business) > 0);
-    }
-
-    if (sortBy === "default") return next;
-
-    return [...next].sort((a, b) => {
-      if (sortBy === "newest") {
-        return (
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        );
-      }
-      if (sortBy === "rating") {
-        return getBusinessScore(b) - getBusinessScore(a);
-      }
-      if (sortBy === "products") {
-        return getBusinessProductsCount(b) - getBusinessProductsCount(a);
-      }
-      if (sortBy === "experience") {
-        return (b.yearsOfExperience ?? 0) - (a.yearsOfExperience ?? 0);
-      }
-      return 0;
-    });
-  }, [items, roleFilter, verifiedOnly, hasProductsOnly, sortBy]);
-
-  const availableRoleFilters = useMemo(() => {
-    const present = new Set<string>();
-    for (const business of items) {
-      for (const role of asStringList(business.supplierRoles)) {
-        present.add(role);
-      }
-    }
-    return ROLE_FILTERS.filter(
-      (filter) => filter.id === "ALL" || present.has(filter.id),
-    );
-  }, [items]);
-
-  const openSupplierApply = () => {
-    if (profileLoading) return;
-    if (!isAuthenticated) {
-      window.location.assign(
-        `/auth/signin?backlink=${encodeURIComponent(SUPPLIER_APPLY_HREF)}`,
-      );
-      return;
-    }
-    router.push(SUPPLIER_APPLY_HREF);
-  };
+  const draftRoleLabel =
+    ROLE_FILTERS.find((filter) => filter.id === draftRoleFilter)?.label ??
+    "همه";
 
   const openSupplyRequest = () => {
     if (profileLoading) return;
@@ -233,7 +168,13 @@ export const SuppliersFeedView = () => {
     setDraftSortBy(sortBy);
     setDraftVerifiedOnly(verifiedOnly);
     setDraftHasProductsOnly(hasProductsOnly);
+    setFilterStep("filters");
     setFilterOpen(true);
+  };
+
+  const handleFilterOpenChange = (open: boolean) => {
+    setFilterOpen(open);
+    if (!open) setFilterStep("filters");
   };
 
   const applyFilters = () => {
@@ -253,6 +194,7 @@ export const SuppliersFeedView = () => {
     setSortBy("default");
     setVerifiedOnly(false);
     setHasProductsOnly(false);
+    setFilterStep("filters");
     setFilterOpen(false);
   };
 
@@ -268,6 +210,16 @@ export const SuppliersFeedView = () => {
     (hasProductsOnly ? 1 : 0);
 
   useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const update = () => setHeaderHeight(el.offsetHeight);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasSheetFilters, isInitialLoading]);
+
+  useEffect(() => {
     const el = loadMoreRef.current;
     if (!el || !canLoadMore) return;
     const observer = new IntersectionObserver(
@@ -279,8 +231,6 @@ export const SuppliersFeedView = () => {
     observer.observe(el);
     return () => observer.disconnect();
   }, [canLoadMore, fetchNextPage]);
-
-  if (blocked) return null;
 
   const hasQueryOrFilter =
     Boolean(debouncedSearch.trim()) ||
@@ -294,11 +244,15 @@ export const SuppliersFeedView = () => {
       className="mx-auto min-h-dvh w-full max-w-md bg-[#f7f8f6] pb-28 text-[#1a1c1a]"
       dir="rtl"
     >
-      <div className="sticky top-0 z-30 border-b border-[#e5eae6]/80 bg-[#f7f8f6]/95 backdrop-blur-xl">
+      <div
+        ref={headerRef}
+        className="fixed inset-x-0 top-0 mx-auto w-full max-w-md border-b border-[#e5eae6] bg-[#f7f8f6] shadow-sm"
+        style={{ zIndex: Z_INDEX.appHeader }}
+      >
         <header className="flex items-center justify-between px-2 py-1.5">
           <button
             type="button"
-            onClick={() => router.back()}
+            onClick={goBack}
             className="flex size-10 items-center justify-center rounded-full transition hover:bg-black/4 active:scale-95"
             aria-label="بازگشت"
           >
@@ -352,7 +306,7 @@ export const SuppliersFeedView = () => {
         </div>
 
         <div className="flex items-center gap-0.5 overflow-x-auto px-2 scrollbar-none">
-          {availableRoleFilters.map((filter) => {
+          {ROLE_FILTERS.map((filter) => {
             const active = roleFilter === filter.id;
             return (
               <button
@@ -371,43 +325,49 @@ export const SuppliersFeedView = () => {
             );
           })}
         </div>
+
+        {hasSheetFilters && !isInitialLoading ? (
+          <div className="flex items-center gap-2 overflow-x-auto border-t border-[#e5eae6]/70 bg-white/80 px-4 py-2 scrollbar-none">
+            {sortBy !== "default" ? (
+              <span className="shrink-0 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
+                {SORT_OPTIONS.find((o) => o.id === sortBy)?.label}
+              </span>
+            ) : null}
+            {verifiedOnly ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
+                <BadgeCheck className="size-3" />
+                تأییدشده
+              </span>
+            ) : null}
+            {hasProductsOnly ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
+                <Package className="size-3" />
+                دارای محصول
+              </span>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => {
+                setDraftSortBy("default");
+                setDraftVerifiedOnly(false);
+                setDraftHasProductsOnly(false);
+                setSortBy("default");
+                setVerifiedOnly(false);
+                setHasProductsOnly(false);
+              }}
+              className="mr-auto shrink-0 text-[10px] font-semibold text-[#6e7a6f] transition hover:text-primary"
+            >
+              پاک کردن
+            </button>
+          </div>
+        ) : null}
       </div>
 
-      {hasSheetFilters && !isInitialLoading ? (
-        <div className="flex items-center gap-2 overflow-x-auto border-b border-[#e5eae6]/70 bg-white/80 px-4 py-2 scrollbar-none">
-          {sortBy !== "default" ? (
-            <span className="shrink-0 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
-              {SORT_OPTIONS.find((o) => o.id === sortBy)?.label}
-            </span>
-          ) : null}
-          {verifiedOnly ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
-              <BadgeCheck className="size-3" />
-              تأییدشده
-            </span>
-          ) : null}
-          {hasProductsOnly ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
-              <Package className="size-3" />
-              دارای محصول
-            </span>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => {
-              setDraftSortBy("default");
-              setDraftVerifiedOnly(false);
-              setDraftHasProductsOnly(false);
-              setSortBy("default");
-              setVerifiedOnly(false);
-              setHasProductsOnly(false);
-            }}
-            className="mr-auto shrink-0 text-[10px] font-semibold text-[#6e7a6f] transition hover:text-primary"
-          >
-            پاک کردن
-          </button>
-        </div>
-      ) : null}
+      <div
+        aria-hidden
+        className="shrink-0"
+        style={{ height: headerHeight > 0 ? headerHeight : 132 }}
+      />
 
       <main className="pt-0">
         {isInitialLoading ? (
@@ -435,7 +395,7 @@ export const SuppliersFeedView = () => {
           </div>
         ) : null}
 
-        {!isInitialLoading && filteredItems.length === 0 ? (
+        {!isInitialLoading && items.length === 0 ? (
           <div className="mx-4 mt-8 rounded-2xl bg-white px-6 py-12 text-center shadow-[0_1px_2px_rgba(26,28,26,0.04)] ring-1 ring-[#e5eae6]">
             <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#f4f4f0]">
               <UserRound className="size-7 text-[#bdcabc]" />
@@ -448,7 +408,7 @@ export const SuppliersFeedView = () => {
             <p className="mt-1.5 text-xs leading-5 text-[#6e7a6f]">
               {hasQueryOrFilter
                 ? "فیلتر یا عبارت دیگری را امتحان کنید"
-                : "اولین تأمین‌کننده را ثبت کنید"}
+                : "می‌توانید درخواست تأمین ثبت کنید تا تأمین‌کنندگان به شما پیشنهاد دهند"}
             </p>
             {hasQueryOrFilter ? (
               <Button
@@ -458,29 +418,29 @@ export const SuppliersFeedView = () => {
               >
                 پاک کردن فیلترها
               </Button>
-            ) : canShowBecomeSupplier ? (
+            ) : (
               <Button
                 className="mt-5 rounded-xl bg-[#006a37] hover:bg-[#005229]"
-                onClick={openSupplierApply}
+                onClick={openSupplyRequest}
               >
-                ثبت‌نام تأمین‌کننده
+                ثبت درخواست تأمین
               </Button>
-            ) : null}
+            )}
           </div>
         ) : null}
 
-        {!isInitialLoading && filteredItems.length > 0 ? (
-          <p className="px-4 py-2.5 text-[11px] font-medium text-[#6e7a6f]">
-            {fa(filteredItems.length)} تأمین‌کننده
+        {!isInitialLoading && items.length > 0 ? (
+          <p className="px-4 py-2.5 pt-6 text-[11px] font-medium text-[#6e7a6f]">
+            {fa(total)} تأمین‌کننده
             {canLoadMore ? "+" : ""}
           </p>
         ) : null}
 
-        <div className="divide-y divide-[#e5eae6] bg-white">
-          {filteredItems.map((business, index) => (
+        <div className="divide-y divide-[#e5eae6] bg-white pb-2">
+          {items.map((business, index) => (
             <div key={business.id}>
-              <SupplierCard business={business} />
-              {index === 0 && filteredItems.length > 1 ? (
+              <SupplierCard business={business} aboveFold={index === 0} />
+              {index === 0 ? (
                 <SupplyRequestBanner onRequest={openSupplyRequest} />
               ) : null}
             </div>
@@ -494,205 +454,190 @@ export const SuppliersFeedView = () => {
             ) : null}
           </div>
         ) : null}
-
-        {!isInitialLoading &&
-        filteredItems.length > 0 &&
-        canShowBecomeSupplier ? (
-          <div className="mx-4 mt-4 mb-2 rounded-2xl border border-dashed border-[#cfd8d1] bg-white/80 px-4 py-4 text-center">
-            <p className="text-[12px] font-semibold text-[#1a1c1a]">
-              تأمین‌کننده هستید؟
-            </p>
-            <p className="mt-1 text-[11px] leading-5 text-[#6e7a6f]">
-              پروفایل خود را بسازید و به خریداران متصل شوید.
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-3 rounded-xl border-primary/30 text-primary hover:bg-primary/5"
-              onClick={openSupplierApply}
-            >
-              ثبت‌نام تأمین‌کننده
-            </Button>
-          </div>
-        ) : null}
       </main>
 
-      <Sheet open={filterOpen} onOpenChange={setFilterOpen}>
+      <Sheet open={filterOpen} onOpenChange={handleFilterOpenChange}>
         <SheetContent
           side="bottom"
+          hideCloseButton
           overlayClassName="z-[300]"
           className={cn(
-            "z-[310] mx-auto max-h-[85vh] max-w-md rounded-t-2xl px-4 pb-5",
-            "[&>button]:hidden",
+            "z-[310] mx-auto max-w-md gap-0 overflow-hidden rounded-t-2xl p-0 pb-5",
+            filterStep === "role"
+              ? "flex h-[88vh] max-h-[88vh] flex-col"
+              : "max-h-[85vh] px-4",
           )}
         >
-          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted" />
+          <div className="mx-auto mt-2 mb-1 h-1 w-10 shrink-0 rounded-full bg-muted" />
 
-          <div className="relative shrink-0">
-            <button
-              type="button"
-              onClick={() => setFilterOpen(false)}
-              className="absolute left-0 top-0 z-10 flex size-9 items-center justify-center rounded-full bg-muted/80 transition-colors hover:bg-muted"
-              aria-label="بستن"
-            >
-              <X className="size-4 text-muted-foreground" />
-            </button>
+          {filterStep === "role" ? (
+            <MobileSearchListPanel
+              title="نوع تأمین‌کننده"
+              onBack={() => setFilterStep("filters")}
+              options={rolePickerOptions}
+              selectedId={draftRoleFilter}
+              searchPlaceholder="جستجوی نوع تأمین‌کننده..."
+              emptyText="نوعی پیدا نشد"
+              onSelect={(option) => {
+                setDraftRoleFilter(option.id as "ALL" | SupplierRole);
+                setFilterStep("filters");
+              }}
+            />
+          ) : (
+            <>
+              <div className="relative shrink-0 px-4 pt-1">
+                <button
+                  type="button"
+                  onClick={() => handleFilterOpenChange(false)}
+                  className="absolute left-4 top-1 z-10 flex size-9 items-center justify-center rounded-full bg-muted/80 transition-colors hover:bg-muted"
+                  aria-label="بستن"
+                >
+                  <X className="size-4 text-muted-foreground" />
+                </button>
 
-            <SheetHeader className="space-y-1 pt-1 text-right">
-              <SheetTitle className="text-[15px]">فیلتر تأمین‌کنندگان</SheetTitle>
-              <SheetDescription className="text-xs">
-                مرتب‌سازی، تأیید هویت و نوع فعالیت
-              </SheetDescription>
-            </SheetHeader>
-          </div>
-
-          <div className="mt-4 space-y-5 overflow-y-auto pb-1 scrollbar-none">
-            <div className="space-y-2.5">
-              <p className="text-[13px] font-semibold text-foreground">
-                مرتب‌سازی
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {SORT_OPTIONS.map((option) => {
-                  const active = draftSortBy === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => setDraftSortBy(option.id)}
-                      className={cn(
-                        "rounded-full border px-3.5 py-2 text-xs font-medium transition active:scale-[0.98]",
-                        active
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-background text-muted-foreground hover:border-primary/30 hover:text-foreground",
-                      )}
-                    >
-                      {option.label}
-                    </button>
-                  );
-                })}
+                <SheetHeader className="space-y-1 text-right">
+                  <SheetTitle className="text-[15px]">
+                    فیلتر تأمین‌کنندگان
+                  </SheetTitle>
+                  <SheetDescription className="text-xs">
+                    مرتب‌سازی، تأیید هویت و نوع تأمین‌کننده
+                  </SheetDescription>
+                </SheetHeader>
               </div>
-            </div>
 
-            <div className="space-y-2.5">
-              <p className="text-[13px] font-semibold text-foreground">گزینه‌ها</p>
-              <button
-                type="button"
-                onClick={() => setDraftVerifiedOnly((value) => !value)}
-                className={cn(
-                  "flex w-full items-center justify-between rounded-2xl border px-3.5 py-3.5 text-sm font-medium transition active:scale-[0.99]",
-                  draftVerifiedOnly
-                    ? "border-primary/35 bg-primary/5 text-foreground"
-                    : "border-border bg-background text-muted-foreground",
-                )}
-              >
-                <span className="inline-flex items-center gap-2.5">
-                  <span
+              <div className="mt-4 space-y-5 overflow-y-auto px-4 pb-1 scrollbar-none">
+                <div className="space-y-2.5">
+                  <p className="text-[13px] font-semibold text-foreground">
+                    مرتب‌سازی
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {SORT_OPTIONS.map((option) => {
+                      const active = draftSortBy === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          onClick={() => setDraftSortBy(option.id)}
+                          className={cn(
+                            "rounded-full border px-3.5 py-2 text-xs font-medium transition active:scale-[0.98]",
+                            active
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "border-border bg-background text-muted-foreground hover:border-primary/30 hover:text-foreground",
+                          )}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <p className="text-[13px] font-semibold text-foreground">
+                    گزینه‌ها
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setDraftVerifiedOnly((value) => !value)}
                     className={cn(
-                      "flex size-8 items-center justify-center rounded-xl",
-                      draftVerifiedOnly ? "bg-primary/10" : "bg-muted",
+                      "flex w-full items-center justify-between rounded-2xl border px-3.5 py-3.5 text-sm font-medium transition active:scale-[0.99]",
+                      draftVerifiedOnly
+                        ? "border-primary/35 bg-primary/5 text-foreground"
+                        : "border-border bg-background text-muted-foreground",
                     )}
                   >
-                    <BadgeCheck className="size-4 text-primary" />
-                  </span>
-                  فقط تأمین‌کنندگان تأییدشده
-                </span>
-                <span
-                  dir="ltr"
-                  className={cn(
-                    "relative h-5 w-9 rounded-full transition",
-                    draftVerifiedOnly ? "bg-primary" : "bg-muted",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition",
-                      draftVerifiedOnly && "translate-x-4",
-                    )}
-                  />
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDraftHasProductsOnly((value) => !value)}
-                className={cn(
-                  "flex w-full items-center justify-between rounded-2xl border px-3.5 py-3.5 text-sm font-medium transition active:scale-[0.99]",
-                  draftHasProductsOnly
-                    ? "border-primary/35 bg-primary/5 text-foreground"
-                    : "border-border bg-background text-muted-foreground",
-                )}
-              >
-                <span className="inline-flex items-center gap-2.5">
-                  <span
-                    className={cn(
-                      "flex size-8 items-center justify-center rounded-xl",
-                      draftHasProductsOnly ? "bg-primary/10" : "bg-muted",
-                    )}
-                  >
-                    <Package className="size-4 text-primary" />
-                  </span>
-                  فقط دارای محصول
-                </span>
-                <span
-                  dir="ltr"
-                  className={cn(
-                    "relative h-5 w-9 rounded-full transition",
-                    draftHasProductsOnly ? "bg-primary" : "bg-muted",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition",
-                      draftHasProductsOnly && "translate-x-4",
-                    )}
-                  />
-                </span>
-              </button>
-            </div>
-
-            <div className="space-y-2.5">
-              <p className="text-[13px] font-semibold text-foreground">
-                نوع فعالیت
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {availableRoleFilters.map((filter) => {
-                  const active = draftRoleFilter === filter.id;
-                  return (
-                    <button
-                      key={filter.id}
-                      type="button"
-                      onClick={() => setDraftRoleFilter(filter.id)}
+                    <span className="inline-flex items-center gap-2.5">
+                      <span
+                        className={cn(
+                          "flex size-8 items-center justify-center rounded-xl",
+                          draftVerifiedOnly ? "bg-primary/10" : "bg-muted",
+                        )}
+                      >
+                        <BadgeCheck className="size-4 text-primary" />
+                      </span>
+                      فقط تأمین‌کنندگان تأییدشده
+                    </span>
+                    <span
+                      dir="ltr"
                       className={cn(
-                        "rounded-full border px-3.5 py-2 text-xs font-medium transition active:scale-[0.98]",
-                        active
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-background text-muted-foreground hover:border-primary/30 hover:text-foreground",
+                        "relative h-5 w-9 rounded-full transition",
+                        draftVerifiedOnly ? "bg-primary" : "bg-muted",
                       )}
                     >
-                      {filter.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+                      <span
+                        className={cn(
+                          "absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition",
+                          draftVerifiedOnly && "translate-x-4",
+                        )}
+                      />
+                    </span>
+                  </button>
 
-            <div className="flex gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="flex-1 rounded-xl border border-border py-3 text-sm font-semibold text-muted-foreground transition hover:bg-muted/50 active:scale-[0.99]"
-              >
-                پاک کردن
-              </button>
-              <button
-                type="button"
-                onClick={applyFilters}
-                className="flex-[1.4] rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.99]"
-              >
-                اعمال فیلتر
-              </button>
-            </div>
-          </div>
+                  <button
+                    type="button"
+                    onClick={() => setDraftHasProductsOnly((value) => !value)}
+                    className={cn(
+                      "flex w-full items-center justify-between rounded-2xl border px-3.5 py-3.5 text-sm font-medium transition active:scale-[0.99]",
+                      draftHasProductsOnly
+                        ? "border-primary/35 bg-primary/5 text-foreground"
+                        : "border-border bg-background text-muted-foreground",
+                    )}
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <span
+                        className={cn(
+                          "flex size-8 items-center justify-center rounded-xl",
+                          draftHasProductsOnly ? "bg-primary/10" : "bg-muted",
+                        )}
+                      >
+                        <Package className="size-4 text-primary" />
+                      </span>
+                      فقط دارای محصول
+                    </span>
+                    <span
+                      dir="ltr"
+                      className={cn(
+                        "relative h-5 w-9 rounded-full transition",
+                        draftHasProductsOnly ? "bg-primary" : "bg-muted",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition",
+                          draftHasProductsOnly && "translate-x-4",
+                        )}
+                      />
+                    </span>
+                  </button>
+                </div>
+
+                <MobileSearchPickerRow
+                  label="نوع تأمین‌کننده"
+                  value={draftRoleLabel}
+                  placeholder="انتخاب نوع تأمین‌کننده"
+                  icon={<Building2 className="h-5 w-5" />}
+                  onClick={() => setFilterStep("role")}
+                />
+
+                <div className="flex gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="flex-1 rounded-xl border border-border py-3 text-sm font-semibold text-muted-foreground transition hover:bg-muted/50 active:scale-[0.99]"
+                  >
+                    پاک کردن
+                  </button>
+                  <button
+                    type="button"
+                    onClick={applyFilters}
+                    className="flex-[1.4] rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.99]"
+                  >
+                    اعمال فیلتر
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
         </SheetContent>
       </Sheet>
     </div>
@@ -731,7 +676,13 @@ const SupplyRequestBanner = ({ onRequest }: { onRequest: () => void }) => (
   </section>
 );
 
-const SupplierCard = ({ business }: { business: BusinessProfile }) => {
+const SupplierCard = ({
+  business,
+  aboveFold = false,
+}: {
+  business: BusinessProfile;
+  aboveFold?: boolean;
+}) => {
   const owner = business.owner;
   const name = resolveBusinessDisplayName(business);
   const avatarUrl = resolveStorageUrl(
@@ -766,7 +717,7 @@ const SupplierCard = ({ business }: { business: BusinessProfile }) => {
   return (
     <Link
       href={`/businesses/${business.slug}`}
-      className="group block bg-white px-4 py-4 transition hover:bg-[#fafbfa] active:bg-[#f4f4f0]"
+      className="group block bg-white px-4 py-4 transition active:bg-[#f7f8f6]"
     >
       <div className="mb-3.5 flex items-start gap-3">
         <div
@@ -785,6 +736,7 @@ const SupplierCard = ({ business }: { business: BusinessProfile }) => {
               alt=""
               fill
               unoptimized
+              aboveFold={aboveFold}
               className="object-cover"
             />
           ) : (
@@ -881,6 +833,7 @@ const SupplierCard = ({ business }: { business: BusinessProfile }) => {
                       alt=""
                       fill
                       unoptimized
+                      aboveFold={aboveFold}
                       className="object-cover transition duration-500 group-hover:scale-[1.04]"
                     />
                   ) : (

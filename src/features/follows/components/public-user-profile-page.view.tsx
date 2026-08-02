@@ -19,6 +19,7 @@ import {
   profileInitials,
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { cn } from "@/lib/utils";
 
 type PublicUserProfilePageViewProps = {
@@ -29,6 +30,7 @@ type TabId = "products" | "ads";
 
 export const PublicUserProfilePageView = ({ userId }: PublicUserProfilePageViewProps) => {
   const router = useRouter();
+  const goBack = useNavigateBack("/profile");
   const backlink = `/users/${userId}`;
   const [tab, setTab] = useState<TabId>("products");
 
@@ -71,7 +73,7 @@ export const PublicUserProfilePageView = ({ userId }: PublicUserProfilePageViewP
         dir="rtl"
       >
         <p className="font-semibold text-foreground">کاربر یافت نشد</p>
-        <Button type="button" variant="outline" size="sm" onClick={() => router.back()}>
+        <Button type="button" variant="outline" size="sm" onClick={goBack}>
           بازگشت
         </Button>
       </div>
@@ -89,7 +91,7 @@ export const PublicUserProfilePageView = ({ userId }: PublicUserProfilePageViewP
       <header className="flex items-center gap-2 border-b border-border px-3 py-3">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={goBack}
           className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground"
           aria-label="بازگشت"
         >
@@ -158,6 +160,15 @@ export const PublicUserProfilePageView = ({ userId }: PublicUserProfilePageViewP
               {profile.stats.followingCount.toLocaleString("fa-IR")}
             </p>
             <p className="mt-0.5">دنبال‌شونده</p>
+          </Link>
+          <Link
+            href={`/users/${userId}/following?tab=businesses`}
+            className="hover:text-foreground"
+          >
+            <p className="text-sm font-semibold tabular-nums text-foreground">
+              {(profile.stats.followingBusinessesCount ?? 0).toLocaleString("fa-IR")}
+            </p>
+            <p className="mt-0.5">کسب و کار</p>
           </Link>
         </div>
       </div>

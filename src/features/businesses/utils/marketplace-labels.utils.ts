@@ -161,6 +161,7 @@ export const SUPPLIER_ROLE_LABELS: Record<SupplierRole, string> = {
   EXPORTER: "صادرکننده",
   BROKER: "واسطه",
   PROCESSING_PLANT: "کارخانه فرآوری",
+  LABORATORY: "آزمایشگاه",
   OTHER: "سایر",
 };
 
@@ -182,7 +183,7 @@ export const formatPrice = (
   return `${formatCurrency(num)} تومان`;
 };
 
-/** Compact capacity label for supplier catalog tiles, e.g. «۱۲ تن/ماه». */
+/** Compact capacity label for supplier catalog tiles, e.g. «۱۲ عدد/ماه». */
 export const formatSupplierCapacity = (
   amount?: string | number | null,
   unit?: string | null,
@@ -192,8 +193,12 @@ export const formatSupplierCapacity = (
   const num = typeof amount === "string" ? Number(amount) : amount;
   if (!Number.isFinite(num) || num <= 0) return null;
 
+  const normalizedUnit = String(unit).toUpperCase() as PriceUnit;
   const unitLabel =
-    unit === "TON" ? "تن" : unit === "KG" ? "کیلو" : String(unit);
+    PRICE_UNIT_LABELS[normalizedUnit] ??
+    (unit === "TON" ? "تن" : unit === "KG" ? "کیلوگرم" : null);
+  if (!unitLabel) return null;
+
   const periodLabel =
     period === "DAY"
       ? "روز"
@@ -209,4 +214,21 @@ export const formatSupplierCapacity = (
   return periodLabel
     ? `${amountText} ${unitLabel}/${periodLabel}`
     : `${amountText} ${unitLabel}`;
+};
+
+/** Starting price with optional unit, e.g. «قیمت از: ۱٬۲۵۰٬۰۰۰ تومان / عدد». */
+export const formatSupplierBasePrice = (
+  value?: string | number | null,
+  unit?: string | null,
+) => {
+  if (value == null || value === "") return null;
+  const num = typeof value === "string" ? Number(value) : value;
+  if (!Number.isFinite(num) || num <= 0) return null;
+
+  const priceText = `قیمت از: ${formatCurrency(num)} تومان`;
+  if (!unit) return priceText;
+
+  const normalizedUnit = String(unit).toUpperCase() as PriceUnit;
+  const unitLabel = PRICE_UNIT_LABELS[normalizedUnit];
+  return unitLabel ? `${priceText} / ${unitLabel}` : priceText;
 };

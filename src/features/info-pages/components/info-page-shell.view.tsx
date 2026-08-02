@@ -1,7 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
+
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { cn } from "@/lib/utils";
@@ -27,15 +28,7 @@ export const InfoPageShell = ({
   contentClassName,
   fixedHeader = false,
 }: InfoPageShellProps) => {
-  const router = useRouter();
-
-  const handleBack = () => {
-    if (backHref) {
-      router.push(backHref);
-      return;
-    }
-    router.back();
-  };
+  const goBack = useNavigateBack(backHref ?? "/");
 
   return (
     <div
@@ -58,7 +51,7 @@ export const InfoPageShell = ({
         <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 px-3 py-3">
           <button
             type="button"
-            onClick={handleBack}
+            onClick={goBack}
             className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
             aria-label="بازگشت"
           >

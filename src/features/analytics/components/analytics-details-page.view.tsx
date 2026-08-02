@@ -8,9 +8,11 @@ import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
 import { ANALYTICS_MODE_CONFIG } from "@/features/analytics/analytics.config";
 import { AnalyticsModeSelector } from "@/features/analytics/components/analytics-mode-selector.view";
 import { useAnalyticsStore } from "@/features/analytics/store/use-analytics-store";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 
 export const AnalyticsDetailsPageView = () => {
   const router = useRouter();
+  const goBack = useNavigateBack("/profile");
   const { provinceId, cityId, chartMode, setChartMode, datas } = useAnalyticsStore();
   const { data: provinces = [] } = useProvinces();
   const { data: cities = [] } = useCities(provinceId);
@@ -75,7 +77,7 @@ export const AnalyticsDetailsPageView = () => {
         <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 px-3 py-3">
           <button
             type="button"
-            onClick={() => router.back()}
+            onClick={goBack}
             className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
             aria-label="بازگشت"
           >

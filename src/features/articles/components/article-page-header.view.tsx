@@ -1,7 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { ChevronRight, Heart, Share2 } from "lucide-react";
+
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 
 import { useSavedItem } from "@/features/saved-items/api/use-saved-item.api";
 
@@ -36,7 +37,7 @@ type ArticlePageHeaderProps = {
 };
 
 export const ArticlePageHeader = ({ title, onShare, save }: ArticlePageHeaderProps) => {
-  const router = useRouter();
+  const goBack = useNavigateBack("/");
   const hasActions = Boolean(onShare || save);
 
   return (
@@ -44,7 +45,7 @@ export const ArticlePageHeader = ({ title, onShare, save }: ArticlePageHeaderPro
       <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={goBack}
           className="-mr-2 rounded-full p-2 transition hover:bg-gray-100 active:bg-gray-200"
           aria-label="بازگشت"
         >

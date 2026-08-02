@@ -1,0 +1,122 @@
+import {
+  formatSupplierBasePrice,
+  formatSupplierCapacity,
+} from "@/features/businesses/utils/marketplace-labels.utils";
+import type {
+  BusinessProduct,
+  PriceUnit,
+  SupplierCatalogProduct,
+} from "@/features/businesses/types";
+import { resolveStorageUrl } from "@/features/profile/profile.utils";
+
+export type BusinessProductCardItem = {
+  id: number;
+  title: string;
+  coverImageUrl: string;
+  cityName: string | null;
+  provinceName: string | null;
+  weightLabel: string | null;
+  priceLabel: string | null;
+  isNegotiable: boolean;
+  kind: "SUPPLIER_CATALOG" | "OWNER_PRODUCT";
+  unit?: PriceUnit | string | null;
+  basePrice?: string | number | null;
+};
+
+export const buildDirectSupplyRequestHref = (
+  slug: string,
+  product?: Pick<BusinessProductCardItem, "id" | "title" | "weightLabel" | "unit">,
+) => {
+  const base = `/businesses/${slug}/request`;
+  if (!product) return base;
+
+  const params = new URLSearchParams({
+    productId: String(product.id),
+    title: product.title,
+  });
+  if (product.weightLabel) {
+    params.set("capacity", product.weightLabel);
+  }
+  if (product.unit) {
+    params.set("unit", String(product.unit));
+  }
+
+  return `${base}?${params.toString()}`;
+};
+
+type LocationFallback = {
+  cityName?: string | null;
+  provinceName?: string | null;
+};
+
+const isSupplierCatalog = (
+  product: Pick<BusinessProduct, "kind" | "priceOnRequest">,
+) => product.kind === "SUPPLIER_CATALOG" || Boolean(product.priceOnRequest);
+
+type BusinessProductCardSource = Pick<
+  BusinessProduct,
+  | "id"
+  | "title"
+  | "coverImage"
+  | "cityName"
+  | "kind"
+  | "priceOnRequest"
+  | "capacityAmount"
+  | "capacityUnit"
+  | "capacityPeriod"
+  | "isNegotiable"
+  | "unit"
+  | "basePrice"
+  | "price"
+>;
+
+export const normalizeBusinessProductToCardItem = (
+  product: BusinessProductCardSource,
+  location?: LocationFallback,
+): BusinessProductCardItem => {
+  const catalog = isSupplierCatalog(product);
+  const basePrice = product.basePrice ?? (catalog ? product.price : null);
+  const fromPrice = formatSupplierBasePrice(basePrice, product.unit);
+
+  return {
+    id: product.id,
+    title: product.title?.trim() || "محصول",
+    coverImageUrl: resolveStorageUrl(product.coverImage) ?? "",
+    cityName: product.cityName ?? location?.cityName ?? null,
+    provinceName: location?.provinceName ?? null,
+    weightLabel: catalog
+      ? formatSupplierCapacity(
+          product.capacityAmount,
+          product.capacityUnit,
+          product.capacityPeriod,
+        )
+      : null,
+    priceLabel: catalog ? fromPrice ?? "قیمت با درخواست" : null,
+    isNegotiable: catalog ? !fromPrice : Boolean(product.isNegotiable),
+    kind: catalog ? "SUPPLIER_CATALOG" : "OWNER_PRODUCT",
+    unit: product.unit ?? null,
+    basePrice: catalog ? basePrice : null,
+  };
+};
+
+export const normalizeSupplierCatalogProductToCardItem = (
+  product: SupplierCatalogProduct,
+  location?: LocationFallback,
+): BusinessProductCardItem =>
+  normalizeBusinessProductToCardItem(
+    {
+      id: product.id,
+      title: product.title,
+      coverImage: product.coverImage,
+      kind: "SUPPLIER_CATALOG",
+      priceOnRequest: true,
+      capacityAmount: product.capacityAmount,
+      capacityUnit: product.capacityUnit,
+      capacityPeriod: product.capacityPeriod,
+      isNegotiable: true,
+      unit: product.unit,
+      basePrice: product.basePrice,
+      price: product.basePrice ?? null,
+    },
+    location,
+  );

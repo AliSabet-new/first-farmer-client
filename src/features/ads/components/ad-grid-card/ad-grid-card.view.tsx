@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
+import { SellerBadgeChips } from "@/features/listing-detail/components/seller-badge-chips.view";
 import {
   getPromotionBadgeTone,
   promotionBadgeClassName,
@@ -145,6 +146,8 @@ export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
           <h3 className="line-clamp-1  text-xs font-bold leading-tight text-gray-900">
             {item.title}
           </h3>
+
+          {/* <SellerBadgeChips badges={item.sellerBadges} max={2} className="mt-0.5" /> */}
 
           {item.cityName && (
             <div className="flex items-center gap-1 text-[10px] text-gray-500">

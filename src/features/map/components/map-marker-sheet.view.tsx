@@ -84,6 +84,15 @@ export const MapMarkerSheet = ({
     : "#";
   const href = item?.href ?? (productId ? `/products/${productId}` : "#");
   const description = product?.description?.trim() || null;
+  const weightLabel = product?.weightLabel ?? item?.weightLabel ?? null;
+  const weightUnit = product?.weightUnit ?? item?.weightUnit ?? null;
+  const processStatus = product?.processStatus ?? item?.processStatus ?? null;
+  const processStatusLabel =
+    (processStatus ? getProcessStatusDisplayLabel(processStatus) : null) ??
+    item?.processStatusLabel ??
+    null;
+  const hasWeightMeta = Boolean(weightLabel || weightUnit);
+  const hasProcessStatus = Boolean(processStatus && processStatusLabel);
 
   return (
     <AnimatePresence>
@@ -126,21 +135,21 @@ export const MapMarkerSheet = ({
                 <MapPinned className="size-3.5 shrink-0 text-primary" />
                 <span className="truncate">{location}</span>
               </p>
-              {(product?.weightLabel || product?.weightUnit || product?.processStatus) && (
+              {(hasWeightMeta || hasProcessStatus) && (
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-                  {(product.weightLabel || product.weightUnit) && (
+                  {hasWeightMeta && (
                     <span className="text-[11px] font-semibold text-gray-700">
-                      {product.weightLabel} {product.weightUnit}
+                      {weightLabel} {weightUnit}
                     </span>
                   )}
-                  {(product.weightLabel || product.weightUnit) && product.processStatus && (
+                  {hasWeightMeta && hasProcessStatus && (
                     <span className="text-[10px] text-gray-300">|</span>
                   )}
-                  {product.processStatus && (
+                  {hasProcessStatus && processStatus && processStatusLabel && (
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${processStatusBadgeClass(product.processStatus)}`}
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${processStatusBadgeClass(processStatus)}`}
                     >
-                      {getProcessStatusDisplayLabel(product.processStatus)}
+                      {processStatusLabel}
                     </span>
                   )}
                 </div>

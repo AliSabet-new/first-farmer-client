@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   ChevronRight,
   Loader2,
@@ -24,6 +23,7 @@ import {
   SEARCH_SCOPE_VALUES,
 } from "@/features/search/search.params";
 import { useDebounce } from "@/hooks/use-debounce";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { combineSearchResults, filterSearchResults } from "@/lib/search-utils";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +38,7 @@ const SCOPE_LABEL: Record<SearchFilter, string> = {
 };
 
 export const SearchPageView = () => {
-  const router = useRouter();
+  const goBack = useNavigateBack("/");
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [query, setQuery] = useQueryState(
@@ -161,7 +161,7 @@ export const SearchPageView = () => {
         <form className="flex items-center gap-1" onSubmit={handleSubmit}>
           <button
             type="button"
-            onClick={() => router.back()}
+            onClick={goBack}
             className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
             aria-label="بازگشت"
           >

@@ -48,3 +48,14 @@ export const shouldShowRelativeItemTime = (value?: string | Date | null): boolea
   const days = (Date.now() - date.getTime()) / (24 * 60 * 60 * 1000);
   return days >= 0 && days <= 30;
 };
+
+/** Supplier marketplace activity badge label. */
+export const formatSupplierLastActiveLabel = (
+  value?: string | Date | null,
+  now: Date = new Date(),
+): string | null => {
+  if (!shouldShowRelativeItemTime(value)) return null;
+  const relative = formatRelativeItemTime(value, now);
+  if (!relative) return null;
+  return `آخرین فعالیت: ${relative}`;
+};

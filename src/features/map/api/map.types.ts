@@ -14,6 +14,14 @@ export type MapMarkerItem = {
   latitude: number;
   longitude: number;
   href: string;
+  weight?: string | number | null;
+  weightUnit?: string | null;
+  weightLabel?: string | null;
+  processStatus?: string | null;
+  processStatusLabel?: string | null;
+  isNegotiable?: boolean | null;
+  publishedAt?: string | null;
+  createdAt?: string | null;
 };
 
 export type MapMarkersApiResponse = {

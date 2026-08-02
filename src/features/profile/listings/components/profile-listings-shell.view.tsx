@@ -6,6 +6,7 @@ import { ChevronRight, Plus } from "lucide-react";
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { cn } from "@/lib/utils";
 
 type ProfileListingsShellProps = {
@@ -30,14 +31,7 @@ export const ProfileListingsShell = ({
   className,
 }: ProfileListingsShellProps) => {
   const router = useRouter();
-
-  const handleBack = () => {
-    if (backHref) {
-      router.push(backHref);
-      return;
-    }
-    router.back();
-  };
+  const goBack = useNavigateBack(backHref ?? "/profile");
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
@@ -45,7 +39,7 @@ export const ProfileListingsShell = ({
         <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 px-3 py-3">
           <button
             type="button"
-            onClick={handleBack}
+            onClick={goBack}
             className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
             aria-label="بازگشت"
           >

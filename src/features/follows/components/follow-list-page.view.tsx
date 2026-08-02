@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
   ChevronRight,
@@ -23,12 +22,14 @@ import {
   profileInitials,
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { cn } from "@/lib/utils";
 
 type FollowListPageViewProps = {
   kind: "followers" | "following";
   userId?: number;
   title: string;
+  showFollowingTabs?: boolean;
 };
 
 const FollowRow = ({
@@ -95,8 +96,9 @@ export const FollowListPageView = ({
   kind,
   userId,
   title,
+  showFollowingTabs = false,
 }: FollowListPageViewProps) => {
-  const router = useRouter();
+  const goBack = useNavigateBack("/profile");
   const backlink =
     userId != null ? `/users/${userId}/${kind}` : `/profile/${kind}`;
   const { data: profile, isLoading: isProfileLoading } = useProfile();
@@ -118,19 +120,38 @@ export const FollowListPageView = ({
   } = useFollowList(kind, { userId, enabled: isAuthenticated });
 
   const items = data?.pages.flatMap((page) => page.data) ?? [];
+  const businessesHref =
+    userId != null
+      ? `/users/${userId}/following?tab=businesses`
+      : "/profile/following?tab=businesses";
 
   return (
     <div className="mx-auto min-h-dvh max-w-md bg-muted/30 pb-10" dir="rtl">
-      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background px-3 py-3">
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="inline-flex size-9 items-center justify-center rounded-xl text-muted-foreground"
-          aria-label="بازگشت"
-        >
-          <ChevronRight className="size-5" />
-        </button>
-        <h1 className="text-base font-bold text-foreground">{title}</h1>
+      <header className="sticky top-0 z-10 border-b border-border bg-background">
+        <div className="flex items-center gap-2 px-3 py-3">
+          <button
+            type="button"
+            onClick={goBack}
+            className="inline-flex size-9 items-center justify-center rounded-xl text-muted-foreground"
+            aria-label="بازگشت"
+          >
+            <ChevronRight className="size-5" />
+          </button>
+          <h1 className="text-base font-bold text-foreground">{title}</h1>
+        </div>
+        {showFollowingTabs && kind === "following" ? (
+          <div className="mx-3 mb-3 grid grid-cols-2 gap-1 rounded-2xl bg-black/[0.035] p-1">
+            <span className="rounded-xl bg-background py-2 text-center text-[12px] font-bold text-foreground shadow-sm">
+              افراد
+            </span>
+            <Link
+              href={businessesHref}
+              className="rounded-xl py-2 text-center text-[12px] font-bold text-muted-foreground transition hover:text-foreground"
+            >
+کسب و کارها
+            </Link>
+          </div>
+        ) : null}
       </header>
 
       {isProfileLoading || isLoading ? (

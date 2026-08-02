@@ -92,7 +92,11 @@ export const ProductDetailView = ({ productId }: ProductDetailViewProps) => {
       <ProductDetailInfo product={product} />
       <ProductDetailDescription product={product} />
       {product.owner ? (
-        <ListingOwnerCard owner={product.owner} backlink={detailPath} />
+        <ListingOwnerCard
+          owner={product.owner}
+          backlink={detailPath}
+          business={product.sellerBusiness}
+        />
       ) : null}
       {hasMapCoords ? (
         <ProductDetailMap

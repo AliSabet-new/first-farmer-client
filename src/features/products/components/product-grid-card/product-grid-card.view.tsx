@@ -6,6 +6,7 @@ import { Image } from "@/components/app-image";
 import Link from "next/link";
 
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
+import { SellerBadgeChips } from "@/features/listing-detail/components/seller-badge-chips.view";
 import {
   getPromotionBadgeTone,
   promotionBadgeClassName,
@@ -113,6 +114,8 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
           <h3 className="line-clamp-1  text-xs font-bold leading-tight text-gray-900">
             {item.title}
           </h3>
+
+          {/* <SellerBadgeChips badges={item.sellerBadges} max={2} className="mt-0.5" /> */}
 
           {metaParts.length > 0 ? (
             <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[10px]">

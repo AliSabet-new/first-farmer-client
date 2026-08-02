@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Fragment, useMemo, useState } from "react";
 
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
+import { SellerBadgeChips } from "@/features/listing-detail/components/seller-badge-chips.view";
 import { getPromotionBadgeTone, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
 import { PRODUCTS_LIST_SCROLL, saveListScrollBeforeDetail } from "@/lib/list-scroll-session";
 import {
@@ -136,6 +137,8 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
             <h3 className="line-clamp-2 min-w-0 text-right text-[13px] font-bold leading-snug text-gray-900">
               {item.title}
             </h3>
+
+            {/* <SellerBadgeChips badges={item.sellerBadges} max={2} /> */}
 
             {/* weight | unit | process status badge */}
             {(item.weightLabel || item.weightUnit || item.processStatusLabel) && (

@@ -12,6 +12,7 @@ import {
 
 import type { ProductDetail } from "@/features/products/api/product-detail.types";
 import { ListingDetailCodeBadge } from "@/features/listing-detail/components/listing-detail-code-badge.view";
+import { SellerBadgeChips } from "@/features/listing-detail/components/seller-badge-chips.view";
 import { ListingAttributeSpecsGrid } from "@/features/category/components/listing-attribute-specs-grid.view";
 import {
   getProcessStatusDisplayLabel,
@@ -109,6 +110,7 @@ export const ProductDetailInfo = ({ product }: ProductDetailInfoProps) => {
 
       <div className="mt-4 flex flex-col gap-2 px-1">
         <h1 className="mb-1 text-lg font-bold leading-8 text-gray-900">{product.title}</h1>
+        <SellerBadgeChips badges={product.sellerBadges} size="md" className="mb-1" />
 
         <div className="flex w-full flex-col gap-2 border-b pb-2">
           <span className="flex flex-wrap items-center gap-1 text-xs text-gray-600">

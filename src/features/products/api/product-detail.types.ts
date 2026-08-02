@@ -1,4 +1,5 @@
 import type { ListingVideo } from "@/features/video/api/video.types";
+import type { SellerBadge } from "@/features/listing-detail/seller-badge.types";
 
 export type ProductDetailMediaApiItem = {
   id: number;
@@ -49,6 +50,17 @@ export type ProductDetailApiItem = {
     avatar: string | null;
     isVerified: boolean;
     responseStatus: "AVAILABLE" | "BUSY" | null;
+    sellerBadges?: SellerBadge[] | null;
+  } | null;
+  sellerBadges?: SellerBadge[] | null;
+  sellerBusiness?: {
+    id: number;
+    slug: string;
+    name: string | null;
+    kind: string;
+    trustLevel: number;
+    logoPath: string | null;
+    badges: SellerBadge[];
   } | null;
 };
 
@@ -115,6 +127,17 @@ export type ProductDetail = {
     avatar: string | null;
     isVerified: boolean;
     responseStatus: "AVAILABLE" | "BUSY" | null;
+    sellerBadges: SellerBadge[];
+  } | null;
+  sellerBadges: SellerBadge[];
+  sellerBusiness: {
+    id: number;
+    slug: string;
+    name: string | null;
+    kind: string;
+    trustLevel: number;
+    logoPath: string | null;
+    badges: SellerBadge[];
   } | null;
   attributeRows: Array<{ key: string; label: string; value: string; unit?: string | null }>;
   attributeGridTitle: string;

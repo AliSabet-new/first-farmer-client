@@ -12,9 +12,18 @@ type ProductDetailMapProps = {
   latitude: number;
   longitude: number;
   className?: string;
+  /** When false, omits the "موقعیت مکانی" heading (e.g. embedded in a contact card). */
+  showTitle?: boolean;
+  previewHeight?: string;
 };
 
-export const ProductDetailMap = ({ latitude, longitude, className }: ProductDetailMapProps) => {
+export const ProductDetailMap = ({
+  latitude,
+  longitude,
+  className,
+  showTitle = true,
+  previewHeight = "150px",
+}: ProductDetailMapProps) => {
   const [fullscreen, setFullscreen] = useState(false);
 
   const lat = Number(latitude);
@@ -58,8 +67,10 @@ export const ProductDetailMap = ({ latitude, longitude, className }: ProductDeta
 
   return (
     <>
-      <section className={cn("mt-4 px-3", className)}>
-        <h2 className="mb-2 text-sm font-bold text-gray-900">موقعیت مکانی</h2>
+      <section className={cn(showTitle ? "mt-4 px-3" : undefined, className)}>
+        {showTitle ? (
+          <h2 className="mb-2 text-sm font-bold text-gray-900">موقعیت مکانی</h2>
+        ) : null}
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-sm">
           <button
             type="button"
@@ -67,7 +78,7 @@ export const ProductDetailMap = ({ latitude, longitude, className }: ProductDeta
             className="relative block w-full cursor-pointer"
             aria-label="مشاهده نقشه بزرگ‌تر"
           >
-            {previewMap(false, "150px")}
+            {previewMap(false, previewHeight)}
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
             <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-gray-800 shadow">
               لمس کنید برای نقشه کامل

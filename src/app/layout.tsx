@@ -7,6 +7,7 @@ import { SessionProvider } from "@/providers/session-provider";
 import { AuthSessionKeepAlive } from "@/providers/auth-session-keep-alive";
 import { AuthSessionBootstrap } from "@/providers/auth-session-bootstrap";
 import { SocketProvider } from "@/providers/socket-provider";
+import { NavigationHistoryRoot } from "@/providers/navigation-history-root";
 import { ChatRealtimeProvider } from "@/features/chat/hooks/chat-realtime-provider";
 import { getServerHasSession } from "@/lib/auth-session.server";
 
@@ -33,14 +34,16 @@ export default async function RootLayout({
         <SessionProvider initialHasSession={hasSession}>
           <NuqsAdapter>
             <QueryProvider>
-              <AuthSessionBootstrap />
-              <AuthSessionKeepAlive />
-              <SocketProvider>
-                <ChatRealtimeProvider>
-                  {children}
-                  <Toaster position="top-right" />
-                </ChatRealtimeProvider>
-              </SocketProvider>
+              <NavigationHistoryRoot>
+                <AuthSessionBootstrap />
+                <AuthSessionKeepAlive />
+                <SocketProvider>
+                  <ChatRealtimeProvider>
+                    {children}
+                    <Toaster position="top-right" />
+                  </ChatRealtimeProvider>
+                </SocketProvider>
+              </NavigationHistoryRoot>
             </QueryProvider>
           </NuqsAdapter>
         </SessionProvider>

@@ -208,10 +208,12 @@ export const ProductImageUploader = ({
         onChange={(event) => handlePick(event.target.files)}
       />
 
-      <div className="flex items-start gap-2 rounded-xl border border-primary/15 bg-primary/5 px-3 py-2.5 text-xs leading-relaxed text-primary">
-        <Camera className="mt-0.5 size-4 shrink-0" />
-        <p>{tip}</p>
-      </div>
+      {tip ? (
+        <div className="flex items-start gap-2 rounded-xl border border-primary/15 bg-primary/5 px-3 py-2.5 text-xs leading-relaxed text-primary">
+          <Camera className="mt-0.5 size-4 shrink-0" />
+          <p>{tip}</p>
+        </div>
+      ) : null}
 
       {localError || error ? (
         <p className="flex items-center gap-1.5 text-xs font-medium text-destructive">

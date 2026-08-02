@@ -4,8 +4,10 @@ import Link from "next/link";
 import { ArrowRight, Home } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 
 const NotFound = () => {
+  const goBack = useNavigateBack("/");
   return (
     <main
       dir="rtl"
@@ -48,7 +50,7 @@ const NotFound = () => {
             variant="outline"
             size="lg"
             className="rounded-xl border-(--not-found-border) px-6"
-            onClick={() => window.history.back()}
+            onClick={goBack}
           >
             <ArrowRight />
             صفحه قبل
