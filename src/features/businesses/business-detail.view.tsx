@@ -46,6 +46,7 @@ import { ListingOwnerCard } from "@/features/follows/components/listing-owner-ca
 import { resolveBusinessDisplayName } from "@/features/businesses/utils/business-display-name";
 import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
 import { EquipmentRequestSheet } from "@/features/equipment/components/equipment-request-sheet.view";
+import { PriceInquirySheet } from "@/features/marketplace/price-inquiry-sheet.view";
 import {
   normalizeBusinessProductToCardItem,
   buildDirectSupplyRequestHref,
@@ -175,6 +176,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
   const { data: business, isLoading, isError } = useBusinessBySlug(slug);
   const { data: myBusinesses = [] } = useMyBusinesses(Boolean(profile?.id));
   const [requestOpen, setRequestOpen] = useState(false);
+  const [inquiryProduct, setInquiryProduct] = useState<BusinessProductCardItem | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>("products");
   const [reviewScore, setReviewScore] = useState(0);
   const [reviewBody, setReviewBody] = useState("");
@@ -398,6 +400,10 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
   const openRequest = (product?: BusinessProductCardItem) => {
     if (isEquipmentBusiness) {
       setRequestOpen(true);
+      return;
+    }
+    if (product?.kind === "SUPPLIER_CATALOG") {
+      setInquiryProduct(product);
       return;
     }
     router.push(buildDirectSupplyRequestHref(slug, product));
@@ -1134,6 +1140,17 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
             defaultTitle={`درخواست از ${businessName}`}
           />
         ) : null}
+
+      {!isOwnBusiness && !isEquipmentBusiness ? (
+        <PriceInquirySheet
+          open={Boolean(inquiryProduct)}
+          onOpenChange={(open) => {
+            if (!open) setInquiryProduct(null);
+          }}
+          product={inquiryProduct}
+          businessSlug={slug}
+        />
+      ) : null}
     </div>
   );
 };
@@ -1242,7 +1259,7 @@ const SupplyProductCard = ({
           onClick={() => onInquire(product)}
           className="w-full rounded-lg border border-primary/80 py-1.5 text-[11px] font-bold text-primary transition hover:bg-primary/5 active:scale-[0.98]"
         >
-          درخواست تأمین
+          {isCatalog ? "استعلام قیمت" : "درخواست تأمین"}
         </button>
       </div>
     </div>

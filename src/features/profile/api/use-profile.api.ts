@@ -9,6 +9,7 @@ import type {
   ProfileBadgesApiResponse,
   UserProfile,
 } from "@/features/profile/api/profile.types";
+import type { ApiResponse } from "@/features/businesses/types";
 
 export const useProfile = () => {
   const { hasSession } = useSession();
@@ -35,14 +36,18 @@ export const useProfileBadges = () => {
   return useQuery({
     queryKey: ["profile", "badges"],
     queryFn: async () => {
-      const [notifications, messages] = await Promise.all([
+      const [notifications, messages, inquiries] = await Promise.all([
         api.get<ProfileBadgesApiResponse>("/notifications/unread-count"),
         api.get<ProfileBadgesApiResponse>("/conversations/mine/unread-count"),
+        api.get<
+          ApiResponse<{ buyerUnread: number; supplierUnread: number; unread: number }>
+        >("/marketplace/price-inquiries/unread-count"),
       ]);
 
       return {
         notifications: Number(notifications.data?.unread ?? 0),
-        messages: Number(messages.data?.unread ?? 0),
+        messages:
+          Number(messages.data?.unread ?? 0) + Number(inquiries.data?.unread ?? 0),
       };
     },
     enabled: hasSession && isClient,

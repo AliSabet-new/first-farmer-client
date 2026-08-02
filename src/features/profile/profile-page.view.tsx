@@ -378,6 +378,7 @@ export const ProfilePageView = () => {
           <MenuItem
             icon={<Mail size={18} />}
             title="پیام‌ها"
+            subtitle="گفتگوها و استعلام قیمت"
             badge={badges?.messages}
             href="/chats"
           />

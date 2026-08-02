@@ -30,6 +30,8 @@ type CreateProposalSheetProps = {
   businesses: BusinessProfile[];
   remainingQuantity?: number | string | null;
   unit?: PriceUnit | null;
+  supplierProductId?: number | null;
+  isPriceInquiry?: boolean;
 };
 
 export const CreateProposalSheet = ({
@@ -40,6 +42,8 @@ export const CreateProposalSheet = ({
   businesses,
   remainingQuantity,
   unit,
+  supplierProductId,
+  isPriceInquiry = false,
 }: CreateProposalSheetProps) => {
   const { mutate: createProposal, isPending } = useCreateProposal();
   const [businessId, setBusinessId] = useState(businesses[0]?.id ?? 0);
@@ -60,8 +64,9 @@ export const CreateProposalSheet = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const qty = Number(availableQty);
-    if (!price || !businessId || !Number.isFinite(qty) || qty <= 0) return;
-    if (maxQty > 0 && qty > maxQty) return;
+    if (!price || !businessId) return;
+    if (!isPriceInquiry && (!Number.isFinite(qty) || qty <= 0)) return;
+    if (!isPriceInquiry && maxQty > 0 && qty > maxQty) return;
 
     createProposal(
       {
@@ -70,7 +75,8 @@ export const CreateProposalSheet = ({
         price: Number(price),
         message: message.trim() || undefined,
         deliveryDays: deliveryDays ? Number(deliveryDays) : undefined,
-        availableQty: qty,
+        availableQty: Number.isFinite(qty) && qty > 0 ? qty : undefined,
+        supplierProductId: supplierProductId ?? undefined,
       },
       {
         onSuccess: () => {
@@ -94,10 +100,12 @@ export const CreateProposalSheet = ({
       >
         <div className="mx-auto h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
         <SheetHeader className="px-5 pb-0 pt-3 text-right">
-          <SheetTitle className="text-base">پیشنهاد برای: {requestTitle}</SheetTitle>
+          <SheetTitle className="text-base">
+            {isPriceInquiry ? "پاسخ استعلام" : "پیشنهاد برای"}: {requestTitle}
+          </SheetTitle>
           {maxQty > 0 ? (
             <p className="text-[12px] font-normal text-muted-foreground">
-              مقدار باقی‌مانده: {maxQty.toLocaleString("fa-IR")}
+              مقدار: {maxQty.toLocaleString("fa-IR")}
               {unitLabel ? ` ${unitLabel}` : ""}
             </p>
           ) : null}
@@ -132,21 +140,23 @@ export const CreateProposalSheet = ({
               required
             />
           </div>
-          <div>
-            <label className="text-[13px] font-medium">
-              مقدار قابل تأمین{unitLabel ? ` (${unitLabel})` : ""}
-            </label>
-            <Input
-              className="mt-1"
-              type="number"
-              dir="ltr"
-              min={0}
-              max={maxQty > 0 ? maxQty : undefined}
-              value={availableQty}
-              onChange={(e) => setAvailableQty(e.target.value)}
-              required
-            />
-          </div>
+          {isPriceInquiry ? null : (
+            <div>
+              <label className="text-[13px] font-medium">
+                مقدار قابل تأمین{unitLabel ? ` (${unitLabel})` : ""}
+              </label>
+              <Input
+                className="mt-1"
+                type="number"
+                dir="ltr"
+                min={0}
+                max={maxQty > 0 ? maxQty : undefined}
+                value={availableQty}
+                onChange={(e) => setAvailableQty(e.target.value)}
+                required
+              />
+            </div>
+          )}
           <div>
             <label className="text-[13px] font-medium">زمان تحویل (روز)</label>
             <Input
@@ -169,10 +179,12 @@ export const CreateProposalSheet = ({
           <Button
             type="submit"
             className="w-full rounded-lg"
-            disabled={isPending || !businessId || !availableQty || !price}
+            disabled={
+              isPending || !businessId || !price || (!isPriceInquiry && !availableQty)
+            }
           >
             {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-            ارسال پیشنهاد
+            {isPriceInquiry ? "ارسال پاسخ" : "ارسال پیشنهاد"}
           </Button>
         </form>
       </SheetContent>

@@ -388,7 +388,7 @@ export type MyBusinessesResponse = {
 export type MarketplaceRequest = {
   id: number;
   requesterUserId: number;
-  kind: "PRODUCT";
+  kind: "PRODUCT" | "PRICE_INQUIRY";
   visibility: MarketplaceRequestVisibility;
   targetBusinessId?: number | null;
   targetBusiness?: {
@@ -398,6 +398,12 @@ export type MarketplaceRequest = {
   } | null;
   catalogProductId?: number | null;
   catalogProduct?: CatalogProduct;
+  supplierProductId?: number | null;
+  supplierProduct?: {
+    id: number;
+    title: string;
+    unit?: PriceUnit | string | null;
+  } | null;
   title: string;
   productType?: string | null;
   description?: string | null;
@@ -416,6 +422,8 @@ export type MarketplaceRequest = {
   targetSupplierRoles?: SupplierRole[] | null;
   status: MarketplaceRequestStatus;
   approvalStatus?: MarketplaceRequestApprovalStatus | null;
+  requesterUnread?: boolean;
+  supplierUnread?: boolean;
   acceptedProposalId?: number | null;
   proposalsCount?: number;
   acceptedQuantity?: number | string | null;

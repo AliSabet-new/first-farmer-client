@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { BadgeCheck, ChevronRight, MessagesSquare, MoreVertical, Trash2 } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
@@ -29,11 +29,43 @@ import {
 import { stripRichText } from "@/features/chat/api/rich-text";
 import { useConversationTyping } from "@/features/chat/hooks/chat-realtime-provider";
 import type { InboxConversation } from "@/features/chat/api/chat.types";
+import { getUnseenMessages } from "@/features/chat/api/unseen-messages";
+import { useQuery } from "@tanstack/react-query";
+import { PriceInquiriesPanel } from "@/features/marketplace/price-inquiries-panel.view";
+import { usePriceInquiryUnreadCount } from "@/features/marketplace/api/use-marketplace.api";
+
+type MainTab = "chats" | "inquiries";
+type InquirySubTab = "sent" | "received";
 
 export const ChatListPageView = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialTab = searchParams.get("tab") === "inquiries" ? "inquiries" : "chats";
+  const [tab, setTab] = useState<MainTab>(initialTab);
+  const [inquirySubTab, setInquirySubTab] = useState<InquirySubTab>("sent");
+
+  useEffect(() => {
+    setTab(searchParams.get("tab") === "inquiries" ? "inquiries" : "chats");
+  }, [searchParams]);
+
   const { items, isInitialLoading, isEmpty, canLoadMore, fetchNextPage, isFetchingNextPage } =
     useConversations();
+
+  const chatUnreadQuery = useQuery({
+    queryKey: ["chatrooms", "unseen"],
+    queryFn: () => getUnseenMessages(),
+    staleTime: 15_000,
+  });
+  const inquiryUnread = usePriceInquiryUnreadCount();
+
+  const chatUnread = chatUnreadQuery.data ?? 0;
+  const inquiryUnreadTotal = inquiryUnread.data?.unread ?? 0;
+
+  const selectTab = (next: MainTab) => {
+    setTab(next);
+    const href = next === "inquiries" ? "/chats?tab=inquiries" : "/chats";
+    router.replace(href, { scroll: false });
+  };
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
@@ -48,61 +80,117 @@ export const ChatListPageView = () => {
             <ChevronRight className="size-5" />
           </button>
           <h1 className="min-w-0 flex-1 text-center text-sm font-semibold text-foreground">
-            گفتگوها
+            پیام‌ها
           </h1>
           <span className="size-9 shrink-0" />
+        </div>
+
+        <div className="grid grid-cols-2 gap-1 px-3 pb-2.5">
+          <MainTabButton
+            active={tab === "chats"}
+            label="گفتگوها"
+            badge={chatUnread}
+            onClick={() => selectTab("chats")}
+          />
+          <MainTabButton
+            active={tab === "inquiries"}
+            label="استعلام‌ها"
+            badge={inquiryUnreadTotal}
+            onClick={() => selectTab("inquiries")}
+          />
         </div>
       </header>
 
       <main className="min-w-0 px-3 py-3">
-        {isInitialLoading ? <ChatListSkeleton /> : null}
+        {tab === "inquiries" ? (
+          <PriceInquiriesPanel subTab={inquirySubTab} onSubTabChange={setInquirySubTab} />
+        ) : (
+          <>
+            {isInitialLoading ? <ChatListSkeleton /> : null}
 
-        {isEmpty ? (
-          <section className="flex flex-col items-center rounded-3xl border border-dashed border-border bg-card px-6 py-16 text-center">
-            <span className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <MessagesSquare className="size-7" strokeWidth={1.5} />
-            </span>
-            <h2 className="text-base font-bold text-foreground">هنوز گفتگویی ندارید</h2>
-            <p className="mx-auto mt-2 max-w-xs text-sm leading-7 text-muted-foreground">
-              با فروشندگان محصولات و آگهی‌ها گفتگو کنید تا پیام‌ها اینجا نمایش داده شوند.
-            </p>
-            <Button asChild className="mt-6 rounded-2xl">
-              <Link href="/">مشاهده آگهی‌ها</Link>
-            </Button>
-          </section>
-        ) : null}
-
-        {!isInitialLoading && !isEmpty ? (
-          <div className="space-y-2">
-            <div className="overflow-hidden rounded-2xl border border-border bg-card">
-              {items.map((item, index) => (
-                <ConversationRow
-                  key={item.publicId}
-                  conversation={item}
-                  last={index === items.length - 1}
-                />
-              ))}
-            </div>
-
-            {canLoadMore ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full rounded-2xl"
-                disabled={isFetchingNextPage}
-                onClick={() => void fetchNextPage()}
-              >
-                {isFetchingNextPage ? "در حال بارگذاری..." : "نمایش بیشتر"}
-              </Button>
+            {isEmpty ? (
+              <section className="flex flex-col items-center rounded-3xl border border-dashed border-border bg-card px-6 py-16 text-center">
+                <span className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <MessagesSquare className="size-7" strokeWidth={1.5} />
+                </span>
+                <h2 className="text-base font-bold text-foreground">هنوز گفتگویی ندارید</h2>
+                <p className="mx-auto mt-2 max-w-xs text-sm leading-7 text-muted-foreground">
+                  با فروشندگان محصولات و آگهی‌ها گفتگو کنید تا پیام‌ها اینجا نمایش داده شوند.
+                </p>
+                <Button asChild className="mt-6 rounded-2xl">
+                  <Link href="/">مشاهده آگهی‌ها</Link>
+                </Button>
+              </section>
             ) : null}
-          </div>
-        ) : null}
+
+            {!isInitialLoading && !isEmpty ? (
+              <div className="space-y-2">
+                <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                  {items.map((item, index) => (
+                    <ConversationRow
+                      key={item.publicId}
+                      conversation={item}
+                      last={index === items.length - 1}
+                    />
+                  ))}
+                </div>
+
+                {canLoadMore ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full rounded-2xl"
+                    disabled={isFetchingNextPage}
+                    onClick={() => void fetchNextPage()}
+                  >
+                    {isFetchingNextPage ? "در حال بارگذاری..." : "نمایش بیشتر"}
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+          </>
+        )}
       </main>
 
       <MobileTabBarWithSuspense />
     </div>
   );
 };
+
+const MainTabButton = ({
+  active,
+  label,
+  badge,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  badge: number;
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={cn(
+      "relative rounded-2xl py-2.5 text-[13px] font-semibold transition",
+      active
+        ? "bg-primary text-primary-foreground shadow-sm"
+        : "bg-muted/80 text-muted-foreground hover:text-foreground",
+    )}
+  >
+    {label}
+    {badge > 0 ? (
+      <span
+        className={cn(
+          "absolute left-2 top-1/2 flex min-w-5 -translate-y-1/2 items-center justify-center rounded-full px-1.5 text-[10px] font-bold",
+          active ? "bg-background text-primary" : "bg-primary text-primary-foreground",
+        )}
+      >
+        {badge > 99 ? "۹۹+" : badge.toLocaleString("fa-IR")}
+      </span>
+    ) : null}
+  </button>
+);
 
 const ConversationRow = ({
   conversation,
@@ -121,67 +209,69 @@ const ConversationRow = ({
 
   return (
     <div className={cn("relative", !last && "border-b border-border/60")}>
-    <Link
-      href={`/chats/${conversation.publicId}`}
-      className={cn(
-        "flex w-full min-w-0 items-center gap-3 py-3 pr-3.5 text-right transition hover:bg-muted/40 active:bg-muted/60",
-        isBroadcast ? "pl-3.5" : "pl-11",
-      )}
-    >
-      <Avatar className="size-12 shrink-0 border border-border/60">
-        {avatarUrl ? <AvatarImage src={avatarUrl} alt={title} /> : null}
-        <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
-          {conversationInitials(conversation)}
-        </AvatarFallback>
-      </Avatar>
+      <Link
+        href={`/chats/${conversation.publicId}`}
+        className={cn(
+          "flex w-full min-w-0 items-center gap-3 py-3 pr-3.5 text-right transition hover:bg-muted/40 active:bg-muted/60",
+          isBroadcast ? "pl-3.5" : "pl-11",
+        )}
+      >
+        <Avatar className="size-12 shrink-0 border border-border/60">
+          {avatarUrl ? <AvatarImage src={avatarUrl} alt={title} /> : null}
+          <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
+            {conversationInitials(conversation)}
+          </AvatarFallback>
+        </Avatar>
 
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          <span
-            className={cn(
-              "flex min-w-0 flex-1 items-center gap-1 truncate text-sm",
-              hasUnread ? "font-bold text-foreground" : "font-semibold text-foreground",
-            )}
-          >
-            <span className="truncate">{title}</span>
-            {isBroadcast ? (
-              <BadgeCheck className="size-4 shrink-0 fill-primary text-background" />
-            ) : null}
-          </span>
-          <span className="shrink-0 text-[11px] text-muted-foreground/70">
-            {formatInboxTime(conversation.lastMessageAt)}
-          </span>
-        </span>
-
-        <span className="mt-1 flex items-center gap-2">
-          {isTyping ? (
-            <span className="min-w-0 flex-1 truncate text-xs font-medium leading-6 text-primary">
-              در حال نوشتن...
-            </span>
-          ) : (
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
             <span
               className={cn(
-                "min-w-0 flex-1 truncate text-xs leading-6",
-                hasUnread ? "text-foreground/80" : "text-muted-foreground",
+                "flex min-w-0 flex-1 items-center gap-1 truncate text-sm",
+                hasUnread ? "font-bold text-foreground" : "font-semibold text-foreground",
               )}
             >
-              {preview || "بدون پیام"}
+              <span className="truncate">{title}</span>
+              {isBroadcast ? (
+                <BadgeCheck className="size-4 shrink-0 fill-primary text-background" />
+              ) : null}
             </span>
-          )}
-          {hasUnread ? (
-            <span className="flex min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">
-              {conversation.unreadCount > 99 ? "۹۹+" : conversation.unreadCount.toLocaleString("fa-IR")}
+            <span className="shrink-0 text-[11px] text-muted-foreground/70">
+              {formatInboxTime(conversation.lastMessageAt)}
+            </span>
+          </span>
+
+          <span className="mt-1 flex items-center gap-2">
+            {isTyping ? (
+              <span className="min-w-0 flex-1 truncate text-xs font-medium leading-6 text-primary">
+                در حال نوشتن...
+              </span>
+            ) : (
+              <span
+                className={cn(
+                  "min-w-0 flex-1 truncate text-xs leading-6",
+                  hasUnread ? "text-foreground/80" : "text-muted-foreground",
+                )}
+              >
+                {preview || "بدون پیام"}
+              </span>
+            )}
+            {hasUnread ? (
+              <span className="flex min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">
+                {conversation.unreadCount > 99
+                  ? "۹۹+"
+                  : conversation.unreadCount.toLocaleString("fa-IR")}
+              </span>
+            ) : null}
+          </span>
+
+          {conversation.context?.title && conversation.peer ? (
+            <span className="mt-1 block truncate text-[11px] text-muted-foreground/60">
+              درباره: {conversation.context.title}
             </span>
           ) : null}
         </span>
-
-        {conversation.context?.title && conversation.peer ? (
-          <span className="mt-1 block truncate text-[11px] text-muted-foreground/60">
-            درباره: {conversation.context.title}
-          </span>
-        ) : null}
-      </span>
-    </Link>
+      </Link>
 
       {isBroadcast ? null : (
         <>

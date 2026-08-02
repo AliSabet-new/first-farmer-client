@@ -20,6 +20,7 @@ import {
 } from "@/components/mobile-tab-bar/config";
 import { Z_INDEX } from "@/constants";
 import { getUnseenMessages } from "@/features/chat/api/unseen-messages";
+import { usePriceInquiryUnreadCount } from "@/features/marketplace/api/use-marketplace.api";
 import { cn } from "@/lib/utils";
 import { useFloatNav } from "@/store/use-float-nav";
 import { useSession } from "@/providers/session-provider";
@@ -59,6 +60,7 @@ export const MobileTabBar = ({
     queryFn: () => getUnseenMessages(),
     enabled: hasSession,
   });
+  const { data: inquiryUnread } = usePriceInquiryUnreadCount(hasSession);
   const isFloatNavVisible = useFloatNav((state) => state.isVisible);
 
   const { startItems, endItems } = useMemo(() => splitTabItems(items), [items]);
@@ -73,7 +75,10 @@ export const MobileTabBar = ({
 
   const getBadgeCount = (badgeKey?: string) => {
     if (badgeKey === "unseen-messages") {
-      return unseenMessages;
+      const chat = unseenMessages ?? 0;
+      const inquiries = inquiryUnread?.unread ?? 0;
+      const total = chat + inquiries;
+      return total > 0 ? total : null;
     }
 
     return null;

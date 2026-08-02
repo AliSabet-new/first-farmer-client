@@ -51,6 +51,7 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
   const router = useRouter();
   const searchParams = useSearchParams();
   const fromBusiness = searchParams.get("from") === "business";
+  const fromInquiry = searchParams.get("source") === "inquiry";
 
   const { data: profile } = useProfile();
   const { data: businesses = [] } = useMyBusinesses();
@@ -70,7 +71,13 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
     [businesses],
   );
 
-  const backHref = fromBusiness ? "/profile/business" : "/profile/requests";
+  const isPriceInquiry = request?.kind === "PRICE_INQUIRY";
+  const backHref =
+    fromInquiry || isPriceInquiry
+      ? "/chats?tab=inquiries"
+      : fromBusiness
+        ? "/profile/business"
+        : "/profile/requests";
 
   if (isLoading) {
     return (
@@ -155,9 +162,15 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
       : MARKETPLACE_REQUEST_STATUS_LABELS[request.status];
 
   const headerMeta = [
-    isOwner ? "درخواست ارسال‌شده" : "درخواست ورودی",
-    MARKETPLACE_REQUEST_APPROVAL_LABELS[approvalStatus],
-    MARKETPLACE_VISIBILITY_LABELS[request.visibility],
+    isPriceInquiry
+      ? isOwner
+        ? "استعلام ارسال‌شده"
+        : "استعلام دریافتی"
+      : isOwner
+        ? "درخواست ارسال‌شده"
+        : "درخواست ورودی",
+    isPriceInquiry ? null : MARKETPLACE_REQUEST_APPROVAL_LABELS[approvalStatus],
+    isPriceInquiry ? null : MARKETPLACE_VISIBILITY_LABELS[request.visibility],
     isOwner ? `${proposals.length.toLocaleString("fa-IR")} پیشنهاد` : null,
   ]
     .filter(Boolean)
@@ -450,7 +463,7 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
       {canPropose ? (
         <div className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-md border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
           <Button className="w-full rounded-xl py-5" onClick={() => setProposeOpen(true)}>
-            ارسال پیشنهاد قیمت
+            {isPriceInquiry ? "پاسخ به استعلام" : "ارسال پیشنهاد قیمت"}
           </Button>
         </div>
       ) : null}
@@ -460,10 +473,12 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
           open={proposeOpen}
           onOpenChange={setProposeOpen}
           requestId={request.id}
-          requestTitle={request.title}
+          requestTitle={request.supplierProduct?.title ?? request.title}
           businesses={supplierBusinesses}
           remainingQuantity={remainingQuantity}
           unit={request.unit}
+          supplierProductId={request.supplierProductId}
+          isPriceInquiry={isPriceInquiry}
         />
       ) : null}
     </div>

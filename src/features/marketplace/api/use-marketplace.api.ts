@@ -14,18 +14,23 @@ import type {
 
 export const marketplaceKeys = {
   all: ["marketplace"] as const,
-  myRequests: () => [...marketplaceKeys.all, "my-requests"] as const,
+  myRequests: (kind: "PRODUCT" | "PRICE_INQUIRY" = "PRODUCT") =>
+    [...marketplaceKeys.all, "my-requests", kind] as const,
   request: (id: number) => [...marketplaceKeys.all, "request", id] as const,
-  incoming: () => [...marketplaceKeys.all, "incoming"] as const,
+  incoming: (kind: "PRODUCT" | "PRICE_INQUIRY" = "PRODUCT") =>
+    [...marketplaceKeys.all, "incoming", kind] as const,
+  inquiryUnread: () => [...marketplaceKeys.all, "inquiry-unread"] as const,
   myOrders: () => [...marketplaceKeys.all, "my-orders"] as const,
   order: (id: number) => [...marketplaceKeys.all, "order", id] as const,
 };
 
-export const useMyMarketplaceRequests = () => {
+export const useMyMarketplaceRequests = (kind: "PRODUCT" | "PRICE_INQUIRY" = "PRODUCT") => {
   const query = useQuery({
-    queryKey: marketplaceKeys.myRequests(),
+    queryKey: marketplaceKeys.myRequests(kind),
     queryFn: async () => {
-      const response = await api.get<ApiResponse<MarketplaceRequest[]>>("/marketplace/requests/mine");
+      const response = await api.get<ApiResponse<MarketplaceRequest[]>>(
+        `/marketplace/requests/mine?kind=${kind}`,
+      );
       return response.data ?? [];
     },
     staleTime: 30_000,
@@ -46,6 +51,8 @@ export const useMyMarketplaceRequests = () => {
 };
 
 export const useMarketplaceRequestDetail = (requestId: number) => {
+  const queryClient = useQueryClient();
+
   return useQuery({
     queryKey: marketplaceKeys.request(requestId),
     enabled: requestId > 0,
@@ -53,6 +60,7 @@ export const useMarketplaceRequestDetail = (requestId: number) => {
       const response = await api.get<
         ApiResponse<MarketplaceRequest & { proposals?: MarketplaceProposal[] }>
       >(`/marketplace/requests/${requestId}`);
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.inquiryUnread() });
       return response.data;
     },
     staleTime: 15_000,
@@ -63,17 +71,60 @@ export const useMarketplaceRequestDetail = (requestId: number) => {
   });
 };
 
-export const useIncomingMarketplaceRequests = (enabled = true) => {
+export const useIncomingMarketplaceRequests = (
+  enabled = true,
+  kind: "PRODUCT" | "PRICE_INQUIRY" = "PRODUCT",
+) => {
   return useQuery({
-    queryKey: marketplaceKeys.incoming(),
+    queryKey: marketplaceKeys.incoming(kind),
     enabled,
     queryFn: async () => {
       const response = await api.get<ApiResponse<MarketplaceRequest[]>>(
-        "/marketplace/requests/incoming",
+        `/marketplace/requests/incoming?kind=${kind}`,
       );
       return response.data ?? [];
     },
     staleTime: 30_000,
+  });
+};
+
+export const usePriceInquiryUnreadCount = (enabled = true) => {
+  return useQuery({
+    queryKey: marketplaceKeys.inquiryUnread(),
+    enabled,
+    queryFn: async () => {
+      const response = await api.get<
+        ApiResponse<{ buyerUnread: number; supplierUnread: number; unread: number }>
+      >("/marketplace/price-inquiries/unread-count");
+      return response.data ?? { buyerUnread: 0, supplierUnread: 0, unread: 0 };
+    },
+    staleTime: 15_000,
+    refetchInterval: 60_000,
+  });
+};
+
+export type CreatePriceInquiryPayload = {
+  supplierProductId: number;
+  quantity: number;
+  description?: string;
+};
+
+export const useCreatePriceInquiry = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: CreatePriceInquiryPayload) => {
+      const response = await api.post<ApiResponse<MarketplaceRequest>, CreatePriceInquiryPayload>(
+        "/marketplace/price-inquiries",
+        { body: payload },
+      );
+      return response.data;
+    },
+    onSuccess: () => {
+      toast.success("استعلام قیمت ارسال شد");
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
+    },
+    onError: (error: Error) => toast.error(error.message || "ثبت استعلام ناموفق بود"),
   });
 };
 
@@ -137,7 +188,8 @@ export type CreateProposalPayload = {
   price: number;
   message?: string;
   deliveryDays?: number;
-  availableQty: number;
+  availableQty?: number;
+  supplierProductId?: number;
 };
 
 export const useCreateProposal = () => {

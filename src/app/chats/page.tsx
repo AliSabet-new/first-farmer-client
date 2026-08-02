@@ -1,5 +1,11 @@
+import { Suspense } from "react";
+
 import { ChatListPageView } from "@/features/chat/components/chat-list-page.view";
 
 export default function ChatsPage() {
-  return <ChatListPageView />;
+  return (
+    <Suspense fallback={null}>
+      <ChatListPageView />
+    </Suspense>
+  );
 }

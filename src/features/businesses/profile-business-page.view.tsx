@@ -39,7 +39,10 @@ import {
   resolveBusinessServiceCategory,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { CreateProposalSheet } from "@/features/marketplace/create-proposal-sheet.view";
-import { useIncomingMarketplaceRequests } from "@/features/marketplace/api/use-marketplace.api";
+import {
+  useIncomingMarketplaceRequests,
+  usePriceInquiryUnreadCount,
+} from "@/features/marketplace/api/use-marketplace.api";
 import { formatMarketplaceDate } from "@/features/marketplace/marketplace-request.utils";
 import { cn } from "@/lib/utils";
 
@@ -86,6 +89,9 @@ export const ProfileBusinessPageView = () => {
   const { data: incoming = [], isLoading: incomingLoading } = useIncomingMarketplaceRequests(
     activeSupplierBusinesses.length > 0,
   );
+  const { data: incomingInquiries = [], isLoading: inquiriesLoading } =
+    useIncomingMarketplaceRequests(activeSupplierBusinesses.length > 0, "PRICE_INQUIRY");
+  const inquiryUnread = usePriceInquiryUnreadCount(activeSupplierBusinesses.length > 0);
 
   const [proposalSheet, setProposalSheet] = useState<{
     requestId: number;
@@ -209,6 +215,51 @@ export const ProfileBusinessPageView = () => {
                 href={option.href}
               />
             ))}
+          </MenuSection>
+        ) : null}
+
+        {activeSupplierBusinesses.length > 0 ? (
+          <MenuSection
+            title={
+              (inquiryUnread.data?.supplierUnread ?? 0) > 0
+                ? `استعلام‌های قیمت (${(inquiryUnread.data?.supplierUnread ?? 0).toLocaleString("fa-IR")})`
+                : "استعلام‌های قیمت"
+            }
+          >
+            {inquiriesLoading ? (
+              <div className="px-2.5 py-3">
+                <Skeleton className="h-10 w-full rounded-lg" />
+              </div>
+            ) : null}
+            {!inquiriesLoading && incomingInquiries.length === 0 ? (
+              <p className="px-3 py-4 text-center text-[12px] text-muted-foreground">
+                هنوز استعلام قیمتی روی محصولات شما ثبت نشده است.
+              </p>
+            ) : null}
+            {incomingInquiries.slice(0, 5).map((request) => (
+              <MenuRow
+                key={request.id}
+                icon={<Inbox size={18} />}
+                title={request.supplierProduct?.title ?? request.title}
+                subtitle={[
+                  request.quantity
+                    ? `${Number(request.quantity).toLocaleString("fa-IR")}${
+                        request.unit ? ` ${PRICE_UNIT_LABELS[request.unit]}` : ""
+                      }`
+                    : null,
+                  request.supplierUnread ? "خوانده‌نشده" : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                href={`/profile/requests/${request.id}?from=business&source=inquiry`}
+              />
+            ))}
+            <MenuRow
+              icon={<ClipboardList size={18} />}
+              title="مشاهده همه در پیام‌ها"
+              subtitle="تب استعلام‌ها ← دریافتی"
+              href="/chats?tab=inquiries"
+            />
           </MenuSection>
         ) : null}
 

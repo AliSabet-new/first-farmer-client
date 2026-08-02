@@ -18,6 +18,7 @@ import {
 } from "@/components/mobile-tab-bar/constants";
 import { Z_INDEX } from "@/constants";
 import { getUnseenMessages } from "@/features/chat/api/unseen-messages";
+import { usePriceInquiryUnreadCount } from "@/features/marketplace/api/use-marketplace.api";
 import {
   fetchUserVideoUploadEnabled,
   userVideoUploadSettingQueryKey,
@@ -58,6 +59,7 @@ export const BottomNavigationPlus = ({
     queryFn: () => getUnseenMessages(),
     enabled: hasSession,
   });
+  const { data: inquiryUnread } = usePriceInquiryUnreadCount(hasSession);
 
   const isDetailsMode = details === true && typeof onPlusClick === "function";
   const isUserVideoUploadNav = type === "video" && videoIcon && !isDetailsMode;
@@ -69,8 +71,11 @@ export const BottomNavigationPlus = ({
     staleTime: 60_000,
   });
 
-  const getBadgeCount = (badgeKey?: string) =>
-    badgeKey === "unseen-messages" ? unseenMessages : null;
+  const getBadgeCount = (badgeKey?: string) => {
+    if (badgeKey !== "unseen-messages") return null;
+    const total = (unseenMessages ?? 0) + (inquiryUnread?.unread ?? 0);
+    return total > 0 ? total : null;
+  };
 
   const handleCreateNew = useCallback(() => {
     if (isUserVideoUploadNav && !userVideoUploadEnabled) {
