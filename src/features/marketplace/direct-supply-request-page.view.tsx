@@ -70,12 +70,14 @@ export const DirectSupplyRequestPageView = ({ slug }: DirectSupplyRequestPageVie
     const productId = Number(searchParams.get("productId"));
     const capacity = searchParams.get("capacity")?.trim() || "";
     const unit = searchParams.get("unit")?.trim() || "";
+    const quantity = searchParams.get("quantity")?.trim() || "";
 
     return {
       id: Number.isFinite(productId) && productId > 0 ? productId : null,
       title,
       capacity,
       unit,
+      quantity,
     };
   }, [searchParams]);
 
@@ -137,6 +139,14 @@ export const DirectSupplyRequestPageView = ({ slug }: DirectSupplyRequestPageVie
     const allowedUnits: PriceUnit[] = ["KG", "TON", "UNIT", "BOX", "BUNCH", "BASKET", "CARTON"];
     if (allowedUnits.includes(selectedProduct.unit as PriceUnit)) {
       form.setValue("unit", selectedProduct.unit as PriceUnit, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+    }
+
+    const qty = Number(selectedProduct.quantity);
+    if (Number.isFinite(qty) && qty > 0) {
+      form.setValue("quantity", String(qty), {
         shouldValidate: true,
         shouldDirty: true,
       });

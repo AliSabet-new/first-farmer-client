@@ -107,6 +107,8 @@ export type CreatePriceInquiryPayload = {
   supplierProductId: number;
   quantity: number;
   description?: string;
+  shareContact?: boolean;
+  referenceImage?: File | null;
 };
 
 export const useCreatePriceInquiry = () => {
@@ -114,9 +116,16 @@ export const useCreatePriceInquiry = () => {
 
   return useMutation({
     mutationFn: async (payload: CreatePriceInquiryPayload) => {
-      const response = await api.post<ApiResponse<MarketplaceRequest>, CreatePriceInquiryPayload>(
+      const form = new FormData();
+      form.set("supplierProductId", String(payload.supplierProductId));
+      form.set("quantity", String(payload.quantity));
+      if (payload.description?.trim()) form.set("description", payload.description.trim());
+      if (payload.shareContact != null) form.set("shareContact", String(payload.shareContact));
+      if (payload.referenceImage) form.set("referenceImage", payload.referenceImage);
+
+      const response = await apiForm.post<ApiResponse<MarketplaceRequest>>(
         "/marketplace/price-inquiries",
-        { body: payload },
+        { body: form },
       );
       return response.data;
     },

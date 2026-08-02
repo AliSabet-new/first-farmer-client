@@ -1149,6 +1149,8 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
           }}
           product={inquiryProduct}
           businessSlug={slug}
+          businessName={businessName}
+          businessId={business.id}
         />
       ) : null}
     </div>

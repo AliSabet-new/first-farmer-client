@@ -25,7 +25,9 @@ export type BusinessProductCardItem = {
 
 export const buildDirectSupplyRequestHref = (
   slug: string,
-  product?: Pick<BusinessProductCardItem, "id" | "title" | "weightLabel" | "unit">,
+  product?: Pick<BusinessProductCardItem, "id" | "title" | "weightLabel" | "unit"> & {
+    quantity?: string | number | null;
+  },
 ) => {
   const base = `/businesses/${slug}/request`;
   if (!product) return base;
@@ -39,6 +41,9 @@ export const buildDirectSupplyRequestHref = (
   }
   if (product.unit) {
     params.set("unit", String(product.unit));
+  }
+  if (product.quantity != null && product.quantity !== "") {
+    params.set("quantity", String(product.quantity));
   }
 
   return `${base}?${params.toString()}`;
