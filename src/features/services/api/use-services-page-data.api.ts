@@ -12,6 +12,19 @@ import { isComingSoonService } from "@/features/services/services.config";
 
 const FEATURED_COUNT = 3;
 
+const normalizeServiceItemTitle = (item: LandingShortcutItem): LandingShortcutItem => {
+  if (
+    item.href === "/blog" ||
+    item.id === "articles" ||
+    item.id === "magazine" ||
+    item.id === "news"
+  ) {
+    return { ...item, title: "مجله" };
+  }
+
+  return item;
+};
+
 const EQUIPMENT_HREFS = new Set(["/equipment/drone", "/equipment/combine"]);
 
 const EQUIPMENT_SERVICE_ITEMS: LandingShortcutItem[] = [
@@ -82,7 +95,7 @@ export const useServicesPageData = () => {
             LANDING_SECOND_SECTION_ITEMS,
             EQUIPMENT_SERVICE_ITEMS,
           ),
-        ),
+        ).map(normalizeServiceItemTitle),
       ),
     [servicesQuery.data?.items, mediaQuery.data?.items],
   );

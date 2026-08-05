@@ -17,10 +17,13 @@ import { ADS_LIST_SCROLL } from "@/lib/list-scroll-session";
 import { useListScrollOnFilterChange, useListScrollRestore } from "@/lib/list-scroll-session/use-list-scroll-restore";
 import { AdsFeedShimmer, AdsLoadMoreShimmer } from "@/features/ads/components/ads-shimmer";
 import { AdsListRestoreOverlay, AdsListRestoreShell } from "@/features/ads/components/ads-list-restore";
-import { AdGridCard } from "@/features/ads/components/ad-grid-card";
+import { AdListCard } from "@/features/ads/components/ad-list-card/ad-list-card.view";
 import { AdsActiveFilters } from "@/features/ads/components/ads-active-filters";
+import { AdsCategoryGrid } from "@/features/ads/components/ads-category-grid";
+import type { ListingType } from "@/features/ads/api/ad-detail.types";
+import { getAdsListingTypeStyle } from "@/features/ads/utils/ads-listing-type.utils";
 import { AdsEmptyState } from "@/features/ads/components/ads-empty-state";
-import { AdsFilterBar } from "@/features/ads/components/ads-filter-bar";
+import { AdsPageFilterBar } from "@/features/ads/components/ads-page-filter-bar";
 import { AdsFilterDrawer } from "@/features/ads/components/ads-filter-drawer";
 import { AdsLocationSheet } from "@/features/ads/components/ads-location-sheet";
 import { AdsSearchBar } from "@/features/ads/components/ads-search-bar";
@@ -34,6 +37,10 @@ import type { ClassifiedFeedFilters } from "@/features/ads/api/classified-feed.t
 export const AdsFeed = () => {
   const [searchParam, setSearchParam] = useQueryState("search", parseAsString.withDefault(""));
   const [categoryId, setCategoryId] = useQueryState("category", parseAsInteger);
+  const [listingType, setListingType] = useQueryState(
+    "type",
+    parseAsStringEnum(["SALE", "RENTAL", "WANTED", "SERVICE"]),
+  );
   const [provinceId, setProvinceId] = useQueryState("province", parseAsInteger);
   const [cityId, setCityId] = useQueryState("city", parseAsInteger);
   const [quickSale, setQuickSale] = useQueryState("quick", parseAsBoolean.withDefault(false));
@@ -60,6 +67,7 @@ export const AdsFeed = () => {
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   const searchBarRef = useRef<HTMLDivElement>(null);
+  const categoryGridRef = useRef<HTMLDivElement>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const [searchBarHeight, setSearchBarHeight] = useState(0);
   const {
@@ -107,6 +115,7 @@ export const AdsFeed = () => {
     () => ({
       search: searchParam || undefined,
       categoryId,
+      listingType: listingType as ListingType | null,
       provinceId,
       cityId,
       publishedWithin,
@@ -114,7 +123,7 @@ export const AdsFeed = () => {
       priceMin: priceMinParam,
       priceMax: priceMaxParam,
     }),
-    [searchParam, categoryId, provinceId, cityId, publishedWithin, quickSale, priceMinParam, priceMaxParam],
+    [searchParam, categoryId, listingType, provinceId, cityId, publishedWithin, quickSale, priceMinParam, priceMaxParam],
   );
 
   const { items, isInitialLoading, isEmpty, canLoadMore, fetchNextPage, isFetchingNextPage, currentPage, hasNextPage } =
@@ -127,6 +136,7 @@ export const AdsFeed = () => {
       [
         searchParam,
         categoryId ?? "",
+        listingType ?? "",
         filters.priceMin ?? "",
         filters.priceMax ?? "",
         publishedWithin ?? "",
@@ -134,7 +144,7 @@ export const AdsFeed = () => {
         cityId ?? "",
         String(quickSale),
       ].join("|"),
-    [searchParam, categoryId, filters.priceMin, filters.priceMax, publishedWithin, provinceId, cityId, quickSale],
+    [searchParam, categoryId, listingType, filters.priceMin, filters.priceMax, publishedWithin, provinceId, cityId, quickSale],
   );
 
   const { isRestoring: isRestoringListScroll } = useListScrollRestore(ADS_LIST_SCROLL, {
@@ -172,7 +182,7 @@ export const AdsFeed = () => {
     return () => observer.disconnect();
   }, [canLoadMore, fetchNextPage, items.length, isRestoringListScroll]);
 
-  const locationLabel = useMemo(() => {
+  const selectedLocationLabel = useMemo(() => {
     if (cityId && provinceId) {
       const cityName = selectedCities.find((city) => city.id === cityId)?.name;
       if (cityName) return cityName;
@@ -181,8 +191,25 @@ export const AdsFeed = () => {
       const provinceName = provinces.find((province) => province.id === provinceId)?.name;
       if (provinceName) return provinceName;
     }
-    return "همه ایران";
+    return null;
   }, [cityId, provinceId, provinces, selectedCities]);
+
+  const searchLocationLabel = selectedLocationLabel ?? "همه ایران";
+  const filterLocationLabel = selectedLocationLabel;
+
+  const categoryLabel = useMemo(() => {
+    if (listingType) {
+      return getAdsListingTypeStyle(listingType).label;
+    }
+    if (categoryId) {
+      return categories.find((item) => item.id === categoryId)?.name ?? null;
+    }
+    return null;
+  }, [categories, categoryId, listingType]);
+
+  const scrollToCategoryGrid = () => {
+    categoryGridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const drawerFilterCount = useMemo(() => {
     let count = 0;
@@ -195,6 +222,7 @@ export const AdsFeed = () => {
   const hasListFilters = Boolean(
     searchParam ||
       categoryId ||
+      listingType ||
       provinceId ||
       cityId ||
       quickSale ||
@@ -207,6 +235,7 @@ export const AdsFeed = () => {
   const hasSearchOrListFilters = Boolean(
     searchParam ||
       categoryId ||
+      listingType ||
       provinceId ||
       cityId ||
       publishedWithin ||
@@ -228,6 +257,14 @@ export const AdsFeed = () => {
           setSearchParam(null);
           setSearchInput("");
         },
+      });
+    }
+
+    if (listingType) {
+      chips.push({
+        id: "listingType",
+        label: getAdsListingTypeStyle(listingType).label,
+        onRemove: () => setListingType(null),
       });
     }
 
@@ -299,6 +336,7 @@ export const AdsFeed = () => {
   }, [
     searchParam,
     categoryId,
+    listingType,
     categories,
     priceMinParam,
     priceMaxParam,
@@ -310,6 +348,7 @@ export const AdsFeed = () => {
     quickSale,
     setSearchParam,
     setCategoryId,
+    setListingType,
     setPriceMinParam,
     setPriceMaxParam,
     setPublishedWithin,
@@ -322,6 +361,7 @@ export const AdsFeed = () => {
     setSearchParam(null);
     setSearchInput("");
     setCategoryId(null);
+    setListingType(null);
     setProvinceId(null);
     setCityId(null);
     setQuickSale(false);
@@ -349,7 +389,7 @@ export const AdsFeed = () => {
   };
 
   return (
-    <div className="relative min-h-screen bg-slate-50/80 pb-24">
+    <div className="relative min-h-screen bg-gray-50 pb-24">
       <AdsListRestoreOverlay visible={showRestoreOverlay} showSpecialSales={showSpecialSales} />
 
       <div
@@ -359,7 +399,7 @@ export const AdsFeed = () => {
       >
         <AdsSearchBar
           value={searchInput}
-          locationLabel={locationLabel}
+          locationLabel={searchLocationLabel}
           onChange={setSearchInput}
           onSubmit={() => setSearchParam(searchInput.trim() || null)}
           onClear={() => {
@@ -381,6 +421,23 @@ export const AdsFeed = () => {
       >
         {showSpecialSales && <AdsSpecialSalesStrip />}
 
+        <div ref={categoryGridRef}>
+          <AdsCategoryGrid
+            selectedListingType={listingType as ListingType | null}
+            onListingTypeSelect={(type) => {
+              setListingType(type);
+              if (type) setCategoryId(null);
+            }}
+            onShowMore={() => {
+              setLocationOpen(false);
+              setDraftPriceMin(priceMinParam?.toString() ?? "");
+              setDraftPriceMax(priceMaxParam?.toString() ?? "");
+              setDraftPublishedWithin(publishedWithin);
+              setFilterOpen(true);
+            }}
+          />
+        </div>
+
         <div ref={sentinelRef} className="h-px w-full" aria-hidden />
 
         {isFilterPinned ? (
@@ -390,7 +447,7 @@ export const AdsFeed = () => {
         <div
           ref={filterBarRef}
           className={cn(
-            "z-40 w-full border-t border-gray-100 bg-slate-50/95 shadow-sm backdrop-blur-sm",
+            "z-40 w-full border-t border-gray-100 bg-gray-50/95 shadow-sm backdrop-blur-sm",
             isFilterPinned && "fixed inset-x-0 mx-auto max-w-md",
           )}
           style={{
@@ -398,10 +455,16 @@ export const AdsFeed = () => {
             zIndex: Z_INDEX.appHeader - 1,
           }}
         >
-          <AdsFilterBar
-            categories={categories}
-            selectedCategoryId={categoryId}
-            onCategorySelect={setCategoryId}
+          <AdsPageFilterBar
+            locationLabel={filterLocationLabel}
+            categoryLabel={categoryLabel}
+            onLocationClick={() => {
+              setFilterOpen(false);
+              setDraftProvinceId(provinceId);
+              setDraftCityId(cityId);
+              setLocationOpen(true);
+            }}
+            onCategoryClick={scrollToCategoryGrid}
             onOpenFilters={() => {
               setLocationOpen(false);
               setDraftPriceMin(priceMinParam?.toString() ?? "");
@@ -413,7 +476,6 @@ export const AdsFeed = () => {
             quickSaleActive={quickSale}
             onQuickSaleToggle={() => setQuickSale(!quickSale)}
             showQuickSale={showQuickSalePill}
-            quickSaleMuted={showSpecialSales}
           />
 
           <AdsActiveFilters chips={filterChips} onClearAll={clearAllFilters} />
@@ -427,9 +489,9 @@ export const AdsFeed = () => {
           <AdsEmptyState variant={hasListFilters ? "no-results" : "empty"} />
         ) : !isWaitingForListData ? (
           <AdsListRestoreShell isRestoring={isPositioningScroll}>
-            <div className="grid grid-cols-2 gap-1.5 px-1.5 pt-2">
+            <div className="mt-4 space-y-2 px-3">
               {items.map((item, index) => (
-                <AdGridCard key={item.id} item={item} priority={index < 2} />
+                <AdListCard key={item.id} item={item} priority={index < 2} />
               ))}
             </div>
 

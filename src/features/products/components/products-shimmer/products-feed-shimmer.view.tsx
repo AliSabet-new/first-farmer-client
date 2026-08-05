@@ -3,8 +3,8 @@
 import {
   AdsFilterBarShimmer,
   AdsSearchBarShimmer,
-  AdsSpecialSalesStripShimmer,
 } from "@/features/ads/components/ads-shimmer/ads-feed-shimmer.view";
+import { SpecialSalesStripShimmer } from "@/features/special-sales/components/special-sales-strip.view";
 import {
   ProductGridCardShimmer,
   ProductGridShimmer,
@@ -30,7 +30,7 @@ export const ProductsFeedShimmer = ({
       )}
 
       <div className={showSearchBar ? "pt-0" : "pt-2"}>
-        {showSpecialSales && <AdsSpecialSalesStripShimmer />}
+        {showSpecialSales && <SpecialSalesStripShimmer />}
 
         <div className="sticky z-40 top-0 w-full border-t border-gray-100 bg-slate-50/95 shadow-sm backdrop-blur-sm">
           <AdsFilterBarShimmer />

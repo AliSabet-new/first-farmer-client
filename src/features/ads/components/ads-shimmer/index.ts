@@ -3,9 +3,15 @@ export {
   AdGridShimmer,
 } from "@/features/ads/components/ads-shimmer/ad-grid-card-shimmer.view";
 export {
+  AdListCardShimmer,
+  AdListShimmer,
+} from "@/features/ads/components/ads-shimmer/ad-list-card-shimmer.view";
+export {
+  AdsCategoryGridShimmer,
   AdsFeedShimmer,
   AdsFilterBarShimmer,
   AdsLoadMoreShimmer,
+  AdsPageFilterBarShimmer,
   AdsSearchBarShimmer,
-  AdsSpecialSalesStripShimmer,
 } from "@/features/ads/components/ads-shimmer/ads-feed-shimmer.view";
+export { SpecialSalesStripShimmer as AdsSpecialSalesStripShimmer } from "@/features/special-sales/components/special-sales-strip.view";

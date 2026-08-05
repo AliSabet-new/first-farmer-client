@@ -1,62 +1,59 @@
 "use client";
 
-import { Image } from "@/components/app-image";
+import { ChevronRight } from "lucide-react";
 
-import { AppLogo } from "@/components/app-logo";
-import { ABOUT_FALLBACK, APP_VERSION } from "@/features/about/about.config";
-import { useAbout } from "@/features/about/api/use-about.api";
-import { InfoPageShell } from "@/features/info-pages/components/info-page-shell.view";
+import { Image } from "@/components/app-image";
+import {
+  ABOUT_BODY,
+  ABOUT_HERO_IMAGE,
+  ABOUT_TITLE,
+  APP_VERSION,
+} from "@/features/about/about.config";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 
 export const AboutPageView = () => {
-  const { data, isLoading } = useAbout();
-  const item = data ?? ABOUT_FALLBACK;
-  const heading = [item.title, item.subtitle].filter(Boolean).join(" ");
+  const goBack = useNavigateBack("/");
 
   return (
-    <InfoPageShell title="درباره اول‌کشاورز" showTabBar>
-      <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
-        {item.outerImageUrl ? (
-          <div className="relative aspect-[16/10] w-full bg-muted">
-            <Image
-              src={item.outerImageUrl}
-              alt={heading || "درباره اول‌کشاورز"}
-              fill
-              className="object-cover"
-              sizes="(max-width: 448px) 100vw, 448px"
-              priority
-            />
-          </div>
-        ) : (
-          <div className="flex aspect-[16/10] items-center justify-center bg-gradient-to-b from-primary/10 to-background">
-            <div className="flex size-24 items-center justify-center rounded-3xl bg-primary/10 ring-1 ring-primary/15">
-              <AppLogo className="scale-125" />
-            </div>
-          </div>
-        )}
-
-        <div className="space-y-4 p-5">
-          {isLoading ? (
-            <div className="space-y-2">
-              <div className="h-5 w-2/3 animate-pulse rounded bg-muted" />
-              <div className="h-4 w-full animate-pulse rounded bg-muted" />
-              <div className="h-4 w-full animate-pulse rounded bg-muted" />
-            </div>
-          ) : (
-            <>
-              {heading ? (
-                <h2 className="text-center text-base font-bold text-foreground">{heading}</h2>
-              ) : null}
-              {item.body ? (
-                <p className="text-justify text-sm leading-8 text-muted-foreground">{item.body}</p>
-              ) : null}
-            </>
-          )}
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col overflow-x-hidden" dir="rtl">
+      <div className="border-b border-gray-700 px-3 py-3">
+        <div className="relative flex w-full items-center justify-between">
+          <button
+            type="button"
+            onClick={goBack}
+            className="flex w-8 justify-end text-gray-700"
+            aria-label="بازگشت"
+          >
+            <ChevronRight className="size-5" />
+          </button>
+          <h3 className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-center font-semibold">
+            درباره اول کشاورز!
+          </h3>
+          <div className="w-8" />
         </div>
-      </section>
+      </div>
 
-      <p className="text-center text-xs font-medium text-muted-foreground">
-        نسخه: {APP_VERSION}
-      </p>
-    </InfoPageShell>
+      <div className="flex w-full flex-col items-center justify-center px-4">
+        <div className="mt-6 w-full">
+          <Image
+            src={ABOUT_HERO_IMAGE}
+            alt="about"
+            width={1200}
+            height={800}
+            className="h-auto w-full rounded-lg object-cover"
+            priority
+          />
+        </div>
+
+        <div className="mt-5 w-full space-y-3 text-center">
+          <h3 className="text-lg font-semibold">{ABOUT_TITLE}</h3>
+          <p className="text-[0.95rem] leading-relaxed text-gray-700">{ABOUT_BODY}</p>
+        </div>
+      </div>
+
+      <div className="flex w-full items-center justify-center pb-2">
+        <span className="font-[550] text-gray-700">نسخه: {APP_VERSION}</span>
+      </div>
+    </div>
   );
 };

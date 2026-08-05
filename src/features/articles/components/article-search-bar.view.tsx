@@ -7,9 +7,18 @@ type ArticleSearchBarProps = {
   onChange: (value: string) => void;
   onSubmit: () => void;
   onClear: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 };
 
-export const ArticleSearchBar = ({ value, onChange, onSubmit, onClear }: ArticleSearchBarProps) => {
+export const ArticleSearchBar = ({
+  value,
+  onChange,
+  onSubmit,
+  onClear,
+  onFocus,
+  onBlur,
+}: ArticleSearchBarProps) => {
   return (
     <form
       className="sticky top-[57px] z-40 border-b border-gray-100 bg-white px-4 py-3"
@@ -25,6 +34,8 @@ export const ArticleSearchBar = ({ value, onChange, onSubmit, onClear }: Article
             type="search"
             value={value}
             onChange={(event) => onChange(event.target.value)}
+            onFocus={onFocus}
+            onBlur={onBlur}
             placeholder="جستجوی خبر"
             className="w-full min-w-0 rounded-full bg-white px-2.5 py-2 text-sm focus:outline-none"
           />

@@ -20,9 +20,14 @@ const FEED_LIMIT = 20;
 export const articlesFeedQueryKey = (filters: ArticleFeedFilters) =>
   ["articles", "feed", filters.search ?? "", filters.kind ?? "all", filters.tag ?? "all"] as const;
 
-export const useArticlesFeed = (filters: ArticleFeedFilters = {}) => {
+export const useArticlesFeed = (
+  filters: ArticleFeedFilters = {},
+  options: { enabled?: boolean } = {},
+) => {
+  const enabled = options.enabled ?? true;
   const query = useInfiniteQuery({
     queryKey: articlesFeedQueryKey(filters),
+    enabled,
     queryFn: async ({ pageParam = 0 }) => {
       if (!API_URL) {
         return { items: [] as ArticleFeedItem[], hasNextPage: false };
@@ -55,8 +60,8 @@ export const useArticlesFeed = (filters: ArticleFeedFilters = {}) => {
   return {
     ...query,
     items,
-    isInitialLoading: query.isLoading && !query.data,
-    isEmpty: !query.isLoading && items.length === 0,
-    canLoadMore: Boolean(query.hasNextPage && !query.isFetchingNextPage),
+    isInitialLoading: enabled && query.isLoading && !query.data,
+    isEmpty: enabled && !query.isLoading && items.length === 0,
+    canLoadMore: Boolean(enabled && query.hasNextPage && !query.isFetchingNextPage),
   };
 };

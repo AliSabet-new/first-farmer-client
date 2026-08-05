@@ -61,7 +61,7 @@ export const BookmarksPageView = () => {
           <TabButton
             active={tab === "articles"}
             icon={<Newspaper className="size-4" />}
-            label="مقالات"
+            label="مجله"
             onClick={() => setTab("articles")}
           />
         </div>

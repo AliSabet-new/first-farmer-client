@@ -12,7 +12,6 @@ import { useUserVideoUploadSetting } from "@/features/video/api/use-user-video-u
 import { VideoFeedCard, VideoShareMenu } from "@/features/video/components/video-feed-card.view";
 import { VideoTagFilter } from "@/features/video/components/video-tag-filter.view";
 import { ListingVideoPlayer } from "@/features/video/components/listing-video-player.view";
-import { VideoPageHeader } from "@/features/video/components/video-page-header.view";
 import type { FeedVideoItem } from "@/features/video/api/video.types";
 import {
   formatRelativeVideoDate,
@@ -114,8 +113,6 @@ export const VideosPageView = () => {
     <div className="min-h-screen w-full bg-black pb-20 text-white" dir="rtl">
       <div className="mx-auto w-full max-w-md overflow-x-hidden">
         <div className="sticky top-0 z-40 overflow-hidden bg-black">
-          <VideoPageHeader backHref="/" />
-
           <VideoTagFilter
             tags={tagOptions}
             selectedSlugs={selectedTagSlugs}

@@ -61,7 +61,6 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     href: "/suppliers/apply-intro",
     iconKey: "applySupplier",
     disable: true,
-    badgeLabel: "به‌زودی",
   },
   {
     id: "articles",

@@ -39,6 +39,7 @@ export const normalizeClassifiedFeedItem = (item: ClassifiedFeedApiItem): Classi
     discountPercent,
     categoryId: item.categoryId ?? null,
     categoryName: item.categoryName,
+    listingType: item.listingType ?? null,
     publishedAt: item.publishedAt,
     promotionTier: item.promotionTier ?? null,
     promotionBadgeLabel: item.promotionBadgeLabel ?? null,
@@ -57,6 +58,7 @@ export const buildClassifiedFeedQuery = (filters: ClassifiedFeedFilters, page: n
 
   if (filters.search?.trim()) params.set("search", filters.search.trim());
   if (filters.categoryId) params.set("categoryId", String(filters.categoryId));
+  if (filters.listingType) params.set("listingType", filters.listingType);
   if (filters.provinceId) params.set("provinceId", String(filters.provinceId));
   if (filters.cityId) params.set("cityId", String(filters.cityId));
   if (filters.publishedWithin) params.set("publishedWithin", filters.publishedWithin);

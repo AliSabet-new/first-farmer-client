@@ -7,19 +7,26 @@ type ListingImageCountBadgeProps = {
   /** When true, shows video count next to the photo count (code.html card style). */
   hasVideo?: boolean;
   videoCount?: number;
+  className?: string;
 };
 
 export const ListingImageCountBadge = ({
   count,
   hasVideo = false,
   videoCount = 1,
+  className,
 }: ListingImageCountBadgeProps) => {
   const showPhotos = count > 0;
   const showVideo = hasVideo && videoCount > 0;
   if (!showPhotos && !showVideo) return null;
 
   return (
-    <div className="absolute bottom-2 left-2 z-10 flex items-center gap-1 rounded bg-black/40 px-1.5 py-0.5 text-[8px] text-white">
+    <div
+      className={cn(
+        "absolute bottom-2 left-2 z-10 flex items-center gap-1 rounded bg-black/40 px-1.5 py-0.5 text-[8px] text-white",
+        className,
+      )}
+    >
       {showPhotos ? (
         <div
           className={cn(

@@ -19,9 +19,15 @@ type ArticleHeadlinesApiResponse = {
   };
 };
 
-export const useArticleHeadlines = (limit = 6) => {
+export const useArticleHeadlines = (
+  limit = 6,
+  options: { enabled?: boolean } = {},
+) => {
+  const enabled = options.enabled ?? true;
+
   return useQuery({
     queryKey: ["articles", "headlines", limit],
+    enabled,
     queryFn: async () => {
       if (!API_URL) return [] as ArticleFeedItem[];
 

@@ -6,7 +6,6 @@ import { parseAsString, useQueryState } from "nuqs";
 import { ArticleListCard } from "@/features/articles/components/article-list-card.view";
 import { ArticlePageHeader } from "@/features/articles/components/article-page-header.view";
 import { ArticleSearchBar } from "@/features/articles/components/article-search-bar.view";
-import { ArticlesFeedShimmer } from "@/features/articles/components/articles-feed-shimmer.view";
 import { useArticleHeadlines } from "@/features/articles/api/use-article-headlines.api";
 import { useArticlesFeed } from "@/features/articles/api/use-articles-feed.api";
 import { NewsRotator } from "@/features/home/components/landing-news/components/news-rotator";
@@ -25,12 +24,18 @@ export const ArticlesFeedView = () => {
   const [searchParam, setSearchParam] = useQueryState("q", parseAsString.withDefault(""));
   const [kindParam, setKindParam] = useQueryState("kind", parseAsString);
   const [searchInput, setSearchInput] = useState(searchParam);
+  const [searchFocused, setSearchFocused] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const selectedKind =
     kindParam === "NEWS" || kindParam === "ARTICLE" ? kindParam : null;
 
-  const { data: headlines = [], isLoading: headlinesLoading } = useArticleHeadlines(6);
+  const isSearchMode = searchFocused || Boolean(searchParam);
+  const activeSearch = searchParam.trim() || undefined;
+
+  const { data: headlines = [], isLoading: headlinesLoading } = useArticleHeadlines(6, {
+    enabled: !isSearchMode,
+  });
   const {
     items,
     isInitialLoading,
@@ -39,7 +44,10 @@ export const ArticlesFeedView = () => {
     canLoadMore,
     fetchNextPage,
     isFetchingNextPage,
-  } = useArticlesFeed({ search: searchParam || undefined, kind: selectedKind });
+  } = useArticlesFeed(
+    { search: activeSearch, kind: selectedKind },
+    { enabled: !isSearchMode || Boolean(activeSearch) },
+  );
 
   useEffect(() => {
     setSearchInput(searchParam);
@@ -63,19 +71,34 @@ export const ArticlesFeedView = () => {
   }, [canLoadMore, fetchNextPage]);
 
   const handleSearchSubmit = useCallback(() => {
-    void setSearchParam(searchInput.trim() || null);
+    const trimmed = searchInput.trim();
+    void setSearchParam(trimmed || null);
+    if (!trimmed) {
+      setSearchFocused(false);
+    }
   }, [searchInput, setSearchParam]);
 
   const handleSearchClear = useCallback(() => {
     setSearchInput("");
     void setSearchParam(null);
+    setSearchFocused(false);
   }, [setSearchParam]);
 
-  if (isInitialLoading) {
-    return <ArticlesFeedShimmer />;
-  }
+  const handleSearchFocus = useCallback(() => {
+    setSearchFocused(true);
+  }, []);
 
-  const showHeadlines = !searchParam && !selectedKind && headlines.length > 0;
+  const handleSearchBlur = useCallback(() => {
+    window.setTimeout(() => {
+      setSearchFocused((focused) => {
+        if (!focused) return focused;
+        if (searchInput.trim() || searchParam.trim()) return true;
+        return false;
+      });
+    }, 120);
+  }, [searchInput, searchParam]);
+
+  const showHeadlines = !isSearchMode && !selectedKind && headlines.length > 0;
   const rotatorItems: LandingNewsItem[] = headlines
     .filter((item) => Boolean(item.coverImageUrl))
     .map((item) => {
@@ -88,6 +111,12 @@ export const ArticlesFeedView = () => {
       };
     });
 
+  const listTitle = isSearchMode
+    ? activeSearch
+      ? "نتایج جستجو"
+      : "جستجو"
+    : "بروزترین اخبار";
+
   return (
     <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-20">
       <ArticlePageHeader title="اخبار و مقالات" />
@@ -97,29 +126,35 @@ export const ArticlesFeedView = () => {
         onChange={setSearchInput}
         onSubmit={handleSearchSubmit}
         onClear={handleSearchClear}
+        onFocus={handleSearchFocus}
+        onBlur={handleSearchBlur}
       />
 
-      <div className="flex gap-2 px-3 pb-2" dir="rtl">
-        {[
-          { value: null, label: "همه" },
-          { value: "NEWS", label: "اخبار" },
-          { value: "ARTICLE", label: "مقالات" },
-        ].map((option) => {
-          const active = selectedKind === option.value;
-          return (
-            <button
-              key={option.label}
-              type="button"
-              onClick={() => void setKindParam(option.value)}
-              className={`rounded-full border px-3 py-1.5 text-xs ${
-                active ? "border-emerald-600 bg-emerald-600 text-white" : "border-gray-200 text-gray-600"
-              }`}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
+      {!isSearchMode ? (
+        <div className="flex gap-2 px-3 pb-2" dir="rtl">
+          {[
+            { value: null, label: "همه" },
+            { value: "NEWS", label: "اخبار" },
+            { value: "ARTICLE", label: "مقالات" },
+          ].map((option) => {
+            const active = selectedKind === option.value;
+            return (
+              <button
+                key={option.label}
+                type="button"
+                onClick={() => void setKindParam(option.value)}
+                className={`rounded-full border px-3 py-1.5 text-xs ${
+                  active
+                    ? "border-emerald-600 bg-emerald-600 text-white"
+                    : "border-gray-200 text-gray-600"
+                }`}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
 
       {showHeadlines && !headlinesLoading ? (
         <section className="border-b border-gray-100 pb-4">
@@ -130,19 +165,34 @@ export const ArticlesFeedView = () => {
         </section>
       ) : null}
 
-      <SectionHeader title={searchParam ? "نتایج جستجو" : "بروزترین اخبار"} />
+      <SectionHeader title={listTitle} />
 
-      {searchParam ? (
-        <p className="px-3 pb-2 text-xs text-gray-600">
-          نتایج برای «<span className="font-semibold text-gray-900">{searchParam}</span>»
+      {isSearchMode && !activeSearch ? (
+        <p className="px-3 pb-2 text-xs leading-6 text-gray-500">
+          عبارت مورد نظر را وارد کنید و جستجو را بزنید.
         </p>
       ) : null}
 
-      {isError ? (
+      {activeSearch ? (
+        <p className="px-3 pb-2 text-xs text-gray-600">
+          نتایج برای «<span className="font-semibold text-gray-900">{activeSearch}</span>»
+        </p>
+      ) : null}
+
+      {isInitialLoading ? (
+        <div className="space-y-3 px-2 py-3">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div
+              key={index}
+              className="h-28 animate-pulse rounded-lg border border-gray-100 bg-gray-100"
+            />
+          ))}
+        </div>
+      ) : isSearchMode && !activeSearch ? null : isError ? (
         <div className="px-3 py-10 text-center text-sm text-red-700">خطا در بارگذاری اخبار</div>
       ) : isEmpty ? (
         <div className="px-3 py-12 text-center text-sm text-gray-500">
-          {searchParam ? "خبری با این عبارت یافت نشد." : "فعلاً خبری منتشر نشده است."}
+          {activeSearch ? "خبری با این عبارت یافت نشد." : "فعلاً خبری منتشر نشده است."}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 px-2 pb-2">

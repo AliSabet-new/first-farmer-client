@@ -80,7 +80,7 @@ export const normalizeArticleDetailItem = (item: ArticleDetailApiItem): ArticleD
 export const buildArticlesFeedQuery = (
   page: number,
   limit = 20,
-  filters: { search?: string; tag?: string | null } = {},
+  filters: { search?: string; tag?: string | null; kind?: string | null } = {},
 ) => {
   const params = new URLSearchParams();
   params.set("page", String(page));
@@ -89,6 +89,7 @@ export const buildArticlesFeedQuery = (
 
   if (filters.search?.trim()) params.set("search", filters.search.trim());
   if (filters.tag) params.set("tag", filters.tag);
+  if (filters.kind) params.set("kind", filters.kind);
 
   return params.toString();
 };

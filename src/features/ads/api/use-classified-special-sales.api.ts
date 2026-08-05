@@ -20,6 +20,9 @@ export type ClassifiedSpecialSaleItem = {
   href: string;
   promotionUntil: string | null;
   promotionStyleBadge: string | null;
+  promotionIsQuickSale: boolean;
+  listingType: string | null;
+  categoryName: string | null;
 };
 
 type SpecialSalesApiResponse = {
@@ -52,6 +55,9 @@ const normalizeItem = (item: ClassifiedFeedApiItem): ClassifiedSpecialSaleItem =
     href: `/ads/${item.id}`,
     promotionUntil: item.promotionUntil ?? null,
     promotionStyleBadge: item.promotionStyleBadge ?? null,
+    promotionIsQuickSale: item.promotionIsQuickSale ?? item.promotionTier === 3,
+    listingType: item.listingType ?? null,
+    categoryName: item.categoryName ?? null,
   };
 };
 

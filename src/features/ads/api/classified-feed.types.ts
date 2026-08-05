@@ -1,3 +1,4 @@
+import type { ListingType } from "@/features/ads/api/ad-detail.types";
 import type { SellerBadge } from "@/features/listing-detail/seller-badge.types";
 
 export type ClassifiedFeedApiItem = {
@@ -15,6 +16,7 @@ export type ClassifiedFeedApiItem = {
   locationLabel: string | null;
   categoryId: number | null;
   categoryName: string | null;
+  listingType?: string | null;
   publishedAt: string | null;
   createdAt: string;
   promotionTier?: number | null;
@@ -60,6 +62,7 @@ export type ClassifiedFeedItem = {
   discountPercent: number | null;
   categoryId: number | null;
   categoryName: string | null;
+  listingType?: string | null;
   publishedAt: string | null;
   promotionTier: number | null;
   promotionBadgeLabel: string | null;
@@ -72,6 +75,7 @@ export type ClassifiedFeedItem = {
 export type ClassifiedFeedFilters = {
   search?: string;
   categoryId?: number | null;
+  listingType?: ListingType | null;
   provinceId?: number | null;
   cityId?: number | null;
   publishedWithin?: "today" | "yesterday" | "older" | null;

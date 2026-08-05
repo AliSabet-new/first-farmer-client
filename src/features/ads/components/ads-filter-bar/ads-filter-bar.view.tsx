@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { SlidersHorizontal, X, Zap } from "lucide-react";
+import { ListFilter, X, Zap } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -42,8 +42,6 @@ export const AdsFilterBar = ({
 }: AdsFilterBarProps) => {
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Allow the hidden-scrollbar chips row to be scrolled with a vertical mouse
-  // wheel on desktop (touch devices already scroll it natively).
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -67,7 +65,7 @@ export const AdsFilterBar = ({
         className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-700 shadow-sm transition-colors hover:border-emerald-300 hover:bg-emerald-50"
         aria-label="فیلترهای بیشتر"
       >
-        <SlidersHorizontal size={16} />
+        <ListFilter size={16} />
         {activeFilterCount > 0 && (
           <span className="absolute -left-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-0.5 text-[9px] font-bold text-white">
             {activeFilterCount}
@@ -133,7 +131,12 @@ export const AdsFilterBar = ({
         <button
           type="button"
           onClick={() => onCategorySelect(null)}
-          className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm transition-all border-gray-200 bg-[#d2d2d2] text-gray-600  `}
+          className={cn(
+            "shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm transition-all",
+            selectedCategoryId == null
+              ? "border-gray-300 bg-[#d2d2d2] text-gray-700"
+              : "border-gray-200 bg-white text-gray-600",
+          )}
         >
           همه
         </button>
@@ -145,7 +148,12 @@ export const AdsFilterBar = ({
               key={category.id}
               type="button"
               onClick={() => onCategorySelect(isSelected ? null : category.id)}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm transition-allborder-gray-200 bg-white text-gray-600  `}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm transition-all",
+                isSelected
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                  : "border-gray-200 bg-white text-gray-600",
+              )}
             >
               {isSelected && <X size={10} strokeWidth={3} />}
               {category.name}

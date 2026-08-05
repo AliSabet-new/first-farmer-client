@@ -1,9 +1,8 @@
 "use client";
 
-import { Heart, MapPin, Scale, Zap } from "lucide-react";
+import { MapPin, Scale, Zap } from "lucide-react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
-import type { MouseEvent } from "react";
 
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
 import {
@@ -22,7 +21,6 @@ import {
 import {
   processStatusBadgeClass,
 } from "@/features/products/utils/process-status";
-import { useSavedItem } from "@/features/saved-items/api/use-saved-item.api";
 import { cn } from "@/lib/utils";
 
 import type { ProductGridCardProps } from "@/features/products/components/product-grid-card/types";
@@ -47,17 +45,6 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
       : item.weightLabel ?? null;
 
   const detailPath = `/products/${item.id}`;
-  const { isSaved, isPending, toggle } = useSavedItem(
-    "OWNER_PRODUCT",
-    item.id,
-    detailPath,
-  );
-
-  const onToggleSave = (event: MouseEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    toggle();
-  };
 
   return (
     <Link
@@ -75,22 +62,6 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
             sizes={GRID_IMAGE_SIZES}
             className="object-cover"
           />
-
-          <button
-            type="button"
-            onClick={onToggleSave}
-            disabled={isPending}
-            aria-label={isSaved ? "حذف از ذخیره‌ها" : "ذخیره"}
-            className="absolute left-2 top-2 z-10 rounded-full bg-white/80 p-1.5 shadow-sm transition active:scale-95 disabled:opacity-60"
-          >
-            <Heart
-              size={14}
-              className={cn(
-                isSaved ? "fill-red-600 text-red-600" : "text-gray-400",
-              )}
-              strokeWidth={2}
-            />
-          </button>
 
           <ListingImageCountBadge
             count={item.imageCount}

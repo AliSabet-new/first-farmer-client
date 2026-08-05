@@ -13,7 +13,7 @@ export const AdsListRestoreOverlay = ({ visible, showSpecialSales = true }: AdsL
   if (!visible || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[200] overflow-y-auto bg-slate-50/95">
+    <div className="fixed inset-0 z-[200] overflow-y-auto bg-gray-50/95">
       <AdsFeedShimmer showSearchBar={false} showSpecialSales={showSpecialSales} cardCount={8} />
     </div>,
     document.body,

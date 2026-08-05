@@ -17,7 +17,7 @@ export const LandingNews = () => {
   }
 
   return (
-    <section aria-label="مقالات" className="mx-auto w-full max-w-md py-3">
+    <section aria-label="مجله" className="mx-auto w-full max-w-md py-3">
       <LandingSectionHeader title="مجله اول‌کشاورز" href="/blog" />
       <div className="mt-2">
         <NewsRotator items={items} />

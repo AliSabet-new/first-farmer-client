@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, MapPin } from "lucide-react";
 import { Autoplay } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperType } from "swiper";
@@ -30,12 +30,22 @@ export type SpecialSalesStripItem = {
   weightLabel?: string | null;
   processStatus?: string | null;
   processStatusLabel?: string | null;
+  processStatusLabelClass?: string | null;
+  plainMetaBar?: boolean;
+  imageBadgeLabel?: string | null;
+  imageBadgeClassName?: string | null;
+  weightLabelClass?: string | null;
+  metaBarClass?: string | null;
+  metaBarWithMapPin?: boolean;
 };
 
 type SpecialSalesStripProps = {
   items: SpecialSalesStripItem[];
   seeAllHref: string;
   isLoading?: boolean;
+  title?: string;
+  subtitle?: string;
+  seeAllLabel?: string;
 };
 
 const SWIPER_GAP = 8;
@@ -49,6 +59,9 @@ export const SpecialSalesStrip = ({
   items,
   seeAllHref,
   isLoading = false,
+  title = "🔥 پیشنهادات منتخب اول کشاورز 🔥",
+  subtitle = "بهترین فرصت‌های معامله امروز",
+  seeAllLabel = "همه ویژه‌ها",
 }: SpecialSalesStripProps) => {
   const sectionRef = useRef<HTMLDivElement | null>(null);
   const [swiper, setSwiper] = useState<SwiperType | null>(null);
@@ -101,10 +114,10 @@ export const SpecialSalesStrip = ({
         >
           <div className="min-w-0 text-right">
             <h2 className="text-xs font-bold leading-tight text-gray-900">
-              🔥 پیشنهادات منتخب اول کشاورز 🔥
+              {title}
             </h2>
             <p className="mt-0.5 text-[10px] leading-tight text-gray-500">
-              بهترین فرصت‌های معامله امروز
+              {subtitle}
             </p>
           </div>
 
@@ -115,7 +128,7 @@ export const SpecialSalesStrip = ({
           >
             <ChevronLeft size={12} strokeWidth={2.5} className="shrink-0" />
             <span className="whitespace-nowrap" dir="rtl">
-              همه ویژه‌ها
+              {seeAllLabel}
             </span>
           </Link>
         </header>
@@ -213,8 +226,10 @@ const SpecialSalePortraitCard = ({
 }) => {
   const hasDiscount =
     item.discountPercent != null && item.discountedPriceLabel != null;
-  const badge = getPromotionStyleBadgeOption(item.promotionStyleBadge);
-  const BadgeIcon = badge?.icon;
+  const styleBadge = item.imageBadgeLabel
+    ? null
+    : getPromotionStyleBadgeOption(item.promotionStyleBadge);
+  const BadgeIcon = styleBadge?.icon;
   const priceText = hasDiscount ? item.discountedPriceLabel : item.priceLabel;
   const metaTone = specialMetaBarClass(item.processStatus);
 
@@ -240,22 +255,31 @@ const SpecialSalePortraitCard = ({
           sizes="45vw"
         />
 
-        {badge && BadgeIcon ? (
+        {item.imageBadgeLabel ? (
+          <span
+            className={cn(
+              "absolute right-2 top-2 z-10 rounded px-1.5 py-0.5 text-[8px] font-bold leading-none",
+              item.imageBadgeClassName ?? "bg-green-100 text-green-800",
+            )}
+          >
+            {item.imageBadgeLabel}
+          </span>
+        ) : styleBadge && BadgeIcon ? (
           <span
             className={cn(
               "absolute right-2 top-2 z-10 inline-flex max-w-[calc(100%-1rem)] items-center gap-1 rounded-full px-2 py-0.5 text-[8px] font-bold leading-none",
-              badge.className,
+              styleBadge.className,
             )}
           >
             <BadgeIcon
               size={10}
               className={cn(
                 "shrink-0",
-                badge.value === "FEATURED" && "fill-current",
+                styleBadge.value === "FEATURED" && "fill-current",
               )}
               strokeWidth={2.25}
             />
-            <span className="truncate">{badge.label}</span>
+            <span className="truncate">{styleBadge.label}</span>
           </span>
         ) : null}
       </div>
@@ -282,15 +306,45 @@ const SpecialSalePortraitCard = ({
         {(item.weightLabel || item.processStatusLabel) && (
           <div
             className={cn(
-              "mt-auto flex items-center justify-between overflow-hidden rounded border px-2 py-1",
-              metaTone.bar,
+              "mt-auto flex items-center justify-between gap-1 overflow-hidden",
+              item.metaBarClass
+                ? item.metaBarClass
+                : item.plainMetaBar
+                  ? "border-0 bg-transparent px-1 py-1"
+                  : cn("rounded border px-2 py-1", metaTone.bar),
             )}
           >
-            <span className="text-[10px] font-medium text-gray-500">
-              {item.weightLabel ?? "—"}
-            </span>
+            {item.weightLabel ? (
+              item.metaBarWithMapPin ? (
+                <span
+                  className={cn(
+                    "flex min-w-0 items-center gap-1 text-[9px]",
+                    item.weightLabelClass ?? "text-gray-500",
+                  )}
+                >
+                  <MapPin size={12} className="shrink-0" />
+                  <span className="truncate">{item.weightLabel}</span>
+                </span>
+              ) : (
+                <span
+                  className={cn(
+                    "text-[10px] font-medium",
+                    item.weightLabelClass ?? "text-gray-500",
+                  )}
+                >
+                  {item.weightLabel}
+                </span>
+              )
+            ) : (
+              <span />
+            )}
             {item.processStatusLabel ? (
-              <span className={cn("text-[8px] font-bold", metaTone.status)}>
+              <span
+                className={cn(
+                  "shrink-0 text-[9px] font-bold",
+                  item.processStatusLabelClass ?? metaTone.status,
+                )}
+              >
                 {item.processStatusLabel}
               </span>
             ) : null}

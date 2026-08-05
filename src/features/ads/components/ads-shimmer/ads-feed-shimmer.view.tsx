@@ -1,17 +1,28 @@
 import { Shimmer } from "@/components/ui/shimmer";
 
-import { AdGridShimmer } from "@/features/ads/components/ads-shimmer/ad-grid-card-shimmer.view";
+import { AdListShimmer } from "@/features/ads/components/ads-shimmer/ad-list-card-shimmer.view";
 import { SpecialSalesStripShimmer } from "@/features/special-sales/components/special-sales-strip.view";
 
 export const AdsSearchBarShimmer = () => {
   return (
-    <div
-      className="flex w-full flex-row-reverse items-center overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm"
-      aria-hidden
-    >
-      <Shimmer rounded="none" className="h-10 w-[30%] shrink-0" />
-      <div className="h-6 w-px shrink-0 bg-gray-200" />
-      <Shimmer rounded="none" className="mx-2 h-8 min-w-0 flex-1" />
+    <div className="flex w-full items-center gap-2" aria-hidden>
+      <Shimmer rounded="lg" className="h-10 min-w-0 flex-1" />
+      <Shimmer rounded="lg" className="h-10 w-24 shrink-0" />
+    </div>
+  );
+};
+
+export const AdsCategoryGridShimmer = () => {
+  return (
+    <div className="border-y border-gray-100 bg-white px-4 py-3" aria-hidden>
+      <div className="grid grid-cols-4 gap-y-3">
+        {Array.from({ length: 7 }).map((_, index) => (
+          <div key={index} className="flex flex-col items-center gap-1.5">
+            <Shimmer rounded="xl" className="size-12" />
+            <Shimmer className="h-2.5 w-9" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 };
@@ -30,7 +41,18 @@ export const AdsFilterBarShimmer = () => {
   );
 };
 
-export const AdsSpecialSalesStripShimmer = SpecialSalesStripShimmer;
+export const AdsPageFilterBarShimmer = () => {
+  return (
+    <div className="flex items-center justify-between gap-3 px-4 py-2" aria-hidden>
+      <div className="flex flex-1 items-center gap-4 overflow-hidden">
+        <Shimmer className="h-4 w-16" />
+        <Shimmer className="h-4 w-20" />
+        <Shimmer className="h-4 w-20" />
+      </div>
+      <Shimmer className="h-4 w-14" />
+    </div>
+  );
+};
 
 type AdsFeedShimmerProps = {
   showSpecialSales?: boolean;
@@ -44,7 +66,7 @@ export const AdsFeedShimmer = ({
   cardCount = 8,
 }: AdsFeedShimmerProps) => {
   return (
-    <div className="min-h-screen bg-slate-50/80 pb-24">
+    <div className="min-h-screen bg-gray-50 pb-24">
       {showSearchBar && (
         <div className="sticky top-0 z-50 bg-white px-3 pb-2 pt-2 shadow-sm">
           <AdsSearchBarShimmer />
@@ -52,18 +74,20 @@ export const AdsFeedShimmer = ({
       )}
 
       <div className={showSearchBar ? "pt-0" : "pt-2"}>
-        {showSpecialSales && <AdsSpecialSalesStripShimmer />}
+        {showSpecialSales && <SpecialSalesStripShimmer />}
 
-        <div className="sticky z-40 top-0 w-full border-t border-gray-100 bg-slate-50/95 shadow-sm backdrop-blur-sm">
-          <AdsFilterBarShimmer />
+        <AdsCategoryGridShimmer />
+
+        <div className="sticky top-0 z-40 w-full border-t border-gray-100 bg-gray-50/95 shadow-sm backdrop-blur-sm">
+          <AdsPageFilterBarShimmer />
         </div>
 
-        <AdGridShimmer count={cardCount} />
+        <AdListShimmer count={cardCount} />
       </div>
     </div>
   );
 };
 
 export const AdsLoadMoreShimmer = () => {
-  return <AdGridShimmer count={2} className="pt-0 opacity-90" stagger={false} />;
+  return <AdListShimmer count={2} className="pt-0 opacity-90" stagger={false} />;
 };
