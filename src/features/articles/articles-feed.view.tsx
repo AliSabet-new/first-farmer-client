@@ -145,7 +145,7 @@ export const ArticlesFeedView = () => {
           {searchParam ? "خبری با این عبارت یافت نشد." : "فعلاً خبری منتشر نشده است."}
         </div>
       ) : (
-        <div className="divide-y divide-gray-100 border-t border-gray-100">
+        <div className="grid grid-cols-1 gap-3 px-2 pb-2">
           {items.map((item) => (
             <ArticleListCard key={item.id} item={item} />
           ))}

@@ -272,6 +272,25 @@ export const useCancelMarketplaceRequest = (requestId: number) => {
   });
 };
 
+export const useDeletePriceInquiry = (requestId: number) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      const response = await api.delete<ApiResponse<{ id: number; deleted: boolean }>>(
+        `/marketplace/requests/${requestId}`,
+      );
+      return response.data;
+    },
+    onSuccess: () => {
+      toast.success("استعلام حذف شد");
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
+      queryClient.removeQueries({ queryKey: marketplaceKeys.request(requestId) });
+    },
+    onError: (error: Error) => toast.error(error.message || "حذف استعلام ناموفق بود"),
+  });
+};
+
 export const useMyMarketplaceOrders = (role?: "buyer" | "supplier") => {
   const query = useQuery({
     queryKey: [...marketplaceKeys.myOrders(), role ?? "all"] as const,

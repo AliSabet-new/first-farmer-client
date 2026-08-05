@@ -60,6 +60,7 @@ import { useProfile } from "@/features/profile/api/use-profile.api";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import { LogoImagePicker } from "@/features/businesses/components/logo-image-picker.view";
+import { navigateReplaceTo } from "@/lib/navigation-history";
 import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
 import {
   SUPPLIER_APPLY_STEP_FIELDS,
@@ -127,7 +128,7 @@ export const SupplierApplyPageView = () => {
   const isPending = isCreating || isUpdating;
 
   const exitApply = useCallback(() => {
-    router.push("/profile/business");
+    navigateReplaceTo(router, "/profile/business");
   }, [router]);
 
   const { stepIndex, currentStep, goToPreviousStep, goToNextStep } =

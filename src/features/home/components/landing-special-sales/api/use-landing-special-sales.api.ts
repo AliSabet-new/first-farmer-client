@@ -22,9 +22,7 @@ const normalizeItem = (item: LandingSpecialSaleApiItem): LandingSpecialSaleItem 
   const discountPercent =
     item.promotionDiscountPercent != null && Number(item.promotionDiscountPercent) > 0
       ? Number(item.promotionDiscountPercent)
-      : item.discount != null && Number(item.discount) > 0
-        ? Number(item.discount)
-        : null;
+      : null;
 
   const discountedPrice =
     hasPrice && discountPercent != null ? Math.round(price * (1 - discountPercent / 100)) : null;

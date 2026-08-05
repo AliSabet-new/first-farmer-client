@@ -2,67 +2,76 @@
 
 import { Image } from "@/components/app-image";
 import Link from "next/link";
-import { Clock, Eye } from "lucide-react";
+import { Eye, MessageCircle } from "lucide-react";
 
 import { articleDetailPath } from "@/features/articles/api/article.utils";
-import {
-  formatRelativeListingTime,
-  shouldShowListingTime,
-} from "@/features/ads/utils/format-relative-time";
 import type { ArticleFeedItem } from "@/features/articles/api/article.types";
-
-const CARD_ROW =
-  "group flex w-full items-stretch gap-2.5 bg-white px-3 py-2 transition-colors hover:bg-gray-50/90 active:bg-gray-50";
 
 type ArticleListCardProps = {
   item: ArticleFeedItem;
+  priority?: boolean;
 };
 
-export const ArticleListCard = ({ item }: ArticleListCardProps) => {
-  const showTime = item.displayTime && shouldShowListingTime(item.displayTime);
-  const timeLabel = showTime ? formatRelativeListingTime(item.displayTime) : null;
-  const initial = item.title.charAt(0) || "خ";
+/**
+ * Horizontal article card — matched to avalkeshavarz-4 `BlogCard`.
+ */
+export const ArticleListCard = ({ item, priority = false }: ArticleListCardProps) => {
+  const categoryLabel =
+    item.tags[0]?.name?.trim() ||
+    item.categoryName?.trim() ||
+    (item.kind === "NEWS" ? "خبر" : "مقاله");
 
   return (
-    <Link href={articleDetailPath(item.id)} className="block scroll-mt-36 no-underline">
-      <article className={CARD_ROW}>
-        <div className="flex min-h-[96px] min-w-0 flex-1 flex-col justify-between">
-          <h3 className="line-clamp-2 text-[13px] font-bold leading-6 text-gray-900">{item.title}</h3>
-
-          {(timeLabel || item.viewCount > 0) ? (
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-gray-600">
-              {timeLabel ? (
-                <span className="inline-flex items-center gap-1">
-                  <Clock size={12} className="shrink-0" />
-                  {timeLabel}
-                </span>
-              ) : null}
-              {item.viewCount > 0 ? (
-                <span className="inline-flex items-center gap-1">
-                  <Eye size={12} className="shrink-0" />
-                  {item.viewCount.toLocaleString("fa-IR")}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-
-        <div className="relative h-24 w-24 shrink-0 overflow-hidden bg-gray-100">
+    <Link
+      href={articleDetailPath(item.id)}
+      className="group block w-full scroll-mt-36 overflow-hidden rounded-lg border border-gray-300/50 bg-white no-underline shadow-sm transition-all duration-500 hover:-translate-y-1 hover:border-gray-200/80 hover:shadow-xl hover:shadow-gray-900/5"
+    >
+      <div className="flex h-28">
+        <div className="relative h-full w-28 shrink-0 overflow-hidden rounded-md">
           {item.coverImageUrl ? (
             <Image
               src={item.coverImageUrl}
               alt={item.title}
               fill
-              sizes="96px"
-              className="object-cover"
+              sizes="112px"
+              aboveFold={priority}
+              className="h-full w-full rounded-lg object-cover"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-gray-100 text-xl font-bold text-gray-400">
-              {initial}
+            <div className="flex h-full w-full items-center justify-center rounded-lg bg-linear-to-br from-emerald-100 to-gray-200 text-lg font-bold text-emerald-700">
+              {item.title.charAt(0) || "خ"}
             </div>
           )}
         </div>
-      </article>
+
+        <div className="flex min-w-0 flex-col justify-evenly p-1">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1 rounded-full border border-blue-100/50 bg-linear-to-r from-blue-50 to-indigo-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+              {categoryLabel}
+            </span>
+          </div>
+
+          <h3 className="text-balance text-sm font-bold leading-tight text-gray-900 transition-colors duration-300 group-hover:text-blue-700">
+            {item.title}
+          </h3>
+
+          <div className="mt-2 flex items-center gap-3 text-xs text-gray-500">
+            {item.viewCount > 0 ? (
+              <span className="flex items-center gap-1">
+                <Eye size={11} className="text-gray-400" />
+                <span className="font-medium">
+                  {item.viewCount.toLocaleString("fa-IR")}
+                </span>
+              </span>
+            ) : (
+              <span className="flex items-center gap-1">
+                <MessageCircle size={11} className="text-gray-400" />
+                <span className="font-medium">۰</span>
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
     </Link>
   );
 };

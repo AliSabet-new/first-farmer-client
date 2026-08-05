@@ -6,8 +6,8 @@ import {
   AdsSpecialSalesStripShimmer,
 } from "@/features/ads/components/ads-shimmer/ads-feed-shimmer.view";
 import {
-  ProductListCardShimmer,
-  ProductListShimmer,
+  ProductGridCardShimmer,
+  ProductGridShimmer,
 } from "@/features/products/components/products-shimmer/product-list-shimmer.view";
 
 type ProductsFeedShimmerProps = {
@@ -36,7 +36,7 @@ export const ProductsFeedShimmer = ({
           <AdsFilterBarShimmer />
         </div>
 
-        <ProductListShimmer count={cardCount} />
+        <ProductGridShimmer count={cardCount} />
       </div>
     </div>
   );
@@ -44,9 +44,9 @@ export const ProductsFeedShimmer = ({
 
 export const ProductsLoadMoreShimmer = () => {
   return (
-    <div className="flex w-full flex-col gap-[2px] py-1">
-      <ProductListCardShimmer />
-      <ProductListCardShimmer delayMs={70} />
+    <div className="grid grid-cols-2 gap-2 px-3 py-1">
+      <ProductGridCardShimmer />
+      <ProductGridCardShimmer delayMs={70} />
     </div>
   );
 };

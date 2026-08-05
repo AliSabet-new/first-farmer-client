@@ -19,6 +19,7 @@ export type ClassifiedSpecialSaleItem = {
   discountPercent: number | null;
   href: string;
   promotionUntil: string | null;
+  promotionStyleBadge: string | null;
 };
 
 type SpecialSalesApiResponse = {
@@ -36,9 +37,7 @@ const normalizeItem = (item: ClassifiedFeedApiItem): ClassifiedSpecialSaleItem =
   const discountPercent =
     item.promotionDiscountPercent != null && item.promotionDiscountPercent > 0
       ? item.promotionDiscountPercent
-      : item.discount != null && Number(item.discount) > 0
-        ? Number(item.discount)
-        : null;
+      : null;
   const discountedPrice =
     hasPrice && discountPercent != null ? Math.round(price * (1 - discountPercent / 100)) : null;
 
@@ -52,6 +51,7 @@ const normalizeItem = (item: ClassifiedFeedApiItem): ClassifiedSpecialSaleItem =
     discountPercent,
     href: `/ads/${item.id}`,
     promotionUntil: item.promotionUntil ?? null,
+    promotionStyleBadge: item.promotionStyleBadge ?? null,
   };
 };
 

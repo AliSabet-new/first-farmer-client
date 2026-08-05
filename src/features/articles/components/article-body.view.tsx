@@ -13,6 +13,9 @@ import {
 } from "@/features/articles/utils/article-body-html.utils";
 import { useVideoEmbeds } from "@/features/video/api/use-video-embed.api";
 
+import "ckeditor5/ckeditor5-content.css";
+import "@/features/articles/styles/article-content.css";
+
 export { isArticleHtmlBody, plainTextFromArticleBody };
 
 type ArticleBodyViewProps = {
@@ -20,8 +23,7 @@ type ArticleBodyViewProps = {
   className?: string;
 };
 
-const proseClassName =
-  "prose prose-sm max-w-none text-justify leading-8 text-gray-700 prose-headings:font-bold prose-headings:text-gray-900 prose-a:text-emerald-700 prose-blockquote:border-r-4 prose-blockquote:border-emerald-500 prose-blockquote:pr-3 prose-img:my-4 prose-img:max-w-full prose-img:h-auto prose-img:rounded-lg";
+const contentClassName = "article-content ck-content";
 
 export const ArticleBodyView = ({ body, className = "" }: ArticleBodyViewProps) => {
   const videoIds = useMemo(() => extractArticleVideoPublicIds(body), [body]);
@@ -67,7 +69,7 @@ export const ArticleBodyView = ({ body, className = "" }: ArticleBodyViewProps) 
           return (
             <div
               key={`html-${index}`}
-              className={`${proseClassName} flow-root`}
+              className={`${contentClassName} flow-root`}
               dangerouslySetInnerHTML={{ __html: html }}
             />
           );
@@ -80,7 +82,7 @@ export const ArticleBodyView = ({ body, className = "" }: ArticleBodyViewProps) 
     return (
       <div
         dir="rtl"
-        className={`${proseClassName} ${className}`}
+        className={`${contentClassName} ${className}`}
         dangerouslySetInnerHTML={{ __html: resolveArticleBodyHtml(body) }}
       />
     );

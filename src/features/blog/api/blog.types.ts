@@ -30,6 +30,8 @@ export type BlogTagApiItem = {
   postCount?: number;
   coverImagePath?: string | null;
   coverImageUrl?: string | null;
+  icon?: string | null;
+  iconUrl?: string | null;
   displayStyle?: BlogTagDisplayStyle;
   isBold?: boolean;
   sortOrder?: number;

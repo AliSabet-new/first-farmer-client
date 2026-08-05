@@ -207,6 +207,9 @@ export const AdminClassifiedListingEditPage = ({ listingId }: { listingId: numbe
             currentBadge={
               typeof detail.promotionBadgeLabel === "string" ? detail.promotionBadgeLabel : null
             }
+            currentStyleBadge={
+              typeof detail.promotionStyleBadge === "string" ? detail.promotionStyleBadge : null
+            }
             invalidateKeys={[["admin", RESOURCE], ["admin", RESOURCE, "detail", String(listingId)]]}
           />
 

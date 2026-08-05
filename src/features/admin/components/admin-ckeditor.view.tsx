@@ -66,6 +66,8 @@ import { Clapperboard } from "lucide-react";
 import { toast } from "sonner";
 
 import "ckeditor5/ckeditor5.css";
+import "ckeditor5/ckeditor5-content.css";
+import "@/features/articles/styles/article-content.css";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -513,7 +515,7 @@ export const AdminRichTextEditor = ({
             htmlSupport: {
               allow: [
                 {
-                  name: /^(a|div|span|section|p|h[1-6]|figure|figcaption|img|table|thead|tbody|tfoot|tr|th|td|ul|ol|li|blockquote|pre|code|iframe|oembed|video|source)$/,
+                  name: /^(a|div|span|section|p|h[1-6]|figure|figcaption|img|table|thead|tbody|tfoot|tr|th|td|ul|ol|li|blockquote|pre|code|mark|hr|iframe|oembed|video|source)$/,
                   attributes: [
                     "id",
                     "title",

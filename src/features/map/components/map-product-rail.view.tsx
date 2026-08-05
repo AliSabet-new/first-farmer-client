@@ -66,12 +66,14 @@ export const MapProductRail = ({
                 {expanded ? "محصولات نزدیک روی نقشه" : `${countLabel} محصول روی نقشه`}
               </p>
             </button>
-            <Link
-              href="/products"
-              className="shrink-0 rounded-lg px-2 py-1.5 text-[11px] font-bold text-primary transition hover:bg-primary/5 active:scale-95"
-            >
-              مشاهده همه
-            </Link>
+            {expanded ? (
+              <Link
+                href="/products?onMap=true"
+                className="shrink-0 rounded-lg px-2 py-1.5 text-[11px] font-bold text-primary transition hover:bg-primary/5 active:scale-95"
+              >
+                مشاهده همه
+              </Link>
+            ) : null}
             <button
               type="button"
               onClick={() => setExpanded((value) => !value)}
@@ -223,7 +225,7 @@ export const MapProductRail = ({
                   })}
 
                   <Link
-                    href="/products"
+                    href="/products?onMap=true"
                     className="flex w-[132px] shrink-0 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-primary/30 bg-primary/5 px-3 text-center transition hover:border-primary/50 hover:bg-primary/10 active:scale-[0.98]"
                   >
                     <span className="flex size-11 items-center justify-center rounded-full bg-primary text-white shadow-md">

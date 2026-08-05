@@ -17,7 +17,7 @@ const LandingBanner = dynamic(
     import("@/features/home/components/landing-banner").then((mod) => ({
       default: mod.LandingBanner,
     })),
-  { loading: () => <LandingBannerShimmer />, ssr: false },
+  { loading: () => <LandingBannerShimmer /> },
 );
 
 const LandingOwnerProducts = dynamic(

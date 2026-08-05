@@ -29,6 +29,7 @@ import { CreateProposalSheet } from "@/features/marketplace/create-proposal-shee
 import {
   useAcceptProposal,
   useCancelMarketplaceRequest,
+  useDeletePriceInquiry,
   useMarketplaceRequestDetail,
 } from "@/features/marketplace/api/use-marketplace.api";
 import { buildDirectSupplyRequestHref } from "@/features/businesses/utils/business-product-card.utils";
@@ -60,9 +61,11 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
   const { mutate: acceptProposal, isPending: accepting, variables: acceptingId } =
     useAcceptProposal(requestId);
   const { mutate: cancelRequest, isPending: cancelling } = useCancelMarketplaceRequest(requestId);
+  const { mutate: deleteInquiry, isPending: deleting } = useDeletePriceInquiry(requestId);
 
   const [proposeOpen, setProposeOpen] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const supplierBusinesses = useMemo(
     () =>
@@ -126,7 +129,8 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
       Math.max(0, toQuantityNumber(request.quantity) - toQuantityNumber(request.acceptedQuantity)),
   );
   const approvalStatus = request.approvalStatus ?? "PENDING";
-  const canCancel = isOwner && request.status === "OPEN";
+  const canCancel = isOwner && request.status === "OPEN" && !isPriceInquiry;
+  const canDeleteInquiry = isPriceInquiry;
   const fulfilled = request.status === "FULFILLED";
   const expired = isMarketplaceRequestExpired(request.expiresAt);
   const canPropose =
@@ -493,7 +497,7 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
           </div>
         )}
 
-        {(canCancel || (fulfilled && isOwner && !isPriceInquiry)) && (
+        {(canCancel || canDeleteInquiry || (fulfilled && isOwner && !isPriceInquiry)) && (
           <div className="mt-8 space-y-3 border-t border-border/70 pt-6">
             {fulfilled && isOwner && !isPriceInquiry ? (
               <Button asChild variant="outline" className="w-full">
@@ -508,14 +512,12 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
                   className="w-full py-2 text-[13px] font-medium text-rose-600"
                   onClick={() => setConfirmCancel(true)}
                 >
-                  {isPriceInquiry ? "لغو استعلام" : "لغو درخواست"}
+                  لغو درخواست
                 </button>
               ) : (
                 <div className="space-y-3">
                   <p className="text-[12px] text-muted-foreground">
-                    {isPriceInquiry
-                      ? "مطمئن هستید؟ استعلام لغو می‌شود و تأمین‌کننده دیگر آن را نمی‌بیند."
-                      : "مطمئن هستید؟ بعد از لغو، پیشنهاد جدید پذیرفته نمی‌شود."}
+                    مطمئن هستید؟ بعد از لغو، پیشنهاد جدید پذیرفته نمی‌شود.
                   </p>
                   <div className="flex gap-2">
                     <Button
@@ -532,15 +534,56 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
                       disabled={cancelling}
                       onClick={() =>
                         cancelRequest(undefined, {
-                          onSuccess: () =>
-                            router.push(
-                              isPriceInquiry ? "/chats?tab=inquiries" : "/profile/requests",
-                            ),
+                          onSuccess: () => router.push("/profile/requests"),
                         })
                       }
                     >
                       {cancelling ? <Loader2 className="size-4 animate-spin" /> : null}
                       تأیید لغو
+                    </Button>
+                  </div>
+                </div>
+              )
+            ) : null}
+
+            {canDeleteInquiry ? (
+              !confirmDelete ? (
+                <button
+                  type="button"
+                  className="w-full py-2 text-[13px] font-medium text-rose-600"
+                  onClick={() => {
+                    setConfirmDelete(true);
+                    setConfirmCancel(false);
+                  }}
+                >
+                  حذف استعلام
+                </button>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-[12px] text-muted-foreground">
+                    مطمئن هستید؟ این استعلام برای شما و طرف مقابل حذف می‌شود.
+                  </p>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      disabled={deleting}
+                      onClick={() => setConfirmDelete(false)}
+                    >
+                      انصراف
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      className="flex-1"
+                      disabled={deleting}
+                      onClick={() =>
+                        deleteInquiry(undefined, {
+                          onSuccess: () => router.push("/chats?tab=inquiries"),
+                        })
+                      }
+                    >
+                      {deleting ? <Loader2 className="size-4 animate-spin" /> : null}
+                      تأیید حذف
                     </Button>
                   </div>
                 </div>

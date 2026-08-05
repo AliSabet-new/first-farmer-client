@@ -3,16 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
-import { ChevronLeft, MapPin } from "lucide-react";
-import { FreeMode } from "swiper/modules";
+import { ChevronLeft } from "lucide-react";
+import { Autoplay } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
+import type { Swiper as SwiperType } from "swiper";
 
-import { SPECIAL_SALE_MESH_BG } from "@/features/special-sales/special-sale-section-background";
-import { SpecialSaleTimeRemaining } from "@/features/special-sales/components/special-sale-time-remaining.view";
+// import { SPECIAL_SALE_MESH_BG } from "@/features/special-sales/special-sale-section-background";
+import { getPromotionStyleBadgeOption } from "@/features/special-sales/promotion-style-badge";
+import { normalizeProcessStatus } from "@/features/products/utils/process-status";
 import { Shimmer } from "@/components/ui/shimmer";
+import { cn } from "@/lib/utils";
 
 import "swiper/css";
-import "swiper/css/free-mode";
 
 export type SpecialSalesStripItem = {
   id: number;
@@ -24,6 +26,10 @@ export type SpecialSalesStripItem = {
   discountPercent: number | null;
   href: string;
   promotionUntil?: string | null;
+  promotionStyleBadge?: string | null;
+  weightLabel?: string | null;
+  processStatus?: string | null;
+  processStatusLabel?: string | null;
 };
 
 type SpecialSalesStripProps = {
@@ -33,11 +39,11 @@ type SpecialSalesStripProps = {
 };
 
 const SWIPER_GAP = 8;
-const LARGE_SLIDES_PER_VIEW = 1.4;
+const LARGE_SLIDES_PER_VIEW = 2.15;
+const CARD_IMAGE_HEIGHT = 128;
 
 /**
- * Special-sales strip for /ads and /products — styled like avalkeshavarz-4
- * (`SpecialSalesSection` with `fullBleed` + `large`).
+ * Special-sales strip for /ads and /products — matches agro marketplace mock.
  */
 export const SpecialSalesStrip = ({
   items,
@@ -45,16 +51,19 @@ export const SpecialSalesStrip = ({
   isLoading = false,
 }: SpecialSalesStripProps) => {
   const sectionRef = useRef<HTMLDivElement | null>(null);
+  const [swiper, setSwiper] = useState<SwiperType | null>(null);
   const [isInView, setIsInView] = useState(false);
+  const [isSectionVisible, setIsSectionVisible] = useState(false);
   const [hasAnimated, setHasAnimated] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     const node = sectionRef.current;
     if (!node) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry?.isIntersecting && !hasAnimated) {
+        const visible = Boolean(entry?.isIntersecting);
+        setIsSectionVisible(visible);
+        if (visible && !hasAnimated) {
           setIsInView(true);
           setHasAnimated(true);
         }
@@ -65,24 +74,36 @@ export const SpecialSalesStrip = ({
     return () => observer.disconnect();
   }, [hasAnimated]);
 
+  const slideCount = items.length + 1;
+  const enableAutoplay = slideCount > LARGE_SLIDES_PER_VIEW;
+
+  useEffect(() => {
+    if (!swiper?.autoplay || !enableAutoplay) return;
+    if (isSectionVisible) {
+      swiper.autoplay.start();
+    } else {
+      swiper.autoplay.stop();
+    }
+  }, [swiper, isSectionVisible, enableAutoplay]);
+
   if (!isLoading && items.length === 0) return null;
 
   return (
     <div
       ref={sectionRef}
-      className="min-w-0 w-full overflow-hidden pb-2 pt-0"
-      style={SPECIAL_SALE_MESH_BG}
+      className="min-w-0 w-full overflow-hidden border-y border-gray-100 pb-1.5 pt-0"
+      // style={SPECIAL_SALE_MESH_BG}
     >
-      <div className="flex flex-col gap-2.5 px-3 pb-3 pt-0.5">
+      <div className="flex flex-col gap-1.5 px-3 pb-2 pt-0">
         <header
           dir="rtl"
-          className="grid grid-cols-[1fr_auto] items-center gap-2 pt-2"
+          className="grid grid-cols-[1fr_auto] items-center gap-2 pt-1.5"
         >
           <div className="min-w-0 text-right">
-            <h2 className="text-[14px] font-bold leading-tight text-gray-900">
+            <h2 className="text-xs font-bold leading-tight text-gray-900">
               🔥 پیشنهادات منتخب اول کشاورز 🔥
             </h2>
-            <p className="mt-0.5 text-[11px] leading-tight text-gray-500">
+            <p className="mt-0.5 text-[10px] leading-tight text-gray-500">
               بهترین فرصت‌های معامله امروز
             </p>
           </div>
@@ -90,9 +111,9 @@ export const SpecialSalesStrip = ({
           <Link
             href={seeAllHref}
             dir="ltr"
-            className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full bg-white px-3 text-[11px] font-semibold text-[#166534] shadow-[0_1px_3px_rgba(0,0,0,0.07)] transition-colors hover:bg-gray-50"
+            className="inline-flex h-7 shrink-0 items-center gap-0.5 rounded-full border border-[#009688] px-3 text-[10px] font-semibold text-[#009688] transition-colors hover:bg-[#009688]/5"
           >
-            <ChevronLeft size={13} strokeWidth={2.5} className="shrink-0" />
+            <ChevronLeft size={12} strokeWidth={2.5} className="shrink-0" />
             <span className="whitespace-nowrap" dir="rtl">
               همه ویژه‌ها
             </span>
@@ -104,41 +125,47 @@ export const SpecialSalesStrip = ({
             <SpecialSalesStripShimmerCards />
           ) : (
             <Swiper
-              modules={[FreeMode]}
+              key={items.map((item) => item.id).join("-")}
+              modules={[Autoplay]}
+              dir="rtl"
+              grabCursor
               spaceBetween={SWIPER_GAP}
               slidesPerView={LARGE_SLIDES_PER_VIEW}
-              freeMode={{
-                enabled: true,
-                sticky: false,
-                momentumBounce: true,
-              }}
-              onSlideChange={(swiper) => setActiveIndex(swiper.activeIndex)}
-              onSnapIndexChange={(swiper) => setActiveIndex(swiper.activeIndex)}
-              className="!w-full !max-w-full"
+              loop={false}
+              speed={450}
+              onSwiper={setSwiper}
+              autoplay={
+                enableAutoplay
+                  ? {
+                      delay: 3200,
+                      disableOnInteraction: false,
+                      pauseOnMouseEnter: true,
+                      stopOnLastSlide: true,
+                    }
+                  : false
+              }
+              className="special-sales-strip-swiper !w-full !max-w-full"
               style={{ width: "100%", maxWidth: "100%" }}
             >
               {items.map((item, index) => (
-                <SwiperSlide key={item.id}>
-                  <SpecialSaleHorizontalCard
+                <SwiperSlide key={item.id} className="!h-auto">
+                  <SpecialSalePortraitCard
                     item={item}
                     isInView={isInView}
                     index={index}
-                    isActive={index === activeIndex}
                   />
                 </SwiperSlide>
               ))}
-              <SwiperSlide>
+              <SwiperSlide className="!h-auto">
                 <Link
                   href={seeAllHref}
-                  className="flex h-[124px] flex-col items-center justify-center rounded-lg border border-dashed border-rose-200/70 bg-white px-2 text-center shadow-sm transition-colors hover:border-rose-300 hover:bg-rose-50/30"
+                  className="flex h-full flex-col items-center justify-center rounded-lg border border-dashed border-gray-200 bg-white px-2 py-4 text-center transition-colors hover:border-[#009688]/40 hover:bg-[#009688]/5"
                 >
-                  <div className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-rose-500 to-orange-500 shadow-md">
-                    <ChevronLeft size={24} className="text-white" />
+                  <div className="mb-2 flex size-10 items-center justify-center rounded-full bg-[#009688] shadow-md">
+                    <ChevronLeft size={18} className="text-white" />
                   </div>
-                  <span className="text-sm font-bold text-gray-700">
-                    مشاهده همه
-                  </span>
-                  <span className="text-xs text-gray-500">فروش‌های ویژه</span>
+                  <span className="text-[12px] font-bold text-gray-800">مشاهده همه</span>
+                  <span className="mt-0.5 text-[10px] text-gray-500">فروش‌های ویژه</span>
                 </Link>
               </SwiperSlide>
             </Swiper>
@@ -149,105 +176,126 @@ export const SpecialSalesStrip = ({
   );
 };
 
-const SpecialSaleHorizontalCard = ({
+const specialMetaBarClass = (processStatus?: string | null) => {
+  const status = normalizeProcessStatus(processStatus);
+  if (status === "HARVESTED" || status === "READY_TO_HARVEST") {
+    return {
+      bar: "bg-blue-100 border-blue-700/10",
+      status: "text-blue-700",
+    };
+  }
+  if (status === "PRE_SALE") {
+    return {
+      bar: "bg-orange-100 border-orange-700/10",
+      status: "text-orange-700",
+    };
+  }
+  if (status === "HARVESTING" || status === "BEFORE_HARVEST") {
+    return {
+      bar: "bg-green-100 border-green-700/10",
+      status: "text-[#009688]",
+    };
+  }
+  return {
+    bar: "bg-gray-100 border-gray-200",
+    status: "text-gray-600",
+  };
+};
+
+const SpecialSalePortraitCard = ({
   item,
   isInView,
   index,
-  isActive,
 }: {
   item: SpecialSalesStripItem;
   isInView: boolean;
   index: number;
-  isActive: boolean;
 }) => {
   const hasDiscount =
     item.discountPercent != null && item.discountedPriceLabel != null;
+  const badge = getPromotionStyleBadgeOption(item.promotionStyleBadge);
+  const BadgeIcon = badge?.icon;
+  const priceText = hasDiscount ? item.discountedPriceLabel : item.priceLabel;
+  const metaTone = specialMetaBarClass(item.processStatus);
 
   return (
     <Link
       href={item.href}
-      className={`group flex h-[124px] w-full gap-2 rounded-lg border bg-white p-2 shadow-sm transition-all duration-200 hover:border-rose-200 hover:shadow-md ${
-        isActive ? "border-rose-200 ring-1 ring-rose-100" : "border-gray-100"
-      }`}
-      style={{
-        opacity: isInView ? 1 : 0,
-        transform: isInView ? "translateX(0)" : "translateX(12px)",
-        transition: `all 0.35s ease-out ${index * 0.06}s`,
-      }}
+      className={cn(
+        "group flex h-full flex-col overflow-hidden rounded-lg border border-gray-100 bg-white shadow-sm transition-opacity duration-300 ease-out",
+        isInView ? "opacity-100" : "opacity-0",
+      )}
+      style={{ transitionDelay: isInView ? `${index * 50}ms` : "0ms" }}
     >
-      <div className="relative h-[96px] w-[96px] shrink-0 overflow-hidden rounded-sm bg-gray-100">
-        {item.discountPercent != null ? (
-          <div className="absolute left-1 top-1 z-10 rounded bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white shadow">
-            {item.discountPercent}%
-          </div>
-        ) : null}
+      <div
+        className="relative shrink-0 overflow-hidden rounded-t bg-gray-50"
+        style={{ height: CARD_IMAGE_HEIGHT }}
+      >
         <Image
           src={item.coverImageUrl}
           alt={item.title}
           fill
           aboveFold={index === 0}
-          className="object-cover transition-transform duration-300 group-hover:scale-105"
-          sizes="96px"
+          className="object-cover"
+          sizes="45vw"
         />
-        {item.promotionUntil ? (
-          <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/75 via-black/45 to-transparent px-1 pb-0.5 pt-2">
-            <SpecialSaleTimeRemaining
-              until={item.promotionUntil}
-              className="block text-center font-medium leading-none text-white"
+
+        {badge && BadgeIcon ? (
+          <span
+            className={cn(
+              "absolute right-2 top-2 z-10 inline-flex max-w-[calc(100%-1rem)] items-center gap-1 rounded-full px-2 py-0.5 text-[8px] font-bold leading-none",
+              badge.className,
+            )}
+          >
+            <BadgeIcon
+              size={10}
+              className={cn(
+                "shrink-0",
+                badge.value === "FEATURED" && "fill-current",
+              )}
+              strokeWidth={2.25}
             />
-          </div>
+            <span className="truncate">{badge.label}</span>
+          </span>
         ) : null}
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
-        <h3 className="line-clamp-2 text-[13px] font-semibold leading-6 text-gray-800">
+      <div className="flex flex-1 flex-col px-1 pb-1 pt-1">
+        <h3 className="mb-2 line-clamp-1 w-full text-right text-[10px] font-bold text-gray-800">
           {item.title}
         </h3>
 
-        {item.cityName ? (
-          <div className="flex items-center gap-0.5">
-            <MapPin size={11} className="shrink-0 text-gray-400" />
-            <span className="line-clamp-1 text-[10px] text-gray-500">
-              {item.cityName}
-            </span>
+        {priceText ? (
+          <div className="mb-2 text-sm font-bold text-red-600">
+            {priceText}{" "}
+            <span className="text-[10px] font-normal">تومان</span>
+            {hasDiscount && item.priceLabel ? (
+              <span className="mr-1 text-[9px] font-normal text-gray-400 line-through">
+                {item.priceLabel}
+              </span>
+            ) : null}
           </div>
         ) : (
-          <span className="h-[14px]" />
+          <div className="mb-2 text-sm font-bold text-[#009688]">توافقی</div>
         )}
 
-        <div className="flex items-end justify-between gap-1">
-          <div className="min-w-0">
-            {hasDiscount ? (
-              <>
-                {item.priceLabel ? (
-                  <p className="text-[9px] leading-none text-gray-400 line-through">
-                    {item.priceLabel}
-                  </p>
-                ) : null}
-                <p className="text-[14px] font-bold leading-tight text-red-600">
-                  {item.discountedPriceLabel}
-                  <span className="mr-0.5 text-[9px] font-medium text-red-600">
-                    تومان
-                  </span>
-                </p>
-              </>
-            ) : item.priceLabel ? (
-              <p className="text-[14px] font-bold text-red-600">
-                {item.priceLabel}
-                <span className="mr-0.5 text-[9px] font-medium text-red-600">
-                  تومان
-                </span>
-              </p>
-            ) : (
-              <p className="text-[12px] font-medium text-red-600">توافقی</p>
+        {(item.weightLabel || item.processStatusLabel) && (
+          <div
+            className={cn(
+              "mt-auto flex items-center justify-between overflow-hidden rounded border px-2 py-1",
+              metaTone.bar,
             )}
+          >
+            <span className="text-[10px] font-medium text-gray-500">
+              {item.weightLabel ?? "—"}
+            </span>
+            {item.processStatusLabel ? (
+              <span className={cn("text-[8px] font-bold", metaTone.status)}>
+                {item.processStatusLabel}
+              </span>
+            ) : null}
           </div>
-         
-        </div>
-        <p className="shrink-0 text-[11px] font-medium text-muted-foreground text-left">
-            مشاهده
-            <ChevronLeft size={14} className="mr-0.5 inline" />
-          </p>
+        )}
       </div>
     </Link>
   );
@@ -260,14 +308,17 @@ const SpecialSalesStripShimmerCards = () => {
       {[0, 1].map((index) => (
         <div
           key={index}
-          className="flex h-[124px] shrink-0 gap-2 rounded-lg border border-gray-100 bg-white p-2 shadow-sm"
+          className="shrink-0 overflow-hidden rounded-lg border border-gray-100 bg-white shadow-sm"
           style={{ width: skeletonWidth }}
         >
-          <Shimmer className="h-[96px] w-[96px] shrink-0 rounded-sm" />
-          <div className="flex flex-1 flex-col justify-center gap-2 py-1">
+          <Shimmer
+            className="w-full rounded-none"
+            style={{ height: CARD_IMAGE_HEIGHT }}
+          />
+          <div className="space-y-2 p-1.5">
             <Shimmer className="h-3 w-full" />
-            <Shimmer className="h-3 w-4/5" />
-            <Shimmer className="h-4 w-2/3" />
+            <Shimmer className="h-4 w-1/2" />
+            <Shimmer className="h-6 w-full rounded" />
           </div>
         </div>
       ))}
@@ -277,20 +328,20 @@ const SpecialSalesStripShimmerCards = () => {
 
 export const SpecialSalesStripShimmer = () => (
   <div
-    className="min-w-0 w-full overflow-hidden pb-2 pt-0"
-    style={SPECIAL_SALE_MESH_BG}
+    className="min-w-0 w-full overflow-hidden border-y border-gray-100 pb-1.5 pt-0"
+    // style={SPECIAL_SALE_MESH_BG}
     aria-hidden
   >
-    <div className="flex flex-col gap-2.5 px-3 pb-3 pt-0.5">
+    <div className="flex flex-col gap-1.5 px-3 pb-2 pt-0">
       <header
         dir="rtl"
-        className="grid grid-cols-[1fr_auto] items-center gap-2 pt-2"
+        className="grid grid-cols-[1fr_auto] items-center gap-2 pt-1.5"
       >
-        <div className="space-y-1.5 text-right">
-          <Shimmer className="h-4 w-48" />
-          <Shimmer className="h-3 w-36" />
+        <div className="space-y-1 text-right">
+          <Shimmer className="h-3.5 w-44" />
+          <Shimmer className="h-2.5 w-28" />
         </div>
-        <Shimmer className="h-8 w-24 rounded-full" />
+        <Shimmer className="h-7 w-20 rounded-full" />
       </header>
       <SpecialSalesStripShimmerCards />
     </div>

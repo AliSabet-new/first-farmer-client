@@ -25,7 +25,9 @@ export type ProductFeedApiItem = {
   promotionBadgeLabel?: string | null;
   promotionUntil?: string | null;
   promotionIsQuickSale?: boolean;
+  promotionIsSpecialSale?: boolean;
   promotionDiscountPercent?: number | null;
+  promotionStyleBadge?: string | null;
   processStatus?: string | null;
   sellerBadges?: SellerBadge[] | null;
 };
@@ -91,4 +93,8 @@ export type ProductFeedFilters = {
   userId?: number | null;
 };
 
-export type { CategoryOption, ProvinceOption, CityOption } from "@/features/ads/api/classified-feed.types";
+export type {
+  CategoryOption,
+  ProvinceOption,
+  CityOption,
+} from "@/features/ads/api/classified-feed.types";

@@ -95,10 +95,21 @@ export function processStatusToneClass(processStatus?: string | null): string {
 
 export function processStatusBadgeClass(processStatus?: string | null): string {
   const status = normalizeProcessStatus(processStatus);
-  if (status === "HARVESTING") return "bg-orange-100 text-orange-700";
-  if (status === "HARVESTED") return "bg-emerald-100 text-emerald-700";
-  if (status === "READY_TO_HARVEST") return "bg-emerald-100 text-emerald-700";
-  if (status === "PRE_SALE") return "bg-amber-100 text-amber-700";
-  if (status === "BEFORE_HARVEST") return "bg-emerald-50 text-emerald-800";
+  if (status === "HARVESTING") return "bg-green-50 text-[#009688]";
+  if (status === "HARVESTED") return "bg-blue-50 text-blue-700";
+  if (status === "READY_TO_HARVEST") return "bg-blue-50 text-blue-700";
+  if (status === "PRE_SALE") return "bg-orange-50 text-orange-700";
+  if (status === "BEFORE_HARVEST") return "bg-green-50 text-green-700";
   return "bg-gray-100 text-gray-600";
+}
+
+/** Text-only status colors for feed grid cards (no badge background). */
+export function processStatusBadgeTextClass(processStatus?: string | null): string {
+  const status = normalizeProcessStatus(processStatus);
+  if (status === "HARVESTING") return "text-[#009688]";
+  if (status === "HARVESTED") return "text-blue-700";
+  if (status === "READY_TO_HARVEST") return "text-blue-700";
+  if (status === "PRE_SALE") return "text-orange-700";
+  if (status === "BEFORE_HARVEST") return "text-green-700";
+  return "text-gray-600";
 }

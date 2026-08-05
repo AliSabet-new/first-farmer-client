@@ -293,6 +293,21 @@
   overflow: hidden !important;
 }
 
+/* Equal-height slides in the home special-sales strip */
+.special-sales-strip-swiper .swiper-wrapper {
+  align-items: stretch;
+}
+
+.special-sales-strip-swiper .swiper-slide {
+  display: flex;
+  height: auto;
+}
+
+.special-sales-strip-swiper .swiper-slide > * {
+  flex: 1;
+  width: 100%;
+}
+
 @keyframes shimmer {
   0% {
     transform: translateX(-120%);
@@ -347,6 +362,12 @@
 
 .admin-article-editor .ck-content {
   text-align: right;
+}
+
+.admin-article-editor .ck-content.article-content,
+.admin-article-editor .ck-editor__editable.ck-content {
+  color: #374151;
+  line-height: 2;
 }
 
 .admin-article-editor .ck-content figure.image,

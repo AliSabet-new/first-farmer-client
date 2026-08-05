@@ -14,6 +14,7 @@ import {
   estimateBlogReadingTimeMinutes,
 } from "@/features/blog/api/blog.utils";
 import type { BlogPostItem } from "@/features/blog/api/blog.types";
+import { BlogListCard } from "@/features/blog/components/blog-list-card.view";
 import { formatRelativeItemTime } from "@/lib/format-relative-time";
 import { cn } from "@/lib/utils";
 
@@ -32,9 +33,9 @@ const FeaturedArticle = ({ post }: { post: BlogPostItem }) => {
   return (
     <Link
       href={blogPostDetailPath(post.id)}
-      className="group relative block overflow-hidden bg-stone-900"
+      className="group relative mt-4 block overflow-hidden rounded-xl px-2"
     >
-      <div className="relative aspect-[4/3] w-full sm:aspect-[16/10]">
+      <div className="relative h-48 w-full overflow-hidden rounded-xl">
         {post.coverImageUrl ? (
           <Image
             src={post.coverImageUrl}
@@ -45,65 +46,22 @@ const FeaturedArticle = ({ post }: { post: BlogPostItem }) => {
             className="object-cover transition-transform duration-700 group-hover:scale-105"
           />
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-emerald-700 to-emerald-950" />
+          <div className="absolute inset-0 bg-linear-to-br from-emerald-700 to-emerald-950" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
+        <div className="absolute inset-0 bg-linear-to-t from-black/50 via-black/10 to-transparent" />
       </div>
 
-      <div className="absolute inset-x-0 bottom-0 z-10 space-y-2 p-4 pb-5">
-        <span className="inline-flex rounded-md bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white">
-          ویژه
-        </span>
-        <h2 className="text-[18px] font-extrabold leading-8 text-white drop-shadow">
+      <span className="absolute left-4 top-2 z-20 rounded-full bg-newreezGreen px-2 py-1 text-[11px] font-semibold text-white">
+        ویژه
+      </span>
+
+      <div className="absolute right-5 bottom-3 left-5 z-10">
+        <h2 className="line-clamp-2 text-lg font-extrabold text-white drop-shadow">
           {post.title}
         </h2>
-        {post.excerpt ? (
-          <p className="line-clamp-2 text-[12px] leading-6 text-white/80">{post.excerpt}</p>
-        ) : null}
-        <p className="flex items-center gap-1.5 text-[11px] text-white/65">
+        <p className="mt-1 flex items-center gap-1.5 text-[11px] text-white/75">
           <Clock3 className="size-3.5" />
           {[timeLabel, `${toFaDigits(minutes)} دقیقه`].filter(Boolean).join(" · ")}
-        </p>
-      </div>
-    </Link>
-  );
-};
-
-const ArticleRow = ({ post, priority = false }: { post: BlogPostItem; priority?: boolean }) => {
-  const minutes = estimateBlogReadingTimeMinutes(post.excerpt);
-  const timeLabel = formatRelativeItemTime(post.displayTime);
-
-  return (
-    <Link
-      href={blogPostDetailPath(post.id)}
-      className="group flex gap-3 overflow-hidden rounded-2xl border border-gray-100 bg-white p-2 shadow-sm transition hover:border-emerald-100 hover:shadow-md active:scale-[0.99]"
-    >
-      <div className="relative h-[92px] w-[92px] shrink-0 overflow-hidden rounded-xl bg-gray-100">
-        {post.coverImageUrl ? (
-          <Image
-            src={post.coverImageUrl}
-            alt=""
-            fill
-            sizes="92px"
-            aboveFold={priority}
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-emerald-100 to-emerald-200 text-lg font-bold text-emerald-700">
-            {post.title.charAt(0)}
-          </div>
-        )}
-      </div>
-
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 py-0.5 pe-1">
-        <h3 className="line-clamp-2 text-[13px] font-bold leading-6 text-gray-900">
-          {post.title}
-        </h3>
-        {post.excerpt ? (
-          <p className="line-clamp-1 text-[11px] leading-5 text-gray-500">{post.excerpt}</p>
-        ) : null}
-        <p className="text-[10px] font-medium text-gray-400">
-          {[timeLabel, `${toFaDigits(minutes)} دقیقه مطالعه`].filter(Boolean).join(" · ")}
         </p>
       </div>
     </Link>
@@ -142,7 +100,7 @@ export const BlogTagPageView = ({ slug, onBack }: BlogTagPageViewProps) => {
   const rest = items.slice(1);
 
   return (
-    <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-[#f4f5f7] pb-28" dir="rtl">
+    <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-28" dir="rtl">
       <MobileTabBarWithSuspense reserveSpace={false} />
 
       <header
@@ -169,18 +127,21 @@ export const BlogTagPageView = ({ slug, onBack }: BlogTagPageViewProps) => {
         </div>
       </header>
 
-      <section className={cn(isInitialLoading || isEmpty || isError ? "px-3 pt-2 pb-4" : "pb-4")}>
+      <section
+        className={cn(
+          isInitialLoading || isEmpty || isError ? "px-2 pt-2 pb-4" : "px-2 pb-4",
+        )}
+      >
         {isError ? (
-          <div className="rounded-2xl border border-red-100 bg-red-50 px-4 py-10 text-center text-sm text-red-700">
+          <div className="rounded-md border px-4 py-10 text-center text-sm text-gray-600">
             خطا در بارگذاری مقالات
           </div>
         ) : isInitialLoading ? (
-          <div className="space-y-2">
-            <div className="aspect-[4/3] animate-pulse bg-gray-200" />
-            <div className="space-y-2 px-3">
-              <div className="h-[96px] animate-pulse rounded-2xl bg-gray-200" />
-              <div className="h-[96px] animate-pulse rounded-2xl bg-gray-200" />
-            </div>
+          <div className="grid grid-cols-1 gap-3 pb-4">
+            <div className="h-48 animate-pulse rounded-xl bg-gray-200" />
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div key={index} className="h-28 animate-pulse rounded-md bg-gray-200" />
+            ))}
           </div>
         ) : isEmpty ? (
           <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
@@ -199,9 +160,9 @@ export const BlogTagPageView = ({ slug, onBack }: BlogTagPageViewProps) => {
             {items[0] ? <FeaturedArticle post={items[0]} /> : null}
 
             {rest.length > 0 ? (
-              <div className="mt-2 space-y-2 px-3">
+              <div className="mt-2 grid grid-cols-1 gap-3 pb-4">
                 {rest.map((post, index) => (
-                  <ArticleRow key={post.id} post={post} priority={index < 2} />
+                  <BlogListCard key={post.id} post={post} priority={index < 2} />
                 ))}
               </div>
             ) : null}
@@ -211,7 +172,9 @@ export const BlogTagPageView = ({ slug, onBack }: BlogTagPageViewProps) => {
                 {isFetchingNextPage ? <Loader2 className="size-4 animate-spin" /> : null}
               </div>
             ) : items.length > 1 ? (
-              <p className="py-3 text-center text-[11px] text-gray-400">همه مطالب این موضوع</p>
+              <p className="py-3 text-center text-[11px] text-gray-400">
+                همه مطالب این موضوع
+              </p>
             ) : null}
           </>
         )}

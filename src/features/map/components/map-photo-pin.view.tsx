@@ -89,9 +89,8 @@ export const MapPhotoPin = ({
           {statusLabel ? (
             <span
               className={cn(
-                "absolute -bottom-1.25 left-1/2 z-4 w-max -translate-x-1/2 whitespace-nowrap rounded-full px-1 py-0.5  text-[9px] font-semibold leading-none tracking-tight ring-1 ring-white/90",
+                "absolute -bottom-1.25 left-1/2 z-4 w-max -translate-x-1/2 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[9px] font-semibold leading-none tracking-tight ring-1 ring-white/90",
                 statusChipClass(item.processStatus),
-                selected && "-bottom-1.5 px-2 py-0.5 text-[9px]",
               )}
             >
               {statusLabel}

@@ -42,7 +42,9 @@ export const normalizeProductFeedItem = (item: ProductFeedApiItem): ProductFeedI
   const discountPercent =
     item.promotionDiscountPercent != null && item.promotionDiscountPercent > 0
       ? item.promotionDiscountPercent
-      : item.discount != null && Number(item.discount) > 0
+      : !item.promotionIsSpecialSale &&
+          item.discount != null &&
+          Number(item.discount) > 0
         ? Number(item.discount)
         : null;
   const discountedPrice =

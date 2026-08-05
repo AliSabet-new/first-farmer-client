@@ -8,6 +8,8 @@ import {
   formatRelativeItemTime,
   shouldShowRelativeItemTime,
 } from "@/lib/format-relative-time";
+import { processStatusBadgeClass } from "@/features/products/utils/process-status";
+import { cn } from "@/lib/utils";
 
 import type { OwnerProductCardProps } from "@/features/home/components/landing-owner-products/components/owner-product-card/types";
 
@@ -78,7 +80,12 @@ export const OwnerProductCard = ({
         {(item.processStatusLabel || weightText) && (
           <div className="flex items-center justify-between gap-2">
             {item.processStatusLabel ? (
-              <span className="inline-flex shrink-0 items-center rounded-md bg-[#d1d1d1] px-1.5 py-0.5 text-[9px] font-medium text-muted-foreground">
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[9px] font-semibold",
+                  processStatusBadgeClass(item.processStatus),
+                )}
+              >
                 {item.processStatusLabel}
               </span>
             ) : (

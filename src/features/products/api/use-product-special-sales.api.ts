@@ -8,6 +8,8 @@ import { formatCurrency } from "@/lib/format-currency";
 
 import { resolveProductCoverUrl } from "@/features/ads/api/listing-media.utils";
 import type { ProductFeedApiItem } from "@/features/products/api/product-feed.types";
+import { formatProductWeight } from "@/features/products/api/product-feed.utils";
+import { getProcessStatusDisplayLabel } from "@/features/products/utils/process-status";
 
 export type ProductSpecialSaleItem = {
   id: number;
@@ -19,6 +21,10 @@ export type ProductSpecialSaleItem = {
   discountPercent: number | null;
   href: string;
   promotionUntil: string | null;
+  promotionStyleBadge: string | null;
+  weightLabel: string | null;
+  processStatus: string | null;
+  processStatusLabel: string | null;
 };
 
 type SpecialSalesApiResponse = {
@@ -36,11 +42,16 @@ const normalizeItem = (item: ProductFeedApiItem): ProductSpecialSaleItem => {
   const discountPercent =
     item.promotionDiscountPercent != null && item.promotionDiscountPercent > 0
       ? item.promotionDiscountPercent
-      : item.discount != null && Number(item.discount) > 0
-        ? Number(item.discount)
-        : null;
+      : null;
   const discountedPrice =
-    hasPrice && discountPercent != null ? Math.round(price * (1 - discountPercent / 100)) : null;
+    hasPrice && discountPercent != null
+      ? Math.round(price * (1 - discountPercent / 100))
+      : null;
+
+  const formattedWeight = formatProductWeight(
+    item.weight != null ? String(item.weight) : null,
+    item.weightUnit,
+  );
 
   return {
     id: item.id,
@@ -48,10 +59,18 @@ const normalizeItem = (item: ProductFeedApiItem): ProductSpecialSaleItem => {
     coverImageUrl,
     cityName: item.cityName,
     priceLabel: hasPrice ? formatCurrency(price) : null,
-    discountedPriceLabel: discountedPrice != null ? formatCurrency(discountedPrice) : null,
+    discountedPriceLabel:
+      discountedPrice != null ? formatCurrency(discountedPrice) : null,
     discountPercent,
     href: `/products/${item.id}`,
     promotionUntil: item.promotionUntil ?? null,
+    promotionStyleBadge: item.promotionStyleBadge ?? null,
+    weightLabel:
+      formattedWeight.label && formattedWeight.unit
+        ? `${formattedWeight.label} ${formattedWeight.unit}`
+        : formattedWeight.label,
+    processStatus: item.processStatus ?? null,
+    processStatusLabel: getProcessStatusDisplayLabel(item.processStatus),
   };
 };
 

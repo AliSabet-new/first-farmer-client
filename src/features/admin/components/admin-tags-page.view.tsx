@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDebounce } from "@/hooks/use-debounce";
 import { adminApi } from "@/features/admin/api/admin.api";
+import type { ApiResponse } from "@/features/admin/api/admin.types";
 import { adminContentTagsQueryKey } from "@/features/admin/api/use-admin-content-tags.api";
 import { AdminAddButton } from "@/features/admin/components/admin-add-button";
 import { AdminDetailSheet } from "@/features/admin/components/admin-detail-sheet";
@@ -18,6 +19,7 @@ import { ConfirmDeleteDialog } from "@/features/admin/components/confirm-delete-
 import { TagForm } from "@/features/admin/components/forms/tag-form.view";
 import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-sheet";
 import { ADMIN_SEARCH_DEBOUNCE_MS } from "@/features/admin/utils/admin-format.utils";
+import { apiForm } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
 type DisplayStyle = "AUTO" | "BOLD" | "NORMAL" | "BANNER";
@@ -29,6 +31,7 @@ type AdminTag = {
   displayStyle?: DisplayStyle;
   isBold?: boolean;
   sortOrder?: number;
+  icon?: string | null;
   articleCount?: number;
   videoCount?: number;
   usageCount?: number;
@@ -41,7 +44,7 @@ const STYLE_OPTIONS: Array<{
 }> = [
   { value: "BOLD", label: "بزرگ" },
   { value: "NORMAL", label: "مربع" },
-  { value: "BANNER", label: "بنر" },
+  { value: "BANNER", label: "تمام‌عرض" },
   { value: "AUTO", label: "خودکار" },
 ];
 
@@ -172,11 +175,30 @@ export const AdminTagsPage = () => {
 
   const saveMutation = useMutation({
     mutationFn: async (body: Record<string, unknown>) => {
+      const iconFile = body.iconFile instanceof File ? body.iconFile : null;
+      const clearIcon = body.clearIcon === true;
+      const { iconFile: _iconFile, clearIcon: _clearIcon, ...fields } = body;
+
+      if (iconFile || clearIcon) {
+        const formData = new FormData();
+        Object.entries(fields).forEach(([key, value]) => {
+          if (value == null || value === "") return;
+          formData.append(key, String(value));
+        });
+        if (clearIcon) formData.append("clearIcon", "true");
+        if (iconFile) formData.append("icon", iconFile);
+        if (mode === "create") {
+          return apiForm.post<ApiResponse<AdminTag>>("/admin/tags", { body: formData });
+        }
+        if (recordId == null) throw new Error("شناسه مشخص نیست");
+        return apiForm.patch<ApiResponse<AdminTag>>(`/admin/tags/${recordId}`, { body: formData });
+      }
+
       if (mode === "create") {
-        return adminApi.create<AdminTag, Record<string, unknown>>("tags", body);
+        return adminApi.create<AdminTag, Record<string, unknown>>("tags", fields);
       }
       if (recordId == null) throw new Error("شناسه مشخص نیست");
-      return adminApi.update<AdminTag, Record<string, unknown>>("tags", recordId, body);
+      return adminApi.update<AdminTag, Record<string, unknown>>("tags", recordId, fields);
     },
     onSuccess: async () => {
       toast.success(mode === "create" ? "برچسب ایجاد شد" : "برچسب ذخیره شد");
@@ -212,7 +234,7 @@ export const AdminTagsPage = () => {
     <section className="space-y-5" dir="rtl">
       <AdminPageHeader
         title="برچسب‌های بلاگ"
-        description="با یک کلیک مشخص کنید هر موضوع در موزاییک بلاگ بزرگ، مربع یا بنر باشد"
+        description="با یک کلیک مشخص کنید هر موضوع در موزاییک بلاگ بزرگ، مربع یا تمام‌عرض باشد"
         action={<AdminAddButton label="برچسب جدید" onClick={openCreate} />}
       />
 
@@ -221,7 +243,7 @@ export const AdminTagsPage = () => {
           [
             ["BOLD", "بزرگ"],
             ["NORMAL", "مربع"],
-            ["BANNER", "بنر"],
+            ["BANNER", "تمام‌عرض"],
             ["AUTO", "خودکار"],
           ] as const
         ).map(([key, label]) => (

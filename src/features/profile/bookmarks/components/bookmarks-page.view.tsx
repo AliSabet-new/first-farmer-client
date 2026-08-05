@@ -208,7 +208,7 @@ const ArticlesPanel = ({
 
   return (
     <div className="space-y-3">
-      <div className="flex w-full flex-col gap-[2px] overflow-hidden rounded-2xl bg-white">
+      <div className="grid grid-cols-1 gap-3">
         {items.map((item) => (
           <ArticleListCard key={item.id} item={item} />
         ))}

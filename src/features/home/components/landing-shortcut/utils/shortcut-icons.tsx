@@ -14,13 +14,20 @@ const ICONS: Record<LandingShortcutIconKey, string> = {
   videos: "/icons/videos.png",
   articles: "/icons/articles.png",
   events: "/icons/events.png",
+  applySupplier: "/icons/apply-supplier.webp",
   specials: "/icons/specials.png",
   productsMap: "/icons/products-map.png",
   analytics: "/icons/analytics.png",
-  suppliers: "/icons/suppliers.png",
+  suppliers: "/icons/suppliers.webp",
   equipmentDrone: DRONE_ICON_SRC,
   equipmentCombine: COMBINE_ICON_SRC,
 };
+
+/** Line-art icons ship with heavy in-file padding; scale up to match photo tiles. */
+const PADDED_LINE_ICON_KEYS = new Set<LandingShortcutIconKey>([
+  "applySupplier",
+  "suppliers",
+]);
 
 type ShortcutIconProps = {
   iconKey: LandingShortcutIconKey;
@@ -37,6 +44,7 @@ export const ShortcutIcon = ({
   priority = false,
 }: ShortcutIconProps) => {
   const src = ICONS[iconKey] ?? ICONS.product;
+  const isPaddedLineIcon = PADDED_LINE_ICON_KEYS.has(iconKey);
 
   return (
     <Image
@@ -47,7 +55,10 @@ export const ShortcutIcon = ({
       aboveFold={priority}
       priority={priority}
       className={cn(
-        "object-cover transition duration-200 group-hover:scale-[1.03]",
+        "transition duration-200",
+        isPaddedLineIcon
+          ? "object-contain scale-[1.25] group-hover:scale-[1.3]"
+          : "object-cover group-hover:scale-[1.03]",
         className,
       )}
     />

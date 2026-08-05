@@ -21,7 +21,9 @@ export type ClassifiedFeedApiItem = {
   promotionBadgeLabel?: string | null;
   promotionUntil?: string | null;
   promotionIsQuickSale?: boolean;
+  promotionIsSpecialSale?: boolean;
   promotionDiscountPercent?: number | null;
+  promotionStyleBadge?: string | null;
   sellerBadges?: SellerBadge[] | null;
 };
 

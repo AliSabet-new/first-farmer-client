@@ -21,7 +21,8 @@ import { AdsFilterBar } from "@/features/ads/components/ads-filter-bar";
 import { AdsLocationSheet } from "@/features/ads/components/ads-location-sheet";
 import { useClassifiedCategories } from "@/features/ads/api/use-classified-categories.api";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
-import { ProductListCard } from "@/features/products/components/product-list-card";
+import { usePinnedFilterBar } from "@/features/ads/hooks/use-pinned-filter-bar";
+import { ProductGridCard } from "@/features/products/components/product-grid-card";
 import { ProductsEmptyState } from "@/features/products/components/products-empty-state";
 import { ProductsFilterDrawer } from "@/features/products/components/products-filter-drawer";
 import { ProductsListRestoreOverlay, ProductsListRestoreShell } from "@/features/products/components/products-list-restore";
@@ -72,6 +73,13 @@ export const ProductsFeed = () => {
   const searchBarRef = useRef<HTMLDivElement>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const [searchBarHeight, setSearchBarHeight] = useState(0);
+  const {
+    filterBarRef,
+    sentinelRef,
+    filterBarHeight,
+    isPinned: isFilterPinned,
+    pinnedTop,
+  } = usePinnedFilterBar(searchBarHeight);
 
   const { data: categories = [] } = useClassifiedCategories("OWNER_PRODUCT");
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
@@ -405,10 +413,20 @@ export const ProductsFeed = () => {
       >
         {showSpecialSales && <ProductsSpecialSalesStrip />}
 
+        <div ref={sentinelRef} className="h-px w-full" aria-hidden />
+
+        {isFilterPinned ? (
+          <div style={{ height: filterBarHeight }} aria-hidden />
+        ) : null}
+
         <div
-          className="sticky z-40 w-full border-t border-gray-100 bg-slate-50/95 shadow-sm backdrop-blur-sm"
+          ref={filterBarRef}
+          className={cn(
+            "z-40 w-full border-t border-gray-100 bg-slate-50/95 shadow-sm backdrop-blur-sm",
+            isFilterPinned && "fixed inset-x-0 mx-auto max-w-md",
+          )}
           style={{
-            top: searchBarHeight > 0 ? `${searchBarHeight}px` : "3.5rem",
+            top: isFilterPinned ? pinnedTop : undefined,
             zIndex: Z_INDEX.appHeader - 1,
           }}
         >
@@ -441,9 +459,9 @@ export const ProductsFeed = () => {
           <ProductsEmptyState variant={hasListFilters ? "no-results" : "empty"} />
         ) : !isWaitingForListData ? (
           <ProductsListRestoreShell isRestoring={isPositioningScroll}>
-            <div className="flex w-full flex-col gap-[2px] overflow-hidden">
+            <div className="grid grid-cols-2 gap-2 px-3 py-3">
               {items.map((item) => (
-                <ProductListCard key={item.id} item={item} />
+                <ProductGridCard key={item.id} item={item} />
               ))}
             </div>
 

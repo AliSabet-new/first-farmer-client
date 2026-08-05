@@ -16,6 +16,7 @@ type GrantPromotionBody = {
   type?: ListingPromotionType;
   discountPercent?: number;
   specialSaleDays?: number;
+  promotionStyleBadge?: string | null;
 };
 
 export const useAdminGrantPromotion = (

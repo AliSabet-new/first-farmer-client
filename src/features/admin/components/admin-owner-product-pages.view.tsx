@@ -205,6 +205,9 @@ export const AdminOwnerProductEditPage = ({ productId }: { productId: number }) 
             currentBadge={
               typeof detail.promotionBadgeLabel === "string" ? detail.promotionBadgeLabel : null
             }
+            currentStyleBadge={
+              typeof detail.promotionStyleBadge === "string" ? detail.promotionStyleBadge : null
+            }
             invalidateKeys={[["admin", RESOURCE], ["admin", RESOURCE, "detail", String(productId)]]}
           />
 

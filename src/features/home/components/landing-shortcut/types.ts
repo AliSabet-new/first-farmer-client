@@ -7,6 +7,7 @@ export type LandingShortcutIconKey =
   | "magazine"
   | "articles"
   | "events"
+  | "applySupplier"
   | "specials"
   | "productsMap"
   | "analytics"
@@ -55,6 +56,14 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     iconKey: "analytics",
   },
   {
+    id: "apply-supplier",
+    title: "ثبت‌نام تأمین‌کننده",
+    href: "/suppliers/apply-intro",
+    iconKey: "applySupplier",
+    disable: true,
+    badgeLabel: "به‌زودی",
+  },
+  {
     id: "articles",
     title: "مجله",
     href: "/blog",
@@ -66,12 +75,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     href: "/videos",
     iconKey: "videos",
   },
-  {
-    id: "events",
-    title: "رویدادها",
-    href: "/events",
-    iconKey: "events",
-  },
+ 
 
   // {
   //   id: "equipment-drone",

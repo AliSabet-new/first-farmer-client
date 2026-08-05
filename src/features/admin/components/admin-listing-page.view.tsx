@@ -348,6 +348,9 @@ export const AdminListingPage = ({
                   currentBadge={
                     typeof detail.promotionBadgeLabel === "string" ? detail.promotionBadgeLabel : null
                   }
+                  currentStyleBadge={
+                    typeof detail.promotionStyleBadge === "string" ? detail.promotionStyleBadge : null
+                  }
                   invalidateKeys={[["admin", resourcePath], ["admin", resourcePath, "detail", String(recordId)]]}
                 />
               ) : null}

@@ -14,6 +14,7 @@ type PurchasePromotionBody = {
   type: ListingPromotionType;
   discountPercent?: number;
   specialSaleDays?: number;
+  promotionStyleBadge?: string;
 };
 
 type PurchasePromotionResponse = {

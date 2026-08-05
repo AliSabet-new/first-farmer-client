@@ -205,11 +205,15 @@ export const navigateInAppBack = (
 
   popCurrentAndStaleChildren();
 
-  let target = stack[stack.length - 1];
+  let target = popSkippedBackTargets(stack, current);
   writeStack(stack);
 
   const fallback = normalizeNavigationEntry(fallbackHref || "/");
   if (!target || target === current) {
+    target = fallback;
+  }
+
+  if (shouldSkipBackNavigation(current, target)) {
     target = fallback;
   }
 
@@ -246,6 +250,7 @@ export const canNavigateBackInApp = (): boolean => {
   ) {
     withoutCurrent.pop();
   }
+  popSkippedBackTargets(withoutCurrent, current);
   return withoutCurrent.length > 0;
 };
 
@@ -255,6 +260,71 @@ export const isPathUnder = (parentPath: string, childPath: string): boolean => {
   const child = childPath.replace(/\/$/, "") || "/";
   if (child === parent) return true;
   return child.startsWith(`${parent}/`);
+};
+
+const navigationPathOnly = (entry: string): string => {
+  const path = entry.split("?")[0] ?? entry;
+  const normalized = path.replace(/\/+$/, "");
+  return normalized || "/";
+};
+
+const SUPPLIER_APPLY_PATH = /^\/suppliers\/apply/;
+const PROFILE_BUSINESS_HUB_PATH = /^\/profile\/business$/;
+
+/** Back from business hub must not re-enter the supplier apply wizard. */
+const shouldSkipBackNavigation = (from: string, to: string): boolean => {
+  const fromPath = navigationPathOnly(from);
+  const toPath = navigationPathOnly(to);
+  return (
+    PROFILE_BUSINESS_HUB_PATH.test(fromPath) && SUPPLIER_APPLY_PATH.test(toPath)
+  );
+};
+
+const popSkippedBackTargets = (
+  stack: string[],
+  current: string,
+): string | undefined => {
+  let target = stack[stack.length - 1];
+  while (target && shouldSkipBackNavigation(current, target)) {
+    stack.pop();
+    target = stack[stack.length - 1];
+  }
+  return target;
+};
+
+/**
+ * Leave a multi-step flow without `push` duplicates.
+ * Replaces to `href` and strips apply-flow entries from the tracked stack.
+ */
+export const navigateReplaceTo = (
+  router: NavRouter,
+  href: string,
+  options?: { dropPathPattern?: RegExp },
+): void => {
+  const target = normalizeNavigationEntry(href);
+  const current = normalizeNavigationEntry(getNavigationEntry());
+  const stack = readStack();
+  const dropPattern = options?.dropPathPattern ?? SUPPLIER_APPLY_PATH;
+
+  while (stack.length > 0 && stack[stack.length - 1] === current) {
+    stack.pop();
+  }
+  while (
+    stack.length > 0 &&
+    dropPattern.test(navigationPathOnly(stack[stack.length - 1]!))
+  ) {
+    stack.pop();
+  }
+
+  const existingIdx = stack.lastIndexOf(target);
+  if (existingIdx >= 0) {
+    writeStack(stack.slice(0, existingIdx + 1));
+  } else {
+    writeStack([...stack, target]);
+  }
+
+  setBackPending(true);
+  router.replace(target);
 };
 
 export const resolveBackTarget = (

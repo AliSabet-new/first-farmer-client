@@ -72,9 +72,13 @@ export const ProductReviewForm = forwardRef<
     setError("");
 
     try {
+      const trimmedBody = body.trim();
+      const hasScore = rating > 0;
+      const hasLongBody = trimmedBody.length >= MIN_BODY_LENGTH;
+
       await createReview.mutateAsync({
-        body: body.trim() || undefined,
-        score: rating > 0 ? rating : undefined,
+        body: hasLongBody ? trimmedBody : undefined,
+        score: hasScore ? rating : undefined,
         replyToId: replyToId ?? undefined,
       });
       toast.success("نظر شما ثبت شد و پس از تأیید نمایش داده می‌شود");

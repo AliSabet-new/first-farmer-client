@@ -102,6 +102,8 @@ export const normalizeBlogTagItem = (item: BlogTagApiItem): BlogTagApiItem => ({
   postCount: item.postCount ?? 0,
   coverImagePath: item.coverImagePath ?? null,
   coverImageUrl: resolveBlogMediaUrl(item.coverImagePath ?? item.coverImageUrl),
+  icon: item.icon ?? null,
+  iconUrl: resolveBlogMediaUrl(item.icon ?? item.iconUrl),
   displayStyle: item.displayStyle ?? (item.isBold ? "BOLD" : "AUTO"),
   isBold: Boolean(item.isBold) || item.displayStyle === "BOLD",
   sortOrder: item.sortOrder ?? 0,

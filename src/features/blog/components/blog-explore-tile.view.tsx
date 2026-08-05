@@ -32,6 +32,18 @@ const TONE_GRADIENT: Record<BlogCategoryBadgeTone, string> = {
 const toFaDigits = (value: number) =>
   new Intl.NumberFormat("fa-IR", { useGrouping: false }).format(value);
 
+const isVideoTag = (tag: BlogTagApiItem) => {
+  if (resolveBlogCategoryTone(tag.name) === "video") return true;
+  const slug = tag.slug?.toLowerCase() ?? "";
+  const name = tag.name?.toLowerCase() ?? "";
+  return (
+    slug.includes("video") ||
+    name.includes("ویدیو") ||
+    name.includes("ویدئو") ||
+    name.includes("video")
+  );
+};
+
 export const BlogExploreTile = ({
   tag,
   variant = "square",
@@ -42,6 +54,9 @@ export const BlogExploreTile = ({
   const count = tag.postCount ?? 0;
   const isBanner = variant === "banner";
   const isHero = variant === "hero";
+  const iconUrl = tag.iconUrl?.trim() || null;
+  const showVideoPlay = !iconUrl && isVideoTag(tag);
+  const showCenterBadge = Boolean(iconUrl || showVideoPlay);
 
   return (
     <Link
@@ -76,11 +91,39 @@ export const BlogExploreTile = ({
         )}
       />
 
-      {isBanner ? (
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 px-4">
-          <span className="flex size-12 items-center justify-center rounded-full bg-white/20 text-white shadow-lg ring-2 ring-white/35 backdrop-blur-md transition duration-300 group-hover:scale-105 group-active:scale-95">
-            <Play size={22} className="ms-0.5 fill-white" />
+      {showCenterBadge ? (
+        <div
+          className={cn(
+            "absolute inset-0 z-10 flex items-center justify-center pointer-events-none",
+            isBanner ? "pb-8" : "pb-6",
+          )}
+        >
+          <span
+            className={cn(
+              "flex items-center justify-center rounded-full bg-white/20 text-white shadow-lg ring-2 ring-white/35 backdrop-blur-md transition duration-300 group-hover:scale-105 group-active:scale-95",
+              isBanner || isHero ? "size-12" : "size-9",
+            )}
+          >
+            {iconUrl ? (
+              <Image
+                src={iconUrl}
+                alt=""
+                width={isBanner || isHero ? 28 : 22}
+                height={isBanner || isHero ? 28 : 22}
+                className="object-contain"
+              />
+            ) : (
+              <Play
+                size={isBanner || isHero ? 22 : 16}
+                className="ms-0.5 fill-white"
+              />
+            )}
           </span>
+        </div>
+      ) : null}
+
+      {isBanner ? (
+        <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-1 px-4 pb-3.5 pt-8">
           <h3 className="text-[15px] font-extrabold tracking-tight text-white drop-shadow">
             {tag.name}
           </h3>

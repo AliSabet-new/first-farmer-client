@@ -50,6 +50,7 @@ export const BannerCarousel = ({ items }: BannerCarouselProps) => {
               alt={item.alt}
               fill
               sizes={BANNER_IMAGE_SIZES}
+              aboveFold={index === 0}
               priority={index < 2}
               className="object-cover object-center"
             />

@@ -25,6 +25,7 @@ import type {
 import { MapMarkerSheet } from "@/features/map/components/map-marker-sheet.view";
 import { MapPhotoPin } from "@/features/map/components/map-photo-pin.view";
 import { MapProductRail } from "@/features/map/components/map-product-rail.view";
+import { MapSearchBar } from "@/features/map/components/map-search-bar.view";
 import { MapStyleDock } from "@/features/map/components/map-style-dock.view";
 import {
   accuracyCircleGeoJson,
@@ -63,7 +64,10 @@ const USER_ACCURACY_LINE_LAYER_ID = "user-accuracy-line";
 
 const INTERACTIVE_LAYER_IDS = [CLUSTER_LAYER_ID, UNCLUSTERED_HIT_LAYER_ID];
 const PRODUCT_LAYERS = ["products"] as const;
+const MAP_MARKERS_LIMIT = 300;
 const PHOTO_PIN_MIN_ZOOM = 9.5;
+/** Newest listing always uses the photo pin, even when zoomed out. */
+const LATEST_PHOTO_PIN_COUNT = 1;
 const MAP_LAYER_OPTIONS = [
   "default",
   "satellite",
@@ -82,6 +86,13 @@ const mapLayerParser = parseAsStringEnum<MapBaseStyleId>([...MAP_LAYER_OPTIONS])
 
 const markerKey = (item: Pick<MapMarkerItem, "kind" | "id">) =>
   `${item.kind}:${item.id}`;
+
+const markerRecency = (item: MapMarkerItem) => {
+  const raw = item.publishedAt ?? item.createdAt;
+  if (!raw) return 0;
+  const time = new Date(raw).getTime();
+  return Number.isFinite(time) ? time : 0;
+};
 
 const readNumberProp = (
   feature: { properties?: Record<string, unknown> | null },
@@ -118,14 +129,46 @@ export const MapPageView = () => {
   const [zoom, setZoom] = useState(IRAN_CENTER.zoom);
   const [visiblePinIds, setVisiblePinIds] = useState<number[]>([]);
   const [railCollapseSignal, setRailCollapseSignal] = useState(0);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const { data, isLoading, isError } = useMapMarkers(
     [...PRODUCT_LAYERS],
-    80,
+    MAP_MARKERS_LIMIT,
   );
 
-  const items = data?.items ?? [];
-  const geojson = useMemo(() => markersToGeoJson(items), [items]);
+  const allItems = data?.items ?? [];
+  const searchTerm = useMemo(
+    () =>
+      searchQuery
+        .trim()
+        .toLowerCase()
+        .replace(/\u064a/g, "\u06cc")
+        .replace(/\u0643/g, "\u06a9"),
+    [searchQuery],
+  );
+
+  const items = useMemo(() => {
+    if (!searchTerm) return allItems;
+    return allItems.filter((item) => {
+      const haystack = [
+        item.title,
+        item.cityName,
+        item.provinceName,
+        item.locationLabel,
+        item.address,
+        item.district,
+        item.processStatusLabel,
+        item.weightLabel,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .replace(/\u064a/g, "\u06cc")
+        .replace(/\u0643/g, "\u06a9");
+      return haystack.includes(searchTerm);
+    });
+  }, [allItems, searchTerm]);
+
   const showPhotoPins = zoom >= PHOTO_PIN_MIN_ZOOM;
 
   const itemsByKey = useMemo(() => {
@@ -140,12 +183,39 @@ export const MapPageView = () => {
     return lookup;
   }, [items]);
 
+  const latestPins = useMemo(() => {
+    return [...items]
+      .sort((a, b) => markerRecency(b) - markerRecency(a) || b.id - a.id)
+      .slice(0, LATEST_PHOTO_PIN_COUNT);
+  }, [items]);
+
+  const latestPinIds = useMemo(
+    () => new Set(latestPins.map((item) => item.id)),
+    [latestPins],
+  );
+
+  const geojson = useMemo(() => {
+    // Keep newest pins out of clusters so they always show as photo markers.
+    const clustered = items.filter((item) => !latestPinIds.has(item.id));
+    return markersToGeoJson(clustered);
+  }, [items, latestPinIds]);
+
   const visiblePins = useMemo(() => {
-    if (!showPhotoPins) return [];
-    return visiblePinIds
-      .map((id) => itemsById.get(id))
-      .filter((item): item is MapMarkerItem => item != null);
-  }, [itemsById, showPhotoPins, visiblePinIds]);
+    const byId = new Map<number, MapMarkerItem>();
+
+    for (const item of latestPins) {
+      byId.set(item.id, item);
+    }
+
+    if (showPhotoPins) {
+      for (const id of visiblePinIds) {
+        const item = itemsById.get(id);
+        if (item) byId.set(item.id, item);
+      }
+    }
+
+    return [...byId.values()];
+  }, [itemsById, latestPins, showPhotoPins, visiblePinIds]);
 
   const clearRoute = useCallback(() => {
     setRouteGeoJson(null);
@@ -405,6 +475,35 @@ export const MapPageView = () => {
     didFitBounds.current = true;
   }, [items]);
 
+  useEffect(() => {
+    if (!searchTerm || items.length === 0 || !mapRef.current) return;
+
+    if (items.length === 1) {
+      const item = items[0]!;
+      mapRef.current.easeTo({
+        center: [item.longitude, item.latitude],
+        zoom: Math.max(mapRef.current.getZoom(), 12.5),
+        duration: 800,
+        padding: { top: 140, bottom: 220, left: 48, right: 48 },
+      });
+      return;
+    }
+
+    const lngs = items.map((item) => item.longitude);
+    const lats = items.map((item) => item.latitude);
+    mapRef.current.fitBounds(
+      [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)],
+      ],
+      {
+        padding: { top: 140, bottom: 200, left: 56, right: 56 },
+        duration: 900,
+        maxZoom: 13,
+      },
+    );
+  }, [items, searchTerm]);
+
   return (
     <div className="map-experience fixed inset-0 z-[200] overflow-hidden bg-background">
       <style
@@ -554,7 +653,11 @@ export const MapPageView = () => {
             offset={[0, 0]}
             style={{
               zIndex:
-                selected?.id === item.id || routeTargetId === item.id ? 20 : 10,
+                selected?.id === item.id || routeTargetId === item.id
+                  ? 30
+                  : latestPinIds.has(item.id)
+                    ? 18
+                    : 10,
             }}
           >
             <MapPhotoPin
@@ -649,21 +752,21 @@ export const MapPageView = () => {
           <button
             type="button"
             onClick={goBack}
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl border border-border/70 bg-background/95 text-foreground shadow-md backdrop-blur-md transition hover:bg-background"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-[1.35rem] border border-border/70 bg-background/95 text-foreground shadow-md backdrop-blur-md transition hover:bg-background"
             aria-label="بازگشت"
           >
             <ChevronRight className="size-5" />
           </button>
 
-          <div className="min-w-0 flex-1 rounded-2xl border border-border/70 bg-background/95 px-3.5 py-2.25 text-center shadow-md backdrop-blur-md">
-            <p className="text-[13px] font-semibold leading-5 tracking-tight text-foreground">
-              محصولات سرِ زمین
-            </p>
-            {/* <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
-              (محصولات در حال برداشت و قبل از برداشت)
-            </p> */}
-           
-          </div>
+          <MapSearchBar
+            items={allItems}
+            query={searchQuery}
+            onQueryChange={setSearchQuery}
+            onSelect={(item) => {
+              setSearchQuery(item.title);
+              focusItem(item);
+            }}
+          />
         </motion.div>
       </header>
 
@@ -671,7 +774,7 @@ export const MapPageView = () => {
         initial={{ x: 20, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 280, damping: 24, delay: 0.1 }}
-        className="absolute right-3 top-[max(6.75rem,calc(env(safe-area-inset-top)+5.75rem))] z-20 flex flex-col items-end gap-2"
+        className="absolute right-3 top-[max(7.25rem,calc(env(safe-area-inset-top)+6.25rem))] z-20 flex flex-col items-end gap-2"
       >
         <MapStyleDock
           baseStyle={baseStyle}
@@ -703,7 +806,7 @@ export const MapPageView = () => {
         </div>
       ) : null}
 
-      {!isLoading && !isError && items.length === 0 ? (
+      {!isLoading && !isError && allItems.length === 0 ? (
         <div className="pointer-events-none absolute inset-x-0 top-1/2 z-20 flex -translate-y-1/2 justify-center px-6">
           <div className="max-w-sm rounded-[1.7rem] border border-white/15 bg-black/55 px-5 py-6 text-center shadow-2xl backdrop-blur-2xl">
             <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-primary/25 to-secondary/15 text-primary">
@@ -715,6 +818,17 @@ export const MapPageView = () => {
             <p className="mt-2 text-xs leading-6 text-white/55">
               با ثبت موقعیت روی محصول، اینجا به‌صورت خوشه و پین عکسی دیده
               می‌شود.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {!isLoading && !isError && allItems.length > 0 && searchTerm && items.length === 0 ? (
+        <div className="pointer-events-none absolute inset-x-0 top-1/2 z-20 flex -translate-y-1/2 justify-center px-6">
+          <div className="max-w-sm rounded-[1.7rem] border border-white/15 bg-black/55 px-5 py-5 text-center shadow-2xl backdrop-blur-2xl">
+            <p className="text-sm font-black text-white">نتیجه‌ای روی نقشه پیدا نشد</p>
+            <p className="mt-2 text-xs leading-6 text-white/55">
+              جستجو فقط بین نقاط فعلی نقشه انجام می‌شود.
             </p>
           </div>
         </div>

@@ -19,6 +19,10 @@ import { formatCurrency } from "@/lib/format-currency";
 import { ProductDiscountInput } from "@/features/products/create/components/product-discount-input.view";
 import { usePromotionFees } from "@/features/profile/listings/promotion/api/use-promotion-fees.api";
 import { usePurchasePromotion } from "@/features/profile/listings/promotion/api/use-purchase-promotion.api";
+import {
+  PROMOTION_STYLE_BADGE_OPTIONS,
+  type PromotionStyleBadge,
+} from "@/features/special-sales/promotion-style-badge";
 import type {
   ListingPromotionEntity,
   ListingPromotionType,
@@ -156,6 +160,7 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
   const [selectedType, setSelectedType] = useState<ListingPromotionType>("UPGRADE");
   const [discountPercent, setDiscountPercent] = useState("");
   const [specialSaleDays, setSpecialSaleDays] = useState<3 | 5 | 7>(3);
+  const [promotionStyleBadge, setPromotionStyleBadge] = useState<PromotionStyleBadge>("TODAY_SPECIAL");
 
   const purchase = usePurchasePromotion(config.entity, listingId, () => router.push(manageHref));
 
@@ -180,6 +185,10 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
       type: selectedType,
       discountPercent: parsedDiscount,
       specialSaleDays: selectedType === "SPECIAL_SALE" ? specialSaleDays : undefined,
+      promotionStyleBadge:
+        selectedType === "SPECIAL_SALE" && (kind === "products" || kind === "ads")
+          ? promotionStyleBadge
+          : undefined,
     });
   };
 
@@ -305,6 +314,54 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
                       </div>
                     </button>
                   ))}
+                </div>
+              </section>
+            ) : null}
+
+            {selectedType === "SPECIAL_SALE" && (kind === "products" || kind === "ads") ? (
+              <section className="rounded-2xl border border-border bg-card p-4">
+                <p className="mb-1 text-sm font-semibold text-foreground">برچسب نمایش روی کارت</p>
+                <p className="mb-3 text-[11px] leading-5 text-muted-foreground">
+                  این برچسب روی تصویر کارت فروش ویژه نشان داده می‌شود.
+                </p>
+                <div className="grid gap-2">
+                  {PROMOTION_STYLE_BADGE_OPTIONS.map((option) => {
+                    const active = promotionStyleBadge === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => setPromotionStyleBadge(option.value)}
+                        className={cn(
+                          "flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-right transition",
+                          active
+                            ? "border-primary bg-primary/5 ring-1 ring-primary/15"
+                            : "border-border hover:border-primary/25",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold",
+                            option.className,
+                          )}
+                        >
+                          <option.icon
+                            size={12}
+                            className={cn(
+                              option.value === "FEATURED" && "fill-current",
+                            )}
+                          />
+                          {option.label}
+                        </span>
+                        <span
+                          className={cn(
+                            "size-4 rounded-full border",
+                            active ? "border-primary bg-primary" : "border-muted-foreground/30",
+                          )}
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
             ) : null}

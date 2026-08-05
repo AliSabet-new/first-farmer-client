@@ -37,7 +37,7 @@ const fetchProductMetaById = async (limit: number) => {
   let page = 0;
   let hasNext = true;
 
-  while (hasNext && page < 4) {
+  while (hasNext && page < Math.max(10, Math.ceil(limit / 50))) {
     const response = await api.get<OwnerProductsListResponse>("/owner-products", {
       params: {
         page,
@@ -96,7 +96,7 @@ const normalizeMarker = (
   };
 };
 
-export const useMapMarkers = (layers: MapLayerId[], limit = 80) => {
+export const useMapMarkers = (layers: MapLayerId[], limit = 300) => {
   const layersKey = layers.slice().sort().join(",") || "none";
 
   return useQuery({
@@ -122,7 +122,12 @@ export const useMapMarkers = (layers: MapLayerId[], limit = 80) => {
             item.kind === "product" ? productMeta.get(item.id) : undefined,
           ),
         )
-        .filter((item): item is MapMarkerItem => item != null);
+        .filter((item): item is MapMarkerItem => item != null)
+        .filter((item) => {
+          if (item.kind !== "product") return true;
+          const status = item.processStatus;
+          return status === "BEFORE_HARVEST" || status === "HARVESTING";
+        });
 
       return {
         items,

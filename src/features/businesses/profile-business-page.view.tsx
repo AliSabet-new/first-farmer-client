@@ -242,6 +242,7 @@ export const ProfileBusinessPageView = () => {
                 icon={<Inbox size={18} />}
                 title={request.supplierProduct?.title ?? request.title}
                 subtitle={[
+                  request.status === "CLOSED" ? "پاسخ‌داده‌شده" : null,
                   request.quantity
                     ? `${Number(request.quantity).toLocaleString("fa-IR")}${
                         request.unit ? ` ${PRICE_UNIT_LABELS[request.unit]}` : ""

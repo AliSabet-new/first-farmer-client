@@ -10,6 +10,7 @@ import {
 
 const HIDE_TAB_BAR_PATTERNS = [
   /^\/suppliers\/apply$/,
+  /^\/suppliers\/apply-intro$/,
   /^\/suppliers\/request$/,
   /^\/businesses\/[^/]+$/,
 ];
@@ -20,13 +21,6 @@ const SUPPLIERS_HUB_ACTIONS: HubAction[] = [
     title: "ثبت درخواست تأمین",
     description: "خرید عمده؛ تأمین‌کنندگان پیشنهاد می‌دهند",
     href: "/suppliers/request",
-    requiresAuth: true,
-  },
-  {
-    id: "supplier-apply",
-    title: "ثبت‌نام تأمین‌کننده",
-    description: "اگر تأمین‌کننده هستید، پروفایل بسازید",
-    href: "/suppliers/apply?category=SUPPLIER",
     requiresAuth: true,
   },
   ...DEFAULT_HUB_ACTIONS,
@@ -52,8 +46,8 @@ export const SuppliersLayoutShell = ({
             ? {
                 hubActions: SUPPLIERS_HUB_ACTIONS,
                 hubTitle: "تأمین و خرید عمده",
-                hubDescription: "درخواست ثبت کنید یا به‌عنوان تأمین‌کننده عضو شوید",
-                fabAriaLabel: "منوی درخواست تأمین و ثبت‌نام",
+                hubDescription: "درخواست تأمین ثبت کنید یا از منوی اصلی اقدام کنید",
+                fabAriaLabel: "منوی درخواست تأمین",
               }
             : {})}
         />

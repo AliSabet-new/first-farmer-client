@@ -28,6 +28,7 @@ import { AdsSpecialSalesStrip } from "@/features/ads/components/ads-special-sale
 import { useClassifiedCategories } from "@/features/ads/api/use-classified-categories.api";
 import { useClassifiedFeed } from "@/features/ads/api/use-classified-feed.api";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
+import { usePinnedFilterBar } from "@/features/ads/hooks/use-pinned-filter-bar";
 import type { ClassifiedFeedFilters } from "@/features/ads/api/classified-feed.types";
 
 export const AdsFeed = () => {
@@ -61,6 +62,13 @@ export const AdsFeed = () => {
   const searchBarRef = useRef<HTMLDivElement>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const [searchBarHeight, setSearchBarHeight] = useState(0);
+  const {
+    filterBarRef,
+    sentinelRef,
+    filterBarHeight,
+    isPinned: isFilterPinned,
+    pinnedTop,
+  } = usePinnedFilterBar(searchBarHeight);
 
   const { data: categories = [] } = useClassifiedCategories();
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
@@ -373,10 +381,20 @@ export const AdsFeed = () => {
       >
         {showSpecialSales && <AdsSpecialSalesStrip />}
 
+        <div ref={sentinelRef} className="h-px w-full" aria-hidden />
+
+        {isFilterPinned ? (
+          <div style={{ height: filterBarHeight }} aria-hidden />
+        ) : null}
+
         <div
-          className="sticky z-40 w-full border-t border-gray-100 bg-slate-50/95 shadow-sm backdrop-blur-sm"
+          ref={filterBarRef}
+          className={cn(
+            "z-40 w-full border-t border-gray-100 bg-slate-50/95 shadow-sm backdrop-blur-sm",
+            isFilterPinned && "fixed inset-x-0 mx-auto max-w-md",
+          )}
           style={{
-            top: searchBarHeight > 0 ? `${searchBarHeight}px` : "3.5rem",
+            top: isFilterPinned ? pinnedTop : undefined,
             zIndex: Z_INDEX.appHeader - 1,
           }}
         >

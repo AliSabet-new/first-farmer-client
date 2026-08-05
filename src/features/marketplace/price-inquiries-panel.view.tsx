@@ -110,7 +110,12 @@ export const PriceInquiriesPanel = ({ subTab, onSubTabChange }: PriceInquiriesPa
                     {item.supplierProduct?.title ?? item.title}
                   </span>
                   <span className="mt-1 block truncate text-[12px] text-muted-foreground">
-                    {[qty, item.targetBusiness?.name, formatMarketplaceDate(item.createdAt)]
+                    {[
+                      item.status === "CLOSED" ? "پاسخ‌داده‌شده" : null,
+                      qty,
+                      item.targetBusiness?.name,
+                      formatMarketplaceDate(item.createdAt),
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
