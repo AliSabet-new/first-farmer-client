@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ChevronRight,
@@ -19,10 +19,8 @@ import { formatCurrency } from "@/lib/format-currency";
 import { ProductDiscountInput } from "@/features/products/create/components/product-discount-input.view";
 import { usePromotionFees } from "@/features/profile/listings/promotion/api/use-promotion-fees.api";
 import { usePurchasePromotion } from "@/features/profile/listings/promotion/api/use-purchase-promotion.api";
-import {
-  PROMOTION_STYLE_BADGE_OPTIONS,
-  type PromotionStyleBadge,
-} from "@/features/special-sales/promotion-style-badge";
+import { PromotionStyleBadgePicker } from "@/features/special-sales/components/promotion-style-badge-picker.view";
+import { usePromotionStyleBadges } from "@/features/special-sales/api/use-promotion-style-badges.api";
 import type {
   ListingPromotionEntity,
   ListingPromotionType,
@@ -160,7 +158,14 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
   const [selectedType, setSelectedType] = useState<ListingPromotionType>("UPGRADE");
   const [discountPercent, setDiscountPercent] = useState("");
   const [specialSaleDays, setSpecialSaleDays] = useState<3 | 5 | 7>(3);
-  const [promotionStyleBadge, setPromotionStyleBadge] = useState<PromotionStyleBadge>("TODAY_SPECIAL");
+  const [promotionStyleBadge, setPromotionStyleBadge] = useState("");
+  const { options: styleBadgeOptions } = usePromotionStyleBadges(true);
+
+  useEffect(() => {
+    if (promotionStyleBadge) return;
+    const first = styleBadgeOptions[0]?.value;
+    if (first) setPromotionStyleBadge(first);
+  }, [promotionStyleBadge, styleBadgeOptions]);
 
   const purchase = usePurchasePromotion(config.entity, listingId, () => router.push(manageHref));
 
@@ -324,45 +329,12 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
                 <p className="mb-3 text-[11px] leading-5 text-muted-foreground">
                   این برچسب روی تصویر کارت فروش ویژه نشان داده می‌شود.
                 </p>
-                <div className="grid gap-2">
-                  {PROMOTION_STYLE_BADGE_OPTIONS.map((option) => {
-                    const active = promotionStyleBadge === option.value;
-                    return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        onClick={() => setPromotionStyleBadge(option.value)}
-                        className={cn(
-                          "flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-right transition",
-                          active
-                            ? "border-primary bg-primary/5 ring-1 ring-primary/15"
-                            : "border-border hover:border-primary/25",
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold",
-                            option.className,
-                          )}
-                        >
-                          <option.icon
-                            size={12}
-                            className={cn(
-                              option.value === "FEATURED" && "fill-current",
-                            )}
-                          />
-                          {option.label}
-                        </span>
-                        <span
-                          className={cn(
-                            "size-4 rounded-full border",
-                            active ? "border-primary bg-primary" : "border-muted-foreground/30",
-                          )}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
+                <PromotionStyleBadgePicker
+                  value={promotionStyleBadge}
+                  options={styleBadgeOptions}
+                  disabled={purchase.isPending}
+                  onChange={setPromotionStyleBadge}
+                />
               </section>
             ) : null}
 

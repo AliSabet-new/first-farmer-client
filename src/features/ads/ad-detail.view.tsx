@@ -97,7 +97,7 @@ export const AdDetailView = ({ adId }: AdDetailViewProps) => {
         />
       ) : null}
       {hasMapCoords ? (
-        <ProductDetailMap latitude={ad.latitude!} longitude={ad.longitude!} />
+        <ProductDetailMap latitude={ad.latitude!} longitude={ad.longitude!} listingKind="ad" />
       ) : null}
       <ProductDetailUserLinks onReport={report.open} />
       <ProductDetailReviews

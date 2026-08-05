@@ -210,6 +210,14 @@ const sections: DashboardSection[] = [
         countless: true,
       },
       {
+        key: "promotion-style-badges",
+        title: "برچسب فروش ویژه",
+        hint: "برچسب‌های انتخابی کاربر",
+        icon: Megaphone,
+        href: "/admin/promotion-style-badges",
+        countless: true,
+      },
+      {
         key: "notifications",
         title: "اعلان‌ها",
         hint: "پیام‌های سیستمی",

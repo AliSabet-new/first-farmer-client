@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Crown, Loader2, Percent, TrendingUp, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 
@@ -9,11 +9,9 @@ import { cn } from "@/lib/utils";
 import { PROMOTION_TIER } from "@/lib/listing-promotion";
 import { ProductDiscountInput } from "@/features/products/create/components/product-discount-input.view";
 import { useAdminGrantPromotion } from "@/features/admin/api/use-admin-grant-promotion.api";
-import {
-  PROMOTION_STYLE_BADGE_OPTIONS,
-  normalizePromotionStyleBadge,
-  type PromotionStyleBadge,
-} from "@/features/special-sales/promotion-style-badge";
+import { PromotionStyleBadgePicker } from "@/features/special-sales/components/promotion-style-badge-picker.view";
+import { usePromotionStyleBadges } from "@/features/special-sales/api/use-promotion-style-badges.api";
+import { normalizePromotionStyleBadge } from "@/features/special-sales/promotion-style-badge";
 import type {
   ListingPromotionEntity,
   ListingPromotionType,
@@ -78,9 +76,16 @@ export const AdminPromotionGrantPanel = ({
     currentDiscountPercent != null && currentDiscountPercent > 0 ? String(currentDiscountPercent) : "",
   );
   const [specialSaleDays, setSpecialSaleDays] = useState<3 | 5 | 7>(3);
-  const [promotionStyleBadge, setPromotionStyleBadge] = useState<PromotionStyleBadge>(
-    () => normalizePromotionStyleBadge(currentStyleBadge) ?? "TODAY_SPECIAL",
+  const [promotionStyleBadge, setPromotionStyleBadge] = useState<string>(
+    () => normalizePromotionStyleBadge(currentStyleBadge) ?? "",
   );
+  const { options: styleBadgeOptions } = usePromotionStyleBadges(true);
+
+  useEffect(() => {
+    if (promotionStyleBadge) return;
+    const first = styleBadgeOptions[0]?.value;
+    if (first) setPromotionStyleBadge(first);
+  }, [promotionStyleBadge, styleBadgeOptions]);
 
   const grant = useAdminGrantPromotion(entity, listingId, invalidateKeys);
 
@@ -199,44 +204,12 @@ export const AdminPromotionGrantPanel = ({
       {needsStyleBadge ? (
         <div className="mt-3 space-y-2">
           <p className="text-xs font-medium text-muted-foreground">برچسب نمایش روی کارت</p>
-          <div className="grid gap-2">
-            {PROMOTION_STYLE_BADGE_OPTIONS.map((option) => {
-              const active = promotionStyleBadge === option.value;
-              const Icon = option.icon;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setPromotionStyleBadge(option.value)}
-                  className={cn(
-                    "flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-right transition",
-                    active
-                      ? "border-primary bg-primary/5 ring-1 ring-primary/15"
-                      : "border-border bg-background hover:border-primary/25",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold",
-                      option.className,
-                    )}
-                  >
-                    <Icon
-                      size={12}
-                      className={cn(option.value === "FEATURED" && "fill-current")}
-                    />
-                    {option.label}
-                  </span>
-                  <span
-                    className={cn(
-                      "size-4 rounded-full border",
-                      active ? "border-primary bg-primary" : "border-muted-foreground/30",
-                    )}
-                  />
-                </button>
-              );
-            })}
-          </div>
+          <PromotionStyleBadgePicker
+            value={promotionStyleBadge}
+            options={styleBadgeOptions}
+            disabled={grant.isPending}
+            onChange={setPromotionStyleBadge}
+          />
         </div>
       ) : null}
 

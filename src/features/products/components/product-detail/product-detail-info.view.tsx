@@ -34,9 +34,8 @@ function formatDisplayDate(value: string | null) {
 
 function shouldShowUpgradeText(product: ProductDetail) {
   const tier = product.promotionTier;
-  if (!tier || tier === PROMOTION_TIER.NONE) return false;
-  if (tier !== PROMOTION_TIER.UPGRADE && tier !== PROMOTION_TIER.QUICK_SALE) return false;
-  if (!product.publishedAt) return tier === PROMOTION_TIER.UPGRADE;
+  if (tier !== PROMOTION_TIER.UPGRADE) return false;
+  if (!product.publishedAt) return true;
   return Date.now() - new Date(product.publishedAt).getTime() <= MS_DAY;
 }
 
@@ -81,7 +80,7 @@ export const ProductDetailInfo = ({ product }: ProductDetailInfoProps) => {
       <span className="text-xs text-gray-400 line-through tabular-nums" dir="ltr">
         {product.priceLabel} تومان
       </span>
-      <span className="inline-flex items-center gap-1.5 text-red-600">
+      <span className="inline-flex items-center gap-1.5 text-gray-900">
         <span className="tabular-nums" dir="ltr">
           {product.discountedPriceLabel} تومان
         </span>
@@ -91,7 +90,7 @@ export const ProductDetailInfo = ({ product }: ProductDetailInfoProps) => {
       </span>
     </span>
   ) : product.priceLabel ? (
-    <span className="text-emerald-600 tabular-nums" dir="ltr">
+    <span className="text-gray-900 tabular-nums" dir="ltr">
       {product.priceLabel} تومان
     </span>
   ) : (
@@ -110,7 +109,9 @@ export const ProductDetailInfo = ({ product }: ProductDetailInfoProps) => {
 
       <div className="mt-4 flex flex-col gap-2 px-1">
         <h1 className="mb-1 text-lg font-bold leading-8 text-gray-900">{product.title}</h1>
-        <SellerBadgeChips badges={product.sellerBadges} size="md" className="mb-1" />
+        {!product.sellerBusiness ? (
+          <SellerBadgeChips badges={product.sellerBadges} size="md" className="mb-1" />
+        ) : null}
 
         <div className="flex w-full flex-col gap-2 border-b pb-2">
           <span className="flex flex-wrap items-center gap-1 text-xs text-gray-600">
@@ -137,7 +138,7 @@ export const ProductDetailInfo = ({ product }: ProductDetailInfoProps) => {
 
       <div className="mt-2 px-1">
         <SpecRow label="قیمت" value={priceValue} />
-        <SpecRow label="موجودی" value={weightValue} valueClassName="text-emerald-700" />
+        <SpecRow label="موجودی" value={weightValue} />
         <SpecRow
           label="وضعیت محصول"
           value={getProcessStatusDisplayLabel(product.processStatus)}

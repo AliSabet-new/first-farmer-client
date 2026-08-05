@@ -1,45 +1,98 @@
-import { Flame, Globe2, Star, type LucideIcon } from "lucide-react";
+import {
+  Award,
+  BadgePercent,
+  Crown,
+  Flame,
+  Globe2,
+  Sparkles,
+  Star,
+  Tag,
+  TrendingUp,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 
-export const PROMOTION_STYLE_BADGES = ["TODAY_SPECIAL", "EXPORT", "FEATURED"] as const;
-export type PromotionStyleBadge = (typeof PROMOTION_STYLE_BADGES)[number];
+export const PROMOTION_STYLE_BADGE_ICON_MAP: Record<string, LucideIcon> = {
+  Flame,
+  Globe2,
+  Star,
+  Zap,
+  Crown,
+  Sparkles,
+  Tag,
+  BadgePercent,
+  TrendingUp,
+  Award,
+};
 
-export const PROMOTION_STYLE_BADGE_OPTIONS: Array<{
-  value: PromotionStyleBadge;
+export const PROMOTION_STYLE_BADGE_ICON_OPTIONS = Object.keys(PROMOTION_STYLE_BADGE_ICON_MAP);
+
+export const PROMOTION_STYLE_BADGE_CLASS_PRESETS = [
+  { label: "قرمز", className: "bg-red-600 text-white" },
+  { label: "آبی", className: "bg-blue-700 text-white" },
+  { label: "بنفش", className: "bg-purple-700 text-white" },
+  { label: "سبز", className: "bg-emerald-700 text-white" },
+  { label: "نارنجی", className: "bg-orange-600 text-white" },
+  { label: "خاکستری", className: "bg-stone-700 text-white" },
+] as const;
+
+export type PromotionStyleBadgeOption = {
+  value: string;
   label: string;
+  iconKey: string;
   icon: LucideIcon;
   className: string;
-}> = [
+  isActive?: boolean;
+};
+
+export const FALLBACK_PROMOTION_STYLE_BADGE_OPTIONS: PromotionStyleBadgeOption[] = [
   {
     value: "TODAY_SPECIAL",
     label: "فرصت ویژه امروز",
+    iconKey: "Flame",
     icon: Flame,
     className: "bg-red-600 text-white",
   },
   {
     value: "EXPORT",
     label: "صادراتی",
+    iconKey: "Globe2",
     icon: Globe2,
     className: "bg-blue-700 text-white",
   },
   {
     value: "FEATURED",
     label: "منتخب",
+    iconKey: "Star",
     icon: Star,
     className: "bg-purple-700 text-white",
   },
 ];
 
-export const normalizePromotionStyleBadge = (
-  value?: string | null,
-): PromotionStyleBadge | null => {
+export const mapPromotionStyleBadgeRecord = (record: {
+  slug: string;
+  label: string;
+  iconKey: string;
+  className: string;
+  isActive?: boolean;
+}): PromotionStyleBadgeOption => ({
+  value: record.slug,
+  label: record.label,
+  iconKey: record.iconKey,
+  icon: PROMOTION_STYLE_BADGE_ICON_MAP[record.iconKey] ?? Star,
+  className: record.className,
+  isActive: record.isActive,
+});
+
+export const getPromotionStyleBadgeOption = (
+  value: string | null | undefined,
+  options: PromotionStyleBadgeOption[] = FALLBACK_PROMOTION_STYLE_BADGE_OPTIONS,
+) => {
   if (!value) return null;
-  return PROMOTION_STYLE_BADGES.includes(value as PromotionStyleBadge)
-    ? (value as PromotionStyleBadge)
-    : null;
+  return options.find((option) => option.value === value) ?? null;
 };
 
-export const getPromotionStyleBadgeOption = (value?: string | null) => {
-  const badge = normalizePromotionStyleBadge(value);
-  if (!badge) return null;
-  return PROMOTION_STYLE_BADGE_OPTIONS.find((option) => option.value === badge) ?? null;
-};
+export const normalizePromotionStyleBadge = (
+  value: string | null | undefined,
+  options: PromotionStyleBadgeOption[] = FALLBACK_PROMOTION_STYLE_BADGE_OPTIONS,
+) => getPromotionStyleBadgeOption(value, options)?.value ?? null;

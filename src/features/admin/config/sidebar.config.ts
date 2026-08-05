@@ -98,6 +98,11 @@ export const adminSidebarConfig: AppSidebarProps = {
       label: "پشتیبانی و رشد",
       items: [
         { title: "تبلیغات و ارتقاء", url: "/admin/promotions", icon: "Megaphone" },
+        {
+          title: "برچسب فروش ویژه",
+          url: "/admin/promotion-style-badges",
+          icon: "Tag",
+        },
         { title: "اعلان‌ها", url: "/admin/notifications", icon: "Bell" },
         { title: "گزارش‌ها", url: "/admin/reports", icon: "Flag" },
         { title: "نظرات", url: "/admin/reviews", icon: "MessageSquareQuote" },

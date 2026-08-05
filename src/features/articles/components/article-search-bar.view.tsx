@@ -44,6 +44,7 @@ export const ArticleSearchBar = ({
             {value ? (
               <button
                 type="button"
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={onClear}
                 className="rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
                 aria-label="پاک کردن جستجو"
@@ -53,6 +54,7 @@ export const ArticleSearchBar = ({
             ) : null}
             <button
               type="submit"
+              onMouseDown={(event) => event.preventDefault()}
               className="rounded-full p-1 text-gray-700 transition-colors hover:bg-emerald-50 hover:text-emerald-700"
               aria-label="جستجو"
             >

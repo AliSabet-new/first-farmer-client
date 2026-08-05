@@ -29,9 +29,6 @@ const TONE_GRADIENT: Record<BlogCategoryBadgeTone, string> = {
   default: "from-stone-500 to-stone-900",
 };
 
-const toFaDigits = (value: number) =>
-  new Intl.NumberFormat("fa-IR", { useGrouping: false }).format(value);
-
 const isVideoTag = (tag: BlogTagApiItem) => {
   if (resolveBlogCategoryTone(tag.name) === "video") return true;
   const slug = tag.slug?.toLowerCase() ?? "";
@@ -51,7 +48,6 @@ export const BlogExploreTile = ({
   fill = false,
 }: BlogExploreTileProps) => {
   const tone = resolveBlogCategoryTone(tag.name);
-  const count = tag.postCount ?? 0;
   const isBanner = variant === "banner";
   const isHero = variant === "hero";
   const iconUrl = tag.iconUrl?.trim() || null;
@@ -122,39 +118,21 @@ export const BlogExploreTile = ({
         </div>
       ) : null}
 
-      {isBanner ? (
-        <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-1 px-4 pb-3.5 pt-8">
-          <h3 className="text-[15px] font-extrabold tracking-tight text-white drop-shadow">
-            {tag.name}
-          </h3>
-          {count > 0 ? (
-            <p className="text-[11px] font-medium text-white/75">
-              {toFaDigits(count)} مطلب
-            </p>
-          ) : null}
-        </div>
-      ) : (
-        <div className={cn("absolute inset-x-0 bottom-0 z-10", isHero ? "p-3.5" : "p-2")}>
-          <h3
-            className={cn(
-              "line-clamp-2 font-extrabold leading-snug text-white drop-shadow-sm",
-              isHero ? "text-[17px]" : "text-[12px]",
-            )}
-          >
-            {tag.name}
-          </h3>
-          {count > 0 ? (
-            <p
-              className={cn(
-                "mt-0.5 font-medium text-white/75",
-                isHero ? "text-[11px]" : "text-[10px]",
-              )}
-            >
-              {toFaDigits(count)} مطلب
-            </p>
-          ) : null}
-        </div>
-      )}
+      <div
+        className={cn(
+          "absolute inset-x-0 bottom-0 z-10 flex flex-col items-center justify-end text-center",
+          isBanner ? "px-4 pb-3.5 pt-8" : isHero ? "p-3.5" : "p-2",
+        )}
+      >
+        <h3
+          className={cn(
+            "line-clamp-2 font-extrabold leading-snug text-white drop-shadow-sm",
+            isBanner ? "text-[15px] tracking-tight" : isHero ? "text-[17px]" : "text-[12px]",
+          )}
+        >
+          {tag.name}
+        </h3>
+      </div>
     </Link>
   );
 };

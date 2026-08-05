@@ -15,6 +15,13 @@ type ProductDetailMapProps = {
   /** When false, omits the "موقعیت مکانی" heading (e.g. embedded in a contact card). */
   showTitle?: boolean;
   previewHeight?: string;
+  /** Controls the preview overlay CTA under the map. */
+  listingKind?: "product" | "ad";
+};
+
+const LOCATION_PREVIEW_LABEL: Record<NonNullable<ProductDetailMapProps["listingKind"]>, string> = {
+  product: "مشاهده موقعیت محصول",
+  ad: "مشاهده موقعیت آگهی",
 };
 
 export const ProductDetailMap = ({
@@ -23,6 +30,7 @@ export const ProductDetailMap = ({
   className,
   showTitle = true,
   previewHeight = "150px",
+  listingKind = "product",
 }: ProductDetailMapProps) => {
   const [fullscreen, setFullscreen] = useState(false);
 
@@ -81,7 +89,7 @@ export const ProductDetailMap = ({
             {previewMap(false, previewHeight)}
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
             <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-gray-800 shadow">
-              لمس کنید برای نقشه کامل
+              {LOCATION_PREVIEW_LABEL[listingKind]}
             </span>
           </button>
         </div>

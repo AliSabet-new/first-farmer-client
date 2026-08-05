@@ -9,7 +9,11 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperType } from "swiper";
 
 // import { SPECIAL_SALE_MESH_BG } from "@/features/special-sales/special-sale-section-background";
-import { getPromotionStyleBadgeOption } from "@/features/special-sales/promotion-style-badge";
+import { usePromotionStyleBadges } from "@/features/special-sales/api/use-promotion-style-badges.api";
+import {
+  getPromotionStyleBadgeOption,
+  type PromotionStyleBadgeOption,
+} from "@/features/special-sales/promotion-style-badge";
 import { normalizeProcessStatus } from "@/features/products/utils/process-status";
 import { Shimmer } from "@/components/ui/shimmer";
 import { cn } from "@/lib/utils";
@@ -68,6 +72,7 @@ export const SpecialSalesStrip = ({
   const [isInView, setIsInView] = useState(false);
   const [isSectionVisible, setIsSectionVisible] = useState(false);
   const [hasAnimated, setHasAnimated] = useState(false);
+  const { options: badgeOptions } = usePromotionStyleBadges();
 
   useEffect(() => {
     const node = sectionRef.current;
@@ -166,6 +171,7 @@ export const SpecialSalesStrip = ({
                     item={item}
                     isInView={isInView}
                     index={index}
+                    badgeOptions={badgeOptions}
                   />
                 </SwiperSlide>
               ))}
@@ -219,16 +225,18 @@ const SpecialSalePortraitCard = ({
   item,
   isInView,
   index,
+  badgeOptions,
 }: {
   item: SpecialSalesStripItem;
   isInView: boolean;
   index: number;
+  badgeOptions: PromotionStyleBadgeOption[];
 }) => {
   const hasDiscount =
     item.discountPercent != null && item.discountedPriceLabel != null;
   const styleBadge = item.imageBadgeLabel
     ? null
-    : getPromotionStyleBadgeOption(item.promotionStyleBadge);
+    : getPromotionStyleBadgeOption(item.promotionStyleBadge, badgeOptions);
   const BadgeIcon = styleBadge?.icon;
   const priceText = hasDiscount ? item.discountedPriceLabel : item.priceLabel;
   const metaTone = specialMetaBarClass(item.processStatus);

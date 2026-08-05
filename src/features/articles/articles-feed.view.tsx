@@ -21,21 +21,32 @@ function SectionHeader({ title }: { title: string }) {
 }
 
 export const ArticlesFeedView = () => {
-  const [searchParam, setSearchParam] = useQueryState("q", parseAsString.withDefault(""));
+  const [searchParam, setSearchParam] = useQueryState("q", parseAsString);
   const [kindParam, setKindParam] = useQueryState("kind", parseAsString);
-  const [searchInput, setSearchInput] = useState(searchParam);
+  const [searchInput, setSearchInput] = useState(searchParam ?? "");
   const [searchFocused, setSearchFocused] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const selectedKind =
     kindParam === "NEWS" || kindParam === "ARTICLE" ? kindParam : null;
 
-  const isSearchMode = searchFocused || Boolean(searchParam);
-  const activeSearch = searchParam.trim() || undefined;
+  const activeSearch = searchParam?.trim() || undefined;
+  const isSearchMode = searchFocused || Boolean(activeSearch);
 
   const { data: headlines = [], isLoading: headlinesLoading } = useArticleHeadlines(6, {
     enabled: !isSearchMode,
   });
+
+  const browseFeed = useArticlesFeed(
+    { kind: selectedKind },
+    { enabled: !isSearchMode },
+  );
+
+  const searchFeed = useArticlesFeed(
+    { search: activeSearch, kind: selectedKind },
+    { enabled: isSearchMode && Boolean(activeSearch) },
+  );
+
   const {
     items,
     isInitialLoading,
@@ -44,13 +55,10 @@ export const ArticlesFeedView = () => {
     canLoadMore,
     fetchNextPage,
     isFetchingNextPage,
-  } = useArticlesFeed(
-    { search: activeSearch, kind: selectedKind },
-    { enabled: !isSearchMode || Boolean(activeSearch) },
-  );
+  } = isSearchMode && activeSearch ? searchFeed : browseFeed;
 
   useEffect(() => {
-    setSearchInput(searchParam);
+    setSearchInput(searchParam ?? "");
   }, [searchParam]);
 
   useEffect(() => {
@@ -90,11 +98,9 @@ export const ArticlesFeedView = () => {
 
   const handleSearchBlur = useCallback(() => {
     window.setTimeout(() => {
-      setSearchFocused((focused) => {
-        if (!focused) return focused;
-        if (searchInput.trim() || searchParam.trim()) return true;
-        return false;
-      });
+      if (!searchInput.trim() && !searchParam?.trim()) {
+        setSearchFocused(false);
+      }
     }, 120);
   }, [searchInput, searchParam]);
 
@@ -116,6 +122,8 @@ export const ArticlesFeedView = () => {
       ? "نتایج جستجو"
       : "جستجو"
     : "بروزترین اخبار";
+
+  const showResults = !isSearchMode || Boolean(activeSearch);
 
   return (
     <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-20">
@@ -165,50 +173,55 @@ export const ArticlesFeedView = () => {
         </section>
       ) : null}
 
-      <SectionHeader title={listTitle} />
+      {showResults ? (
+        <>
+          <SectionHeader title={listTitle} />
 
-      {isSearchMode && !activeSearch ? (
-        <p className="px-3 pb-2 text-xs leading-6 text-gray-500">
-          عبارت مورد نظر را وارد کنید و جستجو را بزنید.
-        </p>
-      ) : null}
+          {activeSearch ? (
+            <p className="px-3 pb-2 text-xs text-gray-600">
+              نتایج برای «<span className="font-semibold text-gray-900">{activeSearch}</span>»
+            </p>
+          ) : null}
 
-      {activeSearch ? (
-        <p className="px-3 pb-2 text-xs text-gray-600">
-          نتایج برای «<span className="font-semibold text-gray-900">{activeSearch}</span>»
-        </p>
-      ) : null}
+          {isInitialLoading ? (
+            <div className="space-y-3 px-2 py-3">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="h-28 animate-pulse rounded-lg border border-gray-100 bg-gray-100"
+                />
+              ))}
+            </div>
+          ) : isError ? (
+            <div className="px-3 py-10 text-center text-sm text-red-700">خطا در بارگذاری اخبار</div>
+          ) : isEmpty ? (
+            <div className="px-3 py-12 text-center text-sm text-gray-500">
+              {activeSearch ? "خبری با این عبارت یافت نشد." : "فعلاً خبری منتشر نشده است."}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 px-2 pb-2">
+              {items.map((item) => (
+                <ArticleListCard key={item.id} item={item} />
+              ))}
+            </div>
+          )}
 
-      {isInitialLoading ? (
-        <div className="space-y-3 px-2 py-3">
-          {Array.from({ length: 5 }).map((_, index) => (
-            <div
-              key={index}
-              className="h-28 animate-pulse rounded-lg border border-gray-100 bg-gray-100"
-            />
-          ))}
-        </div>
-      ) : isSearchMode && !activeSearch ? null : isError ? (
-        <div className="px-3 py-10 text-center text-sm text-red-700">خطا در بارگذاری اخبار</div>
-      ) : isEmpty ? (
-        <div className="px-3 py-12 text-center text-sm text-gray-500">
-          {activeSearch ? "خبری با این عبارت یافت نشد." : "فعلاً خبری منتشر نشده است."}
-        </div>
+          {canLoadMore ? (
+            <div ref={loadMoreRef} className="py-6 text-center text-xs text-gray-400">
+              {isFetchingNextPage ? "در حال بارگذاری..." : ""}
+            </div>
+          ) : items.length > 0 ? (
+            <p className="py-6 text-center text-xs text-gray-400">همه خبرها نمایش داده شد</p>
+          ) : null}
+        </>
       ) : (
-        <div className="grid grid-cols-1 gap-3 px-2 pb-2">
-          {items.map((item) => (
-            <ArticleListCard key={item.id} item={item} />
-          ))}
+        <div className="px-3 py-10 text-center">
+          <p className="text-sm font-medium text-gray-800">جستجو در اخبار و مقالات</p>
+          <p className="mt-2 text-xs leading-6 text-gray-500">
+            عبارت مورد نظر را وارد کنید و دکمه جستجو را بزنید.
+          </p>
         </div>
       )}
-
-      {canLoadMore ? (
-        <div ref={loadMoreRef} className="py-6 text-center text-xs text-gray-400">
-          {isFetchingNextPage ? "در حال بارگذاری..." : ""}
-        </div>
-      ) : items.length > 0 ? (
-        <p className="py-6 text-center text-xs text-gray-400">همه خبرها نمایش داده شد</p>
-      ) : null}
     </div>
   );
 };

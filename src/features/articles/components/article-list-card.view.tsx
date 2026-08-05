@@ -16,9 +16,6 @@ type ArticleListCardProps = {
   priority?: boolean;
 };
 
-/**
- * Horizontal article card — matched to avalkeshavarz-4 `BlogCard`.
- */
 export const ArticleListCard = ({ item, priority = false }: ArticleListCardProps) => {
   const categoryLabel =
     item.tags[0]?.name?.trim() ||
@@ -58,40 +55,44 @@ export const ArticleListCard = ({ item, priority = false }: ArticleListCardProps
             )}
           </div>
 
-          <div className="flex min-w-0 flex-col justify-evenly p-1 pe-2">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="inline-flex min-w-0 items-center gap-1 rounded-full border border-blue-100/50 bg-linear-to-r from-blue-50 to-indigo-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+          <div className="flex min-w-0 flex-1 flex-col justify-between p-2">
+            <div>
+              <span className="inline-flex max-w-full items-center rounded-full border border-blue-100/50 bg-linear-to-r from-blue-50 to-indigo-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
                 <span className="truncate">{categoryLabel}</span>
               </span>
+
+              <h3 className="mt-1.5 line-clamp-2 text-sm font-bold leading-tight text-gray-900 transition-colors duration-300 group-hover:text-blue-700">
+                {item.title}
+              </h3>
             </div>
 
-            <h3 className="text-balance text-sm font-bold leading-tight text-gray-900 transition-colors duration-300 group-hover:text-blue-700">
-              {item.title}
-            </h3>
+            <div className="mt-1 flex items-center justify-between gap-2">
+              {timeLabel ? (
+                <span className="inline-flex min-w-0 items-center gap-1 text-xs text-gray-500">
+                  <Clock size={11} className="shrink-0 text-gray-400" />
+                  <span className="truncate font-medium">{timeLabel}</span>
+                </span>
+              ) : (
+                <span />
+              )}
 
-            {timeLabel ? (
-              <div className="mt-2 flex items-center gap-1 text-xs text-gray-500">
-                <Clock size={11} className="shrink-0 text-gray-400" />
-                <span className="font-medium">{timeLabel}</span>
-              </div>
-            ) : null}
+              <button
+                type="button"
+                onClick={onToggleSave}
+                disabled={isPending}
+                aria-label={isSaved ? "حذف از ذخیره‌ها" : "ذخیره"}
+                className="shrink-0 rounded-full border border-gray-200 bg-white p-1.5 shadow-sm transition active:scale-95 disabled:opacity-60"
+              >
+                <Heart
+                  size={14}
+                  className={cn(isSaved ? "fill-red-600 text-red-600" : "text-gray-400")}
+                  strokeWidth={2}
+                />
+              </button>
+            </div>
           </div>
         </div>
       </Link>
-
-      <button
-        type="button"
-        onClick={onToggleSave}
-        disabled={isPending}
-        aria-label={isSaved ? "حذف از ذخیره‌ها" : "ذخیره"}
-        className="absolute left-2 top-2 z-10 rounded-full bg-white/85 p-1.5 shadow-sm transition active:scale-95 disabled:opacity-60"
-      >
-        <Heart
-          size={14}
-          className={cn(isSaved ? "fill-red-600 text-red-600" : "text-gray-400")}
-          strokeWidth={2}
-        />
-      </button>
     </div>
   );
 };
