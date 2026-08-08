@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ChevronRight, Clock3, Loader2, Search } from "lucide-react";
 import { Image } from "@/components/app-image";
 
-import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Z_INDEX } from "@/constants";
 import { useBlogFeed } from "@/features/blog/api/use-blog-feed.api";
 import { useBlogTags } from "@/features/blog/api/use-blog-tags.api";
@@ -100,9 +99,7 @@ export const BlogTagPageView = ({ slug, onBack }: BlogTagPageViewProps) => {
   const rest = items.slice(1);
 
   return (
-    <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-28" dir="rtl">
-      <MobileTabBarWithSuspense reserveSpace={false} />
-
+    <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-6" dir="rtl">
       <header
         className="sticky top-0 border-b border-gray-100 bg-white"
         style={{ zIndex: Z_INDEX.appHeader }}
@@ -119,11 +116,6 @@ export const BlogTagPageView = ({ slug, onBack }: BlogTagPageViewProps) => {
           <h1 className="min-w-0 flex-1 truncate text-[14px] font-bold text-gray-900">
             {tagsLoading ? "…" : title}
           </h1>
-          {tag?.postCount ? (
-            <span className="me-2 shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold tabular-nums text-emerald-800">
-              {toFaDigits(tag.postCount)}
-            </span>
-          ) : null}
         </div>
       </header>
 

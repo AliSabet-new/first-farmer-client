@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Image } from "@/components/app-image";
 import { Camera, ImagePlus, Trash2, X } from "lucide-react";
 
+import { RequiredMark } from "@/components/required-mark";
 import { cn } from "@/lib/utils";
 import type { ListingImageGalleryItem } from "@/features/products/create/components/listing-image-gallery.types";
 
@@ -18,6 +19,7 @@ type ProductImageUploaderProps = {
   title?: string;
   description?: string;
   tip?: string;
+  required?: boolean;
 };
 
 type PreviewItem = {
@@ -34,6 +36,7 @@ export const ProductImageUploader = ({
   title = "تصاویر محصول",
   description = "حداقل ۱ و حداکثر ۱۰ تصویر — اولین تصویر به‌عنوان کاور نمایش داده می‌شود",
   tip = "تصاویر واضح از محصول، برداشت یا بسته‌بندی باعث جذب خریدار بیشتر می‌شود.",
+  required = false,
 }: ProductImageUploaderProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -120,7 +123,10 @@ export const ProductImageUploader = ({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <p className="text-sm font-bold text-foreground">{title}</p>
+          <p className="text-sm font-bold text-foreground">
+            {title}
+            {required ? <RequiredMark /> : null}
+          </p>
           <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
         </div>
         <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
@@ -209,8 +215,8 @@ export const ProductImageUploader = ({
       />
 
       {tip ? (
-        <div className="flex items-start gap-2 rounded-xl border border-primary/15 bg-primary/5 px-3 py-2.5 text-xs leading-relaxed text-primary">
-          <Camera className="mt-0.5 size-4 shrink-0" />
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
+          <Camera className="mt-0.5 size-4 shrink-0 text-amber-700" />
           <p>{tip}</p>
         </div>
       ) : null}

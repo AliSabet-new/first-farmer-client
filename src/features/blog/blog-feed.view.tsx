@@ -2,16 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseAsString, useQueryState } from "nuqs";
-import { Search } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Z_INDEX } from "@/constants";
-import { useArticleHeadlines } from "@/features/articles/api/use-article-headlines.api";
+import { useBlogBreakingNews } from "@/features/blog/api/use-blog-breaking-news.api";
 import { useBlogFeed } from "@/features/blog/api/use-blog-feed.api";
 import { useBlogTags } from "@/features/blog/api/use-blog-tags.api";
 import { BlogBreakingNews } from "@/features/blog/components/blog-breaking-news.view";
 import { BlogExploreMosaic } from "@/features/blog/components/blog-explore-mosaic.view";
 import { BlogFeedShimmer } from "@/features/blog/components/blog-feed-shimmer.view";
+import { BlogListCard } from "@/features/blog/components/blog-list-card.view";
 import { BlogSearchHeader } from "@/features/blog/components/blog-search-header.view";
 import { BlogTagPageView } from "@/features/blog/blog-tag-page.view";
 
@@ -22,6 +23,7 @@ export const BlogFeedView = () => {
   );
   const [tagParam, setTagParam] = useQueryState("tag", parseAsString);
   const [searchInput, setSearchInput] = useState(searchParam);
+  const [searchFocused, setSearchFocused] = useState(false);
   const [prevSearchParam, setPrevSearchParam] = useState(searchParam);
   if (searchParam !== prevSearchParam) {
     setPrevSearchParam(searchParam);
@@ -29,12 +31,29 @@ export const BlogFeedView = () => {
   }
 
   const headerRef = useRef<HTMLDivElement | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const [headerHeight, setHeaderHeight] = useState(56);
 
   const { data: tags = [], isLoading: tagsLoading } = useBlogTags();
-  const { data: headlines = [], isLoading: headlinesLoading } = useArticleHeadlines(8);
+  const { data: breakingNews = [], isLoading: breakingLoading } = useBlogBreakingNews(8);
   const { items: previewPosts } = useBlogFeed({}, { enabled: !tagParam });
   const selectedTagSlug = tagParam?.trim() || null;
+
+  const activeSearch = searchParam.trim();
+  const isSearchMode = searchFocused || Boolean(activeSearch);
+
+  const {
+    items: searchResults,
+    isInitialLoading: isSearchLoading,
+    isEmpty: isSearchEmpty,
+    isError: isSearchError,
+    canLoadMore: canLoadMoreSearch,
+    fetchNextPage: fetchNextSearchPage,
+    isFetchingNextPage: isFetchingNextSearchPage,
+  } = useBlogFeed(
+    { search: activeSearch || undefined },
+    { enabled: Boolean(activeSearch) },
+  );
 
   useEffect(() => {
     const element = headerRef.current;
@@ -44,32 +63,57 @@ export const BlogFeedView = () => {
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [searchParam, selectedTagSlug, headlinesLoading, headlines.length]);
+  }, [searchParam, selectedTagSlug, breakingLoading, breakingNews.length, isSearchMode]);
+
+  useEffect(() => {
+    const node = loadMoreRef.current;
+    if (!node || !canLoadMoreSearch || !activeSearch) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          void fetchNextSearchPage();
+        }
+      },
+      { rootMargin: "240px 0px" },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [activeSearch, canLoadMoreSearch, fetchNextSearchPage]);
 
   const handleSearchSubmit = useCallback(() => {
-    void setSearchParam(searchInput.trim() || null);
+    const trimmed = searchInput.trim();
+    void setSearchParam(trimmed || null);
+    if (!trimmed) {
+      setSearchFocused(false);
+    }
   }, [searchInput, setSearchParam]);
 
   const handleSearchClear = useCallback(() => {
     setSearchInput("");
     void setSearchParam(null);
+    setSearchFocused(false);
   }, [setSearchParam]);
+
+  const handleSearchFocus = useCallback(() => {
+    setSearchFocused(true);
+  }, []);
+
+  const handleSearchBlur = useCallback(() => {
+    window.setTimeout(() => {
+      if (!searchInput.trim() && !searchParam.trim()) {
+        setSearchFocused(false);
+      }
+    }, 120);
+  }, [searchInput, searchParam]);
 
   const handleClearTag = useCallback(() => {
     void setTagParam(null);
   }, [setTagParam]);
 
-  const exploreTags = (
-    searchParam
-      ? tags.filter(
-          (tag) =>
-            tag.name.includes(searchParam) ||
-            tag.slug.includes(searchParam.toLowerCase()),
-        )
-      : tags.filter(
-          (tag) => (tag.postCount ?? 0) > 0 || Boolean(tag.coverImageUrl),
-        )
-  )
+  const displayTags = tags
+    .filter((tag) => (tag.postCount ?? 0) > 0 || Boolean(tag.coverImageUrl))
     .slice()
     .sort((a, b) => {
       const sortDiff = (b.sortOrder ?? 0) - (a.sortOrder ?? 0);
@@ -79,22 +123,8 @@ export const BlogFeedView = () => {
       return (b.postCount ?? 0) - (a.postCount ?? 0);
     });
 
-  const displayTags =
-    exploreTags.length > 0
-      ? exploreTags
-      : tags.slice().sort((a, b) => {
-          const sortDiff = (b.sortOrder ?? 0) - (a.sortOrder ?? 0);
-          if (sortDiff !== 0) return sortDiff;
-          return (b.postCount ?? 0) - (a.postCount ?? 0);
-        });
-
-  if (tagsLoading && !selectedTagSlug) {
-    return (
-      <>
-        <BlogFeedShimmer />
-        <MobileTabBarWithSuspense reserveSpace={false} />
-      </>
-    );
+  if (tagsLoading && !selectedTagSlug && !activeSearch) {
+    return <BlogFeedShimmer />;
   }
 
   if (selectedTagSlug) {
@@ -102,9 +132,7 @@ export const BlogFeedView = () => {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-[#f4f5f7] pb-24" dir="rtl">
-      <MobileTabBarWithSuspense reserveSpace={false} />
-
+    <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-[#f4f5f7] pb-28" dir="rtl">
       <div
         ref={headerRef}
         className="fixed inset-x-0 top-0 mx-auto w-full max-w-md bg-white"
@@ -116,34 +144,94 @@ export const BlogFeedView = () => {
             onChange={setSearchInput}
             onSubmit={handleSearchSubmit}
             onClear={handleSearchClear}
+            onFocus={handleSearchFocus}
+            onBlur={handleSearchBlur}
           />
         </div>
 
-        {headlinesLoading && headlines.length === 0 && previewPosts.length === 0 ? (
+        {breakingLoading && breakingNews.length === 0 && previewPosts.length === 0 ? (
           <div className="h-10 animate-pulse bg-rose-500/80" />
         ) : (
           <BlogBreakingNews
-            headlines={headlines}
+            headlines={breakingNews}
             fallbackPosts={previewPosts}
             fullBleed
           />
         )}
       </div>
 
-      <div className="pt-23">
-        {displayTags.length === 0 ? (
+      <div style={{ paddingTop: headerHeight }}>
+        {isSearchMode && !activeSearch ? (
           <div className="flex flex-col items-center justify-center px-4 py-20 text-center">
             <Search className="mb-4 text-gray-300" size={56} />
-            <p className="text-sm text-gray-500">
-              {searchParam
-                ? "موضوعی با این جستجو پیدا نشد."
-                : "فعلاً موضوعی ثبت نشده است."}
+            <p className="text-sm font-medium text-gray-800">جستجو در مجله</p>
+            <p className="mt-2 max-w-xs text-xs leading-6 text-gray-500">
+              عنوان مقاله را وارد کنید و دکمه جستجو را بزنید.
             </p>
+          </div>
+        ) : activeSearch ? (
+          <div className="px-2 py-3">
+            <p className="mb-3 px-1 text-xs text-gray-600">
+              نتایج برای «
+              <span className="font-semibold text-gray-900">{activeSearch}</span>»
+            </p>
+
+            {isSearchLoading ? (
+              <div className="space-y-3">
+                {Array.from({ length: 5 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="h-28 animate-pulse rounded-lg border border-gray-100 bg-gray-200"
+                  />
+                ))}
+              </div>
+            ) : isSearchError ? (
+              <div className="rounded-md border px-4 py-10 text-center text-sm text-gray-600">
+                خطا در بارگذاری نتایج جستجو
+              </div>
+            ) : isSearchEmpty ? (
+              <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
+                <Search className="mb-4 text-gray-300" size={56} />
+                <p className="text-sm text-gray-500">
+                  مقاله‌ای با این عنوان پیدا نشد.
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 gap-3">
+                  {searchResults.map((post, index) => (
+                    <BlogListCard key={post.id} post={post} priority={index < 2} />
+                  ))}
+                </div>
+
+                {canLoadMoreSearch ? (
+                  <div
+                    ref={loadMoreRef}
+                    className="flex justify-center py-4 text-xs text-gray-400"
+                  >
+                    {isFetchingNextSearchPage ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : null}
+                  </div>
+                ) : searchResults.length > 0 ? (
+                  <p className="py-3 text-center text-[11px] text-gray-400">
+                    همه نتایج نمایش داده شد
+                  </p>
+                ) : null}
+              </>
+            )}
+          </div>
+        ) : displayTags.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-4 py-20 text-center">
+            <Search className="mb-4 text-gray-300" size={56} />
+            <p className="text-sm text-gray-500">فعلاً موضوعی ثبت نشده است.</p>
           </div>
         ) : (
           <BlogExploreMosaic tags={displayTags} />
         )}
       </div>
+
+      <MobileTabBarWithSuspense reserveSpace={false} />
     </div>
   );
 };

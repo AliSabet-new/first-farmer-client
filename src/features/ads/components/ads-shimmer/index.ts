@@ -7,7 +7,7 @@ export {
   AdListShimmer,
 } from "@/features/ads/components/ads-shimmer/ad-list-card-shimmer.view";
 export {
-  AdsCategoryGridShimmer,
+  AdsListingTypeGridShimmer,
   AdsFeedShimmer,
   AdsFilterBarShimmer,
   AdsLoadMoreShimmer,

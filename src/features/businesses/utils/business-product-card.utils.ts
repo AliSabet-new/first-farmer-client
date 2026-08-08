@@ -1,6 +1,8 @@
 import {
   formatSupplierBasePrice,
+  formatSupplierBasePriceValue,
   formatSupplierCapacity,
+  formatSupplierMinOrderValue,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import type {
   BusinessProduct,
@@ -17,6 +19,8 @@ export type BusinessProductCardItem = {
   provinceName: string | null;
   weightLabel: string | null;
   priceLabel: string | null;
+  priceFromValue: string | null;
+  minOrderValue: string | null;
   isNegotiable: boolean;
   kind: "SUPPLIER_CATALOG" | "OWNER_PRODUCT";
   unit?: PriceUnit | string | null;
@@ -73,6 +77,7 @@ type BusinessProductCardSource = Pick<
   | "isNegotiable"
   | "unit"
   | "basePrice"
+  | "minOrderQty"
   | "price"
 >;
 
@@ -83,6 +88,10 @@ export const normalizeBusinessProductToCardItem = (
   const catalog = isSupplierCatalog(product);
   const basePrice = product.basePrice ?? (catalog ? product.price : null);
   const fromPrice = formatSupplierBasePrice(basePrice, product.unit);
+  const priceFromValue = formatSupplierBasePriceValue(basePrice);
+  const minOrderValue = catalog
+    ? formatSupplierMinOrderValue(product.minOrderQty, product.unit)
+    : null;
 
   return {
     id: product.id,
@@ -98,6 +107,8 @@ export const normalizeBusinessProductToCardItem = (
         )
       : null,
     priceLabel: catalog ? fromPrice ?? "قیمت با درخواست" : null,
+    priceFromValue: catalog ? priceFromValue : null,
+    minOrderValue,
     isNegotiable: catalog ? !fromPrice : Boolean(product.isNegotiable),
     kind: catalog ? "SUPPLIER_CATALOG" : "OWNER_PRODUCT",
     unit: product.unit ?? null,
@@ -122,6 +133,7 @@ export const normalizeSupplierCatalogProductToCardItem = (
       isNegotiable: true,
       unit: product.unit,
       basePrice: product.basePrice,
+      minOrderQty: product.minOrderQty,
       price: product.basePrice ?? null,
     },
     location,

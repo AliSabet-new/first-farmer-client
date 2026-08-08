@@ -48,7 +48,7 @@ export const createAdSchema = z
       .number({ error: "انتخاب شهر الزامی است" })
       .int()
       .positive("انتخاب شهر الزامی است"),
-    listingType: z.enum(["SALE", "RENTAL", "WANTED", "SERVICE"]).default("SALE"),
+    listingType: z.enum(["SELL", "SALE", "RENTAL", "WANTED", "SERVICE"]).default("SELL"),
     price: optionalNumber(z.coerce.number().nonnegative("قیمت نامعتبر است")),
     isFixedPrice: z.boolean().default(false),
     isNegotiable: z.boolean().default(false),

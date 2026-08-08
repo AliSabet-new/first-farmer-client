@@ -61,6 +61,8 @@ export const useClassifiedFeed = (filters: ClassifiedFeedFilters) => {
     items,
     currentPage,
     hasNextPage: Boolean(query.hasNextPage),
+    isFetching: query.isFetching,
+    isRefetching: query.isFetching && !query.isFetchingNextPage,
     isInitialLoading: query.isLoading && !query.data,
     isEmpty: !query.isLoading && items.length === 0,
     canLoadMore: Boolean(query.hasNextPage && !hasClientPriceFilter && !query.isFetchingNextPage),

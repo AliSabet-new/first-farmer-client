@@ -9,6 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ChevronRight, Loader2, Tag } from "lucide-react";
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
+import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -311,6 +312,7 @@ export const SupplierProductCreatePageView = ({
                 onChange={setGalleryItems}
                 disabled={isPending}
                 error={mediaError}
+                required
                 title="تصاویر محصول"
                 description="حداقل ۱ تصویر — تصویر اول کاور است"
                 tip=""
@@ -327,7 +329,10 @@ export const SupplierProductCreatePageView = ({
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>عنوان محصول *</FormLabel>
+                  <FormLabel>
+                    عنوان محصول
+                    <RequiredMark />
+                  </FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -342,7 +347,10 @@ export const SupplierProductCreatePageView = ({
             />
 
             <FormItem>
-              <FormLabel>دسته‌بندی *</FormLabel>
+              <FormLabel>
+                دسته‌بندی
+                <RequiredMark />
+              </FormLabel>
               <MobileSearchPickerRow
                 label="دسته‌بندی"
                 value={categoryLabel}
@@ -390,7 +398,10 @@ export const SupplierProductCreatePageView = ({
                 name="unit"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>واحد معامله *</FormLabel>
+                    <FormLabel>
+                      واحد معامله
+                      <RequiredMark />
+                    </FormLabel>
                     <FormControl>
                       <select
                         {...field}

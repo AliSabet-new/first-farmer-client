@@ -135,7 +135,7 @@ export const AdminListingForm = ({
   );
   const [rejectReasonError, setRejectReasonError] = useState<string | null>(null);
   const [listingType, setListingType] = useState(
-    String(record?.listingType ?? "SALE"),
+    String(record?.listingType ?? "SELL"),
   );
   const [price, setPrice] = useState(digitsOnly(String(record?.price ?? "")));
   const [discount, setDiscount] = useState(String(record?.discount ?? ""));
@@ -199,7 +199,15 @@ export const AdminListingForm = ({
   const hydratedRecordIdRef = useRef<string | null>(null);
 
   const { data: provinces = [] } = useProvinces();
-  const { data: cities = [] } = useCities(Number(provinceId) || undefined);
+  const matchedProvinceFromRecord =
+    kind === "owner-product" && record?.provinceName && provinces.length > 0
+      ? provinces.find((p) => p.name === String(record.provinceName))
+      : undefined;
+  const provinceIdFromRecordName = matchedProvinceFromRecord
+    ? String(matchedProvinceFromRecord.id)
+    : "";
+  const effectiveProvinceId = provinceId || provinceIdFromRecordName;
+  const { data: cities = [] } = useCities(Number(effectiveProvinceId) || undefined);
   const { data: categoryTree = [] } = useProductCategories(
     kind === "classified" ? "CLASSIFIED" : "OWNER_PRODUCT",
   );
@@ -234,7 +242,7 @@ export const AdminListingForm = ({
     setApprovalStatus(String(record.approvalStatus ?? "PENDING"));
     setApprovalRejectReason(String(record.approvalRejectReason ?? ""));
     setRejectReasonError(null);
-    setListingType(String(record.listingType ?? "SALE"));
+    setListingType(String(record.listingType ?? "SELL"));
     setPrice(digitsOnly(String(record.price ?? "")));
     setDiscount(String(record.discount ?? ""));
     setIsFixedPrice(Boolean(record.isFixedPrice ?? false));
@@ -264,23 +272,6 @@ export const AdminListingForm = ({
         : {},
     );
   }, [record]);
-
-  useEffect(() => {
-    if (
-      !record ||
-      kind !== "owner-product" ||
-      provinceId ||
-      !record.provinceName ||
-      provinces.length === 0
-    )
-      return;
-    const matchedProvince = provinces.find(
-      (p) => p.name === String(record.provinceName),
-    );
-    if (matchedProvince) {
-      setProvinceId(String(matchedProvince.id));
-    }
-  }, [record, kind, provinceId, provinces]);
 
   const provinceOptions = provinces.map((p) => ({
     value: String(p.id),
@@ -424,7 +415,7 @@ export const AdminListingForm = ({
         toast.error("توضیحات باید حداقل ۱۰ کاراکتر باشد");
         return false;
       }
-      if (!provinceId || !(Number(provinceId) > 0)) {
+      if (!effectiveProvinceId || !(Number(effectiveProvinceId) > 0)) {
         toast.error("انتخاب استان الزامی است");
         return false;
       }
@@ -453,7 +444,7 @@ export const AdminListingForm = ({
         toast.error("توضیحات باید حداقل ۱۰ کاراکتر باشد");
         return false;
       }
-      if (!provinceId || !(Number(provinceId) > 0)) {
+      if (!effectiveProvinceId || !(Number(effectiveProvinceId) > 0)) {
         toast.error("انتخاب استان الزامی است");
         return false;
       }
@@ -508,7 +499,7 @@ export const AdminListingForm = ({
       const body: Record<string, unknown> = {
         title: title.trim(),
         description: description.trim() || undefined,
-        provinceId: Number(provinceId),
+        provinceId: Number(effectiveProvinceId),
         cityId: Number(cityId),
         categoryId: Number(categoryId),
         price: !isNegotiable && price ? Number(price) : kind === "owner-product" ? 0 : undefined,
@@ -569,7 +560,7 @@ export const AdminListingForm = ({
       title: title.trim(),
       description: description.trim(),
       listingType: kind === "classified" ? listingType : undefined,
-      provinceId: provinceId ? Number(provinceId) : undefined,
+      provinceId: effectiveProvinceId ? Number(effectiveProvinceId) : undefined,
       cityId: cityId ? Number(cityId) : undefined,
       categoryId: categoryId ? Number(categoryId) : undefined,
       price: !isNegotiable && price ? Number(price) : kind === "owner-product" ? 0 : null,
@@ -831,7 +822,7 @@ export const AdminListingForm = ({
             <AdminSelectField
               label="نوع آگهی"
               value={listingType}
-              onChange={(v) => setListingType(v ?? "SALE")}
+              onChange={(v) => setListingType(v ?? "SELL")}
               options={LISTING_TYPE_OPTIONS}
             />
           ) : null}
@@ -890,7 +881,7 @@ export const AdminListingForm = ({
           <div className="grid gap-3 sm:grid-cols-2">
             <AdminSelectField
               label="استان *"
-              value={provinceId || null}
+              value={effectiveProvinceId || null}
               onChange={(v) => {
                 setProvinceId(v ?? "");
                 setCityId("");
@@ -1158,7 +1149,7 @@ export const AdminListingForm = ({
             <AdminSelectField
               label="نوع آگهی"
               value={listingType}
-              onChange={(v) => setListingType(v ?? "SALE")}
+              onChange={(v) => setListingType(v ?? "SELL")}
               options={LISTING_TYPE_OPTIONS}
             />
           ) : null}
@@ -1217,7 +1208,7 @@ export const AdminListingForm = ({
           <div className="grid gap-3 sm:grid-cols-2">
             <AdminSelectField
               label="استان *"
-              value={provinceId || null}
+              value={effectiveProvinceId || null}
               onChange={(v) => {
                 setProvinceId(v ?? "");
                 setCityId("");

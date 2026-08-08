@@ -33,6 +33,10 @@ import {
   PAGE_SIZE,
   toPersianDate,
 } from "@/features/admin/utils/admin-format.utils";
+import {
+  ARTICLE_BLOG_PRIORITY,
+  articleBlogPriorityLabel,
+} from "@/features/articles/article-priority.constants";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 
 const isFuturePublish = (value?: string | null) => {
@@ -86,6 +90,9 @@ export const AdminArticlesPage = () => {
       setDeleteId(null);
       setDeleteOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["admin", "articles"] });
+      await queryClient.invalidateQueries({ queryKey: ["articles", "breaking-news"] });
+      await queryClient.invalidateQueries({ queryKey: ["articles", "headlines"] });
+      await queryClient.invalidateQueries({ queryKey: ["landing", "news"] });
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : "خطا در حذف مقاله");
@@ -131,6 +138,28 @@ export const AdminArticlesPage = () => {
           return (
             <span className="text-xs text-gray-600">
               {tags.map((tag) => tag.name).filter(Boolean).join(" · ")}
+            </span>
+          );
+        },
+      },
+      {
+        id: "priority",
+        header: "اولویت",
+        cell: ({ row }) => {
+          const label = articleBlogPriorityLabel(row.original.blogPriority);
+          if (!label) return <span className="text-xs text-muted-foreground">عادی</span>;
+
+          const isBreaking = row.original.blogPriority === ARTICLE_BLOG_PRIORITY.BREAKING;
+          return (
+            <span
+              className={cn(
+                "inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium",
+                isBreaking
+                  ? "bg-rose-100 text-rose-800"
+                  : "bg-emerald-50 text-emerald-800",
+              )}
+            >
+              {label}
             </span>
           );
         },
@@ -319,6 +348,9 @@ export const AdminArticleEditorPage = ({ articleId }: { articleId: number }) => 
     onSuccess: async () => {
       toast.success("مقاله با موفقیت ذخیره شد.");
       await queryClient.invalidateQueries({ queryKey: ["admin", "articles"] });
+      await queryClient.invalidateQueries({ queryKey: ["articles", "breaking-news"] });
+      await queryClient.invalidateQueries({ queryKey: ["articles", "headlines"] });
+      await queryClient.invalidateQueries({ queryKey: ["landing", "news"] });
       await queryClient.invalidateQueries({ queryKey: ["admin", "articles", "detail", articleId] });
     },
     onError: (error) => {

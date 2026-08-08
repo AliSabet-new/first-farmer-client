@@ -1,6 +1,6 @@
 import type { ProductDetail, ProductDetailApiItem } from "@/features/products/api/product-detail.types";
 
-export type ListingType = "SALE" | "RENTAL" | "WANTED" | "SERVICE";
+export type ListingType = "SALE" | "SELL" | "RENTAL" | "WANTED" | "SERVICE";
 
 export type AdDetailApiItem = Omit<ProductDetailApiItem, "phone" | "price" | "weight" | "plantedAt" | "harvestedAt"> & {
   contactPhone: string | null;

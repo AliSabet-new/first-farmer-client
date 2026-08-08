@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { Bell, CheckCheck, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Link } from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -62,7 +61,7 @@ export const NotificationsPageView = () => {
   };
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
+    <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-6" dir="rtl">
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/90 backdrop-blur-md">
         <div className="flex items-center gap-2 px-3 py-2.5">
           <button
@@ -153,8 +152,6 @@ export const NotificationsPageView = () => {
           </div>
         ) : null}
       </main>
-
-      <MobileTabBarWithSuspense />
     </div>
   );
 };

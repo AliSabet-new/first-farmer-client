@@ -17,7 +17,7 @@ import {
 import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 
 export const ServicesPageView = () => {
-  const { featuredItems, otherItems, isLoading } = useServicesPageData();
+  const { featuredItems, otherItems, isFeaturedLoading } = useServicesPageData();
   const { resolveDisabled } = useComingSoonServiceDisabled();
 
   const handleProtectedNav = (href: string, disabled?: boolean) => {
@@ -39,7 +39,7 @@ export const ServicesPageView = () => {
       <div className="space-y-5 px-4 py-4">
         <section>
           <ServicesSectionHeader title="خدمات اصلی" />
-          {isLoading ? (
+          {isFeaturedLoading ? (
             <ServicesGridShimmer count={3} cols={3} />
           ) : featuredItems.length > 0 ? (
             <div className="rounded-2xl border border-primary/10 bg-card px-2 py-3.5">
@@ -57,18 +57,14 @@ export const ServicesPageView = () => {
           ) : null}
         </section>
 
-        {isLoading || otherItems.length > 0 ? (
+        {otherItems.length > 0 ? (
           <section>
             <ServicesSectionHeader title="سایر خدمات" />
-            {isLoading ? (
-              <ServicesGridShimmer />
-            ) : (
-              <div className="grid grid-cols-3 justify-items-center gap-x-2 gap-y-4 py-1">
-                {otherItems.map((item) => (
-                  <ServicesGridCard key={item.id} item={item} showCount />
-                ))}
-              </div>
-            )}
+            <div className="grid grid-cols-3 justify-items-center gap-x-2 gap-y-4 py-1">
+              {otherItems.map((item) => (
+                <ServicesGridCard key={item.id} item={item} showCount />
+              ))}
+            </div>
           </section>
         ) : null}
 

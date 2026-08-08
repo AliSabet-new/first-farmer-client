@@ -9,7 +9,6 @@ export const RulesPageView = () => {
       title="قوانین و مقرارات"
       subtitle="شرایط، الزامات و تعهدات استفاده"
       backHref="/"
-      showTabBar
     >
       <section className="rounded-2xl border border-border bg-card p-4 shadow-sm select-none sm:p-5">
         <RulesContent />

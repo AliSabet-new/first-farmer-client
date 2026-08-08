@@ -86,8 +86,9 @@ export const NOTIFICATION_STATUS_LABELS: Record<string, string> = {
 
 export const LISTING_TYPE_LABELS: Record<string, string> = {
   SALE: "فروش",
+  SELL: "فروش",
   RENTAL: "اجاره",
-  WANTED: "درخواستی",
+  WANTED: "خرید",
   SERVICE: "خدمات",
 };
 

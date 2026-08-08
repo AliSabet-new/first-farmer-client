@@ -7,9 +7,18 @@ type BlogSearchHeaderProps = {
   onChange: (value: string) => void;
   onSubmit: () => void;
   onClear: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 };
 
-export const BlogSearchHeader = ({ value, onChange, onSubmit, onClear }: BlogSearchHeaderProps) => {
+export const BlogSearchHeader = ({
+  value,
+  onChange,
+  onSubmit,
+  onClear,
+  onFocus,
+  onBlur,
+}: BlogSearchHeaderProps) => {
   return (
     <form
       className="px-3 py-1.5"
@@ -24,7 +33,9 @@ export const BlogSearchHeader = ({ value, onChange, onSubmit, onClear }: BlogSea
           type="text"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="جستجوی مجله"
+          onFocus={onFocus}
+          onBlur={onBlur}
+          placeholder="جستجوی عنوان مقاله"
           aria-label="جستجوی مجله"
           className="w-full rounded-xl bg-transparent py-2 pe-3 ps-16 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none"
         />

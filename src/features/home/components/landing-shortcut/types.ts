@@ -51,7 +51,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   },
   {
     id: "analytics",
-    title: "آمار و تحلیل",
+    title: "تحلیل بازار",
     href: "/analytics",
     iconKey: "analytics",
   },
@@ -74,7 +74,6 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     href: "/videos",
     iconKey: "videos",
   },
- 
 
   // {
   //   id: "equipment-drone",

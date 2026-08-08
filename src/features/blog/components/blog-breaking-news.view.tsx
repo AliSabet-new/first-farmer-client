@@ -4,8 +4,7 @@ import type { CSSProperties } from "react";
 import { Zap } from "lucide-react";
 
 import { Link } from "@/components/link";
-import { articleDetailPath } from "@/features/articles/api/article.utils";
-import type { ArticleFeedItem } from "@/features/articles/api/article.types";
+import type { BlogBreakingNewsItem } from "@/features/blog/api/use-blog-breaking-news.api";
 import type { BlogPostItem } from "@/features/blog/api/blog.types";
 import { blogPostDetailPath } from "@/features/blog/api/blog.utils";
 import { cn } from "@/lib/utils";
@@ -17,7 +16,7 @@ type BreakingItem = {
 };
 
 type BlogBreakingNewsProps = {
-  headlines?: ArticleFeedItem[];
+  headlines?: BlogBreakingNewsItem[];
   fallbackPosts?: BlogPostItem[];
   className?: string;
   /** Edge-to-edge strip (no side radius/margin) */
@@ -25,14 +24,14 @@ type BlogBreakingNewsProps = {
 };
 
 const toBreakingItems = (
-  headlines: ArticleFeedItem[],
+  headlines: BlogBreakingNewsItem[],
   fallbackPosts: BlogPostItem[],
 ): BreakingItem[] => {
   if (headlines.length > 0) {
     return headlines.slice(0, 8).map((item) => ({
       id: item.id,
       title: item.title,
-      href: articleDetailPath(item.id),
+      href: blogPostDetailPath(item.id),
     }));
   }
 
@@ -70,7 +69,7 @@ export const BlogBreakingNews = ({
       <div className="relative z-20 flex shrink-0 items-center gap-1.5 border-s border-white/15 bg-rose-700 px-2.5 py-2 shadow-[0_0_16px_rgba(0,0,0,0.18)]">
         <Zap size={12} className="fill-white text-white" />
         <span className="text-[10px] font-extrabold tracking-wide whitespace-nowrap">
-          خبر فوری
+           
         </span>
       </div>
 

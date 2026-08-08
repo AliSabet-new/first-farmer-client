@@ -120,8 +120,11 @@ export const BlogExploreTile = ({
 
       <div
         className={cn(
-          "absolute inset-x-0 bottom-0 z-10 flex flex-col items-center justify-end text-center",
-          isBanner ? "px-4 pb-3.5 pt-8" : isHero ? "p-3.5" : "p-2",
+          "absolute inset-x-0 z-10 flex flex-col text-center",
+          isHero
+            ? "inset-0 items-center justify-center p-4"
+            : "bottom-0 items-center justify-end",
+          isBanner ? "px-4 pb-3.5 pt-8" : isHero ? null : "p-2",
         )}
       >
         <h3

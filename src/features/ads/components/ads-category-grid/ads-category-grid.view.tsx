@@ -1,71 +1,103 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import type { LucideIcon } from "lucide-react";
 
-import type { ListingType } from "@/features/ads/api/ad-detail.types";
+import { Image } from "@/components/app-image";
+import type { CategoryOption } from "@/features/ads/api/classified-feed.types";
+import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { cn } from "@/lib/utils";
 import {
-  ADS_LISTING_TYPE_OPTIONS,
   ALL_CATEGORIES_ICON,
   MORE_CATEGORIES_ICON,
 } from "@/features/ads/utils/ads-listing-type.utils";
 
 type AdsCategoryGridProps = {
-  selectedListingType: ListingType | null;
-  onListingTypeSelect: (listingType: ListingType | null) => void;
+  categories: CategoryOption[];
+  selectedCategoryId: number | null;
+  onCategorySelect: (categoryId: number | null) => void;
   onShowMore?: () => void;
 };
 
+const resolveCategoryIconUrl = (icon?: string | null) => {
+  if (!icon?.trim()) return null;
+  return resolveStorageUrl(icon);
+};
+
 export const AdsCategoryGrid = ({
-  selectedListingType,
-  onListingTypeSelect,
+  categories,
+  selectedCategoryId,
+  onCategorySelect,
   onShowMore,
 }: AdsCategoryGridProps) => {
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = scrollRef.current;
+    if (!element) return;
+
+    const handleWheel = (event: WheelEvent) => {
+      if (event.deltaY === 0) return;
+      if (element.scrollWidth <= element.clientWidth) return;
+      event.preventDefault();
+      element.scrollLeft += event.deltaY;
+    };
+
+    element.addEventListener("wheel", handleWheel, { passive: false });
+    return () => element.removeEventListener("wheel", handleWheel);
+  }, []);
+
   return (
     <nav
-      className="border-y border-gray-100 bg-white px-4 py-3"
-      aria-label="نوع آگهی"
+      ref={scrollRef}
+      className="flex items-start gap-3 overflow-x-auto border-t border-gray-100 px-4 py-3 scrollbar-none"
+      aria-label="دسته‌بندی آگهی"
     >
-      <div className="grid grid-cols-4 gap-y-3">
-        <CategoryTile
-          label="همه"
-          icon={ALL_CATEGORIES_ICON.icon}
-          iconClass={ALL_CATEGORIES_ICON.colorClass}
-          activeBg={ALL_CATEGORIES_ICON.bgClass}
-          activeRing={ALL_CATEGORIES_ICON.borderClass}
-          isSelected={selectedListingType == null}
-          onClick={() => onListingTypeSelect(null)}
-        />
+      <CategoryButton
+        label="همه"
+        icon={ALL_CATEGORIES_ICON.icon}
+        iconClass={ALL_CATEGORIES_ICON.colorClass}
+        activeBg={ALL_CATEGORIES_ICON.bgClass}
+        activeRing={ALL_CATEGORIES_ICON.borderClass}
+        isSelected={selectedCategoryId == null}
+        onClick={() => onCategorySelect(null)}
+      />
 
-        {ADS_LISTING_TYPE_OPTIONS.map(({ value, style }) => (
-          <CategoryTile
-            key={value}
-            label={style.label}
-            icon={style.icon}
-            iconClass={style.textClass}
-            activeBg={style.bgClass}
-            activeRing={style.borderClass}
-            isSelected={selectedListingType === value}
-            onClick={() => onListingTypeSelect(value)}
+      {categories.map((category) => {
+        const iconUrl = resolveCategoryIconUrl(category.icon);
+        const isSelected = selectedCategoryId === category.id;
+
+        return (
+          <CategoryButton
+            key={category.id}
+            label={category.name}
+            iconUrl={iconUrl}
+            activeBg="bg-green-50"
+            activeRing="ring-green-100"
+            isSelected={isSelected}
+            onClick={() => onCategorySelect(isSelected ? null : category.id)}
           />
-        ))}
+        );
+      })}
 
-        <CategoryTile
+      {onShowMore ? (
+        <CategoryButton
           label="بیشتر"
           icon={MORE_CATEGORIES_ICON.icon}
           iconClass={MORE_CATEGORIES_ICON.colorClass}
           activeBg={MORE_CATEGORIES_ICON.bgClass}
           activeRing={MORE_CATEGORIES_ICON.borderClass}
           isSelected={false}
-          onClick={() => onShowMore?.()}
+          onClick={onShowMore}
         />
-      </div>
+      ) : null}
     </nav>
   );
 };
 
-const CategoryTile = ({
+const CategoryButton = ({
   label,
+  iconUrl,
   icon: Icon,
   iconClass,
   activeBg,
@@ -74,34 +106,54 @@ const CategoryTile = ({
   onClick,
 }: {
   label: string;
-  icon: LucideIcon;
-  iconClass: string;
+  iconUrl?: string | null;
+  icon?: LucideIcon;
+  iconClass?: string;
   activeBg: string;
   activeRing: string;
   isSelected: boolean;
   onClick: () => void;
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    aria-pressed={isSelected}
-    className="flex flex-col items-center gap-1.5 active:opacity-75"
-  >
-    <span
-      className={cn(
-        "flex size-12 items-center justify-center rounded-xl ring-1 transition-colors",
-        isSelected ? cn(activeBg, activeRing) : "bg-gray-50 ring-gray-100",
-      )}
+}) => {
+  const showIcon = Boolean(iconUrl || Icon);
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={isSelected}
+      title={label}
+      className="flex w-16 shrink-0 flex-col items-center gap-1.5 active:opacity-75"
     >
-      <Icon size={21} strokeWidth={1.75} className={iconClass} />
-    </span>
-    <span
-      className={cn(
-        "line-clamp-1 w-full px-0.5 text-center text-[11px] leading-none",
-        isSelected ? "font-semibold text-gray-900" : "font-medium text-gray-500",
-      )}
-    >
-      {label}
-    </span>
-  </button>
-);
+      {showIcon ? (
+        <span
+          className={cn(
+            "flex size-14 items-center justify-center overflow-hidden rounded-xl ring-1 transition-colors",
+            isSelected ? cn(activeBg, activeRing) : "bg-white ring-gray-100",
+          )}
+        >
+          {iconUrl ? (
+            <Image
+              src={iconUrl}
+              alt=""
+              width={28}
+              height={28}
+              className="object-contain"
+            />
+          ) : Icon ? (
+            <Icon size={22} strokeWidth={1.75} className={iconClass} />
+          ) : null}
+        </span>
+      ) : null}
+
+      <span
+        className={cn(
+          "line-clamp-2 w-full text-center text-xs font-medium leading-tight",
+          isSelected ? "text-green-700" : "text-gray-700",
+        )}
+      >
+        {label}
+      </span>
+    </button>
+  );
+};

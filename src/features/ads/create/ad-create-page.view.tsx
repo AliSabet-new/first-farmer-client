@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
+import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -39,6 +40,7 @@ import { useMyAdDetailRaw } from "@/features/profile/listings/api/use-my-ad-deta
 import { useUpdateAd } from "@/features/profile/listings/api/use-update-ad.api";
 import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
 import { resolveCategoryAttributePreset } from "@/features/ads/create/utils/category-attribute-presets";
+import { normalizeListingTypeForDisplay } from "@/features/ads/listing-type.constants";
 import { CategoryAttributeFieldsForm } from "@/features/category/components/category-attribute-fields-form.view";
 import {
   findCategoryInTree,
@@ -64,12 +66,9 @@ import { useProfile } from "@/features/profile/api/use-profile.api";
 import { ListingRejectionNotice } from "@/features/profile/listings/components/listing-rejection-notice.view";
 import { cn } from "@/lib/utils";
 
-const LISTING_TYPE_OPTIONS = [
-  { value: "SALE", label: "فروش" },
-  { value: "RENTAL", label: "اجاره" },
-  { value: "WANTED", label: "نیازمندی" },
-  { value: "SERVICE", label: "خدمات" },
-] as const;
+import {
+  LISTING_TYPE_FORM_OPTIONS,
+} from "@/features/ads/listing-type.constants";
 
 const ToggleSwitch = ({
   enabled,
@@ -147,7 +146,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
       categoryId: 0,
       provinceId: 0,
       cityId: 0,
-      listingType: "SALE",
+      listingType: "SELL",
       price: undefined,
       isFixedPrice: false,
       isNegotiable: false,
@@ -204,7 +203,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
       categoryId: editData.categoryId ?? 0,
       provinceId: editData.provinceId ?? 0,
       cityId: editData.cityId ?? 0,
-      listingType: editData.listingType,
+      listingType: normalizeListingTypeForDisplay(editData.listingType),
       price: editData.price ? Number(editData.price) : undefined,
       isFixedPrice: editData.isFixedPrice,
       isNegotiable: Boolean(editData.isNegotiable),
@@ -353,6 +352,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
                 onChange={setGalleryItems}
                 disabled={isPending}
                 error={mediaError}
+                required
                 title="تصاویر آگهی"
                 description="حداقل ۱ و حداکثر ۱۰ تصویر — اولین تصویر به‌عنوان کاور نمایش داده می‌شود"
                 tip="تصاویر باکیفیت از کالا، برند یا وضعیت فیزیکی آگهی اعتماد خریدار را بیشتر می‌کند."
@@ -378,7 +378,10 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>عنوان آگهی</FormLabel>
+                  <FormLabel>
+                    عنوان آگهی
+                    <RequiredMark />
+                  </FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -393,7 +396,10 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
             />
 
             <FormItem>
-              <FormLabel>دسته‌بندی *</FormLabel>
+              <FormLabel>
+                دسته‌بندی
+                <RequiredMark />
+              </FormLabel>
               <MobileSearchPickerRow
                 label="دسته‌بندی"
                 value={categoryLabel}
@@ -417,7 +423,7 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
                   <FormLabel>نوع آگهی</FormLabel>
                   <FormControl>
                     <div className="grid grid-cols-2 gap-2">
-                      {LISTING_TYPE_OPTIONS.map((option) => (
+                      {LISTING_TYPE_FORM_OPTIONS.map((option) => (
                         <button
                           key={option.value}
                           type="button"
@@ -445,7 +451,10 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>توضیحات *</FormLabel>
+                  <FormLabel>
+                    توضیحات
+                    <RequiredMark />
+                  </FormLabel>
                   <FormControl>
                     <Textarea
                       {...field}
@@ -512,7 +521,10 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
                   name="price"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>قیمت</FormLabel>
+                      <FormLabel>
+                        قیمت
+                        <RequiredMark />
+                      </FormLabel>
                       <FormControl>
                         <ProductPriceInput
                           value={field.value ?? 0}
@@ -607,7 +619,10 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
           <section className="space-y-4">
             <div className="rounded-2xl border border-border bg-card p-4">
               <FormItem>
-                <FormLabel>استان و شهر *</FormLabel>
+                <FormLabel>
+                  استان و شهر
+                  <RequiredMark />
+                </FormLabel>
                 <MobileSearchPickerRow
                   label="موقعیت"
                   value={locationLabel}

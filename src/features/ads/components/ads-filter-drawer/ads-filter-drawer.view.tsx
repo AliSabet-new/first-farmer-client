@@ -1,7 +1,9 @@
 "use client";
 
+import { useMemo } from "react";
 import { X, Zap } from "lucide-react";
 
+import { SearchSelect } from "@/components/search-select";
 import {
   Sheet,
   SheetContent,
@@ -12,9 +14,14 @@ import {
 import { digitsOnly, formatGroupedDigits } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 
+import type { CategoryOption } from "@/features/ads/api/classified-feed.types";
+
 type AdsFilterDrawerProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  categories: CategoryOption[];
+  categoryId: number | null;
+  onCategoryChange: (categoryId: number | null) => void;
   priceMin: string;
   priceMax: string;
   onPriceMinChange: (value: string) => void;
@@ -34,9 +41,24 @@ const DATE_OPTIONS: Array<{ value: "today" | "yesterday" | "older" | null; label
   { value: "older", label: "قدیمی‌تر" },
 ];
 
+const ALL_CATEGORIES_OPTION: CategoryOption = {
+  id: -1,
+  name: "همه دسته‌ها",
+  slug: "__all__",
+};
+
+const categorySearchSelectConfig = {
+  valueField: "id" as const,
+  searchFields: ["name"] as Array<keyof CategoryOption>,
+  getOptionLabel: (item: CategoryOption) => item.name,
+};
+
 export const AdsFilterDrawer = ({
   open,
   onOpenChange,
+  categories,
+  categoryId,
+  onCategoryChange,
   priceMin,
   priceMax,
   onPriceMinChange,
@@ -48,6 +70,11 @@ export const AdsFilterDrawer = ({
   onApply,
   onClear,
 }: AdsFilterDrawerProps) => {
+  const categorySelectData = useMemo(
+    () => [ALL_CATEGORIES_OPTION, ...categories],
+    [categories],
+  );
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -70,7 +97,9 @@ export const AdsFilterDrawer = ({
 
           <SheetHeader className="pt-2">
             <SheetTitle className="text-sm">فیلتر آگهی‌ها</SheetTitle>
-            <SheetDescription className="text-xs">قیمت، زمان انتشار و فروش فوری</SheetDescription>
+            <SheetDescription className="text-xs">
+              دسته‌بندی، قیمت، زمان انتشار و فروش فوری
+            </SheetDescription>
           </SheetHeader>
         </div>
 
@@ -90,6 +119,21 @@ export const AdsFilterDrawer = ({
             </span>
             <span className="text-xs">{quickSaleActive ? "فعال" : "غیرفعال"}</span>
           </button>
+
+          {categories.length > 0 ? (
+            <SearchSelect
+              data={categorySelectData}
+              value={categoryId ?? ALL_CATEGORIES_OPTION.id}
+              onChange={(value) =>
+                onCategoryChange(value === ALL_CATEGORIES_OPTION.id ? null : value)
+              }
+              config={categorySearchSelectConfig}
+              label="دسته‌بندی"
+              placeholder="همه دسته‌ها"
+              searchPlaceholder="جستجوی دسته..."
+              emptyState="دسته‌ای یافت نشد"
+            />
+          ) : null}
 
           <div className="space-y-2">
             <p className="text-sm font-semibold text-gray-800">محدوده قیمت (تومان)</p>

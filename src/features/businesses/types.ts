@@ -198,6 +198,7 @@ export type BusinessProduct = {
   priceOnRequest?: boolean;
   /** Optional starting price for supplier catalog («قیمت از»). */
   basePrice?: string | number | null;
+  minOrderQty?: string | number | null;
   unit?: PriceUnit | string | null;
   capacityAmount?: string | number | null;
   capacityUnit?: SupplierCapacityUnit | string | null;
@@ -211,6 +212,7 @@ export type SupplierCatalogProduct = {
   description?: string | null;
   unit?: PriceUnit | string | null;
   basePrice?: string | number | null;
+  minOrderQty?: string | number | null;
   capacityAmount?: string | number | null;
   capacityUnit?: SupplierCapacityUnit | string | null;
   capacityPeriod?: SupplierCapacityPeriod | string | null;

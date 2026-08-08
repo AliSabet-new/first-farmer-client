@@ -2,7 +2,6 @@
 
 import {
   ArrowDownWideNarrow,
-  Layers,
   ListFilter,
   MapPinned,
   Zap,
@@ -12,9 +11,7 @@ import { cn } from "@/lib/utils";
 
 type AdsPageFilterBarProps = {
   locationLabel?: string | null;
-  categoryLabel?: string | null;
   onLocationClick: () => void;
-  onCategoryClick: () => void;
   onOpenFilters: () => void;
   activeFilterCount: number;
   quickSaleActive: boolean;
@@ -24,9 +21,7 @@ type AdsPageFilterBarProps = {
 
 export const AdsPageFilterBar = ({
   locationLabel,
-  categoryLabel,
   onLocationClick,
-  onCategoryClick,
   onOpenFilters,
   activeFilterCount,
   quickSaleActive,
@@ -52,17 +47,6 @@ export const AdsPageFilterBar = ({
           >
             <MapPinned size={16} className="shrink-0 text-gray-400" />
             {locationLabel}
-          </button>
-        ) : null}
-
-        {categoryLabel ? (
-          <button
-            type="button"
-            onClick={onCategoryClick}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap transition hover:text-gray-700"
-          >
-            <Layers size={16} className="shrink-0 text-gray-400" />
-            {categoryLabel}
           </button>
         ) : null}
 

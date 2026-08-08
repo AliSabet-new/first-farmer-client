@@ -10,13 +10,7 @@ import {
 import { resolveCategoryAttributePreset } from "@/features/ads/create/utils/category-attribute-presets";
 
 import type { AdAttributeRow, AdDetail, AdDetailApiItem, ListingType } from "@/features/ads/api/ad-detail.types";
-
-const LISTING_TYPE_LABELS: Record<ListingType, string> = {
-  SALE: "فروش",
-  RENTAL: "اجاره",
-  WANTED: "نیازمندی",
-  SERVICE: "خدمات",
-};
+import { LISTING_TYPE_LABELS } from "@/features/ads/listing-type.constants";
 
 function mapAdApiToProductApi(item: AdDetailApiItem): ProductDetailApiItem {
   return {

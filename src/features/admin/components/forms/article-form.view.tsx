@@ -14,6 +14,7 @@ import {
   AdminTextField,
   CONTENT_STATUS_OPTIONS,
 } from "@/features/admin/components/admin-form-fields.view";
+import { ARTICLE_BLOG_PRIORITY_OPTIONS } from "@/features/articles/article-priority.constants";
 
 const AdminRichTextEditor = dynamic(
   () =>
@@ -45,12 +46,6 @@ type ArticleFormProps = {
   mode: "create" | "edit";
   onSave: (body: Record<string, unknown>) => void;
 };
-
-const BLOG_PRIORITY_OPTIONS = [
-  { value: "", label: "عادی" },
-  { value: "1", label: "پیشنهاد ویژه (کاروسل)" },
-  { value: "2", label: "ویژه امروز (اسپات‌لایت)" },
-] as const;
 
 export const ArticleForm = ({ record, isPending, mode, onSave }: ArticleFormProps) => {
   const [title, setTitle] = useState(String(record?.title ?? ""));
@@ -151,10 +146,10 @@ export const ArticleForm = ({ record, isPending, mode, onSave }: ArticleFormProp
       <AdminContentTagPicker value={tagIds} onChange={setTagIds} disabled={isPending} />
 
       <AdminSelectField
-        label="اولویت نمایش در صفحه مقالات"
+        label="اولویت نمایش (وبلاگ / اخبار فوری)"
         value={blogPriority || null}
         onChange={(value) => setBlogPriority(value ?? "")}
-        options={[...BLOG_PRIORITY_OPTIONS]}
+        options={[...ARTICLE_BLOG_PRIORITY_OPTIONS]}
       />
 
       <AdminSelectField

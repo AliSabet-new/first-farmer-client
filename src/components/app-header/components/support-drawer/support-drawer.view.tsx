@@ -56,7 +56,7 @@ export const SupportDrawer = ({ open, onOpenChange }: SupportDrawerProps) => {
             <p className="mt-1 text-base font-semibold text-foreground">
               من پشتیبان &quot;اول کشاورزم&quot;.
             </p>
-            <p className="mt-3 text-[15px] text-muted-foreground">
+            {/* <p className="mt-3 text-[15px] text-muted-foreground">
               اینجاییم تا{" "}
               <span className="font-semibold text-primary">
                 زمین، محصول و بازار
@@ -88,10 +88,10 @@ export const SupportDrawer = ({ open, onOpenChange }: SupportDrawerProps) => {
             </p>
             <p className="text-[15px] text-muted-foreground">
               یه قَدمه به سمت کشاورزی هوشمندتر و بازار منصفانه‌تر.
-            </p>
-            <p className="mt-4 text-center text-base font-extrabold text-primary">
+            </p> */}
+            {/* <p className="mt-4 text-center text-base font-extrabold text-primary">
               به دنیای اول کشاورز خوش اومدی.
-            </p>
+            </p> */}
           </div>
 
           <div className="space-y-2 pt-2">
@@ -111,7 +111,7 @@ export const SupportDrawer = ({ open, onOpenChange }: SupportDrawerProps) => {
               تماس با ما
             </Button>
 
-            <Button
+            {/* <Button
               type="button"
               variant="secondary"
               onClick={() => {
@@ -121,7 +121,7 @@ export const SupportDrawer = ({ open, onOpenChange }: SupportDrawerProps) => {
             >
               <MessageCircle className="size-5" />
               چت در روبیکا
-            </Button>
+            </Button> */}
           </div>
 
           <TrustSeals />

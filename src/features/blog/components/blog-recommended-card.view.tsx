@@ -2,7 +2,7 @@
 
 import { Image } from "@/components/app-image";
 import Link from "next/link";
-import { Bookmark, Eye } from "lucide-react";
+import { Bookmark } from "lucide-react";
 
 import { useSavedItem } from "@/features/saved-items/api/use-saved-item.api";
 import { blogPostDetailPath, formatBlogDate } from "@/features/blog/api/blog.utils";
@@ -71,15 +71,7 @@ export const BlogRecommendedCard = ({ post }: BlogRecommendedCardProps) => {
         </h3>
       </div>
 
-      <div className="flex items-center justify-between px-[3px] text-xs font-light text-gray-700">
-        <span className="inline-flex items-center gap-1">
-          {post.viewCount > 0 ? (
-            <>
-              <Eye size={10} />
-              {post.viewCount.toLocaleString("fa-IR")}
-            </>
-          ) : null}
-        </span>
+      <div className="flex items-center justify-end px-[3px] text-xs font-light text-gray-700">
         {dateLabel ? <span className="font-semibold">{dateLabel}</span> : null}
       </div>
     </Link>

@@ -20,6 +20,7 @@ import {
   PROMOTION_STYLE_BADGE_ICON_MAP,
   PROMOTION_STYLE_BADGE_ICON_OPTIONS,
   mapPromotionStyleBadgeRecord,
+  slugifyPromotionStyleBadge,
   type PromotionStyleBadgeOption,
 } from "@/features/special-sales/promotion-style-badge";
 import {
@@ -48,19 +49,19 @@ const emptyForm = (): BadgeFormState => ({
   isActive: true,
 });
 
-const toSlug = (label: string) =>
-  label
-    .trim()
-    .toUpperCase()
-    .replace(/[^\w\u0600-\u06FF]+/g, "_")
-    .replace(/^_+|_+$/g, "");
+const toSlug = (label: string, slugInput = "") => {
+  const manual = slugInput.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "");
+  if (manual) return manual;
+  return slugifyPromotionStyleBadge(label);
+};
 
 export const AdminPromotionStyleBadgesPage = () => {
   const queryClient = useQueryClient();
-  const { mode, recordId, openCreate, openEdit } = useAdminUrlSheet();
+  const { mode, recordId, openCreate, openEdit, close } = useAdminUrlSheet();
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [form, setForm] = useState<BadgeFormState>(emptyForm);
   const [slugTouched, setSlugTouched] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const listQuery = useQuery({
     queryKey: QUERY_KEY,
@@ -106,6 +107,11 @@ export const AdminPromotionStyleBadgesPage = () => {
     setForm((current) => ({ ...current, slug: toSlug(form.label) }));
   }, [form.label, mode, slugTouched]);
 
+  const resolvedSlug = useMemo(
+    () => toSlug(form.label, form.slug),
+    [form.label, form.slug],
+  );
+
   const previewOption = useMemo<PromotionStyleBadgeOption | null>(() => {
     if (!form.label.trim()) return null;
     return {
@@ -127,7 +133,7 @@ export const AdminPromotionStyleBadgesPage = () => {
     mutationFn: async () => {
       const body = {
         label: form.label.trim(),
-        slug: form.slug.trim() || undefined,
+        slug: resolvedSlug,
         iconKey: form.iconKey,
         className: form.className,
         sortOrder: Number(form.sortOrder || 0),
@@ -146,9 +152,14 @@ export const AdminPromotionStyleBadgesPage = () => {
     },
     onSuccess: async () => {
       toast.success(mode === "create" ? "برچسب ایجاد شد" : "برچسب ذخیره شد");
+      setFormError("");
+      close();
       await invalidate();
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: (error: Error) => {
+      setFormError(error.message);
+      toast.error(error.message);
+    },
   });
 
   const deleteMutation = useMutation({
@@ -181,10 +192,19 @@ export const AdminPromotionStyleBadgesPage = () => {
           value={form.slug}
           onChange={(event) => {
             setSlugTouched(true);
-            setForm((current) => ({ ...current, slug: event.target.value.toUpperCase() }));
+            setForm((current) => ({
+              ...current,
+              slug: event.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ""),
+            }));
           }}
           placeholder="TODAY_SPECIAL"
         />
+        <p className="text-[11px] text-muted-foreground">
+          برای عنوان فارسی، اسلاگ به‌صورت خودکار ساخته می‌شود:{" "}
+          <span dir="ltr" className="font-mono text-foreground">
+            {resolvedSlug}
+          </span>
+        </p>
       </div>
 
       <div className="space-y-2">
@@ -270,6 +290,8 @@ export const AdminPromotionStyleBadgesPage = () => {
           </span>
         </div>
       ) : null}
+
+      {formError ? <p className="text-sm text-red-500">{formError}</p> : null}
 
       <Button
         type="button"

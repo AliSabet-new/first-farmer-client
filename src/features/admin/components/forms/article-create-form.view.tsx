@@ -11,12 +11,7 @@ import {
   AdminSelectField,
   AdminTextField,
 } from "@/features/admin/components/admin-form-fields.view";
-
-const BLOG_PRIORITY_OPTIONS = [
-  { value: "", label: "عادی" },
-  { value: "1", label: "پیشنهاد ویژه (کاروسل)" },
-  { value: "2", label: "ویژه امروز (اسپات‌لایت)" },
-] as const;
+import { ARTICLE_BLOG_PRIORITY_OPTIONS } from "@/features/articles/article-priority.constants";
 
 const PLACEHOLDER_BODY = "<p>متن مقاله در اینجا قرار می‌گیرد</p>";
 
@@ -64,7 +59,7 @@ export const ArticleCreateForm = ({ isPending, onSubmit }: ArticleCreateFormProp
         label="نوع / اولویت نمایش"
         value={blogPriority || null}
         onChange={(value) => setBlogPriority(value ?? "")}
-        options={[...BLOG_PRIORITY_OPTIONS]}
+        options={[...ARTICLE_BLOG_PRIORITY_OPTIONS]}
       />
 
       <AdminTextField label="عنوان" value={title} onChange={setTitle} placeholder="عنوان مقاله" />

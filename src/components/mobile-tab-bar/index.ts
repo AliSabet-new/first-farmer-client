@@ -1,4 +1,7 @@
 export {
+  isMobileTabBarHidden,
+} from "@/components/mobile-tab-bar/hidden-paths";
+export {
   MobileTabBar,
   MobileTabBarWithSuspense,
 } from "@/components/mobile-tab-bar/mobile-tab-bar.view";

@@ -152,15 +152,6 @@ export const AdListCard = ({ item, priority = false }: AdListCardProps) => {
               <span className="mt-0.5 rounded bg-red-500 px-1.5 py-0.5 text-[8px] font-bold text-white">
                 فوری
               </span>
-            ) : promotionTier === PROMOTION_TIER.SPECIAL_SALE && item.promotionUntil ? (
-              <span
-                className={cn(
-                  "mt-0.5 text-center text-[8px] font-medium leading-tight",
-                  listingStyle.textClass,
-                )}
-              >
-                ویژه
-              </span>
             ) : null}
 
             <button

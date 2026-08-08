@@ -3,16 +3,14 @@
 import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BadgeCheck,
   Building2,
   ChevronLeft,
   Loader2,
   MapPin,
-  Megaphone,
   Package,
-  Plus,
   Search,
   SlidersHorizontal,
   Star,
@@ -31,10 +29,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  MobileSearchListPanel,
-  MobileSearchPickerRow,
-} from "@/components/mobile-search-picker";
 import { useBusinessesFeed } from "@/features/businesses/api/use-businesses-feed.api";
 import type { SupplierFeedSort } from "@/features/businesses/api/use-businesses-feed.api";
 import type {
@@ -42,6 +36,8 @@ import type {
   SupplierRole,
 } from "@/features/businesses/types";
 import { resolveBusinessDisplayName } from "@/features/businesses/utils/business-display-name";
+import { normalizeBusinessProductToCardItem } from "@/features/businesses/utils/business-product-card.utils";
+import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
 import {
   SUPPLIER_ROLE_LABELS,
   SUPPLIER_ROLES,
@@ -112,14 +108,10 @@ export const SuppliersFeedView = () => {
   const [sortBy, setSortBy] = useState<SupplierSort>("default");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [hasProductsOnly, setHasProductsOnly] = useState(false);
-  const [draftRoleFilter, setDraftRoleFilter] = useState<"ALL" | SupplierRole>(
-    "ALL",
-  );
   const [draftSortBy, setDraftSortBy] = useState<SupplierSort>("default");
   const [draftVerifiedOnly, setDraftVerifiedOnly] = useState(false);
   const [draftHasProductsOnly, setDraftHasProductsOnly] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [filterStep, setFilterStep] = useState<"filters" | "role">("filters");
   const debouncedSearch = useDebounce(search, 350);
   const {
     items,
@@ -139,18 +131,9 @@ export const SuppliersFeedView = () => {
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(0);
 
-  const rolePickerOptions = useMemo(
-    () =>
-      ROLE_FILTERS.map((filter) => ({
-        id: filter.id,
-        label: filter.label,
-      })),
-    [],
-  );
-
-  const draftRoleLabel =
-    ROLE_FILTERS.find((filter) => filter.id === draftRoleFilter)?.label ??
-    "همه";
+  const selectRoleFilter = (role: "ALL" | SupplierRole) => {
+    setRoleFilter(role);
+  };
 
   const openSupplyRequest = () => {
     if (profileLoading) return;
@@ -164,21 +147,17 @@ export const SuppliersFeedView = () => {
   };
 
   const openFilterSheet = () => {
-    setDraftRoleFilter(roleFilter);
     setDraftSortBy(sortBy);
     setDraftVerifiedOnly(verifiedOnly);
     setDraftHasProductsOnly(hasProductsOnly);
-    setFilterStep("filters");
     setFilterOpen(true);
   };
 
   const handleFilterOpenChange = (open: boolean) => {
     setFilterOpen(open);
-    if (!open) setFilterStep("filters");
   };
 
   const applyFilters = () => {
-    setRoleFilter(draftRoleFilter);
     setSortBy(draftSortBy);
     setVerifiedOnly(draftVerifiedOnly);
     setHasProductsOnly(draftHasProductsOnly);
@@ -186,7 +165,6 @@ export const SuppliersFeedView = () => {
   };
 
   const clearFilters = () => {
-    setDraftRoleFilter("ALL");
     setDraftSortBy("default");
     setDraftVerifiedOnly(false);
     setDraftHasProductsOnly(false);
@@ -194,14 +172,13 @@ export const SuppliersFeedView = () => {
     setSortBy("default");
     setVerifiedOnly(false);
     setHasProductsOnly(false);
-    setFilterStep("filters");
     setFilterOpen(false);
   };
 
-  const hasSheetFilters =
+  const hasSecondaryFilters =
     sortBy !== "default" || verifiedOnly || hasProductsOnly;
 
-  const hasActiveFilter = roleFilter !== "ALL" || hasSheetFilters;
+  const hasActiveFilter = roleFilter !== "ALL" || hasSecondaryFilters;
 
   const activeFilterCount =
     (roleFilter !== "ALL" ? 1 : 0) +
@@ -217,7 +194,7 @@ export const SuppliersFeedView = () => {
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [hasSheetFilters, isInitialLoading]);
+  }, [hasSecondaryFilters, isInitialLoading]);
 
   useEffect(() => {
     const el = loadMoreRef.current;
@@ -312,7 +289,7 @@ export const SuppliersFeedView = () => {
               <button
                 key={filter.id}
                 type="button"
-                onClick={() => setRoleFilter(filter.id)}
+                onClick={() => selectRoleFilter(filter.id)}
                 className={cn(
                   "-mb-px shrink-0 px-3.5 py-2.5 text-[12px] transition",
                   active
@@ -326,8 +303,19 @@ export const SuppliersFeedView = () => {
           })}
         </div>
 
-        {hasSheetFilters && !isInitialLoading ? (
+        {hasActiveFilter && !isInitialLoading ? (
           <div className="flex items-center gap-2 overflow-x-auto border-t border-[#e5eae6]/70 bg-white/80 px-4 py-2 scrollbar-none">
+            {roleFilter !== "ALL" ? (
+              <button
+                type="button"
+                onClick={() => selectRoleFilter("ALL")}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary transition hover:bg-primary/12"
+              >
+                <Building2 className="size-3" />
+                {ROLE_FILTERS.find((filter) => filter.id === roleFilter)?.label}
+                <X className="size-3 opacity-70" />
+              </button>
+            ) : null}
             {sortBy !== "default" ? (
               <span className="shrink-0 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
                 {SORT_OPTIONS.find((o) => o.id === sortBy)?.label}
@@ -347,14 +335,7 @@ export const SuppliersFeedView = () => {
             ) : null}
             <button
               type="button"
-              onClick={() => {
-                setDraftSortBy("default");
-                setDraftVerifiedOnly(false);
-                setDraftHasProductsOnly(false);
-                setSortBy("default");
-                setVerifiedOnly(false);
-                setHasProductsOnly(false);
-              }}
+              onClick={clearFilters}
               className="mr-auto shrink-0 text-[10px] font-semibold text-[#6e7a6f] transition hover:text-primary"
             >
               پاک کردن
@@ -385,8 +366,10 @@ export const SuppliersFeedView = () => {
                 <div className="grid grid-cols-3 gap-2">
                   {Array.from({ length: 3 }).map((__, j) => (
                     <div key={j} className="min-w-0 space-y-1.5">
-                      <Skeleton className="h-3 w-16 rounded" />
                       <Skeleton className="aspect-4/3 rounded-xl" />
+                      <Skeleton className="mx-auto h-3 w-16 rounded" />
+                      <Skeleton className="mx-auto h-2.5 w-20 rounded" />
+                      <Skeleton className="mx-auto h-2.5 w-16 rounded" />
                     </div>
                   ))}
                 </div>
@@ -461,183 +444,162 @@ export const SuppliersFeedView = () => {
           side="bottom"
           hideCloseButton
           overlayClassName="z-[300]"
-          className={cn(
-            "z-[310] mx-auto max-w-md gap-0 overflow-hidden rounded-t-2xl p-0 pb-5",
-            filterStep === "role"
-              ? "flex h-[88vh] max-h-[88vh] flex-col"
-              : "max-h-[85vh] px-4",
-          )}
+          className="z-310 mx-auto max-h-[85vh] max-w-md gap-0 overflow-hidden rounded-t-2xl px-4"
         >
           <div className="mx-auto mt-2 mb-1 h-1 w-10 shrink-0 rounded-full bg-muted" />
 
-          {filterStep === "role" ? (
-            <MobileSearchListPanel
-              title="نوع تأمین‌کننده"
-              onBack={() => setFilterStep("filters")}
-              options={rolePickerOptions}
-              selectedId={draftRoleFilter}
-              searchPlaceholder="جستجوی نوع تأمین‌کننده..."
-              emptyText="نوعی پیدا نشد"
-              onSelect={(option) => {
-                setDraftRoleFilter(option.id as "ALL" | SupplierRole);
-                setFilterStep("filters");
-              }}
-            />
-          ) : (
-            <>
-              <div className="relative shrink-0 px-4 pt-1">
-                <button
-                  type="button"
-                  onClick={() => handleFilterOpenChange(false)}
-                  className="absolute left-4 top-1 z-10 flex size-9 items-center justify-center rounded-full bg-muted/80 transition-colors hover:bg-muted"
-                  aria-label="بستن"
+          <div className="relative shrink-0 px-4 pt-1">
+            <button
+              type="button"
+              onClick={() => handleFilterOpenChange(false)}
+              className="absolute left-4 top-1 z-10 flex size-9 items-center justify-center rounded-full bg-muted/80 transition-colors hover:bg-muted"
+              aria-label="بستن"
+            >
+              <X className="size-4 text-muted-foreground" />
+            </button>
+
+            <SheetHeader className="space-y-1 text-right">
+              <SheetTitle className="text-[15px]">
+                فیلتر تأمین‌کنندگان
+              </SheetTitle>
+              <SheetDescription className="text-xs">
+                مرتب‌سازی، تأیید هویت و نمایش محصول
+              </SheetDescription>
+            </SheetHeader>
+          </div>
+
+          <div className="mt-4 space-y-5 overflow-y-auto px-4 pb-1 scrollbar-none">
+            {roleFilter !== "ALL" ? (
+              <div className="rounded-2xl border border-primary/15 bg-primary/5 px-3.5 py-3 text-xs text-muted-foreground">
+                <span className="font-semibold text-foreground">
+                  نوع انتخاب‌شده:{" "}
+                </span>
+                {ROLE_FILTERS.find((filter) => filter.id === roleFilter)?.label}
+              </div>
+            ) : null}
+
+            <div className="space-y-2.5">
+              <p className="text-[13px] font-semibold text-foreground">
+                مرتب‌سازی
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {SORT_OPTIONS.map((option) => {
+                  const active = draftSortBy === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => setDraftSortBy(option.id)}
+                      className={cn(
+                        "rounded-full border px-3.5 py-2 text-xs font-medium transition active:scale-[0.98]",
+                        active
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-background text-muted-foreground hover:border-primary/30 hover:text-foreground",
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <p className="text-[13px] font-semibold text-foreground">
+                گزینه‌ها
+              </p>
+              <button
+                type="button"
+                onClick={() => setDraftVerifiedOnly((value) => !value)}
+                className={cn(
+                  "flex w-full items-center justify-between rounded-2xl border px-3.5 py-3.5 text-sm font-medium transition active:scale-[0.99]",
+                  draftVerifiedOnly
+                    ? "border-primary/35 bg-primary/5 text-foreground"
+                    : "border-border bg-background text-muted-foreground",
+                )}
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  <span
+                    className={cn(
+                      "flex size-8 items-center justify-center rounded-xl",
+                      draftVerifiedOnly ? "bg-primary/10" : "bg-muted",
+                    )}
+                  >
+                    <BadgeCheck className="size-4 text-primary" />
+                  </span>
+                  فقط تأمین‌کنندگان تأییدشده
+                </span>
+                <span
+                  dir="ltr"
+                  className={cn(
+                    "relative h-5 w-9 rounded-full transition",
+                    draftVerifiedOnly ? "bg-primary" : "bg-muted",
+                  )}
                 >
-                  <X className="size-4 text-muted-foreground" />
-                </button>
-
-                <SheetHeader className="space-y-1 text-right">
-                  <SheetTitle className="text-[15px]">
-                    فیلتر تأمین‌کنندگان
-                  </SheetTitle>
-                  <SheetDescription className="text-xs">
-                    مرتب‌سازی، تأیید هویت و نوع تأمین‌کننده
-                  </SheetDescription>
-                </SheetHeader>
-              </div>
-
-              <div className="mt-4 space-y-5 overflow-y-auto px-4 pb-1 scrollbar-none">
-                <div className="space-y-2.5">
-                  <p className="text-[13px] font-semibold text-foreground">
-                    مرتب‌سازی
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {SORT_OPTIONS.map((option) => {
-                      const active = draftSortBy === option.id;
-                      return (
-                        <button
-                          key={option.id}
-                          type="button"
-                          onClick={() => setDraftSortBy(option.id)}
-                          className={cn(
-                            "rounded-full border px-3.5 py-2 text-xs font-medium transition active:scale-[0.98]",
-                            active
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : "border-border bg-background text-muted-foreground hover:border-primary/30 hover:text-foreground",
-                          )}
-                        >
-                          {option.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="space-y-2.5">
-                  <p className="text-[13px] font-semibold text-foreground">
-                    گزینه‌ها
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setDraftVerifiedOnly((value) => !value)}
+                  <span
                     className={cn(
-                      "flex w-full items-center justify-between rounded-2xl border px-3.5 py-3.5 text-sm font-medium transition active:scale-[0.99]",
-                      draftVerifiedOnly
-                        ? "border-primary/35 bg-primary/5 text-foreground"
-                        : "border-border bg-background text-muted-foreground",
+                      "absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition",
+                      draftVerifiedOnly && "translate-x-4",
+                    )}
+                  />
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDraftHasProductsOnly((value) => !value)}
+                className={cn(
+                  "flex w-full items-center justify-between rounded-2xl border px-3.5 py-3.5 text-sm font-medium transition active:scale-[0.99]",
+                  draftHasProductsOnly
+                    ? "border-primary/35 bg-primary/5 text-foreground"
+                    : "border-border bg-background text-muted-foreground",
+                )}
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  <span
+                    className={cn(
+                      "flex size-8 items-center justify-center rounded-xl",
+                      draftHasProductsOnly ? "bg-primary/10" : "bg-muted",
                     )}
                   >
-                    <span className="inline-flex items-center gap-2.5">
-                      <span
-                        className={cn(
-                          "flex size-8 items-center justify-center rounded-xl",
-                          draftVerifiedOnly ? "bg-primary/10" : "bg-muted",
-                        )}
-                      >
-                        <BadgeCheck className="size-4 text-primary" />
-                      </span>
-                      فقط تأمین‌کنندگان تأییدشده
-                    </span>
-                    <span
-                      dir="ltr"
-                      className={cn(
-                        "relative h-5 w-9 rounded-full transition",
-                        draftVerifiedOnly ? "bg-primary" : "bg-muted",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition",
-                          draftVerifiedOnly && "translate-x-4",
-                        )}
-                      />
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDraftHasProductsOnly((value) => !value)}
+                    <Package className="size-4 text-primary" />
+                  </span>
+                  فقط دارای محصول
+                </span>
+                <span
+                  dir="ltr"
+                  className={cn(
+                    "relative h-5 w-9 rounded-full transition",
+                    draftHasProductsOnly ? "bg-primary" : "bg-muted",
+                  )}
+                >
+                  <span
                     className={cn(
-                      "flex w-full items-center justify-between rounded-2xl border px-3.5 py-3.5 text-sm font-medium transition active:scale-[0.99]",
-                      draftHasProductsOnly
-                        ? "border-primary/35 bg-primary/5 text-foreground"
-                        : "border-border bg-background text-muted-foreground",
+                      "absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition",
+                      draftHasProductsOnly && "translate-x-4",
                     )}
-                  >
-                    <span className="inline-flex items-center gap-2.5">
-                      <span
-                        className={cn(
-                          "flex size-8 items-center justify-center rounded-xl",
-                          draftHasProductsOnly ? "bg-primary/10" : "bg-muted",
-                        )}
-                      >
-                        <Package className="size-4 text-primary" />
-                      </span>
-                      فقط دارای محصول
-                    </span>
-                    <span
-                      dir="ltr"
-                      className={cn(
-                        "relative h-5 w-9 rounded-full transition",
-                        draftHasProductsOnly ? "bg-primary" : "bg-muted",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition",
-                          draftHasProductsOnly && "translate-x-4",
-                        )}
-                      />
-                    </span>
-                  </button>
-                </div>
+                  />
+                </span>
+              </button>
+            </div>
 
-                <MobileSearchPickerRow
-                  label="نوع تأمین‌کننده"
-                  value={draftRoleLabel}
-                  placeholder="انتخاب نوع تأمین‌کننده"
-                  icon={<Building2 className="h-5 w-5" />}
-                  onClick={() => setFilterStep("role")}
-                />
-
-                <div className="flex gap-2.5 pt-1">
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="flex-1 rounded-xl border border-border py-3 text-sm font-semibold text-muted-foreground transition hover:bg-muted/50 active:scale-[0.99]"
-                  >
-                    پاک کردن
-                  </button>
-                  <button
-                    type="button"
-                    onClick={applyFilters}
-                    className="flex-[1.4] rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.99]"
-                  >
-                    اعمال فیلتر
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="flex-1 rounded-xl border border-border py-3 text-sm font-semibold text-muted-foreground transition hover:bg-muted/50 active:scale-[0.99]"
+              >
+                پاک کردن
+              </button>
+              <button
+                type="button"
+                onClick={applyFilters}
+                className="flex-[1.4] rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.99]"
+              >
+                اعمال فیلتر
+              </button>
+            </div>
+          </div>
         </SheetContent>
       </Sheet>
     </div>
@@ -649,29 +611,22 @@ const SupplyRequestBanner = ({ onRequest }: { onRequest: () => void }) => (
     <div className="pointer-events-none absolute -left-8 -top-10 size-32 rounded-full bg-white/10" />
     <div className="pointer-events-none absolute -bottom-12 left-16 size-28 rounded-full bg-white/5" />
 
-    <div className="relative flex items-start gap-3">
-      <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm">
-        <Megaphone className="size-5 text-white" />
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-semibold text-white/75">خرید عمده</p>
-        <h2 className="mt-0.5 text-[14px] font-bold leading-6">
-          درخواست تأمین ثبت کنید
-        </h2>
-        <p className="mt-1 text-[11px] leading-5 text-white/80">
-          تأمین‌کنندگان مناسب برایتان پیشنهاد می‌فرستند.
-        </p>
-      </div>
+    <div className="relative min-w-0">
+      <h2 className="text-[15px] font-bold leading-7">
+        نیاز به تأمین عمده دارید؟
+      </h2>
+      <p className="mt-2 text-[12px] leading-6 text-white/85">
+        درخواست تأمین خود را ثبت کنید تا تأمین‌کنندگان معتبر اول کشاورز، متناسب
+        با نیاز شما، پیشنهادهای خود را ارسال کنند.
+      </p>
     </div>
 
     <button
       type="button"
       onClick={onRequest}
-      className="relative mt-3.5 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-white text-[12px] font-bold text-[#006a37] shadow-sm transition hover:bg-white/95 active:scale-[0.99]"
+      className="relative mt-4 flex h-10 w-full items-center justify-center rounded-xl bg-white text-[13px] font-bold text-[#006a37] shadow-sm transition hover:bg-white/95 active:scale-[0.99]"
     >
-      <Plus className="size-4" />
-      ثبت درخواست تأمین
+      درخواست تأمین
     </button>
   </section>
 );
@@ -815,18 +770,30 @@ const SupplierCard = ({
       </div>
 
       {preview.length > 0 ? (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 items-stretch gap-2">
           {preview.map((product, index) => {
-            const cover = resolveStorageUrl(product.coverImage);
+            const card = normalizeBusinessProductToCardItem(product, {
+              cityName: business.cityName,
+              provinceName: business.provinceName,
+            });
+            const cover = card.coverImageUrl;
             const isLast = index === preview.length - 1;
             const showPlus = isLast && remaining > 0;
+            const isCatalog = card.kind === "SUPPLIER_CATALOG";
+            const ownerPriceLabel =
+              !isCatalog && product.price != null
+                ? formatPrice(product.price, {
+                    isNegotiable: product.isNegotiable,
+                  })
+                : null;
 
             return (
-              <div key={product.id} className="min-w-0">
-                <p className="mb-1.5 line-clamp-1 text-center text-[11px] font-semibold leading-4 text-[#1a1c1a]">
-                  {product.title || "محصول"}
+              <div key={product.id} className="flex min-w-0 flex-col">
+                <p className="line-clamp-2 min-h-8 pt-3 text-center text-[11px] font-semibold leading-4 text-[#1a1c1a]">
+                  {card.title}
                 </p>
-                <div className="relative aspect-4/3 overflow-hidden rounded-xl bg-[#f4f4f0] ring-1 ring-[#e5eae6]/80">
+
+                <div className="relative mt-1.5 aspect-4/3 overflow-hidden rounded-xl bg-[#f4f4f0] ring-1 ring-[#e5eae6]/80">
                   {cover ? (
                     <Image
                       src={cover}
@@ -847,6 +814,34 @@ const SupplierCard = ({
                         +{fa(remaining)}
                       </span>
                     </div>
+                  ) : null}
+                </div>
+
+                <div className="mt-auto space-y-1 pt-1.5">
+                  {card.priceFromValue ? (
+                    <p className="line-clamp-2 text-center text-[10px] leading-4">
+                      <span className="text-[#8a928a]">قیمت از: </span>
+                      <span className="font-bold text-[#006a37]">
+                        {card.priceFromValue}
+                      </span>
+                    </p>
+                  ) : isCatalog ? (
+                    <p className="text-center text-[10px] leading-4 text-[#8a928a]">
+                      قیمت با درخواست
+                    </p>
+                  ) : ownerPriceLabel ? (
+                    <p className="line-clamp-2 text-center text-[10px] leading-4 font-bold text-[#006a37]">
+                      {ownerPriceLabel}
+                    </p>
+                  ) : null}
+
+                  {card.minOrderValue ? (
+                    <p className="line-clamp-2 text-center text-[10px] leading-4">
+                      <span className="text-[#8a928a]">حداقل سفارش: </span>
+                      <span className="font-semibold text-[#1a1c1a]">
+                        {card.minOrderValue}
+                      </span>
+                    </p>
                   ) : null}
                 </div>
               </div>

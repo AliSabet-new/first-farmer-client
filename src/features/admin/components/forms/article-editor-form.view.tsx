@@ -10,6 +10,7 @@ import {
   AdminSelectField,
   CONTENT_STATUS_OPTIONS,
 } from "@/features/admin/components/admin-form-fields.view";
+import { ARTICLE_BLOG_PRIORITY_OPTIONS } from "@/features/articles/article-priority.constants";
 import { cn } from "@/lib/utils";
 
 const AdminRichTextEditor = dynamic(
@@ -43,17 +44,26 @@ const readTagIds = (record: Record<string, unknown>) =>
 export const ArticleEditorForm = ({ record, isPending, onSave }: ArticleEditorFormProps) => {
   const [body, setBody] = useState(String(record.body ?? ""));
   const [status, setStatus] = useState(String(record.status ?? "DRAFT"));
+  const [blogPriority, setBlogPriority] = useState(
+    record.blogPriority != null ? String(record.blogPriority) : "",
+  );
   const [tagIds, setTagIds] = useState<number[]>(() => readTagIds(record));
 
   useEffect(() => {
     setBody(String(record.body ?? ""));
     setStatus(String(record.status ?? "DRAFT"));
+    setBlogPriority(record.blogPriority != null ? String(record.blogPriority) : "");
     setTagIds(readTagIds(record));
   }, [record]);
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    onSave({ body: body.trim(), status, tagIds });
+    onSave({
+      body: body.trim(),
+      status,
+      tagIds,
+      blogPriority: blogPriority ? Number(blogPriority) : null,
+    });
   };
 
   return (
@@ -66,6 +76,16 @@ export const ArticleEditorForm = ({ record, isPending, onSave }: ArticleEditorFo
               value={status}
               onChange={(value) => setStatus(value ?? "DRAFT")}
               options={[...CONTENT_STATUS_OPTIONS]}
+              disabled={isPending}
+            />
+          </div>
+
+          <div className="w-full sm:w-64">
+            <AdminSelectField
+              label="اولویت نمایش (خبر فوری / وبلاگ)"
+              value={blogPriority || null}
+              onChange={(value) => setBlogPriority(value ?? "")}
+              options={[...ARTICLE_BLOG_PRIORITY_OPTIONS]}
               disabled={isPending}
             />
           </div>

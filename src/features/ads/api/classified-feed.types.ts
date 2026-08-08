@@ -90,6 +90,7 @@ export type CategoryOption = {
   id: number;
   name: string;
   slug: string;
+  icon?: string | null;
   attributeFields?: unknown;
 };
 

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import type { ListingType } from "@/features/ads/api/ad-detail.types";
+import { normalizeListingTypeForDisplay } from "@/features/ads/listing-type.constants";
 
 export type AdsListingTypeStyle = {
   bgClass: string;
@@ -21,6 +22,13 @@ export type AdsListingTypeStyle = {
 };
 
 const LISTING_TYPE_STYLES: Record<ListingType, AdsListingTypeStyle> = {
+  SELL: {
+    bgClass: "bg-green-50",
+    textClass: "text-green-700",
+    borderClass: "border-green-100",
+    icon: ShoppingBag,
+    label: "فروش",
+  },
   SALE: {
     bgClass: "bg-green-50",
     textClass: "text-green-700",
@@ -54,7 +62,7 @@ const LISTING_TYPE_STYLES: Record<ListingType, AdsListingTypeStyle> = {
 export const ADS_LISTING_TYPE_OPTIONS: Array<{
   value: ListingType;
   style: AdsListingTypeStyle;
-}> = (["SALE", "WANTED", "SERVICE", "RENTAL"] as const).map((value) => ({
+}> = (["SELL", "WANTED", "SERVICE", "RENTAL"] as const).map((value) => ({
   value,
   style: LISTING_TYPE_STYLES[value],
 }));
@@ -62,10 +70,8 @@ export const ADS_LISTING_TYPE_OPTIONS: Array<{
 export const getAdsListingTypeStyle = (
   listingType?: string | null,
 ): AdsListingTypeStyle => {
-  if (listingType && listingType in LISTING_TYPE_STYLES) {
-    return LISTING_TYPE_STYLES[listingType as ListingType];
-  }
-  return LISTING_TYPE_STYLES.SALE;
+  const normalized = normalizeListingTypeForDisplay(listingType);
+  return LISTING_TYPE_STYLES[normalized];
 };
 
 export type AdsCategoryIconConfig = {
@@ -80,7 +86,7 @@ const CATEGORY_ICON_BY_KEYWORD: Array<{
   config: AdsCategoryIconConfig;
 }> = [
   {
-    match: /فروش|sale/i,
+    match: /فروش|sale|sell/i,
     config: {
       icon: ShoppingBag,
       colorClass: "text-green-600",

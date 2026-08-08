@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
+import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -493,6 +494,7 @@ export const ProductCreatePageView = ({
                 onChange={setGalleryItems}
                 disabled={isPending}
                 error={mediaError}
+                required
               />
             </div>
             <div className="rounded-2xl border border-border bg-card p-4">
@@ -515,7 +517,10 @@ export const ProductCreatePageView = ({
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>عنوان محصول *</FormLabel>
+                  <FormLabel>
+                    عنوان محصول
+                    <RequiredMark />
+                  </FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -530,7 +535,10 @@ export const ProductCreatePageView = ({
             />
 
             <FormItem>
-              <FormLabel>دسته‌بندی *</FormLabel>
+              <FormLabel>
+                دسته‌بندی
+                <RequiredMark />
+              </FormLabel>
               <MobileSearchPickerRow
                 label="دسته‌بندی"
                 value={categoryLabel}
@@ -551,7 +559,10 @@ export const ProductCreatePageView = ({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>توضیحات *</FormLabel>
+                  <FormLabel>
+                    توضیحات
+                    <RequiredMark />
+                  </FormLabel>
                   <FormControl>
                     <Textarea
                       {...field}
@@ -585,7 +596,10 @@ export const ProductCreatePageView = ({
               name="processStatus"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>وضعیت محصول *</FormLabel>
+                  <FormLabel>
+                    وضعیت محصول
+                    <RequiredMark />
+                  </FormLabel>
                   <FormControl>
                     <select
                       {...field}
@@ -628,13 +642,10 @@ export const ProductCreatePageView = ({
             {shouldShowHarvestDatePicker(form.watch("processStatus")) ? (
               <div className="space-y-2">
                 <ProductDatePicker
-                  label={
-                    isHarvestDateRequiredForProcessStatus(
-                      form.watch("processStatus"),
-                    )
-                      ? "زمان برداشت محصول *"
-                      : "زمان برداشت محصول"
-                  }
+                  label="زمان برداشت محصول"
+                  required={isHarvestDateRequiredForProcessStatus(
+                    form.watch("processStatus"),
+                  )}
                   value={form.watch("harvestedAt")}
                   disabled={isPending}
                   minYearOffset={-2}
@@ -704,7 +715,10 @@ export const ProductCreatePageView = ({
                   name="price"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>قیمت</FormLabel>
+                      <FormLabel>
+                        قیمت
+                        <RequiredMark />
+                      </FormLabel>
                       <FormControl>
                         <ProductPriceInput
                           value={field.value}
@@ -723,7 +737,10 @@ export const ProductCreatePageView = ({
                   name="weight"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>مقدار / وزن *</FormLabel>
+                      <FormLabel>
+                        مقدار / وزن
+                        <RequiredMark />
+                      </FormLabel>
                       <FormControl>
                         <ProductWeightInput
                           value={field.value}
@@ -773,7 +790,10 @@ export const ProductCreatePageView = ({
                 name="weight"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>مقدار / وزن *</FormLabel>
+                    <FormLabel>
+                      مقدار / وزن
+                      <RequiredMark />
+                    </FormLabel>
                     <FormControl>
                       <ProductWeightInput
                         value={field.value}
@@ -855,7 +875,10 @@ export const ProductCreatePageView = ({
           <section className="space-y-4">
             <div className="rounded-2xl border border-border bg-card p-4">
               <FormItem>
-                <FormLabel>استان و شهر *</FormLabel>
+                <FormLabel>
+                  استان و شهر
+                  <RequiredMark />
+                </FormLabel>
                 <MobileSearchPickerRow
                   label="موقعیت"
                   value={locationLabel}

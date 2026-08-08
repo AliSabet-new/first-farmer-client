@@ -232,3 +232,37 @@ export const formatSupplierBasePrice = (
   const unitLabel = PRICE_UNIT_LABELS[normalizedUnit];
   return unitLabel ? `${priceText} / ${unitLabel}` : priceText;
 };
+
+/** Value portion for «قیمت از» rows, e.g. «۱٬۲۵۰٬۰۰۰ تومان / عدد». */
+export const formatSupplierBasePriceValue = (
+  value?: string | number | null,
+  unit?: string | null,
+) => {
+  if (value == null || value === "") return null;
+  const num = typeof value === "string" ? Number(value) : value;
+  if (!Number.isFinite(num) || num <= 0) return null;
+
+  const priceText = `${formatCurrency(num)} تومان`;
+  if (!unit) return priceText;
+
+  const normalizedUnit = String(unit).toUpperCase() as PriceUnit;
+  const unitLabel = PRICE_UNIT_LABELS[normalizedUnit];
+  return unitLabel ? `${priceText} / ${unitLabel}` : priceText;
+};
+
+/** Value portion for «حداقل سفارش» rows, e.g. «۵ تن». */
+export const formatSupplierMinOrderValue = (
+  value?: string | number | null,
+  unit?: string | null,
+) => {
+  if (value == null || value === "") return null;
+  const num = typeof value === "string" ? Number(value) : value;
+  if (!Number.isFinite(num) || num <= 0) return null;
+
+  const amountText = num.toLocaleString("fa-IR");
+  if (!unit) return amountText;
+
+  const normalizedUnit = String(unit).toUpperCase() as PriceUnit;
+  const unitLabel = PRICE_UNIT_LABELS[normalizedUnit];
+  return unitLabel ? `${amountText} ${unitLabel}` : amountText;
+};

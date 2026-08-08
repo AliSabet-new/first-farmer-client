@@ -4,10 +4,8 @@ import { useMemo } from "react";
 
 import { useLandingMedia } from "@/features/home/components/landing-media/api/use-landing-media.api";
 import { useLandingServices } from "@/features/home/components/landing-services/api/use-landing-services.api";
-import {
-  LANDING_SECOND_SECTION_ITEMS,
-  type LandingShortcutItem,
-} from "@/features/home/components/landing-shortcut/types";
+import { resolveLandingServiceItems } from "@/features/home/components/landing-shortcut/landing-services-items";
+import type { LandingShortcutItem } from "@/features/home/components/landing-shortcut/types";
 import { isComingSoonService } from "@/features/services/services.config";
 
 const FEATURED_COUNT = 3;
@@ -24,12 +22,6 @@ const normalizeServiceItemTitle = (item: LandingShortcutItem): LandingShortcutIt
 
   return item;
 };
-
-const EQUIPMENT_HREFS = new Set(["/equipment/drone", "/equipment/combine"]);
-
-const EQUIPMENT_SERVICE_ITEMS: LandingShortcutItem[] = [
-  // TODO: Add equipment services here
-];
 
 const mergeServiceItems = (
   ...groups: LandingShortcutItem[][]
@@ -56,58 +48,27 @@ const applyDisabledFlags = (items: LandingShortcutItem[]) =>
       : item,
   );
 
-/** Keep پهپاد / کمباین immediately after تأمین‌کنندگان. */
-const placeEquipmentNextToSuppliers = (items: LandingShortcutItem[]) => {
-  const equipment: LandingShortcutItem[] = [];
-  const rest: LandingShortcutItem[] = [];
-
-  for (const item of items) {
-    if (EQUIPMENT_HREFS.has(item.href)) {
-      equipment.push(item);
-    } else {
-      rest.push(item);
-    }
-  }
-
-  if (equipment.length === 0) return rest;
-
-  const suppliersIdx = rest.findIndex(
-    (item) => item.href === "/suppliers" || item.id === "suppliers",
-  );
-  if (suppliersIdx === -1) return [...rest, ...equipment];
-
-  const next = [...rest];
-  next.splice(suppliersIdx + 1, 0, ...equipment);
-  return next;
-};
-
 export const useServicesPageData = () => {
   const servicesQuery = useLandingServices();
   const mediaQuery = useLandingMedia();
 
-  const items = useMemo(
+  const featuredItems = useMemo(
     () =>
-      placeEquipmentNextToSuppliers(
-        applyDisabledFlags(
-          mergeServiceItems(
-            servicesQuery.data?.items ?? [],
-            mediaQuery.data?.items ?? [],
-            LANDING_SECOND_SECTION_ITEMS,
-            EQUIPMENT_SERVICE_ITEMS,
-          ),
+      applyDisabledFlags(
+        mergeServiceItems(
+          servicesQuery.data?.items ?? [],
+          mediaQuery.data?.items ?? [],
         ).map(normalizeServiceItemTitle),
-      ),
+      ).slice(0, FEATURED_COUNT),
     [servicesQuery.data?.items, mediaQuery.data?.items],
   );
 
-  const featuredItems = useMemo(() => items.slice(0, FEATURED_COUNT), [items]);
-  const otherItems = useMemo(() => items.slice(FEATURED_COUNT), [items]);
+  const otherItems = useMemo(() => resolveLandingServiceItems(), []);
 
   return {
-    items,
     featuredItems,
     otherItems,
-    isLoading: servicesQuery.isLoading || mediaQuery.isLoading,
-    isError: servicesQuery.isError || mediaQuery.isError,
+    isFeaturedLoading: servicesQuery.isLoading || mediaQuery.isLoading,
+    isFeaturedError: servicesQuery.isError || mediaQuery.isError,
   };
 };

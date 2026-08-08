@@ -27,6 +27,27 @@ export const PROMOTION_STYLE_BADGE_ICON_MAP: Record<string, LucideIcon> = {
 
 export const PROMOTION_STYLE_BADGE_ICON_OPTIONS = Object.keys(PROMOTION_STYLE_BADGE_ICON_MAP);
 
+/** ASCII slug for promotion style badges (must match server). */
+export const slugifyPromotionStyleBadge = (input: string, fallbackSeed = "BADGE") => {
+  const ascii = input
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 64);
+
+  if (ascii) return ascii;
+
+  const seed = fallbackSeed
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 32);
+
+  return `${seed || "BADGE"}_${Date.now().toString(36).toUpperCase()}`.slice(0, 64);
+};
+
 export const PROMOTION_STYLE_BADGE_CLASS_PRESETS = [
   { label: "قرمز", className: "bg-red-600 text-white" },
   { label: "آبی", className: "bg-blue-700 text-white" },

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, X } from "lucide-react";
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
+import { RequiredMark } from "@/components/required-mark";
 import {
   Sheet,
   SheetContent,
@@ -31,6 +32,7 @@ type ProductDatePickerProps = {
   disabled?: boolean;
   minYearOffset?: number;
   maxYearOffset?: number;
+  required?: boolean;
 };
 
 export const ProductDatePicker = ({
@@ -41,6 +43,7 @@ export const ProductDatePicker = ({
   disabled = false,
   minYearOffset = -2,
   maxYearOffset = 2,
+  required = false,
 }: ProductDatePickerProps) => {
   const [open, setOpen] = useState(false);
   const today = getJalaliToday();
@@ -87,7 +90,10 @@ export const ProductDatePicker = ({
     <>
       <div className="space-y-1.5">
         {label?.trim() ? (
-          <p className="text-sm font-medium leading-none">{label}</p>
+          <p className="text-sm font-medium leading-none">
+            {label}
+            {required ? <RequiredMark /> : null}
+          </p>
         ) : null}
         <MobileSearchPickerRow
           label={pickerLabel}

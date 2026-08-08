@@ -19,6 +19,7 @@ import {
   MOBILE_TAB_BAR_DEFAULTS,
 } from "@/components/mobile-tab-bar/config";
 import { Z_INDEX } from "@/constants";
+import { isMobileTabBarHidden } from "@/components/mobile-tab-bar/hidden-paths";
 import { getUnseenMessages } from "@/features/chat/api/unseen-messages";
 import { usePriceInquiryUnreadCount } from "@/features/marketplace/api/use-marketplace.api";
 import { cn } from "@/lib/utils";
@@ -50,6 +51,7 @@ export const MobileTabBar = ({
   className,
 }: MobileTabBarProps) => {
   const pathname = usePathname();
+  const hideTabBar = isMobileTabBarHidden(pathname);
   // Kept in local state (not the URL) so navigating from the hub sheet doesn't
   // leave a history entry that would re-open the sheet when the user goes back.
   const [hubOpenPath, setHubOpenPath] = useState<string | null>(null);
@@ -83,6 +85,10 @@ export const MobileTabBar = ({
 
     return null;
   };
+
+  if (hideTabBar) {
+    return null;
+  }
 
   const showNavChrome = isFloatNavVisible && !hubOpen;
 

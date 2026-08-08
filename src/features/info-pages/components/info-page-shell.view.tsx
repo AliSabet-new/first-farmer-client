@@ -1,9 +1,11 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
+import { usePathname } from "next/navigation";
 
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 
+import { isMobileTabBarHidden } from "@/components/mobile-tab-bar/hidden-paths";
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { cn } from "@/lib/utils";
 
@@ -22,20 +24,22 @@ export const InfoPageShell = ({
   title,
   subtitle,
   children,
-  showTabBar = true,
+  showTabBar = false,
   backHref,
   className,
   contentClassName,
   fixedHeader = false,
 }: InfoPageShellProps) => {
+  const pathname = usePathname();
   const goBack = useNavigateBack(backHref ?? "/");
+  const tabBarVisible = showTabBar && !isMobileTabBarHidden(pathname);
 
   return (
     <div
       className={cn(
         "mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30",
         subtitle ? "[--info-page-header-height:4.25rem]" : "[--info-page-header-height:3.75rem]",
-        showTabBar ? "pb-28" : "pb-6",
+        tabBarVisible ? "pb-28" : "pb-6",
         className,
       )}
       dir="rtl"
@@ -77,7 +81,7 @@ export const InfoPageShell = ({
         {children}
       </main>
 
-      {showTabBar ? <MobileTabBarWithSuspense /> : null}
+      {tabBarVisible ? <MobileTabBarWithSuspense /> : null}
     </div>
   );
 };
