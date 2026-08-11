@@ -10,7 +10,7 @@ import { toast } from "sonner";
 
 import { DataTable } from "@/components/table";
 import { useDebounce } from "@/hooks/use-debounce";
-import { apiForm } from "@/lib/api-client";
+import { api, apiForm } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { adminApi } from "@/features/admin/api/admin.api";
 import type { ApiResponse } from "@/features/admin/api/admin.types";
@@ -26,6 +26,9 @@ import { ConfirmDeleteDialog } from "@/features/admin/components/confirm-delete-
 import {
   ArticleCreateForm,
   articlePayloadToFormData,
+  buildArticleApiPayload,
+  needsArticleMultipartUpload,
+  parseArticleRecordId,
 } from "@/features/admin/components/forms/article-create-form.view";
 import { ArticleEditorForm } from "@/features/admin/components/forms/article-editor-form.view";
 import {
@@ -290,14 +293,22 @@ export const AdminArticleCreatePage = () => {
 
   const createMutation = useMutation({
     mutationFn: async (body: Record<string, unknown>) => {
-      const response = await apiForm.post<ApiResponse<{ id: number }>>("/admin/articles", {
-        body: articlePayloadToFormData(body),
-      });
+      if (needsArticleMultipartUpload(body)) {
+        const response = await apiForm.post<ApiResponse<Record<string, unknown>>>("/admin/articles", {
+          body: articlePayloadToFormData(body),
+        });
+        return response.data;
+      }
+
+      const response = await api.post<ApiResponse<Record<string, unknown>>, Record<string, unknown>>(
+        "/admin/articles",
+        { body: buildArticleApiPayload(body) },
+      );
       return response.data;
     },
     onSuccess: (data) => {
-      const id = data?.id;
-      if (typeof id === "number") {
+      const id = parseArticleRecordId(data?.id);
+      if (id != null) {
         toast.success("مقاله ایجاد شد. اکنون متن را ویرایش کنید.");
         router.push(`/admin/articles/${id}/editor`);
         return;
@@ -341,9 +352,13 @@ export const AdminArticleEditorPage = ({ articleId }: { articleId: number }) => 
 
   const updateMutation = useMutation({
     mutationFn: async (body: Record<string, unknown>) => {
-      return apiForm.patch(`/admin/articles/${articleId}`, {
-        body: articlePayloadToFormData(body),
-      });
+      if (needsArticleMultipartUpload(body)) {
+        return apiForm.patch(`/admin/articles/${articleId}`, {
+          body: articlePayloadToFormData(body),
+        });
+      }
+
+      return api.patch(`/admin/articles/${articleId}`, { body: buildArticleApiPayload(body) });
     },
     onSuccess: async () => {
       toast.success("مقاله با موفقیت ذخیره شد.");

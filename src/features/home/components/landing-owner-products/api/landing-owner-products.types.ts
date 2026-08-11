@@ -12,6 +12,8 @@ export type LandingOwnerProductApiItem = {
   locationLabel: string | null;
   publishedAt: string | null;
   createdAt?: string | null;
+  harvestedAt?: string | null;
+  preSaleDays?: number | null;
   processStatus?: string | null;
 };
 

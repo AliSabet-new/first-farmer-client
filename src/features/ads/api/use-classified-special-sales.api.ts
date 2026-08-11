@@ -40,7 +40,9 @@ const normalizeItem = (item: ClassifiedFeedApiItem): ClassifiedSpecialSaleItem =
   const discountPercent =
     item.promotionDiscountPercent != null && item.promotionDiscountPercent > 0
       ? item.promotionDiscountPercent
-      : null;
+      : item.discount != null && Number(item.discount) > 0
+        ? Number(item.discount)
+        : null;
   const discountedPrice =
     hasPrice && discountPercent != null ? Math.round(price * (1 - discountPercent / 100)) : null;
 

@@ -12,12 +12,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { API_URL } from "@/constants";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AdminTextField } from "@/features/admin/components/admin-form-fields.view";
 import { useSocketContext } from "@/providers/socket-provider";
 import { adminApi } from "@/features/admin/api/admin.api";
+import { resolveVideoTusApiBase } from "@/features/video/utils/resolve-video-tus-api-base";
 import {
   VIDEO_WS_EVENTS,
   type InitVideoUploadResponse,
@@ -35,15 +35,6 @@ type UploadPhase = "pick" | "processing" | "done";
 const formatBytes = (bytes: number) => {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} کیلوبایت`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} مگابایت`;
-};
-
-const resolveApiBase = () => {
-  const configured = process.env.API_SERVER_URL?.replace(/\/$/, "") ?? API_URL?.replace(/\/$/, "") ?? "";
-  if (configured.startsWith("http")) return configured;
-  if (typeof window !== "undefined" && configured.startsWith("/")) {
-    return `${window.location.origin}${configured}`;
-  }
-  return configured;
 };
 
 export const useAdminVideoUpload = () => {
@@ -159,7 +150,7 @@ export const useAdminVideoUpload = () => {
       }
 
       const { publicId: createdPublicId, uploadToken, chunkSize } = init.data;
-      const uploadUrl = `${resolveApiBase()}/videos/tus/${uploadToken}`;
+      const uploadUrl = `${resolveVideoTusApiBase()}/videos/tus/${uploadToken}`;
 
       setPublicId(createdPublicId);
 

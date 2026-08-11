@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Image } from "@/components/app-image";
 
+import { toast } from "sonner";
+
 import { DropZone } from "@/components/drop-zone";
 import { PersianDateTimePicker } from "@/components/persian-datetime-picker/persian-datetime-picker.view";
 import { Button } from "@/components/ui/button";
@@ -31,8 +33,14 @@ export const ArticleCreateForm = ({ isPending, onSubmit }: ArticleCreateFormProp
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
 
+    const trimmedTitle = title.trim();
+    if (trimmedTitle.length < 3) {
+      toast.error("عنوان باید حداقل ۳ کاراکتر باشد.");
+      return;
+    }
+
     onSubmit({
-      title: title.trim(),
+      title: trimmedTitle,
       excerpt: excerpt.trim() || null,
       body: PLACEHOLDER_BODY,
       status: "DRAFT",
@@ -57,7 +65,7 @@ export const ArticleCreateForm = ({ isPending, onSubmit }: ArticleCreateFormProp
 
       <AdminSelectField
         label="نوع / اولویت نمایش"
-        value={blogPriority || null}
+        value={blogPriority}
         onChange={(value) => setBlogPriority(value ?? "")}
         options={[...ARTICLE_BLOG_PRIORITY_OPTIONS]}
       />
@@ -99,11 +107,37 @@ export const ArticleCreateForm = ({ isPending, onSubmit }: ArticleCreateFormProp
         disabled={isPending}
       />
 
-      <Button type="submit" className="w-full" disabled={isPending || !title.trim()}>
+      <Button type="submit" className="w-full" disabled={isPending || title.trim().length < 3}>
         {isPending ? "در حال ایجاد..." : "ایجاد و رفتن به ویرایشگر"}
       </Button>
     </form>
   );
+};
+
+export const parseArticleRecordId = (value: unknown): number | null => {
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+    return Math.trunc(value);
+  }
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed) && parsed > 0) return Math.trunc(parsed);
+  }
+  return null;
+};
+
+export const needsArticleMultipartUpload = (body: Record<string, unknown>) =>
+  body.coverFile instanceof File || body.clearCover === true;
+
+export const buildArticleApiPayload = (body: Record<string, unknown>) => {
+  const payload: Record<string, unknown> = {};
+
+  Object.entries(body).forEach(([key, value]) => {
+    if (key === "coverFile" || key === "clearCover") return;
+    if (value === undefined) return;
+    payload[key] = value;
+  });
+
+  return payload;
 };
 
 export const articlePayloadToFormData = (body: Record<string, unknown>) => {
@@ -114,6 +148,13 @@ export const articlePayloadToFormData = (body: Record<string, unknown>) => {
     if (key === "coverFile") return;
     if (key === "tagIds" && Array.isArray(value)) {
       formData.append("tagIds", JSON.stringify(value));
+      return;
+    }
+    if (key === "blogPriority") {
+      formData.append(
+        "blogPriority",
+        value == null || value === "" ? "" : String(value),
+      );
       return;
     }
     if (value == null || value === "") return;

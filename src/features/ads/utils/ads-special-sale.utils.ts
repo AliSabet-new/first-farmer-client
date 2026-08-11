@@ -6,6 +6,8 @@ import {
   type PromotionStyleBadgeOption,
 } from "@/features/special-sales/promotion-style-badge";
 
+const LISTING_TYPES = new Set(["SALE", "WANTED", "SERVICE", "RENTAL"]);
+
 const getAdsSpecialSaleImageBadge = (
   item: ClassifiedSpecialSaleItem,
   badgeOptions: PromotionStyleBadgeOption[] = [],
@@ -15,11 +17,8 @@ const getAdsSpecialSaleImageBadge = (
   }
 
   const styleBadge = getPromotionStyleBadgeOption(item.promotionStyleBadge, badgeOptions);
-  if (styleBadge?.value === "TODAY_SPECIAL") {
-    return { label: "نیاز فوری", className: "bg-orange-500 text-white" };
-  }
   if (styleBadge) {
-    return { label: styleBadge.label, className: styleBadge.className };
+    return null;
   }
 
   if (item.discountPercent != null && item.discountPercent > 0) {
@@ -36,9 +35,11 @@ export const toAdsSpecialSalesStripItem = (
   item: ClassifiedSpecialSaleItem,
   badgeOptions: PromotionStyleBadgeOption[] = [],
 ): SpecialSalesStripItem => {
-  const listingStyle = getAdsListingTypeStyle(item.listingType);
+  const hasListingType = item.listingType != null && LISTING_TYPES.has(item.listingType);
+  const listingStyle = hasListingType ? getAdsListingTypeStyle(item.listingType) : null;
   const imageBadge = getAdsSpecialSaleImageBadge(item, badgeOptions);
   const cityLabel = item.cityName?.trim() || null;
+  const metaLabel = listingStyle?.label ?? item.categoryName?.trim() ?? null;
 
   return {
     id: item.id,
@@ -50,13 +51,13 @@ export const toAdsSpecialSalesStripItem = (
     discountPercent: item.discountPercent,
     href: item.href,
     promotionUntil: item.promotionUntil,
-    promotionStyleBadge: null,
+    promotionStyleBadge: item.promotionStyleBadge,
     imageBadgeLabel: imageBadge?.label ?? null,
     imageBadgeClassName: imageBadge?.className,
     weightLabel: cityLabel,
     weightLabelClass: "text-gray-500",
-    processStatusLabel: listingStyle.label,
-    processStatusLabelClass: listingStyle.textClass,
+    processStatusLabel: metaLabel,
+    processStatusLabelClass: listingStyle?.textClass ?? "text-gray-600",
     metaBarClass: "mt-2 rounded-lg border border-gray-200/80 bg-gray-50 p-1.5",
     metaBarWithMapPin: true,
   };

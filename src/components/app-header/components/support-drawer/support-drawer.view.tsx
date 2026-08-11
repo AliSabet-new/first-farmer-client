@@ -1,11 +1,9 @@
 "use client";
 
-import { Circle, MessageCircle, Phone, X } from "lucide-react";
+import { Headphones, Phone, Sparkles, X } from "lucide-react";
 
-import { TrustSeals } from "@/components/app-header/components/trust-seals";
 import {
   SUPPORT_PHONE,
-  SUPPORT_RUBIKA_URL,
 } from "@/components/app-header/config";
 import { SupportChatButton } from "@/components/support-chat-button";
 import { Button } from "@/components/ui/button";
@@ -20,12 +18,6 @@ import { cn } from "@/lib/utils";
 
 import type { SupportDrawerProps } from "@/components/app-header/components/support-drawer/types";
 
-const WELCOME_DRAWER_BULLETS = [
-  "به بقیه کشاورزا انگیزه میدی،",
-  "به خریدار مسیر درست رو نشون میدی،",
-  "و برای خودت فرصت دیده‌شدن و فروش مستقیم.",
-] as const;
-
 export const SupportDrawer = ({ open, onOpenChange }: SupportDrawerProps) => {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -34,97 +26,64 @@ export const SupportDrawer = ({ open, onOpenChange }: SupportDrawerProps) => {
         hideCloseButton
         overlayClassName="z-[300]"
         className={cn(
-          "z-[310] mx-auto h-auto max-h-[90vh] w-full max-w-md gap-0 overflow-hidden rounded-t-3xl border-0 px-0 pb-6 pt-2 shadow-[0_-8px_40px_rgba(0,0,0,0.12)]",
+          "z-[310] mx-auto h-auto max-h-[90vh] w-full max-w-md gap-0 overflow-hidden rounded-t-[1.75rem] border-0 px-0 pb-6 pt-2 shadow-[0_-12px_48px_rgba(0,0,0,0.14)]",
         )}
       >
-        <div className="mx-auto h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
+        <div className="mx-auto h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/25" />
         <SheetHeader className="sr-only">
-          <SheetTitle>پیام خوش‌آمدگویی</SheetTitle>
+          <SheetTitle>پشتیبانی</SheetTitle>
         </SheetHeader>
 
         <SheetClose
           type="button"
-          className="absolute end-3 top-3 z-20 flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute end-4 top-4 z-20 flex size-9 items-center justify-center rounded-full bg-white/80 text-muted-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-white hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="بستن"
         >
           <X className="size-5" strokeWidth={2.25} />
         </SheetClose>
 
-        <div className="scrollbar-none relative max-h-[min(80vh,40rem)] overflow-y-auto px-2 leading-relaxed" dir="rtl">
-          <div className="rounded-2xl border border-border/60 bg-background p-4 text-center shadow-sm">
-            <p className="text-xl font-bold text-foreground">سلام!</p>
-            <p className="mt-1 text-base font-semibold text-foreground">
-              من پشتیبان &quot;اول کشاورزم&quot;.
-            </p>
-            {/* <p className="mt-3 text-[15px] text-muted-foreground">
-              اینجاییم تا{" "}
-              <span className="font-semibold text-primary">
-                زمین، محصول و بازار
-              </span>
-              {" "}
-              رو یه قدم به هم نزدیک‌تر کنیم.
-            </p>
-            <p className="mt-3 text-sm font-semibold text-foreground">
-              با ثبت محصول یا آگهیت:
-            </p>
+        <div className="scrollbar-none relative max-h-[min(80vh,36rem)] overflow-y-auto px-4 pt-2" dir="rtl">
+          <div className="relative overflow-hidden rounded-3xl border border-emerald-100/80 bg-gradient-to-b from-emerald-50/90 via-white to-white px-5 pb-5 pt-6 text-center shadow-[0_8px_30px_rgba(16,185,129,0.08)]">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -left-8 -top-8 size-28 rounded-full bg-emerald-200/30 blur-2xl"
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -bottom-10 -right-6 size-32 rounded-full bg-teal-100/40 blur-2xl"
+            />
 
-            <div className="mt-2 space-y-2">
-              {WELCOME_DRAWER_BULLETS.map((bullet) => (
-                <p
-                  key={bullet}
-                  className="flex items-start justify-center gap-2.5 text-[15px] text-muted-foreground"
-                >
-                  <Circle
-                    size={10}
-                    className="mt-1.5 shrink-0 fill-primary text-primary"
-                  />
-                  <span>{bullet}</span>
-                </p>
-              ))}
+            <div className="relative mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-white shadow-[0_8px_24px_rgba(16,185,129,0.15)] ring-1 ring-emerald-100">
+              <Headphones className="size-8 text-emerald-600" strokeWidth={1.75} />
             </div>
 
-            <p className="mt-4 text-[15px] text-muted-foreground">
-              هر محصولی که روی نقشه ثبت می‌کنی،
+            <p className="relative text-sm font-semibold text-emerald-700">پشتیبانی اول کشاورز</p>
+            <p className="relative mt-3 text-[15px] leading-8 text-foreground">
+              کاربر گرامی، در اولین فرصت پاسخگوی شما خواهیم بود.
             </p>
-            <p className="text-[15px] text-muted-foreground">
-              یه قَدمه به سمت کشاورزی هوشمندتر و بازار منصفانه‌تر.
-            </p> */}
-            {/* <p className="mt-4 text-center text-base font-extrabold text-primary">
-              به دنیای اول کشاورز خوش اومدی.
-            </p> */}
+
+           
           </div>
 
-          <div className="space-y-2 pt-2">
+          <div className="mt-4 space-y-2.5">
             <SupportChatButton
               variant="drawer"
               onBeforeOpen={() => onOpenChange(false)}
+              className="h-14 rounded-2xl bg-emerald-600 text-base font-bold shadow-[0_10px_24px_rgba(5,150,105,0.22)] hover:bg-emerald-700"
             />
 
             <Button
               type="button"
+              variant="outline"
               onClick={() => {
                 window.location.href = `tel:${SUPPORT_PHONE}`;
               }}
-              className="flex w-full items-center justify-center gap-2 py-6 text-base font-semibold"
+              className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl border-gray-200 bg-white text-base font-semibold text-gray-800 shadow-sm hover:bg-gray-50"
             >
-              <Phone className="size-5" />
+              <Phone className="size-5 text-emerald-600" />
               تماس با ما
             </Button>
-
-            {/* <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                window.open(SUPPORT_RUBIKA_URL, "_blank", "noopener,noreferrer");
-              }}
-              className="flex w-full items-center justify-center gap-2 py-6 text-base font-semibold"
-            >
-              <MessageCircle className="size-5" />
-              چت در روبیکا
-            </Button> */}
           </div>
-
-          <TrustSeals />
         </div>
       </SheetContent>
     </Sheet>

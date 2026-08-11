@@ -58,7 +58,12 @@ import {
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
 import {
+  SUPPLIER_COOPERATION_TYPE_LABELS,
+  SUPPLIER_PAYMENT_TERM_LABELS,
   SUPPLIER_ROLE_LABELS,
+  SUPPLIER_TRANSACTION_TYPE_LABELS,
+  parseActivityScopes,
+  splitActivityScopes,
   type SupplierRole,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import { TRUST_LEVEL_SHORT } from "@/features/trust/trust.types";
@@ -328,6 +333,23 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
       mergedBusiness.createdAt,
   );
   const roleLine = resolveRoleLine(mergedBusiness.supplierRoles);
+  const scopeGroups = splitActivityScopes(
+    parseActivityScopes([
+      ...asStringList(mergedBusiness.transactionTypes),
+      ...asStringList(mergedBusiness.cooperationTypes),
+      ...asStringList(mergedBusiness.paymentTerms),
+      ...asStringList(mergedBusiness.activityScopes),
+    ]),
+  );
+  const transactionLine = scopeGroups.transactionTypes
+    .map((type) => SUPPLIER_TRANSACTION_TYPE_LABELS[type])
+    .join("، ");
+  const cooperationLine = scopeGroups.cooperationTypes
+    .map((type) => SUPPLIER_COOPERATION_TYPE_LABELS[type])
+    .join("، ");
+  const paymentLine = scopeGroups.paymentTerms
+    .map((term) => SUPPLIER_PAYMENT_TERM_LABELS[term])
+    .join("، ");
   const offeredServices = asStringList(mergedBusiness.offeredServices);
   const interestTags = asStringList(mergedBusiness.interestTags);
   const isOwnBusiness =
@@ -494,6 +516,24 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
               {roleLine ? (
                 <p className="text-[13px] font-medium leading-6 text-[#3e4a40]">
                   {roleLine}
+                </p>
+              ) : null}
+              {transactionLine ? (
+                <p className="text-[12px] leading-6 text-[#5d6b5f]">
+                  <span className="font-semibold text-[#3e4a40]">نوع معامله:</span>{" "}
+                  {transactionLine}
+                </p>
+              ) : null}
+              {cooperationLine ? (
+                <p className="text-[12px] leading-6 text-[#5d6b5f]">
+                  <span className="font-semibold text-[#3e4a40]">نوع همکاری:</span>{" "}
+                  {cooperationLine}
+                </p>
+              ) : null}
+              {paymentLine ? (
+                <p className="text-[12px] leading-6 text-[#5d6b5f]">
+                  <span className="font-semibold text-[#3e4a40]">شرایط پرداخت:</span>{" "}
+                  {paymentLine}
                 </p>
               ) : null}
             </div>
@@ -754,7 +794,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                                 .join(" · ") || "کشاورز همکار"}
                             </p>
                             {coworker.description ? (
-                              <p className="mt-1 line-clamp-2 text-[11px] leading-5 text-[#6e7a6f]">
+                              <p className="mt-1 line-clamp-2 whitespace-pre-line text-[11px] leading-5 text-[#6e7a6f]">
                                 {coworker.description}
                               </p>
                             ) : null}
@@ -893,7 +933,10 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                 <SectionHeading title="درباره ما" />
                 {mergedBusiness.description ? (
                   <p
-                    className={cn(CARD, "p-4 text-sm leading-7 text-[#3e4a40]")}
+                    className={cn(
+                      CARD,
+                      "whitespace-pre-line p-4 text-sm leading-7 text-[#3e4a40]",
+                    )}
                   >
                     {mergedBusiness.description}
                   </p>
@@ -908,7 +951,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                         پوشش جغرافیایی
                       </p>
                     </div>
-                    <p className="mt-2 text-sm leading-6 text-[#3e4a40]">
+                    <p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#3e4a40]">
                       {mergedBusiness.coverageNotes}
                     </p>
                   </div>

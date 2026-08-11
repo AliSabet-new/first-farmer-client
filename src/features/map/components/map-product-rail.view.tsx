@@ -20,15 +20,24 @@ type MapProductRailProps = {
   items: MapMarkerItem[];
   selectedId: number | null;
   onSelect: (item: MapMarkerItem) => void;
+  searchQuery?: string;
   hidden?: boolean;
   /** Bumps when the user pans/zooms the map — collapses the rail. */
   collapseSignal?: number;
+};
+
+const buildProductsOnMapHref = (searchQuery?: string) => {
+  const params = new URLSearchParams({ onMap: "true" });
+  const term = searchQuery?.trim();
+  if (term) params.set("search", term);
+  return `/products?${params.toString()}`;
 };
 
 export const MapProductRail = ({
   items,
   selectedId,
   onSelect,
+  searchQuery = "",
   hidden = false,
   collapseSignal = 0,
 }: MapProductRailProps) => {
@@ -43,6 +52,7 @@ export const MapProductRail = ({
   if (hidden || items.length === 0) return null;
 
   const countLabel = items.length.toLocaleString("fa-IR");
+  const productsHref = buildProductsOnMapHref(searchQuery);
 
   return (
     <motion.div
@@ -68,7 +78,7 @@ export const MapProductRail = ({
             </button>
             {expanded ? (
               <Link
-                href="/products?onMap=true"
+                href={productsHref}
                 className="shrink-0 rounded-lg px-2 py-1.5 text-[11px] font-bold text-primary transition hover:bg-primary/5 active:scale-95"
               >
                 مشاهده همه
@@ -225,7 +235,7 @@ export const MapProductRail = ({
                   })}
 
                   <Link
-                    href="/products?onMap=true"
+                    href={productsHref}
                     className="flex w-[132px] shrink-0 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-primary/30 bg-primary/5 px-3 text-center transition hover:border-primary/50 hover:bg-primary/10 active:scale-[0.98]"
                   >
                     <span className="flex size-11 items-center justify-center rounded-full bg-primary text-white shadow-md">

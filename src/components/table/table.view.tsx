@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   useReactTable,
   getCoreRowModel,
@@ -11,7 +11,7 @@ import {
   type SortingState,
   type OnChangeFn,
 } from "@tanstack/react-table";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 
 import {
   Table,
@@ -24,6 +24,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 import type { DataTableProps } from "@/components/table/types";
@@ -60,6 +61,7 @@ export const DataTable = <TData,>({
     pagination = { pageSize: 10, showPagination: true, mode: "client" },
     onRowClick,
     enableRowClick = true,
+    getRowClassName,
     search,
   } = config;
 
@@ -133,21 +135,39 @@ export const DataTable = <TData,>({
   const canNextPage = isServerPagination
     ? (pagination.hasNextPage ?? currentPageIndex + 1 < totalPages)
     : table.getCanNextPage();
+  const showPageJump = pagination.showPageJump !== false && Math.max(totalPages, 1) > 1;
 
-  const handlePreviousPage = () => {
+  const [jumpPageInput, setJumpPageInput] = useState(String(currentPageIndex + 1));
+
+  useEffect(() => {
+    setJumpPageInput(String(currentPageIndex + 1));
+  }, [currentPageIndex]);
+
+  const goToPageIndex = (nextIndex: number) => {
+    const maxIndex = Math.max(totalPages - 1, 0);
+    const clamped = Math.min(Math.max(nextIndex, 0), maxIndex);
     if (isServerPagination) {
-      pagination.onPageChange?.(currentPageIndex - 1);
+      pagination.onPageChange?.(clamped);
       return;
     }
-    table.previousPage();
+    table.setPageIndex(clamped);
+  };
+
+  const handlePreviousPage = () => {
+    goToPageIndex(currentPageIndex - 1);
   };
 
   const handleNextPage = () => {
-    if (isServerPagination) {
-      pagination.onPageChange?.(currentPageIndex + 1);
+    goToPageIndex(currentPageIndex + 1);
+  };
+
+  const handleJumpSubmit = () => {
+    const parsed = Number.parseInt(jumpPageInput.replace(/[^\d]/g, ""), 10);
+    if (!Number.isFinite(parsed)) {
+      setJumpPageInput(String(currentPageIndex + 1));
       return;
     }
-    table.nextPage();
+    goToPageIndex(parsed - 1);
   };
 
   return (
@@ -156,12 +176,22 @@ export const DataTable = <TData,>({
         <div className="border-b p-4">
           <div className="relative">
             <Search className="absolute top-1/2 right-3 size-4 -translate-y-1/2 transform text-muted-foreground" />
+            {searchValue ? (
+              <button
+                type="button"
+                onClick={() => handleSearchChange("")}
+                className="absolute top-1/2 left-3 -translate-y-1/2 rounded-sm text-muted-foreground transition-colors hover:text-foreground"
+                aria-label="پاک کردن جستجو"
+              >
+                <X className="size-4" />
+              </button>
+            ) : null}
             <Input
               type="text"
               placeholder={search.placeholder}
               value={searchValue}
               onChange={(event) => handleSearchChange(event.target.value)}
-              className="pr-9"
+              className={cn("pr-9", searchValue && "pl-9")}
             />
           </div>
         </div>
@@ -200,7 +230,11 @@ export const DataTable = <TData,>({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
-                  className={enableRowClick && onRowClick ? "cursor-pointer hover:bg-muted/50" : ""}
+                  className={cn(
+                    enableRowClick && onRowClick && "cursor-pointer",
+                    getRowClassName?.(row.original) ??
+                      (enableRowClick && onRowClick ? "hover:bg-muted/50" : ""),
+                  )}
                   onClick={() => {
                     if (enableRowClick && onRowClick) {
                       onRowClick(row.original);
@@ -239,14 +273,46 @@ export const DataTable = <TData,>({
         </Table>
       </div>
       {!isLoading && (data.length > 0 || isServerPagination) && pagination.showPagination !== false ? (
-        <div className="flex items-center justify-between border-t px-4 py-3">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm text-muted-foreground">
-              صفحه {currentPageIndex + 1} از {Math.max(totalPages, 1)}
+              صفحه {(currentPageIndex + 1).toLocaleString("fa-IR")} از{" "}
+              {Math.max(totalPages, 1).toLocaleString("fa-IR")}
             </p>
-            <p className="text-sm text-muted-foreground">({totalItems.toLocaleString("fa-IR")} مورد)</p>
+            <p className="text-sm text-muted-foreground">
+              ({totalItems.toLocaleString("fa-IR")} مورد)
+            </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {showPageJump ? (
+              <form
+                className="flex items-center gap-1.5"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  handleJumpSubmit();
+                }}
+              >
+                <Label
+                  htmlFor="data-table-page-jump"
+                  className="whitespace-nowrap text-xs text-muted-foreground"
+                >
+                  برو به صفحه
+                </Label>
+                <Input
+                  id="data-table-page-jump"
+                  type="text"
+                  inputMode="numeric"
+                  dir="ltr"
+                  value={jumpPageInput}
+                  onChange={(event) => setJumpPageInput(event.target.value)}
+                  className="h-8 w-16 text-center"
+                  aria-label="شماره صفحه"
+                />
+                <Button type="submit" variant="secondary" size="sm" className="h-8 px-2.5">
+                  برو
+                </Button>
+              </form>
+            ) : null}
             <Button variant="outline" size="sm" onClick={handlePreviousPage} disabled={!canPreviousPage}>
               <ChevronRight className="size-4" />
               قبلی

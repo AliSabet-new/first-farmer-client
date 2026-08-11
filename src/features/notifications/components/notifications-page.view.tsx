@@ -206,7 +206,12 @@ const NotificationRow = ({
             <span />
           )}
           {hasAction ? (
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-primary">
+            <span
+              className={cn(
+                "inline-flex items-center gap-0.5 text-[11px] font-semibold",
+                isUnread ? "text-destructive" : "text-primary",
+              )}
+            >
               بیشتر
               <ChevronLeft className="size-3.5" />
             </span>

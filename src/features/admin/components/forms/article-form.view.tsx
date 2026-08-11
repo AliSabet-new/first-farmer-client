@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Image } from "@/components/app-image";
 
@@ -48,6 +48,7 @@ type ArticleFormProps = {
 };
 
 export const ArticleForm = ({ record, isPending, mode, onSave }: ArticleFormProps) => {
+  const hydratedRecordIdRef = useRef<number | null>(null);
   const [title, setTitle] = useState(String(record?.title ?? ""));
   const [excerpt, setExcerpt] = useState(String(record?.excerpt ?? ""));
   const [body, setBody] = useState(String(record?.body ?? ""));
@@ -71,6 +72,11 @@ export const ArticleForm = ({ record, isPending, mode, onSave }: ArticleFormProp
       : null;
 
   useEffect(() => {
+    const recordId = Number(record?.id);
+    if (!Number.isFinite(recordId) || recordId <= 0) return;
+    if (hydratedRecordIdRef.current === recordId) return;
+    hydratedRecordIdRef.current = recordId;
+
     setTitle(String(record?.title ?? ""));
     setExcerpt(String(record?.excerpt ?? ""));
     setBody(String(record?.body ?? ""));
@@ -147,7 +153,7 @@ export const ArticleForm = ({ record, isPending, mode, onSave }: ArticleFormProp
 
       <AdminSelectField
         label="اولویت نمایش (وبلاگ / اخبار فوری)"
-        value={blogPriority || null}
+        value={blogPriority}
         onChange={(value) => setBlogPriority(value ?? "")}
         options={[...ARTICLE_BLOG_PRIORITY_OPTIONS]}
       />

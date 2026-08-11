@@ -6,7 +6,7 @@ import { LocateFixed, Maximize2, X } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { cn } from "@/lib/utils";
-import { DEFAULT_MAP_STYLE, IRAN_CENTER } from "@/features/map/map.utils";
+import { FORM_MAP_STYLE, IRAN_CENTER } from "@/features/map/map.utils";
 
 const DEFAULT_CENTER = { latitude: IRAN_CENTER.latitude, longitude: IRAN_CENTER.longitude };
 const PREVIEW_ZOOM = 14;
@@ -162,7 +162,7 @@ export const ProductMapPicker = ({
                 longitude: center.longitude,
                 zoom: hasPin ? PREVIEW_ZOOM : EMPTY_ZOOM,
               }}
-              mapStyle={DEFAULT_MAP_STYLE}
+              mapStyle={FORM_MAP_STYLE}
               style={{ width: "100%", height: "180px" }}
               scrollZoom={false}
               dragPan={false}
@@ -170,7 +170,7 @@ export const ProductMapPicker = ({
               pitchWithRotate={false}
               doubleClickZoom={false}
               touchZoomRotate={false}
-              attributionControl={false}
+              attributionControl={{ compact: true }}
               reuseMaps={false}
             >
               {hasPin ? (
@@ -231,7 +231,7 @@ export const ProductMapPicker = ({
                 if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
                 setDraftCenter({ latitude: lat, longitude: lng });
               }}
-              mapStyle={DEFAULT_MAP_STYLE}
+              mapStyle={FORM_MAP_STYLE}
               style={{ width: "100%", height: "100%" }}
               scrollZoom={!disabled}
               dragPan={!disabled}

@@ -19,7 +19,7 @@ import {
   useListScrollRestore,
 } from "@/lib/list-scroll-session/use-list-scroll-restore";
 import {
-  AdsFeedShimmer,
+  AdListShimmer,
   AdsLoadMoreShimmer,
 } from "@/features/ads/components/ads-shimmer";
 import {
@@ -230,14 +230,18 @@ export const AdsFeed = () => {
 
   useListScrollOnFilterChange(ADS_LIST_SCROLL, adsListFilterKey);
 
-  const listingTypeFilterLoading = Boolean(
+  const listingTypeUrlPending = Boolean(
     listingTypeTransition &&
-      (listingType !== listingTypeTransition.target ||
-        (listingType === listingTypeTransition.target &&
-          isFetching &&
-          !isFetchingNextPage &&
-          items.length === 0)),
+      listingType !== listingTypeTransition.target,
   );
+
+  useEffect(() => {
+    if (!listingTypeTransition) return;
+    if (listingType !== listingTypeTransition.target) return;
+    if (!isFetching) {
+      setListingTypeTransition(null);
+    }
+  }, [listingTypeTransition, listingType, isFetching]);
 
   const clearListingTypeFilter = useCallback(() => {
     setListingTypeTransition(null);
@@ -255,7 +259,7 @@ export const AdsFeed = () => {
 
   const isWaitingForListData =
     isInitialLoading ||
-    listingTypeFilterLoading ||
+    listingTypeUrlPending ||
     (isRestoringListScroll && items.length === 0);
   const isPositioningScroll = isRestoringListScroll && items.length > 0;
   const showRestoreOverlay =
@@ -449,6 +453,7 @@ export const AdsFeed = () => {
   ]);
 
   const clearAllFilters = () => {
+    setListingTypeTransition(null);
     setSearchParam(null);
     setSearchInput("");
     setCategoryId(null);
@@ -462,6 +467,7 @@ export const AdsFeed = () => {
   };
 
   const applyDrawerFilters = () => {
+    setListingTypeTransition(null);
     setCategoryId(draftCategoryId);
     if (draftCategoryId) {
       setListingTypeTransition(null);
@@ -474,6 +480,7 @@ export const AdsFeed = () => {
   };
 
   const clearDrawerDraft = () => {
+    setListingTypeTransition(null);
     setDraftCategoryId(null);
     setDraftPriceMin("");
     setDraftPriceMax("");
@@ -529,97 +536,84 @@ export const AdsFeed = () => {
         className="mx-auto w-full max-w-md"
         style={{ paddingTop: searchBarHeight > 0 ? searchBarHeight : 56 }}
       >
-        {listingTypeFilterLoading ? (
-          <AdsFeedShimmer
-            showSearchBar={false}
-            showSpecialSales={showSpecialSales}
-            cardCount={8}
+        {showSpecialSales ? <AdsSpecialSalesStrip /> : null}
+
+        <AdsListingTypeGrid
+          selectedListingType={listingType}
+          onListingTypeSelect={handleListingTypeSelect}
+          onShowMore={openFilterDrawer}
+          disabled={listingTypeUrlPending}
+        />
+
+        <div ref={sentinelRef} className="h-px w-full" aria-hidden />
+
+        {isFilterPinned ? (
+          <div style={{ height: filterBarHeight }} aria-hidden />
+        ) : null}
+
+        <div
+          ref={filterBarRef}
+          className={cn(
+            "z-40 w-full border-t border-gray-100 bg-gray-50/95 shadow-sm backdrop-blur-sm",
+            isFilterPinned && "fixed inset-x-0 mx-auto max-w-md",
+          )}
+          style={{
+            top: isFilterPinned ? pinnedTop : undefined,
+            zIndex: Z_INDEX.appHeader - 1,
+          }}
+        >
+          <AdsPageFilterBar
+            locationLabel={filterLocationLabel}
+            onLocationClick={() => {
+              setFilterOpen(false);
+              setDraftProvinceId(provinceId);
+              setDraftCityId(cityId);
+              setLocationOpen(true);
+            }}
+            onOpenFilters={openFilterDrawer}
+            activeFilterCount={drawerFilterCount}
+            quickSaleActive={quickSale}
+            onQuickSaleToggle={() => setQuickSale(!quickSale)}
+            showQuickSale={showQuickSalePill}
           />
-        ) : (
-          <>
-            {showSpecialSales && <AdsSpecialSalesStrip />}
 
-            <AdsListingTypeGrid
-              selectedListingType={listingType}
-              onListingTypeSelect={handleListingTypeSelect}
-              onShowMore={openFilterDrawer}
-            />
+          <AdsActiveFilters chips={filterChips} onClearAll={clearAllFilters} />
+        </div>
 
-            <div ref={sentinelRef} className="h-px w-full" aria-hidden />
-
-            {isFilterPinned ? (
-              <div style={{ height: filterBarHeight }} aria-hidden />
-            ) : null}
-
-            <div
-              ref={filterBarRef}
-              className={cn(
-                "z-40 w-full border-t border-gray-100 bg-gray-50/95 shadow-sm backdrop-blur-sm",
-                isFilterPinned && "fixed inset-x-0 mx-auto max-w-md",
-              )}
-              style={{
-                top: isFilterPinned ? pinnedTop : undefined,
-                zIndex: Z_INDEX.appHeader - 1,
-              }}
-            >
-              <AdsPageFilterBar
-                locationLabel={filterLocationLabel}
-                onLocationClick={() => {
-                  setFilterOpen(false);
-                  setDraftProvinceId(provinceId);
-                  setDraftCityId(cityId);
-                  setLocationOpen(true);
-                }}
-                onOpenFilters={openFilterDrawer}
-                activeFilterCount={drawerFilterCount}
-                quickSaleActive={quickSale}
-                onQuickSaleToggle={() => setQuickSale(!quickSale)}
-                showQuickSale={showQuickSalePill}
-              />
-
-              <AdsActiveFilters chips={filterChips} onClearAll={clearAllFilters} />
+        {isWaitingForListData && !showRestoreOverlay ? (
+          <AdListShimmer count={8} className="mt-4 px-3" />
+        ) : quickSale && isEmpty && !isRestoringListScroll ? (
+          <AdsEmptyState
+            variant="quick-sale"
+            onClearQuickSale={() => setQuickSale(false)}
+          />
+        ) : isEmpty && !isRestoringListScroll ? (
+          <AdsEmptyState variant={hasListFilters ? "no-results" : "empty"} />
+        ) : !isWaitingForListData ? (
+          <AdsListRestoreShell isRestoring={isPositioningScroll}>
+            <div className="mt-4 space-y-2 px-3">
+              {items.map((item, index) => (
+                <AdListCard key={item.id} item={item} priority={index < 2} />
+              ))}
             </div>
 
-            {isWaitingForListData && !showRestoreOverlay ? (
-              <AdsFeedShimmer
-                showSearchBar={false}
-                showSpecialSales={false}
-                cardCount={8}
+            {canLoadMore && (
+              <div
+                ref={loadMoreRef}
+                className="h-px w-full opacity-0"
+                aria-hidden
               />
-            ) : quickSale && isEmpty && !isRestoringListScroll ? (
-              <AdsEmptyState
-                variant="quick-sale"
-                onClearQuickSale={() => setQuickSale(false)}
-              />
-            ) : isEmpty && !isRestoringListScroll ? (
-              <AdsEmptyState variant={hasListFilters ? "no-results" : "empty"} />
-            ) : !isWaitingForListData ? (
-              <AdsListRestoreShell isRestoring={isPositioningScroll}>
-                <div className="mt-4 space-y-2 px-3">
-                  {items.map((item, index) => (
-                    <AdListCard key={item.id} item={item} priority={index < 2} />
-                  ))}
-                </div>
+            )}
 
-                {canLoadMore && (
-                  <div
-                    ref={loadMoreRef}
-                    className="h-px w-full opacity-0"
-                    aria-hidden
-                  />
-                )}
+            {isFetchingNextPage && <AdsLoadMoreShimmer />}
 
-                {isFetchingNextPage && <AdsLoadMoreShimmer />}
-
-                {!canLoadMore && items.length > 0 && (
-                  <p className="py-8 text-center text-sm text-gray-500">
-                    همه آگهی‌ها نمایش داده شد
-                  </p>
-                )}
-              </AdsListRestoreShell>
-            ) : null}
-          </>
-        )}
+            {!canLoadMore && items.length > 0 && (
+              <p className="py-8 text-center text-sm text-gray-500">
+                همه آگهی‌ها نمایش داده شد
+              </p>
+            )}
+          </AdsListRestoreShell>
+        ) : null}
       </div>
 
       <AdsLocationSheet

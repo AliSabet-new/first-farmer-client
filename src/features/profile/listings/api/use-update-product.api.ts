@@ -7,6 +7,7 @@ import { apiForm } from "@/lib/api-client";
 
 import type { CreateProductFormValues } from "@/features/products/create/api/create-product.schema";
 import { weightUnitToApi } from "@/features/products/create/components/product-weight-input.view";
+import { PRE_SALE_DAYS_DEFAULT } from "@/features/products/utils/product-listing-expiry";
 
 export type UpdateProductPayload = CreateProductFormValues & {
   media?: File[];
@@ -52,6 +53,13 @@ export const useUpdateProduct = (productId: number) => {
       appendIfPresent(formData, "plantedAt", payload.plantedAt);
       appendIfPresent(formData, "harvestedAt", payload.harvestedAt);
       appendIfPresent(formData, "processStatus", payload.processStatus || undefined);
+      if (payload.processStatus === "PRE_SALE") {
+        appendIfPresent(
+          formData,
+          "preSaleDays",
+          payload.preSaleDays ?? PRE_SALE_DAYS_DEFAULT,
+        );
+      }
       if (payload.attributes && Object.keys(payload.attributes).length > 0) {
         formData.append("attributes", JSON.stringify(payload.attributes));
       }

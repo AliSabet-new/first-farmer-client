@@ -8,8 +8,10 @@ import { apiForm } from "@/lib/api-client";
 import { supplierApplicationKeys } from "@/features/businesses/api/use-my-supplier-application.api";
 import type { ApiResponse, SupplierApplication } from "@/features/businesses/types";
 import type {
-  SupplierActivityScope,
+  SupplierCooperationType,
+  SupplierPaymentTerm,
   SupplierRole,
+  SupplierTransactionType,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 
 export type CreateSupplierApplicationPayload = {
@@ -40,7 +42,12 @@ export type CreateSupplierApplicationPayload = {
   coverageExport?: boolean;
   interestTags?: string[];
   supplierRoles?: SupplierRole[];
-  activityScopes?: SupplierActivityScope[];
+  transactionTypes?: SupplierTransactionType[];
+  cooperationTypes?: SupplierCooperationType[];
+  paymentTerms?: SupplierPaymentTerm[];
+  activityScopes?: Array<
+    SupplierTransactionType | SupplierCooperationType | SupplierPaymentTerm
+  >;
   termsAccepted?: boolean;
   documents?: File[];
   gallery?: File[];
@@ -87,6 +94,9 @@ export const appendSupplierApplicationFields = (
   formData.append("interestTags", JSON.stringify(payload.interestTags ?? []));
   formData.append("offeredServices", JSON.stringify(payload.offeredServices ?? []));
   formData.append("supplierRoles", JSON.stringify(payload.supplierRoles ?? []));
+  formData.append("transactionTypes", JSON.stringify(payload.transactionTypes ?? []));
+  formData.append("cooperationTypes", JSON.stringify(payload.cooperationTypes ?? []));
+  formData.append("paymentTerms", JSON.stringify(payload.paymentTerms ?? []));
   formData.append("activityScopes", JSON.stringify(payload.activityScopes ?? []));
   formData.append("coverageProvinceIds", JSON.stringify(payload.coverageProvinceIds ?? []));
   formData.append(

@@ -22,24 +22,29 @@ export const PriceCardSkeleton = () => {
 
 export const PricesFeedShimmer = () => {
   return (
-    <div className="mx-auto min-h-screen max-w-md bg-[#f8f9fa] pb-20" aria-hidden>
-      <div className="border-b border-gray-100 bg-white px-4 py-3">
-        <div className="flex items-center justify-between">
-          <Shimmer rounded="full" className="h-10 w-10" />
-          <Shimmer className="h-5 w-28" delayMs={40} />
-          <div className="w-10" />
+    <div className="relative min-h-screen bg-[#f8f9fa] pb-20" aria-hidden>
+      <div
+        className="fixed inset-x-0 top-0 mx-auto w-full max-w-md border-b border-gray-100 bg-white shadow-sm"
+        style={{ zIndex: 200 }}
+      >
+        <div className="px-3 py-2">
+          <div className="flex items-center justify-between">
+            <Shimmer rounded="full" className="h-8 w-8" />
+            <Shimmer className="h-4 w-24" delayMs={40} />
+            <div className="w-8" />
+          </div>
+        </div>
+
+        <Shimmer className="mx-3 mb-2 h-8 w-[calc(100%-1.5rem)] rounded-md" delayMs={80} />
+
+        <div className="flex gap-1 px-3 pb-1.5">
+          <Shimmer className="h-6 w-14 rounded-full" delayMs={100} />
+          <Shimmer className="h-6 w-16 rounded-full" delayMs={120} />
+          <Shimmer className="h-6 w-16 rounded-full" delayMs={140} />
         </div>
       </div>
 
-      <Shimmer className="mx-4 mt-3 h-10 w-[calc(100%-2rem)] rounded-lg" delayMs={80} />
-
-      <div className="mt-4 flex gap-2 px-4">
-        <Shimmer className="h-7 w-16 rounded-full" delayMs={100} />
-        <Shimmer className="h-7 w-20 rounded-full" delayMs={120} />
-        <Shimmer className="h-7 w-20 rounded-full" delayMs={140} />
-      </div>
-
-      <div className="mt-4 px-4">
+      <div className="mx-auto w-full max-w-md pt-24">
         <Shimmer className="h-5 w-32" delayMs={160} />
         <Shimmer className="mt-2 h-3 w-48" delayMs={180} />
       </div>

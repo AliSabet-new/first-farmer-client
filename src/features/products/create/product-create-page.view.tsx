@@ -71,6 +71,11 @@ import {
   shouldShowHarvestDatePicker,
   type OwnerProductProcessStatus,
 } from "@/features/products/utils/process-status";
+import {
+  PRE_SALE_DAYS_DEFAULT,
+  PRE_SALE_DAYS_MAX,
+  PRE_SALE_DAYS_MIN,
+} from "@/features/products/utils/product-listing-expiry";
 import { CategoryAttributeFieldsForm } from "@/features/category/components/category-attribute-fields-form.view";
 import {
   findCategoryInTree,
@@ -198,6 +203,7 @@ export const ProductCreatePageView = ({
       plantedAt: "",
       harvestedAt: "",
       processStatus: "",
+      preSaleDays: PRE_SALE_DAYS_DEFAULT,
       attributes: {},
     },
     mode: "onChange",
@@ -280,6 +286,8 @@ export const ProductCreatePageView = ({
         ? editData.harvestedAt.slice(0, 10)
         : "",
       processStatus: normalizeProcessStatus(editData.processStatus) ?? "",
+      preSaleDays:
+        (editData as { preSaleDays?: number | null }).preSaleDays ?? PRE_SALE_DAYS_DEFAULT,
       attributes:
         editData.attributes && typeof editData.attributes === "object"
           ? (editData.attributes as Record<string, unknown>)
@@ -638,6 +646,36 @@ export const ProductCreatePageView = ({
                 </FormItem>
               )}
             />
+
+            {form.watch("processStatus") === "PRE_SALE" ? (
+              <FormField
+                control={form.control}
+                name="preSaleDays"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>مدت پیش‌فروش (روز)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        min={PRE_SALE_DAYS_MIN}
+                        max={PRE_SALE_DAYS_MAX}
+                        step={1}
+                        disabled={isPending}
+                        value={field.value ?? PRE_SALE_DAYS_DEFAULT}
+                        onChange={(event) => {
+                          const next = Number(event.target.value);
+                          field.onChange(Number.isFinite(next) ? next : PRE_SALE_DAYS_DEFAULT);
+                        }}
+                      />
+                    </FormControl>
+                    <p className="text-xs text-muted-foreground">
+                      پیش‌فرض {PRE_SALE_DAYS_DEFAULT} روز — حداکثر {PRE_SALE_DAYS_MAX} روز
+                    </p>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ) : null}
 
             {shouldShowHarvestDatePicker(form.watch("processStatus")) ? (
               <div className="space-y-2">

@@ -28,6 +28,49 @@ export const parseCurrencyNumber = (value: number | string | null | undefined): 
   return num;
 };
 
+/** Parse a decimal amount (keeps fractional part). */
+export const parseDecimalNumber = (value: number | string | null | undefined): number => {
+  if (value == null || value === "") return Number.NaN;
+  if (typeof value === "number") return value;
+
+  const normalized = toEnglishDigits(value).replace(/[,،\s\u200c\u00a0\u066c]/g, "");
+  return Number(normalized);
+};
+
+/**
+ * Sanitize user decimal input while typing.
+ * Allows a single `.` separator and up to `maxFractionDigits` fractional digits.
+ */
+export const sanitizeDecimalInput = (value: string, maxFractionDigits = 3): string => {
+  const normalized = toEnglishDigits(value).replace(/[,،\s\u200c\u00a0\u066c]/g, "");
+  let cleaned = normalized.replace(/[^\d.]/g, "");
+  const dotIndex = cleaned.indexOf(".");
+
+  if (dotIndex < 0) return cleaned;
+
+  const intPart = cleaned.slice(0, dotIndex).replace(/\./g, "");
+  const fracPart = cleaned.slice(dotIndex + 1).replace(/\./g, "").slice(0, maxFractionDigits);
+  const endsWithDot =
+    normalized.endsWith(".") || normalized.endsWith("\u066B");
+
+  return fracPart.length > 0 || endsWithDot ? `${intPart}.${fracPart}` : intPart;
+};
+
+/** Format decimal amounts for display (e.g. weight 0.5 → "0.5", 1250.5 → "1,250.5"). */
+export const formatDecimalAmount = (
+  value: number | string | null | undefined,
+  maxFractionDigits = 3,
+): string => {
+  const num = parseDecimalNumber(value);
+  if (!Number.isFinite(num)) return "0";
+
+  return new Intl.NumberFormat("en-US", {
+    useGrouping: true,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: maxFractionDigits,
+  }).format(num);
+};
+
 /** Group every 3 digits for display (e.g. 1250000 → 1,250,000). */
 export const formatCurrency = (value: number | string | null | undefined): string => {
   const num = parseCurrencyNumber(value);

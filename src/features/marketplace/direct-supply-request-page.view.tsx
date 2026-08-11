@@ -9,7 +9,6 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
 import { useBusinessBySlug } from "@/features/businesses/api/use-business-by-slug.api";
 import type { MarketplaceRequest, PriceUnit } from "@/features/businesses/types";
 import { resolveBusinessDisplayName } from "@/features/businesses/utils/business-display-name";
@@ -24,7 +23,6 @@ import {
   createSupplyRequestDefaultValues,
   type SupplyRequestFormValues,
 } from "@/features/marketplace/components/supply-request-form.shared";
-import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
@@ -45,7 +43,6 @@ export const DirectSupplyRequestPageView = ({ slug }: DirectSupplyRequestPageVie
   const { data: profile, isLoading: profileLoading } = useProfile();
   const { data: business, isLoading: businessLoading, isError } = useBusinessBySlug(slug);
   const createRequest = useCreateMarketplaceRequest();
-  const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
   const {
     referenceImage,
     setReferenceImage,
@@ -55,7 +52,6 @@ export const DirectSupplyRequestPageView = ({ slug }: DirectSupplyRequestPageVie
     setCustomActiveDaysInput,
   } = useSupplyRequestFormExtras();
 
-  const [locationOpen, setLocationOpen] = useState(false);
   const [submittedRequest, setSubmittedRequest] = useState<MarketplaceRequest | null>(null);
   const redirectedToSignInRef = useRef(false);
 
@@ -86,10 +82,6 @@ export const DirectSupplyRequestPageView = ({ slug }: DirectSupplyRequestPageVie
     mode: "onChange",
   });
 
-  const provinceId = form.watch("provinceId");
-  const cityId = form.watch("cityId");
-  const { data: cities = [], isLoading: citiesLoading } = useCities(provinceId || null);
-
   const businessName = business ? resolveBusinessDisplayName(business) : "";
   const logoUrl = resolveStorageUrl(
     business?.media?.logoUrl || business?.logoPath || business?.media?.displayLogoUrl,
@@ -103,11 +95,6 @@ export const DirectSupplyRequestPageView = ({ slug }: DirectSupplyRequestPageVie
     Boolean(profile?.id) &&
     Boolean(business?.ownerUserId) &&
     business?.ownerUserId === profile?.id;
-
-  const provinceLabel = provinces.find((p) => p.id === provinceId)?.name;
-  const cityLabel = cities.find((c) => c.id === cityId)?.name;
-  const locationLabel =
-    provinceLabel && cityLabel ? `${provinceLabel}، ${cityLabel}` : provinceLabel;
 
   const canSubmit =
     Boolean(business?.id) &&
@@ -265,8 +252,7 @@ export const DirectSupplyRequestPageView = ({ slug }: DirectSupplyRequestPageVie
   }
 
   return (
-    <>
-      <div className="mx-auto min-h-dvh w-full max-w-md bg-background" dir="rtl">
+    <div className="mx-auto min-h-dvh w-full max-w-md bg-background" dir="rtl">
         <header className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-md border-b border-border bg-background/95 backdrop-blur">
           <div className="flex items-center gap-2 px-4 py-3">
             <Button
@@ -356,10 +342,6 @@ export const DirectSupplyRequestPageView = ({ slug }: DirectSupplyRequestPageVie
                 <SupplyRequestFormFields
                   form={form}
                   isPending={createRequest.isPending}
-                  locationLabel={locationLabel}
-                  provincesLoading={provincesLoading}
-                  onOpenLocation={() => setLocationOpen(true)}
-                  showTargetSupplierRoles={false}
                   referenceImage={referenceImage}
                   onReferenceImageChange={setReferenceImage}
                   customActiveDays={customActiveDays}
@@ -393,26 +375,5 @@ export const DirectSupplyRequestPageView = ({ slug }: DirectSupplyRequestPageVie
           </form>
         </Form>
       </div>
-
-      <ProductLocationSheet
-        open={locationOpen}
-        onOpenChange={setLocationOpen}
-        provinces={provinces}
-        cities={cities}
-        provinceId={provinceId || null}
-        cityId={cityId || null}
-        provincesLoading={provincesLoading}
-        citiesLoading={citiesLoading}
-        onProvinceChange={(id) => {
-          form.setValue("provinceId", id ?? 0);
-          form.setValue("cityId", 0);
-          form.clearErrors("cityId");
-        }}
-        onCityChange={(id) => {
-          form.setValue("cityId", id ?? 0);
-          if (id) form.clearErrors("cityId");
-        }}
-      />
-    </>
   );
 };

@@ -107,7 +107,6 @@ export type CreatePriceInquiryPayload = {
   supplierProductId: number;
   quantity: number;
   description?: string;
-  shareContact?: boolean;
   referenceImage?: File | null;
 };
 
@@ -120,7 +119,6 @@ export const useCreatePriceInquiry = () => {
       form.set("supplierProductId", String(payload.supplierProductId));
       form.set("quantity", String(payload.quantity));
       if (payload.description?.trim()) form.set("description", payload.description.trim());
-      if (payload.shareContact != null) form.set("shareContact", String(payload.shareContact));
       if (payload.referenceImage) form.set("referenceImage", payload.referenceImage);
 
       const response = await apiForm.post<ApiResponse<MarketplaceRequest>>(
@@ -143,8 +141,8 @@ export type CreateMarketplaceRequestPayload = {
   description: string;
   quantity: number;
   unit?: string;
-  provinceId: number;
-  cityId: number;
+  provinceId?: number;
+  cityId?: number;
   visibility: "OPEN_BID" | "DIRECT";
   targetBusinessId?: number;
   deliveryMode?: string;
@@ -167,8 +165,8 @@ export const useCreateMarketplaceRequest = () => {
       form.set("description", payload.description);
       form.set("quantity", String(payload.quantity));
       if (payload.unit) form.set("unit", payload.unit);
-      form.set("provinceId", String(payload.provinceId));
-      form.set("cityId", String(payload.cityId));
+      if (payload.provinceId) form.set("provinceId", String(payload.provinceId));
+      if (payload.cityId) form.set("cityId", String(payload.cityId));
       form.set("visibility", payload.visibility);
       if (payload.targetBusinessId) form.set("targetBusinessId", String(payload.targetBusinessId));
       if (payload.deliveryMode) form.set("deliveryMode", payload.deliveryMode);

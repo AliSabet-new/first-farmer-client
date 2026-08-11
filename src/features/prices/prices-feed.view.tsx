@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import { Search } from "lucide-react";
 
+import { Z_INDEX } from "@/constants";
 import { PriceCard } from "@/features/prices/components/price-card.view";
 import { PriceCategoryChips } from "@/features/prices/components/price-category-chips.view";
 import { PriceListMeta } from "@/features/prices/components/price-list-meta.view";
@@ -27,6 +28,8 @@ export const PricesFeedView = () => {
   const [searchInput, setSearchInput] = useState(searchParam);
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [marketSheetOpen, setMarketSheetOpen] = useState(false);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
 
   const { data: hubs = [], isLoading: hubsLoading } = useMarketPriceHubs();
 
@@ -45,12 +48,21 @@ export const PricesFeedView = () => {
   }, [hubParam, selectedHubId, setHubParam]);
 
   useEffect(() => {
-    setSearchInput(searchParam);
-  }, [searchParam]);
+    const element = headerRef.current;
+    if (!element) return;
 
-  useEffect(() => {
-    setCategoryId(null);
-  }, [selectedHubId]);
+    const measure = () => setHeaderHeight(element.offsetHeight);
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    window.addEventListener("resize", measure);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [hubs.length, hubsLoading]);
 
   const {
     data: feed,
@@ -83,13 +95,20 @@ export const PricesFeedView = () => {
   const showListSkeleton = isInitialLoading || (itemsFetching && !feedMatchesHub);
 
   const activeFeed = feedMatchesHub ? feed : undefined;
+
+  const effectiveCategoryId = useMemo(() => {
+    if (categoryId == null) return null;
+    const availableIds = new Set((activeFeed?.categories ?? []).map((c) => c.id));
+    return availableIds.has(categoryId) ? categoryId : null;
+  }, [categoryId, activeFeed?.categories]);
+
   const visibleItems = useMemo(() => {
     const items = activeFeed?.items ?? [];
 
-    if (categoryId == null) return items;
+    if (effectiveCategoryId == null) return items;
 
-    return items.filter((item) => item.parentCommodityId === categoryId);
-  }, [activeFeed?.items, categoryId]);
+    return items.filter((item) => item.parentCommodityId === effectiveCategoryId);
+  }, [activeFeed?.items, effectiveCategoryId]);
 
   const selectedHub = activeFeed?.hub ?? hubs.find((hub) => hub.id === selectedHubId) ?? null;
   const isExpired = isPriceListExpired(selectedHub?.publishDeadline ?? null);
@@ -103,27 +122,37 @@ export const PricesFeedView = () => {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-[#f8f9fa] pb-20">
-      <PricePageHeader />
+    <div className="relative min-h-screen bg-[#f8f9fa] pb-20">
+      <div
+        ref={headerRef}
+        className="fixed inset-x-0 top-0 mx-auto w-full max-w-md border-b border-gray-100 bg-white shadow-sm"
+        style={{ zIndex: Z_INDEX.appHeader }}
+      >
+        <PricePageHeader />
 
-      <PriceSearchBar
-        marketLabel={selectedHub?.name}
-        canPickMarket={hubs.length > 1}
-        marketsLoading={hubsLoading}
-        onMarketClick={() => setMarketSheetOpen(true)}
-        value={searchInput}
-        onChange={setSearchInput}
-        onSubmit={handleSearchSubmit}
-        onClear={handleSearchClear}
-      />
+        <PriceSearchBar
+          marketLabel={selectedHub?.name}
+          canPickMarket={hubs.length > 1}
+          marketsLoading={hubsLoading}
+          onMarketClick={() => setMarketSheetOpen(true)}
+          value={searchInput}
+          onChange={setSearchInput}
+          onSubmit={handleSearchSubmit}
+          onClear={handleSearchClear}
+        />
 
-      <PriceMarketChips
-        hubs={hubs}
-        selectedHubId={selectedHubId}
-        onSelect={handleHubSelect}
-        loading={hubsLoading}
-      />
+        <PriceMarketChips
+          hubs={hubs}
+          selectedHubId={selectedHubId}
+          onSelect={handleHubSelect}
+          loading={hubsLoading}
+        />
+      </div>
 
+      <div
+        className="mx-auto w-full max-w-md overflow-x-hidden"
+        style={{ paddingTop: headerHeight > 0 ? headerHeight : 96 }}
+      >
       <PriceMarketSheet
         hubs={hubs}
         selectedHubId={selectedHubId}
@@ -143,7 +172,7 @@ export const PricesFeedView = () => {
 
       <PriceCategoryChips
         categories={activeFeed?.categories ?? []}
-        selectedCategoryId={categoryId}
+        selectedCategoryId={effectiveCategoryId}
         onSelect={setCategoryId}
       />
 
@@ -164,7 +193,7 @@ export const PricesFeedView = () => {
           <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
             <Search className="mb-4 text-gray-300" size={56} />
             <p className="text-sm text-gray-500">
-              {searchParam || categoryId != null
+              {searchParam || effectiveCategoryId != null
                 ? "با فیلترهای انتخابی شما نتیجه‌ای یافت نشد."
                 : "در حال حاضر قیمتی برای نمایش وجود ندارد."}
             </p>
@@ -177,6 +206,7 @@ export const PricesFeedView = () => {
           ))
         )}
       </section>
+      </div>
     </div>
   );
 };

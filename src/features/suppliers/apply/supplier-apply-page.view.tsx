@@ -70,10 +70,18 @@ import {
   type SupplierApplyFormValues,
 } from "@/features/suppliers/apply/api/create-supplier-application.schema";
 import {
-  SUPPLIER_ACTIVITY_SCOPE_LABELS,
-  SUPPLIER_ACTIVITY_SCOPES,
+  SUPPLIER_COOPERATION_TYPE_LABELS,
+  SUPPLIER_COOPERATION_TYPES,
+  SUPPLIER_PAYMENT_TERM_LABELS,
+  SUPPLIER_PAYMENT_TERMS,
+  SUPPLIER_ROLE_GROUPS,
   SUPPLIER_ROLE_LABELS,
   SUPPLIER_ROLES,
+  SUPPLIER_TRANSACTION_TYPE_LABELS,
+  SUPPLIER_TRANSACTION_TYPES,
+  mergeActivityScopes,
+  parseActivityScopes,
+  splitActivityScopes,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import { parseSupplierCorrectionReason } from "@/features/suppliers/apply/supplier-correction.utils";
 import { Z_INDEX } from "@/constants";
@@ -167,7 +175,9 @@ export const SupplierApplyPageView = () => {
       latitude: undefined,
       longitude: undefined,
       supplierRoles: [],
-      activityScopes: [],
+      transactionTypes: [],
+      cooperationTypes: [],
+      paymentTerms: [],
       interestTags: [],
       coverageProvinceIds: [],
       coverageNationwide: false,
@@ -202,20 +212,41 @@ export const SupplierApplyPageView = () => {
     [supplySuggestions],
   );
 
-  const roleOptions = useMemo(
+  const roleGroups = useMemo(
     () =>
-      SUPPLIER_ROLES.map((role) => ({
-        id: role,
-        label: SUPPLIER_ROLE_LABELS[role],
+      SUPPLIER_ROLE_GROUPS.map((group) => ({
+        title: group.title,
+        options: group.roles.map((role) => ({
+          id: role,
+          label: SUPPLIER_ROLE_LABELS[role],
+        })),
       })),
     [],
   );
 
-  const scopeOptions = useMemo(
+  const transactionOptions = useMemo(
     () =>
-      SUPPLIER_ACTIVITY_SCOPES.map((scope) => ({
-        id: scope,
-        label: SUPPLIER_ACTIVITY_SCOPE_LABELS[scope],
+      SUPPLIER_TRANSACTION_TYPES.map((type) => ({
+        id: type,
+        label: SUPPLIER_TRANSACTION_TYPE_LABELS[type],
+      })),
+    [],
+  );
+
+  const cooperationOptions = useMemo(
+    () =>
+      SUPPLIER_COOPERATION_TYPES.map((type) => ({
+        id: type,
+        label: SUPPLIER_COOPERATION_TYPE_LABELS[type],
+      })),
+    [],
+  );
+
+  const paymentOptions = useMemo(
+    () =>
+      SUPPLIER_PAYMENT_TERMS.map((term) => ({
+        id: term,
+        label: SUPPLIER_PAYMENT_TERM_LABELS[term],
       })),
     [],
   );
@@ -285,16 +316,19 @@ export const SupplierApplyPageView = () => {
     if (applicationId && existingId !== applicationId) return;
 
     const roleSet = new Set<string>(SUPPLIER_ROLES);
-    const scopeSet = new Set<string>(SUPPLIER_ACTIVITY_SCOPES);
     const supplierRoles = asStringList(existing.supplierRoles)
       .filter(
         (role): role is SupplierApplyFormValues["supplierRoles"][number] =>
           roleSet.has(role),
       )
       .slice(0, 2);
-    const activityScopes = asStringList(existing.activityScopes).filter(
-      (scope): scope is SupplierApplyFormValues["activityScopes"][number] =>
-        scopeSet.has(scope),
+    const splitScopes = splitActivityScopes(
+      parseActivityScopes([
+        ...asStringList(existing.transactionTypes),
+        ...asStringList(existing.cooperationTypes),
+        ...asStringList(existing.paymentTerms),
+        ...asStringList(existing.activityScopes),
+      ]),
     );
 
     form.reset({
@@ -313,7 +347,9 @@ export const SupplierApplyPageView = () => {
       longitude:
         existing.longitude != null ? Number(existing.longitude) : undefined,
       supplierRoles,
-      activityScopes,
+      transactionTypes: splitScopes.transactionTypes,
+      cooperationTypes: splitScopes.cooperationTypes,
+      paymentTerms: splitScopes.paymentTerms,
       interestTags: asStringList(existing.interestTags),
       coverageProvinceIds: asNumberList(existing.coverageProvinceIds),
       coverageNationwide: Boolean(existing.coverageNationwide),
@@ -405,7 +441,14 @@ export const SupplierApplyPageView = () => {
     latitude: values.latitude,
     longitude: values.longitude,
     supplierRoles: values.supplierRoles,
-    activityScopes: values.activityScopes,
+    transactionTypes: values.transactionTypes,
+    cooperationTypes: values.cooperationTypes,
+    paymentTerms: values.paymentTerms,
+    activityScopes: mergeActivityScopes({
+      transactionTypes: values.transactionTypes,
+      cooperationTypes: values.cooperationTypes,
+      paymentTerms: values.paymentTerms,
+    }),
     interestTags: values.interestTags,
     coverageProvinceIds: values.coverageProvinceIds,
     coverageNationwide: values.coverageNationwide,
@@ -649,7 +692,7 @@ export const SupplierApplyPageView = () => {
                     <FormControl>
                       <Textarea
                         rows={3}
-                        placeholder="در یک یا دو جمله کسب‌وکار خود را معرفی کنید"
+                        placeholder="در یک یا دو جمله کسب‌وکار خود را معرفی کنید ( توانمندی‌ها و مزیت‌های  رقابتی )"
                         {...field}
                       />
                     </FormControl>
@@ -754,7 +797,7 @@ export const SupplierApplyPageView = () => {
                         required
                         placeholder="انتخاب زمینه فعالیت"
                         hint="حداکثر ۲ مورد"
-                        options={roleOptions}
+                        groups={roleGroups}
                         value={field.value}
                         onChange={field.onChange}
                         disabled={isPending}
@@ -768,7 +811,28 @@ export const SupplierApplyPageView = () => {
 
               <FormField
                 control={form.control}
-                name="activityScopes"
+                name="transactionTypes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <ChipSearchMultiSelect
+                        label="نوع معامله"
+                        required
+                        placeholder="انتخاب نوع معامله"
+                        options={transactionOptions}
+                        value={field.value}
+                        onChange={field.onChange}
+                        disabled={isPending}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="cooperationTypes"
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
@@ -776,7 +840,28 @@ export const SupplierApplyPageView = () => {
                         label="نوع همکاری"
                         required
                         placeholder="انتخاب نوع همکاری"
-                        options={scopeOptions}
+                        options={cooperationOptions}
+                        value={field.value}
+                        onChange={field.onChange}
+                        disabled={isPending}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="paymentTerms"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <ChipSearchMultiSelect
+                        label="شرایط پرداخت"
+                        required
+                        placeholder="انتخاب شرایط پرداخت"
+                        options={paymentOptions}
                         value={field.value}
                         onChange={field.onChange}
                         disabled={isPending}
@@ -818,9 +903,9 @@ export const SupplierApplyPageView = () => {
                   <FormItem>
                     <FormControl>
                       <SearchMultiSelect
-                        label="مناطق تحت پوشش"
+                        label="محدوده فعالیت"
                         required
-                        placeholder="انتخاب محدوده پوشش"
+                        placeholder="انتخاب محدوده فعالیت"
                         searchPlaceholder="جستجوی استان..."
                         options={coverageOptions}
                         value={coverageValue}
@@ -1005,11 +1090,29 @@ export const SupplierApplyPageView = () => {
                   }
                 />
                 <ReviewRow
+                  label="نوع معامله"
+                  value={
+                    form
+                      .getValues("transactionTypes")
+                      .map((type) => SUPPLIER_TRANSACTION_TYPE_LABELS[type])
+                      .join("، ") || "—"
+                  }
+                />
+                <ReviewRow
                   label="نوع همکاری"
                   value={
                     form
-                      .getValues("activityScopes")
-                      .map((scope) => SUPPLIER_ACTIVITY_SCOPE_LABELS[scope])
+                      .getValues("cooperationTypes")
+                      .map((type) => SUPPLIER_COOPERATION_TYPE_LABELS[type])
+                      .join("، ") || "—"
+                  }
+                />
+                <ReviewRow
+                  label="شرایط پرداخت"
+                  value={
+                    form
+                      .getValues("paymentTerms")
+                      .map((term) => SUPPLIER_PAYMENT_TERM_LABELS[term])
                       .join("، ") || "—"
                   }
                 />

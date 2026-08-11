@@ -14,8 +14,10 @@ export type MySupplierProductDetail = {
   title: string;
   description?: string | null;
   unit?: PriceUnit | string | null;
+  priceUnit?: PriceUnit | string | null;
   basePrice?: string | number | null;
   minOrderQty?: string | number | null;
+  minOrderUnit?: PriceUnit | string | null;
   capacityAmount?: string | number | null;
   capacityUnit?: PriceUnit | string | null;
   capacityPeriod?: SupplierCapacityPeriod | string | null;

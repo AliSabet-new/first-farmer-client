@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsInteger, useQueryState } from "nuqs";
-import { useForm, type Resolver } from "react-hook-form";
+import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ChevronRight, Loader2, Tag } from "lucide-react";
 
@@ -28,7 +28,9 @@ import { useListingFormWizardStep } from "@/features/listings/create/use-listing
 import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
 import { ProductCategorySheet } from "@/features/products/create/components/product-category-sheet.view";
 import { ProductImageUploader } from "@/features/products/create/components/product-image-uploader.view";
-import { ProductPriceInput } from "@/features/products/create/components/product-price-input.view";
+import { ProductPriceUnitInput } from "@/features/products/create/components/product-price-unit-input.view";
+import { ProductWeightInput } from "@/features/products/create/components/product-weight-input.view";
+import type { PriceUnit } from "@/features/businesses/types";
 import type { ListingImageGalleryItem } from "@/features/products/create/components/listing-image-gallery.types";
 import {
   galleryItemsToKeptIds,
@@ -57,6 +59,11 @@ export type SupplierProductCreatePageViewProps = {
 
 const selectClassName =
   "flex h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+const SUPPLIER_UNIT_SELECT_OPTIONS = SUPPLIER_PRODUCT_UNIT_OPTIONS.map((option) => ({
+  id: option.value,
+  label: option.label,
+}));
 
 export const SupplierProductCreatePageView = ({
   editProductId,
@@ -128,9 +135,10 @@ export const SupplierProductCreatePageView = ({
       description: "",
       categoryId: 0,
       catalogProductId: undefined,
-      unit: "TON",
+      priceUnit: "TON",
       basePrice: undefined,
       minOrderQty: undefined,
+      minOrderUnit: "TON",
       capacityAmount: undefined,
       capacityUnit: "TON",
       capacityPeriod: "MONTH",
@@ -143,6 +151,8 @@ export const SupplierProductCreatePageView = ({
   });
 
   const watchedValues = form.watch();
+  const priceUnit = useWatch({ control: form.control, name: "priceUnit" });
+  const minOrderUnit = useWatch({ control: form.control, name: "minOrderUnit" });
   const canProceed = isSupplierProductStepReady(
     currentStep.id,
     watchedValues,
@@ -166,9 +176,16 @@ export const SupplierProductCreatePageView = ({
       description: editData.description ?? "",
       categoryId: editData.categoryId ?? 0,
       catalogProductId: undefined,
-      unit: (editData.unit as CreateSupplierProductFormValues["unit"]) || "TON",
+      priceUnit:
+        (editData.priceUnit as CreateSupplierProductFormValues["priceUnit"]) ||
+        (editData.unit as CreateSupplierProductFormValues["priceUnit"]) ||
+        "TON",
       basePrice: Number.isFinite(basePrice) ? basePrice : undefined,
       minOrderQty: Number.isFinite(minOrderQty) ? minOrderQty : undefined,
+      minOrderUnit:
+        (editData.minOrderUnit as CreateSupplierProductFormValues["minOrderUnit"]) ||
+        (editData.unit as CreateSupplierProductFormValues["minOrderUnit"]) ||
+        "TON",
       capacityAmount: Number.isFinite(capacityAmount)
         ? capacityAmount
         : undefined,
@@ -395,49 +412,26 @@ export const SupplierProductCreatePageView = ({
             <div className="space-y-4 rounded-2xl border border-border bg-card p-4">
               <FormField
                 control={form.control}
-                name="unit"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      واحد معامله
-                      <RequiredMark />
-                    </FormLabel>
-                    <FormControl>
-                      <select
-                        {...field}
-                        disabled={isPending}
-                        className={selectClassName}
-                      >
-                        {SUPPLIER_PRODUCT_UNIT_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
                 name="basePrice"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>قیمت پایه</FormLabel>
                     <FormControl>
-                      <ProductPriceInput
+                      <ProductPriceUnitInput
                         value={field.value}
+                        unit={priceUnit}
+                        units={SUPPLIER_UNIT_SELECT_OPTIONS}
                         disabled={isPending}
-                        onChange={(value) =>
-                          field.onChange(value > 0 ? value : undefined)
+                        hint="اختیاری — در ویترین به‌صورت «قیمت از» نمایش داده می‌شود"
+                        onValueChange={(value) => field.onChange(value)}
+                        onUnitChange={(nextUnit) =>
+                          form.setValue("priceUnit", nextUnit as PriceUnit, {
+                            shouldValidate: true,
+                            shouldDirty: true,
+                          })
                         }
                       />
                     </FormControl>
-                    <p className="text-xs text-muted-foreground">
-                      اختیاری — در ویترین به‌صورت «قیمت از» نمایش داده می‌شود
-                    </p>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -450,18 +444,19 @@ export const SupplierProductCreatePageView = ({
                   <FormItem>
                     <FormLabel>حداقل سفارش</FormLabel>
                     <FormControl>
-                      <Input
-                        type="number"
-                        inputMode="decimal"
-                        min={0}
-                        step="any"
+                      <ProductWeightInput
+                        value={field.value}
+                        unit={minOrderUnit}
+                        units={SUPPLIER_UNIT_SELECT_OPTIONS}
                         disabled={isPending}
-                        placeholder="اختیاری"
-                        value={field.value ?? ""}
-                        onChange={(event) => {
-                          const next = event.target.value;
-                          field.onChange(next === "" ? undefined : Number(next));
-                        }}
+                        hint="اختیاری — حداقل مقدار قابل سفارش"
+                        onValueChange={field.onChange}
+                        onUnitChange={(nextUnit) =>
+                          form.setValue("minOrderUnit", nextUnit as PriceUnit, {
+                            shouldValidate: true,
+                            shouldDirty: true,
+                          })
+                        }
                       />
                     </FormControl>
                     <FormMessage />
@@ -475,7 +470,7 @@ export const SupplierProductCreatePageView = ({
                   name="capacityAmount"
                   render={({ field }) => (
                     <FormItem className="col-span-1">
-                      <FormLabel>ظرفیت</FormLabel>
+                      <FormLabel>ظرفیت تامین</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -601,7 +596,7 @@ export const SupplierProductCreatePageView = ({
                 name="packagingNotes"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>بسته‌بندی</FormLabel>
+                    <FormLabel>بسته‌بندی قابل تحویل</FormLabel>
                     <FormControl>
                       <Textarea
                         {...field}
@@ -676,7 +671,7 @@ export const SupplierProductCreatePageView = ({
           </Button>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-base font-bold">
-              {isEditMode ? "ویرایش محصول ویترین" : "افزودن محصول به ویترین"}
+              {isEditMode ? "ویرایش محصول " : "افزودن محصول"}
             </h1>
             <p className="text-xs text-muted-foreground">
               مرحله {stepIndex + 1} از {CREATE_SUPPLIER_PRODUCT_STEPS.length} —{" "}
@@ -706,15 +701,7 @@ export const SupplierProductCreatePageView = ({
           onSubmit={onFormSubmit}
           className="space-y-4 px-4 pb-5 pt-[5.75rem]"
         >
-          {businessId || linkedBusiness ? (
-            <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
-              <p className="text-xs text-muted-foreground">ویترین کسب‌وکار</p>
-              <p className="mt-0.5 font-semibold">
-                {linkedBusiness?.name ??
-                  `کسب‌وکار #${businessId ?? editData?.businessId}`}
-              </p>
-            </div>
-          ) : null}
+         
 
           {renderStepContent(currentStep.id)}
 
@@ -751,7 +738,7 @@ export const SupplierProductCreatePageView = ({
                   </>
                 ) : (
                   <>
-                    {isEditMode ? "ذخیره تغییرات" : "ثبت در ویترین"}
+                    {isEditMode ? "ذخیره تغییرات" : "ثبت محصول "}
                     <ArrowLeft className="size-4" />
                   </>
                 )}

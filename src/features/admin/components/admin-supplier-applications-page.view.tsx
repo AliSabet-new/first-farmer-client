@@ -29,9 +29,12 @@ import {
   SUPPLIER_APPLICATION_STATUS_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import {
-  SUPPLIER_ACTIVITY_SCOPE_LABELS,
+  SUPPLIER_COOPERATION_TYPE_LABELS,
+  SUPPLIER_PAYMENT_TERM_LABELS,
+  SUPPLIER_TRANSACTION_TYPE_LABELS,
+  parseActivityScopes,
+  splitActivityScopes,
   SUPPLIER_ROLE_LABELS,
-  type SupplierActivityScope,
   type SupplierRole,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import {
@@ -47,10 +50,42 @@ const labelRoles = (roles: string[]) =>
     .map((role) => SUPPLIER_ROLE_LABELS[role as SupplierRole] ?? role)
     .join("، ");
 
-const labelScopes = (scopes: string[]) =>
-  scopes
-    .map((scope) => SUPPLIER_ACTIVITY_SCOPE_LABELS[scope as SupplierActivityScope] ?? scope)
+const labelTransactionTypes = (values: string[]) =>
+  parseActivityScopes(values)
+    .filter((value): value is keyof typeof SUPPLIER_TRANSACTION_TYPE_LABELS =>
+      value in SUPPLIER_TRANSACTION_TYPE_LABELS,
+    )
+    .map((value) => SUPPLIER_TRANSACTION_TYPE_LABELS[value])
     .join("، ");
+
+const labelCooperationTypes = (values: string[]) =>
+  parseActivityScopes(values)
+    .filter((value): value is keyof typeof SUPPLIER_COOPERATION_TYPE_LABELS =>
+      value in SUPPLIER_COOPERATION_TYPE_LABELS,
+    )
+    .map((value) => SUPPLIER_COOPERATION_TYPE_LABELS[value])
+    .join("، ");
+
+const labelPaymentTerms = (values: string[]) =>
+  parseActivityScopes(values)
+    .filter((value): value is keyof typeof SUPPLIER_PAYMENT_TERM_LABELS =>
+      value in SUPPLIER_PAYMENT_TERM_LABELS,
+    )
+    .map((value) => SUPPLIER_PAYMENT_TERM_LABELS[value])
+    .join("، ");
+
+const resolveScopeGroups = (detail?: SupplierApplication | null) => {
+  const split = splitActivityScopes(
+    parseActivityScopes([
+      ...asStringList(detail?.transactionTypes),
+      ...asStringList(detail?.cooperationTypes),
+      ...asStringList(detail?.paymentTerms),
+      ...asStringList(detail?.activityScopes),
+    ]),
+  );
+
+  return split;
+};
 
 const STATUS_OPTIONS = [
   { value: "", label: "همه" },
@@ -372,12 +407,31 @@ export const AdminSupplierApplicationsPage = ({
             {asStringList(detail?.supplierRoles).length > 0 ? (
               <InfoRow label="زمینه فعالیت" value={labelRoles(asStringList(detail?.supplierRoles))} />
             ) : null}
-            {asStringList(detail?.activityScopes).length > 0 ? (
-              <InfoRow
-                label="نوع همکاری"
-                value={labelScopes(asStringList(detail?.activityScopes))}
-              />
-            ) : null}
+            {(() => {
+              const scopes = resolveScopeGroups(detail);
+              return (
+                <>
+                  {scopes.transactionTypes.length > 0 ? (
+                    <InfoRow
+                      label="نوع معامله"
+                      value={labelTransactionTypes(scopes.transactionTypes)}
+                    />
+                  ) : null}
+                  {scopes.cooperationTypes.length > 0 ? (
+                    <InfoRow
+                      label="نوع همکاری"
+                      value={labelCooperationTypes(scopes.cooperationTypes)}
+                    />
+                  ) : null}
+                  {scopes.paymentTerms.length > 0 ? (
+                    <InfoRow
+                      label="شرایط پرداخت"
+                      value={labelPaymentTerms(scopes.paymentTerms)}
+                    />
+                  ) : null}
+                </>
+              );
+            })()}
             {detail.whatsappPhone ? <InfoRow label="واتساپ" value={detail.whatsappPhone} /> : null}
             {detail.yearsOfExperience != null ? (
               <InfoRow label="سابقه" value={`${detail.yearsOfExperience} سال`} />

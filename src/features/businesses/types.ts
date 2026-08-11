@@ -9,11 +9,13 @@ export type SupplierRole =
   | "TRADER"
   | "WHOLESALE"
   | "TRADING_COMPANY"
+  | "DISTRIBUTOR"
+  | "BROKER"
+  | "EXPORTER"
+  | "IMPORTER"
   | "COLD_STORAGE"
   | "SORTING"
   | "MARKET_STALL"
-  | "EXPORTER"
-  | "BROKER"
   | "PROCESSING_PLANT"
   | "LABORATORY"
   | "OTHER";
@@ -120,6 +122,9 @@ export type SupplierApplication = {
   interestTags?: string[];
   supplierRoles?: string[];
   activityScopes?: string[];
+  transactionTypes?: string[];
+  cooperationTypes?: string[];
+  paymentTerms?: string[];
   documents: SupplierDocument[];
   logoPath?: string | null;
   coverPath?: string | null;
@@ -200,6 +205,8 @@ export type BusinessProduct = {
   basePrice?: string | number | null;
   minOrderQty?: string | number | null;
   unit?: PriceUnit | string | null;
+  priceUnit?: PriceUnit | string | null;
+  minOrderUnit?: PriceUnit | string | null;
   capacityAmount?: string | number | null;
   capacityUnit?: SupplierCapacityUnit | string | null;
   capacityPeriod?: SupplierCapacityPeriod | string | null;
@@ -211,8 +218,10 @@ export type SupplierCatalogProduct = {
   title: string;
   description?: string | null;
   unit?: PriceUnit | string | null;
+  priceUnit?: PriceUnit | string | null;
   basePrice?: string | number | null;
   minOrderQty?: string | number | null;
+  minOrderUnit?: PriceUnit | string | null;
   capacityAmount?: string | number | null;
   capacityUnit?: SupplierCapacityUnit | string | null;
   capacityPeriod?: SupplierCapacityPeriod | string | null;
@@ -321,6 +330,9 @@ export type BusinessProfile = PromotionListingFields & {
   coverageNotes?: string | null;
   supplierRoles?: string[];
   activityScopes?: string[];
+  transactionTypes?: string[];
+  cooperationTypes?: string[];
+  paymentTerms?: string[];
   specialtyProfile?: Record<string, unknown> | null;
   specialtyCompletedAt?: string | null;
   profileCompletionPercent?: number;

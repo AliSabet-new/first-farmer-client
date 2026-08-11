@@ -2,7 +2,7 @@
 
 import { Image } from "@/components/app-image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -17,6 +17,10 @@ import { AdminListingForm } from "@/features/admin/components/forms/admin-listin
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import type { ListingVideo } from "@/features/video/api/video.types";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import {
+  parseAdminListReturnQuery,
+  resolveAdminListHref,
+} from "@/features/admin/utils/admin-list-navigation.utils";
 
 const RESOURCE = "owner-products";
 const LIST_HREF = "/admin/owner-products";
@@ -85,6 +89,11 @@ export const AdminOwnerProductCreatePage = () => {
 export const AdminOwnerProductEditPage = ({ productId }: { productId: number }) => {
   const queryClient = useQueryClient();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const listHref = resolveAdminListHref(
+    LIST_HREF,
+    parseAdminListReturnQuery(searchParams.get("return")),
+  );
 
   const detailQuery = useQuery({
     queryKey: ["admin", RESOURCE, "detail", productId],
@@ -177,7 +186,7 @@ export const AdminOwnerProductEditPage = ({ productId }: { productId: number }) 
           <button
             type="button"
             className="text-sm text-muted-foreground hover:text-foreground"
-            onClick={() => router.push(LIST_HREF)}
+            onClick={() => router.push(listHref)}
           >
             بازگشت به لیست
           </button>

@@ -1,4 +1,4 @@
-import { formatCurrency } from "@/lib/format-currency";
+import { formatCurrency, formatDecimalAmount } from "@/lib/format-currency";
 
 import { resolveProductCoverUrl } from "@/features/ads/api/listing-media.utils";
 import type {
@@ -6,7 +6,7 @@ import type {
   ProductFeedFilters,
   ProductFeedItem,
 } from "@/features/products/api/product-feed.types";
-import { getProcessStatusDisplayLabel } from "@/features/products/utils/process-status";
+import { getProductProcessStatusDisplay } from "@/features/products/utils/product-process-status-display";
 
 export const formatProductWeight = (
   weight: string | null | undefined,
@@ -29,7 +29,7 @@ export const formatProductWeight = (
   };
 
   return {
-    label: formatCurrency(numValue),
+    label: formatDecimalAmount(numValue, 3),
     unit: unitLabels[unitKey] ?? "کیلوگرم",
   };
 };
@@ -53,6 +53,13 @@ export const normalizeProductFeedItem = (item: ProductFeedApiItem): ProductFeedI
     item.weight,
     item.weightUnit,
   );
+  const statusDisplay = getProductProcessStatusDisplay({
+    processStatus: item.processStatus,
+    harvestedAt: item.harvestedAt,
+    publishedAt: item.publishedAt,
+    createdAt: item.createdAt,
+    preSaleDays: item.preSaleDays,
+  });
 
   return {
     id: item.id,
@@ -78,7 +85,10 @@ export const normalizeProductFeedItem = (item: ProductFeedApiItem): ProductFeedI
     priceValue: hasPrice ? price : null,
     createdAt: item.createdAt ?? null,
     processStatus: item.processStatus ?? null,
-    processStatusLabel: getProcessStatusDisplayLabel(item.processStatus),
+    processStatusLabel: statusDisplay.showOnCard ? statusDisplay.primaryText : null,
+    processStatusExpired: statusDisplay.isExpired,
+    harvestedAt: item.harvestedAt ?? null,
+    preSaleDays: item.preSaleDays ?? null,
     sellerBadges: item.sellerBadges ?? [],
   };
 };

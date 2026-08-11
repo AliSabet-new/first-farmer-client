@@ -29,6 +29,8 @@ export type ProductFeedApiItem = {
   promotionDiscountPercent?: number | null;
   promotionStyleBadge?: string | null;
   processStatus?: string | null;
+  harvestedAt?: string | null;
+  preSaleDays?: number | null;
   sellerBadges?: SellerBadge[] | null;
 };
 
@@ -75,6 +77,9 @@ export type ProductFeedItem = {
   createdAt: string | null;
   processStatus: string | null;
   processStatusLabel: string | null;
+  processStatusExpired: boolean;
+  harvestedAt: string | null;
+  preSaleDays: number | null;
   sellerBadges: SellerBadge[];
 };
 

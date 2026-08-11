@@ -5,6 +5,7 @@ import { Check, ChevronRight, Search } from "lucide-react";
 
 import { Shimmer } from "@/components/ui/shimmer";
 import { MobileSearchListShimmer } from "@/components/mobile-search-picker/mobile-search-list-shimmer.view";
+import { toLatinDigits } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
 import type { MobileSearchListPanelProps } from "@/components/mobile-search-picker/types";
@@ -19,21 +20,34 @@ export const MobileSearchListPanel = ({
   emptyText = "نتیجه‌ای یافت نشد",
   isLoading = false,
   loadingText = "در حال بارگذاری...",
+  onSearchChange,
+  filterLocally = true,
+  autoFocusSearch = false,
 }: MobileSearchListPanelProps) => {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (!autoFocusSearch) return;
     const timer = window.setTimeout(() => inputRef.current?.focus(), 120);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [autoFocusSearch]);
+
+  const handleQueryChange = (nextQuery: string) => {
+    setQuery(nextQuery);
+    onSearchChange?.(nextQuery);
+  };
 
   const filteredOptions = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
+    if (!filterLocally) return options;
+
+    const normalized = toLatinDigits(query.trim()).toLowerCase();
     if (!normalized) return options;
 
-    return options.filter((option) => option.label.toLowerCase().includes(normalized));
-  }, [options, query]);
+    return options.filter((option) =>
+      toLatinDigits(option.label).toLowerCase().includes(normalized),
+    );
+  }, [options, query, filterLocally]);
 
   const showResultCount = query.trim().length > 0 && !isLoading;
 
@@ -58,7 +72,7 @@ export const MobileSearchListPanel = ({
             ref={inputRef}
             type="text"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => handleQueryChange(event.target.value)}
             placeholder={searchPlaceholder}
             enterKeyHint="done"
             autoComplete="off"

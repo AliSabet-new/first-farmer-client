@@ -37,7 +37,8 @@ export const useCreateSupplierProduct = () => {
       const formData = new FormData();
       formData.append("title", payload.title);
       formData.append("categoryId", String(payload.categoryId));
-      formData.append("unit", payload.unit);
+      formData.append("priceUnit", payload.priceUnit);
+      formData.append("minOrderUnit", payload.minOrderUnit);
       formData.append("status", payload.status);
       appendIfPresent(formData, "description", payload.description);
       appendIfPresent(formData, "catalogProductId", payload.catalogProductId);

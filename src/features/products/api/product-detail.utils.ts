@@ -8,6 +8,7 @@ import { resolveOwnerProductAttributePreset } from "@/features/ads/create/utils/
 
 import { resolveListingMediaUrl } from "@/features/ads/api/listing-media.utils";
 import { formatProductWeight } from "@/features/products/api/product-feed.utils";
+import { getProductProcessStatusDisplay } from "@/features/products/utils/product-process-status-display";
 import type {
   ProductDetail,
   ProductDetailApiItem,
@@ -85,6 +86,7 @@ function resolvePromotionBadgeLabel(item: ProductDetailApiItem, now = Date.now()
   return null;
 }
 
+import { resolveListingContactPhone } from "@/features/listing-detail/listing-contact-phone.utils";
 import { mapListingVideoToDetailMedia } from "@/features/video/utils/listing-video.utils";
 
 function normalizeMedia(item: ProductDetailApiItem) {
@@ -155,13 +157,24 @@ export const normalizeProductDetail = (
   const locationLabel =
     [item.provinceName, item.cityName].filter(Boolean).join("، ") || item.locationLabel;
 
+  const statusDisplay = getProductProcessStatusDisplay({
+    processStatus: item.processStatus,
+    harvestedAt: item.harvestedAt,
+    publishedAt: item.publishedAt,
+    createdAt: item.createdAt,
+    preSaleDays: item.preSaleDays,
+  });
+
+  const sellerStatus = item.sellerResponseStatus ?? item.owner?.responseStatus;
+  const contactPhone = resolveListingContactPhone(item);
+
   return {
     id: item.id,
     sellerUserId: item.userId ?? null,
-    sellerResponseStatus: item.sellerResponseStatus === "BUSY" ? "BUSY" : "AVAILABLE",
+    sellerResponseStatus: sellerStatus === "BUSY" ? "BUSY" : "AVAILABLE",
     title: item.title?.trim() || "محصول",
     description: item.description?.trim() || null,
-    phone: item.phone?.trim() || null,
+    phone: contactPhone,
     images,
     video,
     locationLabel,
@@ -184,6 +197,9 @@ export const normalizeProductDetail = (
     plantedAt: item.plantedAt,
     harvestedAt: item.harvestedAt,
     processStatus: item.processStatus ?? null,
+    preSaleDays: item.preSaleDays ?? null,
+    processStatusLabel: statusDisplay.showOnCard ? statusDisplay.primaryText : null,
+    processStatusExpired: statusDisplay.isExpired,
     viewCount: item.viewCount,
     createdAt: item.createdAt,
     promotionTier: item.promotionTier ?? PROMOTION_TIER.NONE,

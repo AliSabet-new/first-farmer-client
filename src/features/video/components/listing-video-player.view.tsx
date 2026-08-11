@@ -52,8 +52,6 @@ export const ListingVideoPlayer = ({
   objectFit = "contain",
 }: ListingVideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [hlsReady, setHlsReady] = useState(false);
-  const [hlsFailed, setHlsFailed] = useState(false);
   const intrinsic = layout === "intrinsic";
   const fitClass = objectFit === "cover" ? "object-cover" : "object-contain";
 
@@ -61,14 +59,20 @@ export const ListingVideoPlayer = ({
     video.mp4Url && isDirectVideoPlaybackUrl(video.mp4Url) ? video.mp4Url : null;
   const hlsUrl = video.hlsUrl && isHlsPlaybackUrl(video.hlsUrl) ? video.hlsUrl : null;
   const embedUrl = resolveListingEmbedUrl(video);
+  const playbackKey = `${video.publicId}|${mp4Url ?? ""}|${hlsUrl ?? ""}|${embedUrl ?? ""}`;
+  const [playbackStateKey, setPlaybackStateKey] = useState(playbackKey);
+  const [hlsReady, setHlsReady] = useState(false);
+  const [hlsFailed, setHlsFailed] = useState(false);
+
+  if (playbackKey !== playbackStateKey) {
+    setPlaybackStateKey(playbackKey);
+    setHlsReady(false);
+    setHlsFailed(false);
+  }
+
   const useNativeHls = Boolean(hlsUrl && canPlayHlsNatively());
   const useHlsJs = Boolean(hlsUrl && !useNativeHls && !hlsFailed);
   const showEmbed = Boolean(embedUrl && isEmbedPlayerUrl(embedUrl) && !mp4Url && (!hlsUrl || hlsFailed));
-
-  useEffect(() => {
-    setHlsReady(false);
-    setHlsFailed(false);
-  }, [video.publicId, mp4Url, hlsUrl, embedUrl]);
 
   useEffect(() => {
     const element = videoRef.current;
@@ -76,6 +80,9 @@ export const ListingVideoPlayer = ({
 
     let hlsInstance: { destroy: () => void } | null = null;
     let cancelled = false;
+    const failTimer = window.setTimeout(() => {
+      if (!cancelled) setHlsFailed(true);
+    }, 10_000);
 
     const attach = async () => {
       try {
@@ -91,11 +98,13 @@ export const ListingVideoPlayer = ({
         hlsInstance = hls;
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
           if (cancelled) return;
+          window.clearTimeout(failTimer);
           setHlsReady(true);
           if (autoPlay) element.play().catch(() => {});
         });
         hls.on(Hls.Events.ERROR, (_event, data) => {
           if (!data.fatal) return;
+          window.clearTimeout(failTimer);
           setHlsFailed(true);
           hls.destroy();
         });
@@ -110,6 +119,7 @@ export const ListingVideoPlayer = ({
 
     return () => {
       cancelled = true;
+      window.clearTimeout(failTimer);
       hlsInstance?.destroy();
     };
   }, [autoPlay, hlsUrl, useHlsJs]);

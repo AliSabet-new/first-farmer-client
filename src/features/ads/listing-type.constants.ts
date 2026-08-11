@@ -18,7 +18,7 @@ export const LISTING_TYPE_FILTER_VALUES = [
 
 export const LISTING_TYPE_FORM_OPTIONS: Array<{ value: ListingType; label: string }> = [
   { value: "SELL", label: "فروش" },
-  { value: "WANTED", label: "خرید" },
+  { value: "WANTED", label: "نیازمندی" },
   { value: "RENTAL", label: "اجاره" },
   { value: "SERVICE", label: "خدمات" },
 ];
@@ -26,7 +26,7 @@ export const LISTING_TYPE_FORM_OPTIONS: Array<{ value: ListingType; label: strin
 export const LISTING_TYPE_LABELS: Record<ListingType, string> = {
   SELL: "فروش",
   SALE: "فروش",
-  WANTED: "خرید",
+  WANTED: "نیازمندی",
   RENTAL: "اجاره",
   SERVICE: "خدمات",
 };

@@ -9,7 +9,7 @@ import { formatCurrency } from "@/lib/format-currency";
 import { resolveProductCoverUrl } from "@/features/ads/api/listing-media.utils";
 import type { ProductFeedApiItem } from "@/features/products/api/product-feed.types";
 import { formatProductWeight } from "@/features/products/api/product-feed.utils";
-import { getProcessStatusDisplayLabel } from "@/features/products/utils/process-status";
+import { getProductProcessStatusLabel } from "@/features/products/utils/product-process-status-display";
 
 export type ProductSpecialSaleItem = {
   id: number;
@@ -70,7 +70,13 @@ const normalizeItem = (item: ProductFeedApiItem): ProductSpecialSaleItem => {
         ? `${formattedWeight.label} ${formattedWeight.unit}`
         : formattedWeight.label,
     processStatus: item.processStatus ?? null,
-    processStatusLabel: getProcessStatusDisplayLabel(item.processStatus),
+    processStatusLabel: getProductProcessStatusLabel({
+      processStatus: item.processStatus,
+      harvestedAt: item.harvestedAt,
+      publishedAt: item.publishedAt,
+      createdAt: item.createdAt,
+      preSaleDays: item.preSaleDays,
+    }),
   };
 };
 

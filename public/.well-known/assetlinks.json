@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ir.avalkeshavarz.application",
+      "sha256_cert_fingerprints": [
+        "A9:3C:36:08:2E:E6:AA:05:0C:28:89:AB:82:16:53:68:E4:87:6C:58:11:CF:E1:EF:22:42:40:99:A8:6B:5B:90"
+      ]
+    }
+  }
+]

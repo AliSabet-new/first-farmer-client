@@ -179,7 +179,7 @@ export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
                 </span>
               ) : hasDiscount ? (
                 <div className="flex flex-col items-end">
-                  <span className="text-[9px] text-gray-400 line-through">
+                  <span className="text-[11px] text-gray-400 line-through">
                     {item.priceLabel}
                   </span>
                   <span className="text-[10px] font-bold text-red-600">

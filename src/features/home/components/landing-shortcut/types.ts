@@ -62,18 +62,19 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     iconKey: "applySupplier",
     disable: true,
   },
-  {
-    id: "articles",
-    title: "مجله",
-    href: "/blog",
-    iconKey: "articles",
-  },
-  {
-    id: "videos",
-    title: "ویدیو",
-    href: "/videos",
-    iconKey: "videos",
-  },
+  // {
+  //   id: "articles",
+  //   title: "مجله",
+  //   href: "/blog",
+  //   iconKey: "articles",
+  // },
+  // {
+  //   id: "videos",
+  //   title: "ویدیو",
+  //   href: "/videos",
+  //   iconKey: "videos",
+  //   disable: true,
+  // },
 
   // {
   //   id: "equipment-drone",

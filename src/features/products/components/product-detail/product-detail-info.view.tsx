@@ -15,9 +15,8 @@ import { ListingDetailCodeBadge } from "@/features/listing-detail/components/lis
 import { SellerBadgeChips } from "@/features/listing-detail/components/seller-badge-chips.view";
 import { ListingAttributeSpecsGrid } from "@/features/category/components/listing-attribute-specs-grid.view";
 import {
-  getProcessStatusDisplayLabel,
-  processStatusToneClass,
-} from "@/features/products/utils/process-status";
+  productProcessStatusToneClass,
+} from "@/features/products/utils/product-process-status-display";
 
 const MS_DAY = 24 * 60 * 60 * 1000;
 
@@ -77,7 +76,7 @@ export const ProductDetailInfo = ({ product }: ProductDetailInfoProps) => {
     product.discountPercent > 0 &&
     product.discountedPriceLabel ? (
     <span className="flex flex-col items-end gap-1">
-      <span className="text-xs text-gray-400 line-through tabular-nums" dir="ltr">
+      <span className="text-[13px] text-gray-400 line-through tabular-nums" dir="ltr">
         {product.priceLabel} تومان
       </span>
       <span className="inline-flex items-center gap-1.5 text-gray-900">
@@ -141,9 +140,22 @@ export const ProductDetailInfo = ({ product }: ProductDetailInfoProps) => {
         <SpecRow label="موجودی" value={weightValue} />
         <SpecRow
           label="وضعیت محصول"
-          value={getProcessStatusDisplayLabel(product.processStatus)}
-          valueClassName={processStatusToneClass(product.processStatus)}
+          value={product.processStatusLabel}
+          valueClassName={productProcessStatusToneClass({
+            processStatus: product.processStatus,
+            harvestedAt: product.harvestedAt,
+            publishedAt: product.publishedAt,
+            createdAt: product.createdAt,
+            preSaleDays: product.preSaleDays,
+          })}
         />
+        {product.processStatusExpired ? (
+          <div className="mb-3 w-full rounded-lg border border-red-200 bg-gradient-to-r from-red-50 to-rose-50 p-4 shadow-sm">
+            <p className="text-center text-xs font-semibold text-red-800">
+              برای استعلام قیمت و موجودی با فروشنده تماس بگیرید
+            </p>
+          </div>
+        ) : null}
         <SpecRow label="تاریخ کاشت" value={formatDisplayDate(product.plantedAt)} />
         <SpecRow label="تاریخ برداشت" value={formatDisplayDate(product.harvestedAt)} />
         <SpecRow

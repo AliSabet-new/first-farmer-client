@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Loader2, Save } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { AdminContentTagPicker } from "@/features/admin/components/admin-content-tag-picker.view";
@@ -42,6 +43,7 @@ const readTagIds = (record: Record<string, unknown>) =>
     : [];
 
 export const ArticleEditorForm = ({ record, isPending, onSave }: ArticleEditorFormProps) => {
+  const hydratedRecordIdRef = useRef<number | null>(null);
   const [body, setBody] = useState(String(record.body ?? ""));
   const [status, setStatus] = useState(String(record.status ?? "DRAFT"));
   const [blogPriority, setBlogPriority] = useState(
@@ -50,6 +52,11 @@ export const ArticleEditorForm = ({ record, isPending, onSave }: ArticleEditorFo
   const [tagIds, setTagIds] = useState<number[]>(() => readTagIds(record));
 
   useEffect(() => {
+    const recordId = Number(record.id);
+    if (!Number.isFinite(recordId) || recordId <= 0) return;
+    if (hydratedRecordIdRef.current === recordId) return;
+    hydratedRecordIdRef.current = recordId;
+
     setBody(String(record.body ?? ""));
     setStatus(String(record.status ?? "DRAFT"));
     setBlogPriority(record.blogPriority != null ? String(record.blogPriority) : "");
@@ -58,8 +65,15 @@ export const ArticleEditorForm = ({ record, isPending, onSave }: ArticleEditorFo
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
+
+    const trimmedBody = body.trim();
+    if (trimmedBody.length < 10) {
+      toast.error("متن مقاله باید حداقل ۱۰ کاراکتر باشد.");
+      return;
+    }
+
     onSave({
-      body: body.trim(),
+      body: trimmedBody,
       status,
       tagIds,
       blogPriority: blogPriority ? Number(blogPriority) : null,
@@ -83,7 +97,7 @@ export const ArticleEditorForm = ({ record, isPending, onSave }: ArticleEditorFo
           <div className="w-full sm:w-64">
             <AdminSelectField
               label="اولویت نمایش (خبر فوری / وبلاگ)"
-              value={blogPriority || null}
+              value={blogPriority}
               onChange={(value) => setBlogPriority(value ?? "")}
               options={[...ARTICLE_BLOG_PRIORITY_OPTIONS]}
               disabled={isPending}

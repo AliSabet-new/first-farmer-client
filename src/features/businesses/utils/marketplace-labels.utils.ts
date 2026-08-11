@@ -1,4 +1,4 @@
-import { formatCurrency } from "@/lib/format-currency";
+import { formatCurrency, formatDecimalAmount } from "@/lib/format-currency";
 import { asStringList } from "@/lib/as-string-list";
 
 import type {
@@ -151,15 +151,17 @@ export const PRICE_UNIT_LABELS: Record<PriceUnit, string> = {
 };
 
 export const SUPPLIER_ROLE_LABELS: Record<SupplierRole, string> = {
-  FARMER: "کشاورز",
+  FARMER: "کشاورز / تولیدکننده",
   TRADER: "تاجر",
   WHOLESALE: "عمده‌فروش",
   TRADING_COMPANY: "شرکت بازرگانی",
-  COLD_STORAGE: "سردخانه",
-  SORTING: "شرکت بسته‌بندی",
-  MARKET_STALL: "میدان تره‌بار",
+  DISTRIBUTOR: "تأمین‌کننده / توزیع‌کننده",
+  BROKER: "واسط تجاری",
   EXPORTER: "صادرکننده",
-  BROKER: "واسطه",
+  IMPORTER: "واردکننده",
+  COLD_STORAGE: "سردخانه",
+  SORTING: "سورتینگ و بسته‌بندی",
+  MARKET_STALL: "میدان‌دار",
   PROCESSING_PLANT: "کارخانه فرآوری",
   LABORATORY: "آزمایشگاه",
   OTHER: "سایر",
@@ -210,7 +212,7 @@ export const formatSupplierCapacity = (
             ? "سال"
             : null;
 
-  const amountText = num.toLocaleString("fa-IR");
+  const amountText = formatDecimalAmount(num, 3);
   return periodLabel
     ? `${amountText} ${unitLabel}/${periodLabel}`
     : `${amountText} ${unitLabel}`;
@@ -259,7 +261,7 @@ export const formatSupplierMinOrderValue = (
   const num = typeof value === "string" ? Number(value) : value;
   if (!Number.isFinite(num) || num <= 0) return null;
 
-  const amountText = num.toLocaleString("fa-IR");
+  const amountText = formatDecimalAmount(num, 3);
   if (!unit) return amountText;
 
   const normalizedUnit = String(unit).toUpperCase() as PriceUnit;

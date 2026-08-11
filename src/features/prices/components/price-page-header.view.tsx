@@ -12,19 +12,19 @@ export const PricePageHeader = ({ title = "قیمت رسمی میدان" }: Pric
   const goBack = useNavigateBack("/");
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-sm">
-      <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3">
+    <header className="bg-white">
+      <div className="mx-auto flex max-w-md items-center justify-between px-3 py-2">
         <button
           type="button"
           onClick={goBack}
-          className="-mr-2 rounded-full p-2 transition hover:bg-gray-100 active:bg-gray-200"
+          className="-mr-1 rounded-full p-1.5 transition hover:bg-gray-100 active:bg-gray-200"
           aria-label="بازگشت"
         >
-          <ChevronRight size={24} className="text-gray-700" />
+          <ChevronRight size={20} className="text-gray-700" />
         </button>
 
-        <h1 className="text-base font-semibold text-gray-800">{title}</h1>
-        <div className="w-10" />
+        <h1 className="text-sm font-semibold text-gray-800">{title}</h1>
+        <div className="w-8" />
       </div>
     </header>
   );

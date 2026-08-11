@@ -15,9 +15,7 @@ export const normalizeClassifiedFeedItem = (item: ClassifiedFeedApiItem): Classi
   const discountPercent =
     item.promotionDiscountPercent != null && item.promotionDiscountPercent > 0
       ? item.promotionDiscountPercent
-      : !item.promotionIsSpecialSale &&
-          item.discount != null &&
-          Number(item.discount) > 0
+      : item.discount != null && Number(item.discount) > 0
         ? Number(item.discount)
         : null;
   const isShop = item.categoryName === "فروشگاه";

@@ -68,11 +68,30 @@ export const SpecialSalesStrip = ({
   seeAllLabel = "همه ویژه‌ها",
 }: SpecialSalesStripProps) => {
   const sectionRef = useRef<HTMLDivElement | null>(null);
+  const returnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoplayFinishedRef = useRef(false);
   const [swiper, setSwiper] = useState<SwiperType | null>(null);
   const [isInView, setIsInView] = useState(false);
   const [isSectionVisible, setIsSectionVisible] = useState(false);
   const [hasAnimated, setHasAnimated] = useState(false);
+  /** After one pass to the end + snap-back, never autoplay again. */
+  const [autoplayFinished, setAutoplayFinished] = useState(false);
   const { options: badgeOptions } = usePromotionStyleBadges();
+  const itemsKey = items.map((item) => item.id).join("-");
+  const [prevItemsKey, setPrevItemsKey] = useState(itemsKey);
+
+  if (itemsKey !== prevItemsKey) {
+    setPrevItemsKey(itemsKey);
+    setAutoplayFinished(false);
+  }
+
+  useEffect(() => {
+    autoplayFinishedRef.current = false;
+    if (returnTimerRef.current) {
+      clearTimeout(returnTimerRef.current);
+      returnTimerRef.current = null;
+    }
+  }, [itemsKey]);
 
   useEffect(() => {
     const node = sectionRef.current;
@@ -92,8 +111,15 @@ export const SpecialSalesStrip = ({
     return () => observer.disconnect();
   }, [hasAnimated]);
 
+  useEffect(() => {
+    return () => {
+      if (returnTimerRef.current) clearTimeout(returnTimerRef.current);
+    };
+  }, []);
+
   const slideCount = items.length + 1;
-  const enableAutoplay = slideCount > LARGE_SLIDES_PER_VIEW;
+  const enableAutoplay =
+    !autoplayFinished && slideCount > LARGE_SLIDES_PER_VIEW;
 
   useEffect(() => {
     if (!swiper?.autoplay || !enableAutoplay) return;
@@ -103,6 +129,19 @@ export const SpecialSalesStrip = ({
       swiper.autoplay.stop();
     }
   }, [swiper, isSectionVisible, enableAutoplay]);
+
+  const handleReachEnd = (instance: SwiperType) => {
+    if (autoplayFinishedRef.current) return;
+    if (slideCount <= LARGE_SLIDES_PER_VIEW) return;
+    autoplayFinishedRef.current = true;
+    instance.autoplay?.stop();
+    if (returnTimerRef.current) clearTimeout(returnTimerRef.current);
+    returnTimerRef.current = setTimeout(() => {
+      instance.slideTo(0, 450);
+      instance.autoplay?.stop();
+      setAutoplayFinished(true);
+    }, 2500);
+  };
 
   if (!isLoading && items.length === 0) return null;
 
@@ -143,7 +182,7 @@ export const SpecialSalesStrip = ({
             <SpecialSalesStripShimmerCards />
           ) : (
             <Swiper
-              key={items.map((item) => item.id).join("-")}
+              key={itemsKey}
               modules={[Autoplay]}
               dir="rtl"
               grabCursor
@@ -152,6 +191,7 @@ export const SpecialSalesStrip = ({
               loop={false}
               speed={450}
               onSwiper={setSwiper}
+              onReachEnd={handleReachEnd}
               autoplay={
                 enableAutoplay
                   ? {
@@ -183,8 +223,12 @@ export const SpecialSalesStrip = ({
                   <div className="mb-2 flex size-10 items-center justify-center rounded-full bg-[#009688] shadow-md">
                     <ChevronLeft size={18} className="text-white" />
                   </div>
-                  <span className="text-[12px] font-bold text-gray-800">مشاهده همه</span>
-                  <span className="mt-0.5 text-[10px] text-gray-500">فروش‌های ویژه</span>
+                  <span className="text-[12px] font-bold text-gray-800">
+                    مشاهده همه
+                  </span>
+                  <span className="mt-0.5 text-[10px] text-gray-500">
+                    فرصت‌های ویژه
+                  </span>
                 </Link>
               </SwiperSlide>
             </Swiper>
@@ -299,8 +343,7 @@ const SpecialSalePortraitCard = ({
 
         {priceText ? (
           <div className="mb-2 text-sm font-bold text-red-600">
-            {priceText}{" "}
-            <span className="text-[10px] font-normal">تومان</span>
+            {priceText} <span className="text-[10px] font-normal">تومان</span>
             {hasDiscount && item.priceLabel ? (
               <span className="mr-1 text-[9px] font-normal text-gray-400 line-through">
                 {item.priceLabel}

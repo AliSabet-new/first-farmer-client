@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { digitsOnly, formatGroupedDigits } from "@/lib/format-currency";
+import { formatDecimalAmount, parseDecimalNumber, sanitizeDecimalInput } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 
 export type WeightUnit = "kg" | "ton" | "gram" | "pack" | "count";
@@ -42,10 +42,12 @@ type ProductWeightInputProps = {
   hint?: string;
 };
 
+const MAX_FRACTION_DIGITS = 3;
+
 const toDisplay = (value?: number) => {
-  const numeric = Number(value);
+  const numeric = parseDecimalNumber(value);
   return Number.isFinite(numeric) && numeric > 0
-    ? formatGroupedDigits(String(Math.round(numeric)))
+    ? formatDecimalAmount(numeric, MAX_FRACTION_DIGITS)
     : "";
 };
 
@@ -74,7 +76,7 @@ export const ProductWeightInput = ({
 
   const preview = useMemo(() => {
     if (!value || value <= 0) return null;
-    return `${formatGroupedDigits(String(Math.round(value)))} ${unitMeta.label}`;
+    return `${formatDecimalAmount(value, MAX_FRACTION_DIGITS)} ${unitMeta.label}`;
   }, [value, unitMeta.label]);
 
   return (
@@ -106,7 +108,7 @@ export const ProductWeightInput = ({
 
         <input
           type="text"
-          inputMode="numeric"
+          inputMode="decimal"
           disabled={disabled}
           placeholder="0"
           value={display}
@@ -117,15 +119,15 @@ export const ProductWeightInput = ({
           }}
           onBlur={() => {
             focusedRef.current = false;
-            const numeric = Number(digitsOnly(display)) || 0;
-            onValueChange(numeric > 0 ? numeric : undefined);
-            setDisplay(toDisplay(numeric > 0 ? numeric : undefined));
+            const numeric = parseDecimalNumber(display);
+            onValueChange(Number.isFinite(numeric) && numeric > 0 ? numeric : undefined);
+            setDisplay(toDisplay(Number.isFinite(numeric) && numeric > 0 ? numeric : undefined));
           }}
           onChange={(event) => {
-            const digits = digitsOnly(event.target.value);
-            setDisplay(formatGroupedDigits(digits));
-            const numeric = Number(digits) || 0;
-            onValueChange(numeric > 0 ? numeric : undefined);
+            const sanitized = sanitizeDecimalInput(event.target.value, MAX_FRACTION_DIGITS);
+            setDisplay(sanitized);
+            const numeric = parseDecimalNumber(sanitized);
+            onValueChange(Number.isFinite(numeric) && numeric > 0 ? numeric : undefined);
           }}
         />
       </div>

@@ -15,6 +15,7 @@ export type ProductDetailApiItem = {
   title: string | null;
   description: string | null;
   phone: string | null;
+  contactPhone?: string | null;
   price: string;
   weight: string | null;
   weightUnit?: string | null;
@@ -28,6 +29,7 @@ export type ProductDetailApiItem = {
   plantedAt: string | null;
   harvestedAt: string | null;
   processStatus?: string | null;
+  preSaleDays?: number | null;
   attributes?: Record<string, unknown> | null;
   viewCount: number;
   createdAt: string;
@@ -50,6 +52,7 @@ export type ProductDetailApiItem = {
     avatar: string | null;
     isVerified: boolean;
     responseStatus: "AVAILABLE" | "BUSY" | null;
+    phone?: string | null;
     sellerBadges?: SellerBadge[] | null;
   } | null;
   sellerBadges?: SellerBadge[] | null;
@@ -60,6 +63,7 @@ export type ProductDetailApiItem = {
     kind: string;
     trustLevel: number;
     logoPath: string | null;
+    contactPhone?: string | null;
     badges: SellerBadge[];
   } | null;
 };
@@ -113,6 +117,9 @@ export type ProductDetail = {
   plantedAt: string | null;
   harvestedAt: string | null;
   processStatus?: string | null;
+  preSaleDays: number | null;
+  processStatusLabel: string | null;
+  processStatusExpired: boolean;
   viewCount: number;
   createdAt: string;
   promotionTier: number;
@@ -137,6 +144,7 @@ export type ProductDetail = {
     kind: string;
     trustLevel: number;
     logoPath: string | null;
+    contactPhone?: string | null;
     badges: SellerBadge[];
   } | null;
   attributeRows: Array<{ key: string; label: string; value: string; unit?: string | null }>;

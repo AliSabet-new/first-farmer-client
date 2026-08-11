@@ -41,7 +41,7 @@ const LISTING_TYPE_STYLES: Record<ListingType, AdsListingTypeStyle> = {
     textClass: "text-blue-700",
     borderClass: "border-blue-100",
     icon: ShoppingCart,
-    label: "خرید",
+    label: "نیازمندی",
   },
   SERVICE: {
     bgClass: "bg-orange-50",
@@ -95,7 +95,7 @@ const CATEGORY_ICON_BY_KEYWORD: Array<{
     },
   },
   {
-    match: /خرید|wanted|نیاز/i,
+    match: /خرید|wanted|نیازمندی|نیاز/i,
     config: {
       icon: ShoppingCart,
       colorClass: "text-blue-500",

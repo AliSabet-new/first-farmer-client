@@ -20,9 +20,9 @@ export const PriceMarketChips = ({
 }: PriceMarketChipsProps) => {
   if (loading) {
     return (
-      <div className="flex gap-1.5 overflow-x-auto px-4 py-2 scrollbar-hide" dir="rtl">
+      <div className="flex gap-1 overflow-x-auto bg-white px-3 pb-1.5 pt-0.5 scrollbar-hide" dir="rtl">
         {[1, 2, 3].map((item) => (
-          <Shimmer key={item} className="h-7 w-20 shrink-0 rounded-full" />
+          <Shimmer key={item} className="h-6 w-16 shrink-0 rounded-full" />
         ))}
       </div>
     );
@@ -31,7 +31,7 @@ export const PriceMarketChips = ({
   if (hubs.length <= 1) return null;
 
   return (
-    <div className="flex gap-1.5 overflow-x-auto border-b border-gray-100 px-4 py-2 scrollbar-hide" dir="rtl">
+    <div className="flex gap-1 overflow-x-auto bg-white px-3 pb-1.5 pt-0.5 scrollbar-hide" dir="rtl">
       {hubs.map((hub) => {
         const isSelected = selectedHubId === hub.id;
 
@@ -41,7 +41,7 @@ export const PriceMarketChips = ({
             type="button"
             onClick={() => onSelect(hub.id)}
             className={cn(
-              "shrink-0 rounded-full border px-3 py-1.5 text-xs transition-colors",
+              "shrink-0 rounded-full border px-2.5 py-1 text-[11px] transition-colors",
               isSelected
                 ? "border-emerald-200 bg-emerald-50 font-medium text-emerald-800"
                 : "border-gray-200 bg-gray-50 text-gray-600 hover:bg-gray-100",

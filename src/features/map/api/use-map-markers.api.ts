@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 import { resolveMapMarkerCoverUrl } from "@/features/ads/api/listing-media.utils";
 import { formatProductWeight } from "@/features/products/api/product-feed.utils";
-import { getProcessStatusDisplayLabel } from "@/features/products/utils/process-status";
+import { getProductProcessStatusLabel } from "@/features/products/utils/product-process-status-display";
 
 import type {
   MapLayerId,
@@ -18,6 +18,8 @@ type ProductMetaApiItem = {
   weight?: string | number | null;
   weightUnit?: string | null;
   processStatus?: string | null;
+  harvestedAt?: string | null;
+  preSaleDays?: number | null;
   isNegotiable?: boolean | null;
   publishedAt?: string | null;
   createdAt?: string | null;
@@ -90,7 +92,14 @@ const normalizeMarker = (
     weightUnit: formattedWeight.unit ?? weightUnitRaw ?? null,
     processStatus,
     processStatusLabel:
-      item.processStatusLabel ?? getProcessStatusDisplayLabel(processStatus),
+      item.processStatusLabel ??
+      getProductProcessStatusLabel({
+        processStatus,
+        harvestedAt: meta?.harvestedAt ?? item.harvestedAt,
+        publishedAt,
+        createdAt: meta?.createdAt ?? item.createdAt,
+        preSaleDays: meta?.preSaleDays ?? item.preSaleDays,
+      }),
     isNegotiable,
     publishedAt,
   };

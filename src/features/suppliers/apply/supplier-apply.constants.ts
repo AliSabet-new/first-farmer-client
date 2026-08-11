@@ -3,11 +3,13 @@ export const SUPPLIER_ROLES = [
   "TRADER",
   "WHOLESALE",
   "TRADING_COMPANY",
+  "DISTRIBUTOR",
+  "BROKER",
+  "EXPORTER",
+  "IMPORTER",
   "COLD_STORAGE",
   "SORTING",
   "MARKET_STALL",
-  "EXPORTER",
-  "BROKER",
   "PROCESSING_PLANT",
   "LABORATORY",
   "OTHER",
@@ -16,46 +18,159 @@ export const SUPPLIER_ROLES = [
 export type SupplierRole = (typeof SUPPLIER_ROLES)[number];
 
 export const SUPPLIER_ROLE_LABELS: Record<SupplierRole, string> = {
-  FARMER: "کشاورز",
+  FARMER: "کشاورز / تولیدکننده",
   TRADER: "تاجر",
-  WHOLESALE: "فروش عمده",
+  WHOLESALE: "عمده‌فروش",
   TRADING_COMPANY: "شرکت بازرگانی",
-  COLD_STORAGE: "سردخانه",
-  SORTING: "سورتینگ",
-  MARKET_STALL: "میدان‌دار",
+  DISTRIBUTOR: "تأمین‌کننده / توزیع‌کننده",
+  BROKER: "واسط تجاری",
   EXPORTER: "صادرکننده",
-  BROKER: "واسط",
+  IMPORTER: "واردکننده",
+  COLD_STORAGE: "سردخانه",
+  SORTING: "سورتینگ و بسته‌بندی",
+  MARKET_STALL: "میدان‌دار",
   PROCESSING_PLANT: "کارخانه فرآوری",
   LABORATORY: "آزمایشگاه",
   OTHER: "سایر",
 };
 
-export const SUPPLIER_ACTIVITY_SCOPES = [
-  "BUY",
-  "SELL",
-  "EXPORT",
-  "IMPORT",
+export const SUPPLIER_ROLE_GROUPS: Array<{
+  title: string;
+  roles: SupplierRole[];
+}> = [
+  {
+    title: "تجارت و تأمین",
+    roles: [
+      "TRADER",
+      "WHOLESALE",
+      "TRADING_COMPANY",
+      "DISTRIBUTOR",
+      "BROKER",
+      "EXPORTER",
+      "IMPORTER",
+    ],
+  },
+  {
+    title: "تولید و فرآوری",
+    roles: ["FARMER", "PROCESSING_PLANT"],
+  },
+  {
+    title: "خدمات و زیرساخت",
+    roles: ["COLD_STORAGE", "SORTING", "MARKET_STALL", "LABORATORY", "OTHER"],
+  },
+];
+
+export const SUPPLIER_TRANSACTION_TYPES = ["BUY", "SELL", "EXPORT", "IMPORT"] as const;
+export type SupplierTransactionType = (typeof SUPPLIER_TRANSACTION_TYPES)[number];
+
+export const SUPPLIER_TRANSACTION_TYPE_LABELS: Record<SupplierTransactionType, string> = {
+  BUY: "خرید محصولات",
+  SELL: "فروش محصولات",
+  EXPORT: "صادرات",
+  IMPORT: "واردات",
+};
+
+export const SUPPLIER_COOPERATION_TYPES = [
   "CONTINUOUS_SUPPLY",
   "LONG_TERM_CONTRACT",
+  "SPOT_TRANSACTION",
+] as const;
+export type SupplierCooperationType = (typeof SUPPLIER_COOPERATION_TYPES)[number];
+
+export const SUPPLIER_COOPERATION_TYPE_LABELS: Record<SupplierCooperationType, string> = {
+  CONTINUOUS_SUPPLY: "تأمین مستمر",
+  LONG_TERM_CONTRACT: "قرارداد بلندمدت",
+  SPOT_TRANSACTION: "معاملات موردی",
+};
+
+export const SUPPLIER_PAYMENT_TERMS = ["CASH", "CREDIT", "NEGOTIABLE"] as const;
+export type SupplierPaymentTerm = (typeof SUPPLIER_PAYMENT_TERMS)[number];
+
+export const SUPPLIER_PAYMENT_TERM_LABELS: Record<SupplierPaymentTerm, string> = {
+  CASH: "نقدی",
+  CREDIT: "اعتباری",
+  NEGOTIABLE: "قابل مذاکره",
+};
+
+export const SUPPLIER_ACTIVITY_SCOPES = [
+  ...SUPPLIER_TRANSACTION_TYPES,
+  ...SUPPLIER_COOPERATION_TYPES,
+  ...SUPPLIER_PAYMENT_TERMS,
   "CASH_PURCHASE",
   "CREDIT_PURCHASE",
 ] as const;
 
 export type SupplierActivityScope = (typeof SUPPLIER_ACTIVITY_SCOPES)[number];
 
-export const SUPPLIER_ACTIVITY_SCOPE_LABELS: Record<
-  SupplierActivityScope,
-  string
-> = {
-  BUY: "خرید",
-  SELL: "فروش",
-  EXPORT: "صادرات",
-  IMPORT: "واردات",
-  CONTINUOUS_SUPPLY: "تأمین مستمر",
-  LONG_TERM_CONTRACT: "قرارداد بلندمدت",
-  CASH_PURCHASE: "خرید نقدی",
-  CREDIT_PURCHASE: "خرید اعتباری",
+const LEGACY_SCOPE_ALIASES: Record<string, SupplierActivityScope> = {
+  CASH_PURCHASE: "CASH",
+  CREDIT_PURCHASE: "CREDIT",
 };
+
+const TRANSACTION_SET = new Set<string>(SUPPLIER_TRANSACTION_TYPES);
+const COOPERATION_SET = new Set<string>(SUPPLIER_COOPERATION_TYPES);
+const PAYMENT_SET = new Set<string>(SUPPLIER_PAYMENT_TERMS);
+
+export const SUPPLIER_ACTIVITY_SCOPE_LABELS: Record<SupplierActivityScope, string> = {
+  BUY: SUPPLIER_TRANSACTION_TYPE_LABELS.BUY,
+  SELL: SUPPLIER_TRANSACTION_TYPE_LABELS.SELL,
+  EXPORT: SUPPLIER_TRANSACTION_TYPE_LABELS.EXPORT,
+  IMPORT: SUPPLIER_TRANSACTION_TYPE_LABELS.IMPORT,
+  CONTINUOUS_SUPPLY: SUPPLIER_COOPERATION_TYPE_LABELS.CONTINUOUS_SUPPLY,
+  LONG_TERM_CONTRACT: SUPPLIER_COOPERATION_TYPE_LABELS.LONG_TERM_CONTRACT,
+  SPOT_TRANSACTION: SUPPLIER_COOPERATION_TYPE_LABELS.SPOT_TRANSACTION,
+  CASH: SUPPLIER_PAYMENT_TERM_LABELS.CASH,
+  CREDIT: SUPPLIER_PAYMENT_TERM_LABELS.CREDIT,
+  NEGOTIABLE: SUPPLIER_PAYMENT_TERM_LABELS.NEGOTIABLE,
+  CASH_PURCHASE: SUPPLIER_PAYMENT_TERM_LABELS.CASH,
+  CREDIT_PURCHASE: SUPPLIER_PAYMENT_TERM_LABELS.CREDIT,
+};
+
+export const normalizeActivityScope = (value: string): SupplierActivityScope | null => {
+  const aliased = LEGACY_SCOPE_ALIASES[value] ?? value;
+  return (SUPPLIER_ACTIVITY_SCOPES as readonly string[]).includes(aliased)
+    ? (aliased as SupplierActivityScope)
+    : null;
+};
+
+export const parseActivityScopes = (values: string[]): SupplierActivityScope[] => {
+  const seen = new Set<string>();
+  const result: SupplierActivityScope[] = [];
+
+  for (const value of values) {
+    const normalized = normalizeActivityScope(value);
+    if (!normalized || seen.has(normalized)) continue;
+    seen.add(normalized);
+    result.push(normalized);
+  }
+
+  return result;
+};
+
+export const splitActivityScopes = (scopes: SupplierActivityScope[]) => ({
+  transactionTypes: scopes.filter((scope): scope is SupplierTransactionType =>
+    TRANSACTION_SET.has(scope),
+  ),
+  cooperationTypes: scopes.filter((scope): scope is SupplierCooperationType =>
+    COOPERATION_SET.has(scope),
+  ),
+  paymentTerms: scopes.filter((scope): scope is SupplierPaymentTerm => PAYMENT_SET.has(scope)),
+});
+
+export const mergeActivityScopes = (input: {
+  transactionTypes?: SupplierTransactionType[];
+  cooperationTypes?: SupplierCooperationType[];
+  paymentTerms?: SupplierPaymentTerm[];
+}) => [
+  ...(input.transactionTypes ?? []),
+  ...(input.cooperationTypes ?? []),
+  ...(input.paymentTerms ?? []),
+];
+
+export const labelActivityScopeList = (scopes: string[]) =>
+  parseActivityScopes(scopes)
+    .map((scope) => SUPPLIER_ACTIVITY_SCOPE_LABELS[scope] ?? scope)
+    .join("، ");
 
 export const SUPPLIER_CAPACITY_UNITS = ["KG", "TON"] as const;
 export type SupplierCapacityUnit = (typeof SUPPLIER_CAPACITY_UNITS)[number];
@@ -145,6 +260,18 @@ export const SUPPLIER_SPECIALTY_FIELDS: Partial<
       placeholder: "مثلاً خشکبار، صیفی‌جات",
     },
   ],
+  DISTRIBUTOR: [
+    {
+      key: "distributionCoverage",
+      label: "محدوده توزیع",
+      placeholder: "مناطق تحت پوشش",
+    },
+    {
+      key: "minOrder",
+      label: "حداقل سفارش",
+      placeholder: "مثلاً ۱ تن",
+    },
+  ],
   COLD_STORAGE: [
     {
       key: "storageCapacity",
@@ -208,6 +335,18 @@ export const SUPPLIER_SPECIALTY_FIELDS: Partial<
       key: "exportStandards",
       label: "استانداردهای صادراتی",
       placeholder: "مثلاً GlobalGAP",
+    },
+  ],
+  IMPORTER: [
+    {
+      key: "sourceCountries",
+      label: "کشورهای مبدأ",
+      placeholder: "مثلاً ترکیه، هند",
+    },
+    {
+      key: "importProducts",
+      label: "محصولات وارداتی",
+      placeholder: "مثلاً میوه‌های استوایی",
     },
   ],
   BROKER: [

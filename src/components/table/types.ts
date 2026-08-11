@@ -11,6 +11,8 @@ export type TablePaginationConfig = {
   hasNextPage?: boolean;
   hasPreviousPage?: boolean;
   onPageChange?: (pageIndex: number) => void;
+  /** Show an input to jump to a 1-based page number. Defaults to true. */
+  showPageJump?: boolean;
 };
 
 export type TableSearchConfig<TData> = {
@@ -31,6 +33,7 @@ export interface TableConfig<TData> {
   pagination?: TablePaginationConfig;
   onRowClick?: (row: TData) => void;
   enableRowClick?: boolean;
+  getRowClassName?: (row: TData) => string | undefined;
   search?: TableSearchConfig<TData>;
 }
 

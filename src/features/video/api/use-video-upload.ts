@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as tus from "tus-js-client";
 
-import { API_URL } from "@/constants";
 import { api } from "@/lib/api-client";
 import { useSocketContext } from "@/providers/socket-provider";
 
@@ -15,20 +14,12 @@ import {
   type VideoStatusResponse,
   type VideoUploadChannel,
 } from "@/features/video/api/video.types";
+import { resolveVideoTusApiBase } from "@/features/video/utils/resolve-video-tus-api-base";
 import { probeVideoDimensions } from "@/features/video/utils/probe-video-dimensions";
 
 const MAX_VIDEO_BYTES = 80 * 1024 * 1024;
 const MAX_VIDEO_MB = 80;
 const VIDEO_MIME_PREFIX = "video/";
-
-const resolveApiBase = () => {
-  const configured = process.env.API_SERVER_URL?.replace(/\/$/, "") ?? API_URL?.replace(/\/$/, "") ?? "";
-  if (configured.startsWith("http")) return configured;
-  if (typeof window !== "undefined" && configured.startsWith("/")) {
-    return `${window.location.origin}${configured}`;
-  }
-  return configured;
-};
 
 export type VideoUploadState = {
   file: File | null;
@@ -179,7 +170,7 @@ export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
         const { publicId, uploadToken, chunkSize } = init.data;
         // The Arvan upload session is created server-side; the client resumes an
         // existing upload (HEAD + PATCH) against our proxy instead of POSTing a new one.
-        const uploadUrl = `${resolveApiBase()}/videos/tus/${uploadToken}`;
+        const uploadUrl = `${resolveVideoTusApiBase()}/videos/tus/${uploadToken}`;
 
         setState((prev) => ({ ...prev, publicId, progress: 0, status: "uploading" }));
 

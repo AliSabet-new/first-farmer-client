@@ -5,8 +5,6 @@ import { Image } from "@/components/app-image";
 import { useQuery } from "@tanstack/react-query";
 import {
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   ImagePlus,
   Images,
   Loader2,
@@ -52,9 +50,11 @@ import {
 } from "@/features/category/category-attribute-fields.utils";
 import {
   APPROVAL_STATUS_LABELS,
-  LISTING_TYPE_LABELS,
 } from "@/features/admin/utils/admin-labels.utils";
-import { toPersianPriceHint } from "@/features/admin/utils/admin-format.utils";
+import type { ListingType } from "@/features/ads/api/ad-detail.types";
+import { ListingTypePicker } from "@/features/ads/components/listing-type-picker.view";
+import { normalizeListingTypeForDisplay } from "@/features/ads/listing-type.constants";
+import { toPersianDate, toPersianPriceHint } from "@/features/admin/utils/admin-format.utils";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
 import { ProductDatePicker } from "@/features/products/create/components/product-date-picker.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
@@ -73,6 +73,11 @@ import {
   shouldClearHarvestedAtOnStatusChange,
   shouldShowHarvestDatePicker,
 } from "@/features/products/utils/process-status";
+import {
+  PRE_SALE_DAYS_DEFAULT,
+  PRE_SALE_DAYS_MAX,
+  PRE_SALE_DAYS_MIN,
+} from "@/features/products/utils/product-listing-expiry";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 
@@ -80,6 +85,24 @@ const toOptionalNumber = (value: unknown): number | undefined => {
   if (value == null || value === "") return undefined;
   const num = Number(value);
   return Number.isFinite(num) ? num : undefined;
+};
+
+/** Listing contact phone, else owner account phone (legacy ads often only have userPhone). */
+const readRecordContactPhone = (record?: Record<string, unknown> | null): string => {
+  if (!record) return "";
+  const raw = record.contactPhone ?? record.phone ?? record.userPhone;
+  if (raw == null) return "";
+  return String(raw).trim();
+};
+
+const resolveFormContactPhone = (
+  phone: string,
+  ownerPhone: string,
+  record?: Record<string, unknown> | null,
+): string | undefined => {
+  const raw = phone.trim() || ownerPhone.trim() || readRecordContactPhone(record);
+  if (!raw || !isValidIranPhone(raw)) return undefined;
+  return normalizeIranPhone(raw);
 };
 
 type OwnerPhoneSearchUser = {
@@ -97,11 +120,8 @@ type OwnerPhoneSearchItem = {
   coverImage?: string | null;
   cityName?: string | null;
   provinceName?: string | null;
+  createdAt?: string | null;
 };
-
-const LISTING_TYPE_OPTIONS = Object.entries(LISTING_TYPE_LABELS).map(
-  ([value, label]) => ({ value, label }),
-);
 
 type ListingFormProps = {
   record?: Record<string, unknown>;
@@ -134,8 +154,8 @@ export const AdminListingForm = ({
     String(record?.approvalRejectReason ?? ""),
   );
   const [rejectReasonError, setRejectReasonError] = useState<string | null>(null);
-  const [listingType, setListingType] = useState(
-    String(record?.listingType ?? "SELL"),
+  const [listingType, setListingType] = useState<ListingType>(
+    normalizeListingTypeForDisplay(record?.listingType as string | null),
   );
   const [price, setPrice] = useState(digitsOnly(String(record?.price ?? "")));
   const [discount, setDiscount] = useState(String(record?.discount ?? ""));
@@ -148,9 +168,7 @@ export const AdminListingForm = ({
   const [isExchangeable, setIsExchangeable] = useState(
     Boolean(record?.isExchangeable ?? false),
   );
-  const [phone, setPhone] = useState(
-    String(record?.contactPhone ?? record?.phone ?? ""),
-  );
+  const [phone, setPhone] = useState(() => readRecordContactPhone(record));
   const [provinceId, setProvinceId] = useState(
     String(record?.provinceId ?? ""),
   );
@@ -181,6 +199,10 @@ export const AdminListingForm = ({
   const [processStatus, setProcessStatus] = useState(
     String(record?.processStatus ?? ""),
   );
+  const [preSaleDays, setPreSaleDays] = useState(
+    Number((record as { preSaleDays?: number | null } | undefined)?.preSaleDays) ||
+      PRE_SALE_DAYS_DEFAULT,
+  );
   const [publishedAt, setPublishedAt] = useState(toIsoStringOrEmpty(record?.publishedAt));
   const [attributes, setAttributes] = useState<Record<string, unknown>>(
     record?.attributes && typeof record.attributes === "object"
@@ -195,7 +217,6 @@ export const AdminListingForm = ({
   const [showPhoneResults, setShowPhoneResults] = useState(true);
   const [phoneSearchUser, setPhoneSearchUser] = useState<OwnerPhoneSearchUser | null>(null);
   const [phoneSearchItems, setPhoneSearchItems] = useState<OwnerPhoneSearchItem[]>([]);
-  const [phoneResultIndex, setPhoneResultIndex] = useState(0);
   const hydratedRecordIdRef = useRef<string | null>(null);
 
   const { data: provinces = [] } = useProvinces();
@@ -242,13 +263,13 @@ export const AdminListingForm = ({
     setApprovalStatus(String(record.approvalStatus ?? "PENDING"));
     setApprovalRejectReason(String(record.approvalRejectReason ?? ""));
     setRejectReasonError(null);
-    setListingType(String(record.listingType ?? "SELL"));
+    setListingType(normalizeListingTypeForDisplay(record.listingType as string | null));
     setPrice(digitsOnly(String(record.price ?? "")));
     setDiscount(String(record.discount ?? ""));
     setIsFixedPrice(Boolean(record.isFixedPrice ?? false));
     setIsNegotiable(Boolean(record.isNegotiable ?? false));
     setIsExchangeable(Boolean(record.isExchangeable ?? false));
-    setPhone(String(record.contactPhone ?? record.phone ?? ""));
+    setPhone(readRecordContactPhone(record));
     setProvinceId(String(record.provinceId ?? ""));
     setCityId(String(record.cityId ?? ""));
     setCategoryId(String(record.categoryId ?? ""));
@@ -265,6 +286,9 @@ export const AdminListingForm = ({
       String(record.harvestedAt ? String(record.harvestedAt).slice(0, 10) : ""),
     );
     setProcessStatus(String(record.processStatus ?? ""));
+    setPreSaleDays(
+      Number((record as { preSaleDays?: number | null }).preSaleDays) || PRE_SALE_DAYS_DEFAULT,
+    );
     setPublishedAt(toIsoStringOrEmpty(record.publishedAt));
     setAttributes(
       record.attributes && typeof record.attributes === "object"
@@ -272,6 +296,14 @@ export const AdminListingForm = ({
         : {},
     );
   }, [record]);
+
+  // Record may arrive after first paint — backfill phone when still empty.
+  useEffect(() => {
+    if (mode !== "edit" || !record) return;
+    const fromRecord = readRecordContactPhone(record);
+    if (!fromRecord) return;
+    setPhone((current) => (current.trim() ? current : fromRecord));
+  }, [mode, record]);
 
   const provinceOptions = provinces.map((p) => ({
     value: String(p.id),
@@ -328,14 +360,12 @@ export const AdminListingForm = ({
   const listingLabel = kind === "classified" ? "آگهی" : "محصول";
   const resourcePath =
     kind === "classified" ? "classified-listings" : "owner-products";
-  const currentPhoneResult = phoneSearchItems[phoneResultIndex];
   const formLocked = mode === "create" && !isPhoneSearched;
 
   const resetPhoneSearch = () => {
     setIsPhoneSearched(false);
     setPhoneSearchUser(null);
     setPhoneSearchItems([]);
-    setPhoneResultIndex(0);
     setShowPhoneResults(true);
     setUserId("");
   };
@@ -353,7 +383,6 @@ export const AdminListingForm = ({
 
     setPhoneSearchLoading(true);
     setShowPhoneResults(true);
-    setPhoneResultIndex(0);
     try {
       const response = await adminApi.get<{
         user: OwnerPhoneSearchUser | null;
@@ -423,7 +452,7 @@ export const AdminListingForm = ({
         toast.error("انتخاب شهر الزامی است");
         return false;
       }
-      const contactPhone = normalizeIranPhone(phone || ownerPhone) || undefined;
+      const contactPhone = resolveFormContactPhone(phone, ownerPhone, record);
       if (!contactPhone) {
         toast.error("شماره تماس الزامی است");
         return false;
@@ -452,7 +481,7 @@ export const AdminListingForm = ({
         toast.error("انتخاب شهر الزامی است");
         return false;
       }
-      const contactPhone = normalizeIranPhone(phone || ownerPhone) || undefined;
+      const contactPhone = resolveFormContactPhone(phone, ownerPhone, record);
       if (!contactPhone) {
         toast.error("شماره تماس الزامی است");
         return false;
@@ -495,7 +524,7 @@ export const AdminListingForm = ({
         toast.error("وقتی قیمت توافقی نیست، قیمت باید بیشتر از صفر باشد");
         return;
       }
-      const contactPhone = normalizeIranPhone(phone || ownerPhone) || undefined;
+      const contactPhone = resolveFormContactPhone(phone, ownerPhone, record);
       const body: Record<string, unknown> = {
         title: title.trim(),
         description: description.trim() || undefined,
@@ -531,6 +560,9 @@ export const AdminListingForm = ({
         body.plantedAt = plantedAt || undefined;
         body.harvestedAt = harvestedAt || undefined;
         body.processStatus = processStatus || undefined;
+        if (processStatus === "PRE_SALE") {
+          body.preSaleDays = preSaleDays || PRE_SALE_DAYS_DEFAULT;
+        }
         body.attributes = Object.keys(attributes).length ? attributes : undefined;
         body.latitude = latitude;
         body.longitude = longitude;
@@ -571,8 +603,9 @@ export const AdminListingForm = ({
       publishedAt: publishedAt || undefined,
       attributes: Object.keys(attributes).length ? attributes : undefined,
       contactPhone:
-        kind === "classified" ? normalizeIranPhone(phone) || undefined : undefined,
-      phone: kind === "owner-product" ? normalizeIranPhone(phone) || undefined : undefined,
+        kind === "classified" ? resolveFormContactPhone(phone, ownerPhone, record) : undefined,
+      phone:
+        kind === "owner-product" ? resolveFormContactPhone(phone, ownerPhone, record) : undefined,
       latitude: latitude,
       longitude: longitude,
       address: address.trim() || undefined,
@@ -582,6 +615,10 @@ export const AdminListingForm = ({
       plantedAt: kind === "owner-product" ? plantedAt || null : undefined,
       harvestedAt: kind === "owner-product" ? harvestedAt || null : undefined,
       processStatus: kind === "owner-product" ? processStatus || null : undefined,
+      preSaleDays:
+        kind === "owner-product" && processStatus === "PRE_SALE"
+          ? preSaleDays || PRE_SALE_DAYS_DEFAULT
+          : undefined,
       videoPublicId: videoPublicId.trim() || undefined,
       approvalStatus,
       approvalRejectReason:
@@ -662,7 +699,7 @@ export const AdminListingForm = ({
                     <X className="size-4" />
                   </button>
                 </div>
-              ) : currentPhoneResult ? (
+              ) : phoneSearchItems.length > 0 ? (
                 <div className="overflow-hidden rounded-xl border border-border bg-background shadow-sm">
                   <div className="flex items-center justify-between bg-primary px-3 py-2 text-primary-foreground">
                     <span className="text-sm font-medium">
@@ -676,71 +713,49 @@ export const AdminListingForm = ({
                       <X className="size-4" />
                     </button>
                   </div>
-                  <div className="flex gap-3 p-3">
-                    {resolveStorageUrl(currentPhoneResult.coverImage) ? (
-                      <div className="relative size-20 shrink-0 overflow-hidden rounded-lg border bg-muted">
-                        <Image
-                          src={resolveStorageUrl(currentPhoneResult.coverImage)!}
-                          alt=""
-                          fill
-                          unoptimized
-                          className="object-cover"
-                        />
-                      </div>
-                    ) : (
-                      <div className="flex size-20 shrink-0 items-center justify-center rounded-lg border bg-muted text-[10px] text-muted-foreground">
-                        بدون تصویر
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <p className="truncate text-sm font-semibold">
-                        {currentPhoneResult.title || "بدون عنوان"}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {[currentPhoneResult.provinceName, currentPhoneResult.cityName]
-                          .filter(Boolean)
-                          .join(" — ") || "بدون موقعیت"}
-                      </p>
-                      <p className="text-xs">
-                        {APPROVAL_STATUS_LABELS[String(currentPhoneResult.approvalStatus ?? "")] ??
-                          currentPhoneResult.approvalStatus ??
-                          "—"}
-                      </p>
-                      <div className="flex items-center gap-2 pt-1">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="h-7 px-2"
-                          disabled={phoneSearchItems.length <= 1}
-                          onClick={() =>
-                            setPhoneResultIndex((prev) =>
-                              prev === 0 ? phoneSearchItems.length - 1 : prev - 1,
-                            )
-                          }
+                  <div className="max-h-72 space-y-2 overflow-y-auto p-3">
+                    {phoneSearchItems.map((item) => {
+                      const coverSrc = resolveStorageUrl(item.coverImage);
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex gap-3 rounded-lg border border-border/80 bg-muted/10 p-2"
                         >
-                          <ChevronRight className="size-3.5" />
-                        </Button>
-                        <span className="text-[11px] text-muted-foreground">
-                          {(phoneResultIndex + 1).toLocaleString("fa-IR")} /{" "}
-                          {phoneSearchItems.length.toLocaleString("fa-IR")}
-                        </span>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="h-7 px-2"
-                          disabled={phoneSearchItems.length <= 1}
-                          onClick={() =>
-                            setPhoneResultIndex((prev) =>
-                              prev === phoneSearchItems.length - 1 ? 0 : prev + 1,
-                            )
-                          }
-                        >
-                          <ChevronLeft className="size-3.5" />
-                        </Button>
-                      </div>
-                    </div>
+                          {coverSrc ? (
+                            <div className="relative size-16 shrink-0 overflow-hidden rounded-md border bg-muted">
+                              <Image
+                                src={coverSrc}
+                                alt=""
+                                fill
+                                unoptimized
+                                className="object-cover"
+                              />
+                            </div>
+                          ) : (
+                            <div className="flex size-16 shrink-0 items-center justify-center rounded-md border bg-muted text-[10px] text-muted-foreground">
+                              بدون تصویر
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <p className="truncate text-sm font-semibold">
+                              {item.title || "بدون عنوان"}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {[item.provinceName, item.cityName].filter(Boolean).join(" — ") ||
+                                "بدون موقعیت"}
+                            </p>
+                            <p className="text-xs">
+                              {APPROVAL_STATUS_LABELS[String(item.approvalStatus ?? "")] ??
+                                item.approvalStatus ??
+                                "—"}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              تاریخ ایجاد: {toPersianDate(item.createdAt)}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               ) : null
@@ -776,7 +791,8 @@ export const AdminListingForm = ({
               />
             </div>
             <p className="text-xs text-muted-foreground">
-              در صورت فعال بودن، پس از ثبت برای مالک پیامک ارسال می‌شود.
+              در صورت فعال بودن، پس از ثبت برای مالک پیامک و اعلان درون‌برنامه ارسال می‌شود (مثل
+              پنل Aval). ویرایش یا تأیید بعدی فقط اعلان می‌فرستد.
             </p>
             <div className={`space-y-1 ${formLocked ? "pointer-events-none opacity-50" : ""}`}>
               <PersianDateTimePicker
@@ -819,11 +835,10 @@ export const AdminListingForm = ({
             />
           ) : null}
           {kind === "classified" ? (
-            <AdminSelectField
-              label="نوع آگهی"
+            <ListingTypePicker
               value={listingType}
-              onChange={(v) => setListingType(v ?? "SELL")}
-              options={LISTING_TYPE_OPTIONS}
+              onChange={setListingType}
+              disabled={formLocked}
             />
           ) : null}
           {kind === "owner-product" ? (
@@ -847,6 +862,28 @@ export const AdminListingForm = ({
                 }))}
                 placeholder="انتخاب وضعیت"
               />
+              {processStatus === "PRE_SALE" ? (
+                <div className="space-y-2">
+                  <Label htmlFor="pre-sale-days">مدت پیش‌فروش (روز)</Label>
+                  <Input
+                    id="pre-sale-days"
+                    type="number"
+                    min={PRE_SALE_DAYS_MIN}
+                    max={PRE_SALE_DAYS_MAX}
+                    value={preSaleDays}
+                    disabled={formLocked}
+                    onChange={(event) => {
+                      const next = Number(event.target.value);
+                      setPreSaleDays(
+                        Number.isFinite(next) ? next : PRE_SALE_DAYS_DEFAULT,
+                      );
+                    }}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    پیش‌فرض {PRE_SALE_DAYS_DEFAULT} روز — حداکثر {PRE_SALE_DAYS_MAX} روز
+                  </p>
+                </div>
+              ) : null}
               {isMapRequiredForProcessStatus(processStatus) ? (
                 <p className="text-xs text-amber-700">
                   برای وضعیت قبل از برداشت، انتخاب موقعیت روی نقشه در ادامه الزامی است.
@@ -1146,11 +1183,10 @@ export const AdminListingForm = ({
             />
           ) : null}
           {kind === "classified" ? (
-            <AdminSelectField
-              label="نوع آگهی"
+            <ListingTypePicker
               value={listingType}
-              onChange={(v) => setListingType(v ?? "SELL")}
-              options={LISTING_TYPE_OPTIONS}
+              onChange={setListingType}
+              disabled={formLocked}
             />
           ) : null}
           {kind === "owner-product" ? (
@@ -1174,6 +1210,28 @@ export const AdminListingForm = ({
                 }))}
                 placeholder="انتخاب وضعیت"
               />
+              {processStatus === "PRE_SALE" ? (
+                <div className="space-y-2">
+                  <Label htmlFor="pre-sale-days">مدت پیش‌فروش (روز)</Label>
+                  <Input
+                    id="pre-sale-days"
+                    type="number"
+                    min={PRE_SALE_DAYS_MIN}
+                    max={PRE_SALE_DAYS_MAX}
+                    value={preSaleDays}
+                    disabled={formLocked}
+                    onChange={(event) => {
+                      const next = Number(event.target.value);
+                      setPreSaleDays(
+                        Number.isFinite(next) ? next : PRE_SALE_DAYS_DEFAULT,
+                      );
+                    }}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    پیش‌فرض {PRE_SALE_DAYS_DEFAULT} روز — حداکثر {PRE_SALE_DAYS_MAX} روز
+                  </p>
+                </div>
+              ) : null}
               {isMapRequiredForProcessStatus(processStatus) ? (
                 <p className="text-xs text-amber-700">
                   برای وضعیت قبل از برداشت، انتخاب موقعیت روی نقشه در ادامه الزامی است.

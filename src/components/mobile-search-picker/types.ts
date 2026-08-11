@@ -15,6 +15,10 @@ export type MobileSearchListPanelProps = {
   emptyText?: string;
   isLoading?: boolean;
   loadingText?: string;
+  onSearchChange?: (query: string) => void;
+  filterLocally?: boolean;
+  /** When false, keyboard stays closed until the user taps the search field (mobile). */
+  autoFocusSearch?: boolean;
 };
 
 export type MobileSearchPickerRowProps = {

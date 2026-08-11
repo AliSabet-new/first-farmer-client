@@ -7,12 +7,8 @@ import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
-import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
 import type { MarketplaceRequest } from "@/features/businesses/types";
-import {
-  MARKETPLACE_DELIVERY_MODE_LABELS,
-  PRICE_UNIT_LABELS,
-} from "@/features/businesses/utils/marketplace-labels.utils";
+import { PRICE_UNIT_LABELS } from "@/features/businesses/utils/marketplace-labels.utils";
 import { useCreateMarketplaceRequest } from "@/features/marketplace/api/use-marketplace.api";
 import {
   SupplyRequestFormFields,
@@ -24,7 +20,6 @@ import {
   createSupplyRequestDefaultValues,
   type SupplyRequestFormValues,
 } from "@/features/marketplace/components/supply-request-form.shared";
-import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { cn } from "@/lib/utils";
@@ -36,7 +31,6 @@ export const SupplyRequestPageView = () => {
   const isAuthenticated = useIsAuthenticated();
   const { isLoading: profileLoading } = useProfile();
   const createRequest = useCreateMarketplaceRequest();
-  const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
   const {
     referenceImage,
     setReferenceImage,
@@ -47,7 +41,6 @@ export const SupplyRequestPageView = () => {
     resetExtras,
   } = useSupplyRequestFormExtras();
 
-  const [locationOpen, setLocationOpen] = useState(false);
   const [submittedRequest, setSubmittedRequest] = useState<MarketplaceRequest | null>(null);
   const redirectedToSignInRef = useRef(false);
 
@@ -59,15 +52,6 @@ export const SupplyRequestPageView = () => {
     defaultValues: createSupplyRequestDefaultValues(),
     mode: "onChange",
   });
-
-  const provinceId = form.watch("provinceId");
-  const cityId = form.watch("cityId");
-  const { data: cities = [], isLoading: citiesLoading } = useCities(provinceId || null);
-
-  const provinceLabel = provinces.find((p) => p.id === provinceId)?.name;
-  const cityLabel = cities.find((c) => c.id === cityId)?.name;
-  const locationLabel =
-    provinceLabel && cityLabel ? `${provinceLabel}، ${cityLabel}` : provinceLabel;
 
   const canSubmit = canSubmitSupplyRequest(form, {
     customActiveDays,
@@ -175,24 +159,6 @@ export const SupplyRequestPageView = () => {
                 </span>
               </div>
             ) : null}
-            {submittedRequest.cityName || submittedRequest.provinceName ? (
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-muted-foreground">محل تحویل</span>
-                <span className="font-medium">
-                  {[submittedRequest.provinceName, submittedRequest.cityName]
-                    .filter(Boolean)
-                    .join("، ")}
-                </span>
-              </div>
-            ) : null}
-            {submittedRequest.deliveryMode ? (
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-muted-foreground">زمان تحویل</span>
-                <span className="font-medium">
-                  {MARKETPLACE_DELIVERY_MODE_LABELS[submittedRequest.deliveryMode]}
-                </span>
-              </div>
-            ) : null}
             {submittedRequest.expiresAt ? (
               <div className="flex items-center justify-between gap-3">
                 <span className="text-muted-foreground">فعال تا</span>
@@ -239,8 +205,7 @@ export const SupplyRequestPageView = () => {
   }
 
   return (
-    <>
-      <div className="mx-auto min-h-dvh w-full max-w-md bg-background" dir="rtl">
+    <div className="mx-auto min-h-dvh w-full max-w-md bg-background" dir="rtl">
         <header className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-md border-b border-border bg-background/95 backdrop-blur">
           <div className="flex items-center gap-2 px-4 py-3">
             <Button
@@ -267,10 +232,6 @@ export const SupplyRequestPageView = () => {
             <SupplyRequestFormFields
               form={form}
               isPending={createRequest.isPending}
-              locationLabel={locationLabel}
-              provincesLoading={provincesLoading}
-              onOpenLocation={() => setLocationOpen(true)}
-              showTargetSupplierRoles
               referenceImage={referenceImage}
               onReferenceImageChange={setReferenceImage}
               customActiveDays={customActiveDays}
@@ -302,26 +263,5 @@ export const SupplyRequestPageView = () => {
           </form>
         </Form>
       </div>
-
-      <ProductLocationSheet
-        open={locationOpen}
-        onOpenChange={setLocationOpen}
-        provinces={provinces}
-        cities={cities}
-        provinceId={provinceId || null}
-        cityId={cityId || null}
-        provincesLoading={provincesLoading}
-        citiesLoading={citiesLoading}
-        onProvinceChange={(id) => {
-          form.setValue("provinceId", id ?? 0);
-          form.setValue("cityId", 0);
-          form.clearErrors("cityId");
-        }}
-        onCityChange={(id) => {
-          form.setValue("cityId", id ?? 0);
-          if (id) form.clearErrors("cityId");
-        }}
-      />
-    </>
   );
 };

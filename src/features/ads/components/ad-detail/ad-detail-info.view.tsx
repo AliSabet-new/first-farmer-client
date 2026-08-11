@@ -59,7 +59,7 @@ export const AdDetailInfo = ({ ad }: AdDetailInfoProps) => {
     <span className="text-gray-500">توافقی</span>
   ) : ad.discountPercent != null && ad.discountPercent > 0 && ad.discountedPriceLabel ? (
     <span className="flex flex-col items-end gap-1">
-      <span className="text-xs text-gray-400 line-through tabular-nums" dir="ltr">
+      <span className="text-[13px] text-gray-400 line-through tabular-nums" dir="ltr">
         {ad.priceLabel} تومان
       </span>
       <span className="inline-flex items-center gap-1.5 text-gray-900">

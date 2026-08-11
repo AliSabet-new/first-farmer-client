@@ -8,6 +8,9 @@ import { type ColumnDef } from "@tanstack/react-table";
 import {
   Download,
   FileSpreadsheet,
+  ChevronDown,
+  Eye,
+  EyeOff,
   History,
   Loader2,
   MapPin,
@@ -36,6 +39,12 @@ import { DropZone } from "@/components/drop-zone";
 import { PersianDateTimePicker } from "@/components/persian-datetime-picker/persian-datetime-picker.view";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -967,6 +976,7 @@ type HubTrackedItem = {
   commodityIcon?: string | null;
   displayOrder: number;
   isFeatured: boolean;
+  isActive: boolean;
   variantId?: number | null;
   variantName?: string | null;
   latestMinPrice?: string | null;
@@ -1336,6 +1346,216 @@ const AdminTrackedItemHistory = ({ trackedItemId }: { trackedItemId: number }) =
 
 type GridPriceDraft = { min: string; max: string; reference: string };
 
+type AdminMarketPriceProductCardProps = {
+  item: HubTrackedItem;
+  draft: GridPriceDraft;
+  expanded: boolean;
+  onToggleExpand: () => void;
+  onDraftChange: (patch: Partial<GridPriceDraft>) => void;
+  onUpdateTracked: (patch: { isFeatured?: boolean; isActive?: boolean }) => void;
+  onDelete: () => void;
+  isUpdating: boolean;
+  isDeleting: boolean;
+};
+
+const AdminMarketPriceProductCard = ({
+  item,
+  draft,
+  expanded,
+  onToggleExpand,
+  onDraftChange,
+  onUpdateTracked,
+  onDelete,
+  isUpdating,
+  isDeleting,
+}: AdminMarketPriceProductCardProps) => {
+  const latestPrice =
+    item.latestReferencePrice ??
+    (item.latestMinPrice != null && item.latestMaxPrice != null
+      ? (Number(item.latestMinPrice) + Number(item.latestMaxPrice)) / 2
+      : null);
+  const marketVisible = item.isActive !== false;
+
+  return (
+    <div
+      className={cn(
+        "overflow-hidden rounded-xl border bg-background shadow-sm transition-colors",
+        !marketVisible && "border-dashed bg-muted/20",
+        expanded && "ring-1 ring-primary/20",
+      )}
+    >
+      <div className="flex flex-col gap-3 p-3 sm:p-4">
+        <button
+          type="button"
+          className="flex w-full items-start gap-3 text-right transition-colors hover:opacity-90"
+          onClick={onToggleExpand}
+        >
+          {item.commodityIcon ? (
+            <div className="relative size-11 shrink-0 overflow-hidden rounded-lg border">
+              <Image
+                src={resolveStorageUrl(item.commodityIcon) ?? ""}
+                alt=""
+                fill
+                unoptimized
+                className="object-cover"
+              />
+            </div>
+          ) : (
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border bg-muted/40">
+              <Package className="size-4 text-muted-foreground" />
+            </div>
+          )}
+
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="text-sm font-semibold">{item.commodityName}</p>
+              {item.variantName ? (
+                <span className="text-[11px] text-muted-foreground">({item.variantName})</span>
+              ) : null}
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              {!item.latestEffectiveDate ? (
+                <Badge variant="outline" className="text-[10px] text-amber-700">
+                  بدون قیمت
+                </Badge>
+              ) : null}
+            </div>
+            {item.latestEffectiveDate ? (
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                آخرین:{" "}
+                <span className="font-medium text-foreground">
+                  {formatAdminToman(latestPrice)}
+                </span>
+                <span className="mx-1">·</span>
+                {toPersianDate(item.latestEffectiveDate)}
+              </p>
+            ) : null}
+          </div>
+
+          <ChevronDown
+            className={cn(
+              "size-5 shrink-0 text-muted-foreground transition-transform",
+              expanded && "rotate-180",
+            )}
+          />
+        </button>
+
+        <div
+          className="grid grid-cols-1 gap-2 border-t pt-3 sm:grid-cols-2"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <label
+            className={cn(
+              "flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5",
+              marketVisible ? "border-emerald-200 bg-emerald-50/50" : "border-amber-200 bg-amber-50/40",
+            )}
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              {marketVisible ? (
+                <Eye className="size-4 shrink-0 text-emerald-700" />
+              ) : (
+                <EyeOff className="size-4 shrink-0 text-amber-700" />
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-medium">نمایش در بازار</p>
+                <p className="text-[10px] text-muted-foreground">
+                  {marketVisible ? "در اپ دیده می‌شود" : "موقتاً مخفی"}
+                </p>
+              </div>
+            </div>
+            <Switch
+              checked={marketVisible}
+              disabled={isUpdating}
+              onCheckedChange={(next) => onUpdateTracked({ isActive: next })}
+            />
+          </label>
+
+          <label className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5">
+            <div className="min-w-0">
+              <p className="text-xs font-medium">نمایش در لندینگ</p>
+              <p className="text-[10px] text-muted-foreground">کاروسل صفحه اصلی</p>
+            </div>
+            <Switch
+              checked={item.isFeatured}
+              disabled={isUpdating}
+              onCheckedChange={(next) => onUpdateTracked({ isFeatured: next })}
+            />
+          </label>
+        </div>
+
+        <div className="flex justify-end border-t pt-2">
+          <Button
+            type="button"
+            size="sm"
+            variant={expanded ? "secondary" : "outline"}
+            className="h-8 gap-1.5 text-xs"
+            onClick={onToggleExpand}
+          >
+            <History className="size-3.5" />
+            {expanded ? "بستن قیمت و تاریخچه" : "ویرایش قیمت و تاریخچه"}
+          </Button>
+        </div>
+      </div>
+
+      {expanded ? (
+        <div className="space-y-4 border-t bg-muted/10 px-3 py-4 sm:px-4">
+          <div>
+            <p className="mb-3 text-xs font-semibold text-muted-foreground">قیمت برای تاریخ انتخاب‌شده</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs">حداقل قیمت</Label>
+                <Input
+                  value={draft.min}
+                  onChange={(event) => onDraftChange({ min: event.target.value })}
+                  dir="ltr"
+                  inputMode="decimal"
+                  placeholder="۰"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">حداکثر قیمت</Label>
+                <Input
+                  value={draft.max}
+                  onChange={(event) => onDraftChange({ max: event.target.value })}
+                  dir="ltr"
+                  inputMode="decimal"
+                  placeholder="۰"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">قیمت مرجع (اختیاری)</Label>
+                <Input
+                  value={draft.reference}
+                  onChange={(event) => onDraftChange({ reference: event.target.value })}
+                  dir="ltr"
+                  inputMode="decimal"
+                  placeholder="—"
+                />
+              </div>
+            </div>
+          </div>
+
+          <AdminTrackedItemHistory trackedItemId={item.id} />
+
+          <div className="flex justify-end border-t pt-3">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              disabled={isDeleting}
+              onClick={onDelete}
+            >
+              {isDeleting ? <Loader2 className="size-4 animate-spin" /> : null}
+              حذف از هاب
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
 export const AdminMarketPricesPage = () => {
   const queryClient = useQueryClient();
   const [hubProvinceId, setHubProvinceId] = useState<string>("");
@@ -1354,7 +1574,7 @@ export const AdminMarketPricesPage = () => {
   const [productSortOrder, setProductSortOrder] = useState("0");
   const [productIsFeatured, setProductIsFeatured] = useState(false);
   const [productIconFile, setProductIconFile] = useState<File | null>(null);
-  const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
+  const [expandedItemId, setExpandedItemId] = useState<number | null>(null);
   const [gridDate, setGridDate] = useState(todayDateInput());
   const [gridDrafts, setGridDrafts] = useState<Record<number, GridPriceDraft>>({});
   const debouncedCommoditySearch = useDebounce(commoditySearch.trim(), ADMIN_SEARCH_DEBOUNCE_MS);
@@ -1538,10 +1758,16 @@ export const AdminMarketPricesPage = () => {
     mutationFn: async ({
       trackedItemId,
       isFeatured,
+      isActive,
     }: {
       trackedItemId: number;
-      isFeatured: boolean;
-    }) => adminApi.patch(`market-prices/tracked-items/${trackedItemId}`, { isFeatured }),
+      isFeatured?: boolean;
+      isActive?: boolean;
+    }) =>
+      adminApi.patch(`market-prices/tracked-items/${trackedItemId}`, {
+        ...(isFeatured !== undefined ? { isFeatured } : {}),
+        ...(isActive !== undefined ? { isActive } : {}),
+      }),
     onSuccess: async () => {
       toast.success("وضعیت محصول به‌روزرسانی شد.");
       await queryClient.invalidateQueries({
@@ -1647,7 +1873,7 @@ export const AdminMarketPricesPage = () => {
   const [prevSelectedHubId, setPrevSelectedHubId] = useState(selectedHubId);
   if (selectedHubId !== prevSelectedHubId) {
     setPrevSelectedHubId(selectedHubId);
-    setExpandedHistoryId(null);
+    setExpandedItemId(null);
     setGridDrafts({});
   }
 
@@ -1696,11 +1922,168 @@ export const AdminMarketPricesPage = () => {
     }));
   };
 
+  const renderHubCreateForm = () => (
+    <div className="rounded-xl border bg-card p-4 space-y-4">
+      <div className="flex items-center gap-2">
+        <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <Plus className="size-4" />
+        </div>
+        <div>
+          <h3 className="text-sm font-semibold">هاب جدید</h3>
+          <p className="text-xs text-muted-foreground">انتخاب شهر و ساخت میدان قیمت</p>
+        </div>
+      </div>
+
+      <div className="grid gap-3">
+        <AdminSelectField
+          label="استان"
+          value={hubProvinceId || null}
+          onChange={(value) => {
+            setHubProvinceId(value ?? "");
+            setHubCityId("");
+          }}
+          options={provinceOptions}
+        />
+        <AdminSelectField
+          label="شهر"
+          value={hubCityId || null}
+          onChange={(value) => setHubCityId(value ?? "")}
+          options={cityOptions}
+        />
+        <AdminTextField label="عنوان (اختیاری)" value={hubName} onChange={setHubName} />
+        <AdminTextField
+          label="ترتیب نمایش"
+          value={hubSortOrder}
+          onChange={setHubSortOrder}
+          dir="ltr"
+        />
+        <div className="space-y-1">
+          <PersianDateTimePicker
+            label="انقضای قیمت‌ها"
+            value={hubPublishDeadline || null}
+            onChange={setHubPublishDeadline}
+            onClear={() => setHubPublishDeadline("")}
+          />
+          <p className="text-[11px] text-muted-foreground">
+            خالی = بدون انقضا. پس از این زمان، لیست قیمت هاب منقضی نمایش داده می‌شود.
+          </p>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+        <label className="flex items-center gap-2 text-sm">
+          <Switch checked={hubIsActive} onCheckedChange={setHubIsActive} />
+          فعال
+        </label>
+        <Button
+          size="sm"
+          className="gap-1.5"
+          onClick={() => createHubMutation.mutate()}
+          disabled={createHubMutation.isPending || !hubCityId}
+        >
+          {createHubMutation.isPending ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Plus className="size-4" />
+          )}
+          ایجاد هاب
+        </Button>
+      </div>
+    </div>
+  );
+
+  const renderHubList = () => (
+    <div className="rounded-xl border bg-card p-4 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <MapPin className="size-4" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold">هاب‌ها</h3>
+            <p className="text-xs text-muted-foreground">{hubs.length.toLocaleString("fa-IR")} مورد</p>
+          </div>
+        </div>
+      </div>
+
+      {hubsQuery.isLoading ? (
+        <div className="space-y-2">
+          {Array.from({ length: 3 }, (_, index) => (
+            <div key={index} className="h-14 animate-pulse rounded-xl bg-muted/60" />
+          ))}
+        </div>
+      ) : hubs.length === 0 ? (
+        <div className="rounded-xl border border-dashed px-4 py-8 text-center">
+          <p className="text-sm text-muted-foreground">هنوز هابی ثبت نشده است.</p>
+        </div>
+      ) : (
+        <div className="max-h-[28rem] space-y-2 overflow-y-auto pe-1">
+          {hubs.map((hub) => {
+            const selected = selectedHubId === hub.id;
+            return (
+              <div
+                key={hub.id}
+                className={cn(
+                  "rounded-xl border p-3 transition-colors",
+                  selected ? "border-primary/40 bg-primary/[0.06]" : "hover:bg-muted/40",
+                )}
+              >
+                <button
+                  type="button"
+                  className="w-full text-right"
+                  onClick={() => setSelectedHubId(hub.id)}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{hub.name}</p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        ترتیب {Number(hub.sortOrder ?? 0).toLocaleString("fa-IR")}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        انقضا:{" "}
+                        {hub.publishDeadline ? toPersianDate(hub.publishDeadline) : "نامحدود"}
+                      </p>
+                    </div>
+                    <Badge variant={hub.isActive ? "default" : "secondary"} className="shrink-0 text-[10px]">
+                      {hub.isActive ? "فعال" : "غیرفعال"}
+                    </Badge>
+                  </div>
+                </button>
+
+                <div className="mt-3 flex items-center justify-between gap-2 border-t pt-2">
+                  <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Switch
+                      checked={hub.isActive}
+                      onCheckedChange={(next) =>
+                        updateHubStatusMutation.mutate({ hubId: hub.id, isActive: next })
+                      }
+                      disabled={updateHubStatusMutation.isPending}
+                    />
+                    وضعیت
+                  </label>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-8 text-destructive hover:text-destructive"
+                    onClick={() => deleteHubMutation.mutate(hub.id)}
+                    disabled={deleteHubMutation.isPending}
+                  >
+                    حذف
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <section className="space-y-5">
       <AdminPageHeader
         title="قیمت هاب‌ها"
-        description="هاب بسازید، محصولات موجود را رهگیری کنید و قیمت روزانه را در یک جدول ثبت کنید."
+        description="هاب بسازید، قیمت روزانه ثبت کنید و نمایش هر محصول در بازار را مدیریت کنید."
         action={
           <AdminMarketPriceImportDialog
             hubs={hubs}
@@ -1717,184 +2100,42 @@ export const AdminMarketPricesPage = () => {
         }
       />
 
-      <div className="grid gap-4 xl:grid-cols-[340px_minmax(0,1fr)]">
-        <div className="space-y-4">
-          <div className="rounded-xl border bg-card p-4 space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Plus className="size-4" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold">هاب جدید</h3>
-                <p className="text-xs text-muted-foreground">انتخاب شهر و ساخت میدان قیمت</p>
-              </div>
-            </div>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
+        <div className="space-y-4 xl:sticky xl:top-4 xl:self-start">
+          <Accordion type="single" collapsible className="rounded-xl border bg-card xl:hidden">
+            <AccordionItem value="hubs" className="border-none px-4">
+              <AccordionTrigger className="py-3 text-sm font-semibold hover:no-underline">
+                مدیریت هاب‌ها
+              </AccordionTrigger>
+              <AccordionContent className="space-y-4 pb-4">
+                {renderHubCreateForm()}
+                {renderHubList()}
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
 
-            <div className="grid gap-3">
-              <AdminSelectField
-                label="استان"
-                value={hubProvinceId || null}
-                onChange={(value) => {
-                  setHubProvinceId(value ?? "");
-                  setHubCityId("");
-                }}
-                options={provinceOptions}
-              />
-              <AdminSelectField
-                label="شهر"
-                value={hubCityId || null}
-                onChange={(value) => setHubCityId(value ?? "")}
-                options={cityOptions}
-              />
-              <AdminTextField label="عنوان (اختیاری)" value={hubName} onChange={setHubName} />
-              <AdminTextField
-                label="ترتیب نمایش"
-                value={hubSortOrder}
-                onChange={setHubSortOrder}
-                dir="ltr"
-              />
-              <div className="space-y-1">
-                <PersianDateTimePicker
-                  label="انقضای قیمت‌ها"
-                  value={hubPublishDeadline || null}
-                  onChange={setHubPublishDeadline}
-                  onClear={() => setHubPublishDeadline("")}
-                />
-                <p className="text-[11px] text-muted-foreground">
-                  خالی = بدون انقضا. پس از این زمان، لیست قیمت هاب منقضی نمایش داده می‌شود.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
-              <label className="flex items-center gap-2 text-sm">
-                <Switch checked={hubIsActive} onCheckedChange={setHubIsActive} />
-                فعال
-              </label>
-              <Button
-                size="sm"
-                className="gap-1.5"
-                onClick={() => createHubMutation.mutate()}
-                disabled={createHubMutation.isPending || !hubCityId}
-              >
-                {createHubMutation.isPending ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Plus className="size-4" />
-                )}
-                ایجاد هاب
-          </Button>
-            </div>
-          </div>
-
-          <div className="rounded-xl border bg-card p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                  <MapPin className="size-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold">هاب‌ها</h3>
-                  <p className="text-xs text-muted-foreground">{hubs.length.toLocaleString("fa-IR")} مورد</p>
-                </div>
-              </div>
-            </div>
-
-            {hubsQuery.isLoading ? (
-              <div className="space-y-2">
-                {Array.from({ length: 3 }, (_, index) => (
-                  <div key={index} className="h-14 animate-pulse rounded-xl bg-muted/60" />
-        ))}
-      </div>
-            ) : hubs.length === 0 ? (
-              <div className="rounded-xl border border-dashed px-4 py-8 text-center">
-                <p className="text-sm text-muted-foreground">هنوز هابی ثبت نشده است.</p>
-              </div>
-            ) : (
-              <div className="max-h-[28rem] space-y-2 overflow-y-auto pe-1">
-                {hubs.map((hub) => {
-                  const selected = selectedHubId === hub.id;
-                  return (
-                    <div
-                      key={hub.id}
-                      className={cn(
-                        "rounded-xl border p-3 transition-colors",
-                        selected
-                          ? "border-primary/40 bg-primary/[0.06]"
-                          : "hover:bg-muted/40",
-                      )}
-                    >
-                      <button
-                        type="button"
-                        className="w-full text-right"
-                        onClick={() => setSelectedHubId(hub.id)}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium">{hub.name}</p>
-                            <p className="mt-0.5 text-[11px] text-muted-foreground">
-                              ترتیب {Number(hub.sortOrder ?? 0).toLocaleString("fa-IR")}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-muted-foreground">
-                              انقضا:{" "}
-                              {hub.publishDeadline
-                                ? toPersianDate(hub.publishDeadline)
-                                : "نامحدود"}
-                            </p>
-                          </div>
-                          <Badge variant={hub.isActive ? "default" : "secondary"} className="shrink-0 text-[10px]">
-                            {hub.isActive ? "فعال" : "غیرفعال"}
-                          </Badge>
-                        </div>
-                      </button>
-
-                      <div className="mt-3 flex items-center justify-between gap-2 border-t pt-2">
-                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <Switch
-                            checked={hub.isActive}
-                            onCheckedChange={(next) =>
-                              updateHubStatusMutation.mutate({ hubId: hub.id, isActive: next })
-                            }
-                            disabled={updateHubStatusMutation.isPending}
-                          />
-                          وضعیت
-                        </label>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-8 text-destructive hover:text-destructive"
-                          onClick={() => deleteHubMutation.mutate(hub.id)}
-                          disabled={deleteHubMutation.isPending}
-                        >
-                          حذف
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+          <div className="hidden space-y-4 xl:block">
+            {renderHubCreateForm()}
+            {renderHubList()}
           </div>
         </div>
 
-        <div className="rounded-xl border bg-card p-4 space-y-4 min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 space-y-4 rounded-xl border bg-card p-3 sm:p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-2">
-              <div className="mt-0.5 flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+              <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                 <Package className="size-4" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-sm font-semibold">محصولات و قیمت‌ها</h3>
                 <p className="text-xs text-muted-foreground">
-                  {selectedHub
-                    ? `هاب انتخاب‌شده: ${selectedHub.name}`
-                    : "یک هاب را از لیست انتخاب کنید."}
+                  {selectedHub ? `هاب: ${selectedHub.name}` : "یک هاب را انتخاب کنید."}
                 </p>
               </div>
             </div>
-            <div className="w-full max-w-xs">
+            <div className="w-full sm:max-w-xs">
               <AdminSelectField
-                label="هاب فعال"
+                label="انتخاب هاب"
                 value={selectedHubId ? String(selectedHubId) : null}
                 onChange={(value) => setSelectedHubId(value ? Number(value) : null)}
                 options={hubOptions}
@@ -1904,37 +2145,41 @@ export const AdminMarketPricesPage = () => {
           </div>
 
           {selectedHub ? (
-            <div className="rounded-xl border bg-muted/20 p-4 space-y-3">
-              <div>
-                <p className="text-sm font-semibold">انقضای قیمت‌های این هاب</p>
-                <p className="text-xs text-muted-foreground">
-                  پس از این زمان در صفحه قیمت‌ها وضعیت منقضی نمایش داده می‌شود. خالی = نامحدود.
-                </p>
-              </div>
-              <PersianDateTimePicker
-                label="زمان انقضا"
-                value={editHubPublishDeadline || null}
-                onChange={setEditHubPublishDeadline}
-                onClear={() => setEditHubPublishDeadline("")}
-              />
-              <div className="flex justify-end">
-                <Button
-                  size="sm"
-                  disabled={updateHubDeadlineMutation.isPending}
-                  onClick={() =>
-                    updateHubDeadlineMutation.mutate({
-                      hubId: selectedHub.id,
-                      publishDeadline: editHubPublishDeadline || null,
-                    })
-                  }
-                >
-                  {updateHubDeadlineMutation.isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : null}
-                  ذخیره زمان انقضا
-          </Button>
-              </div>
-            </div>
+            <Accordion type="single" collapsible className="rounded-xl border bg-muted/20">
+              <AccordionItem value="hub-expiry" className="border-none px-4">
+                <AccordionTrigger className="py-3 text-sm font-semibold hover:no-underline">
+                  انقضای قیمت‌های این هاب
+                </AccordionTrigger>
+                <AccordionContent className="space-y-3 pb-4">
+                  <p className="text-xs text-muted-foreground">
+                    پس از این زمان در صفحه قیمت‌ها وضعیت منقضی نمایش داده می‌شود. خالی = نامحدود.
+                  </p>
+                  <PersianDateTimePicker
+                    label="زمان انقضا"
+                    value={editHubPublishDeadline || null}
+                    onChange={setEditHubPublishDeadline}
+                    onClear={() => setEditHubPublishDeadline("")}
+                  />
+                  <div className="flex justify-end">
+                    <Button
+                      size="sm"
+                      disabled={updateHubDeadlineMutation.isPending}
+                      onClick={() =>
+                        updateHubDeadlineMutation.mutate({
+                          hubId: selectedHub.id,
+                          publishDeadline: editHubPublishDeadline || null,
+                        })
+                      }
+                    >
+                      {updateHubDeadlineMutation.isPending ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : null}
+                      ذخیره زمان انقضا
+                    </Button>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           ) : null}
 
           {!selectedHubId ? (
@@ -1947,34 +2192,42 @@ export const AdminMarketPricesPage = () => {
             </div>
           ) : (
             <>
-              <div className="rounded-xl border border-dashed bg-muted/20 p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-medium text-muted-foreground">افزودن محصول به این هاب</p>
-                  <div className="flex rounded-lg border bg-background p-0.5 text-xs">
-                    <button
-                      type="button"
-                      className={cn(
-                        "rounded-md px-2.5 py-1.5 transition-colors",
-                        trackMode === "existing" ? "bg-primary text-primary-foreground" : "text-muted-foreground",
-                      )}
-                      onClick={() => setTrackMode("existing")}
-                    >
-                      انتخاب از لیست
-                    </button>
-                    <button
-                      type="button"
-                      className={cn(
-                        "rounded-md px-2.5 py-1.5 transition-colors",
-                        trackMode === "new" ? "bg-primary text-primary-foreground" : "text-muted-foreground",
-                      )}
-                      onClick={() => setTrackMode("new")}
-                    >
-                      ساخت محصول جدید
-                    </button>
-                  </div>
-                </div>
+              <Accordion type="single" collapsible className="rounded-xl border border-dashed bg-muted/20">
+                <AccordionItem value="add-product" className="border-none px-4">
+                  <AccordionTrigger className="py-3 text-sm font-semibold hover:no-underline">
+                    افزودن محصول به این هاب
+                  </AccordionTrigger>
+                  <AccordionContent className="space-y-3 pb-4">
+                    <div className="flex flex-wrap gap-2">
+                      <div className="flex w-full rounded-lg border bg-background p-0.5 text-xs sm:w-auto">
+                        <button
+                          type="button"
+                          className={cn(
+                            "flex-1 rounded-md px-2.5 py-1.5 transition-colors sm:flex-none",
+                            trackMode === "existing"
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground",
+                          )}
+                          onClick={() => setTrackMode("existing")}
+                        >
+                          انتخاب از لیست
+                        </button>
+                        <button
+                          type="button"
+                          className={cn(
+                            "flex-1 rounded-md px-2.5 py-1.5 transition-colors sm:flex-none",
+                            trackMode === "new"
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground",
+                          )}
+                          onClick={() => setTrackMode("new")}
+                        >
+                          ساخت محصول جدید
+                        </button>
+                      </div>
+                    </div>
 
-                {trackMode === "existing" ? (
+                    {trackMode === "existing" ? (
                   <div className="space-y-3">
                     <AdminTextField
                       label="جستجوی محصول موجود"
@@ -2085,31 +2338,33 @@ export const AdminMarketPricesPage = () => {
                     </div>
                   </div>
                 )}
-              </div>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
 
-              <div className="rounded-xl border bg-muted/10 p-4 space-y-3">
-                <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="rounded-xl border bg-muted/10 p-3 sm:p-4 space-y-3">
+                <div className="space-y-3">
                   <div>
-                    <p className="text-sm font-semibold">جدول قیمت روزانه</p>
-                    <p className="text-xs text-muted-foreground">
-                      قیمت همه محصولات هاب را برای یک تاریخ وارد و یکجا ذخیره کنید. برای نمایش در
-                      صفحه اصلی، سوئیچ «لندینگ» را روشن کنید و حداقل/حداکثر قیمت را ذخیره کنید.
+                    <p className="text-sm font-semibold">قیمت‌های روزانه</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      سوئیچ «نمایش در بازار» روی هر کارت همیشه در دسترس است. برای قیمت و تاریخچه،
+                      دکمه «ویرایش قیمت و تاریخچه» را بزنید.
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-end gap-2">
-                    <div className="space-y-1.5">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                    <div className="space-y-1.5 sm:flex-1">
                       <Label>تاریخ اعمال</Label>
                       <Input
                         type="date"
                         value={gridDate}
                         onChange={(event) => setGridDate(event.target.value)}
                         dir="ltr"
-                        className="w-40"
+                        className="w-full sm:max-w-[11rem]"
                       />
                     </div>
                     <Button
                       size="sm"
-                      className="gap-1.5"
+                      className="h-10 w-full gap-1.5 sm:w-auto"
                       onClick={() => saveGridMutation.mutate(trackedItems)}
                       disabled={saveGridMutation.isPending || trackedItems.length === 0}
                     >
@@ -2132,155 +2387,36 @@ export const AdminMarketPricesPage = () => {
                     <p className="text-sm text-muted-foreground">برای این هاب هنوز محصولی ثبت نشده است.</p>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto rounded-xl border bg-background">
-                    <table className="w-full min-w-[720px] text-sm">
-                      <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
-                        <tr>
-                          <th className="px-3 py-2.5 text-right font-medium">محصول</th>
-                          <th className="px-3 py-2.5 text-right font-medium">حداقل</th>
-                          <th className="px-3 py-2.5 text-right font-medium">حداکثر</th>
-                          <th className="px-3 py-2.5 text-right font-medium">مرجع</th>
-                          <th className="px-3 py-2.5 text-right font-medium">آخرین قیمت</th>
-                          <th className="px-3 py-2.5 text-right font-medium">اقدامات</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {trackedItems.map((item) => {
-                          const draft = gridDrafts[item.id] ?? { min: "", max: "", reference: "" };
-                          const latestPrice =
-                            item.latestReferencePrice ??
-                            (item.latestMinPrice != null && item.latestMaxPrice != null
-                              ? (Number(item.latestMinPrice) + Number(item.latestMaxPrice)) / 2
-                              : null);
-                          const historyOpen = expandedHistoryId === item.id;
-
-                          return (
-                            <Fragment key={item.id}>
-                              <tr className="border-b last:border-b-0">
-                                <td className="px-3 py-2.5">
-                                  <div className="flex items-center gap-2">
-                                    {item.commodityIcon ? (
-                                      <div className="relative size-9 overflow-hidden rounded-lg border">
-                                        <Image
-                                          src={resolveStorageUrl(item.commodityIcon) ?? ""}
-                                          alt=""
-                                          fill
-                                          unoptimized
-                                          className="object-cover"
-                                        />
-                                      </div>
-                                    ) : (
-                                      <div className="flex size-9 items-center justify-center rounded-lg border bg-muted/40">
-                                        <Package className="size-4 text-muted-foreground" />
-                                      </div>
-                                    )}
-                                    <div className="min-w-0">
-                                      <p className="truncate font-medium">{item.commodityName}</p>
-                                      {item.isFeatured ? (
-                                        <Badge variant="secondary" className="mt-0.5 text-[10px]">
-                                          لندینگ
-                                        </Badge>
-                                      ) : null}
-                                    </div>
-                                  </div>
-                                </td>
-                                <td className="px-3 py-2.5">
-                                  <Input
-                                    value={draft.min}
-                                    onChange={(event) =>
-                                      updateGridDraft(item.id, { min: event.target.value })
-                                    }
-                                    dir="ltr"
-                                    className="h-9 w-28"
-                                    placeholder="۰"
-                                  />
-                                </td>
-                                <td className="px-3 py-2.5">
-                                  <Input
-                                    value={draft.max}
-                                    onChange={(event) =>
-                                      updateGridDraft(item.id, { max: event.target.value })
-                                    }
-                                    dir="ltr"
-                                    className="h-9 w-28"
-                                    placeholder="۰"
-                                  />
-                                </td>
-                                <td className="px-3 py-2.5">
-                                  <Input
-                                    value={draft.reference}
-                                    onChange={(event) =>
-                                      updateGridDraft(item.id, { reference: event.target.value })
-                                    }
-                                    dir="ltr"
-                                    className="h-9 w-28"
-                                    placeholder="—"
-                                  />
-                                </td>
-                                <td className="px-3 py-2.5 text-xs text-muted-foreground">
-                                  {item.latestEffectiveDate ? (
-                                    <div className="space-y-0.5">
-                                      <p className="font-medium text-foreground">
-                                        {formatAdminToman(latestPrice)}
-                                      </p>
-                                      <p>{toPersianDate(item.latestEffectiveDate)}</p>
-                                    </div>
-                                  ) : (
-                                    <span className="text-amber-700">بدون قیمت</span>
-                                  )}
-                                </td>
-                                <td className="px-3 py-2.5">
-                                  <div className="flex flex-wrap items-center gap-1.5">
-                                    <label className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px]">
-                                      <Switch
-                                        checked={item.isFeatured}
-                                        onCheckedChange={(next) =>
-                                          updateTrackedMutation.mutate({
-                                            trackedItemId: item.id,
-                                            isFeatured: next,
-                                          })
-                                        }
-                                        disabled={updateTrackedMutation.isPending}
-                                      />
-                                      لندینگ
-                                    </label>
-                                    <Button
-                                      size="sm"
-                                      variant={historyOpen ? "secondary" : "ghost"}
-                                      className="h-8 gap-1"
-                                      onClick={() =>
-                                        setExpandedHistoryId((current) =>
-                                          current === item.id ? null : item.id,
-                                        )
-                                      }
-                                    >
-                                      <History className="size-3.5" />
-                                      تاریخچه
-                                    </Button>
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      className="h-8 text-destructive hover:text-destructive"
-                                      onClick={() => deleteTrackedMutation.mutate(item.id)}
-                                      disabled={deleteTrackedMutation.isPending}
-                                    >
-            حذف
-          </Button>
-                                  </div>
-                                </td>
-                              </tr>
-                              {historyOpen ? (
-                                <tr className="border-b bg-muted/20">
-                                  <td colSpan={6} className="px-3 py-3">
-                                    <AdminTrackedItemHistory trackedItemId={item.id} />
-                                  </td>
-                                </tr>
-                              ) : null}
-                            </Fragment>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                  <div className="space-y-3">
+                    <p className="text-xs text-muted-foreground">
+                      {trackedItems.length.toLocaleString("fa-IR")} محصول — نمایش در بازار را مستقیم از کارت تغییر دهید.
+                    </p>
+                    {trackedItems.map((item) => {
+                      const draft = gridDrafts[item.id] ?? { min: "", max: "", reference: "" };
+                      return (
+                        <AdminMarketPriceProductCard
+                          key={item.id}
+                          item={item}
+                          draft={draft}
+                          expanded={expandedItemId === item.id}
+                          onToggleExpand={() =>
+                            setExpandedItemId((current) =>
+                              current === item.id ? null : item.id,
+                            )
+                          }
+                          onDraftChange={(patch) => updateGridDraft(item.id, patch)}
+                          onUpdateTracked={(patch) =>
+                            updateTrackedMutation.mutate({
+                              trackedItemId: item.id,
+                              ...patch,
+                            })
+                          }
+                          onDelete={() => deleteTrackedMutation.mutate(item.id)}
+                          isUpdating={updateTrackedMutation.isPending}
+                          isDeleting={deleteTrackedMutation.isPending}
+                        />
+                      );
+                    })}
                   </div>
                 )}
               </div>

@@ -58,11 +58,10 @@ export const mapListingVideoToDetailMedia = (
 
   const previewUrl =
     video.thumbnailUrl ?? resolveListingStreamUrl(video) ?? resolveListingEmbedUrl(video);
-  if (!previewUrl) return null;
 
   return {
     id: 0,
-    url: previewUrl,
+    url: previewUrl ?? "",
     mediaKind: "VIDEO",
     sortOrder: -1,
     publicId: video.publicId,

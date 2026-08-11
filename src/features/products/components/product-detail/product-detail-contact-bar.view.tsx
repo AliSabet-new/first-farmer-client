@@ -36,6 +36,7 @@ const ContactOption = ({
   icon,
   title,
   subtitle,
+  subtitleDir,
   onClick,
   href,
   tone = "default",
@@ -45,6 +46,7 @@ const ContactOption = ({
   icon: ReactNode;
   title: string;
   subtitle?: string;
+  subtitleDir?: "ltr" | "rtl";
   onClick?: () => void;
   href?: string;
   tone?: "default" | "primary";
@@ -71,7 +73,14 @@ const ContactOption = ({
       </div>
       <div className="min-w-0 flex-1">
         <span className="block font-semibold text-foreground">{title}</span>
-        {subtitle ? <span className="mt-0.5 block text-xs text-muted-foreground">{subtitle}</span> : null}
+        {subtitle ? (
+          <span
+            className="mt-0.5 block text-xs text-muted-foreground tabular-nums"
+            dir={subtitleDir}
+          >
+            {subtitle}
+          </span>
+        ) : null}
       </div>
     </>
   );
@@ -177,23 +186,24 @@ export const ProductDetailContactBar = ({
                 </div>
               ) : (
                 <>
-                  {canChat ? (
-                    <ContactOption
-                      icon={<MessagesSquare className="size-6" />}
-                      title="گفتگو در پیام‌رسان"
-                      subtitle="ارسال پیام و تصویر به‌صورت آنی داخل برنامه"
-                      tone="primary"
-                      loading={startContext.isPending}
-                      onClick={handleStartChat}
-                    />
-                  ) : null}
-
                   {canCall ? (
                     <ContactOption
                       icon={<Phone className="size-6" />}
                       title={`تماس با ${sellerLabel}`}
                       subtitle={displayPhone(product.phone!)}
+                      subtitleDir="ltr"
+                      tone="primary"
                       onClick={handleCall}
+                    />
+                  ) : null}
+
+                  {canChat ? (
+                    <ContactOption
+                      icon={<MessagesSquare className="size-6" />}
+                      title="گفتگو در پیام‌رسان"
+                      subtitle="ارسال پیام و تصویر به‌صورت آنی داخل برنامه"
+                      loading={startContext.isPending}
+                      onClick={handleStartChat}
                     />
                   ) : null}
 

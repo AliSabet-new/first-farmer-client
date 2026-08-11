@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { Image } from "@/components/app-image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -43,10 +42,8 @@ import { BusinessStatusBadge } from "@/features/businesses/components/business-s
 import { BusinessCoworkersManager } from "@/features/businesses/components/business-coworkers-manager.view";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useSupplierProductVisibility } from "@/features/supplier-products/api/use-supplier-product-visibility.api";
-import { FeaturedRequestSheet } from "@/features/trust/components/featured-request-sheet.view";
-import { TrustUpgradeSheet } from "@/features/trust/components/trust-upgrade-sheet.view";
 import { SupplierTrustBadge } from "@/features/trust/components/supplier-trust-badge.view";
-import { SupplierTrustHub } from "@/features/trust/components/supplier-trust-hub.view";
+import { SupplierProfileCompletionPanel } from "@/features/trust/components/supplier-profile-completion-panel.view";
 import { cn } from "@/lib/utils";
 
 export type ProfileBusinessManagePageViewProps = {
@@ -59,9 +56,6 @@ export const ProfileBusinessManagePageView = ({
   const router = useRouter();
   const goBack = useNavigateBack("/profile/business");
   const { data: business, isLoading, isError } = useMyBusinessById(businessId);
-  const [featuredOpen, setFeaturedOpen] = useState(false);
-  const [identityOpen, setIdentityOpen] = useState(false);
-
   if (isLoading) {
     return (
       <div
@@ -186,22 +180,13 @@ export const ProfileBusinessManagePageView = ({
           </div>
         </div>
 
-        {isSupplier && isActive ? (
-          <div className="mt-4 rounded-2xl bg-white/80 p-3.5 ring-1 ring-black/[0.04]">
-            <SupplierTrustHub
-              businessId={business.id}
-              trustLevel={trustLevel}
-              onOpenSpecialty={() =>
-                router.push(`/profile/business/${business.id}/complete`)
-              }
-              onOpenIdentity={() => setIdentityOpen(true)}
-              onOpenFeatured={() => setFeaturedOpen(true)}
-            />
-          </div>
-        ) : null}
       </header>
 
       <div className="space-y-4 px-4 py-5">
+        {isSupplier && isActive ? (
+          <SupplierProfileCompletionPanel businessId={business.id} business={business} />
+        ) : null}
+
         <div className="grid grid-cols-3 overflow-hidden rounded-2xl bg-white/80 shadow-[0_1px_0_rgba(15,40,20,0.04)] ring-1 ring-black/[0.04]">
           {isSupplier ? (
             <>
@@ -220,7 +205,7 @@ export const ProfileBusinessManagePageView = ({
 
         {isActive ? (
           <div className="space-y-2.5">
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5">
               {isSupplier ? (
                 <button
                   type="button"
@@ -232,7 +217,7 @@ export const ProfileBusinessManagePageView = ({
                   className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-3 py-3 text-[13px] font-bold text-white transition hover:bg-emerald-800 active:scale-[0.98]"
                 >
                   <Plus className="size-4" strokeWidth={2.5} />
-                  محصول ویترین
+                 ثبت محصول 
                 </button>
               ) : null}
               {isEquipmentKind ? (
@@ -249,16 +234,7 @@ export const ProfileBusinessManagePageView = ({
                   {category === "DRONE" ? "پهپاد جدید" : "کمباین جدید"}
                 </button>
               ) : null}
-              <button
-                type="button"
-                onClick={() =>
-                  router.push(`/profile/business/${business.id}/edit`)
-                }
-                className="flex items-center justify-center gap-2 rounded-2xl bg-white/80 px-3 py-3 text-[13px] font-bold ring-1 ring-black/[0.06] transition hover:bg-white active:scale-[0.98]"
-              >
-                <Settings2 className="size-4" />
-                ویرایش
-              </button>
+             
             </div>
             <Link
               href={`/businesses/${business.slug}`}
@@ -281,13 +257,15 @@ export const ProfileBusinessManagePageView = ({
               درباره
             </h3>
             <div className="mt-2.5 space-y-2 text-[12px] leading-6 text-foreground/75">
-              {business.description ? <p>{business.description}</p> : null}
+              {business.description ? (
+                <p className="whitespace-pre-line">{business.description}</p>
+              ) : null}
               {business.coverageNotes ? (
                 <p>
                   <span className="font-semibold text-foreground/90">
                     پوشش:{" "}
                   </span>
-                  {business.coverageNotes}
+                  <span className="whitespace-pre-line">{business.coverageNotes}</span>
                 </p>
               ) : null}
               {business.contactPhone ? (
@@ -338,7 +316,7 @@ export const ProfileBusinessManagePageView = ({
           <section>
             <div className="mb-2.5 flex items-center justify-between px-0.5">
               <h3 className="text-[12px] font-bold text-emerald-900/70">
-                محصولات ویترین
+                محصولات من
               </h3>
               {products.length > 0 ? (
                 <span className="text-[11px] tabular-nums text-muted-foreground">
@@ -361,7 +339,7 @@ export const ProfileBusinessManagePageView = ({
                     }
                     className="mt-2 text-[12px] font-bold text-emerald-700"
                   >
-                    ثبت اولین محصول ویترین
+                    ثبت اولین محصول 
                   </button>
                 ) : null}
               </div>
@@ -380,21 +358,6 @@ export const ProfileBusinessManagePageView = ({
         ) : null}
       </div>
 
-      {isSupplier ? (
-        <>
-          <FeaturedRequestSheet
-            open={featuredOpen}
-            onOpenChange={setFeaturedOpen}
-            businessId={business.id}
-          />
-          <TrustUpgradeSheet
-            open={identityOpen}
-            onOpenChange={setIdentityOpen}
-            businessId={business.id}
-            trustLevel={trustLevel}
-          />
-        </>
-      ) : null}
     </div>
   );
 };
@@ -543,8 +506,10 @@ const OwnedProductRow = ({
     product.capacityPeriod,
   );
   const priceLabel = isCatalog
-    ? formatSupplierBasePrice(product.basePrice ?? product.price, product.unit) ||
-      "قیمت با درخواست"
+    ? formatSupplierBasePrice(
+        product.basePrice ?? product.price,
+        product.priceUnit ?? product.unit,
+      ) || "قیمت با درخواست"
     : null;
   const isActive = product.status !== "INACTIVE";
   const visibilityMutation = useSupplierProductVisibility(product.id, businessId);

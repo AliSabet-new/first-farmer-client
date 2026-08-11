@@ -43,4 +43,7 @@ export interface SearchSelectProps<TItem, TValueKey extends keyof TItem> {
   menuClassName?: string;
   menuPlacement?: "top" | "bottom";
   onOpenChange?: (open: boolean) => void;
+  onSearchChange?: (query: string) => void;
+  filterLocally?: boolean;
+  displayLabel?: string | null;
 }

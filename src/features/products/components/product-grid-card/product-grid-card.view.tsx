@@ -1,8 +1,9 @@
 "use client";
 
-import { MapPin, Scale, Zap } from "lucide-react";
+import { MapPin, Scale, TrendingUp, Zap } from "lucide-react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
+import { useMemo, useState } from "react";
 
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
 import {
@@ -19,8 +20,8 @@ import {
   shouldShowListingTime,
 } from "@/features/ads/utils/format-relative-time";
 import {
-  processStatusBadgeClass,
-} from "@/features/products/utils/process-status";
+  productProcessStatusBadgeClass,
+} from "@/features/products/utils/product-process-status-display";
 import { cn } from "@/lib/utils";
 
 import type { ProductGridCardProps } from "@/features/products/components/product-grid-card/types";
@@ -28,14 +29,31 @@ import type { ProductGridCardProps } from "@/features/products/components/produc
 const GRID_IMAGE_SIZES = "(max-width: 28rem) 44vw, 10rem";
 const BRAND_GREEN = "#009688";
 
+function hoursSince(
+  dateString: string | null | undefined,
+  now: number,
+): number {
+  if (!dateString) return Number.POSITIVE_INFINITY;
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
+  return (now - date.getTime()) / (60 * 60 * 1000);
+}
+
 export const ProductGridCard = ({ item }: ProductGridCardProps) => {
+  const [now] = useState(() => Date.now());
   const hasDiscount =
     item.discountPercent != null && item.discountedPriceLabel != null;
   const badgeTone = item.promotionBadgeLabel
     ? getPromotionBadgeTone(item.promotionTier)
     : null;
-  const showTime = shouldShowListingTime(item.publishedAt);
-  const timeLabel = formatRelativeListingTime(item.publishedAt);
+  const displayTime = item.publishedAt;
+  const promotionTier = item.promotionTier ?? PROMOTION_TIER.NONE;
+  const showUpgradeText = useMemo(() => {
+    if (promotionTier !== PROMOTION_TIER.UPGRADE) return false;
+    return hoursSince(displayTime, now) <= 6;
+  }, [promotionTier, displayTime, now]);
+  const showTime = shouldShowListingTime(displayTime);
+  const timeLabel = formatRelativeListingTime(displayTime);
   const locationLabel = [item.provinceName, item.cityName]
     .filter(Boolean)
     .join("، ");
@@ -97,7 +115,7 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
               <span className="text-sm font-bold text-red-600">
                 {item.discountedPriceLabel}
               </span>
-              <span className="text-[8px] font-normal text-gray-400 line-through">
+              <span className="text-[10px] font-normal text-gray-400 line-through">
                 {item.priceLabel}
               </span>
               <span className="text-[8px] font-normal text-gray-500">تومان</span>
@@ -137,7 +155,12 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
             ) : (
               <span />
             )}
-            {showTime && timeLabel ? (
+            {showUpgradeText ? (
+              <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-red-600">
+                <TrendingUp size={10} className="shrink-0" />
+                ارتقاء یافته
+              </span>
+            ) : showTime && timeLabel ? (
               <span className="shrink-0">{timeLabel}</span>
             ) : null}
           </div>
@@ -146,7 +169,13 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
             <div
               className={cn(
                 "mt-auto w-full px-2 py-1 text-center text-[9px] font-bold",
-                processStatusBadgeClass(item.processStatus),
+                productProcessStatusBadgeClass({
+                  processStatus: item.processStatus,
+                  harvestedAt: item.harvestedAt,
+                  publishedAt: item.publishedAt,
+                  createdAt: item.createdAt,
+                  preSaleDays: item.preSaleDays,
+                }),
               )}
             >
               {item.processStatusLabel}

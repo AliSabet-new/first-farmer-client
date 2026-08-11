@@ -15,10 +15,16 @@ export type ChipSearchOption = {
   label: string;
 };
 
+export type ChipSearchOptionGroup = {
+  title: string;
+  options: ChipSearchOption[];
+};
+
 type ChipSearchMultiSelectProps = {
   value: string[];
   onChange: (value: string[]) => void;
-  options: ChipSearchOption[];
+  options?: ChipSearchOption[];
+  groups?: ChipSearchOptionGroup[];
   label?: string;
   hint?: string;
   placeholder?: string;
@@ -41,7 +47,8 @@ const SelectedChip = ({ label }: { label: string }) => (
 export const ChipSearchMultiSelect = ({
   value,
   onChange,
-  options,
+  options = [],
+  groups,
   label,
   hint,
   placeholder = "انتخاب کنید",
@@ -52,19 +59,38 @@ export const ChipSearchMultiSelect = ({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
+  const flatOptions = useMemo(
+    () => (groups?.length ? groups.flatMap((group) => group.options) : options),
+    [groups, options],
+  );
+
   const selectedLabels = useMemo(
     () =>
       value
-        .map((id) => options.find((option) => option.id === id)?.label)
+        .map((id) => flatOptions.find((option) => option.id === id)?.label)
         .filter((item): item is string => Boolean(item)),
-    [options, value],
+    [flatOptions, value],
   );
 
-  const filtered = useMemo(() => {
+  const filteredGroups = useMemo(() => {
     const normalized = query.trim().toLowerCase();
-    if (!normalized) return options;
-    return options.filter((option) => option.label.toLowerCase().includes(normalized));
-  }, [options, query]);
+    if (groups?.length) {
+      return groups
+        .map((group) => ({
+          ...group,
+          options: normalized
+            ? group.options.filter((option) => option.label.toLowerCase().includes(normalized))
+            : group.options,
+        }))
+        .filter((group) => group.options.length > 0);
+    }
+
+    const filtered = normalized
+      ? options.filter((option) => option.label.toLowerCase().includes(normalized))
+      : options;
+
+    return filtered.length > 0 ? [{ title: "", options: filtered }] : [];
+  }, [groups, options, query]);
 
   const atMax = maxItems != null && value.length >= maxItems;
 
@@ -149,37 +175,48 @@ export const ChipSearchMultiSelect = ({
             </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
-            <ul className="space-y-1">
-              {filtered.map((option) => {
-                const selected = value.includes(option.id);
-                const blocked = atMax && !selected;
-                return (
-                  <li key={option.id}>
-                    <button
-                      type="button"
-                      onClick={() => toggle(option.id)}
-                      disabled={blocked}
-                      className={cn(
-                        "flex w-full items-center justify-between rounded-2xl px-4 py-3.5 text-sm",
-                        selected ? "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200" : "",
-                        blocked ? "cursor-not-allowed opacity-40" : "",
-                      )}
-                    >
-                      {option.label}
-                      <span
-                        className={cn(
-                          "flex size-6 items-center justify-center rounded-full border",
-                          selected
-                            ? "border-emerald-500 bg-emerald-500 text-white"
-                            : "border-gray-200 text-transparent",
-                        )}
-                      >
-                        <Check className="size-3.5" strokeWidth={3} />
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
+            <ul className="space-y-3">
+              {filteredGroups.map((group) => (
+                <li key={group.title || "default"} className="space-y-1">
+                  {group.title ? (
+                    <p className="px-2 pt-1 text-[11px] font-semibold text-muted-foreground">
+                      {group.title}
+                    </p>
+                  ) : null}
+                  <ul className="space-y-1">
+                    {group.options.map((option) => {
+                      const selected = value.includes(option.id);
+                      const blocked = atMax && !selected;
+                      return (
+                        <li key={option.id}>
+                          <button
+                            type="button"
+                            onClick={() => toggle(option.id)}
+                            disabled={blocked}
+                            className={cn(
+                              "flex w-full items-center justify-between rounded-2xl px-4 py-3.5 text-sm",
+                              selected ? "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200" : "",
+                              blocked ? "cursor-not-allowed opacity-40" : "",
+                            )}
+                          >
+                            {option.label}
+                            <span
+                              className={cn(
+                                "flex size-6 items-center justify-center rounded-full border",
+                                selected
+                                  ? "border-emerald-500 bg-emerald-500 text-white"
+                                  : "border-gray-200 text-transparent",
+                              )}
+                            >
+                              <Check className="size-3.5" strokeWidth={3} />
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </li>
+              ))}
             </ul>
           </div>
         </SheetContent>

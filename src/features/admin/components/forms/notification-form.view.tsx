@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,9 @@ import {
   AdminTextField,
   NOTIFICATION_TYPE_OPTIONS,
 } from "@/features/admin/components/admin-form-fields.view";
+import { ADMIN_SEARCH_DEBOUNCE_MS } from "@/features/admin/utils/admin-format.utils";
+import { useDebounce } from "@/hooks/use-debounce";
+import { toLatinDigits } from "@/lib/phone";
 
 type NotificationFormProps = {
   record?: Record<string, unknown>;
@@ -27,9 +30,16 @@ export const NotificationForm = ({ record, isPending, mode, onSave }: Notificati
   const [userId, setUserId] = useState(String(record?.userId ?? ""));
   const [scope, setScope] = useState<"public" | "private">(record?.userId ? "private" : "public");
   const [userPickerOpen, setUserPickerOpen] = useState(false);
+  const [selectedUserLabel, setSelectedUserLabel] = useState("");
+  const [userSearch, setUserSearch] = useState("");
+  const debouncedUserSearch = useDebounce(userSearch, ADMIN_SEARCH_DEBOUNCE_MS);
+  const normalizedUserSearch = useMemo(
+    () => toLatinDigits(debouncedUserSearch.trim()),
+    [debouncedUserSearch],
+  );
 
   const usersQuery = useQuery({
-    queryKey: ["admin", "users", "notification-picker"],
+    queryKey: ["admin", "users", "notification-picker", normalizedUserSearch],
     enabled: mode === "create" && scope === "private" && userPickerOpen,
     queryFn: async () => {
       const response = await adminApi.list<{
@@ -39,7 +49,8 @@ export const NotificationForm = ({ record, isPending, mode, onSave }: Notificati
         phone?: string | null;
       }>("users", {
         page: 0,
-        limit: 100,
+        limit: normalizedUserSearch ? 50 : 20,
+        ...(normalizedUserSearch ? { search: normalizedUserSearch } : {}),
       });
       return response.data.data;
     },
@@ -57,6 +68,7 @@ export const NotificationForm = ({ record, isPending, mode, onSave }: Notificati
     setActionUrl(String(record?.actionUrl ?? ""));
     setUserId(record?.userId != null ? String(record.userId) : "");
     setScope(record?.userId ? "private" : "public");
+    setSelectedUserLabel("");
   }, [record]);
 
   const handleSubmit = (event: React.FormEvent) => {
@@ -84,7 +96,10 @@ export const NotificationForm = ({ record, isPending, mode, onSave }: Notificati
             onChange={(value) => {
               const next = (value ?? "public") as "public" | "private";
               setScope(next);
-              if (next === "public") setUserId("");
+              if (next === "public") {
+                setUserId("");
+                setSelectedUserLabel("");
+              }
             }}
             options={[
               { value: "public", label: "عمومی (پیش‌فرض)" },
@@ -95,11 +110,20 @@ export const NotificationForm = ({ record, isPending, mode, onSave }: Notificati
             <AdminSelectField
               label="انتخاب کاربر"
               value={userId || null}
-              onChange={(value) => setUserId(value ?? "")}
+              onChange={(value, option) => {
+                setUserId(value ?? "");
+                setSelectedUserLabel(option?.label ?? "");
+              }}
               options={userOptions}
+              displayLabel={selectedUserLabel || null}
               isLoading={usersQuery.isLoading || usersQuery.isFetching}
-              onOpenChange={setUserPickerOpen}
-              placeholder="کاربر را جستجو کنید"
+              onOpenChange={(open) => {
+                setUserPickerOpen(open);
+                if (!open) setUserSearch("");
+              }}
+              onSearchChange={setUserSearch}
+              filterLocally={false}
+              placeholder="شماره موبایل یا نام کاربر را جستجو کنید"
             />
           ) : null}
         </>

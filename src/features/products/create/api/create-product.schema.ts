@@ -6,6 +6,11 @@ import {
   isMapRequiredForProcessStatus,
   OWNER_PRODUCT_PROCESS_STATUSES,
 } from "@/features/products/utils/process-status";
+import {
+  PRE_SALE_DAYS_DEFAULT,
+  PRE_SALE_DAYS_MAX,
+  PRE_SALE_DAYS_MIN,
+} from "@/features/products/utils/product-listing-expiry";
 
 const optionalNumber = (schema: z.ZodType<number>) =>
   z
@@ -72,6 +77,13 @@ export const createProductSchema = z
     plantedAt: z.string().optional(),
     harvestedAt: z.string().optional(),
     processStatus: z.union([z.enum(OWNER_PRODUCT_PROCESS_STATUSES), z.literal("")]),
+    preSaleDays: optionalNumber(
+      z.coerce
+        .number()
+        .int()
+        .min(PRE_SALE_DAYS_MIN, `حداقل ${PRE_SALE_DAYS_MIN} روز`)
+        .max(PRE_SALE_DAYS_MAX, `حداکثر ${PRE_SALE_DAYS_MAX} روز`),
+    ),
     attributes: z.record(z.string(), z.unknown()).optional(),
   })
   .superRefine((data, ctx) => {
@@ -111,6 +123,16 @@ export const createProductSchema = z
         message: "موقعیت روی نقشه را انتخاب کنید",
       });
     }
+    if (data.processStatus === "PRE_SALE") {
+      const days = data.preSaleDays ?? PRE_SALE_DAYS_DEFAULT;
+      if (days < PRE_SALE_DAYS_MIN || days > PRE_SALE_DAYS_MAX) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["preSaleDays"],
+          message: `مدت پیش‌فروش باید بین ${PRE_SALE_DAYS_MIN} تا ${PRE_SALE_DAYS_MAX} روز باشد`,
+        });
+      }
+    }
   });
 
 export type CreateProductFormValues = z.infer<typeof createProductSchema>;
@@ -129,7 +151,7 @@ export const CREATE_PRODUCT_STEP_FIELDS: Record<
   (keyof CreateProductFormValues)[]
 > = {
   media: [],
-  details: ["title", "categoryId", "description", "processStatus", "harvestedAt", "attributes"],
+  details: ["title", "categoryId", "description", "processStatus", "harvestedAt", "preSaleDays", "attributes"],
   pricing: ["price", "weight", "weightUnit", "isFixedPrice", "isNegotiable", "isExchangeable", "discount"],
   location: ["provinceId", "cityId", "latitude", "longitude", "district"],
 };

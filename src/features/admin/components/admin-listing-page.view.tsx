@@ -1,14 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Image } from "@/components/app-image";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
 import { FileText, ImagePlus, Package, Star, Trash2 } from "lucide-react";
+import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import { toast } from "sonner";
 
 import { DataTable } from "@/components/table";
+import { Badge } from "@/components/ui/badge";
 import { api, apiForm } from "@/lib/api-client";
 import { adminApi } from "@/features/admin/api/admin.api";
 import { AdminAddButton } from "@/features/admin/components/admin-add-button";
@@ -21,7 +23,12 @@ import { AdminSelectField, APPROVAL_OPTIONS } from "@/features/admin/components/
 import { AdminListingForm } from "@/features/admin/components/forms/admin-listing-form.view";
 import { AdminPromotionGrantPanel } from "@/features/admin/components/admin-promotion-grant-panel.view";
 import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-sheet";
+import {
+  appendAdminListReturnToHref,
+  buildAdminListReturnQuery,
+} from "@/features/admin/utils/admin-list-navigation.utils";
 import { ADMIN_SEARCH_DEBOUNCE_MS, PAGE_SIZE, toPersianDate } from "@/features/admin/utils/admin-format.utils";
+import { isAdminListingUnpublished } from "@/features/admin/utils/admin-listing-publish.utils";
 import { useDebounce } from "@/hooks/use-debounce";
 import { ConfirmDeleteDialog } from "@/features/admin/components/confirm-delete-dialog";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
@@ -63,12 +70,35 @@ export const AdminListingPage = ({
   const router = useRouter();
   const usePages = Boolean(pagesBasePath);
   const { mode, recordId, openCreate, openEdit, close } = useAdminUrlSheet();
-  const [pageIndex, setPageIndex] = useState(0);
-  const [search, setSearch] = useState("");
-  const [approvalFilter, setApprovalFilter] = useState("");
+  const [pageParam, setPageParam] = useQueryState(
+    "page",
+    parseAsInteger.withDefault(1).withOptions({ clearOnDefault: true, history: "push" }),
+  );
+  const [search, setSearch] = useQueryState(
+    "q",
+    parseAsString.withDefault("").withOptions({ clearOnDefault: true }),
+  );
+  const [approvalFilter, setApprovalFilter] = useQueryState(
+    "approval",
+    parseAsString.withDefault("").withOptions({ clearOnDefault: true }),
+  );
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
+  const pageIndex = Math.max(0, (pageParam || 1) - 1);
+  const skipNextPageReset = useRef(true);
+
+  useEffect(() => {
+    if (skipNextPageReset.current) {
+      skipNextPageReset.current = false;
+      return;
+    }
+    void setPageParam(1);
+  }, [debouncedSearch, approvalFilter, setPageParam]);
+
+  const setPageIndex = (nextIndex: number) => {
+    void setPageParam(Math.max(1, nextIndex + 1));
+  };
 
   const listQuery = useQuery({
     queryKey: ["admin", resourcePath, pageIndex, debouncedSearch, approvalFilter],
@@ -82,6 +112,13 @@ export const AdminListingPage = ({
       return response.data;
     },
   });
+
+  useEffect(() => {
+    const totalPages = listQuery.data?.pagination?.totalPages ?? 0;
+    if (totalPages > 0 && pageIndex >= totalPages) {
+      void setPageParam(totalPages);
+    }
+  }, [listQuery.data?.pagination?.totalPages, pageIndex, setPageParam]);
 
   const detailQuery = useQuery({
     queryKey: ["admin", resourcePath, "detail", recordId],
@@ -100,13 +137,18 @@ export const AdminListingPage = ({
     openCreate();
   };
 
-  const openEditPage = (id: number) => {
-    if (pagesBasePath) {
-      router.push(`${pagesBasePath}/${id}/edit`);
-      return;
-    }
-    openEdit(id);
-  };
+  const listReturnQuery = buildAdminListReturnQuery(pageParam || 1, search, approvalFilter);
+
+  const openEditPage = useCallback(
+    (id: number) => {
+      if (pagesBasePath) {
+        router.push(appendAdminListReturnToHref(`${pagesBasePath}/${id}/edit`, listReturnQuery));
+        return;
+      }
+      openEdit(id);
+    },
+    [listReturnQuery, openEdit, pagesBasePath, router],
+  );
 
   const createMutation = useMutation({
     mutationFn: async ({ body, mediaFiles }: { body: Record<string, unknown>; mediaFiles?: File[] }) =>
@@ -237,9 +279,36 @@ export const AdminListingPage = ({
         cell: ({ row }) => <AdminEntityBadge status={String(row.original.status ?? "")} />,
       },
       {
-        accessorKey: "createdAt",
-        header: "تاریخ",
-        cell: ({ row }) => toPersianDate(row.original.createdAt as string),
+        id: "publishStatus",
+        accessorKey: "publishedAt",
+        header: "انتشار",
+        cell: ({ row }) => {
+          const unpublished = isAdminListingUnpublished(row.original.publishedAt as string | null | undefined);
+          if (unpublished) {
+            return (
+              <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700">
+                منتشر نشده
+              </Badge>
+            );
+          }
+          return (
+            <Badge variant="outline" className="border-emerald-200 text-emerald-700">
+              منتشر شده
+            </Badge>
+          );
+        },
+      },
+      {
+        id: "publishedAtDate",
+        accessorKey: "publishedAt",
+        header: "تاریخ انتشار",
+        cell: ({ row }) => {
+          const publishedAt = row.original.publishedAt as string | null | undefined;
+          if (!publishedAt) {
+            return <span className="text-muted-foreground">—</span>;
+          }
+          return toPersianDate(publishedAt);
+        },
       },
       {
         id: "actions",
@@ -262,8 +331,7 @@ export const AdminListingPage = ({
         },
       },
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- openEditPage is stable for current pagesBasePath
-    [pagesBasePath],
+    [openEditPage],
   );
 
   const rows = listQuery.data?.data ?? [];
@@ -296,7 +364,9 @@ export const AdminListingPage = ({
       <AdminSelectField
         label="فیلتر وضعیت تأیید"
         value={approvalFilter || null}
-        onChange={(v) => setApprovalFilter(v ?? "")}
+        onChange={(v) => {
+          void setApprovalFilter(v ?? "");
+        }}
         options={[{ value: "", label: "همه" }, ...APPROVAL_OPTIONS]}
       />
 
@@ -305,7 +375,14 @@ export const AdminListingPage = ({
         isLoading={listQuery.isLoading}
         config={{
           columns,
-          search: { placeholder: "جستجو...", mode: "server", value: search, onChange: setSearch },
+          search: {
+            placeholder: "جستجو عنوان یا شماره موبایل...",
+            mode: "server",
+            value: search,
+            onChange: (value) => {
+              void setSearch(value);
+            },
+          },
           pagination: {
             mode: "server",
             pageSize: PAGE_SIZE,
@@ -315,10 +392,15 @@ export const AdminListingPage = ({
             hasNextPage: pagination?.hasNextPage ?? false,
             hasPreviousPage: pagination?.hasPreviousPage ?? false,
             onPageChange: setPageIndex,
+            showPageJump: true,
           },
           onRowClick: (row) => {
             if (typeof row.id === "number") openEditPage(row.id);
           },
+          getRowClassName: (row) =>
+            isAdminListingUnpublished(row.publishedAt as string | null | undefined)
+              ? "bg-red-50/90 hover:bg-red-100/90"
+              : undefined,
           emptyState: { icon: EmptyIcon, title: "موردی یافت نشد", description: "فیلترها را تغییر دهید." },
         }}
       />

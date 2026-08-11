@@ -1,9 +1,9 @@
 "use client";
 
-import { Heart, MapPin, Play } from "lucide-react";
+import { Heart, MapPin, Play, TrendingUp } from "lucide-react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
-import type { MouseEvent } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
 import {
@@ -23,17 +23,33 @@ import type { AdListCardProps } from "@/features/ads/components/ad-list-card/typ
 
 const LIST_IMAGE_SIZES = "(max-width: 28rem) 33vw, 8rem";
 
+function hoursSince(
+  dateString: string | null | undefined,
+  now: number,
+): number {
+  if (!dateString) return Number.POSITIVE_INFINITY;
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
+  return (now - date.getTime()) / (60 * 60 * 1000);
+}
+
 export const AdListCard = ({ item, priority = false }: AdListCardProps) => {
+  const [now] = useState(() => Date.now());
   const hasDiscount =
     item.discountPercent != null && item.discountedPriceLabel != null;
   const locationLabel = [item.cityName, item.provinceName]
     .filter(Boolean)
     .join("، ");
-  const showTime = shouldShowListingTime(item.publishedAt);
-  const timeLabel = formatRelativeListingTime(item.publishedAt);
+  const displayTime = item.publishedAt;
+  const showTime = shouldShowListingTime(displayTime);
+  const timeLabel = formatRelativeListingTime(displayTime);
   const listingStyle = getAdsListingTypeStyle(item.listingType);
   const ListingIcon = listingStyle.icon;
   const promotionTier = item.promotionTier ?? PROMOTION_TIER.NONE;
+  const showUpgradeText = useMemo(() => {
+    if (promotionTier !== PROMOTION_TIER.UPGRADE) return false;
+    return hoursSince(displayTime, now) <= 6;
+  }, [promotionTier, displayTime, now]);
   const detailPath = `/ads/${item.id}`;
 
   const { isSaved, isPending, toggle } = useSavedItem(
@@ -60,7 +76,7 @@ export const AdListCard = ({ item, priority = false }: AdListCardProps) => {
           تومان
         </span>
       </span>
-      <span className="text-[10px] text-muted-foreground line-through">
+      <span className="text-[12px] text-muted-foreground line-through">
         {item.priceLabel}
       </span>
     </div>
@@ -101,7 +117,6 @@ export const AdListCard = ({ item, priority = false }: AdListCardProps) => {
 
           <ListingImageCountBadge
             count={item.imageCount}
-            hasVideo={item.hasVideo}
             className="bottom-2 right-2 left-auto"
           />
         </div>
@@ -121,7 +136,14 @@ export const AdListCard = ({ item, priority = false }: AdListCardProps) => {
                   <span className="truncate">{locationLabel}</span>
                 </div>
               ) : null}
-              {showTime && timeLabel ? (
+              {showUpgradeText ? (
+                <div className="text-left text-[10px] font-semibold text-red-600">
+                  <span className="inline-flex items-center gap-0.5">
+                    <TrendingUp size={10} className="shrink-0" />
+                    ارتقاء یافته
+                  </span>
+                </div>
+              ) : showTime && timeLabel ? (
                 <div className="text-left text-[10px] text-gray-500">
                   {timeLabel}
                 </div>

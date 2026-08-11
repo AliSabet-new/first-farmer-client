@@ -33,9 +33,10 @@ export const createSupplierProductSchema = z
       .int()
       .positive("انتخاب دسته‌بندی الزامی است"),
     catalogProductId: z.number().int().positive().optional(),
-    unit: z.enum(PRICE_UNITS).default("TON"),
+    priceUnit: z.enum(PRICE_UNITS).default("TON"),
     basePrice: optionalPositive,
     minOrderQty: optionalNonNeg,
+    minOrderUnit: z.enum(PRICE_UNITS).default("TON"),
     capacityAmount: optionalPositive,
     capacityUnit: z.enum(PRICE_UNITS).optional(),
     capacityPeriod: z.enum(CAPACITY_PERIODS).optional(),
@@ -72,9 +73,10 @@ export const CREATE_SUPPLIER_PRODUCT_STEP_FIELDS: Record<
   media: [],
   details: ["title", "categoryId", "description"],
   capacity: [
-    "unit",
+    "priceUnit",
     "basePrice",
     "minOrderQty",
+    "minOrderUnit",
     "capacityAmount",
     "capacityUnit",
     "capacityPeriod",

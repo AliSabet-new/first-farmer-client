@@ -10,5 +10,6 @@ export type SellerBusinessPreview = {
   kind: string;
   trustLevel: number;
   logoPath: string | null;
+  contactPhone?: string | null;
   badges: SellerBadge[];
 };

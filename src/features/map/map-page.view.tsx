@@ -759,13 +759,8 @@ export const MapPageView = () => {
           </button>
 
           <MapSearchBar
-            items={allItems}
             query={searchQuery}
             onQueryChange={setSearchQuery}
-            onSelect={(item) => {
-              setSearchQuery(item.title);
-              focusItem(item);
-            }}
           />
         </motion.div>
       </header>
@@ -838,6 +833,7 @@ export const MapPageView = () => {
         items={items}
         selectedId={selected?.id ?? null}
         onSelect={focusItem}
+        searchQuery={searchQuery}
         hidden={Boolean(selected) || Boolean(routeMeta) || items.length === 0}
         collapseSignal={railCollapseSignal}
       />

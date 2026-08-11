@@ -151,6 +151,9 @@ export const MAP_STYLES: Record<MapBaseStyleId, StyleSpecification> = {
   ),
 };
 
+/** OpenStreetMap basemap for create/edit location pickers (products, ads, supplier apply, …). */
+export const FORM_MAP_STYLE = MAP_STYLES.openstreet;
+
 export const markersToGeoJson = (
   items: MapMarkerItem[],
 ): FeatureCollection<Point> => ({

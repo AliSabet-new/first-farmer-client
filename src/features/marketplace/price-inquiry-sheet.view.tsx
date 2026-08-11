@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Image as ImageIcon, Loader2, Plus, Send, X } from "lucide-react";
+import { Image as ImageIcon, ImagePlus, Loader2, Trash2, X } from "lucide-react";
 
 import { Image } from "@/components/app-image";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -13,10 +14,9 @@ import {
 } from "@/components/ui/sheet";
 import { followBusiness } from "@/features/business-follows/api/business-follows.api";
 import { PRICE_UNIT_LABELS } from "@/features/businesses/utils/marketplace-labels.utils";
+import type { PriceUnit } from "@/features/businesses/types";
 import { useCreatePriceInquiry } from "@/features/marketplace/api/use-marketplace.api";
 import { useProfile } from "@/features/profile/api/use-profile.api";
-import { profileDisplayName } from "@/features/profile/profile.utils";
-import type { PriceUnit } from "@/features/businesses/types";
 import { cn } from "@/lib/utils";
 
 type PriceInquirySheetProps = {
@@ -26,6 +26,7 @@ type PriceInquirySheetProps = {
     id: number;
     title: string;
     unit?: PriceUnit | string | null;
+    minOrderUnit?: PriceUnit | string | null;
     coverImageUrl?: string | null;
   } | null;
   businessSlug: string;
@@ -33,8 +34,10 @@ type PriceInquirySheetProps = {
   businessId: number;
 };
 
-const buildTemplate = (productTitle: string, displayName: string) =>
-  `سلام، به محصول «${productTitle}» علاقه‌مندم و قیمت و جزئیات بیشتر می‌خواستم. منتظر پاسخ شما هستم.\nبا احترام،\n${displayName}`;
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
+const buildTemplate = (productTitle: string) =>
+  `سلام، به محصول «${productTitle}» علاقه‌مندم و قیمت و جزئیات بیشتر می‌خواستم. منتظر پاسخ شما هستم.`;
 
 export const PriceInquirySheet = ({
   open,
@@ -53,30 +56,27 @@ export const PriceInquirySheet = ({
   const [description, setDescription] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
   const [attachmentPreview, setAttachmentPreview] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [draggingImage, setDraggingImage] = useState(false);
   const [followSupplier, setFollowSupplier] = useState(false);
-  const [shareContact, setShareContact] = useState(true);
 
-  const displayName = useMemo(
-    () => (profile ? profileDisplayName(profile) : "خریدار"),
-    [profile],
-  );
-
+  const quantityUnit = product?.minOrderUnit ?? product?.unit;
   const unitLabel =
-    product?.unit && product.unit in PRICE_UNIT_LABELS
-      ? PRICE_UNIT_LABELS[product.unit as PriceUnit]
-      : product?.unit
-        ? String(product.unit)
+    quantityUnit && quantityUnit in PRICE_UNIT_LABELS
+      ? PRICE_UNIT_LABELS[quantityUnit as PriceUnit]
+      : quantityUnit
+        ? String(quantityUnit)
         : "";
 
   useEffect(() => {
     if (!open || !product) return;
     setQuantity("");
-    setDescription(buildTemplate(product.title, displayName));
+    setDescription(buildTemplate(product.title));
     setAttachment(null);
     setAttachmentPreview(null);
+    setImageError(null);
     setFollowSupplier(false);
-    setShareContact(true);
-  }, [open, product, displayName]);
+  }, [open, product]);
 
   useEffect(() => {
     if (!attachment) {
@@ -87,6 +87,23 @@ export const PriceInquirySheet = ({
     setAttachmentPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [attachment]);
+
+  const pickImage = (file: File | null | undefined) => {
+    setImageError(null);
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setImageError("فقط فایل تصویری مجاز است.");
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_BYTES) {
+      setImageError("هر تصویر حداکثر ۸ مگابایت باشد.");
+      return;
+    }
+
+    setAttachment(file);
+  };
 
   const canSend = Boolean(product && quantity && description.trim() && !createInquiry.isPending);
 
@@ -108,7 +125,6 @@ export const PriceInquirySheet = ({
         supplierProductId: product.id,
         quantity: qty,
         description: description.trim(),
-        shareContact,
         referenceImage: attachment,
       },
       {
@@ -147,24 +163,7 @@ export const PriceInquirySheet = ({
           <h2 className="min-w-0 flex-1 text-center text-[15px] font-bold text-foreground">
             ارسال استعلام
           </h2>
-          <button
-            type="button"
-            onClick={() => void handleSubmit()}
-            disabled={!canSend}
-            className={cn(
-              "flex size-9 items-center justify-center rounded-full transition",
-              canSend
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted text-muted-foreground",
-            )}
-            aria-label="ارسال"
-          >
-            {createInquiry.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Send className="size-4" />
-            )}
-          </button>
+          <div className="size-9 shrink-0" aria-hidden />
         </header>
 
         <div className="shrink-0 border-b border-border/60 bg-muted/40 px-4 py-2.5 text-[13px] text-muted-foreground">
@@ -195,52 +194,45 @@ export const PriceInquirySheet = ({
           </div>
         ) : null}
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
           <Textarea
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            rows={7}
-            className="min-h-[9rem] resize-none border-0 bg-transparent p-0 text-[14px] leading-7 shadow-none focus-visible:ring-0"
+            rows={5}
+            className="min-h-[7rem] resize-none rounded-xl border-border/80 bg-muted/20 text-[14px] leading-7"
             placeholder="پیام خود را بنویسید..."
           />
 
-          <div className="mt-4 flex items-end gap-3">
-            <label className="block min-w-0 flex-1 space-y-1.5">
-              <span className="text-[12px] font-medium text-foreground">مقدار موردنیاز</span>
-              <div className="flex items-center gap-2">
-                <Input
-                  inputMode="decimal"
-                  dir="ltr"
-                  value={quantity}
-                  onChange={(event) => setQuantity(event.target.value)}
-                  placeholder="مثلاً 10"
-                  className="rounded-xl"
-                  required
-                />
-                {unitLabel ? (
-                  <span className="shrink-0 text-[12px] text-muted-foreground">{unitLabel}</span>
-                ) : null}
-              </div>
+          <div className="mt-4 space-y-1.5">
+            <label className="text-[13px] font-medium text-foreground" htmlFor="inquiry-quantity">
+              مقدار موردنیاز
             </label>
-
-            <div className="shrink-0">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(event) => {
-                  const file = event.target.files?.[0] ?? null;
-                  setAttachment(file);
-                  event.target.value = "";
-                }}
+            <div className="flex items-center gap-2">
+              <Input
+                id="inquiry-quantity"
+                inputMode="decimal"
+                dir="ltr"
+                value={quantity}
+                onChange={(event) => setQuantity(event.target.value)}
+                placeholder="مثلاً 10"
+                className="rounded-xl"
+                required
               />
-              {attachmentPreview ? (
-                <button
-                  type="button"
-                  onClick={() => setAttachment(null)}
-                  className="relative size-16 overflow-hidden rounded-xl border border-border"
-                >
+              {unitLabel ? (
+                <span className="shrink-0 text-[12px] text-muted-foreground">{unitLabel}</span>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="mt-4 space-y-2">
+            <p className="text-[13px] font-medium text-foreground">
+              عکس نمونه{" "}
+              <span className="font-normal text-muted-foreground">— اختیاری</span>
+            </p>
+
+            {attachmentPreview ? (
+              <div className="relative overflow-hidden rounded-xl">
+                <div className="relative aspect-[4/3] w-full">
                   <Image
                     src={attachmentPreview}
                     alt=""
@@ -248,43 +240,94 @@ export const PriceInquirySheet = ({
                     unoptimized
                     className="object-cover"
                   />
-                  <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[10px] text-white">
-                    حذف
-                  </span>
-                </button>
-              ) : (
+                </div>
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex size-16 items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 text-muted-foreground transition hover:bg-muted/50"
-                  aria-label="افزودن تصویر"
+                  onClick={() => {
+                    setAttachment(null);
+                    setImageError(null);
+                    if (fileInputRef.current) fileInputRef.current.value = "";
+                  }}
+                  className="absolute left-2 top-2 inline-flex size-8 items-center justify-center rounded-full bg-black/55 text-white"
+                  aria-label="حذف تصویر"
                 >
-                  <Plus className="size-6" strokeWidth={1.75} />
+                  <Trash2 className="size-3.5" />
                 </button>
-              )}
-            </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={createInquiry.isPending}
+                onClick={() => fileInputRef.current?.click()}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setDraggingImage(true);
+                }}
+                onDragLeave={() => setDraggingImage(false)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setDraggingImage(false);
+                  pickImage(event.dataTransfer.files?.[0]);
+                }}
+                className={cn(
+                  "flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-primary transition hover:border-primary/50 hover:bg-primary/10 disabled:opacity-60",
+                  draggingImage
+                    ? "border-primary/60 bg-primary/10"
+                    : "border-primary/30 bg-primary/5",
+                )}
+              >
+                <ImagePlus className="size-6" />
+                <span className="text-sm font-semibold">افزودن یا کشیدن تصویر</span>
+                <span className="text-xs text-muted-foreground">
+                  JPG، PNG یا WebP — حداکثر ۸ مگابایت
+                </span>
+              </button>
+            )}
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              disabled={createInquiry.isPending}
+              onChange={(event) => {
+                pickImage(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+            />
+
+            {imageError ? (
+              <p className="text-sm font-medium text-destructive">{imageError}</p>
+            ) : null}
           </div>
 
-          <div className="mt-5 space-y-3 border-t border-border/60 pt-4">
-            <label className="flex items-start gap-2.5 text-[12px] leading-6 text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={followSupplier}
-                onChange={(event) => setFollowSupplier(event.target.checked)}
-                className="mt-1 size-4 shrink-0 rounded border-border"
-              />
-              <span>این تأمین‌کننده را دنبال کن تا از محصولات و پیشنهادهای جدیدش باخبر شوم.</span>
-            </label>
-            <label className="flex items-start gap-2.5 text-[12px] leading-6 text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={shareContact}
-                onChange={(event) => setShareContact(event.target.checked)}
-                className="mt-1 size-4 shrink-0 rounded border-border"
-              />
-              <span>شماره تماس پروفایل من با این تأمین‌کننده به اشتراک گذاشته شود.</span>
-            </label>
-          </div>
+          <label className="mt-5 flex items-start gap-2.5 text-[12px] leading-6 text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={followSupplier}
+              onChange={(event) => setFollowSupplier(event.target.checked)}
+              className="mt-1 size-4 shrink-0 rounded border-border"
+            />
+            <span>این تأمین‌کننده را دنبال کن تا از محصولات و پیشنهادهای جدیدش باخبر شوم.</span>
+          </label>
+        </div>
+
+        <div className="shrink-0 border-t border-border/70 bg-background px-4 py-3">
+          <Button
+            type="button"
+            className="w-full rounded-xl py-5"
+            disabled={!canSend}
+            onClick={() => void handleSubmit()}
+          >
+            {createInquiry.isPending ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                در حال ارسال...
+              </>
+            ) : (
+              "ارسال استعلام"
+            )}
+          </Button>
         </div>
       </SheetContent>
     </Sheet>

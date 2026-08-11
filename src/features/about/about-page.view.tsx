@@ -2,6 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 
+import { TrustSeals } from "@/components/app-header/components/trust-seals";
 import { Image } from "@/components/app-image";
 import {
   ABOUT_BODY,
@@ -19,7 +20,6 @@ export const AboutPageView = () => {
       <div className="border-b border-gray-700 px-3 py-3">
         <div className="relative flex w-full items-center justify-between">
           <button
-            type="button"
             onClick={goBack}
             className="flex w-8 justify-end text-gray-700"
             aria-label="بازگشت"
@@ -33,7 +33,7 @@ export const AboutPageView = () => {
         </div>
       </div>
 
-      <div className="flex w-full flex-col items-center justify-center px-4">
+      <div className="flex w-full flex-1 flex-col items-center justify-center px-4">
         <div className="mt-6 w-full">
           <Image
             src={ABOUT_HERO_IMAGE}
@@ -51,7 +51,11 @@ export const AboutPageView = () => {
         </div>
       </div>
 
-      <div className="flex w-full items-center justify-center pb-2">
+      <div className="mt-auto w-full px-4 pb-4">
+        <TrustSeals className="border-t-0 pt-2" />
+      </div>
+
+      <div className="flex w-full items-center justify-center pb-4">
         <span className="font-[550] text-gray-700">نسخه: {APP_VERSION}</span>
       </div>
     </div>

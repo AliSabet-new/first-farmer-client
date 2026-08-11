@@ -13,10 +13,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import { TagChipInput } from "@/components/tag-chip-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { useMyBusinessById } from "@/features/businesses/api/use-my-business.api";
 import {
@@ -28,7 +26,19 @@ import {
   useCreateSpecialtyVerification,
   useSupplierTrustSummary,
 } from "@/features/trust/api/use-supplier-trust.api";
-import type { SpecialtyFieldDef, SpecialtyFormStep } from "@/features/trust/trust.types";
+import {
+  RequiredMark,
+  SpecialtyFieldControl,
+} from "@/features/trust/components/supplier-specialty-field-control.view";
+import {
+  buildPrefillByRole,
+  buildPrefillShared,
+  clearSpecialtyDraft,
+  computeSpecialtyCompletion,
+  readSpecialtyDraft,
+  type SharedSpecialtyState,
+} from "@/features/trust/supplier-specialty-form.shared";
+import type { SpecialtyFormStep } from "@/features/trust/trust.types";
 import { TRUST_LEVEL, TRUST_LEVEL_LABELS } from "@/features/trust/trust.types";
 import { Z_INDEX } from "@/constants";
 import { nationalIdLiveMessage } from "@/lib/iran-national-id";
@@ -40,139 +50,6 @@ const STAGE2_STEPS = [
   { id: "documents", label: "مدارک" },
   { id: "review", label: "بازبینی" },
 ] as const;
-
-type SharedSpecialtyState = {
-  about: string;
-  mainProducts: string[];
-  yearsOfExperience?: number;
-  facilityNotes?: string;
-};
-
-const SHARED_SPECIALTY_FIELDS: SpecialtyFieldDef[] = [
-  {
-    key: "about",
-    label: "معرفی تخصصی کسب‌وکار",
-    type: "textarea",
-    placeholder: "توانایی‌ها، مزیت رقابتی و حوزه تخصصی خود را توضیح دهید",
-    helperText: "این متن در تب «درباره ما» نمایش داده می‌شود.",
-  },
-  {
-    key: "mainProducts",
-    label: "محصولات اصلی",
-    type: "tags",
-    placeholder: "مثلاً گندم، جو، کود اوره",
-    helperText: "در صورت خالی بودن از محصولات مرحله اول استفاده می‌شود.",
-  },
-  {
-    key: "yearsOfExperience",
-    label: "سابقه فعالیت",
-    type: "number",
-    unit: "سال",
-    placeholder: "۵",
-  },
-  {
-    key: "facilityNotes",
-    label: "امکانات و زیرساخت",
-    type: "textarea",
-    placeholder: "انبار، سردخانه، ناوگان حمل، خط بسته‌بندی و...",
-    helperText: "اختیاری — به خریداران کمک می‌کند ظرفیت شما را بهتر بشناسند.",
-  },
-];
-
-
-const asStringArray = (value: unknown): string[] => {
-  if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === "string");
-};
-
-const RequiredMark = () => (
-  <span className="text-destructive" aria-hidden>
-    *
-  </span>
-);
-
-const FieldControl = ({
-  field,
-  value,
-  onChange,
-  disabled,
-}: {
-  field: SpecialtyFieldDef;
-  value: unknown;
-  onChange: (next: unknown) => void;
-  disabled?: boolean;
-}) => {
-  if (field.type === "textarea") {
-    return (
-      <Textarea
-        className="mt-1.5 min-h-24 rounded-2xl"
-        rows={4}
-        placeholder={field.placeholder}
-        disabled={disabled}
-        value={typeof value === "string" ? value : ""}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    );
-  }
-  if (field.type === "number") {
-    return (
-      <Input
-        className="mt-1.5 h-12 rounded-2xl"
-        type="number"
-        inputMode="numeric"
-        min={0}
-        max={80}
-        placeholder={field.placeholder}
-        disabled={disabled}
-        value={value == null || value === "" ? "" : String(value)}
-        onChange={(event) => {
-          const raw = event.target.value;
-          onChange(raw === "" ? undefined : Number(raw));
-        }}
-      />
-    );
-  }
-  if (field.type === "tags" || field.type === "multi_select") {
-    return (
-      <div className="mt-1.5">
-        <TagChipInput
-          value={asStringArray(value)}
-          onChange={onChange}
-          suggestions={(field.options ?? []).map((option) => option.value)}
-          placeholder={field.placeholder || "افزودن…"}
-          disabled={disabled}
-        />
-      </div>
-    );
-  }
-  if (field.type === "select") {
-    return (
-      <select
-        className="mt-1.5 flex h-12 w-full rounded-2xl border border-input bg-background px-3.5 text-sm"
-        disabled={disabled}
-        value={typeof value === "string" ? value : ""}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        <option value="">انتخاب کنید</option>
-        {(field.options ?? []).map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    );
-  }
-  return (
-    <Input
-      className="mt-1.5 h-12 rounded-2xl"
-      type="text"
-      placeholder={field.placeholder}
-      disabled={disabled}
-      value={value == null ? "" : String(value)}
-      onChange={(event) => onChange(event.target.value)}
-    />
-  );
-};
 
 const SectionCard = ({
   title,
@@ -227,36 +104,16 @@ export const SupplierStage2CompletePageView = ({
   );
 
   const prefillShared = useMemo((): SharedSpecialtyState => {
-    const profile = trust?.prefill?.specialtyProfile;
-    return {
-      about:
-        typeof profile?.shared?.about === "string"
-          ? profile.shared.about
-          : (business?.description ?? ""),
-      mainProducts: asStringArray(profile?.shared?.mainProducts ?? business?.interestTags),
-      yearsOfExperience:
-        typeof profile?.shared?.yearsOfExperience === "number"
-          ? profile.shared.yearsOfExperience
-          : business?.yearsOfExperience ?? undefined,
-      facilityNotes:
-        typeof profile?.shared?.facilityNotes === "string"
-          ? profile.shared.facilityNotes
-          : undefined,
-    };
-  }, [trust, business]);
+    const draft = readSpecialtyDraft(businessId);
+    return buildPrefillShared(trust, business, draft?.shared);
+  }, [trust, business, businessId]);
 
-  const [sharedOverride, setSharedOverride] = useState<SharedSpecialtyState | null>(null);
-  const shared = sharedOverride ?? prefillShared;
+  const shared = prefillShared;
 
   const prefillByRole = useMemo(() => {
-    const profile = trust?.prefill?.specialtyProfile;
-    const nextByRole: Record<string, Record<string, unknown>> = {};
-    for (const step of roleSteps) {
-      if (!step.role) continue;
-      nextByRole[step.role] = { ...(profile?.byRole?.[step.role] ?? {}) };
-    }
-    return nextByRole;
-  }, [trust, roleSteps]);
+    const draft = readSpecialtyDraft(businessId);
+    return buildPrefillByRole(trust, roleSteps, draft?.byRole);
+  }, [trust, roleSteps, businessId]);
 
   const [byRoleOverride, setByRoleOverride] = useState<Record<
     string,
@@ -280,42 +137,10 @@ export const SupplierStage2CompletePageView = ({
         ? identityReady
         : true;
 
-  const setSharedField = (key: keyof SharedSpecialtyState, value: unknown) => {
-    setSharedOverride((prev) => ({
-      ...(prev ?? prefillShared),
-      [key]: value,
-    }));
-  };
-
-  const specialtyCompletion = useMemo(() => {
-    let filled = 0;
-    let total = 0;
-
-    for (const field of SHARED_SPECIALTY_FIELDS) {
-      total += 1;
-      const value = shared[field.key as keyof SharedSpecialtyState];
-      if (field.type === "tags") {
-        if (asStringArray(value).length > 0) filled += 1;
-      } else if (field.type === "number") {
-        if (typeof value === "number" && value > 0) filled += 1;
-      } else if (typeof value === "string" && value.trim().length > 0) {
-        filled += 1;
-      }
-    }
-
-    for (const step of roleSteps) {
-      if (!step.role) continue;
-      for (const field of step.fields) {
-        total += 1;
-        const value = byRole[step.role]?.[field.key];
-        if (Array.isArray(value) ? value.length > 0 : value != null && String(value).trim() !== "") {
-          filled += 1;
-        }
-      }
-    }
-
-    return total > 0 ? Math.round((filled / total) * 100) : 0;
-  }, [shared, byRole, roleSteps]);
+  const specialtyCompletion = useMemo(
+    () => computeSpecialtyCompletion(shared, byRole, roleSteps),
+    [shared, byRole, roleSteps],
+  );
 
   const setRoleField = (role: string, key: string, value: unknown) => {
     setByRoleOverride((prev) => {
@@ -354,7 +179,10 @@ export const SupplierStage2CompletePageView = ({
         documents: newDocs,
       },
       {
-        onSuccess: () => setSubmitted(true),
+        onSuccess: () => {
+          clearSpecialtyDraft(businessId);
+          setSubmitted(true);
+        },
       },
     );
   };
@@ -497,34 +325,6 @@ export const SupplierStage2CompletePageView = ({
               </div>
             </div>
 
-            <SectionCard
-              title="اطلاعات عمومی کسب‌وکار"
-              description="این اطلاعات در پروفایل عمومی شما نمایش داده می‌شود."
-              icon={<FileText className="size-4" />}
-            >
-              {SHARED_SPECIALTY_FIELDS.map((field) => (
-                <div key={field.key}>
-                  <label className="text-sm font-medium">
-                    {field.label}
-                    {field.unit ? (
-                      <span className="mr-1 text-[11px] font-normal text-muted-foreground">
-                        ({field.unit})
-                      </span>
-                    ) : null}
-                  </label>
-                  {field.helperText ? (
-                    <p className="mt-1 text-[11px] text-muted-foreground">{field.helperText}</p>
-                  ) : null}
-                  <FieldControl
-                    field={field}
-                    value={shared[field.key as keyof SharedSpecialtyState]}
-                    onChange={(next) => setSharedField(field.key as keyof SharedSpecialtyState, next)}
-                    disabled={isPending}
-                  />
-                </div>
-              ))}
-            </SectionCard>
-
             {roleSteps.length === 0 ? (
               <div className="rounded-2xl border bg-white p-4 text-sm text-muted-foreground">
                 زمینه فعالیتی برای این کسب‌وکار ثبت نشده است.
@@ -550,7 +350,7 @@ export const SupplierStage2CompletePageView = ({
                       {field.helperText ? (
                         <p className="mt-1 text-[11px] text-muted-foreground">{field.helperText}</p>
                       ) : null}
-                      <FieldControl
+                      <SpecialtyFieldControl
                         field={field}
                         value={step.role ? byRole[step.role]?.[field.key] : undefined}
                         onChange={(next) => step.role && setRoleField(step.role, field.key, next)}

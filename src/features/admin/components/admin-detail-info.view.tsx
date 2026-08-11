@@ -35,6 +35,5 @@ export const buildListingDetailItems = (record: Record<string, unknown>) => [
   },
   { label: "شهر", value: record.cityName != null ? String(record.cityName) : null },
   { label: "استان", value: record.provinceName != null ? String(record.provinceName) : null },
-  { label: "تاریخ ایجاد", value: toPersianDate(record.createdAt as string) },
   { label: "تاریخ انتشار", value: toPersianDate(record.publishedAt as string) },
 ];

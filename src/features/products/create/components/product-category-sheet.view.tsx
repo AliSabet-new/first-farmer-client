@@ -132,6 +132,7 @@ export const ProductCategorySheet = ({
         {step === "browse" ? (
           <MobileSearchListPanel
             title={browseTitle}
+            autoFocusSearch={false}
             onBack={() => {
               if (stack.length > 0) {
                 setStack((current) => current.slice(0, -1));

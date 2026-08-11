@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { Image } from "@/components/app-image";
 import { Play } from "lucide-react";
 import { PhotoSlider } from "react-photo-view";
@@ -14,16 +15,25 @@ import {
   PROMOTION_TIER,
 } from "@/lib/listing-promotion";
 import { cn } from "@/lib/utils";
+import { Z_INDEX } from "@/constants";
 
 import { NO_PRODUCT_IMAGE } from "@/features/ads/api/listing-media.utils";
 import type { ProductDetail } from "@/features/products/api/product-detail.types";
 import { ListingVideoPlayer } from "@/features/video/components/listing-video-player.view";
-import { toListingVideo } from "@/features/video/utils/listing-video.utils";
+import {
+  resolveListingEmbedUrl,
+  resolveListingStreamUrl,
+  toListingVideo,
+} from "@/features/video/utils/listing-video.utils";
 
 import "swiper/css";
 import "react-photo-view/dist/react-photo-view.css";
 
 const GALLERY_HEIGHT = "h-[322px]";
+
+const subscribeNoop = () => () => {};
+const clientTrue = () => true;
+const serverFalse = () => false;
 
 type ProductDetailGalleryProps = {
   product: ProductDetail;
@@ -46,19 +56,53 @@ export const ProductDetailGallery = ({
 }: ProductDetailGalleryProps) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [swiperRef, setSwiperRef] = useState<SwiperType | null>(null);
+  const portalReady = useSyncExternalStore(subscribeNoop, clientTrue, serverFalse);
 
   const photoUrls = useMemo(() => product.images.map((image) => image.url), [product.images]);
   const sliderImages = useMemo(
     () => photoUrls.map((src, index) => ({ src, key: index })),
     [photoUrls],
   );
-  const hasVideo = Boolean(product.video);
+  const listingVideo = useMemo(() => {
+    const video = product.video;
+    if (!video) return null;
+
+    const publicId = video.publicId?.trim() || `listing-${product.id}-video`;
+    const candidate = toListingVideo({
+      publicId,
+      title: video.title ?? null,
+      status: video.status ?? "ready",
+      playerUrl: video.playerUrl ?? null,
+      hlsUrl: video.hlsUrl ?? null,
+      mp4Url: video.mp4Url ?? null,
+      thumbnailUrl: video.thumbnailUrl ?? null,
+    });
+
+    // Legacy media rows may only expose a file URL — treat it as a stream candidate.
+    if (!resolveListingStreamUrl(candidate) && !resolveListingEmbedUrl(candidate)) {
+      if (video.url && (video.mediaKind === "VIDEO" || Boolean(video.publicId))) {
+        if (/\.m3u8(\?|$)/i.test(video.url)) {
+          candidate.hlsUrl = video.url;
+        } else if (/\.(mp4|webm|ogg|mov)(\?|$)/i.test(video.url)) {
+          candidate.mp4Url = video.url;
+        } else {
+          candidate.playerUrl = video.url;
+        }
+      }
+    }
+
+    if (!resolveListingStreamUrl(candidate) && !resolveListingEmbedUrl(candidate)) {
+      return null;
+    }
+
+    return candidate;
+  }, [product.id, product.video]);
+
+  const hasVideo = Boolean(listingVideo);
   const hasPhotos = photoUrls.length > 0;
   const hasNoMedia = !hasVideo && !hasPhotos;
-  const videoCover = product.video?.thumbnailUrl ?? product.images[0]?.url ?? null;
-  const listingVideo = product.video?.publicId
-    ? toListingVideo({ ...product.video, publicId: product.video.publicId })
-    : null;
+  const videoCover =
+    listingVideo?.thumbnailUrl ?? product.video?.thumbnailUrl ?? product.images[0]?.url ?? null;
 
   const {
     visiblePhotoIndex,
@@ -73,7 +117,6 @@ export const ProductDetailGallery = ({
   const syncSwiperToPhotoIndex = useCallback(
     (photoIndex: number) => {
       const swiperIndex = hasVideo ? photoIndex + 1 : photoIndex;
-      setActiveIndex(swiperIndex);
       swiperRef?.slideTo(swiperIndex);
     },
     [hasVideo, swiperRef],
@@ -81,9 +124,22 @@ export const ProductDetailGallery = ({
 
   const syncSwiperToVideo = useCallback(() => {
     if (!hasVideo) return;
-    setActiveIndex(0);
     swiperRef?.slideTo(0);
   }, [hasVideo, swiperRef]);
+
+  // Keep the carousel in sync with URL-driven lightbox/video open state.
+  // slideTo updates Swiper; onSlideChange keeps activeIndex current.
+  useEffect(() => {
+    if (visiblePhotoIndex >= 0) {
+      syncSwiperToPhotoIndex(visiblePhotoIndex);
+    }
+  }, [visiblePhotoIndex, syncSwiperToPhotoIndex]);
+
+  useEffect(() => {
+    if (videoOpen) {
+      syncSwiperToVideo();
+    }
+  }, [videoOpen, syncSwiperToVideo]);
 
   const getPhotoCountLabel = () => {
     if (!hasPhotos) return "";
@@ -98,18 +154,6 @@ export const ProductDetailGallery = ({
 
   const showBadge = shouldShowGalleryBadge(product);
   const badgeTone = showBadge ? getPromotionBadgeTone(product.promotionTier) : null;
-
-  useEffect(() => {
-    if (visiblePhotoIndex >= 0) {
-      syncSwiperToPhotoIndex(visiblePhotoIndex);
-    }
-  }, [visiblePhotoIndex, syncSwiperToPhotoIndex]);
-
-  useEffect(() => {
-    if (videoOpen) {
-      syncSwiperToVideo();
-    }
-  }, [videoOpen, syncSwiperToVideo]);
 
   return (
     <>
@@ -256,27 +300,37 @@ export const ProductDetailGallery = ({
         bannerVisible={false}
       />
 
-      {videoOpen && listingVideo ? (
-        <div className="fixed inset-0 z-[400] flex items-center justify-center bg-black/90 p-4">
-          <button
-            type="button"
-            onClick={closeVideo}
-            className="absolute left-4 top-4 rounded-full bg-white/10 px-3 py-1.5 text-sm text-white"
-          >
-            بستن
-          </button>
-          <div className="relative aspect-video w-full max-w-md overflow-hidden rounded-xl bg-black">
-            <ListingVideoPlayer
-              video={listingVideo}
-              autoPlay
-              controls
-              playsInline
-              poster={listingVideo.thumbnailUrl}
-              className="h-full w-full"
-            />
-          </div>
-        </div>
-      ) : null}
+      {videoOpen && listingVideo && portalReady
+        ? createPortal(
+            <div
+              className="fixed inset-0 flex items-center justify-center bg-black/90 p-4"
+              style={{ zIndex: Z_INDEX.overlay + 100 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="پخش ویدیو"
+            >
+              <button
+                type="button"
+                onClick={closeVideo}
+                className="absolute left-4 top-4 rounded-full bg-white/10 px-3 py-1.5 text-sm text-white"
+              >
+                بستن
+              </button>
+              <div className="relative aspect-video w-full max-w-md overflow-hidden rounded-xl bg-black">
+                <ListingVideoPlayer
+                  video={listingVideo}
+                  autoPlay
+                  muted
+                  controls
+                  playsInline
+                  poster={listingVideo.thumbnailUrl ?? videoCover}
+                  className="h-full w-full"
+                />
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 };

@@ -4,10 +4,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Image } from "@/components/app-image";
 import { ImagePlus, Trash2 } from "lucide-react";
 import type { UseFormReturn } from "react-hook-form";
+import { useWatch } from "react-hook-form";
 
-import { ChipSearchMultiSelect } from "@/components/chip-search-multi-select";
-import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
-import { SearchMultiSelect } from "@/components/search-multi-select";
 import { SearchSelect } from "@/components/search-select";
 import {
   FormControl,
@@ -19,27 +17,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { PriceUnit } from "@/features/businesses/types";
-import {
-  MARKETPLACE_DELIVERY_MODE_LABELS,
-  MARKETPLACE_PRICE_PREFERENCE_LABELS,
-  SUPPLIER_ROLE_LABELS,
-} from "@/features/businesses/utils/marketplace-labels.utils";
-import { useCatalogProducts } from "@/features/catalog/api/use-catalog-products.api";
-import { ProductDatePicker } from "@/features/products/create/components/product-date-picker.view";
-import { ProductPriceInput } from "@/features/products/create/components/product-price-input.view";
 import { ProductWeightInput } from "@/features/products/create/components/product-weight-input.view";
 import {
   ACTIVE_DAY_PRESETS,
   CUSTOM_ACTIVE_DAYS_ID,
-  DELIVERY_OPTIONS,
   MAX_IMAGE_BYTES,
-  PRICE_OPTIONS,
-  PRODUCT_SUGGESTIONS,
-  PRODUCT_TYPE_OPTIONS,
   QUANTITY_UNITS,
-  TARGET_ROLE_OPTIONS,
   type SupplyRequestFormValues,
-  toUniqueOptions,
 } from "@/features/marketplace/components/supply-request-form.shared";
 import { cn } from "@/lib/utils";
 
@@ -67,10 +51,6 @@ const searchSelectConfig = {
 export type SupplyRequestFormFieldsProps = {
   form: UseFormReturn<SupplyRequestFormValues>;
   isPending?: boolean;
-  locationLabel?: string;
-  provincesLoading?: boolean;
-  onOpenLocation: () => void;
-  showTargetSupplierRoles?: boolean;
   compact?: boolean;
   referenceImage: File | null;
   onReferenceImageChange: (file: File | null) => void;
@@ -83,10 +63,6 @@ export type SupplyRequestFormFieldsProps = {
 export const SupplyRequestFormFields = ({
   form,
   isPending = false,
-  locationLabel,
-  provincesLoading = false,
-  onOpenLocation,
-  showTargetSupplierRoles = true,
   compact = false,
   referenceImage,
   onReferenceImageChange,
@@ -95,53 +71,22 @@ export const SupplyRequestFormFields = ({
   customActiveDaysInput,
   onCustomActiveDaysInputChange,
 }: SupplyRequestFormFieldsProps) => {
-  const { data: catalogProducts = [] } = useCatalogProducts();
   const imageInputRef = useRef<HTMLInputElement>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const [draggingImage, setDraggingImage] = useState(false);
 
-  const unit = form.watch("unit");
-  const deliveryMode = form.watch("deliveryMode");
-  const pricePreference = form.watch("pricePreference");
-  const activeDays = form.watch("activeDays");
-
-  const productOptions = useMemo(() => {
-    const fromCatalog = catalogProducts.map((item) => item.name).filter(Boolean);
-    return toUniqueOptions([...PRODUCT_SUGGESTIONS, ...fromCatalog]);
-  }, [catalogProducts]);
-
-  const productTypeOptions = useMemo(
-    () => toUniqueOptions([...PRODUCT_TYPE_OPTIONS]),
-    [],
+  const imagePreview = useMemo(
+    () => (referenceImage ? URL.createObjectURL(referenceImage) : null),
+    [referenceImage],
   );
 
-  const deliverySelectOptions = useMemo<SelectOption[]>(
-    () =>
-      DELIVERY_OPTIONS.map((id) => ({
-        id,
-        label: MARKETPLACE_DELIVERY_MODE_LABELS[id],
-      })),
-    [],
-  );
+  useEffect(() => {
+    if (!imagePreview?.startsWith("blob:")) return;
+    return () => URL.revokeObjectURL(imagePreview);
+  }, [imagePreview]);
 
-  const priceSelectOptions = useMemo<SelectOption[]>(
-    () =>
-      PRICE_OPTIONS.map((id) => ({
-        id,
-        label: MARKETPLACE_PRICE_PREFERENCE_LABELS[id],
-      })),
-    [],
-  );
-
-  const targetRoleOptions = useMemo(
-    () =>
-      TARGET_ROLE_OPTIONS.map((role) => ({
-        id: role,
-        label: SUPPLIER_ROLE_LABELS[role],
-      })),
-    [],
-  );
+  const unit = useWatch({ control: form.control, name: "unit" });
+  const activeDays = useWatch({ control: form.control, name: "activeDays" });
 
   const activeDayOptions = useMemo<SelectOption[]>(
     () => [
@@ -159,17 +104,6 @@ export const SupplyRequestFormFields = ({
     : activeDays != null
       ? String(activeDays)
       : null;
-
-  useEffect(() => {
-    if (!referenceImage) {
-      setImagePreview(null);
-      return;
-    }
-
-    const nextUrl = URL.createObjectURL(referenceImage);
-    setImagePreview(nextUrl);
-    return () => URL.revokeObjectURL(nextUrl);
-  }, [referenceImage]);
 
   const pickImage = (file: File | null | undefined) => {
     setImageError(null);
@@ -197,24 +131,19 @@ export const SupplyRequestFormFields = ({
         control={form.control}
         name="title"
         rules={{
-          required: "نام محصول الزامی است",
-          minLength: { value: 2, message: "حداقل ۲ کاراکتر" },
+          required: "محصول مورد نیاز الزامی است",
+          minLength: { value: 3, message: "حداقل ۳ کاراکتر" },
         }}
         render={({ field }) => (
           <FormItem>
+            <FormLabel className={labelClass}>
+              <RequiredFieldLabel>محصول مورد نیاز</RequiredFieldLabel>
+            </FormLabel>
             <FormControl>
-              <SearchMultiSelect
-                label="نام محصول"
-                required
-                hint="جستجو کنید و انتخاب کنید؛ در صورت نیاز مورد جدید بسازید"
-                placeholder="انتخاب محصول"
-                searchPlaceholder="جستجوی محصول..."
-                options={productOptions}
-                value={field.value?.trim() ? [field.value.trim()] : []}
-                onChange={(next) => field.onChange(next[0] ?? "")}
-                allowCustom
-                maxItems={1}
+              <Input
+                {...field}
                 disabled={isPending}
+                placeholder="مثلاً گوجه فرنگی درجه یک"
               />
             </FormControl>
             <FormMessage />
@@ -227,18 +156,17 @@ export const SupplyRequestFormFields = ({
         name="productType"
         render={({ field }) => (
           <FormItem>
+            <FormLabel className={labelClass}>
+              رقم/نوع محصول{" "}
+              <span className="font-normal text-muted-foreground">
+                — اختیاری
+              </span>
+            </FormLabel>
             <FormControl>
-              <SearchMultiSelect
-                label="نوع محصول"
-                hint="اختیاری — مثلاً صادراتی یا درجه یک"
-                placeholder="انتخاب نوع محصول"
-                searchPlaceholder="جستجوی نوع محصول..."
-                options={productTypeOptions}
-                value={field.value?.trim() ? [field.value.trim()] : []}
-                onChange={(next) => field.onChange(next[0] ?? "")}
-                allowCustom
-                maxItems={1}
+              <Input
+                {...field}
                 disabled={isPending}
+                placeholder="مثلاً صادراتی، گلخانه‌ای، گوجه 8320"
               />
             </FormControl>
           </FormItem>
@@ -275,72 +203,6 @@ export const SupplyRequestFormFields = ({
         )}
       />
 
-      <FormItem>
-        <MobileSearchPickerRow
-          label="محل تحویل"
-          required
-          value={locationLabel}
-          placeholder="انتخاب استان و شهر"
-          isLoading={provincesLoading}
-          onClick={onOpenLocation}
-        />
-        {form.formState.errors.cityId?.message ? (
-          <p className="text-sm font-medium text-destructive">
-            {form.formState.errors.cityId.message}
-          </p>
-        ) : null}
-      </FormItem>
-
-      <div className="space-y-2">
-        <SearchSelect
-          label="زمان تحویل"
-          placeholder="انتخاب زمان تحویل"
-          searchPlaceholder="جستجوی زمان تحویل..."
-          data={deliverySelectOptions}
-          value={deliveryMode}
-          disabled={isPending}
-          config={searchSelectConfig}
-          onChange={(value) => {
-            if (!value) return;
-            form.setValue("deliveryMode", value as SupplyRequestFormValues["deliveryMode"], {
-              shouldValidate: true,
-            });
-            if (value !== "EXACT_DATE") {
-              form.setValue("deadlineAt", "");
-              form.clearErrors("deadlineAt");
-            }
-          }}
-        />
-        {deliveryMode === "EXACT_DATE" ? (
-          <FormField
-            control={form.control}
-            name="deadlineAt"
-            rules={{ required: "تاریخ تحویل را مشخص کنید" }}
-            render={({ field }) => (
-              <FormItem>
-                <div className="space-y-1.5">
-                  <FormLabel className={labelClass}>
-                    <RequiredFieldLabel>تاریخ تحویل</RequiredFieldLabel>
-                  </FormLabel>
-                  <ProductDatePicker
-                    value={field.value || undefined}
-                    disabled={isPending}
-                    minYearOffset={0}
-                    maxYearOffset={2}
-                    onChange={(iso) => {
-                      field.onChange(iso);
-                      form.clearErrors("deadlineAt");
-                    }}
-                    onClear={() => field.onChange("")}
-                  />
-                </div>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        ) : null}
-      </div>
-
       <FormField
         control={form.control}
         name="description"
@@ -376,7 +238,13 @@ export const SupplyRequestFormFields = ({
         {imagePreview ? (
           <div className="relative overflow-hidden rounded-xl">
             <div className="relative aspect-[4/3] w-full max-w-xs">
-              <Image src={imagePreview} alt="" fill unoptimized className="object-cover" />
+              <Image
+                src={imagePreview}
+                alt=""
+                fill
+                unoptimized
+                className="object-cover"
+              />
             </div>
             <button
               type="button"
@@ -415,7 +283,9 @@ export const SupplyRequestFormFields = ({
           >
             <ImagePlus className="size-6" />
             <span className="text-sm font-semibold">افزودن یا کشیدن تصویر</span>
-            <span className="text-xs text-muted-foreground">JPG، PNG یا WebP — حداکثر ۸ مگابایت</span>
+            <span className="text-xs text-muted-foreground">
+              JPG، PNG یا WebP — حداکثر ۸ مگابایت
+            </span>
           </button>
         )}
 
@@ -438,74 +308,7 @@ export const SupplyRequestFormFields = ({
 
       <div className="space-y-2">
         <SearchSelect
-          label="قیمت"
-          placeholder="انتخاب وضعیت قیمت"
-          searchPlaceholder="جستجوی وضعیت قیمت..."
-          data={priceSelectOptions}
-          value={pricePreference}
-          disabled={isPending}
-          config={searchSelectConfig}
-          onChange={(value) => {
-            if (!value) return;
-            form.setValue("pricePreference", value as SupplyRequestFormValues["pricePreference"], {
-              shouldValidate: true,
-            });
-            if (value !== "HAS_PRICE") {
-              form.setValue("budgetPrice", undefined);
-              form.clearErrors("budgetPrice");
-            }
-          }}
-        />
-        {pricePreference === "HAS_PRICE" ? (
-          <FormField
-            control={form.control}
-            name="budgetPrice"
-            rules={{ required: "قیمت پیشنهادی را وارد کنید" }}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className={labelClass}>
-                  <RequiredFieldLabel>قیمت پیشنهادی</RequiredFieldLabel>
-                </FormLabel>
-                <FormControl>
-                  <ProductPriceInput
-                    value={field.value}
-                    disabled={isPending}
-                    onChange={field.onChange}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        ) : null}
-      </div>
-
-      {showTargetSupplierRoles ? (
-        <FormField
-          control={form.control}
-          name="targetSupplierRoles"
-          render={({ field }) => (
-            <FormItem>
-              <FormControl>
-                <ChipSearchMultiSelect
-                  label="تأمین‌کنندگان هدف"
-                  hint="مشخص کنید چه نوع تأمین‌کننده‌هایی پیشنهاد بدهند"
-                  placeholder="انتخاب تأمین‌کنندگان هدف"
-                  options={targetRoleOptions}
-                  value={field.value}
-                  onChange={(next) => field.onChange(next as SupplyRequestFormValues["targetSupplierRoles"])}
-                  disabled={isPending}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      ) : null}
-
-      <div className="space-y-2">
-        <SearchSelect
-          label="مدت فعال بودن درخواست"
+          label="مدت اعتبار درخواست"
           placeholder="انتخاب مدت فعال بودن"
           searchPlaceholder="جستجوی مدت..."
           data={activeDayOptions}
@@ -525,16 +328,26 @@ export const SupplyRequestFormFields = ({
                     ? String(activeDays)
                     : ""),
               );
-              form.setValue("activeDays", undefined, { shouldValidate: true });
+              form.setValue("activeDays", undefined, {
+                shouldDirty: true,
+                shouldValidate: true,
+              });
               return;
             }
 
             onCustomActiveDaysChange(false);
             onCustomActiveDaysInputChange("");
-            form.setValue("activeDays", Number(value), { shouldValidate: true });
+            form.setValue("activeDays", Number(value), {
+              shouldDirty: true,
+              shouldValidate: true,
+            });
             form.clearErrors("activeDays");
           }}
         />
+        <div className="text-xs text-muted-foreground">
+          درخواست شما تا پایان این مدت برای تامین ک گان قابل مشاهده خواهد
+          بود{" "}
+        </div>
         {!customActiveDays && form.formState.errors.activeDays?.message ? (
           <p className="text-sm font-medium text-destructive">
             {form.formState.errors.activeDays.message}
@@ -560,7 +373,10 @@ export const SupplyRequestFormFields = ({
                   onCustomActiveDaysInputChange(next);
                   const days = Number(next);
                   if (Number.isInteger(days) && days >= 1 && days <= 90) {
-                    form.setValue("activeDays", days, { shouldValidate: true });
+                    form.setValue("activeDays", days, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    });
                     form.clearErrors("activeDays");
                   }
                 }}

@@ -1,4 +1,4 @@
-export const ABOUT_HERO_IMAGE = "/new-banners/about.webp";
+export const ABOUT_HERO_IMAGE = "/static-banners/about.webp";
 
 export const ABOUT_TITLE = "اول کشاورز، همراه همیشگی کشاورز!";
 

@@ -24,12 +24,13 @@ export type BusinessProductCardItem = {
   isNegotiable: boolean;
   kind: "SUPPLIER_CATALOG" | "OWNER_PRODUCT";
   unit?: PriceUnit | string | null;
+  minOrderUnit?: PriceUnit | string | null;
   basePrice?: string | number | null;
 };
 
 export const buildDirectSupplyRequestHref = (
   slug: string,
-  product?: Pick<BusinessProductCardItem, "id" | "title" | "unit"> & {
+  product?: Pick<BusinessProductCardItem, "id" | "title" | "unit" | "minOrderUnit"> & {
     weightLabel?: string | null;
     quantity?: string | number | null;
   },
@@ -46,6 +47,8 @@ export const buildDirectSupplyRequestHref = (
   }
   if (product.unit) {
     params.set("unit", String(product.unit));
+  } else if (product.minOrderUnit) {
+    params.set("unit", String(product.minOrderUnit));
   }
   if (product.quantity != null && product.quantity !== "") {
     params.set("quantity", String(product.quantity));
@@ -76,6 +79,8 @@ type BusinessProductCardSource = Pick<
   | "capacityPeriod"
   | "isNegotiable"
   | "unit"
+  | "priceUnit"
+  | "minOrderUnit"
   | "basePrice"
   | "minOrderQty"
   | "price"
@@ -87,10 +92,12 @@ export const normalizeBusinessProductToCardItem = (
 ): BusinessProductCardItem => {
   const catalog = isSupplierCatalog(product);
   const basePrice = product.basePrice ?? (catalog ? product.price : null);
-  const fromPrice = formatSupplierBasePrice(basePrice, product.unit);
-  const priceFromValue = formatSupplierBasePriceValue(basePrice);
+  const priceUnit = product.priceUnit ?? product.unit;
+  const minOrderUnit = product.minOrderUnit ?? product.unit;
+  const fromPrice = formatSupplierBasePrice(basePrice, priceUnit);
+  const priceFromValue = formatSupplierBasePriceValue(basePrice, priceUnit);
   const minOrderValue = catalog
-    ? formatSupplierMinOrderValue(product.minOrderQty, product.unit)
+    ? formatSupplierMinOrderValue(product.minOrderQty, minOrderUnit)
     : null;
 
   return {
@@ -111,7 +118,8 @@ export const normalizeBusinessProductToCardItem = (
     minOrderValue,
     isNegotiable: catalog ? !fromPrice : Boolean(product.isNegotiable),
     kind: catalog ? "SUPPLIER_CATALOG" : "OWNER_PRODUCT",
-    unit: product.unit ?? null,
+    unit: priceUnit ?? null,
+    minOrderUnit: minOrderUnit ?? null,
     basePrice: catalog ? basePrice : null,
   };
 };
@@ -131,9 +139,11 @@ export const normalizeSupplierCatalogProductToCardItem = (
       capacityUnit: product.capacityUnit,
       capacityPeriod: product.capacityPeriod,
       isNegotiable: true,
-      unit: product.unit,
+      unit: product.priceUnit ?? product.unit,
+      priceUnit: product.priceUnit ?? product.unit,
       basePrice: product.basePrice,
       minOrderQty: product.minOrderQty,
+      minOrderUnit: product.minOrderUnit ?? product.unit,
       price: product.basePrice ?? null,
     },
     location,

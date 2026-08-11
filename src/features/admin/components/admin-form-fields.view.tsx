@@ -8,12 +8,15 @@ import { cn } from "@/lib/utils";
 type AdminSelectFieldProps = {
   label: string;
   value: string | null;
-  onChange: (value: string | null) => void;
+  onChange?: (value: string | null, option?: { value: string; label: string }) => void;
   options: { value: string; label: string }[];
   placeholder?: string;
   disabled?: boolean;
   isLoading?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onSearchChange?: (query: string) => void;
+  filterLocally?: boolean;
+  displayLabel?: string | null;
 };
 
 export const AdminSelectField = ({
@@ -25,15 +28,23 @@ export const AdminSelectField = ({
   disabled = false,
   isLoading = false,
   onOpenChange,
+  onSearchChange,
+  filterLocally,
+  displayLabel,
 }: AdminSelectFieldProps) => (
   <SearchSelect
     label={label}
     value={value}
-    onChange={(next) => onChange(next as string)}
+    onChange={(next, item) =>
+      onChange?.(next as string, item ? { value: String(item.value), label: String(item.label) } : undefined)
+    }
     data={options}
     disabled={disabled}
     isLoading={isLoading}
     onOpenChange={onOpenChange}
+    onSearchChange={onSearchChange}
+    filterLocally={filterLocally}
+    displayLabel={displayLabel}
     config={{
       valueField: "value",
       searchFields: ["label"],

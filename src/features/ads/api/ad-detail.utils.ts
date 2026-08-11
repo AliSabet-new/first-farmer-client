@@ -1,3 +1,4 @@
+import { resolveListingContactPhone } from "@/features/listing-detail/listing-contact-phone.utils";
 import type { ProductDetailApiItem } from "@/features/products/api/product-detail.types";
 import {
   normalizeProductDetail,
@@ -13,13 +14,16 @@ import type { AdAttributeRow, AdDetail, AdDetailApiItem, ListingType } from "@/f
 import { LISTING_TYPE_LABELS } from "@/features/ads/listing-type.constants";
 
 function mapAdApiToProductApi(item: AdDetailApiItem): ProductDetailApiItem {
+  const contactPhone = resolveListingContactPhone(item);
+  const sellerResponseStatus = item.sellerResponseStatus ?? item.owner?.responseStatus ?? null;
+
   return {
     id: item.id,
     userId: item.userId ?? null,
-    sellerResponseStatus: item.sellerResponseStatus ?? null,
+    sellerResponseStatus,
     title: item.title,
     description: item.description,
-    phone: item.contactPhone,
+    phone: contactPhone,
     price: item.price ?? "0",
     weight: null,
     isFixedPrice: item.isFixedPrice,

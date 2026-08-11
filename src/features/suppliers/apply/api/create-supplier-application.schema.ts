@@ -2,8 +2,10 @@ import { z } from "zod";
 
 import { normalizeIranPhone } from "@/lib/phone";
 import {
-  SUPPLIER_ACTIVITY_SCOPES,
+  SUPPLIER_COOPERATION_TYPES,
+  SUPPLIER_PAYMENT_TERMS,
   SUPPLIER_ROLES,
+  SUPPLIER_TRANSACTION_TYPES,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 
 export const SUPPLIER_APPLY_STEPS = [
@@ -45,9 +47,15 @@ export const supplierApplySchema = z
       .array(z.enum(SUPPLIER_ROLES))
       .min(1, "حداقل یک زمینه فعالیت را انتخاب کنید")
       .max(2, "حداکثر دو زمینه فعالیت قابل انتخاب است"),
-    activityScopes: z
-      .array(z.enum(SUPPLIER_ACTIVITY_SCOPES))
+    transactionTypes: z
+      .array(z.enum(SUPPLIER_TRANSACTION_TYPES))
+      .min(1, "حداقل یک نوع معامله را انتخاب کنید"),
+    cooperationTypes: z
+      .array(z.enum(SUPPLIER_COOPERATION_TYPES))
       .min(1, "حداقل یک نوع همکاری را انتخاب کنید"),
+    paymentTerms: z
+      .array(z.enum(SUPPLIER_PAYMENT_TERMS))
+      .min(1, "حداقل یک شرط پرداخت را انتخاب کنید"),
     interestTags: z
       .array(z.string().trim().min(1).max(80))
       .min(1, "حداقل یک محصول تخصصی قابل تامین انتخاب کنید")
@@ -84,7 +92,9 @@ export const SUPPLIER_APPLY_STEP_FIELDS: Record<
   intro: ["displayName", "description", "provinceId", "cityId", "contactPhone", "addressLine"],
   activity: [
     "supplierRoles",
-    "activityScopes",
+    "transactionTypes",
+    "cooperationTypes",
+    "paymentTerms",
     "interestTags",
     "coverageProvinceIds",
     "coverageNationwide",
@@ -116,7 +126,9 @@ export const isSupplierApplyStepReady = (
     case "activity":
       return (
         values.supplierRoles.length > 0 &&
-        values.activityScopes.length > 0 &&
+        values.transactionTypes.length > 0 &&
+        values.cooperationTypes.length > 0 &&
+        values.paymentTerms.length > 0 &&
         values.interestTags.length > 0 &&
         (values.coverageNationwide ||
           values.coverageExport ||

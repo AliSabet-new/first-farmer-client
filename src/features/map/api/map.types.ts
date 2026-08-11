@@ -19,6 +19,8 @@ export type MapMarkerItem = {
   weightLabel?: string | null;
   processStatus?: string | null;
   processStatusLabel?: string | null;
+  harvestedAt?: string | null;
+  preSaleDays?: number | null;
   isNegotiable?: boolean | null;
   publishedAt?: string | null;
   createdAt?: string | null;

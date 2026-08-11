@@ -88,7 +88,7 @@ export const LISTING_TYPE_LABELS: Record<string, string> = {
   SALE: "فروش",
   SELL: "فروش",
   RENTAL: "اجاره",
-  WANTED: "خرید",
+  WANTED: "نیازمندی",
   SERVICE: "خدمات",
 };
 

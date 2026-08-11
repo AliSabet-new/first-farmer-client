@@ -1,7 +1,7 @@
 "use client";
 
-import { Play, Star, Zap } from "lucide-react";
-import { processStatusBadgeClass } from "@/features/products/utils/process-status";
+import { Play, Star, TrendingUp, Zap } from "lucide-react";
+import { productProcessStatusBadgeClass } from "@/features/products/utils/product-process-status-display";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { Fragment, useMemo, useState } from "react";
@@ -103,11 +103,7 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
       Boolean(item.promotionUntil && new Date(item.promotionUntil).getTime() > now);
 
     const showUpgradeText =
-      tier === PROMOTION_TIER.UPGRADE
-        ? hoursSince(displayTime, now) <= 6
-        : tier === PROMOTION_TIER.QUICK_SALE
-          ? hoursSince(displayTime, now) <= 24
-          : false;
+      tier === PROMOTION_TIER.UPGRADE && hoursSince(displayTime, now) <= 6;
 
     const showUpgradeBadge = (() => {
       if (!tier || tier === PROMOTION_TIER.NONE || tier === PROMOTION_TIER.UPGRADE) return false;
@@ -153,7 +149,13 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
                 )}
                 {item.processStatusLabel && (
                   <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${processStatusBadgeClass(item.processStatus)}`}
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${productProcessStatusBadgeClass({
+                      processStatus: item.processStatus,
+                      harvestedAt: item.harvestedAt,
+                      publishedAt: item.publishedAt,
+                      createdAt: item.createdAt,
+                      preSaleDays: item.preSaleDays,
+                    })}`}
                   >
                     {item.processStatusLabel}
                   </span>
@@ -161,16 +163,25 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
               </div>
             )}
 
-            {/* location . time */}
-            {(locationLabel || (displayTime && shouldShowListingTime(displayTime))) && (
+            {/* location . time / upgrade */}
+            {(locationLabel ||
+              promotionMeta.showUpgradeText ||
+              (displayTime && shouldShowListingTime(displayTime))) && (
               <div className="flex min-w-0 flex-wrap items-center gap-x-1 text-[11px] leading-snug text-gray-500">
                 {locationLabel && <span className="truncate">{locationLabel}</span>}
-                {locationLabel && displayTime && shouldShowListingTime(displayTime) && (
-                  <span className="text-gray-300">.</span>
-                )}
-                {displayTime && shouldShowListingTime(displayTime) && (
+                {locationLabel &&
+                  (promotionMeta.showUpgradeText ||
+                    (displayTime && shouldShowListingTime(displayTime))) && (
+                    <span className="text-gray-300">.</span>
+                  )}
+                {promotionMeta.showUpgradeText ? (
+                  <span className="inline-flex items-center gap-0.5 font-semibold text-red-600">
+                    <TrendingUp size={11} className="shrink-0" />
+                    ارتقاء یافته
+                  </span>
+                ) : displayTime && shouldShowListingTime(displayTime) ? (
                   <span>{formatRelativeListingTime(displayTime)}</span>
-                )}
+                ) : null}
               </div>
             )}
 
@@ -179,7 +190,7 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
               {!item.isNegotiable && item.priceLabel ? (
                 hasDiscount ? (
                   <p className="text-[15px] font-bold leading-tight text-emerald-600">
-                    <span className="ml-1 text-xs font-normal text-gray-400 line-through">
+                    <span className="ml-1 text-[14px] font-normal text-gray-400 line-through">
                       {item.priceLabel}
                     </span>
                     {item.discountedPriceLabel}

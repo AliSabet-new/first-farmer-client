@@ -28,6 +28,9 @@ export const SearchSelect = <TItem, TValueKey extends keyof TItem>({
   isLoading = false,
   loadingText = "در حال بارگذاری...",
   onOpenChange,
+  onSearchChange,
+  filterLocally,
+  displayLabel: displayLabelOverride,
 }: SearchSelectProps<TItem, TValueKey>) => {
   const [open, setOpen] = useState(false);
   const handleOpenChange = (nextOpen: boolean) => {
@@ -35,12 +38,17 @@ export const SearchSelect = <TItem, TValueKey extends keyof TItem>({
     onOpenChange?.(nextOpen);
   };
 
-  const selectedItem = useMemo(
-    () => data.find((item) => item[config.valueField] === value) ?? null,
-    [data, value, config.valueField],
-  );
+  const selectedItem = useMemo(() => {
+    const normalizedValue = value == null || value === "" ? "" : String(value);
+    return (
+      data.find((item) => String(item[config.valueField] ?? "") === normalizedValue) ??
+      null
+    );
+  }, [data, value, config.valueField]);
 
   const displayLabel = useMemo(() => {
+    if (displayLabelOverride?.trim()) return displayLabelOverride;
+
     if (!selectedItem) return null;
 
     if (config.getOptionLabel) {
@@ -51,7 +59,7 @@ export const SearchSelect = <TItem, TValueKey extends keyof TItem>({
 
     const raw = selectedItem[config.valueField];
     return raw == null || raw === "" ? null : String(raw);
-  }, [selectedItem, config]);
+  }, [displayLabelOverride, selectedItem, config]);
 
   const options = useMemo(
     () =>
@@ -116,10 +124,15 @@ export const SearchSelect = <TItem, TValueKey extends keyof TItem>({
             loadingText={loadingText}
             onSelect={(option) => {
               const matchedItem =
-                data.find((item) => item[config.valueField] === option.id) ?? null;
+                data.find(
+                  (item) =>
+                    String(item[config.valueField] ?? "") === String(option.id ?? ""),
+                ) ?? null;
               onChange?.(option.id as TItem[TValueKey], matchedItem);
               handleOpenChange(false);
             }}
+            onSearchChange={onSearchChange}
+            filterLocally={filterLocally}
           />
         </SheetContent>
       </Sheet>
