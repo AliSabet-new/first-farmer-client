@@ -5,10 +5,7 @@ import { TrendingUp } from "lucide-react";
 
 import { PROMOTION_TIER } from "@/lib/listing-promotion";
 import { cn } from "@/lib/utils";
-import {
-  formatRelativeListingTime,
-  shouldShowListingTime,
-} from "@/features/ads/utils/format-relative-time";
+import { formatListingPublishTime } from "@/features/ads/utils/format-relative-time";
 
 import type { ProductDetail } from "@/features/products/api/product-detail.types";
 import { ListingDetailCodeBadge } from "@/features/listing-detail/components/listing-detail-code-badge.view";
@@ -64,11 +61,7 @@ type ProductDetailInfoProps = {
 export const ProductDetailInfo = ({ product }: ProductDetailInfoProps) => {
   const displayTime = product.publishedAt ?? product.createdAt;
   const showUpgradeText = shouldShowUpgradeText(product);
-  const relativeTime =
-    displayTime && shouldShowListingTime(displayTime)
-      ? formatRelativeListingTime(displayTime)
-      : null;
-  const isFresh = relativeTime === "همین الان";
+  const publishTime = formatListingPublishTime(displayTime);
 
   const priceValue = product.isNegotiable ? (
     <span className="text-gray-500">توافقی</span>
@@ -122,11 +115,9 @@ export const ProductDetailInfo = ({ product }: ProductDetailInfoProps) => {
                 </span>
                 {" در "}
               </>
-            ) : relativeTime ? (
+            ) : publishTime ? (
               <>
-                <span className={cn("font-bold", isFresh ? "font-semibold text-rose-600" : "text-gray-700")}>
-                  {relativeTime}
-                </span>
+                <span className="font-bold text-gray-700">{publishTime}</span>
                 {" در "}
               </>
             ) : null}

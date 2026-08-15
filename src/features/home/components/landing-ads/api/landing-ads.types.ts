@@ -38,6 +38,7 @@ export type LandingAdItem = {
   discountPercent: number | null;
   categoryName: string | null;
   publishedAt: string | null;
+  createdAt: string | null;
   promotionTier?: number | null;
   promotionBadgeLabel?: string | null;
   promotionUntil?: string | null;

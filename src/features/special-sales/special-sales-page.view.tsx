@@ -35,6 +35,10 @@ import { SpecialSalesFilterSheet } from "@/features/special-sales/components/spe
 import { useSavedItem } from "@/features/saved-items/api/use-saved-item.api";
 
 import type { ClassifiedFeedItem } from "@/features/ads/api/classified-feed.types";
+import {
+  AD_PRICE_INQUIRY_LABEL,
+  isAdExpired,
+} from "@/features/ads/utils/ad-listing-expiry";
 import type { ProductFeedItem } from "@/features/products/api/product-feed.types";
 import type { SaveEntityType } from "@/features/saved-items/api/saved-items.types";
 
@@ -339,7 +343,11 @@ const SpecialSaleAdCard = ({ item }: SpecialSaleAdCardProps) => {
           />
 
           <div className="text-right">
-            {item.isShopInquiry ? (
+            {isAdExpired(item.createdAt, item.publishedAt) ? (
+              <p className="text-[11px] font-bold text-muted-foreground">
+                {AD_PRICE_INQUIRY_LABEL}
+              </p>
+            ) : item.isShopInquiry ? (
               <p className="text-[11px] font-bold text-muted-foreground">
                 استعلام قیمت
               </p>

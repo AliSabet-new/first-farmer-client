@@ -39,6 +39,7 @@ export const normalizeClassifiedFeedItem = (item: ClassifiedFeedApiItem): Classi
     categoryName: item.categoryName,
     listingType: item.listingType ?? null,
     publishedAt: item.publishedAt,
+    createdAt: item.createdAt ?? null,
     promotionTier: item.promotionTier ?? null,
     promotionBadgeLabel: item.promotionBadgeLabel ?? null,
     promotionUntil: item.promotionUntil ?? null,

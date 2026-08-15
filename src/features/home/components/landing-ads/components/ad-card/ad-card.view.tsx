@@ -8,6 +8,10 @@ import {
   formatRelativeItemTime,
   shouldShowRelativeItemTime,
 } from "@/lib/format-relative-time";
+import {
+  AD_PRICE_INQUIRY_LABEL,
+  isAdExpired,
+} from "@/features/ads/utils/ad-listing-expiry";
 
 import type { AdCardProps } from "@/features/home/components/landing-ads/components/ad-card/types";
 
@@ -19,6 +23,7 @@ export const AdCard = ({ item, priority = false }: AdCardProps) => {
   const timeLabel = shouldShowRelativeItemTime(item.publishedAt)
     ? formatRelativeItemTime(item.publishedAt)
     : null;
+  const expired = isAdExpired(item.createdAt, item.publishedAt);
 
   return (
     <Link
@@ -76,7 +81,11 @@ export const AdCard = ({ item, priority = false }: AdCardProps) => {
 
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/60 pt-1.5">
           <div className="min-w-0">
-            {item.isShopInquiry ? (
+            {expired ? (
+              <span className="text-[11px] font-bold text-muted-foreground">
+                {AD_PRICE_INQUIRY_LABEL}
+              </span>
+            ) : item.isShopInquiry ? (
               <span className="text-[11px] font-bold text-muted-foreground">
                 استعلام بگیرید
               </span>

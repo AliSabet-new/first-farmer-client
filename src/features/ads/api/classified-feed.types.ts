@@ -64,6 +64,7 @@ export type ClassifiedFeedItem = {
   categoryName: string | null;
   listingType?: string | null;
   publishedAt: string | null;
+  createdAt: string | null;
   promotionTier: number | null;
   promotionBadgeLabel: string | null;
   promotionUntil: string | null;

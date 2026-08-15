@@ -49,6 +49,22 @@ export const shouldShowRelativeItemTime = (value?: string | Date | null): boolea
   return days >= 0 && days <= 30;
 };
 
+/** Absolute Persian publish datetime for listing detail pages. */
+export const formatListingPublishTime = (
+  value?: string | Date | null,
+): string => {
+  if (value == null || value === "") return "";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("fa-IR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+};
+
 /** Supplier marketplace activity badge label. */
 export const formatSupplierLastActiveLabel = (
   value?: string | Date | null,

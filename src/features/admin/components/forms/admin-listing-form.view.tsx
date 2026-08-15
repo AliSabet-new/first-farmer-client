@@ -791,8 +791,8 @@ export const AdminListingForm = ({
               />
             </div>
             <p className="text-xs text-muted-foreground">
-              در صورت فعال بودن، پس از ثبت برای مالک پیامک و اعلان درون‌برنامه ارسال می‌شود (مثل
-              پنل Aval). ویرایش یا تأیید بعدی فقط اعلان می‌فرستد.
+              فقط بار اول پیامک می‌رود. اگر زمان انتشار در آینده باشد، پیامک زمان‌بندی‌شده ارسال
+              می‌شود. ویرایش بعدی فقط اعلان داخل اپ است.
             </p>
             <div className={`space-y-1 ${formLocked ? "pointer-events-none opacity-50" : ""}`}>
               <PersianDateTimePicker
