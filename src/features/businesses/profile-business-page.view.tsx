@@ -60,20 +60,21 @@ const CATEGORY_APPLY_OPTIONS: Array<{
     href: "/suppliers/apply?category=SUPPLIER",
     icon: <Store size={18} />,
   },
-  {
-    category: "DRONE",
-    title: "خدمات پهپاد",
-    subtitle: "سم‌پاشی، بذرپاشی و مانیتورینگ",
-    href: "/suppliers/apply?category=DRONE&equipment=DRONE",
-    icon: <DroneIcon size={18} />,
-  },
-  {
-    category: "COMBINE",
-    title: "خدمات کمباین",
-    subtitle: "برداشت و اجاره با اپراتور",
-    href: "/suppliers/apply?category=COMBINE&equipment=COMBINE",
-    icon: <CombineIcon size={18} />,
-  },
+  // Hidden for now — drone / combine apply options
+  // {
+  //   category: "DRONE",
+  //   title: "خدمات پهپاد",
+  //   subtitle: "سم‌پاشی، بذرپاشی و مانیتورینگ",
+  //   href: "/suppliers/apply?category=DRONE&equipment=DRONE",
+  //   icon: <DroneIcon size={18} />,
+  // },
+  // {
+  //   category: "COMBINE",
+  //   title: "خدمات کمباین",
+  //   subtitle: "برداشت و اجاره با اپراتور",
+  //   href: "/suppliers/apply?category=COMBINE&equipment=COMBINE",
+  //   icon: <CombineIcon size={18} />,
+  // },
 ];
 
 export const ProfileBusinessPageView = () => {
@@ -81,7 +82,15 @@ export const ProfileBusinessPageView = () => {
   const goBack = useNavigateBack("/profile");
   const { data: applications = [], isLoading: appsLoading } = useMySupplierApplicationsList();
   const { data: businesses = [], isLoading: bizLoading } = useMyBusinesses();
-  const activeBusinesses = businesses.filter((b) => b.status === "ACTIVE");
+  const visibleBusinesses = businesses.filter((business) => {
+    const category = resolveBusinessServiceCategory(business);
+    return category !== "DRONE" && category !== "COMBINE";
+  });
+  const visibleApplications = applications.filter((application) => {
+    const category = application.applicationCategory ?? "SUPPLIER";
+    return category !== "DRONE" && category !== "COMBINE";
+  });
+  const activeBusinesses = visibleBusinesses.filter((b) => b.status === "ACTIVE");
   const activeSupplierBusinesses = useMemo(
     () => activeBusinesses.filter((b) => categoriesOccupiedByBusiness(b).includes("SUPPLIER")),
     [activeBusinesses],
@@ -101,8 +110,9 @@ export const ProfileBusinessPageView = () => {
   } | null>(null);
 
   const isLoading = appsLoading || bizLoading;
-  const totalProducts = businesses.reduce((sum, b) => sum + (b.productCount ?? 0), 0);
-  const totalEquipment = businesses.reduce((sum, b) => sum + (b.equipmentCount ?? 0), 0);
+  const totalProducts = visibleBusinesses.reduce((sum, b) => sum + (b.productCount ?? 0), 0);
+  // Hidden for now — drone / combine equipment count
+  // const totalEquipment = businesses.reduce((sum, b) => sum + (b.equipmentCount ?? 0), 0);
 
   const blockedCategories = useMemo(() => {
     const blocked = new Set<SupplierApplicationCategory>();
@@ -125,8 +135,8 @@ export const ProfileBusinessPageView = () => {
     (option) => !blockedCategories.has(option.category),
   );
 
-  const pendingApps = applications.filter((app) => app.status === "PENDING");
-  const rejectedApps = applications.filter(
+  const pendingApps = visibleApplications.filter((app) => app.status === "PENDING");
+  const rejectedApps = visibleApplications.filter(
     (app) => app.status === "REJECTED" || app.status === "CHANGES_REQUESTED",
   );
 
@@ -141,7 +151,7 @@ export const ProfileBusinessPageView = () => {
     );
   }
 
-  if (applications.length === 0 && businesses.length === 0) {
+  if (visibleApplications.length === 0 && visibleBusinesses.length === 0) {
     return (
       <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
         <PageHeader title="کسب‌وکارهای من" onBack={goBack} />
@@ -178,16 +188,18 @@ export const ProfileBusinessPageView = () => {
 
       <div className="space-y-6 px-4 py-5">
         <div className="flex items-stretch border-b border-border pb-4">
-          <StatCell label="کسب‌وکار" value={businesses.length} />
+          <StatCell label="کسب‌وکار" value={visibleBusinesses.length} />
           <div className="w-px self-stretch bg-border" aria-hidden />
           <StatCell label="محصول" value={totalProducts} />
+          {/* Hidden for now — drone / combine
           <div className="w-px self-stretch bg-border" aria-hidden />
           <StatCell label="ماشین" value={totalEquipment} />
+          */}
         </div>
 
-        {businesses.length > 0 ? (
+        {visibleBusinesses.length > 0 ? (
           <MenuSection title="کسب‌وکارهای من">
-            {businesses.map((business) => (
+            {visibleBusinesses.map((business) => (
               <BusinessRow key={business.id} business={business} />
             ))}
           </MenuSection>
@@ -353,39 +365,26 @@ export const ProfileBusinessPageView = () => {
           </MenuSection>
         ) : null}
 
-        {(activeSupplierBusinesses.length > 0 ||
-          activeBusinesses.some(
-            (b) =>
-              categoriesOccupiedByBusiness(b).includes("DRONE") ||
-              categoriesOccupiedByBusiness(b).includes("COMBINE"),
-          )) ? (
+        {activeSupplierBusinesses.length > 0 ? (
           <MenuSection title="میانبرها">
-            {activeSupplierBusinesses.length > 0 ? (
-              <MenuRow
-                icon={<Receipt size={18} />}
-                title="سفارش‌های دریافتی"
-                subtitle="سفارش‌هایی که به‌عنوان تأمین‌کننده گرفته‌اید"
-                href="/profile/orders?role=supplier"
-              />
-            ) : null}
-            {activeBusinesses.some(
-              (b) =>
-                categoriesOccupiedByBusiness(b).includes("DRONE") ||
-                categoriesOccupiedByBusiness(b).includes("COMBINE"),
-            ) ? (
-              <>
-                <MenuRow
-                  icon={<ClipboardList size={18} />}
-                  title="درخواست‌های ماشین"
-                  href="/equipment/requests"
-                />
-                <MenuRow
-                  icon={<Receipt size={18} />}
-                  title="سفارش‌های ماشین"
-                  href="/equipment/orders"
-                />
-              </>
-            ) : null}
+            <MenuRow
+              icon={<Receipt size={18} />}
+              title="سفارش‌های دریافتی"
+              subtitle="سفارش‌هایی که به‌عنوان تأمین‌کننده گرفته‌اید"
+              href="/profile/orders?role=supplier"
+            />
+            {/* Hidden for now — drone / combine
+            <MenuRow
+              icon={<ClipboardList size={18} />}
+              title="درخواست‌های ماشین"
+              href="/equipment/requests"
+            />
+            <MenuRow
+              icon={<Receipt size={18} />}
+              title="سفارش‌های ماشین"
+              href="/equipment/orders"
+            />
+            */}
           </MenuSection>
         ) : null}
       </div>

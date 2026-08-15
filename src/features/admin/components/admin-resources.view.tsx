@@ -16,10 +16,12 @@ import {
   MapPin,
   Package,
   Plus,
+  Search,
   TrendingDown,
   TrendingUp,
   Upload,
   Video,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -50,6 +52,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useDebounce } from "@/hooks/use-debounce";
 import { API_URL } from "@/constants";
 import { apiForm } from "@/lib/api-client";
+import { toLatinDigits } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import { adminApi } from "@/features/admin/api/admin.api";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
@@ -1575,6 +1578,8 @@ export const AdminMarketPricesPage = () => {
   const [productIsFeatured, setProductIsFeatured] = useState(false);
   const [productIconFile, setProductIconFile] = useState<File | null>(null);
   const [expandedItemId, setExpandedItemId] = useState<number | null>(null);
+  const [trackedItemSearch, setTrackedItemSearch] = useState("");
+  const [hubSearch, setHubSearch] = useState("");
   const [gridDate, setGridDate] = useState(todayDateInput());
   const [gridDrafts, setGridDrafts] = useState<Record<number, GridPriceDraft>>({});
   const debouncedCommoditySearch = useDebounce(commoditySearch.trim(), ADMIN_SEARCH_DEBOUNCE_MS);
@@ -1857,6 +1862,20 @@ export const AdminMarketPricesPage = () => {
     () => commodities.filter((item) => !trackedCommodityIds.has(item.id)),
     [commodities, trackedCommodityIds],
   );
+  const normalizedTrackedSearch = toLatinDigits(trackedItemSearch.trim()).toLowerCase();
+  const visibleTrackedItems = useMemo(() => {
+    if (!normalizedTrackedSearch) return trackedItems;
+    return trackedItems.filter((item) => {
+      const name = toLatinDigits(item.commodityName).toLowerCase();
+      const variant = toLatinDigits(item.variantName ?? "").toLowerCase();
+      return name.includes(normalizedTrackedSearch) || variant.includes(normalizedTrackedSearch);
+    });
+  }, [trackedItems, normalizedTrackedSearch]);
+  const normalizedHubSearch = toLatinDigits(hubSearch.trim()).toLowerCase();
+  const visibleHubs = useMemo(() => {
+    if (!normalizedHubSearch) return hubs;
+    return hubs.filter((hub) => toLatinDigits(hub.name).toLowerCase().includes(normalizedHubSearch));
+  }, [hubs, normalizedHubSearch]);
 
   useEffect(() => {
     if (selectedHubId != null) return;
@@ -1875,6 +1894,7 @@ export const AdminMarketPricesPage = () => {
     setPrevSelectedHubId(selectedHubId);
     setExpandedItemId(null);
     setGridDrafts({});
+    setTrackedItemSearch("");
   }
 
   useEffect(() => {
@@ -2006,6 +2026,28 @@ export const AdminMarketPricesPage = () => {
         </div>
       </div>
 
+      {hubs.length > 0 ? (
+        <div className="relative">
+          <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={hubSearch}
+            onChange={(event) => setHubSearch(event.target.value)}
+            placeholder="جستجوی هاب..."
+            className="pr-9 pl-9"
+          />
+          {hubSearch ? (
+            <button
+              type="button"
+              onClick={() => setHubSearch("")}
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+              aria-label="پاک کردن جستجو"
+            >
+              <X className="size-3.5" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       {hubsQuery.isLoading ? (
         <div className="space-y-2">
           {Array.from({ length: 3 }, (_, index) => (
@@ -2016,9 +2058,13 @@ export const AdminMarketPricesPage = () => {
         <div className="rounded-xl border border-dashed px-4 py-8 text-center">
           <p className="text-sm text-muted-foreground">هنوز هابی ثبت نشده است.</p>
         </div>
+      ) : visibleHubs.length === 0 ? (
+        <div className="rounded-xl border border-dashed px-4 py-8 text-center">
+          <p className="text-sm text-muted-foreground">هابی با این جستجو پیدا نشد.</p>
+        </div>
       ) : (
         <div className="max-h-[28rem] space-y-2 overflow-y-auto pe-1">
-          {hubs.map((hub) => {
+          {visibleHubs.map((hub) => {
             const selected = selectedHubId === hub.id;
             return (
               <div
@@ -2388,10 +2434,38 @@ export const AdminMarketPricesPage = () => {
                   </div>
                 ) : (
                   <div className="space-y-3">
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        value={trackedItemSearch}
+                        onChange={(event) => setTrackedItemSearch(event.target.value)}
+                        placeholder="جستجوی محصول..."
+                        className="pr-9 pl-9"
+                      />
+                      {trackedItemSearch ? (
+                        <button
+                          type="button"
+                          onClick={() => setTrackedItemSearch("")}
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                          aria-label="پاک کردن جستجو"
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      ) : null}
+                    </div>
                     <p className="text-xs text-muted-foreground">
-                      {trackedItems.length.toLocaleString("fa-IR")} محصول — نمایش در بازار را مستقیم از کارت تغییر دهید.
+                      {visibleTrackedItems.length.toLocaleString("fa-IR")}
+                      {trackedItemSearch.trim()
+                        ? ` از ${trackedItems.length.toLocaleString("fa-IR")} محصول`
+                        : " محصول"}{" "}
+                      — نمایش در بازار را مستقیم از کارت تغییر دهید.
                     </p>
-                    {trackedItems.map((item) => {
+                    {visibleTrackedItems.length === 0 ? (
+                      <div className="rounded-xl border border-dashed px-4 py-10 text-center">
+                        <p className="text-sm text-muted-foreground">محصولی با این جستجو پیدا نشد.</p>
+                      </div>
+                    ) : (
+                      visibleTrackedItems.map((item) => {
                       const draft = gridDrafts[item.id] ?? { min: "", max: "", reference: "" };
                       return (
                         <AdminMarketPriceProductCard
@@ -2416,7 +2490,8 @@ export const AdminMarketPricesPage = () => {
                           isDeleting={deleteTrackedMutation.isPending}
                         />
                       );
-                    })}
+                    })
+                    )}
                   </div>
                 )}
               </div>

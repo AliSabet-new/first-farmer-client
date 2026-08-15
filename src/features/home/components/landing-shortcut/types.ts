@@ -60,7 +60,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     title: "ثبت‌نام تأمین‌کننده",
     href: "/suppliers/apply-intro",
     iconKey: "applySupplier",
-    disable: true,
+    // disable: true,
   },
   // {
   //   id: "articles",

@@ -20,8 +20,7 @@ import {
 import { AnalyticsBarChart } from "@/features/analytics/components/analytics-bar-chart.view";
 import { AnalyticsModeSelector } from "@/features/analytics/components/analytics-mode-selector.view";
 import { useAnalyticsStore } from "@/features/analytics/store/use-analytics-store";
-import { buildCategoryTypeMap, buildChartSeries, computeAnalyticsStats } from "@/features/analytics/analytics.utils";
-import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
+import { applyAnalyticsChartMode, buildChartSeries } from "@/features/analytics/analytics.utils";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 
 export const AnalyticsChartPageView = () => {
@@ -36,13 +35,15 @@ export const AnalyticsChartPageView = () => {
     setStatisticsData,
     datas,
     totalFilteredProducts,
-    totalArea,
     totalAmount,
     grt,
   } = useAnalyticsStore();
 
-  const { data: products = [], isLoading } = useAnalyticsProducts();
-  const { data: categories = [] } = useProductCategories();
+  const { data: stats, isLoading } = useAnalyticsProducts({
+    provinceId,
+    cityId,
+    productType,
+  });
   const { data: provinces = [] } = useProvinces();
   const { data: cities = [] } = useCities(provinceId);
 
@@ -52,30 +53,10 @@ export const AnalyticsChartPageView = () => {
     }
   }, [provinceId, router]);
 
-  const categoryTypeMap = useMemo(() => buildCategoryTypeMap(categories), [categories]);
-
   useEffect(() => {
-    if (provinceId == null) return;
-
-    const stats = computeAnalyticsStats({
-      products,
-      provinceId,
-      cityId,
-      productType,
-      chartMode,
-      categoryTypeMap,
-    });
-
-    setStatisticsData(stats);
-  }, [
-    products,
-    provinceId,
-    cityId,
-    productType,
-    chartMode,
-    categoryTypeMap,
-    setStatisticsData,
-  ]);
+    if (!stats) return;
+    setStatisticsData(applyAnalyticsChartMode(stats.datas, chartMode));
+  }, [stats, chartMode, setStatisticsData]);
 
   const locationLabel = useMemo(() => {
     const provinceName = provinces.find((item) => item.id === provinceId)?.name;
@@ -167,7 +148,7 @@ export const AnalyticsChartPageView = () => {
               خلاصه آمار {locationName}
             </span>
           </div>
-          <div className="grid min-w-0 grid-cols-3 gap-2 text-center">
+          <div className="grid min-w-0 grid-cols-2 gap-2 text-center">
             <div className="rounded-xl bg-muted/60 px-2 py-3">
               <p className="text-xl font-bold text-foreground">{totalFilteredProducts}</p>
               <p className="text-[11px] text-muted-foreground">ثبت فروش</p>
@@ -175,10 +156,6 @@ export const AnalyticsChartPageView = () => {
             <div className="rounded-xl bg-muted/60 px-2 py-3">
               <p className="text-xl font-bold text-foreground">{totalAmount}</p>
               <p className="text-[11px] text-muted-foreground">تن</p>
-            </div>
-            <div className="rounded-xl bg-muted/60 px-2 py-3">
-              <p className="text-xl font-bold text-foreground">{totalArea > 0 ? totalArea : "—"}</p>
-              <p className="text-[11px] text-muted-foreground">هکتار</p>
             </div>
           </div>
           {smartAnalysisSentence ? (
@@ -200,13 +177,11 @@ export const AnalyticsChartPageView = () => {
             </div>
             <h3 className="mb-1 text-xl font-bold text-amber-900">{grt.name}</h3>
             <p className="mb-3 text-sm text-amber-700">
-              {grt.count} ثبت فروش • {grt.amount} تن •{" "}
-              {grt.area > 0 ? `${grt.area} هکتار` : "—"}
+              {grt.count} ثبت فروش • {grt.amount} تن
             </p>
-            <div className="grid grid-cols-3 gap-2">
-              {(["count", "amount", "area"] as const).map((mode) => {
-                const value =
-                  mode === "count" ? grt.count : mode === "amount" ? grt.amount : grt.area > 0 ? grt.area : "—";
+            <div className="grid grid-cols-2 gap-2">
+              {(["count", "amount"] as const).map((mode) => {
+                const value = mode === "count" ? grt.count : grt.amount;
 
                 return (
                   <div
@@ -217,7 +192,7 @@ export const AnalyticsChartPageView = () => {
                   >
                     <p className="text-lg font-bold text-amber-700">{value}</p>
                     <p className="text-[10px] text-amber-600">
-                      {mode === "count" ? "ثبت فروش" : mode === "amount" ? "تن" : "هکتار"}
+                      {mode === "count" ? "ثبت فروش" : "تن"}
                     </p>
                   </div>
                 );

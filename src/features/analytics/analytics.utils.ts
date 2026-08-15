@@ -1,12 +1,10 @@
-import type { ProductCategoryNode } from "@/features/products/create/api/use-product-categories.api";
-
 import type {
   AnalyticsBreakdownItem,
   AnalyticsChartMode,
   AnalyticsComputedData,
-  AnalyticsProduct,
   AnalyticsProductType,
 } from "@/features/analytics/analytics.types";
+import type { ProductCategoryNode } from "@/features/products/create/api/use-product-categories.api";
 
 const ORCHARD_ROOT_SLUG = "fruits";
 
@@ -38,66 +36,12 @@ export const buildCategoryTypeMap = (tree: ProductCategoryNode[]): Map<number, A
   return map;
 };
 
-type ComputeAnalyticsInput = {
-  products: AnalyticsProduct[];
-  provinceId: number | null;
-  cityId: number | null;
-  productType: AnalyticsProductType;
-  chartMode: AnalyticsChartMode;
-  categoryTypeMap: Map<number, AnalyticsProductType>;
-};
-
-export const computeAnalyticsStats = ({
-  products,
-  provinceId,
-  cityId,
-  productType,
-  chartMode,
-  categoryTypeMap,
-}: ComputeAnalyticsInput): AnalyticsComputedData => {
-  let filtered = products;
-
-  if (provinceId != null) {
-    filtered = filtered.filter((item) => item.provinceId === provinceId);
-  }
-
-  if (cityId != null) {
-    filtered = filtered.filter((item) => item.cityId === cityId);
-  }
-
-  const filteredByType = filtered.filter((item) => {
-    if (item.categoryId == null) return false;
-    return categoryTypeMap.get(item.categoryId) === productType;
-  });
-
-  const totalAmount = filteredByType.reduce((sum, item) => sum + weightKgToTons(item.weightKg), 0);
-
-  const dataByCategory = new Map<
-    number,
-    { count: number; area: number; amount: number; name: string }
-  >();
-
-  filteredByType.forEach((item) => {
-    if (item.categoryId == null || !item.categoryName) return;
-
-    const amount = weightKgToTons(item.weightKg);
-    const existing = dataByCategory.get(item.categoryId);
-
-    if (!existing) {
-      dataByCategory.set(item.categoryId, {
-        count: 1,
-        area: 0,
-        amount,
-        name: item.categoryName,
-      });
-      return;
-    }
-
-    existing.count += 1;
-    existing.amount += amount;
-  });
-
-  const totals = [...dataByCategory.values()].reduce(
+/** Apply chart mode value/percent on top of server-aggregated category rows. */
+export const applyAnalyticsChartMode = (
+  datas: AnalyticsBreakdownItem[],
+  chartMode: AnalyticsChartMode,
+): AnalyticsComputedData => {
+  const totals = datas.reduce(
     (acc, item) => ({
       count: acc.count + item.count,
       area: acc.area + item.area,
@@ -106,35 +50,29 @@ export const computeAnalyticsStats = ({
     { count: 0, area: 0, amount: 0 },
   );
 
-  const breakdown: AnalyticsBreakdownItem[] = [...dataByCategory.entries()]
-    .map(([categoryId, data]) => {
+  const breakdown: AnalyticsBreakdownItem[] = datas
+    .map((item) => {
       let value: number;
       let percent: number;
 
       switch (chartMode) {
         case "count":
-          value = data.count;
+          value = item.count;
           percent =
-            totals.count > 0 ? Number(((data.count / totals.count) * 100).toFixed(2)) : 0;
+            totals.count > 0 ? Number(((item.count / totals.count) * 100).toFixed(2)) : 0;
           break;
         case "amount":
-          value = Number(data.amount.toFixed(2));
+          value = Number(item.amount.toFixed(2));
           percent =
-            totals.amount > 0 ? Number(((data.amount / totals.amount) * 100).toFixed(2)) : 0;
-          break;
-        case "area":
-          value = Number(data.area.toFixed(2));
-          percent = totals.area > 0 ? Number(((data.area / totals.area) * 100).toFixed(2)) : 0;
+            totals.amount > 0 ? Number(((item.amount / totals.amount) * 100).toFixed(2)) : 0;
           break;
       }
 
       return {
-        categoryId,
-        name: data.name,
+        ...item,
         value,
-        area: Number(data.area.toFixed(2)),
-        count: data.count,
-        amount: Number(data.amount.toFixed(2)),
+        amount: Number(item.amount.toFixed(2)),
+        area: Number(item.area.toFixed(2)),
         percent,
       };
     })
@@ -152,9 +90,9 @@ export const computeAnalyticsStats = ({
 
   return {
     datas: breakdown,
-    totalFilteredProducts: filteredByType.length,
-    totalArea: 0,
-    totalAmount: Number(totalAmount.toFixed(2)),
+    totalFilteredProducts: totals.count,
+    totalArea: Number(totals.area.toFixed(2)),
+    totalAmount: Number(totals.amount.toFixed(2)),
     grt: topProduct,
   };
 };

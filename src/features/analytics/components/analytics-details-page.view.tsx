@@ -35,10 +35,9 @@ export const AnalyticsDetailsPageView = () => {
     const totals = datas.reduce(
       (acc, item) => ({
         count: acc.count + item.count,
-        area: acc.area + item.area,
         amount: acc.amount + item.amount,
       }),
-      { count: 0, area: 0, amount: 0 },
+      { count: 0, amount: 0 },
     );
 
     return datas
@@ -56,11 +55,6 @@ export const AnalyticsDetailsPageView = () => {
             value = item.amount;
             percent =
               totals.amount > 0 ? Number(((item.amount / totals.amount) * 100).toFixed(2)) : 0;
-            break;
-          case "area":
-            value = item.area;
-            percent =
-              totals.area > 0 ? Number(((item.area / totals.area) * 100).toFixed(2)) : 0;
             break;
         }
 
@@ -114,8 +108,7 @@ export const AnalyticsDetailsPageView = () => {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-foreground">{item.name}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {item.count} ثبت • {item.amount} تن •{" "}
-                  {item.area > 0 ? `${item.area} هکتار` : "—"}
+                  {item.count} ثبت • {item.amount} تن
                 </p>
               </div>
               <span className="text-sm font-bold text-primary">{item.percent}%</span>

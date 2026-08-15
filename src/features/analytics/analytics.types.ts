@@ -1,4 +1,4 @@
-export type AnalyticsChartMode = "count" | "amount" | "area";
+export type AnalyticsChartMode = "count" | "amount";
 
 export type AnalyticsProductType = "زراعی" | "باغی";
 

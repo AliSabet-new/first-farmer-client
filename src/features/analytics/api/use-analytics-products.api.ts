@@ -5,115 +5,91 @@ import { useQuery } from "@tanstack/react-query";
 import { API_URL } from "@/constants";
 import { apiRequest } from "@/lib/api-request";
 
-import type { CityOption, ProvinceOption } from "@/features/ads/api/classified-feed.types";
-import type { ProductFeedApiItem, ProductFeedApiResponse } from "@/features/products/api/product-feed.types";
-import { parseWeightKg } from "@/features/analytics/analytics.utils";
-import type { AnalyticsProduct } from "@/features/analytics/analytics.types";
+import type {
+  AnalyticsBreakdownItem,
+  AnalyticsProductType,
+  AnalyticsTopProduct,
+} from "@/features/analytics/analytics.types";
 
-const PAGE_LIMIT = 50;
-
-type ProvincesApiResponse = {
-  data: ProvinceOption[];
+type AnalyticsApiResponse = {
+  data: {
+    datas: Array<{
+      categoryId: number;
+      name: string;
+      count: number;
+      amount: number;
+      area: number;
+    }>;
+    totalFilteredProducts: number;
+    totalArea: number;
+    totalAmount: number;
+    grt: AnalyticsTopProduct | null;
+  };
 };
 
-type CitiesApiResponse = {
-  data: CityOption[];
+export type AnalyticsStatsPayload = {
+  datas: AnalyticsBreakdownItem[];
+  totalFilteredProducts: number;
+  totalArea: number;
+  totalAmount: number;
+  grt: AnalyticsTopProduct | null;
 };
 
-type CityLocationIndex = Map<
-  number,
-  { provinceId: number; cityName: string; provinceName: string }
->;
+type UseAnalyticsProductsParams = {
+  provinceId: number | null;
+  cityId: number | null;
+  productType: AnalyticsProductType;
+};
 
-const fetchCityLocationIndex = async (): Promise<CityLocationIndex> => {
-  const provincesResponse = await apiRequest<undefined, ProvincesApiResponse>(
-    `${API_URL}/locations/provinces`,
-    "GET",
-  );
-  const provinces = provincesResponse.data ?? [];
+export const useAnalyticsProducts = ({
+  provinceId,
+  cityId,
+  productType,
+}: UseAnalyticsProductsParams) => {
+  return useQuery({
+    queryKey: ["analytics", "owner-products", provinceId, cityId, productType],
+    enabled: Boolean(API_URL) && provinceId != null,
+    queryFn: async (): Promise<AnalyticsStatsPayload> => {
+      if (provinceId == null) {
+        return {
+          datas: [],
+          totalFilteredProducts: 0,
+          totalArea: 0,
+          totalAmount: 0,
+          grt: null,
+        };
+      }
 
-  const cityGroups = await Promise.all(
-    provinces.map(async (province) => {
-      const citiesResponse = await apiRequest<undefined, CitiesApiResponse>(
-        `${API_URL}/locations/cities?provinceId=${province.id}`,
+      const params = new URLSearchParams({
+        provinceId: String(provinceId),
+        productType,
+      });
+      if (cityId != null) params.set("cityId", String(cityId));
+
+      const response = await apiRequest<undefined, AnalyticsApiResponse>(
+        `${API_URL}/analytics/owner-products?${params.toString()}`,
         "GET",
       );
 
-      return (citiesResponse.data ?? []).map(
-        (city) =>
-          [
-            city.id,
-            {
-              provinceId: province.id,
-              cityName: city.name,
-              provinceName: province.name,
-            },
-          ] as const,
-      );
-    }),
-  );
+      const payload = response.data;
+      const datas: AnalyticsBreakdownItem[] = (payload?.datas ?? []).map((item) => ({
+        categoryId: item.categoryId,
+        name: item.name,
+        count: item.count,
+        amount: item.amount,
+        area: item.area,
+        value: item.count,
+        percent: 0,
+      }));
 
-  return new Map(cityGroups.flat());
-};
-
-const toAnalyticsProduct = (
-  item: ProductFeedApiItem,
-  locationIndex: CityLocationIndex,
-): AnalyticsProduct => {
-  const location = item.cityId != null ? locationIndex.get(item.cityId) : undefined;
-
-  return {
-    id: item.id,
-    categoryId: item.categoryId,
-    categoryName: item.categoryName,
-    provinceId: location?.provinceId ?? null,
-    provinceName: location?.provinceName ?? item.provinceName,
-    cityId: item.cityId ?? null,
-    cityName: location?.cityName ?? item.cityName,
-    weightKg: parseWeightKg(item.weight),
-  };
-};
-
-const fetchAnalyticsPage = async (page: number) => {
-  const params = new URLSearchParams({
-    page: String(page),
-    limit: String(PAGE_LIMIT),
-    sort: "newest",
-  });
-
-  const response = await apiRequest<undefined, ProductFeedApiResponse>(
-    `${API_URL}/owner-products?${params.toString()}`,
-    "GET",
-  );
-
-  return {
-    items: response.data?.data ?? [],
-    hasNextPage: response.data?.pagination?.hasNextPage ?? false,
-  };
-};
-
-const fetchAllAnalyticsProducts = async (): Promise<AnalyticsProduct[]> => {
-  if (!API_URL) return [];
-
-  const allItems: ProductFeedApiItem[] = [];
-  let page = 0;
-  let hasNextPage = true;
-
-  while (hasNextPage) {
-    const result = await fetchAnalyticsPage(page);
-    allItems.push(...result.items);
-    hasNextPage = result.hasNextPage;
-    page += 1;
-  }
-
-  const locationIndex = await fetchCityLocationIndex();
-  return allItems.map((item) => toAnalyticsProduct(item, locationIndex));
-};
-
-export const useAnalyticsProducts = () => {
-  return useQuery({
-    queryKey: ["analytics", "owner-products"],
-    queryFn: fetchAllAnalyticsProducts,
+      return {
+        datas,
+        totalFilteredProducts: payload?.totalFilteredProducts ?? 0,
+        totalArea: payload?.totalArea ?? 0,
+        totalAmount: payload?.totalAmount ?? 0,
+        grt: payload?.grt ?? null,
+      };
+    },
     staleTime: 5 * 60_000,
     gcTime: 10 * 60_000,
   });

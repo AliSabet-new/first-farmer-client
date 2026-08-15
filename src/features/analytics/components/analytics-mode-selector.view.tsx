@@ -1,7 +1,7 @@
 "use client";
 
 import type { AnalyticsChartMode } from "@/features/analytics/analytics.types";
-import { Hash, Maximize, Scale } from "lucide-react";
+import { Hash, Scale } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -12,12 +12,11 @@ type AnalyticsModeSelectorProps = {
   hint?: string;
 };
 
-const MODES: AnalyticsChartMode[] = ["count", "amount", "area"];
+const MODES: AnalyticsChartMode[] = ["count", "amount"];
 
 const MODE_LABELS: Record<AnalyticsChartMode, string> = {
   count: "تعداد",
   amount: "تناژ",
-  area: "سطح زیر کشت",
 };
 
 export const AnalyticsModeSelector = ({
@@ -29,10 +28,10 @@ export const AnalyticsModeSelector = ({
   return (
     <div className="rounded-2xl bg-muted/80 p-1.5">
       {hint ? <p className="px-1 pb-1 text-xs text-muted-foreground">{hint}</p> : null}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {MODES.map((mode) => {
           const isActive = chartMode === mode;
-          const Icon = mode === "count" ? Hash : mode === "amount" ? Scale : Maximize;
+          const Icon = mode === "count" ? Hash : Scale;
 
           return (
             <button
