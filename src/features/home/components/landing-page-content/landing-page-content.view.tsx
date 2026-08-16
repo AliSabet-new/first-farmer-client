@@ -76,15 +76,13 @@ export const LandingPageContent = () => {
         <LandingOwnerProducts />
       </LandingLazySection>
 
-      <LandingLazySection fallback={<LandingCarouselShimmer />}>
-        <LandingAds />
-      </LandingLazySection>
-
       <LandingLazySection fallback={<LandingMarketPricesShimmer />}>
         <LandingMarketPrices />
       </LandingLazySection>
 
-      
+      <LandingLazySection fallback={<LandingCarouselShimmer />}>
+        <LandingAds />
+      </LandingLazySection>
 
       <LandingLazySection fallback={<LandingNewsShimmer />}>
         <LandingNews />

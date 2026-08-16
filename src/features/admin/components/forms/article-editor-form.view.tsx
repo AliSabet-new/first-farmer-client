@@ -47,7 +47,7 @@ export const ArticleEditorForm = ({ record, isPending, onSave }: ArticleEditorFo
   const [body, setBody] = useState(String(record.body ?? ""));
   const [status, setStatus] = useState(String(record.status ?? "DRAFT"));
   const [blogPriority, setBlogPriority] = useState(
-    record.blogPriority != null ? String(record.blogPriority) : "",
+    record.blogPriority != null && Number(record.blogPriority) >= 1 ? String(record.blogPriority) : "",
   );
   const [tagIds, setTagIds] = useState<number[]>(() => readTagIds(record));
 
@@ -59,7 +59,7 @@ export const ArticleEditorForm = ({ record, isPending, onSave }: ArticleEditorFo
 
     setBody(String(record.body ?? ""));
     setStatus(String(record.status ?? "DRAFT"));
-    setBlogPriority(record.blogPriority != null ? String(record.blogPriority) : "");
+    setBlogPriority(record.blogPriority != null && Number(record.blogPriority) >= 1 ? String(record.blogPriority) : "");
     setTagIds(readTagIds(record));
   }, [record]);
 
@@ -76,7 +76,7 @@ export const ArticleEditorForm = ({ record, isPending, onSave }: ArticleEditorFo
       body: trimmedBody,
       status,
       tagIds,
-      blogPriority: blogPriority ? Number(blogPriority) : null,
+      blogPriority: blogPriority && Number(blogPriority) >= 1 ? Number(blogPriority) : null,
     });
   };
 

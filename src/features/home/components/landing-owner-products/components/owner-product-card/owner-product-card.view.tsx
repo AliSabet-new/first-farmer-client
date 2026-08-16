@@ -8,12 +8,13 @@ import {
   formatRelativeItemTime,
   shouldShowRelativeItemTime,
 } from "@/lib/format-relative-time";
-import { processStatusBadgeClass } from "@/features/products/utils/process-status";
+import { productProcessStatusBadgeClass } from "@/features/products/utils/product-process-status-display";
 import { cn } from "@/lib/utils";
 
 import type { OwnerProductCardProps } from "@/features/home/components/landing-owner-products/components/owner-product-card/types";
 
-const OWNER_PRODUCT_IMAGE_SIZES = "(max-width: 28rem) 82vw, 22rem";
+const OWNER_PRODUCT_IMAGE_SIZES = "88px";
+const ACCENT = "#00b14f";
 
 export const OwnerProductCard = ({
   item,
@@ -24,130 +25,109 @@ export const OwnerProductCard = ({
   const weightText =
     item.weightLabel && item.weightUnit
       ? `${item.weightLabel} ${item.weightUnit}`
-      : null;
-  const timeLabel = shouldShowRelativeItemTime(item.publishedAt)
-    ? formatRelativeItemTime(item.publishedAt)
-    : null;
+      : item.weightLabel;
+  const subtitle =
+    item.cityName ||
+    (shouldShowRelativeItemTime(item.publishedAt)
+      ? formatRelativeItemTime(item.publishedAt)
+      : null);
 
   return (
     <Link
       href={`/products/${item.id}`}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_6px_20px_-10px_rgba(15,23,42,0.28)] ring-1 ring-black/5 transition duration-200 active:scale-[0.99]"
+      className="flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white p-3 transition active:scale-[0.99]"
+      dir="rtl"
     >
-      <div className="relative aspect-[2.35/1] overflow-hidden bg-muted">
-        <Image
-          src={item.coverImageUrl}
-          alt={item.title}
-          fill
-          sizes={OWNER_PRODUCT_IMAGE_SIZES}
-          priority={priority}
-          className="object-cover transition duration-500 group-hover:scale-[1.03]"
-        />
+      <div className="flex items-stretch gap-3">
+        <div className="relative w-34 h-28 shrink-0 overflow-hidden rounded-xl bg-muted">
+          <Image
+            src={item.coverImageUrl}
+            alt={item.title}
+            fill
+            sizes={OWNER_PRODUCT_IMAGE_SIZES}
+            priority={priority}
+            className="object-cover"
+          />
+          {item.hasVideo ? (
+            <span className="absolute bottom-1.5 left-1.5 z-10 flex size-5 items-center justify-center rounded-md bg-black/55">
+              <Play size={10} className="fill-white text-white" />
+            </span>
+          ) : null}
+        </div>
 
-        {item.hasVideo ? (
-          <span className="absolute inset-s-2 top-1.5 z-10 flex size-5 items-center justify-center rounded-md bg-black/55 backdrop-blur-sm">
-            <Play size={10} className="fill-white text-white" />
-          </span>
-        ) : null}
-      </div>
-
-      <div
-        className="flex flex-1 flex-col gap-1.5 px-2.5 py-2 text-right"
-        dir="rtl"
-      >
-        <div className="flex items-start gap-1.5">
-          <span className="relative mt-0.5 flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md">
-            <Image
-              src="/icons/product-icon.webp"
-              alt=""
-              width={28}
-              height={28}
-              className="size-full object-cover"
-            />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h3 className="line-clamp-1 text-[13px] font-bold leading-snug text-foreground">
+        <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5 text-right">
+          <div className="min-w-0">
+            <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-slate-900">
               {item.title}
             </h3>
-            {timeLabel || item.cityName ? (
-              <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
-                {[timeLabel, item.cityName].filter(Boolean).join(" · ")}
-              </p>
+            {subtitle ? (
+              <p className="mt-1 truncate text-[12px] text-gray-500">{subtitle}</p>
             ) : null}
           </div>
+
+          {item.processStatusLabel ? (
+            <span
+              className={cn(
+                "mt-2  truncate rounded-full px-1.5 py-0.5 text-[10px] font-semibold w-fit",
+                productProcessStatusBadgeClass({
+                  processStatus: item.processStatus,
+                  publishedAt: item.publishedAt,
+                }),
+              )}
+            >
+              {item.processStatusLabel}
+            </span>
+          ) : null}
         </div>
+      </div>
 
-        {(item.processStatusLabel || weightText) && (
-          <div className="flex items-center justify-between gap-2">
-            {item.processStatusLabel ? (
-              <span
-                className={cn(
-                  "inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[9px] font-semibold",
-                  processStatusBadgeClass(item.processStatus),
-                )}
-              >
-                {item.processStatusLabel}
-              </span>
-            ) : (
-              <span />
-            )}
+      <div className="mt-3 flex items-end justify-between gap-3 border-t border-gray-100 pt-3">
+        <div className="min-w-0 flex-1 text-right">
+          {weightText ? (
+            <p className="mb-1.5 text-[13px] font-medium text-slate-700">
+              موجودی: {weightText}
+            </p>
+          ) : null}
 
-            {weightText ? (
+          {item.isNegotiable ? (
+            <p className="text-[15px] font-bold text-slate-900">توافقی</p>
+          ) : hasDiscount ? (
+            <div className="flex flex-wrap items-center justify-start gap-1.5">
               <span
-                className="truncate text-[10px] font-bold text-foreground tabular-nums"
-                dir="rtl"
+                className="inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-bold text-white"
+                style={{ backgroundColor: ACCENT }}
               >
-                موجودی: {weightText}
+                {item.discountPercent!.toLocaleString("fa-IR")}٪
               </span>
-            ) : null}
-          </div>
-        )}
-
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/60 pt-1.5">
-          <div className="min-w-0">
-            {item.isNegotiable ? (
-              <span className="text-[11px] font-bold text-foreground">
-                توافقی
-              </span>
-            ) : hasDiscount ? (
-              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-                <span className="rounded-md bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                  {item.discountPercent}%
-                </span>
-                <span
-                  className="text-[12px] font-extrabold text-rose-600 tabular-nums"
-                  dir="ltr"
-                >
-                  {item.discountedPriceLabel}
-                </span>
-                <span
-                  className="text-[10px] text-muted-foreground line-through tabular-nums"
-                  dir="ltr"
-                >
-                  {item.priceLabel}
-                </span>
-                <span className="ms-0.5 text-[9px] font-medium text-muted-foreground">
-                  تومان
-                </span>
-              </div>
-            ) : (
-              <span
-                className="text-[12px] font-extrabold text-primary tabular-nums"
-                dir="ltr"
-              >
+              <span className="text-[13px] text-gray-400 line-through tabular-nums">
                 {item.priceLabel}
-                <span className="ms-0.5 text-[9px] font-medium text-muted-foreground">
+              </span>
+              <span className="text-[15px] font-extrabold text-slate-900 tabular-nums">
+                {item.discountedPriceLabel}
+                <span className="mr-0.5 text-[11px] font-medium text-slate-700">
                   تومان
                 </span>
               </span>
-            )}
-          </div>
-
-          <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-bold text-primary">
-            مشاهده
-            <ChevronLeft size={13} strokeWidth={2.5} />
-          </span>
+            </div>
+          ) : item.priceLabel ? (
+            <p className="text-[15px] font-extrabold text-slate-900 tabular-nums">
+              {item.priceLabel}
+              <span className="mr-0.5 text-[11px] font-medium text-slate-700">
+                تومان
+              </span>
+            </p>
+          ) : (
+            <p className="text-[15px] font-bold text-slate-900">توافقی</p>
+          )}
         </div>
+
+        <span
+          className="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-white"
+          style={{ borderColor: ACCENT, color: ACCENT }}
+          aria-hidden
+        >
+          <ChevronLeft size={18} strokeWidth={2} />
+        </span>
       </div>
     </Link>
   );

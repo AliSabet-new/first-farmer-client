@@ -46,7 +46,7 @@ export const ArticleCreateForm = ({ isPending, onSubmit }: ArticleCreateFormProp
       status: "DRAFT",
       publishedAt: publishedAt || null,
       tagIds,
-      blogPriority: blogPriority ? Number(blogPriority) : null,
+      blogPriority: blogPriority && Number(blogPriority) >= 1 ? Number(blogPriority) : null,
       coverFile,
     });
   };

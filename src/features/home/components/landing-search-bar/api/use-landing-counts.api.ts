@@ -49,9 +49,9 @@ export const buildLandingCountTickerItems = (
 
   items.push({
     id: "prompt-farm",
-    prefix: "در",
+    prefix: "جتسجو در",
     showLogo: true,
-    suffix: "دنبال چه چیزی هستی؟",
+    suffix: "",
   });
 
   return items;

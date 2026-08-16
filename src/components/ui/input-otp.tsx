@@ -6,16 +6,24 @@ import { MinusIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-function InputOTP({
-  className,
-  containerClassName,
-  ...props
-}: React.ComponentProps<typeof OTPInput> & {
-  containerClassName?: string;
-}) {
+const InputOTP = React.forwardRef<
+  HTMLInputElement,
+  React.ComponentProps<typeof OTPInput> & {
+    containerClassName?: string;
+  }
+>(function InputOTP(
+  { className, containerClassName, autoComplete = "one-time-code", ...props },
+  ref,
+) {
   return (
     <OTPInput
+      ref={ref}
       data-slot="input-otp"
+      autoComplete={autoComplete}
+      inputMode="numeric"
+      autoCorrect="off"
+      autoCapitalize="off"
+      spellCheck={false}
       containerClassName={cn(
         "flex items-center gap-2 has-disabled:opacity-50",
         containerClassName,
@@ -24,7 +32,7 @@ function InputOTP({
       {...props}
     />
   );
-}
+});
 
 function InputOTPGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (

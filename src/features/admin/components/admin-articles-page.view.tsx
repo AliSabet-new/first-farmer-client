@@ -41,6 +41,7 @@ import {
   articleBlogPriorityLabel,
 } from "@/features/articles/article-priority.constants";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import { useAdminContentTags } from "@/features/admin/api/use-admin-content-tags.api";
 
 const isFuturePublish = (value?: string | null) => {
   if (!value) return false;
@@ -55,15 +56,29 @@ export const AdminArticlesPage = () => {
   const [pageIndex, setPageIndex] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [tagFilter, setTagFilter] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
+  const tagsQuery = useAdminContentTags();
+
+  const tagOptions = useMemo(
+    () => [
+      { value: "", label: "همه" },
+      ...(tagsQuery.data ?? []).map((tag) => ({
+        value: tag.slug,
+        label: tag.name,
+      })),
+    ],
+    [tagsQuery.data],
+  );
 
   const listParams = useMemo(
     () => ({
       status: statusFilter || undefined,
+      tag: tagFilter || undefined,
     }),
-    [statusFilter],
+    [statusFilter, tagFilter],
   );
 
   const queryKey = useMemo(
@@ -135,13 +150,36 @@ export const AdminArticlesPage = () => {
         header: "برچسب‌ها",
         cell: ({ row }) => {
           const tags = Array.isArray(row.original.tags)
-            ? (row.original.tags as Array<{ name?: string }>)
+            ? (row.original.tags as Array<{ name?: string; slug?: string }>)
             : [];
           if (tags.length === 0) return <span className="text-xs text-muted-foreground">—</span>;
           return (
-            <span className="text-xs text-gray-600">
-              {tags.map((tag) => tag.name).filter(Boolean).join(" · ")}
-            </span>
+            <div className="flex max-w-xs flex-wrap gap-1">
+              {tags.map((tag) => {
+                const slug = tag.slug?.trim();
+                const name = tag.name?.trim();
+                if (!slug || !name) return null;
+                const active = tagFilter === slug;
+                return (
+                  <button
+                    key={slug}
+                    type="button"
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors",
+                      active
+                        ? "bg-emerald-600 text-white"
+                        : "bg-muted text-muted-foreground hover:bg-emerald-50 hover:text-emerald-800",
+                    )}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setTagFilter((current) => (current === slug ? "" : slug));
+                    }}
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
           );
         },
       },
@@ -215,12 +253,12 @@ export const AdminArticlesPage = () => {
         },
       },
     ],
-    [router],
+    [router, tagFilter],
   );
 
   useEffect(() => {
     setPageIndex(0);
-  }, [debouncedSearch, statusFilter]);
+  }, [debouncedSearch, statusFilter, tagFilter]);
 
   const rows = listQuery.data?.data ?? [];
   const pagination = listQuery.data?.pagination;
@@ -240,6 +278,15 @@ export const AdminArticlesPage = () => {
           onChange={(value) => setStatusFilter(value ?? "")}
           options={[{ value: "", label: "همه" }, ...CONTENT_STATUS_OPTIONS]}
           placeholder="همه"
+        />
+        <AdminSelectField
+          label="فیلتر برچسب"
+          value={tagFilter || null}
+          onChange={(value) => setTagFilter(value ?? "")}
+          options={tagOptions}
+          placeholder="همه"
+          isLoading={tagsQuery.isLoading}
+          filterLocally
         />
       </div>
 

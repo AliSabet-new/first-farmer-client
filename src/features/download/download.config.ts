@@ -2,7 +2,7 @@ export const DOWNLOAD_HERO_IMAGE = "/download/download-banner.png";
 
 export const ANDROID_APK_URL =
   process.env.NEXT_PUBLIC_APK_URL?.trim() ||
-  "https://main.avalkeshavarz.ir/storage/public/app/avalkeshavarz.apk";
+  "https://meidanapi.avalkeshavarz.ir/public/public/app/avalkeshavarz.apk";
 
 export const DOWNLOAD_FEATURES = [
   {

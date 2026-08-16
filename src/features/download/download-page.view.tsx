@@ -29,7 +29,8 @@ export const DownloadPageView = () => {
         subtitle="نسخه اندروید و نصب وب‌اپ"
         backHref="/services"
         className="pb-28"
-        contentClassName="space-y-7 p-0"
+        contentClassName="space-y-7 px-0 pb-0"
+        fixedHeader
       >
         <DownloadHero onOpenGuide={scrollToGuide} />
 

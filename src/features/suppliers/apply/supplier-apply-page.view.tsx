@@ -692,7 +692,7 @@ export const SupplierApplyPageView = () => {
                     <FormControl>
                       <Textarea
                         rows={3}
-                        placeholder="در یک یا دو جمله کسب‌وکار خود را معرفی کنید ( توانمندی‌ها و مزیت‌های  رقابتی )"
+                        placeholder="معرفی کسب‌و‌کار ( توانمندی‌ها و مزیت‌های رقابتی )"
                         {...field}
                       />
                     </FormControl>

@@ -74,8 +74,8 @@ export const InfoPageShell = ({
       <main
         className={cn(
           "min-w-0 space-y-4 px-4 py-5",
-          fixedHeader && "pt-[var(--info-page-header-height)]",
           contentClassName,
+          fixedHeader && "pt-[var(--info-page-header-height)]",
         )}
       >
         {children}

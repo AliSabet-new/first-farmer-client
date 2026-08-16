@@ -1,6 +1,6 @@
-import { Image } from "@/components/app-image";
 import { X } from "lucide-react";
 import { motion } from "framer-motion";
+import { BiSupport } from "react-icons/bi";
 
 import { cn } from "@/lib/utils";
 
@@ -15,16 +15,14 @@ export const SupportFab = ({
     <div className="pointer-events-none animate-in fade-in slide-in-from-bottom-4 fixed inset-x-0 bottom-20 z-180 w-full duration-300">
       <div className={cn("mx-auto flex w-full justify-end px-4", maxWidth)} dir="ltr">
         <div className="pointer-events-auto relative flex items-center justify-center">
-        {!isOpen && (
-          <span className="absolute size-full animate-ping rounded-full border border-primary/40" />
-        )}
+        
 
         <button
           type="button"
           onClick={onOpenWelcome}
           className={cn(
             "relative flex size-14 items-center justify-center overflow-hidden rounded-full",
-            "border border-muted-foreground/50 bg-white shadow-lg",
+            "border border-muted-foreground/70 bg-white shadow-lg",
             "transition-all hover:shadow-xl active:scale-95",
           )}
           aria-label={isOpen ? "بستن پشتیبانی" : "پشتیبانی اول کشاورز"}
@@ -34,13 +32,14 @@ export const SupportFab = ({
             animate={isOpen ? { opacity: 0, scale: 0.75, rotate: -90 } : { opacity: 1, scale: 1, rotate: 0 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
           >
-            <Image
+            {/* <Image
               src="/support/support.png"
               alt="پشتیبانی"
               width={32}
               height={32}
               className="size-8"
-            />
+            /> */}
+            <BiSupport className="size-6 text-muted-foreground" />
           </motion.span>
           <motion.span
             className="absolute inset-0 flex items-center justify-center"

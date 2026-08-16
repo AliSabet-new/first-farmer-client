@@ -103,7 +103,7 @@ export const ArticleForm = ({ record, isPending, mode, onSave }: ArticleFormProp
       status,
       publishedAt: status === "PUBLISHED" ? publishedAt || null : null,
       tagIds,
-      blogPriority: blogPriority ? Number(blogPriority) : null,
+      blogPriority: blogPriority && Number(blogPriority) >= 1 ? Number(blogPriority) : null,
       coverFile,
       clearCover,
     };
