@@ -26,7 +26,7 @@ import {
 import { formatCurrency } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 
-import { useWallet, useWalletTransactions } from "@/features/profile/wallet/api/use-wallet.api";
+import { useWallet, useWalletTransactions, useTopUpWallet } from "@/features/profile/wallet/api/use-wallet.api";
 import type {
   WalletTransaction,
   WalletTransactionStatus,
@@ -234,17 +234,23 @@ const TopUpDialog = ({
   onOpenChange: (open: boolean) => void;
 }) => {
   const [amount, setAmount] = useState<number | "">("");
+  const topUp = useTopUpWallet();
 
   const handleClose = (next: boolean) => {
-    if (!next) setAmount("");
+    if (!next && !topUp.isPending) setAmount("");
     onOpenChange(next);
   };
 
-  // Payment gateway is not connected yet — the pay button is intentionally a
-  // placeholder and must NOT credit the wallet. Wire this to the gateway later.
   const handleConfirm = () => {
-    toast("درگاه پرداخت به‌زودی فعال می‌شود", {
-      description: "پرداخت آنلاین هنوز متصل نشده است.",
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value < 1000) {
+      toast.error("مبلغ باید حداقل ۱٬۰۰۰ تومان باشد");
+      return;
+    }
+    topUp.mutate(Math.round(value), {
+      onError: (error: Error) => {
+        toast.error(error.message || "انتقال به درگاه پرداخت انجام نشد");
+      },
     });
   };
 
@@ -293,7 +299,7 @@ const TopUpDialog = ({
           </div>
 
           <p className="rounded-xl bg-muted/60 px-3 py-2 text-center text-[11px] leading-5 text-muted-foreground">
-            پرداخت آنلاین به‌زودی از طریق درگاه بانکی فعال می‌شود.
+            پس از پرداخت در درگاه بانکی، مبلغ به کیف پول شما واریز می‌شود.
           </p>
         </div>
 
@@ -304,11 +310,18 @@ const TopUpDialog = ({
             size="sm"
             className="rounded-xl"
             onClick={() => handleClose(false)}
+            disabled={topUp.isPending}
           >
             انصراف
           </Button>
-          <Button type="button" size="sm" className="gap-1.5 rounded-xl" onClick={handleConfirm}>
-            پرداخت
+          <Button
+            type="button"
+            size="sm"
+            className="gap-1.5 rounded-xl"
+            onClick={handleConfirm}
+            disabled={topUp.isPending || amount === "" || Number(amount) < 1000}
+          >
+            {topUp.isPending ? "در حال انتقال..." : "پرداخت"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,13 +1,13 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
 
 import type {
   WalletApiResponse,
-  WalletDepositApiResponse,
   WalletTransactionsApiResponse,
+  WalletTopUpApiResponse,
 } from "@/features/profile/wallet/api/wallet.types";
 
 const PAGE_LIMIT = 20;
@@ -58,20 +58,18 @@ export const useWalletTransactions = () => {
 };
 
 export const useTopUpWallet = () => {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: async (amount: number) => {
-      const response = await api.post<WalletDepositApiResponse, { amount: number }>(
-        "/wallet/mine/deposit",
-        { body: { amount } },
-      );
+      const response = await api.post<
+        WalletTopUpApiResponse,
+        { amount: number; purpose?: "WALLET_TOPUP" }
+      >("/payments/sep/initiate", { body: { amount, purpose: "WALLET_TOPUP" } });
       return response.data;
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: walletKeys.detail() });
-      void queryClient.invalidateQueries({ queryKey: walletKeys.transactions() });
-      void queryClient.invalidateQueries({ queryKey: ["profile"] });
+    onSuccess: (data) => {
+      if (data?.gatewayUrl) {
+        window.location.assign(data.gatewayUrl);
+      }
     },
   });
 };

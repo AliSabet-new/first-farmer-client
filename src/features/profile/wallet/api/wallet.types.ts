@@ -35,6 +35,12 @@ export type WalletTransactionsApiResponse = {
   data: { data: WalletTransaction[]; pagination: Pagination };
 };
 
-export type WalletDepositApiResponse = {
-  data: { balance: number; deposited: number; transaction: WalletTransaction };
+export type WalletTopUpApiResponse = {
+  data: {
+    outcome: "GATEWAY_REDIRECT";
+    paymentPublicId: string;
+    token: string;
+    gatewayUrl: string;
+    amount: number;
+  };
 };

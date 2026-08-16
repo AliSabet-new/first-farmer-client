@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/format-currency";
 import { ProductDiscountInput } from "@/features/products/create/components/product-discount-input.view";
+import { useWallet } from "@/features/profile/wallet/api/use-wallet.api";
 import { usePromotionFees } from "@/features/profile/listings/promotion/api/use-promotion-fees.api";
 import { usePurchasePromotion } from "@/features/profile/listings/promotion/api/use-purchase-promotion.api";
 import { PromotionStyleBadgePicker } from "@/features/special-sales/components/promotion-style-badge-picker.view";
@@ -152,6 +153,7 @@ type ListingUpgradePageViewProps = {
 export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageViewProps) => {
   const router = useRouter();
   const { data: fees, isLoading } = usePromotionFees();
+  const { data: wallet } = useWallet();
   const config = KIND_CONFIG[kind];
   const manageHref = config.manageHref(listingId);
 
@@ -211,7 +213,9 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
           </button>
           <div className="min-w-0 text-center">
             <h1 className="truncate text-sm font-bold text-foreground">{config.title}</h1>
-            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">پرداخت از کیف پول</p>
+            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+              ابتدا کیف پول، در صورت کمبود درگاه بانکی
+            </p>
           </div>
           <div aria-hidden />
         </div>
@@ -227,7 +231,8 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
           <>
             <section className="rounded-2xl border border-border bg-card p-4">
               <p className="text-sm leading-7 text-muted-foreground">
-                با ارتقاء {config.item}، شانس دیده شدن بیشتر می‌شود. مبلغ از کیف پول شما کسر می‌شود.
+                با ارتقاء {config.item}، شانس دیده شدن بیشتر می‌شود. اگر موجودی کیف پول کافی باشد همان‌جا
+                پرداخت می‌شود؛ در غیر این صورت کسری از درگاه بانکی شارژ و سپس از کیف پول کسر می‌شود.
               </p>
             </section>
 
@@ -366,17 +371,25 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
                   const quote = entityFees
                     ? resolveFeeQuote(entityFees, selectedType, specialSaleDays)
                     : null;
+                  const payable = quote?.amount ?? payableAmount;
+                  const balance = wallet?.balance ?? 0;
+                  const shortfall = Math.max(0, payable - balance);
+                  const payLabel =
+                    shortfall > 0
+                      ? `پرداخت ${formatCurrency(shortfall)} از درگاه`
+                      : `پرداخت ${formatCurrency(payable)} از کیف پول`;
+
                   if (quote && quote.listAmount != null && quote.listAmount > quote.amount) {
                     return (
                       <span className="inline-flex flex-wrap items-center justify-center gap-2">
                         <span className="text-xs font-medium line-through opacity-80">
                           {formatCurrency(quote.listAmount)}
                         </span>
-                        <span>{`پرداخت ${formatCurrency(quote.amount)}`}</span>
+                        <span>{payLabel}</span>
                       </span>
                     );
                   }
-                  return `پرداخت ${formatCurrency(payableAmount)}`;
+                  return payLabel;
                 })()
               )}
             </Button>

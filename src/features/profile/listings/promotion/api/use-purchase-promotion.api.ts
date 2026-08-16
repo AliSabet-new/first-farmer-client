@@ -21,7 +21,14 @@ type PurchasePromotionResponse = {
   status: string;
   message: string;
   data?: {
-    walletBalance: number;
+    outcome?: "WALLET_PAID" | "GATEWAY_REDIRECT";
+    walletBalance?: number;
+    token?: string;
+    gatewayUrl?: string;
+    paymentPublicId?: string;
+    amount?: number;
+    shortfall?: number;
+    requiredAmount?: number;
   };
 };
 
@@ -40,6 +47,12 @@ export const usePurchasePromotion = (
       );
     },
     onSuccess: (response) => {
+      const data = response.data;
+      if (data?.outcome === "GATEWAY_REDIRECT" && data.gatewayUrl) {
+        window.location.assign(data.gatewayUrl);
+        return;
+      }
+
       toast.success(response.message || "ارتقاء با موفقیت انجام شد");
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["listing-promotions"] });

@@ -99,10 +99,10 @@ export const OwnerProductCard = ({
               >
                 {item.discountPercent!.toLocaleString("fa-IR")}٪
               </span>
-              <span className="text-[13px] text-gray-400 line-through tabular-nums">
+              <span className="text-[13px] text-gray-400 line-through ">
                 {item.priceLabel}
               </span>
-              <span className="text-[15px] font-extrabold text-slate-900 tabular-nums">
+              <span className="text-[15px] font-extrabold text-primary ">
                 {item.discountedPriceLabel}
                 <span className="mr-0.5 text-[11px] font-medium text-slate-700">
                   تومان
@@ -110,7 +110,7 @@ export const OwnerProductCard = ({
               </span>
             </div>
           ) : item.priceLabel ? (
-            <p className="text-[15px] font-extrabold text-slate-900 tabular-nums">
+            <p className="text-[15px] font-extrabold text-primary ">
               {item.priceLabel}
               <span className="mr-0.5 text-[11px] font-medium text-slate-700">
                 تومان
