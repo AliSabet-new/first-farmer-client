@@ -30,9 +30,8 @@ const ENTITY_SECTIONS: Array<{ key: keyof PromotionFeesData; title: string }> = 
   { key: "equipmentOffering", title: "پهپاد و کمباین" },
 ];
 
-const FEE_ROWS: Array<{ key: "upgrade" | "discount" | "quickSale"; label: string }> = [
+const FEE_ROWS: Array<{ key: "upgrade" | "quickSale"; label: string }> = [
   { key: "upgrade", label: "ارتقاء" },
-  { key: "discount", label: "تخفیف و ارتقاء (تعرفه)" },
   { key: "quickSale", label: "فروش فوری" },
 ];
 
@@ -125,7 +124,6 @@ const EntityFeesCard = ({
   isPending: boolean;
 }) => {
   const [upgrade, setUpgrade] = useState<QuoteDraft>(() => quoteToDraft(fees.upgrade));
-  const [discount, setDiscount] = useState<QuoteDraft>(() => quoteToDraft(fees.discount));
   const [quickSale, setQuickSale] = useState<QuoteDraft>(() => quoteToDraft(fees.quickSale));
   const [specialPerDay, setSpecialPerDay] = useState<QuoteDraft>(() =>
     quoteToDraft(fees.specialSalePerDay),
@@ -136,20 +134,17 @@ const EntityFeesCard = ({
 
   useEffect(() => {
     setUpgrade(quoteToDraft(fees.upgrade));
-    setDiscount(quoteToDraft(fees.discount));
     setQuickSale(quoteToDraft(fees.quickSale));
     setSpecialPerDay(quoteToDraft(fees.specialSalePerDay));
     setPackages(packagesToDraft(fees.specialSalePackages));
   }, [fees]);
 
-  const drafts: Record<"upgrade" | "discount" | "quickSale", QuoteDraft> = {
+  const drafts: Record<"upgrade" | "quickSale", QuoteDraft> = {
     upgrade,
-    discount,
     quickSale,
   };
   const setters = {
     upgrade: setUpgrade,
-    discount: setDiscount,
     quickSale: setQuickSale,
   };
 
@@ -171,7 +166,6 @@ const EntityFeesCard = ({
   const handleSave = () => {
     const payload = {
       upgrade: draftToQuote(upgrade),
-      discount: draftToQuote(discount),
       quickSale: draftToQuote(quickSale),
       specialSalePerDay: draftToQuote(specialPerDay),
       specialSalePackages: PACKAGE_DAYS.map((days) => ({
@@ -182,7 +176,6 @@ const EntityFeesCard = ({
 
     for (const quote of [
       payload.upgrade,
-      payload.discount,
       payload.quickSale,
       payload.specialSalePerDay,
       ...payload.specialSalePackages,

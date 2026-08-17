@@ -65,8 +65,7 @@ function shouldShowUpgradeBadge(item: ProductDetailApiItem, now = Date.now()) {
   }
 
   if (tier === PROMOTION_TIER.QUICK_SALE) {
-    if (!item.publishedAt) return true;
-    return now - new Date(item.publishedAt).getTime() <= MS_DAY;
+    return isPromotionUntilActive(item.promotionUntil, now);
   }
 
   return true;
@@ -75,6 +74,9 @@ function shouldShowUpgradeBadge(item: ProductDetailApiItem, now = Date.now()) {
 function shouldShowUpgradedLabel(item: ProductDetailApiItem, now = Date.now()) {
   const tier = item.promotionTier ?? PROMOTION_TIER.NONE;
   if (tier !== PROMOTION_TIER.UPGRADE && tier !== PROMOTION_TIER.QUICK_SALE) return false;
+  if (isPromotionUntilActive(item.promotionUntil, now)) {
+    return tier === PROMOTION_TIER.UPGRADE;
+  }
   if (!item.publishedAt) return tier === PROMOTION_TIER.UPGRADE;
   return now - new Date(item.publishedAt).getTime() <= MS_DAY;
 }

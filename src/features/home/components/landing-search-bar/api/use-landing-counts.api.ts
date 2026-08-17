@@ -49,7 +49,7 @@ export const buildLandingCountTickerItems = (
 
   items.push({
     id: "prompt-farm",
-    prefix: "جتسجو در",
+    prefix: "جستجو در",
     showLogo: true,
     suffix: "",
   });

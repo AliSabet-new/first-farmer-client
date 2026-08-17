@@ -6,7 +6,6 @@ import {
   ChevronRight,
   Crown,
   Loader2,
-  Percent,
   TrendingUp,
   Zap,
 } from "lucide-react";
@@ -46,9 +45,17 @@ const BASE_OPTIONS: UpgradeOption[] = [
   {
     id: "UPGRADE",
     title: "ارتقاء",
-    description: "به ابتدای لیست برمی‌گردد",
+    description: "به ابتدای لیست برمی‌گردد (بعد از فروش فوری)",
     icon: TrendingUp,
     durationLabel: "۲۴ ساعته",
+  },
+  {
+    id: "QUICK_SALE",
+    title: "فروش فوری",
+    description: "پین در بالاترین ردیف لیست با برچسب فوری",
+    icon: Zap,
+    durationLabel: "۴۸ ساعته",
+    optionalDiscount: true,
   },
   {
     id: "SPECIAL_SALE",
@@ -57,22 +64,6 @@ const BASE_OPTIONS: UpgradeOption[] = [
     icon: Crown,
     durationLabel: "انتخاب مدت",
     hasSpecialDays: true,
-    optionalDiscount: true,
-  },
-  {
-    id: "DISCOUNT",
-    title: "تخفیف و ارتقاء",
-    description: "برچسب تخفیف روی قیمت + ارتقاء در لیست",
-    icon: Percent,
-    durationLabel: "همراه ارتقاء",
-    requiresDiscount: true,
-  },
-  {
-    id: "QUICK_SALE",
-    title: "فروش فوری",
-    description: "اولویت نمایش با برچسب فوری",
-    icon: Zap,
-    durationLabel: "۷ روزه",
     optionalDiscount: true,
   },
 ];
@@ -98,7 +89,7 @@ const KIND_CONFIG: Record<
     item: "محصول",
     options: BASE_OPTIONS.map((option) =>
       option.id === "UPGRADE"
-        ? { ...option, description: "محصول شما دوباره به ابتدای لیست برمی‌گردد" }
+        ? { ...option, description: "محصول شما به ابتدای لیست برمی‌گردد (بعد از فروش فوری)" }
         : option,
     ),
     feesKey: "ownerProduct",
@@ -110,7 +101,7 @@ const KIND_CONFIG: Record<
     item: "آگهی",
     options: BASE_OPTIONS.map((option) =>
       option.id === "UPGRADE"
-        ? { ...option, description: "آگهی شما دوباره به ابتدای لیست برمی‌گردد" }
+        ? { ...option, description: "آگهی شما به ابتدای لیست برمی‌گردد (بعد از فروش فوری)" }
         : option,
     ),
     feesKey: "classified",
@@ -120,14 +111,12 @@ const KIND_CONFIG: Record<
     manageHref: (id) => `/profile/business/${id}`,
     title: "ارتقاء تأمین‌کننده",
     item: "پروفایل",
-    options: BASE_OPTIONS.filter((option) => option.id !== "DISCOUNT").map((option) =>
+    options: BASE_OPTIONS.map((option) =>
       option.id === "UPGRADE"
         ? { ...option, description: "پروفایل شما در لیست تأمین‌کنندگان بالاتر دیده می‌شود" }
-        : option.id === "SPECIAL_SALE"
+        : option.id === "SPECIAL_SALE" || option.id === "QUICK_SALE"
           ? { ...option, optionalDiscount: false }
-          : option.id === "QUICK_SALE"
-            ? { ...option, optionalDiscount: false }
-            : option,
+          : option,
     ),
     feesKey: "business",
   },
@@ -410,8 +399,6 @@ const resolveFeeQuote = (
   switch (type) {
     case "UPGRADE":
       return fees.upgrade;
-    case "DISCOUNT":
-      return fees.discount;
     case "QUICK_SALE":
       return fees.quickSale;
     case "SPECIAL_SALE":

@@ -28,7 +28,7 @@ export const AnalyticsPageView = () => {
           fill
           priority
           aboveFold
-          sizes="100vw"
+          sizes="(max-width: 28rem) 100vw, 28rem"
           className="object-cover object-center"
         />
 

@@ -53,7 +53,8 @@ export const AnalyticsSelectionDrawer = () => {
   }, [isOpen]);
 
   const provinceOptions = useMemo(
-    () => provinces.map((province) => ({ id: province.id, label: province.name })),
+    () =>
+      provinces.map((province) => ({ id: province.id, label: province.name })),
     [provinces],
   );
 
@@ -64,7 +65,8 @@ export const AnalyticsSelectionDrawer = () => {
 
   const selectedProvinceLabel =
     provinces.find((province) => province.id === provinceId)?.name ?? null;
-  const selectedCityLabel = cities.find((city) => city.id === cityId)?.name ?? null;
+  const selectedCityLabel =
+    cities.find((city) => city.id === cityId)?.name ?? null;
   const isListStep = step === "province" || step === "city";
 
   const handleViewStats = () => {
@@ -89,7 +91,9 @@ export const AnalyticsSelectionDrawer = () => {
               <div className="mx-auto mb-2 flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                 <BarChart3 className="size-5" />
               </div>
-              <SheetTitle className="text-base font-bold">فیلتر آمار</SheetTitle>
+              <SheetTitle className="text-base font-bold">
+                فیلتر آمار
+              </SheetTitle>
               <SheetDescription className="text-xs text-muted-foreground">
                 نوع محصول و موقعیت جغرافیایی را انتخاب کنید
               </SheetDescription>
@@ -98,7 +102,9 @@ export const AnalyticsSelectionDrawer = () => {
             <div className="min-w-0 overflow-y-auto px-4 py-4 scrollbar-none">
               <div className="space-y-5">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground">نوع محصول</label>
+                  <label className="text-sm font-medium text-foreground">
+                    نوع محصول
+                  </label>
                   <div className="grid min-w-0 grid-cols-2 gap-2">
                     {PRODUCT_TYPES.map((type) => {
                       const isActive = productType === type.id;
@@ -133,7 +139,9 @@ export const AnalyticsSelectionDrawer = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground">موقعیت</label>
+                  <label className="text-sm font-medium text-foreground">
+                    موقعیت
+                  </label>
                   <div className="space-y-2 rounded-2xl border border-border bg-card p-2">
                     <MobileSearchPickerRow
                       label="استان"
@@ -146,7 +154,11 @@ export const AnalyticsSelectionDrawer = () => {
                     <MobileSearchPickerRow
                       label="شهر"
                       value={selectedCityLabel}
-                      placeholder={provinceId ? "همه شهرها (اختیاری)" : "ابتدا استان را انتخاب کنید"}
+                      placeholder={
+                        provinceId
+                          ? "همه شهرها (اختیاری)"
+                          : "ابتدا استان را انتخاب کنید"
+                      }
                       disabled={!provinceId}
                       isLoading={Boolean(provinceId && citiesLoading)}
                       onClick={() => setStep("city")}

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Crown, Loader2, Percent, TrendingUp, X, Zap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Crown, Loader2, TrendingUp, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -37,9 +37,8 @@ type Option = {
 
 const ALL_OPTIONS: Option[] = [
   { id: "UPGRADE", label: "ارتقاء", icon: TrendingUp },
-  { id: "SPECIAL_SALE", label: "فروش ویژه", icon: Crown },
-  { id: "DISCOUNT", label: "تخفیف", icon: Percent },
   { id: "QUICK_SALE", label: "فوری", icon: Zap },
+  { id: "SPECIAL_SALE", label: "فروش ویژه", icon: Crown },
 ];
 
 const tierToType = (tier?: number | null): ListingPromotionType => {
@@ -48,8 +47,6 @@ const tierToType = (tier?: number | null): ListingPromotionType => {
       return "SPECIAL_SALE";
     case PROMOTION_TIER.QUICK_SALE:
       return "QUICK_SALE";
-    case PROMOTION_TIER.DISCOUNT:
-      return "DISCOUNT";
     default:
       return "UPGRADE";
   }
@@ -66,11 +63,6 @@ export const AdminPromotionGrantPanel = ({
   currentStyleBadge,
   currentDiscountPercent,
 }: AdminPromotionGrantPanelProps) => {
-  const options = useMemo(
-    () => (entity === "BUSINESS" ? ALL_OPTIONS.filter((item) => item.id !== "DISCOUNT") : ALL_OPTIONS),
-    [entity],
-  );
-
   const [selectedType, setSelectedType] = useState<ListingPromotionType>(() => tierToType(currentTier));
   const [discountPercent, setDiscountPercent] = useState(
     currentDiscountPercent != null && currentDiscountPercent > 0 ? String(currentDiscountPercent) : "",
@@ -89,8 +81,7 @@ export const AdminPromotionGrantPanel = ({
 
   const grant = useAdminGrantPromotion(entity, listingId, invalidateKeys);
 
-  const selected = options.find((item) => item.id === selectedType) ?? options[0];
-  const needsDiscount = selected.id === "DISCOUNT";
+  const selected = ALL_OPTIONS.find((item) => item.id === selectedType) ?? ALL_OPTIONS[0];
   const optionalDiscount = selected.id === "QUICK_SALE" || selected.id === "SPECIAL_SALE";
   const needsSpecialDays = selected.id === "SPECIAL_SALE";
   const needsStyleBadge =
@@ -101,11 +92,6 @@ export const AdminPromotionGrantPanel = ({
   const handleGrant = () => {
     const parsedDiscount = discountPercent !== "" ? Number(discountPercent) : undefined;
 
-    if (needsDiscount && (parsedDiscount == null || parsedDiscount < 1 || parsedDiscount > 100)) {
-      toast.error("درصد تخفیف معتبر وارد کنید");
-      return;
-    }
-
     if (needsStyleBadge && !promotionStyleBadge) {
       toast.error("برچسب نمایش فروش ویژه را انتخاب کنید");
       return;
@@ -113,10 +99,7 @@ export const AdminPromotionGrantPanel = ({
 
     grant.mutate({
       type: selectedType,
-      discountPercent:
-        needsDiscount || optionalDiscount
-          ? parsedDiscount ?? (optionalDiscount ? 0 : undefined)
-          : undefined,
+      discountPercent: optionalDiscount ? parsedDiscount ?? 0 : undefined,
       clearDiscount: optionalDiscount && (parsedDiscount == null || parsedDiscount === 0),
       specialSaleDays: needsSpecialDays ? specialSaleDays : undefined,
       promotionStyleBadge: needsStyleBadge ? promotionStyleBadge : null,
@@ -151,15 +134,11 @@ export const AdminPromotionGrantPanel = ({
           <span className="shrink-0 rounded-md bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">
             فعلی: {currentBadge}
           </span>
-        ) : currentTier && currentTier > 0 ? (
-          <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-[10px] font-semibold text-muted-foreground">
-            سطح {currentTier.toLocaleString("fa-IR")}
-          </span>
         ) : null}
       </div>
 
-      <div className={cn("mt-3 grid gap-2", compact ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4")}>
-        {options.map((option) => {
+      <div className={cn("mt-3 grid gap-2", compact ? "grid-cols-2" : "grid-cols-3")}>
+        {ALL_OPTIONS.map((option) => {
           const Icon = option.icon;
           const active = selectedType === option.id;
           return (
@@ -213,11 +192,11 @@ export const AdminPromotionGrantPanel = ({
         </div>
       ) : null}
 
-      {needsDiscount || optionalDiscount ? (
+      {optionalDiscount ? (
         <div className="mt-3">
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <label className="text-xs font-medium text-muted-foreground">
-              درصد تخفیف {needsDiscount ? "" : "(خالی = بدون تخفیف)"}
+              درصد تخفیف (خالی = بدون تخفیف)
             </label>
             {hasActiveDiscount || discountPercent ? (
               <button

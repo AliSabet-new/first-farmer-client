@@ -10,8 +10,8 @@ import { FORM_MAP_STYLE, IRAN_CENTER } from "@/features/map/map.utils";
 
 const DEFAULT_CENTER = { latitude: IRAN_CENTER.latitude, longitude: IRAN_CENTER.longitude };
 const PREVIEW_ZOOM = 14;
-const EMPTY_ZOOM = 5;
-const PICKER_ZOOM = 12;
+/** Country-level view of Iran until a pin is chosen. */
+const EMPTY_ZOOM = IRAN_CENTER.zoom;
 
 const ProductMapMarker = ({ label = "محصول" }: { label?: string }) => (
   <div className="relative flex flex-col items-center">
@@ -81,7 +81,7 @@ export const ProductMapPicker = ({
     setDraftCenter(nextCenter);
     setViewState({
       ...nextCenter,
-      zoom: hasPin ? PREVIEW_ZOOM : PICKER_ZOOM,
+      zoom: hasPin ? PREVIEW_ZOOM : EMPTY_ZOOM,
     });
     setFullscreen(true);
   }, [disabled, hasPin, pinLat, pinLng]);

@@ -64,7 +64,7 @@ export type ListingPromotionEntity =
   | "BUSINESS"
   | "EQUIPMENT_OFFERING";
 
-export type ListingPromotionType = "UPGRADE" | "DISCOUNT" | "QUICK_SALE" | "SPECIAL_SALE";
+export type ListingPromotionType = "UPGRADE" | "QUICK_SALE" | "SPECIAL_SALE";
 
 export type PromotionFeeQuote = {
   amount: number;
