@@ -42,6 +42,7 @@ export type ListingManageDetail = {
   statusLabel: string;
   statusTone: "success" | "warning" | "danger" | "muted";
   canToggleVisibility: boolean;
+  publishPending: boolean;
   locationLabel: string | null;
   categoryName: string | null;
   priceLabel: string;

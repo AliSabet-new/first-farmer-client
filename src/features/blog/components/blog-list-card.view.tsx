@@ -4,7 +4,7 @@ import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { Bookmark } from "lucide-react";
 
-import { blogPostDetailPath } from "@/features/blog/api/blog.utils";
+import { blogPostDetailPath, formatBlogDateNumeric } from "@/features/blog/api/blog.utils";
 import type { BlogPostItem } from "@/features/blog/api/blog.types";
 import { useSavedItem } from "@/features/saved-items/api/use-saved-item.api";
 import { formatRelativeItemTime } from "@/lib/format-relative-time";
@@ -12,6 +12,7 @@ import { formatRelativeItemTime } from "@/lib/format-relative-time";
 type BlogListCardProps = {
   post: BlogPostItem;
   priority?: boolean;
+  dateStyle?: "relative" | "numeric";
 };
 
 const BlogListSaveButton = ({ postId }: { postId: number }) => {
@@ -35,10 +36,17 @@ const BlogListSaveButton = ({ postId }: { postId: number }) => {
   );
 };
 
-export const BlogListCard = ({ post, priority = false }: BlogListCardProps) => {
+export const BlogListCard = ({
+  post,
+  priority = false,
+  dateStyle = "relative",
+}: BlogListCardProps) => {
   const categoryLabel =
     post.tags[0]?.name?.trim() || post.categoryName?.trim() || "مقاله";
-  const timeLabel = formatRelativeItemTime(post.displayTime);
+  const timeLabel =
+    dateStyle === "numeric"
+      ? formatBlogDateNumeric(post.displayTime)
+      : formatRelativeItemTime(post.displayTime);
 
   return (
     <Link

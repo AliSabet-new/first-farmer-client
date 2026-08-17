@@ -4,8 +4,28 @@ import type { CSSProperties } from "react";
 
 import { Link } from "@/components/link";
 import { articleDetailPath } from "@/features/articles/api/article.utils";
+import { ARTICLE_BLOG_PRIORITY } from "@/features/articles/article-priority.constants";
+import { cn } from "@/lib/utils";
 
 import type { NewsRotatorProps } from "@/features/home/components/landing-news/components/news-rotator/types";
+
+const typeBadgeClass = (priority: number | null) => {
+  switch (priority) {
+    case ARTICLE_BLOG_PRIORITY.BREAKING:
+      return "bg-rose-500/10 text-rose-700 ring-rose-500/15 group-hover/item:bg-rose-500/15 group-hover/item:text-rose-800";
+    case ARTICLE_BLOG_PRIORITY.WARNING:
+      return "bg-amber-500/10 text-amber-800 ring-amber-500/20 group-hover/item:bg-amber-500/15";
+    case ARTICLE_BLOG_PRIORITY.IMPORTANT:
+      return "bg-blue-500/10 text-blue-700 ring-blue-500/15 group-hover/item:bg-blue-500/15";
+    case ARTICLE_BLOG_PRIORITY.NOTICE:
+      return "bg-slate-500/10 text-slate-700 ring-slate-500/15 group-hover/item:bg-slate-500/15";
+    case ARTICLE_BLOG_PRIORITY.SPECIAL:
+    case ARTICLE_BLOG_PRIORITY.TODAY_SPECIAL:
+      return "bg-emerald-500/10 text-emerald-700 ring-emerald-500/15 group-hover/item:bg-emerald-500/15 group-hover/item:text-emerald-800";
+    default:
+      return "bg-muted text-muted-foreground ring-border/60";
+  }
+};
 
 export const NewsRotator = ({ items }: NewsRotatorProps) => {
   if (items.length === 0) return null;
@@ -36,9 +56,14 @@ export const NewsRotator = ({ items }: NewsRotatorProps) => {
             href={articleDetailPath(item.id)}
             className="group/item inline-flex shrink-0 items-center gap-2.5 text-[13px] font-semibold text-foreground/85 transition-colors hover:text-primary"
           >
-            {item.tag ? (
-              <span className="inline-flex shrink-0 items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-emerald-700 ring-1 ring-emerald-500/15 transition-colors group-hover/item:bg-emerald-500/15 group-hover/item:text-emerald-800">
-                {item.tag.name}
+            {item.type ? (
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide ring-1 transition-colors",
+                  typeBadgeClass(item.blogPriority),
+                )}
+              >
+                {item.type}
               </span>
             ) : null}
             <span className="whitespace-nowrap">{item.title}</span>

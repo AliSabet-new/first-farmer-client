@@ -17,7 +17,7 @@ export const OwnerProductCarousel = ({ items }: OwnerProductCarouselProps) => {
       dir="rtl"
       freeMode={{ enabled: true, momentumRatio: 0.65 }}
       spaceBetween={10}
-      slidesPerView={1.12}
+      slidesPerView={1.2}
       className="overflow-visible!"
     >
       {items.map((item, index) => (

@@ -185,19 +185,28 @@ export const AdminArticlesPage = () => {
       },
       {
         id: "priority",
-        header: "اولویت",
+        header: "نوع",
         cell: ({ row }) => {
           const label = articleBlogPriorityLabel(row.original.blogPriority);
           if (!label) return <span className="text-xs text-muted-foreground">عادی</span>;
 
           const isBreaking = row.original.blogPriority === ARTICLE_BLOG_PRIORITY.BREAKING;
+          const isWarning = row.original.blogPriority === ARTICLE_BLOG_PRIORITY.WARNING;
+          const isImportant = row.original.blogPriority === ARTICLE_BLOG_PRIORITY.IMPORTANT;
+          const isNotice = row.original.blogPriority === ARTICLE_BLOG_PRIORITY.NOTICE;
           return (
             <span
               className={cn(
                 "inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium",
                 isBreaking
                   ? "bg-rose-100 text-rose-800"
-                  : "bg-emerald-50 text-emerald-800",
+                  : isWarning
+                    ? "bg-amber-100 text-amber-900"
+                    : isImportant
+                      ? "bg-blue-100 text-blue-800"
+                      : isNotice
+                        ? "bg-slate-100 text-slate-800"
+                        : "bg-emerald-50 text-emerald-800",
               )}
             >
               {label}

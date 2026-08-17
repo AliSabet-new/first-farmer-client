@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Z_INDEX } from "@/constants";
 import { cn } from "@/lib/utils";
 import { useDeleteMyAd, useDeleteMyProduct } from "@/features/profile/listings/api/use-delete-listing.api";
 import { ListingRejectionNotice } from "@/features/profile/listings/components/listing-rejection-notice.view";
@@ -87,8 +88,14 @@ export const ListingManagePageView = ({
   const cover = detail?.media.find((item) => item.mediaKind === "IMAGE") ?? detail?.media[0];
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
-      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/90 backdrop-blur-md">
+    <div
+      className="relative mx-auto min-h-dvh w-full max-w-md bg-muted/30 pb-28 [--listing-manage-header-height:3.5rem]"
+      dir="rtl"
+    >
+      <header
+        className="fixed inset-x-0 top-0 mx-auto w-full max-w-md border-b border-border/60 bg-background/90 backdrop-blur-md"
+        style={{ zIndex: Z_INDEX.appHeader }}
+      >
         <div className="flex items-center gap-2 px-3 py-2.5">
           <button
             type="button"
@@ -105,6 +112,7 @@ export const ListingManagePageView = ({
         </div>
       </header>
 
+      <div className="pt-[var(--listing-manage-header-height)]">
       {isLoading ? <ManageSkeleton /> : null}
 
       {isError ? (
@@ -158,7 +166,9 @@ export const ListingManagePageView = ({
               <div>
                 <p className="text-sm font-medium text-foreground">نمایش در سایت</p>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  {detail.approvalStatus !== "APPROVED"
+                  {detail.publishPending
+                    ? "زمان انتشار هنوز نرسیده است"
+                    : detail.approvalStatus !== "APPROVED"
                     ? "پس از تأیید ادمین، با فعال بودن این گزینه در سایت دیده می‌شود"
                     : detail.status === "ACTIVE"
                       ? "آیتم شما در سایت قابل مشاهده است"
@@ -249,6 +259,7 @@ export const ListingManagePageView = ({
           </section>
         </main>
       ) : null}
+      </div>
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent className="max-w-sm gap-0 overflow-hidden p-0" dir="rtl">

@@ -1,12 +1,8 @@
-export type LandingNewsTag = {
-  name: string;
-  slug: string;
-};
-
 export type LandingNewsApiItem = {
   id: number;
   title: string;
-  tag?: LandingNewsTag | null;
+  blogPriority?: number | null;
+  type?: string | null;
 };
 
 export type LandingNewsApiResponse = {
@@ -20,5 +16,6 @@ export type LandingNewsApiResponse = {
 export type LandingNewsItem = {
   id: number;
   title: string;
-  tag: LandingNewsTag | null;
+  blogPriority: number | null;
+  type: string | null;
 };

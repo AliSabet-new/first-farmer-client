@@ -310,13 +310,13 @@ export const ProfilePageView = () => {
       <div className="space-y-6 px-4 py-5">
         <div className="flex items-stretch border-b border-border pb-4">
           <StatLink
-            label="محصولات"
+            label="محصولات من"
             value={profile?.stats.productsCount ?? 0}
             href="/profile/products"
           />
           <div className="w-px self-stretch bg-border" aria-hidden />
           <StatLink
-            label="آگهی‌ها"
+            label="آگهی‌های من"
             value={profile?.stats.adsCount ?? 0}
             href="/profile/ads"
           />

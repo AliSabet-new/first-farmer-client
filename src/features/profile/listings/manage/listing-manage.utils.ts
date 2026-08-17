@@ -5,7 +5,7 @@ import { resolveListingMediaUrl } from "@/features/ads/api/listing-media.utils";
 import { formatProductWeight } from "@/features/products/api/product-feed.utils";
 import type { MyAdDetailApiItem, MyProductDetailApiItem } from "@/features/profile/listings/manage/listing-manage.types";
 import type { ListingManageDetail } from "@/features/profile/listings/manage/listing-manage.types";
-import { getListingApprovalMeta, getListingActiveMeta, getListingStatusMeta, canViewListingPublicly, getViewPublicDisabledReason } from "@/features/profile/listings/profile-listings.utils";
+import { getListingApprovalMeta, getListingActiveMeta, getListingStatusMeta, canViewListingPublicly, getViewPublicDisabledReason, isListingPublishPending } from "@/features/profile/listings/profile-listings.utils";
 
 const formatPrice = (price: string | null, isNegotiable: boolean) => {
   const value = price != null ? Number(price) : 0;
@@ -62,9 +62,15 @@ export const normalizeMyProductManageDetail = (
     media: mapMedia(item.media),
     publicHref: `/products/${item.id}`,
     canUpgrade: item.approvalStatus === "APPROVED",
-    canToggleVisibility: true,
-    canViewPublic: canViewListingPublicly(item.approvalStatus, item.status),
-    viewPublicDisabledReason: getViewPublicDisabledReason(item.approvalStatus, item.status, "محصول"),
+    canToggleVisibility: !isListingPublishPending(item.publishedAt),
+    publishPending: isListingPublishPending(item.publishedAt),
+    canViewPublic: canViewListingPublicly(item.approvalStatus, item.status, item.publishedAt),
+    viewPublicDisabledReason: getViewPublicDisabledReason(
+      item.approvalStatus,
+      item.status,
+      "محصول",
+      item.publishedAt,
+    ),
   };
 };
 
@@ -98,8 +104,14 @@ export const normalizeMyAdManageDetail = (
     media: mapMedia(item.media),
     publicHref: `/ads/${item.id}`,
     canUpgrade: item.approvalStatus === "APPROVED",
-    canToggleVisibility: true,
-    canViewPublic: canViewListingPublicly(item.approvalStatus, item.status),
-    viewPublicDisabledReason: getViewPublicDisabledReason(item.approvalStatus, item.status, "آگهی"),
+    canToggleVisibility: !isListingPublishPending(item.publishedAt),
+    publishPending: isListingPublishPending(item.publishedAt),
+    canViewPublic: canViewListingPublicly(item.approvalStatus, item.status, item.publishedAt),
+    viewPublicDisabledReason: getViewPublicDisabledReason(
+      item.approvalStatus,
+      item.status,
+      "آگهی",
+      item.publishedAt,
+    ),
   };
 };

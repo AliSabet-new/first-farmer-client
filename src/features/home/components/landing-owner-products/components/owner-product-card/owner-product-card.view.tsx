@@ -35,7 +35,7 @@ export const OwnerProductCard = ({
   return (
     <Link
       href={`/products/${item.id}`}
-      className="flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white p-3 transition active:scale-[0.99]"
+      className="flex  h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white p-3 transition active:scale-[0.99]"
       dir="rtl"
     >
       <div className="flex items-stretch gap-3">

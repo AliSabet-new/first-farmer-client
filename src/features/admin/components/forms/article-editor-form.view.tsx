@@ -96,7 +96,7 @@ export const ArticleEditorForm = ({ record, isPending, onSave }: ArticleEditorFo
 
           <div className="w-full sm:w-64">
             <AdminSelectField
-              label="اولویت نمایش (خبر فوری / وبلاگ)"
+              label="نوع مطلب"
               value={blogPriority}
               onChange={(value) => setBlogPriority(value ?? "")}
               options={[...ARTICLE_BLOG_PRIORITY_OPTIONS]}

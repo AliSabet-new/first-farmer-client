@@ -114,7 +114,7 @@ export const SupplyRequestPageView = () => {
     const proposalsCount = submittedRequest.proposalsCount ?? 0;
 
     return (
-      <div className="mx-auto min-h-dvh w-full max-w-md bg-background px-4 py-6" dir="rtl">
+      <div className="mx-auto min-h-dvh w-full max-w-md bg-background px-4 py-6 " dir="rtl">
         <Button
           type="button"
           variant="ghost"
@@ -228,7 +228,7 @@ export const SupplyRequestPageView = () => {
         </header>
 
         <Form {...form}>
-          <form onSubmit={onSubmit} className="space-y-5 px-4 pb-28 pt-[4.75rem]">
+          <form onSubmit={onSubmit} className="space-y-5 px-4 pb-28 pt-24">
             <SupplyRequestFormFields
               form={form}
               isPending={createRequest.isPending}

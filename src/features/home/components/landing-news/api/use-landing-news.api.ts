@@ -3,23 +3,23 @@ import { useQuery } from "@tanstack/react-query";
 import { API_URL } from "@/constants";
 import { apiRequest } from "@/lib/api-request";
 
-import type {
-  LandingNewsApiItem,
-  LandingNewsApiResponse,
-  LandingNewsItem,
-} from "@/features/home/components/landing-news/api/landing-news.types";
+import type { LandingNewsApiItem, LandingNewsApiResponse, LandingNewsItem } from "@/features/home/components/landing-news/api/landing-news.types";
 
 const normalizeItem = (item: LandingNewsApiItem): LandingNewsItem | null => {
   const title = item.title?.trim();
   if (!title) return null;
 
-  const tagName = item.tag?.name?.trim();
-  const tagSlug = item.tag?.slug?.trim();
+  const type = item.type?.trim() || null;
+  const blogPriority =
+    item.blogPriority != null && Number.isFinite(Number(item.blogPriority))
+      ? Number(item.blogPriority)
+      : null;
 
   return {
     id: item.id,
     title,
-    tag: tagName && tagSlug ? { name: tagName, slug: tagSlug } : null,
+    blogPriority,
+    type,
   };
 };
 

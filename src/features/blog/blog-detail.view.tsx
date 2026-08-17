@@ -114,10 +114,7 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
                 ))}
               </div>
             ) : null}
-            <span className="inline-flex items-center gap-1">
-              <CalendarClock size={12} />
-              {post.readingTimeMinutes.toLocaleString("fa-IR")} دقیقه مطالعه
-            </span>
+            
           </div>
 
           <h2 className="mb-4 text-lg font-bold leading-8 text-gray-900">{post.title}</h2>
@@ -126,20 +123,12 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
             <span className="inline-flex items-center gap-1.5">
               <Clock size={14} />
               {post.dateLabel}
-              {relativeTime ? ` · ${relativeTime}` : ""}
             </span>
-            {post.viewCount > 0 ? (
-              <span className="inline-flex items-center gap-1.5">
-                <Eye size={14} />
-                {post.viewCount.toLocaleString("fa-IR")} بازدید
-              </span>
-            ) : null}
-            {post.authorName ? (
-              <span className="inline-flex items-center gap-1.5">
-                <UserRound size={14} />
-                {post.authorName}
-              </span>
-            ) : null}
+            
+            <span className="inline-flex items-center gap-1">
+              <CalendarClock size={12} />
+              {post.readingTimeMinutes.toLocaleString("fa-IR")} دقیقه مطالعه
+            </span>
           </div>
 
           {post.excerpt && post.excerpt !== post.body ? (

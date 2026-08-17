@@ -64,7 +64,7 @@ export const ArticleCreateForm = ({ isPending, onSubmit }: ArticleCreateFormProp
       </p>
 
       <AdminSelectField
-        label="نوع / اولویت نمایش"
+        label="نوع مطلب"
         value={blogPriority}
         onChange={(value) => setBlogPriority(value ?? "")}
         options={[...ARTICLE_BLOG_PRIORITY_OPTIONS]}

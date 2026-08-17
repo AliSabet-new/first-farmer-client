@@ -98,7 +98,7 @@ export const TicketListPageView = () => {
               <Button asChild size="sm" className="mt-3 rounded-xl">
                 <Link href="/support/tickets/new">
                   <Plus className="size-4" />
-                  تیکت جدید
+                  درخواست پشتیبانی
                 </Link>
               </Button>
             </div>
@@ -112,12 +112,12 @@ export const TicketListPageView = () => {
             <span className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <LifeBuoy className="size-7" strokeWidth={1.5} />
             </span>
-            <h2 className="text-base font-bold text-foreground">هنوز تیکتی ندارید</h2>
+            <h2 className="text-base font-bold text-foreground">هنوز درخواستی ندارید</h2>
             <p className="mx-auto mt-2 max-w-xs text-sm leading-7 text-muted-foreground">
-              برای پیگیری مشکلات، سوالات یا گزارش خطا، اولین تیکت خود را ثبت کنید.
+              برای پیگیری مشکلات، سوالات یا گزارش خطا، اولین درخواست خود را ثبت کنید.
             </p>
             <Button asChild className="mt-6 rounded-2xl">
-              <Link href="/support/tickets/new">ثبت تیکت جدید</Link>
+              <Link href="/support/tickets/new">درخواست پشتیبانی جدید</Link>
             </Button>
           </section>
         ) : null}

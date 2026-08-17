@@ -7,6 +7,7 @@ import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
+import { Z_INDEX } from "@/constants";
 import { cn } from "@/lib/utils";
 
 type ProfileListingsShellProps = {
@@ -34,8 +35,14 @@ export const ProfileListingsShell = ({
   const goBack = useNavigateBack(backHref ?? "/profile");
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
-      <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
+    <div
+      className="relative mx-auto min-h-dvh w-full max-w-md bg-muted/30 pb-28 [--profile-listings-header-height:4.25rem]"
+      dir="rtl"
+    >
+      <header
+        className="fixed inset-x-0 top-0 z-20 mx-auto w-full max-w-md border-b border-border bg-background/95 backdrop-blur"
+        style={{ zIndex: Z_INDEX.appHeader }}
+      >
         <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 px-3 py-3">
           <button
             type="button"
@@ -62,7 +69,9 @@ export const ProfileListingsShell = ({
         </div>
       </header>
 
-      <main className={cn("min-w-0 space-y-3 px-4 py-4", className)}>{children}</main>
+      <main className={cn("min-w-0 space-y-3 px-4 py-4 pt-[calc(var(--profile-listings-header-height)+1rem)]", className)}>
+        {children}
+      </main>
 
       {footer}
       <MobileTabBarWithSuspense />

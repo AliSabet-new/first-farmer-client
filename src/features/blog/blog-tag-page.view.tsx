@@ -11,10 +11,10 @@ import { useBlogTags } from "@/features/blog/api/use-blog-tags.api";
 import {
   blogPostDetailPath,
   estimateBlogReadingTimeMinutes,
+  formatBlogDateNumeric,
 } from "@/features/blog/api/blog.utils";
 import type { BlogPostItem } from "@/features/blog/api/blog.types";
 import { BlogListCard } from "@/features/blog/components/blog-list-card.view";
-import { formatRelativeItemTime } from "@/lib/format-relative-time";
 import { cn } from "@/lib/utils";
 
 type BlogTagPageViewProps = {
@@ -27,7 +27,7 @@ const toFaDigits = (value: number) =>
 
 const FeaturedArticle = ({ post }: { post: BlogPostItem }) => {
   const minutes = estimateBlogReadingTimeMinutes(post.excerpt);
-  const timeLabel = formatRelativeItemTime(post.displayTime);
+  const timeLabel = formatBlogDateNumeric(post.displayTime);
 
   return (
     <Link
@@ -154,7 +154,12 @@ export const BlogTagPageView = ({ slug, onBack }: BlogTagPageViewProps) => {
             {rest.length > 0 ? (
               <div className="mt-2 grid grid-cols-1 gap-3 pb-4">
                 {rest.map((post, index) => (
-                  <BlogListCard key={post.id} post={post} priority={index < 2} />
+                  <BlogListCard
+                    key={post.id}
+                    post={post}
+                    priority={index < 2}
+                    dateStyle="numeric"
+                  />
                 ))}
               </div>
             ) : null}

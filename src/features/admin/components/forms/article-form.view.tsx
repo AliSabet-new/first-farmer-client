@@ -152,7 +152,7 @@ export const ArticleForm = ({ record, isPending, mode, onSave }: ArticleFormProp
       <AdminContentTagPicker value={tagIds} onChange={setTagIds} disabled={isPending} />
 
       <AdminSelectField
-        label="اولویت نمایش (وبلاگ / اخبار فوری)"
+        label="نوع مطلب"
         value={blogPriority}
         onChange={(value) => setBlogPriority(value ?? "")}
         options={[...ARTICLE_BLOG_PRIORITY_OPTIONS]}

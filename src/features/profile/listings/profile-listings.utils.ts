@@ -47,13 +47,29 @@ export const getListingStatusMeta = (
 export const canViewListingPublicly = (
   approvalStatus: ListingApprovalStatus,
   status: ListingActiveStatus,
-) => approvalStatus === "APPROVED" && status === "ACTIVE";
+  publishedAt?: string | Date | null,
+) =>
+  approvalStatus === "APPROVED" &&
+  status === "ACTIVE" &&
+  !isListingPublishPending(publishedAt);
+
+export const isListingPublishPending = (publishedAt?: string | Date | null): boolean => {
+  if (!publishedAt) return false;
+  const date = new Date(publishedAt);
+  if (Number.isNaN(date.getTime())) return false;
+  return date.getTime() > Date.now();
+};
 
 export const getViewPublicDisabledReason = (
   approvalStatus: ListingApprovalStatus,
   status: ListingActiveStatus,
   entity: string,
+  publishedAt?: string | Date | null,
 ) => {
+  if (isListingPublishPending(publishedAt)) {
+    return `زمان انتشار ${entity} هنوز نرسیده است`;
+  }
+
   if (approvalStatus === "REJECTED") {
     return `${entity} رد شده و در سایت نمایش داده نمی‌شود`;
   }
