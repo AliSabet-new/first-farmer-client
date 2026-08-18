@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Building2, ChevronLeft } from "lucide-react";
+import { Building2, ChevronLeft, Package } from "lucide-react";
 
 import { CombineIcon } from "@/components/combine-icon";
 import { DroneIcon } from "@/components/drone-icon";
@@ -25,18 +25,21 @@ export type ApplyCategoryOption = {
 
 const CATEGORY_ICON: Record<SupplierApplicationCategory, React.ReactNode> = {
   SUPPLIER: <Building2 className="size-5" />,
+  INPUTS: <Package className="size-5" />,
   DRONE: <DroneIcon className="size-5" />,
   COMBINE: <CombineIcon className="size-5" />,
 };
 
 const CATEGORY_TONE: Record<SupplierApplicationCategory, string> = {
   SUPPLIER: "bg-primary/10 text-primary",
+  INPUTS: "bg-emerald-50 text-emerald-700",
   DRONE: "bg-sky-50 text-sky-700",
   COMBINE: "bg-amber-50 text-amber-700",
 };
 
 export const buildApplyHref = (category: SupplierApplicationCategory) => {
   if (category === "SUPPLIER") return "/suppliers/apply?category=SUPPLIER";
+  if (category === "INPUTS") return "/suppliers/apply?category=INPUTS";
   return `/suppliers/apply?category=${category}&equipment=${category}`;
 };
 

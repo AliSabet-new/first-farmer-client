@@ -15,7 +15,7 @@ import type {
 } from "@/features/suppliers/apply/supplier-apply.constants";
 
 export type CreateSupplierApplicationPayload = {
-  applicationCategory?: "SUPPLIER" | "DRONE" | "COMBINE";
+  applicationCategory?: "SUPPLIER" | "DRONE" | "COMBINE" | "INPUTS";
   displayName?: string;
   description?: string;
   contactPhone: string;
@@ -42,6 +42,7 @@ export type CreateSupplierApplicationPayload = {
   coverageExport?: boolean;
   interestTags?: string[];
   supplierRoles?: SupplierRole[];
+  kindPayload?: Record<string, unknown>;
   transactionTypes?: SupplierTransactionType[];
   cooperationTypes?: SupplierCooperationType[];
   paymentTerms?: SupplierPaymentTerm[];
@@ -94,6 +95,7 @@ export const appendSupplierApplicationFields = (
   formData.append("interestTags", JSON.stringify(payload.interestTags ?? []));
   formData.append("offeredServices", JSON.stringify(payload.offeredServices ?? []));
   formData.append("supplierRoles", JSON.stringify(payload.supplierRoles ?? []));
+  formData.append("kindPayload", JSON.stringify(payload.kindPayload ?? {}));
   formData.append("transactionTypes", JSON.stringify(payload.transactionTypes ?? []));
   formData.append("cooperationTypes", JSON.stringify(payload.cooperationTypes ?? []));
   formData.append("paymentTerms", JSON.stringify(payload.paymentTerms ?? []));

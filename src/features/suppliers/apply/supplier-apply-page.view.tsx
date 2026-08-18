@@ -70,6 +70,10 @@ import {
   type SupplierApplyFormValues,
 } from "@/features/suppliers/apply/api/create-supplier-application.schema";
 import {
+  INPUTS_SUPPLIER_CATEGORIES,
+  INPUTS_SUPPLIER_CATEGORY_LABELS,
+  INPUTS_SUPPLIER_ROLE_LABELS,
+  INPUTS_SUPPLIER_ROLES,
   SUPPLIER_COOPERATION_TYPE_LABELS,
   SUPPLIER_COOPERATION_TYPES,
   SUPPLIER_PAYMENT_TERM_LABELS,
@@ -97,7 +101,7 @@ const SUPPLY_FALLBACK = [
   "صیفی‌جات",
 ];
 
-const CATEGORY_VALUES = ["SUPPLIER", "DRONE", "COMBINE"] as const;
+const CATEGORY_VALUES = ["SUPPLIER", "DRONE", "COMBINE", "INPUTS"] as const;
 
 const COVERAGE_NATIONWIDE = "__nationwide__";
 const COVERAGE_EXPORT = "__export__";
@@ -162,6 +166,7 @@ export const SupplierApplyPageView = () => {
       supplierApplySchema,
     ) as Resolver<SupplierApplyFormValues>,
     defaultValues: {
+      applicationCategory: applicationCategory === "INPUTS" ? "INPUTS" : "SUPPLIER",
       displayName: "",
       description: "",
       contactPhone: "",
@@ -175,6 +180,7 @@ export const SupplierApplyPageView = () => {
       latitude: undefined,
       longitude: undefined,
       supplierRoles: [],
+      kindPayload: {},
       transactionTypes: [],
       cooperationTypes: [],
       paymentTerms: [],
@@ -212,6 +218,8 @@ export const SupplierApplyPageView = () => {
     [supplySuggestions],
   );
 
+  const isInputs = applicationCategory === "INPUTS";
+
   const roleGroups = useMemo(
     () =>
       SUPPLIER_ROLE_GROUPS.map((group) => ({
@@ -220,6 +228,24 @@ export const SupplierApplyPageView = () => {
           id: role,
           label: SUPPLIER_ROLE_LABELS[role],
         })),
+      })),
+    [],
+  );
+
+  const inputsCategoryOptions = useMemo(
+    () =>
+      INPUTS_SUPPLIER_CATEGORIES.map((cat) => ({
+        id: cat,
+        label: INPUTS_SUPPLIER_CATEGORY_LABELS[cat],
+      })),
+    [],
+  );
+
+  const inputsRoleOptions = useMemo(
+    () =>
+      INPUTS_SUPPLIER_ROLES.map((role) => ({
+        id: role,
+        label: INPUTS_SUPPLIER_ROLE_LABELS[role],
       })),
     [],
   );
@@ -332,6 +358,7 @@ export const SupplierApplyPageView = () => {
     );
 
     form.reset({
+      applicationCategory: applicationCategory === "INPUTS" ? "INPUTS" : "SUPPLIER",
       displayName: existing.displayName ?? "",
       description: existing.description ?? "",
       contactPhone: existing.contactPhone,
@@ -347,6 +374,10 @@ export const SupplierApplyPageView = () => {
       longitude:
         existing.longitude != null ? Number(existing.longitude) : undefined,
       supplierRoles,
+      kindPayload:
+        applicationCategory === "INPUTS" && existing.kindPayload && typeof existing.kindPayload === "object"
+          ? existing.kindPayload
+          : {},
       transactionTypes: splitScopes.transactionTypes,
       cooperationTypes: splitScopes.cooperationTypes,
       paymentTerms: splitScopes.paymentTerms,
@@ -441,6 +472,17 @@ export const SupplierApplyPageView = () => {
     latitude: values.latitude,
     longitude: values.longitude,
     supplierRoles: values.supplierRoles,
+    kindPayload:
+      applicationCategory === "INPUTS"
+        ? {
+            inputsCategories: Array.isArray(values.kindPayload?.inputsCategories)
+              ? values.kindPayload.inputsCategories
+              : [],
+            inputsRoles: Array.isArray(values.kindPayload?.inputsRoles)
+              ? values.kindPayload.inputsRoles
+              : [],
+          }
+        : {},
     transactionTypes: values.transactionTypes,
     cooperationTypes: values.cooperationTypes,
     paymentTerms: values.paymentTerms,
@@ -491,7 +533,7 @@ export const SupplierApplyPageView = () => {
     void form.handleSubmit(submitValues)(event);
   };
 
-  if (applicationCategory !== "SUPPLIER") {
+  if (applicationCategory !== "SUPPLIER" && applicationCategory !== "INPUTS") {
     return (
       <StatusScreen
         onBack={exitApply}
@@ -664,8 +706,9 @@ export const SupplierApplyPageView = () => {
           {currentStep.id === "intro" ? (
             <div className="space-y-4">
               <p className="text-[12px] leading-6 text-muted-foreground">
-                شما در حال ثبت درخواست فعالیت به‌عنوان تأمین‌کننده محصولات در
-                اول کشاورز هستید. پس از بررسی کارشناسان، درخواست تأیید یا رد
+                {isInputs
+                  ? "شما در حال ثبت درخواست فعالیت به‌عنوان تأمین‌کننده نهاده در اول کشاورز هستید. پس از بررسی کارشناسان، درخواست تأیید یا رد"
+                  : "شما در حال ثبت درخواست فعالیت به‌عنوان تأمین‌کننده محصولات در اول کشاورز هستید. پس از بررسی کارشناسان، درخواست تأیید یا رد"}
                 می‌شود.
               </p>
               <FormField
@@ -786,28 +829,85 @@ export const SupplierApplyPageView = () => {
 
           {currentStep.id === "activity" ? (
             <div className="space-y-5">
-              <FormField
-                control={form.control}
-                name="supplierRoles"
-                render={({ field }) => (
+              {isInputs ? (
+                <>
                   <FormItem>
                     <FormControl>
                       <ChipSearchMultiSelect
-                        label="زمینه فعالیت"
+                        label="دسته‌بندی نهاده"
                         required
-                        placeholder="انتخاب زمینه فعالیت"
+                        placeholder="انتخاب دسته‌بندی"
                         hint="حداکثر ۲ مورد"
-                        groups={roleGroups}
-                        value={field.value}
-                        onChange={field.onChange}
+                        options={inputsCategoryOptions}
+                        value={
+                          Array.isArray(form.watch("kindPayload")?.inputsCategories)
+                            ? (form.watch("kindPayload")?.inputsCategories as string[])
+                            : []
+                        }
+                        onChange={(next) =>
+                          form.setValue("kindPayload", {
+                            ...(form.getValues("kindPayload") ?? {}),
+                            inputsCategories: next,
+                          })
+                        }
                         disabled={isPending}
                         maxItems={2}
                       />
                     </FormControl>
-                    <FormMessage />
+                    <FormMessage>
+                      {form.formState.errors.kindPayload?.inputsCategories?.message as string | undefined}
+                    </FormMessage>
                   </FormItem>
-                )}
-              />
+                  <FormItem>
+                    <FormControl>
+                      <ChipSearchMultiSelect
+                        label="نقش فعالیت"
+                        required
+                        placeholder="انتخاب نقش"
+                        options={inputsRoleOptions}
+                        value={
+                          Array.isArray(form.watch("kindPayload")?.inputsRoles)
+                            ? (form.watch("kindPayload")?.inputsRoles as string[])
+                            : []
+                        }
+                        onChange={(next) =>
+                          form.setValue("kindPayload", {
+                            ...(form.getValues("kindPayload") ?? {}),
+                            inputsRoles: next,
+                          })
+                        }
+                        disabled={isPending}
+                      />
+                    </FormControl>
+                    <FormMessage>
+                      {form.formState.errors.kindPayload?.inputsRoles?.message as string | undefined}
+                    </FormMessage>
+                  </FormItem>
+                </>
+              ) : (
+                <FormField
+                  control={form.control}
+                  name="supplierRoles"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <ChipSearchMultiSelect
+                          label="زمینه فعالیت"
+                          required
+                          placeholder="انتخاب زمینه فعالیت"
+                          hint="حداکثر ۲ مورد"
+                          groups={roleGroups}
+                          value={field.value}
+                          onChange={field.onChange}
+                          disabled={isPending}
+                          maxItems={2}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
 
               <FormField
                 control={form.control}
@@ -872,29 +972,31 @@ export const SupplierApplyPageView = () => {
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="interestTags"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <SearchMultiSelect
-                        label="محصولات تخصصی قابل تامین"
-                        required
-                        hint="حوزه کاری خود را مشخص کنید؛ ظرفیت و جزئیات هر محصول را بعد از تأیید، در ویترین تامین‌کننده ثبت می‌کنید"
-                        placeholder="انتخاب محصولات"
-                        searchPlaceholder="جستجوی محصول..."
-                        options={productOptions}
-                        value={field.value}
-                        onChange={field.onChange}
-                        allowCustom
-                        disabled={isPending}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {!isInputs ? (
+                <FormField
+                  control={form.control}
+                  name="interestTags"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <SearchMultiSelect
+                          label="محصولات تخصصی قابل تامین"
+                          required
+                          hint="حوزه کاری خود را مشخص کنید؛ ظرفیت و جزئیات هر محصول را بعد از تأیید، در ویترین تامین‌کننده ثبت می‌کنید"
+                          placeholder="انتخاب محصولات"
+                          searchPlaceholder="جستجوی محصول..."
+                          options={productOptions}
+                          value={field.value}
+                          onChange={field.onChange}
+                          allowCustom
+                          disabled={isPending}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              ) : null}
 
               <FormField
                 control={form.control}
@@ -1080,15 +1182,40 @@ export const SupplierApplyPageView = () => {
                       : "ثبت نشده"
                   }
                 />
-                <ReviewRow
-                  label="زمینه فعالیت"
-                  value={
-                    form
-                      .getValues("supplierRoles")
-                      .map((role) => SUPPLIER_ROLE_LABELS[role])
-                      .join("، ") || "—"
-                  }
-                />
+                {isInputs ? (
+                  <>
+                    <ReviewRow
+                      label="دسته‌بندی نهاده"
+                      value={
+                        (Array.isArray(form.getValues("kindPayload")?.inputsCategories)
+                          ? (form.getValues("kindPayload")?.inputsCategories as string[])
+                          : [])
+                          .map((cat) => INPUTS_SUPPLIER_CATEGORY_LABELS[cat])
+                          .join("، ") || "—"
+                      }
+                    />
+                    <ReviewRow
+                      label="نقش فعالیت"
+                      value={
+                        (Array.isArray(form.getValues("kindPayload")?.inputsRoles)
+                          ? (form.getValues("kindPayload")?.inputsRoles as string[])
+                          : [])
+                          .map((role) => INPUTS_SUPPLIER_ROLE_LABELS[role])
+                          .join("، ") || "—"
+                      }
+                    />
+                  </>
+                ) : (
+                  <ReviewRow
+                    label="زمینه فعالیت"
+                    value={
+                      form
+                        .getValues("supplierRoles")
+                        .map((role) => SUPPLIER_ROLE_LABELS[role])
+                        .join("، ") || "—"
+                    }
+                  />
+                )}
                 <ReviewRow
                   label="نوع معامله"
                   value={
@@ -1116,10 +1243,12 @@ export const SupplierApplyPageView = () => {
                       .join("، ") || "—"
                   }
                 />
-                <ReviewRow
-                  label="محصولات تخصصی قابل تامین"
-                  value={form.getValues("interestTags").join("، ") || "—"}
-                />
+                {!isInputs ? (
+                  <ReviewRow
+                    label="محصولات تخصصی قابل تامین"
+                    value={form.getValues("interestTags").join("، ") || "—"}
+                  />
+                ) : null}
                 <ReviewRow
                   label="رسانه"
                   value={

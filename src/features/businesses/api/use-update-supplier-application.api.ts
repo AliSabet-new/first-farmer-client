@@ -53,6 +53,7 @@ export const useUpdateSupplierApplication = () => {
         coverageExport: payload.coverageExport,
         interestTags: payload.interestTags,
         supplierRoles: payload.supplierRoles,
+        kindPayload: payload.kindPayload,
         transactionTypes: payload.transactionTypes,
         cooperationTypes: payload.cooperationTypes,
         paymentTerms: payload.paymentTerms,

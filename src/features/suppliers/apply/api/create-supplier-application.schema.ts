@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { normalizeIranPhone } from "@/lib/phone";
 import {
+  INPUTS_SUPPLIER_CATEGORIES,
+  INPUTS_SUPPLIER_ROLES,
   SUPPLIER_COOPERATION_TYPES,
   SUPPLIER_PAYMENT_TERMS,
   SUPPLIER_ROLES,
@@ -18,8 +20,12 @@ export const SUPPLIER_APPLY_STEPS = [
 
 export type SupplierApplyStepId = (typeof SUPPLIER_APPLY_STEPS)[number]["id"];
 
+export const SUPPLIER_APPLICATION_CATEGORIES = ["SUPPLIER", "INPUTS"] as const;
+export type SupplierApplyCategory = (typeof SUPPLIER_APPLICATION_CATEGORIES)[number];
+
 export const supplierApplySchema = z
   .object({
+    applicationCategory: z.enum(SUPPLIER_APPLICATION_CATEGORIES).default("SUPPLIER"),
     displayName: z.string().trim().min(2, "نام کسب‌وکار الزامی است").max(200),
     description: z.string().max(2000).optional(),
     contactPhone: z
@@ -43,23 +49,12 @@ export const supplierApplySchema = z
     addressLine: z.string().trim().max(500).optional(),
     latitude: z.number().min(-90).max(90).optional(),
     longitude: z.number().min(-180).max(180).optional(),
-    supplierRoles: z
-      .array(z.enum(SUPPLIER_ROLES))
-      .min(1, "حداقل یک زمینه فعالیت را انتخاب کنید")
-      .max(2, "حداکثر دو زمینه فعالیت قابل انتخاب است"),
-    transactionTypes: z
-      .array(z.enum(SUPPLIER_TRANSACTION_TYPES))
-      .min(1, "حداقل یک نوع معامله را انتخاب کنید"),
-    cooperationTypes: z
-      .array(z.enum(SUPPLIER_COOPERATION_TYPES))
-      .min(1, "حداقل یک نوع همکاری را انتخاب کنید"),
-    paymentTerms: z
-      .array(z.enum(SUPPLIER_PAYMENT_TERMS))
-      .min(1, "حداقل یک شرط پرداخت را انتخاب کنید"),
-    interestTags: z
-      .array(z.string().trim().min(1).max(80))
-      .min(1, "حداقل یک محصول تخصصی قابل تامین انتخاب کنید")
-      .max(20),
+    supplierRoles: z.array(z.enum(SUPPLIER_ROLES)).max(2).default([]),
+    kindPayload: z.record(z.string(), z.unknown()).default({}),
+    transactionTypes: z.array(z.enum(SUPPLIER_TRANSACTION_TYPES)).default([]),
+    cooperationTypes: z.array(z.enum(SUPPLIER_COOPERATION_TYPES)).default([]),
+    paymentTerms: z.array(z.enum(SUPPLIER_PAYMENT_TERMS)).default([]),
+    interestTags: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
     coverageProvinceIds: z.array(z.number().int().positive()).default([]),
     coverageNationwide: z.boolean().default(false),
     coverageExport: z.boolean().default(false),
@@ -67,6 +62,64 @@ export const supplierApplySchema = z
     termsAccepted: z.boolean(),
   })
   .superRefine((data, ctx) => {
+    const cat = data.applicationCategory ?? "SUPPLIER";
+
+    if (cat === "SUPPLIER") {
+      if (!data.supplierRoles?.length) {
+        ctx.addIssue({ code: "custom", message: "حداقل یک زمینه فعالیت را انتخاب کنید", path: ["supplierRoles"] });
+      } else if (data.supplierRoles.length > 2) {
+        ctx.addIssue({ code: "custom", message: "حداکثر دو زمینه فعالیت قابل انتخاب است", path: ["supplierRoles"] });
+      }
+      if (!data.transactionTypes?.length) {
+        ctx.addIssue({ code: "custom", message: "حداقل یک نوع معامله را انتخاب کنید", path: ["transactionTypes"] });
+      }
+      if (!data.cooperationTypes?.length) {
+        ctx.addIssue({ code: "custom", message: "حداقل یک نوع همکاری را انتخاب کنید", path: ["cooperationTypes"] });
+      }
+      if (!data.paymentTerms?.length) {
+        ctx.addIssue({ code: "custom", message: "حداقل یک شرط پرداخت را انتخاب کنید", path: ["paymentTerms"] });
+      }
+      if (!data.interestTags?.length) {
+        ctx.addIssue({ code: "custom", message: "حداقل یک محصول تخصصی قابل تامین انتخاب کنید", path: ["interestTags"] });
+      }
+    }
+
+    if (cat === "INPUTS") {
+      const inputsCategoriesRaw = data.kindPayload?.inputsCategories;
+      const inputsRolesRaw = data.kindPayload?.inputsRoles;
+      const inputsCategories = Array.isArray(inputsCategoriesRaw)
+        ? inputsCategoriesRaw.filter(
+            (item): item is (typeof INPUTS_SUPPLIER_CATEGORIES)[number] =>
+              typeof item === "string" &&
+              (INPUTS_SUPPLIER_CATEGORIES as readonly string[]).includes(item),
+          )
+        : [];
+      const inputsRoles = Array.isArray(inputsRolesRaw)
+        ? inputsRolesRaw.filter(
+            (item): item is (typeof INPUTS_SUPPLIER_ROLES)[number] =>
+              typeof item === "string" &&
+              (INPUTS_SUPPLIER_ROLES as readonly string[]).includes(item),
+          )
+        : [];
+      if (!inputsCategories.length) {
+        ctx.addIssue({ code: "custom", message: "حداقل یک دسته‌بندی نهاده را انتخاب کنید", path: ["kindPayload", "inputsCategories"] });
+      } else if (inputsCategories.length > 2) {
+        ctx.addIssue({ code: "custom", message: "حداکثر دو دسته‌بندی نهاده قابل انتخاب است", path: ["kindPayload", "inputsCategories"] });
+      }
+      if (!inputsRoles.length) {
+        ctx.addIssue({ code: "custom", message: "حداقل یک نقش فعالیت را انتخاب کنید", path: ["kindPayload", "inputsRoles"] });
+      }
+      if (!data.transactionTypes?.length) {
+        ctx.addIssue({ code: "custom", message: "حداقل یک نوع معامله را انتخاب کنید", path: ["transactionTypes"] });
+      }
+      if (!data.cooperationTypes?.length) {
+        ctx.addIssue({ code: "custom", message: "حداقل یک نوع همکاری را انتخاب کنید", path: ["cooperationTypes"] });
+      }
+      if (!data.paymentTerms?.length) {
+        ctx.addIssue({ code: "custom", message: "حداقل یک شرط پرداخت را انتخاب کنید", path: ["paymentTerms"] });
+      }
+    }
+
     if (!data.coverageNationwide && !data.coverageExport && data.coverageProvinceIds.length === 0) {
       ctx.addIssue({
         code: "custom",
@@ -91,7 +144,9 @@ export const SUPPLIER_APPLY_STEP_FIELDS: Record<
 > = {
   intro: ["displayName", "description", "provinceId", "cityId", "contactPhone", "addressLine"],
   activity: [
+    "applicationCategory",
     "supplierRoles",
+    "kindPayload",
     "transactionTypes",
     "cooperationTypes",
     "paymentTerms",
@@ -123,17 +178,29 @@ export const isSupplierApplyStepReady = (
         values.cityId > 0 &&
         isPhoneReady(values.contactPhone)
       );
-    case "activity":
+    case "activity": {
+      const cat = values.applicationCategory ?? "SUPPLIER";
+      const inputsCategories = Array.isArray(values.kindPayload?.inputsCategories)
+        ? values.kindPayload.inputsCategories
+        : [];
+      const inputsRoles = Array.isArray(values.kindPayload?.inputsRoles)
+        ? values.kindPayload.inputsRoles
+        : [];
+      const hasRoles = cat === "INPUTS"
+        ? inputsCategories.length > 0 && inputsRoles.length > 0
+        : values.supplierRoles.length > 0;
+      const hasInterest = cat === "INPUTS" ? true : values.interestTags.length > 0;
       return (
-        values.supplierRoles.length > 0 &&
+        hasRoles &&
         values.transactionTypes.length > 0 &&
         values.cooperationTypes.length > 0 &&
         values.paymentTerms.length > 0 &&
-        values.interestTags.length > 0 &&
+        hasInterest &&
         (values.coverageNationwide ||
           values.coverageExport ||
           values.coverageProvinceIds.length > 0)
       );
+    }
     case "contacts":
       return true;
     case "media":

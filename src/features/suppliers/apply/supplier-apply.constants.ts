@@ -199,6 +199,52 @@ export const SUPPLIER_CAPACITY_PERIOD_LABELS: Record<
   YEAR: "سال",
 };
 
+export const INPUTS_SUPPLIER_CATEGORIES = [
+  "FERTILIZER",
+  "SEED",
+  "CROP_PROTECTION",
+  "IRRIGATION",
+  "GREENHOUSE",
+  "MACHINERY",
+  "TOOLS",
+  "SPARE_PARTS",
+] as const;
+
+export type InputsSupplierCategory = (typeof INPUTS_SUPPLIER_CATEGORIES)[number];
+
+export const INPUTS_SUPPLIER_CATEGORY_LABELS: Record<InputsSupplierCategory, string> = {
+  FERTILIZER: "کود",
+  SEED: "بذر و نشا",
+  CROP_PROTECTION: "سم و آفت‌کش",
+  IRRIGATION: "آبیاری و تجهیزات",
+  GREENHOUSE: "گلخانه",
+  MACHINERY: "ماشین‌آلات",
+  TOOLS: "ابزار و لوازم",
+  SPARE_PARTS: "قطعات یدکی",
+};
+
+export const INPUTS_SUPPLIER_ROLES = [
+  "MANUFACTURER",
+  "IMPORTER",
+  "DISTRIBUTOR",
+  "WHOLESALER",
+  "RETAILER",
+  "AGENT",
+  "OTHER",
+] as const;
+
+export type InputsSupplierRole = (typeof INPUTS_SUPPLIER_ROLES)[number];
+
+export const INPUTS_SUPPLIER_ROLE_LABELS: Record<InputsSupplierRole, string> = {
+  MANUFACTURER: "تولیدکننده",
+  IMPORTER: "واردکننده",
+  DISTRIBUTOR: "توزیع‌کننده",
+  WHOLESALER: "عمده‌فروش",
+  RETAILER: "خرده‌فروش",
+  AGENT: "نماینده فروش",
+  OTHER: "سایر",
+};
+
 export const SUPPLIER_OFFERED_SERVICE_OPTIONS = [
   "ارسال سراسری",
   "بسته‌بندی",

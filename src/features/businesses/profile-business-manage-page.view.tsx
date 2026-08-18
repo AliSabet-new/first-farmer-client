@@ -99,7 +99,7 @@ export const ProfileBusinessManagePageView = ({
   const category = resolveBusinessServiceCategory(business);
   const kindLabel = SUPPLIER_APPLICATION_CATEGORY_LABELS[category];
   const isEquipmentKind = category === "DRONE" || category === "COMBINE";
-  const isSupplier = category === "SUPPLIER";
+  const isSupplier = category === "SUPPLIER" || category === "INPUTS";
   const logo = resolveStorageUrl(business.logoUrl || business.logoPath);
   const productTotal = business.productCount ?? products.length;
   const equipmentTotal =
@@ -170,7 +170,7 @@ export const ProfileBusinessManagePageView = ({
               {business.status && business.status !== "ACTIVE" ? (
                 <BusinessStatusBadge status={business.status} />
               ) : null}
-              {isSupplier ? (
+              {category === "SUPPLIER" ? (
                 <SupplierTrustBadge trustLevel={trustLevel} size="md" />
               ) : null}
             </div>
@@ -183,7 +183,7 @@ export const ProfileBusinessManagePageView = ({
       </header>
 
       <div className="space-y-4 px-4 py-5">
-        {isSupplier && isActive ? (
+        {category === "SUPPLIER" && isActive ? (
           <SupplierProfileCompletionPanel businessId={business.id} business={business} />
         ) : null}
 

@@ -43,6 +43,16 @@ export const adminSidebarConfig: AppSidebarProps = {
       ],
     },
     {
+      label: "تأمین‌کننده نهاده",
+      items: [
+        {
+          title: "عضویت نهاده",
+          url: "/admin/inputs-applications",
+          icon: "FileText",
+        },
+      ],
+    },
+    {
       label: "پهپاد",
       items: [
         {

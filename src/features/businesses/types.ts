@@ -3,7 +3,7 @@ export type SupplierApplicationStatus =
   | "APPROVED"
   | "REJECTED"
   | "CHANGES_REQUESTED";
-export type SupplierApplicationCategory = "SUPPLIER" | "DRONE" | "COMBINE";
+export type SupplierApplicationCategory = "SUPPLIER" | "DRONE" | "COMBINE" | "INPUTS";
 export type SupplierRole =
   | "FARMER"
   | "TRADER"
@@ -121,6 +121,7 @@ export type SupplierApplication = {
   coverageExport?: boolean;
   interestTags?: string[];
   supplierRoles?: string[];
+  kindPayload?: Record<string, unknown>;
   activityScopes?: string[];
   transactionTypes?: string[];
   cooperationTypes?: string[];

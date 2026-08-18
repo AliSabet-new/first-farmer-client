@@ -29,12 +29,16 @@ import {
   SUPPLIER_APPLICATION_STATUS_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import {
+  INPUTS_SUPPLIER_CATEGORY_LABELS,
+  INPUTS_SUPPLIER_ROLE_LABELS,
   SUPPLIER_COOPERATION_TYPE_LABELS,
   SUPPLIER_PAYMENT_TERM_LABELS,
   SUPPLIER_TRANSACTION_TYPE_LABELS,
   parseActivityScopes,
   splitActivityScopes,
   SUPPLIER_ROLE_LABELS,
+  type InputsSupplierCategory,
+  type InputsSupplierRole,
   type SupplierRole,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import {
@@ -48,6 +52,16 @@ import { cn } from "@/lib/utils";
 const labelRoles = (roles: string[]) =>
   roles
     .map((role) => SUPPLIER_ROLE_LABELS[role as SupplierRole] ?? role)
+    .join("، ");
+
+const labelInputsCategories = (categories: string[]) =>
+  categories
+    .map((cat) => INPUTS_SUPPLIER_CATEGORY_LABELS[cat as InputsSupplierCategory] ?? cat)
+    .join("، ");
+
+const labelInputsRoles = (roles: string[]) =>
+  roles
+    .map((role) => INPUTS_SUPPLIER_ROLE_LABELS[role as InputsSupplierRole] ?? role)
     .join("، ");
 
 const labelTransactionTypes = (values: string[]) =>
@@ -113,6 +127,11 @@ const PAGE_COPY: Record<
     title: "عضویت کمباین",
     description: "بررسی و تأیید درخواست عضویت ارائه‌دهنده کمباین",
     empty: "درخواست عضویت کمباینی با این فیلتر نیست.",
+  },
+  INPUTS: {
+    title: "عضویت تأمین‌کننده نهاده",
+    description: "بررسی و تأیید درخواست عضویت تأمین‌کننده نهاده کشاورزی",
+    empty: "درخواست عضویت تأمین‌کننده نهاده‌ای با این فیلتر نیست.",
   },
 };
 
@@ -406,6 +425,12 @@ export const AdminSupplierApplicationsPage = ({
             {detail.coverageNotes ? <InfoRow label="پوشش" value={detail.coverageNotes} /> : null}
             {asStringList(detail?.supplierRoles).length > 0 ? (
               <InfoRow label="زمینه فعالیت" value={labelRoles(asStringList(detail?.supplierRoles))} />
+            ) : null}
+            {asStringList((detail as { kindPayload?: Record<string, unknown> })?.kindPayload?.inputsCategories).length > 0 ? (
+              <InfoRow label="دسته‌بندی نهاده" value={labelInputsCategories(asStringList((detail as { kindPayload?: Record<string, unknown> })?.kindPayload?.inputsCategories))} />
+            ) : null}
+            {asStringList((detail as { kindPayload?: Record<string, unknown> })?.kindPayload?.inputsRoles).length > 0 ? (
+              <InfoRow label="نقش نهاده" value={labelInputsRoles(asStringList((detail as { kindPayload?: Record<string, unknown> })?.kindPayload?.inputsRoles))} />
             ) : null}
             {(() => {
               const scopes = resolveScopeGroups(detail);

@@ -191,11 +191,13 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
   const businessKind =
     business?.kind === "DRONE" ||
     business?.kind === "COMBINE" ||
-    business?.kind === "SUPPLIER"
+    business?.kind === "SUPPLIER" ||
+    business?.kind === "INPUTS"
       ? business.kind
       : business?.applicationCategory === "DRONE" ||
           business?.applicationCategory === "COMBINE" ||
-          business?.applicationCategory === "SUPPLIER"
+          business?.applicationCategory === "SUPPLIER" ||
+          business?.applicationCategory === "INPUTS"
         ? business.applicationCategory
         : "SUPPLIER";
   const isEquipmentBusiness =

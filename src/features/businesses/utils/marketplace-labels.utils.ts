@@ -23,7 +23,8 @@ export const SUPPLIER_APPLICATION_STATUS_LABELS: Record<SupplierApplicationStatu
 };
 
 export const SUPPLIER_APPLICATION_CATEGORY_LABELS: Record<SupplierApplicationCategory, string> = {
-  SUPPLIER: "تأمین‌کننده محصول",
+  SUPPLIER: "تأمین‌کننده محصولات",
+  INPUTS: "تأمین‌کننده نهاده",
   DRONE: "خدمات پهپاد",
   COMBINE: "خدمات کمباین",
 };
@@ -59,7 +60,7 @@ export const categoriesOccupiedByBusiness = (
   business: BusinessCategorySource,
 ): SupplierApplicationCategory[] => {
   const kind = business.kind ?? business.applicationCategory;
-  if (kind === "SUPPLIER" || kind === "DRONE" || kind === "COMBINE") return [kind];
+  if (kind === "SUPPLIER" || kind === "DRONE" || kind === "COMBINE" || kind === "INPUTS") return [kind];
 
   const equipmentKinds = collectEquipmentKinds(business);
   if (equipmentKinds.size > 0) return [...equipmentKinds];

@@ -10,6 +10,7 @@ import {
   ClipboardList,
   ExternalLink,
   Inbox,
+  Package,
   Receipt,
   Store,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
 import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
 import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
+import { ApplyCategorySheet } from "@/features/businesses/components/apply-category-sheet.view";
 import { AdminApprovalBadge } from "@/features/admin/components/admin-status-badges";
 import type {
   BusinessProfile,
@@ -46,7 +48,7 @@ import {
 import { formatMarketplaceDate } from "@/features/marketplace/marketplace-request.utils";
 import { cn } from "@/lib/utils";
 
-const CATEGORY_APPLY_OPTIONS: Array<{
+const SUPPLIER_APPLY_OPTIONS: Array<{
   category: SupplierApplicationCategory;
   title: string;
   subtitle: string;
@@ -55,26 +57,18 @@ const CATEGORY_APPLY_OPTIONS: Array<{
 }> = [
   {
     category: "SUPPLIER",
-    title: "تأمین‌کننده محصول",
+    title: "تأمین‌کننده محصولات",
     subtitle: "فروش و تأمین محصولات کشاورزی",
     href: "/suppliers/apply?category=SUPPLIER",
     icon: <Store size={18} />,
   },
-  // Hidden for now — drone / combine apply options
-  // {
-  //   category: "DRONE",
-  //   title: "خدمات پهپاد",
-  //   subtitle: "سم‌پاشی، بذرپاشی و مانیتورینگ",
-  //   href: "/suppliers/apply?category=DRONE&equipment=DRONE",
-  //   icon: <DroneIcon size={18} />,
-  // },
-  // {
-  //   category: "COMBINE",
-  //   title: "خدمات کمباین",
-  //   subtitle: "برداشت و اجاره با اپراتور",
-  //   href: "/suppliers/apply?category=COMBINE&equipment=COMBINE",
-  //   icon: <CombineIcon size={18} />,
-  // },
+  {
+    category: "INPUTS",
+    title: "تأمین‌کننده نهاده",
+    subtitle: "کود، بذر، سم، تجهیزات آبیاری و گلخانه‌ای",
+    href: "/suppliers/apply?category=INPUTS",
+    icon: <Package size={18} />,
+  },
 ];
 
 export const ProfileBusinessPageView = () => {
@@ -84,15 +78,18 @@ export const ProfileBusinessPageView = () => {
   const { data: businesses = [], isLoading: bizLoading } = useMyBusinesses();
   const visibleBusinesses = businesses.filter((business) => {
     const category = resolveBusinessServiceCategory(business);
-    return category !== "DRONE" && category !== "COMBINE";
+    return category === "SUPPLIER" || category === "INPUTS";
   });
   const visibleApplications = applications.filter((application) => {
     const category = application.applicationCategory ?? "SUPPLIER";
-    return category !== "DRONE" && category !== "COMBINE";
+    return category === "SUPPLIER" || category === "INPUTS";
   });
   const activeBusinesses = visibleBusinesses.filter((b) => b.status === "ACTIVE");
   const activeSupplierBusinesses = useMemo(
-    () => activeBusinesses.filter((b) => categoriesOccupiedByBusiness(b).includes("SUPPLIER")),
+    () => activeBusinesses.filter((b) => {
+      const cats = categoriesOccupiedByBusiness(b);
+      return cats.includes("SUPPLIER") || cats.includes("INPUTS");
+    }),
     [activeBusinesses],
   );
   const { data: incoming = [], isLoading: incomingLoading } = useIncomingMarketplaceRequests(
@@ -131,9 +128,10 @@ export const ProfileBusinessPageView = () => {
     return blocked;
   }, [applications, businesses]);
 
-  const availableApplyOptions = CATEGORY_APPLY_OPTIONS.filter(
+  const availableApplyOptions = SUPPLIER_APPLY_OPTIONS.filter(
     (option) => !blockedCategories.has(option.category),
   );
+  const [applySheetOpen, setApplySheetOpen] = useState(false);
 
   const pendingApps = visibleApplications.filter((app) => app.status === "PENDING");
   const rejectedApps = visibleApplications.filter(
@@ -162,21 +160,27 @@ export const ProfileBusinessPageView = () => {
             </span>
             <p className="mt-4 text-[15px] font-bold">هنوز کسب‌وکاری ندارید</p>
             <p className="mt-2 text-[13px] leading-6 text-muted-foreground">
-              یکی از انواع زیر را انتخاب کنید و درخواست دهید.
+              نوع تأمین‌کنندگی خود را انتخاب کنید و درخواست دهید.
             </p>
+            <Button
+              className="mt-4 w-full"
+              onClick={() => setApplySheetOpen(true)}
+            >
+              ثبت نام تأمین‌کننده
+            </Button>
           </div>
-          <MenuSection title="شروع درخواست">
-            {CATEGORY_APPLY_OPTIONS.map((option) => (
-              <MenuRow
-                key={option.category}
-                icon={option.icon}
-                title={option.title}
-                subtitle={option.subtitle}
-                href={option.href}
-              />
-            ))}
-          </MenuSection>
         </div>
+        <ApplyCategorySheet
+          open={applySheetOpen}
+          onOpenChange={setApplySheetOpen}
+          title="ثبت نام تأمین‌کننده"
+          options={availableApplyOptions.map((o) => ({
+            category: o.category,
+            title: o.title,
+            subtitle: o.subtitle,
+            href: o.href,
+          }))}
+        />
         <MobileTabBarWithSuspense />
       </div>
     );
@@ -217,17 +221,16 @@ export const ProfileBusinessPageView = () => {
         )}
 
         {availableApplyOptions.length > 0 ? (
-          <MenuSection title="درخواست جدید">
-            {availableApplyOptions.map((option) => (
-              <MenuRow
-                key={option.category}
-                icon={option.icon}
-                title={option.title}
-                subtitle={option.subtitle}
-                href={option.href}
-              />
-            ))}
-          </MenuSection>
+          <section className="space-y-1.5">
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => setApplySheetOpen(true)}
+            >
+              <Store size={16} className="ml-2" />
+              ثبت نام تأمین‌کننده
+            </Button>
+          </section>
         ) : null}
 
         {activeSupplierBusinesses.length > 0 ? (
@@ -389,6 +392,18 @@ export const ProfileBusinessPageView = () => {
         ) : null}
       </div>
 
+      <ApplyCategorySheet
+        open={applySheetOpen}
+        onOpenChange={setApplySheetOpen}
+        title="ثبت نام تأمین‌کننده"
+        options={availableApplyOptions.map((o) => ({
+          category: o.category,
+          title: o.title,
+          subtitle: o.subtitle,
+          href: o.href,
+        }))}
+      />
+
       {proposalSheet ? (
         <CreateProposalSheet
           open
@@ -473,7 +488,7 @@ const BusinessRow = ({ business }: { business: BusinessProfile }) => {
   const kindLabel = SUPPLIER_APPLICATION_CATEGORY_LABELS[category];
   const location = [business.cityName, business.provinceName].filter(Boolean).join("، ");
   const countLabel =
-    category === "SUPPLIER"
+    category === "SUPPLIER" || category === "INPUTS"
       ? `${(business.productCount ?? 0).toLocaleString("fa-IR")} محصول`
       : `${(business.equipmentCount ?? 0).toLocaleString("fa-IR")} ماشین`;
   const subtitle = [location || null, countLabel].filter(Boolean).join(" · ");
@@ -483,6 +498,8 @@ const BusinessRow = ({ business }: { business: BusinessProfile }) => {
       <DroneIcon size={18} />
     ) : category === "COMBINE" ? (
       <CombineIcon size={18} />
+    ) : category === "INPUTS" ? (
+      <Package size={18} />
     ) : (
       <Building2 size={18} />
     );
@@ -549,6 +566,8 @@ const ApplicationRow = ({ application }: { application: SupplierApplication }) =
           <DroneIcon size={18} />
         ) : category === "COMBINE" ? (
           <CombineIcon size={18} />
+        ) : category === "INPUTS" ? (
+          <Package size={18} />
         ) : (
           <ClipboardList size={18} />
         )}
