@@ -16,6 +16,7 @@ import {
 import { messagePreview } from "@/features/chat/api/chat.utils";
 import type {
   ChatMessage,
+  ConversationDetail,
   ConversationDetailApiResponse,
   MessageApiResponse,
 } from "@/features/chat/api/chat.types";
@@ -137,8 +138,13 @@ export const useMarkConversationRead = (publicId: string) => {
       });
       return lastReadMessageId;
     },
+    onMutate: (lastReadMessageId) => {
+      bumpInboxConversation(queryClient, publicId, { unreadCount: 0, lastReadMessageId });
+      queryClient.setQueryData<ConversationDetail>(chatKeys.detail(publicId), (prev) =>
+        prev ? { ...prev, unreadCount: 0, lastReadMessageId } : prev,
+      );
+    },
     onSuccess: () => {
-      bumpInboxConversation(queryClient, publicId, { unreadCount: 0 });
       queryClient.invalidateQueries({ queryKey: chatKeys.unread() });
     },
   });

@@ -17,6 +17,7 @@ import { chatKeys } from "@/features/chat/api/chat.keys";
 import { bumpInboxConversation, upsertMessageInCache } from "@/features/chat/api/chat.cache";
 import { messagePreview } from "@/features/chat/api/chat.utils";
 import type {
+  ConversationDetail,
   ConversationRealtimeMessage,
   ConversationRealtimeRead,
   ConversationRealtimeTyping,
@@ -27,6 +28,7 @@ const WS_EVENTS = {
   READ: "conversation:read",
   UNREAD_COUNT: "conversation:unread-count",
   TYPING: "conversation:typing",
+  VIEWING: "conversation:viewing",
 } as const;
 
 /** Auto-clear a typing indicator this long after the last "typing" ping. */
@@ -37,6 +39,7 @@ type TypingState = Record<string, number[]>;
 type ChatSocketContextValue = {
   connected: boolean;
   emitTyping: (publicId: string, isTyping: boolean) => void;
+  setActiveConversation: (publicId: string | null) => void;
   typingByConversation: TypingState;
 };
 
@@ -51,6 +54,7 @@ export const ChatRealtimeProvider = ({ children }: { children: ReactNode }) => {
   } = useSocketContext();
   const [typing, setTyping] = useState<TypingState>({});
   const timeoutsRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const activeConversationRef = useRef<string | null>(null);
 
   const removeTypingUser = useCallback((publicId: string, userId: number) => {
     setTyping((prev) => {
@@ -96,17 +100,24 @@ export const ChatRealtimeProvider = ({ children }: { children: ReactNode }) => {
 
       upsertMessageInCache(queryClient, payload.publicId, payload.message);
 
+      const viewing = activeConversationRef.current === payload.publicId;
       const hasInboxRow = bumpInboxConversation(queryClient, payload.publicId, {
         lastMessageId: payload.message.id,
         lastMessageAt: payload.message.createdAt,
         lastMessagePreview: messagePreview(payload.message),
+        ...(viewing ? { unreadCount: 0, lastReadMessageId: payload.message.id } : {}),
       });
 
-      if (!hasInboxRow) {
-        queryClient.invalidateQueries({ queryKey: chatKeys.inbox() });
+      if (viewing) {
+        queryClient.setQueryData<ConversationDetail>(chatKeys.detail(payload.publicId), (prev) =>
+          prev ? { ...prev, unreadCount: 0, lastReadMessageId: payload.message.id } : prev,
+        );
+      } else {
+        if (!hasInboxRow) {
+          queryClient.invalidateQueries({ queryKey: chatKeys.inbox() });
+        }
+        queryClient.invalidateQueries({ queryKey: chatKeys.unread() });
       }
-
-      queryClient.invalidateQueries({ queryKey: chatKeys.unread() });
 
       // A delivered message means the sender stopped typing.
       if (typeof payload.message.senderUserId === "number") {
@@ -152,8 +163,30 @@ export const ChatRealtimeProvider = ({ children }: { children: ReactNode }) => {
     [connected, emit],
   );
 
+  const setActiveConversation = useCallback(
+    (publicId: string | null) => {
+      const previous = activeConversationRef.current;
+      if (previous && previous !== publicId && connected) {
+        emit(WS_EVENTS.VIEWING, { publicId: previous, viewing: false });
+      }
+      activeConversationRef.current = publicId;
+      if (publicId && connected) {
+        emit(WS_EVENTS.VIEWING, { publicId, viewing: true });
+      }
+    },
+    [connected, emit],
+  );
+
+  useEffect(() => {
+    if (!connected) return;
+    const publicId = activeConversationRef.current;
+    if (publicId) emit(WS_EVENTS.VIEWING, { publicId, viewing: true });
+  }, [connected, emit]);
+
   return (
-    <ChatSocketContext.Provider value={{ connected, emitTyping, typingByConversation: typing }}>
+    <ChatSocketContext.Provider
+      value={{ connected, emitTyping, setActiveConversation, typingByConversation: typing }}
+    >
       {children}
     </ChatSocketContext.Provider>
   );
@@ -162,6 +195,7 @@ export const ChatRealtimeProvider = ({ children }: { children: ReactNode }) => {
 const NOOP_VALUE: ChatSocketContextValue = {
   connected: false,
   emitTyping: () => {},
+  setActiveConversation: () => {},
   typingByConversation: {},
 };
 
