@@ -1,6 +1,6 @@
 import type { BusinessProfile } from "@/features/businesses/types";
 
-type LooseBusiness = Partial<BusinessProfile> &
+type LooseBusiness = Omit<Partial<BusinessProfile>, "products"> &
   Record<string, unknown> & {
     specialtyProfile?: {
       shared?: Record<string, unknown>;

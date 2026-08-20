@@ -1,12 +1,12 @@
 import { z } from "zod";
 
 import { normalizeIranPhone } from "@/lib/phone";
+import type { BusinessKind } from "@/features/businesses/business-kind";
 import {
-  INPUTS_SUPPLIER_CATEGORIES,
+  INPUTS_ACTIVITY_CATEGORIES,
   INPUTS_SUPPLIER_ROLES,
-  SUPPLIER_COOPERATION_TYPES,
+  PRODUCT_SUPPLIER_ROLES,
   SUPPLIER_PAYMENT_TERMS,
-  SUPPLIER_ROLES,
   SUPPLIER_TRANSACTION_TYPES,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 
@@ -20,13 +20,15 @@ export const SUPPLIER_APPLY_STEPS = [
 
 export type SupplierApplyStepId = (typeof SUPPLIER_APPLY_STEPS)[number]["id"];
 
-export const SUPPLIER_APPLICATION_CATEGORIES = ["SUPPLIER", "INPUTS"] as const;
-export type SupplierApplyCategory = (typeof SUPPLIER_APPLICATION_CATEGORIES)[number];
+const PRODUCT_ROLE_SET = new Set<string>(PRODUCT_SUPPLIER_ROLES);
+const INPUTS_ROLE_SET = new Set<string>(INPUTS_SUPPLIER_ROLES);
+const INPUTS_CATEGORY_SET = new Set<string>(INPUTS_ACTIVITY_CATEGORIES);
+const TRANSACTION_TYPE_SET = new Set<string>(SUPPLIER_TRANSACTION_TYPES);
+const PAYMENT_TERM_SET = new Set<string>(SUPPLIER_PAYMENT_TERMS);
 
 export const supplierApplySchema = z
   .object({
-    applicationCategory: z.enum(SUPPLIER_APPLICATION_CATEGORIES).default("SUPPLIER"),
-    displayName: z.string().trim().min(2, "نام کسب‌وکار الزامی است").max(200),
+    displayName: z.string().trim().min(3, "نام کسب‌وکار باید حداقل ۳ کاراکتر باشد").max(200),
     description: z.string().max(2000).optional(),
     contactPhone: z
       .string()
@@ -49,12 +51,18 @@ export const supplierApplySchema = z
     addressLine: z.string().trim().max(500).optional(),
     latitude: z.number().min(-90).max(90).optional(),
     longitude: z.number().min(-180).max(180).optional(),
-    supplierRoles: z.array(z.enum(SUPPLIER_ROLES)).max(2).default([]),
-    kindPayload: z.record(z.string(), z.unknown()).default({}),
-    transactionTypes: z.array(z.enum(SUPPLIER_TRANSACTION_TYPES)).default([]),
-    cooperationTypes: z.array(z.enum(SUPPLIER_COOPERATION_TYPES)).default([]),
-    paymentTerms: z.array(z.enum(SUPPLIER_PAYMENT_TERMS)).default([]),
+    supplierRoles: z
+      .array(z.string())
+      .min(1, "حداقل یک زمینه فعالیت را انتخاب کنید")
+      .max(2, "حداکثر دو زمینه فعالیت قابل انتخاب است"),
+    activityCategories: z
+      .array(z.string().trim().min(1).max(80))
+      .min(1, "حداقل یک دسته فعالیت انتخاب کنید")
+      .max(2, "حداکثر ۲ دسته فعالیت مجاز است"),
+    transactionTypes: z.array(z.string()).default([]),
+    paymentTerms: z.array(z.string()).default([]),
     interestTags: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
+    specialtyProduct: z.string().trim().max(80).optional(),
     coverageProvinceIds: z.array(z.number().int().positive()).default([]),
     coverageNationwide: z.boolean().default(false),
     coverageExport: z.boolean().default(false),
@@ -62,62 +70,14 @@ export const supplierApplySchema = z
     termsAccepted: z.boolean(),
   })
   .superRefine((data, ctx) => {
-    const cat = data.applicationCategory ?? "SUPPLIER";
-
-    if (cat === "SUPPLIER") {
-      if (!data.supplierRoles?.length) {
-        ctx.addIssue({ code: "custom", message: "حداقل یک زمینه فعالیت را انتخاب کنید", path: ["supplierRoles"] });
-      } else if (data.supplierRoles.length > 2) {
-        ctx.addIssue({ code: "custom", message: "حداکثر دو زمینه فعالیت قابل انتخاب است", path: ["supplierRoles"] });
-      }
-      if (!data.transactionTypes?.length) {
-        ctx.addIssue({ code: "custom", message: "حداقل یک نوع معامله را انتخاب کنید", path: ["transactionTypes"] });
-      }
-      if (!data.cooperationTypes?.length) {
-        ctx.addIssue({ code: "custom", message: "حداقل یک نوع همکاری را انتخاب کنید", path: ["cooperationTypes"] });
-      }
-      if (!data.paymentTerms?.length) {
-        ctx.addIssue({ code: "custom", message: "حداقل یک شرط پرداخت را انتخاب کنید", path: ["paymentTerms"] });
-      }
-      if (!data.interestTags?.length) {
-        ctx.addIssue({ code: "custom", message: "حداقل یک محصول تخصصی قابل تامین انتخاب کنید", path: ["interestTags"] });
-      }
-    }
-
-    if (cat === "INPUTS") {
-      const inputsCategoriesRaw = data.kindPayload?.inputsCategories;
-      const inputsRolesRaw = data.kindPayload?.inputsRoles;
-      const inputsCategories = Array.isArray(inputsCategoriesRaw)
-        ? inputsCategoriesRaw.filter(
-            (item): item is (typeof INPUTS_SUPPLIER_CATEGORIES)[number] =>
-              typeof item === "string" &&
-              (INPUTS_SUPPLIER_CATEGORIES as readonly string[]).includes(item),
-          )
-        : [];
-      const inputsRoles = Array.isArray(inputsRolesRaw)
-        ? inputsRolesRaw.filter(
-            (item): item is (typeof INPUTS_SUPPLIER_ROLES)[number] =>
-              typeof item === "string" &&
-              (INPUTS_SUPPLIER_ROLES as readonly string[]).includes(item),
-          )
-        : [];
-      if (!inputsCategories.length) {
-        ctx.addIssue({ code: "custom", message: "حداقل یک دسته‌بندی نهاده را انتخاب کنید", path: ["kindPayload", "inputsCategories"] });
-      } else if (inputsCategories.length > 2) {
-        ctx.addIssue({ code: "custom", message: "حداکثر دو دسته‌بندی نهاده قابل انتخاب است", path: ["kindPayload", "inputsCategories"] });
-      }
-      if (!inputsRoles.length) {
-        ctx.addIssue({ code: "custom", message: "حداقل یک نقش فعالیت را انتخاب کنید", path: ["kindPayload", "inputsRoles"] });
-      }
-      if (!data.transactionTypes?.length) {
-        ctx.addIssue({ code: "custom", message: "حداقل یک نوع معامله را انتخاب کنید", path: ["transactionTypes"] });
-      }
-      if (!data.cooperationTypes?.length) {
-        ctx.addIssue({ code: "custom", message: "حداقل یک نوع همکاری را انتخاب کنید", path: ["cooperationTypes"] });
-      }
-      if (!data.paymentTerms?.length) {
-        ctx.addIssue({ code: "custom", message: "حداقل یک شرط پرداخت را انتخاب کنید", path: ["paymentTerms"] });
-      }
+    const hasLatitude = data.latitude != null;
+    const hasLongitude = data.longitude != null;
+    if (hasLatitude !== hasLongitude) {
+      ctx.addIssue({
+        code: "custom",
+        message: "عرض و طول جغرافیایی باید با هم ثبت شوند.",
+        path: ["latitude"],
+      });
     }
 
     if (!data.coverageNationwide && !data.coverageExport && data.coverageProvinceIds.length === 0) {
@@ -138,19 +98,85 @@ export const supplierApplySchema = z
 
 export type SupplierApplyFormValues = z.infer<typeof supplierApplySchema>;
 
+export const createSupplierApplySchema = (
+  kind: BusinessKind,
+  options?: { productCategorySlugs?: ReadonlySet<string> },
+) =>
+  supplierApplySchema.superRefine((data, ctx) => {
+    const roleSet = kind === "INPUTS" ? INPUTS_ROLE_SET : PRODUCT_ROLE_SET;
+    if (data.supplierRoles.some((role) => !roleSet.has(role))) {
+      ctx.addIssue({
+        code: "custom",
+        message: "زمینه فعالیت انتخاب‌شده معتبر نیست",
+        path: ["supplierRoles"],
+      });
+    }
+    if (kind === "INPUTS" && data.activityCategories.some((item) => !INPUTS_CATEGORY_SET.has(item))) {
+      ctx.addIssue({
+        code: "custom",
+        message: "دسته فعالیت انتخاب‌شده معتبر نیست",
+        path: ["activityCategories"],
+      });
+    }
+    if (
+      kind === "PRODUCT" &&
+      options?.productCategorySlugs &&
+      options.productCategorySlugs.size > 0 &&
+      data.activityCategories.some((item) => !options.productCategorySlugs!.has(item))
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: "حوزه فعالیت انتخاب‌شده معتبر نیست",
+        path: ["activityCategories"],
+      });
+    }
+    if (data.transactionTypes.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: "حداقل یک نوع معامله را انتخاب کنید",
+        path: ["transactionTypes"],
+      });
+    } else if (data.transactionTypes.some((item) => !TRANSACTION_TYPE_SET.has(item))) {
+      ctx.addIssue({
+        code: "custom",
+        message: "نوع معامله انتخاب‌شده معتبر نیست",
+        path: ["transactionTypes"],
+      });
+    }
+    if (data.paymentTerms.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: "حداقل یک شرط پرداخت را انتخاب کنید",
+        path: ["paymentTerms"],
+      });
+    } else if (data.paymentTerms.some((item) => !PAYMENT_TERM_SET.has(item))) {
+      ctx.addIssue({
+        code: "custom",
+        message: "شرط پرداخت انتخاب‌شده معتبر نیست",
+        path: ["paymentTerms"],
+      });
+    }
+  });
+
 export const SUPPLIER_APPLY_STEP_FIELDS: Record<
   Exclude<SupplierApplyStepId, "review">,
   (keyof SupplierApplyFormValues)[]
 > = {
-  intro: ["displayName", "description", "provinceId", "cityId", "contactPhone", "addressLine"],
+  intro: [
+    "displayName",
+    "description",
+    "provinceId",
+    "cityId",
+    "contactPhone",
+    "addressLine",
+  ],
   activity: [
-    "applicationCategory",
     "supplierRoles",
-    "kindPayload",
+    "activityCategories",
     "transactionTypes",
-    "cooperationTypes",
     "paymentTerms",
     "interestTags",
+    "specialtyProduct",
     "coverageProvinceIds",
     "coverageNationwide",
     "coverageExport",
@@ -169,38 +195,26 @@ const isPhoneReady = (phone: string | undefined) => {
 export const isSupplierApplyStepReady = (
   stepId: SupplierApplyStepId,
   values: SupplierApplyFormValues,
+  kind: BusinessKind = "PRODUCT",
 ) => {
   switch (stepId) {
     case "intro":
       return (
-        values.displayName.trim().length >= 2 &&
+        values.displayName.trim().length >= 3 &&
         values.provinceId > 0 &&
         values.cityId > 0 &&
         isPhoneReady(values.contactPhone)
       );
-    case "activity": {
-      const cat = values.applicationCategory ?? "SUPPLIER";
-      const inputsCategories = Array.isArray(values.kindPayload?.inputsCategories)
-        ? values.kindPayload.inputsCategories
-        : [];
-      const inputsRoles = Array.isArray(values.kindPayload?.inputsRoles)
-        ? values.kindPayload.inputsRoles
-        : [];
-      const hasRoles = cat === "INPUTS"
-        ? inputsCategories.length > 0 && inputsRoles.length > 0
-        : values.supplierRoles.length > 0;
-      const hasInterest = cat === "INPUTS" ? true : values.interestTags.length > 0;
+    case "activity":
       return (
-        hasRoles &&
+        values.supplierRoles.length > 0 &&
+        values.activityCategories.length > 0 &&
         values.transactionTypes.length > 0 &&
-        values.cooperationTypes.length > 0 &&
         values.paymentTerms.length > 0 &&
-        hasInterest &&
         (values.coverageNationwide ||
           values.coverageExport ||
           values.coverageProvinceIds.length > 0)
       );
-    }
     case "contacts":
       return true;
     case "media":

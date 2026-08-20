@@ -21,15 +21,26 @@ type PriceInquiriesPanelProps = {
 };
 
 export const PriceInquiriesPanel = ({ subTab, onSubTabChange }: PriceInquiriesPanelProps) => {
-  const sent = useMyMarketplaceRequests("PRICE_INQUIRY");
-  const received = useIncomingMarketplaceRequests(true, "PRICE_INQUIRY");
+  const sentProduct = useMyMarketplaceRequests("PRICE_INQUIRY", "PRODUCT");
+  const sentInputs = useMyMarketplaceRequests("PRICE_INQUIRY", "INPUTS");
+  const receivedProduct = useIncomingMarketplaceRequests(true, "PRICE_INQUIRY", "PRODUCT");
+  const receivedInputs = useIncomingMarketplaceRequests(true, "PRICE_INQUIRY", "INPUTS");
   const unread = usePriceInquiryUnreadCount();
 
   const buyerUnread = unread.data?.buyerUnread ?? 0;
   const supplierUnread = unread.data?.supplierUnread ?? 0;
 
-  const items = subTab === "sent" ? sent.items : (received.data ?? []);
-  const isLoading = subTab === "sent" ? sent.isInitialLoading : received.isLoading;
+  const sentItems = [...sentProduct.items, ...sentInputs.items].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+  const receivedItems = [...(receivedProduct.data ?? []), ...(receivedInputs.data ?? [])].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+  const items = subTab === "sent" ? sentItems : receivedItems;
+  const isLoading =
+    subTab === "sent"
+      ? sentProduct.isInitialLoading || sentInputs.isInitialLoading
+      : receivedProduct.isLoading || receivedInputs.isLoading;
   const isEmpty = !isLoading && items.length === 0;
 
   return (
@@ -63,7 +74,7 @@ export const PriceInquiriesPanel = ({ subTab, onSubTabChange }: PriceInquiriesPa
           </h2>
           <p className="mt-2 max-w-xs text-[12px] leading-6 text-muted-foreground">
             {subTab === "sent"
-              ? "از صفحه محصول تأمین‌کننده، «استعلام قیمت» را بزنید."
+              ? "از صفحه محصول یا نهاده تأمین‌کننده، «استعلام قیمت» را بزنید."
               : "وقتی خریداران روی محصولات شما استعلام بزنند، اینجا می‌آید."}
           </p>
         </section>
@@ -82,12 +93,16 @@ export const PriceInquiriesPanel = ({ subTab, onSubTabChange }: PriceInquiriesPa
                 : null;
             const href =
               subTab === "received"
-                ? `/profile/requests/${item.id}?from=business&source=inquiry`
-                : `/profile/requests/${item.id}?source=inquiry`;
+                ? `/profile/requests/${item.id}?from=business&source=inquiry${
+                    item.businessKind === "INPUTS" ? "&stack=INPUTS" : ""
+                  }`
+                : `/profile/requests/${item.id}?source=inquiry${
+                    item.businessKind === "INPUTS" ? "&stack=INPUTS" : ""
+                  }`;
 
             return (
               <Link
-                key={item.id}
+                key={`${item.businessKind ?? "PRODUCT"}-${item.id}-${subTab}`}
                 href={href}
                 className={cn(
                   "flex items-start gap-3 px-3.5 py-3 text-right transition hover:bg-muted/40",

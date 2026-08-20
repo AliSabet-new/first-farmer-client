@@ -47,18 +47,21 @@ export const ListingOwnerCard = ({
     backlink,
   );
   const profileHref = isSelf ? "/profile" : `/users/${owner.id}`;
-
-  const businessName = business?.name?.trim() || "تأمین‌کننده";
-  const businessVerified = (business?.trustLevel ?? 0) >= 2;
   const badges = business?.badges?.length
     ? business.badges
     : (owner.sellerBadges ?? []);
 
   if (business) {
+    const businessName = business.name?.trim() || "تأمین‌کننده";
+    const businessVerified = (business.trustLevel ?? 0) >= 2;
+    const businessHref =
+      business.kind === "INPUTS"
+        ? `/inputs/${business.slug}`
+        : `/suppliers/${business.slug}`;
     return (
       <section className={cn("mx-3 mt-5 border-y border-border", className)}>
         <Link
-          href={`/businesses/${business.slug}`}
+          href={businessHref}
           className="flex items-start gap-3 py-4 transition hover:bg-muted/30"
         >
           <div className="min-w-0 flex-1 text-right">

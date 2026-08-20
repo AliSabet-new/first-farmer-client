@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, Loader2, MapPin } from "lucide-react";
 
@@ -15,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
-import { useMyBusinessById } from "@/features/businesses/api/use-my-business.api";
+import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
 import { useUpdateBusiness } from "@/features/businesses/api/use-update-business.api";
 import {
   galleryKeptPaths,
@@ -30,6 +31,7 @@ import { ProductMapPicker } from "@/features/products/create/components/product-
 import type { ListingVideo } from "@/features/video/api/video.types";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
+import { buildBusinessManageHref, resolveKindTradeName, type BusinessKind } from "@/features/businesses/business-kind";
 
 export type ProfileBusinessEditPageViewProps = {
   businessId: number;
@@ -59,13 +61,21 @@ export const ProfileBusinessEditPageView = ({
   businessId,
 }: ProfileBusinessEditPageViewProps) => {
   const router = useRouter();
-  const manageHref = `/profile/business/${businessId}`;
+  const [kindParam] = useQueryState(
+    "kind",
+    parseAsStringLiteral(["PRODUCT", "INPUTS"]),
+  );
+  const kind = (kindParam ?? "PRODUCT") as BusinessKind;
+  const manageHref = buildBusinessManageHref(businessId, kind);
   const goBack = useNavigateBack(manageHref);
-  const { data: business, isLoading, isError } = useMyBusinessById(businessId);
+  const { data: hub, isLoading, isError } = useMyBusinessHub();
+  const business = hub?.business?.id === businessId ? hub.business : null;
+  const child = kind === "INPUTS" ? hub?.inputs : hub?.product;
   const { mutate: updateBusiness, isPending } = useUpdateBusiness(businessId);
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
 
   const [locationOpen, setLocationOpen] = useState(false);
+  const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [addressLine, setAddressLine] = useState("");
@@ -90,9 +100,14 @@ export const ProfileBusinessEditPageView = ({
   );
 
   useEffect(() => {
+    setPrefilled(false);
+  }, [kind]);
+
+  useEffect(() => {
     if (!business || prefilled) return;
 
-    setDescription(business.description ?? "");
+    setName(resolveKindTradeName(business.name, child));
+    setDescription(child?.description ?? business.description ?? "");
     setContactPhone(business.contactPhone ?? "");
     setAddressLine(business.addressLine ?? "");
     setLatitude(
@@ -126,7 +141,7 @@ export const ProfileBusinessEditPageView = ({
       toListingVideo(business.media?.video ?? business.video ?? null),
     );
     setPrefilled(true);
-  }, [business, prefilled, provinces]);
+  }, [business, child, prefilled, provinces]);
 
   useEffect(() => {
     if (!prefilled || !business || provinces.length === 0) return;
@@ -166,6 +181,8 @@ export const ProfileBusinessEditPageView = ({
 
     updateBusiness(
       {
+        kind,
+        name: name.trim(),
         description: description || null,
         contactPhone: contactPhone || undefined,
         addressLine: addressLine || null,
@@ -232,7 +249,7 @@ export const ProfileBusinessEditPageView = ({
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-base font-bold">ویرایش کسب‌وکار</h1>
             <p className="truncate text-xs text-muted-foreground">
-              {business.name}
+              {name || resolveKindTradeName(business.name, child)}
             </p>
           </div>
           <Button type="button" variant="ghost" size="sm" onClick={goBack}>
@@ -246,6 +263,16 @@ export const ProfileBusinessEditPageView = ({
         className="space-y-4 px-4 pb-5 pt-[4.5rem]"
       >
         <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
+          <div>
+            <label className="text-[13px] font-medium">نام کسب‌وکار</label>
+            <Input
+              className="mt-1"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              disabled={isPending}
+              placeholder="نام نمایشی این فعالیت"
+            />
+          </div>
           <div>
             <label className="text-[13px] font-medium">معرفی</label>
             <Textarea

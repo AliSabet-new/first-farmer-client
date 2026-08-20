@@ -38,7 +38,9 @@ export const EquipmentRequestsPageView = () => {
       subtitle="درخواست‌های پهپاد و کمباین — ارسال و دریافت پیشنهاد"
       newHref="/equipment"
       newLabel="مشاهده ماشین‌ها"
-      backHref="/profile/business"
+      backHref="/profile"
+      // Hidden until business APIs are ready
+      // backHref="/profile/business"
     >
       <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-muted/40 p-1">
         <button
@@ -73,8 +75,11 @@ export const EquipmentRequestsPageView = () => {
               ? "از صفحه پهپاد یا کمباین با دکمه بلندگو درخواست عمومی ثبت کنید، یا از جزئیات هر ماشین درخواست مستقیم بفرستید."
               : "وقتی کسی برای خدمت شما درخواست عمومی یا مستقیم بفرستد اینجا دیده می‌شود."
           }
-          actionHref={tab === "mine" ? "/equipment/drone" : "/profile/business"}
-          actionLabel={tab === "mine" ? "صفحه پهپاد" : "کسب‌وکار من"}
+          actionHref={tab === "mine" ? "/equipment/drone" : "/profile"}
+          actionLabel={tab === "mine" ? "صفحه پهپاد" : "پروفایل"}
+          // Hidden until business APIs are ready
+          // actionHref={tab === "mine" ? "/equipment/drone" : "/profile/business"}
+          // actionLabel={tab === "mine" ? "صفحه پهپاد" : "کسب‌وکار من"}
         />
       ) : null}
 

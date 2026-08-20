@@ -17,14 +17,21 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { PriceUnit } from "@/features/businesses/types";
+import type { SupplyStack } from "@/features/marketplace/api/use-marketplace.api";
 import { ProductWeightInput } from "@/features/products/create/components/product-weight-input.view";
 import {
   ACTIVE_DAY_PRESETS,
   CUSTOM_ACTIVE_DAYS_ID,
+  INPUTS_QUANTITY_UNITS,
   MAX_IMAGE_BYTES,
   QUANTITY_UNITS,
+  supplyRequestCopy,
   type SupplyRequestFormValues,
 } from "@/features/marketplace/components/supply-request-form.shared";
+import {
+  INPUTS_ACTIVITY_CATEGORIES,
+  INPUTS_ACTIVITY_CATEGORY_LABELS,
+} from "@/features/suppliers/apply/supplier-apply.constants";
 import { cn } from "@/lib/utils";
 
 type SelectOption = { id: string; label: string };
@@ -50,6 +57,7 @@ const searchSelectConfig = {
 
 export type SupplyRequestFormFieldsProps = {
   form: UseFormReturn<SupplyRequestFormValues>;
+  stack?: SupplyStack;
   isPending?: boolean;
   compact?: boolean;
   referenceImage: File | null;
@@ -62,6 +70,7 @@ export type SupplyRequestFormFieldsProps = {
 
 export const SupplyRequestFormFields = ({
   form,
+  stack = "PRODUCT",
   isPending = false,
   compact = false,
   referenceImage,
@@ -71,6 +80,8 @@ export const SupplyRequestFormFields = ({
   customActiveDaysInput,
   onCustomActiveDaysInputChange,
 }: SupplyRequestFormFieldsProps) => {
+  const copy = supplyRequestCopy(stack);
+  const quantityUnits = stack === "INPUTS" ? INPUTS_QUANTITY_UNITS : QUANTITY_UNITS;
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const [draggingImage, setDraggingImage] = useState(false);
@@ -127,23 +138,62 @@ export const SupplyRequestFormFields = ({
 
   return (
     <div className={fieldSpacing}>
+      {stack === "INPUTS" ? (
+        <FormField
+          control={form.control}
+          name="activityCategory"
+          rules={{ required: copy.categoryRequired }}
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className={labelClass}>
+                <RequiredFieldLabel>دسته نهاده</RequiredFieldLabel>
+              </FormLabel>
+              <div className="grid grid-cols-4 gap-2">
+                {INPUTS_ACTIVITY_CATEGORIES.map((id) => {
+                  const selected = field.value === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      disabled={isPending}
+                      onClick={() =>
+                        field.onChange(selected ? "" : id)
+                      }
+                      className={cn(
+                        "rounded-xl border px-1 py-2.5 text-[11px] font-semibold leading-4 transition",
+                        selected
+                          ? "border-primary bg-primary/8 text-primary"
+                          : "border-border bg-background text-muted-foreground",
+                      )}
+                    >
+                      {INPUTS_ACTIVITY_CATEGORY_LABELS[id]}
+                    </button>
+                  );
+                })}
+              </div>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      ) : null}
+
       <FormField
         control={form.control}
         name="title"
         rules={{
-          required: "محصول مورد نیاز الزامی است",
+          required: copy.titleRequired,
           minLength: { value: 3, message: "حداقل ۳ کاراکتر" },
         }}
         render={({ field }) => (
           <FormItem>
             <FormLabel className={labelClass}>
-              <RequiredFieldLabel>محصول مورد نیاز</RequiredFieldLabel>
+              <RequiredFieldLabel>{copy.titleLabel}</RequiredFieldLabel>
             </FormLabel>
             <FormControl>
               <Input
                 {...field}
                 disabled={isPending}
-                placeholder="مثلاً گوجه فرنگی درجه یک"
+                placeholder={copy.titlePlaceholder}
               />
             </FormControl>
             <FormMessage />
@@ -151,27 +201,74 @@ export const SupplyRequestFormFields = ({
         )}
       />
 
-      <FormField
-        control={form.control}
-        name="productType"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel className={labelClass}>
-              رقم/نوع محصول{" "}
-              <span className="font-normal text-muted-foreground">
-                — اختیاری
-              </span>
-            </FormLabel>
-            <FormControl>
-              <Input
-                {...field}
-                disabled={isPending}
-                placeholder="مثلاً صادراتی، گلخانه‌ای، گوجه 8320"
-              />
-            </FormControl>
-          </FormItem>
-        )}
-      />
+      {stack === "INPUTS" ? (
+        <div className="grid grid-cols-2 gap-2">
+          <FormField
+            control={form.control}
+            name="brand"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className={labelClass}>
+                  برند{" "}
+                  <span className="font-normal text-muted-foreground">
+                    — اختیاری
+                  </span>
+                </FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    disabled={isPending}
+                    placeholder="مثلاً شرکت سازنده"
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="packSize"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className={labelClass}>
+                  بسته‌بندی{" "}
+                  <span className="font-normal text-muted-foreground">
+                    — اختیاری
+                  </span>
+                </FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    disabled={isPending}
+                    placeholder="مثلاً کیسه ۲۵ کیلویی"
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+        </div>
+      ) : (
+        <FormField
+          control={form.control}
+          name="productType"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className={labelClass}>
+                {copy.varietyLabel}{" "}
+                <span className="font-normal text-muted-foreground">
+                  — اختیاری
+                </span>
+              </FormLabel>
+              <FormControl>
+                <Input
+                  {...field}
+                  disabled={isPending}
+                  placeholder={copy.varietyPlaceholder}
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+      )}
 
       <FormField
         control={form.control}
@@ -180,15 +277,15 @@ export const SupplyRequestFormFields = ({
         render={({ field }) => (
           <FormItem>
             <FormLabel className={labelClass}>
-              <RequiredFieldLabel>مقدار / وزن</RequiredFieldLabel>
+              <RequiredFieldLabel>{copy.quantityLabel}</RequiredFieldLabel>
             </FormLabel>
             <FormControl>
               <ProductWeightInput
                 value={field.value}
                 unit={unit}
-                units={QUANTITY_UNITS}
+                units={quantityUnits}
                 disabled={isPending}
-                hint="مقدار مورد نیاز برای تأمین"
+                hint={copy.quantityHint}
                 onUnitChange={(nextUnit) =>
                   form.setValue("unit", nextUnit as PriceUnit, {
                     shouldValidate: true,
@@ -220,7 +317,7 @@ export const SupplyRequestFormFields = ({
                 {...field}
                 rows={compact ? 4 : 5}
                 disabled={isPending}
-                placeholder="نوع بسته‌بندی، کیفیت، اندازه، شرایط بارگیری، شرایط پرداخت و هر توضیح دیگری..."
+                placeholder={copy.descriptionPlaceholder}
                 className="resize-none"
               />
             </FormControl>
@@ -344,10 +441,7 @@ export const SupplyRequestFormFields = ({
             form.clearErrors("activeDays");
           }}
         />
-        <div className="text-xs text-muted-foreground">
-          درخواست شما تا پایان این مدت برای تامین ک گان قابل مشاهده خواهد
-          بود{" "}
-        </div>
+        <div className="text-xs text-muted-foreground">{copy.activeDaysHint}</div>
         {!customActiveDays && form.formState.errors.activeDays?.message ? (
           <p className="text-sm font-medium text-destructive">
             {form.formState.errors.activeDays.message}

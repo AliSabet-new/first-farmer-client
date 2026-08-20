@@ -3,35 +3,73 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { api, apiForm } from "@/lib/api-client";
+import { api } from "@/lib/api-client";
 
+import type { BusinessKind } from "@/features/businesses/business-kind";
 import type {
   ApiResponse,
   MarketplaceOrder,
   MarketplaceProposal,
   MarketplaceRequest,
+  PaginatedPayload,
 } from "@/features/businesses/types";
+
+export type SupplyStack = BusinessKind;
+
+const stackPath = (stack: SupplyStack) =>
+  stack === "INPUTS" ? "/inputs-supply" : "/product-supply";
+
+const ownerInboxPath = (stack: SupplyStack) =>
+  stack === "INPUTS" ? "/me/business/inputs/requests" : "/me/business/product/requests";
 
 export const marketplaceKeys = {
   all: ["marketplace"] as const,
-  myRequests: (kind: "PRODUCT" | "PRICE_INQUIRY" = "PRODUCT") =>
-    [...marketplaceKeys.all, "my-requests", kind] as const,
-  request: (id: number) => [...marketplaceKeys.all, "request", id] as const,
-  incoming: (kind: "PRODUCT" | "PRICE_INQUIRY" = "PRODUCT") =>
-    [...marketplaceKeys.all, "incoming", kind] as const,
+  myRequests: (kind: "PRODUCT" | "PRICE_INQUIRY" | "RFP" = "PRODUCT", stack: SupplyStack = "PRODUCT") =>
+    [...marketplaceKeys.all, "my-requests", stack, kind] as const,
+  request: (id: number, stack: SupplyStack = "PRODUCT") =>
+    [...marketplaceKeys.all, "request", stack, id] as const,
+  incoming: (kind: "PRODUCT" | "PRICE_INQUIRY" = "PRODUCT", stack: SupplyStack = "PRODUCT") =>
+    [...marketplaceKeys.all, "incoming", stack, kind] as const,
   inquiryUnread: () => [...marketplaceKeys.all, "inquiry-unread"] as const,
   myOrders: () => [...marketplaceKeys.all, "my-orders"] as const,
   order: (id: number) => [...marketplaceKeys.all, "order", id] as const,
 };
 
-export const useMyMarketplaceRequests = (kind: "PRODUCT" | "PRICE_INQUIRY" = "PRODUCT") => {
+const mapRequest = (
+  row: MarketplaceRequest & { requestKind?: string; bids?: MarketplaceProposal[] },
+  stack: SupplyStack,
+): MarketplaceRequest => {
+  const requestKind = row.requestKind ?? row.kind;
+  return {
+    ...row,
+    businessKind: stack,
+    kind: requestKind === "PRICE_INQUIRY" ? "PRICE_INQUIRY" : "PRODUCT",
+    requestKind: requestKind === "PRICE_INQUIRY" ? "PRICE_INQUIRY" : "RFP",
+    visibility: row.visibility === "DIRECT" ? "DIRECT" : "OPEN_BID",
+    proposals: row.proposals ?? row.bids ?? [],
+    supplierProductId: row.supplierProductId ?? row.listingId ?? null,
+  };
+};
+
+const fetchPagedRequests = async (path: string, stack: SupplyStack, extra?: Record<string, string>) => {
+  const response = await api.get<ApiResponse<PaginatedPayload<MarketplaceRequest>>>(path, {
+    params: { page: 0, limit: 50, ...extra },
+  });
+  return (response.data?.data ?? []).map((row) => mapRequest(row, stack));
+};
+
+export const useMyMarketplaceRequests = (
+  kind: "PRODUCT" | "PRICE_INQUIRY" = "PRODUCT",
+  stack: SupplyStack = "PRODUCT",
+) => {
   const query = useQuery({
-    queryKey: marketplaceKeys.myRequests(kind),
+    queryKey: marketplaceKeys.myRequests(kind, stack),
     queryFn: async () => {
-      const response = await api.get<ApiResponse<MarketplaceRequest[]>>(
-        `/marketplace/requests/mine?kind=${kind}`,
-      );
-      return response.data ?? [];
+      const rows = await fetchPagedRequests(`${stackPath(stack)}/requests/mine`, stack);
+      if (kind === "PRICE_INQUIRY") {
+        return rows.filter((row) => row.kind === "PRICE_INQUIRY");
+      }
+      return rows.filter((row) => row.kind !== "PRICE_INQUIRY");
     },
     staleTime: 30_000,
   });
@@ -50,18 +88,18 @@ export const useMyMarketplaceRequests = (kind: "PRODUCT" | "PRICE_INQUIRY" = "PR
   };
 };
 
-export const useMarketplaceRequestDetail = (requestId: number) => {
+export const useMarketplaceRequestDetail = (requestId: number, stack: SupplyStack = "PRODUCT") => {
   const queryClient = useQueryClient();
 
   return useQuery({
-    queryKey: marketplaceKeys.request(requestId),
+    queryKey: marketplaceKeys.request(requestId, stack),
     enabled: requestId > 0,
     queryFn: async () => {
       const response = await api.get<
-        ApiResponse<MarketplaceRequest & { proposals?: MarketplaceProposal[] }>
-      >(`/marketplace/requests/${requestId}`);
+        ApiResponse<MarketplaceRequest & { proposals?: MarketplaceProposal[]; bids?: MarketplaceProposal[] }>
+      >(`${stackPath(stack)}/requests/${requestId}`);
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.inquiryUnread() });
-      return response.data;
+      return response.data ? mapRequest(response.data, stack) : undefined;
     },
     staleTime: 15_000,
     refetchInterval: (query) => {
@@ -74,17 +112,20 @@ export const useMarketplaceRequestDetail = (requestId: number) => {
 export const useIncomingMarketplaceRequests = (
   enabled = true,
   kind: "PRODUCT" | "PRICE_INQUIRY" = "PRODUCT",
+  stack: SupplyStack = "PRODUCT",
 ) => {
   return useQuery({
-    queryKey: marketplaceKeys.incoming(kind),
+    queryKey: marketplaceKeys.incoming(kind, stack),
     enabled,
     queryFn: async () => {
-      const response = await api.get<ApiResponse<MarketplaceRequest[]>>(
-        `/marketplace/requests/incoming?kind=${kind}`,
-      );
-      return response.data ?? [];
+      const rows = await fetchPagedRequests(ownerInboxPath(stack), stack);
+      if (kind === "PRICE_INQUIRY") {
+        return rows.filter((row) => row.kind === "PRICE_INQUIRY");
+      }
+      return rows.filter((row) => row.kind !== "PRICE_INQUIRY");
     },
     staleTime: 30_000,
+    retry: false,
   });
 };
 
@@ -92,39 +133,38 @@ export const usePriceInquiryUnreadCount = (enabled = true) => {
   return useQuery({
     queryKey: marketplaceKeys.inquiryUnread(),
     enabled,
-    queryFn: async () => {
-      const response = await api.get<
-        ApiResponse<{ buyerUnread: number; supplierUnread: number; unread: number }>
-      >("/marketplace/price-inquiries/unread-count");
-      return response.data ?? { buyerUnread: 0, supplierUnread: 0, unread: 0 };
-    },
-    staleTime: 15_000,
-    refetchInterval: 60_000,
+    queryFn: async () => ({ buyerUnread: 0, supplierUnread: 0, unread: 0 }),
+    staleTime: 60_000,
   });
 };
 
 export type CreatePriceInquiryPayload = {
-  supplierProductId: number;
+  listingId?: number;
+  supplierProductId?: number;
   quantity: number;
   description?: string;
-  referenceImage?: File | null;
+  message?: string;
+  cityId?: number;
+  stack?: SupplyStack;
 };
 
-export const useCreatePriceInquiry = () => {
+export const useCreatePriceInquiry = (stack: SupplyStack = "PRODUCT") => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (payload: CreatePriceInquiryPayload) => {
-      const form = new FormData();
-      form.set("supplierProductId", String(payload.supplierProductId));
-      form.set("quantity", String(payload.quantity));
-      if (payload.description?.trim()) form.set("description", payload.description.trim());
-      if (payload.referenceImage) form.set("referenceImage", payload.referenceImage);
-
-      const response = await apiForm.post<ApiResponse<MarketplaceRequest>>(
-        "/marketplace/price-inquiries",
-        { body: form },
-      );
+      const listingId = payload.listingId ?? payload.supplierProductId;
+      const response = await api.post<
+        ApiResponse<MarketplaceRequest>,
+        { listingId: number; quantity: number; message?: string; cityId?: number }
+      >(`${stackPath(payload.stack ?? stack)}/price-inquiries`, {
+        body: {
+          listingId: listingId ?? 0,
+          quantity: payload.quantity,
+          message: payload.message ?? payload.description,
+          cityId: payload.cityId,
+        },
+      });
       return response.data;
     },
     onSuccess: () => {
@@ -143,44 +183,51 @@ export type CreateMarketplaceRequestPayload = {
   unit?: string;
   provinceId?: number;
   cityId?: number;
-  visibility: "OPEN_BID" | "DIRECT";
+  visibility: "OPEN_BID" | "DIRECT" | "OPEN";
   targetBusinessId?: number;
+  listingId?: number;
   deliveryMode?: string;
   deadlineAt?: string;
   pricePreference?: string;
   budgetPrice?: number;
   targetSupplierRoles?: string[];
   activeDays?: number;
+  stack?: SupplyStack;
   referenceImage?: File | null;
 };
 
-export const useCreateMarketplaceRequest = () => {
+export const useCreateMarketplaceRequest = (stack: SupplyStack = "PRODUCT") => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (payload: CreateMarketplaceRequestPayload) => {
-      const form = new FormData();
-      form.set("title", payload.title);
-      if (payload.productType?.trim()) form.set("productType", payload.productType.trim());
-      form.set("description", payload.description);
-      form.set("quantity", String(payload.quantity));
-      if (payload.unit) form.set("unit", payload.unit);
-      if (payload.provinceId) form.set("provinceId", String(payload.provinceId));
-      if (payload.cityId) form.set("cityId", String(payload.cityId));
-      form.set("visibility", payload.visibility);
-      if (payload.targetBusinessId) form.set("targetBusinessId", String(payload.targetBusinessId));
-      if (payload.deliveryMode) form.set("deliveryMode", payload.deliveryMode);
-      if (payload.deadlineAt) form.set("deadlineAt", payload.deadlineAt);
-      if (payload.pricePreference) form.set("pricePreference", payload.pricePreference);
-      if (payload.budgetPrice != null) form.set("budgetPrice", String(payload.budgetPrice));
-      if (payload.targetSupplierRoles?.length) form.set("targetSupplierRoles", JSON.stringify(payload.targetSupplierRoles));
-      if (payload.activeDays != null) form.set("activeDays", String(payload.activeDays));
-      if (payload.referenceImage) form.set("referenceImage", payload.referenceImage);
-
-      const response = await apiForm.post<ApiResponse<MarketplaceRequest>>("/marketplace/requests", {
-        body: form,
+      const deadlineAt =
+        payload.deadlineAt ??
+        (payload.activeDays
+          ? new Date(Date.now() + payload.activeDays * 24 * 60 * 60 * 1000).toISOString()
+          : undefined);
+      const response = await api.post<
+        ApiResponse<MarketplaceRequest>,
+        Record<string, unknown>
+      >(`${stackPath(payload.stack ?? stack)}/requests`, {
+        body: {
+          title: payload.title,
+          productType: payload.productType,
+          description: payload.description,
+          quantity: payload.quantity,
+          unit: payload.unit,
+          provinceId: payload.provinceId,
+          cityId: payload.cityId,
+          visibility: payload.visibility === "DIRECT" ? "DIRECT" : "OPEN",
+          targetBusinessId: payload.targetBusinessId,
+          listingId: payload.listingId,
+          deliveryMode: payload.deliveryMode,
+          deadlineAt,
+          pricePreference: payload.pricePreference,
+          budgetPrice: payload.budgetPrice,
+        },
       });
-      return response.data;
+      return response.data ? mapRequest(response.data, payload.stack ?? stack) : response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
@@ -197,30 +244,43 @@ export type CreateProposalPayload = {
   deliveryDays?: number;
   availableQty?: number;
   supplierProductId?: number;
+  listingId?: number;
+  stack?: SupplyStack;
 };
 
-export const useCreateProposal = () => {
+export const useCreateProposal = (stack: SupplyStack = "PRODUCT") => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (payload: CreateProposalPayload) => {
       const { requestId, ...body } = payload;
-      const response = await api.post<
-        ApiResponse<MarketplaceProposal>,
-        Omit<CreateProposalPayload, "requestId">
-      >(`/marketplace/requests/${requestId}/proposals`, { body });
+      const resolvedStack = payload.stack ?? stack;
+      const response = await api.post<ApiResponse<MarketplaceProposal>, Record<string, unknown>>(
+        `${stackPath(resolvedStack)}/requests/${requestId}/bids`,
+        {
+          body: {
+            price: body.price,
+            message: body.message,
+            deliveryDays: body.deliveryDays,
+            availableQty: body.availableQty,
+            listingId: body.listingId ?? body.supplierProductId,
+          },
+        },
+      );
       return response.data;
     },
     onSuccess: (_data, variables) => {
       toast.success("پیشنهاد قیمت ارسال شد");
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
-      queryClient.invalidateQueries({ queryKey: marketplaceKeys.request(variables.requestId) });
+      queryClient.invalidateQueries({
+        queryKey: marketplaceKeys.request(variables.requestId, variables.stack ?? stack),
+      });
     },
     onError: (error: Error) => toast.error(error.message || "ارسال پیشنهاد ناموفق بود"),
   });
 };
 
-export const useAcceptProposal = (requestId: number) => {
+export const useAcceptProposal = (requestId: number, stack: SupplyStack = "PRODUCT") => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -232,8 +292,11 @@ export const useAcceptProposal = (requestId: number) => {
           proposalId: number;
           remainingQuantity?: number;
           fulfilled?: boolean;
-        }>
-      >(`/marketplace/proposals/${proposalId}/accept`);
+        }>,
+        { bidId: number }
+      >(`${stackPath(stack)}/requests/${requestId}/accept-bid`, {
+        body: { bidId: proposalId },
+      });
       return response.data;
     },
     onSuccess: (data) => {
@@ -245,60 +308,54 @@ export const useAcceptProposal = (requestId: number) => {
             : "پیشنهاد پذیرفته شد",
       );
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
-      queryClient.invalidateQueries({ queryKey: marketplaceKeys.request(requestId) });
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.request(requestId, stack) });
     },
     onError: (error: Error) => toast.error(error.message || "پذیرش پیشنهاد ناموفق بود"),
   });
 };
 
-export const useCancelMarketplaceRequest = (requestId: number) => {
+export const useCancelMarketplaceRequest = (requestId: number, stack: SupplyStack = "PRODUCT") => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async () => {
       const response = await api.post<ApiResponse<MarketplaceRequest>>(
-        `/marketplace/requests/${requestId}/cancel`,
+        `${stackPath(stack)}/requests/${requestId}/cancel`,
       );
       return response.data;
     },
     onSuccess: () => {
       toast.success("درخواست لغو شد");
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
-      queryClient.invalidateQueries({ queryKey: marketplaceKeys.request(requestId) });
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.request(requestId, stack) });
     },
     onError: (error: Error) => toast.error(error.message || "لغو درخواست ناموفق بود"),
   });
 };
 
-export const useDeletePriceInquiry = (requestId: number) => {
+export const useDeletePriceInquiry = (requestId: number, stack: SupplyStack = "PRODUCT") => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async () => {
-      const response = await api.delete<ApiResponse<{ id: number; deleted: boolean }>>(
-        `/marketplace/requests/${requestId}`,
+      const response = await api.post<ApiResponse<MarketplaceRequest>>(
+        `${stackPath(stack)}/requests/${requestId}/cancel`,
       );
       return response.data;
     },
     onSuccess: () => {
-      toast.success("استعلام حذف شد");
+      toast.success("استعلام لغو شد");
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
-      queryClient.removeQueries({ queryKey: marketplaceKeys.request(requestId) });
+      queryClient.removeQueries({ queryKey: marketplaceKeys.request(requestId, stack) });
     },
-    onError: (error: Error) => toast.error(error.message || "حذف استعلام ناموفق بود"),
+    onError: (error: Error) => toast.error(error.message || "لغو استعلام ناموفق بود"),
   });
 };
 
 export const useMyMarketplaceOrders = (role?: "buyer" | "supplier") => {
   const query = useQuery({
     queryKey: [...marketplaceKeys.myOrders(), role ?? "all"] as const,
-    queryFn: async () => {
-      const qs = role ? `?role=${role}` : "";
-      const response = await api.get<ApiResponse<MarketplaceOrder[]>>(
-        `/marketplace/orders/mine${qs}`,
-      );
-      return response.data ?? [];
-    },
+    queryFn: async () => [] as MarketplaceOrder[],
     staleTime: 30_000,
   });
 
@@ -319,13 +376,16 @@ export const useUpdateMarketplaceOrderStatus = () => {
     mutationFn: async (payload: {
       orderId: number;
       status: "CONFIRMED" | "COMPLETED" | "CANCELLED";
+      stack?: SupplyStack;
     }) => {
-      const response = await api.patch<
-        ApiResponse<MarketplaceOrder>,
-        { status: "CONFIRMED" | "COMPLETED" | "CANCELLED" }
-      >(`/marketplace/orders/${payload.orderId}/status`, {
-        body: { status: payload.status },
-      });
+      const status = payload.status === "CONFIRMED" ? "COMPLETED" : payload.status;
+      if (status !== "COMPLETED" && status !== "CANCELLED") {
+        throw new Error("این وضعیت پشتیبانی نمی‌شود");
+      }
+      const response = await api.patch<ApiResponse<MarketplaceOrder>, { status: "COMPLETED" | "CANCELLED" }>(
+        `${stackPath(payload.stack ?? "PRODUCT")}/orders/${payload.orderId}`,
+        { body: { status } },
+      );
       return response.data;
     },
     onSuccess: () => {

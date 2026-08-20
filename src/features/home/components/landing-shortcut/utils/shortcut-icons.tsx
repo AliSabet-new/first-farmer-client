@@ -14,11 +14,15 @@ const ICONS: Record<LandingShortcutIconKey, string> = {
   videos: "/icons/videos.png",
   articles: "/icons/articles.png",
   events: "/icons/events.png",
-  applySupplier: "/icons/apply-supplier.webp",
+  applySupplier: "/icons/apply-suppliers.webp",
+  applyProductSupplier: "/icons/apply-product-supplier.webp",
+  applyInputsSupplier: "/icons/apply-inputs-supplier.webp",
   specials: "/icons/specials.png",
   productsMap: "/icons/products-map.png",
   analytics: "/icons/analytics.png",
-  suppliers: "/icons/suppliers.webp",
+  suppliers: "/icons/product-suppliers.webp",
+  productSuppliers: "/icons/product-suppliers.webp",
+  inputsSuppliers: "/icons/inputs-suppliers.webp",
   equipmentDrone: DRONE_ICON_SRC,
   equipmentCombine: COMBINE_ICON_SRC,
 };
@@ -26,7 +30,11 @@ const ICONS: Record<LandingShortcutIconKey, string> = {
 /** Line-art icons ship with heavy in-file padding; scale up to match photo tiles. */
 const PADDED_LINE_ICON_KEYS = new Set<LandingShortcutIconKey>([
   "applySupplier",
+  "applyProductSupplier",
+  "applyInputsSupplier",
   "suppliers",
+  "productSuppliers",
+  "inputsSuppliers",
 ]);
 
 type ShortcutIconProps = {

@@ -9,4 +9,5 @@ export type ShortcutItemProps = {
   /** Quiet circle grid, or square tile cards (3-up home services) */
   variant?: "default" | "minimal" | "tile";
   disable?: boolean;
+  onSelect?: () => void;
 };

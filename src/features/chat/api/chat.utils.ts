@@ -21,14 +21,27 @@ export const isImageAttachment = (message: ChatMessage): boolean => {
   return Boolean(message.metadata?.filePath);
 };
 
+const attachmentPath = (meta: Record<string, unknown>) => {
+  const raw =
+    meta.filePath ??
+    meta.url ??
+    meta.path ??
+    meta.src ??
+    meta.storageKey ??
+    meta.fileUrl;
+  return typeof raw === "string" && raw.trim() ? raw.trim() : null;
+};
+
 export const getAttachment = (message: ChatMessage): MessageAttachment | null => {
   const meta = message.metadata;
-  if (!meta?.filePath) return null;
+  if (!meta) return null;
+  const filePath = attachmentPath(meta);
+  if (!filePath) return null;
   return {
-    filePath: String(meta.filePath),
-    fileName: String(meta.fileName ?? "تصویر"),
-    mimeType: String(meta.mimeType ?? "image/webp"),
-    size: Number(meta.size ?? 0),
+    filePath,
+    fileName: String(meta.fileName ?? meta.name ?? "تصویر"),
+    mimeType: String(meta.mimeType ?? meta.type ?? "image/jpeg"),
+    size: Number(meta.size ?? meta.fileSize ?? 0),
   };
 };
 

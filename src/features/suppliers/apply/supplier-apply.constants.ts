@@ -1,3 +1,92 @@
+export const PRODUCT_SUPPLIER_ROLES = [
+  "FARMER",
+  "TRADER",
+  "COLD_STORAGE",
+  "PACKHOUSE",
+  "EXPORTER",
+  "OTHER",
+] as const;
+
+export type ProductSupplierRole = (typeof PRODUCT_SUPPLIER_ROLES)[number];
+
+export const PRODUCT_SUPPLIER_ROLE_LABELS: Record<ProductSupplierRole, string> = {
+  FARMER: "کشاورز / تولیدکننده",
+  TRADER: "تاجر",
+  COLD_STORAGE: "سردخانه",
+  PACKHOUSE: "سورتینگ و بسته‌بندی",
+  EXPORTER: "صادرکننده",
+  OTHER: "سایر",
+};
+
+export const PRODUCT_SUPPLIER_ROLE_GROUPS: Array<{
+  title: string;
+  roles: ProductSupplierRole[];
+}> = [
+  { title: "تجارت و تأمین", roles: ["TRADER", "EXPORTER"] },
+  { title: "تولید و فرآوری", roles: ["FARMER", "PACKHOUSE"] },
+  { title: "خدمات و زیرساخت", roles: ["COLD_STORAGE", "OTHER"] },
+];
+
+export const INPUTS_SUPPLIER_ROLES = [
+  "MANUFACTURER",
+  "IMPORTER",
+  "DISTRIBUTOR",
+  "WHOLESALER",
+  "RETAILER",
+  "AGENT",
+  "OTHER",
+] as const;
+
+export type InputsSupplierRole = (typeof INPUTS_SUPPLIER_ROLES)[number];
+
+export const INPUTS_SUPPLIER_ROLE_LABELS: Record<InputsSupplierRole, string> = {
+  MANUFACTURER: "تولیدکننده",
+  IMPORTER: "واردکننده",
+  DISTRIBUTOR: "توزیع‌کننده",
+  WHOLESALER: "عمده‌فروش",
+  RETAILER: "خرده‌فروش",
+  AGENT: "نماینده",
+  OTHER: "سایر",
+};
+
+export const INPUTS_SUPPLIER_ROLE_GROUPS: Array<{
+  title: string;
+  roles: InputsSupplierRole[];
+}> = [
+  {
+    title: "تولید و واردات",
+    roles: ["MANUFACTURER", "IMPORTER"],
+  },
+  {
+    title: "توزیع و فروش",
+    roles: ["DISTRIBUTOR", "WHOLESALER", "RETAILER", "AGENT", "OTHER"],
+  },
+];
+
+export const INPUTS_ACTIVITY_CATEGORIES = [
+  "FERTILIZER",
+  "SEED",
+  "CROP_PROTECTION",
+  "IRRIGATION",
+  "GREENHOUSE",
+  "MACHINERY",
+  "TOOLS",
+  "SPARE_PARTS",
+] as const;
+
+export type InputsActivityCategory = (typeof INPUTS_ACTIVITY_CATEGORIES)[number];
+
+export const INPUTS_ACTIVITY_CATEGORY_LABELS: Record<InputsActivityCategory, string> = {
+  FERTILIZER: "کود",
+  SEED: "بذر",
+  CROP_PROTECTION: "سم و گیاه‌پزشکی",
+  IRRIGATION: "آبیاری",
+  GREENHOUSE: "گلخانه",
+  MACHINERY: "ماشین‌آلات",
+  TOOLS: "ابزار",
+  SPARE_PARTS: "قطعات یدکی",
+};
+
 export const SUPPLIER_ROLES = [
   "FARMER",
   "TRADER",
@@ -197,52 +286,6 @@ export const SUPPLIER_CAPACITY_PERIOD_LABELS: Record<
   WEEK: "هفته",
   MONTH: "ماه",
   YEAR: "سال",
-};
-
-export const INPUTS_SUPPLIER_CATEGORIES = [
-  "FERTILIZER",
-  "SEED",
-  "CROP_PROTECTION",
-  "IRRIGATION",
-  "GREENHOUSE",
-  "MACHINERY",
-  "TOOLS",
-  "SPARE_PARTS",
-] as const;
-
-export type InputsSupplierCategory = (typeof INPUTS_SUPPLIER_CATEGORIES)[number];
-
-export const INPUTS_SUPPLIER_CATEGORY_LABELS: Record<InputsSupplierCategory, string> = {
-  FERTILIZER: "کود",
-  SEED: "بذر و نشا",
-  CROP_PROTECTION: "سم و آفت‌کش",
-  IRRIGATION: "آبیاری و تجهیزات",
-  GREENHOUSE: "گلخانه",
-  MACHINERY: "ماشین‌آلات",
-  TOOLS: "ابزار و لوازم",
-  SPARE_PARTS: "قطعات یدکی",
-};
-
-export const INPUTS_SUPPLIER_ROLES = [
-  "MANUFACTURER",
-  "IMPORTER",
-  "DISTRIBUTOR",
-  "WHOLESALER",
-  "RETAILER",
-  "AGENT",
-  "OTHER",
-] as const;
-
-export type InputsSupplierRole = (typeof INPUTS_SUPPLIER_ROLES)[number];
-
-export const INPUTS_SUPPLIER_ROLE_LABELS: Record<InputsSupplierRole, string> = {
-  MANUFACTURER: "تولیدکننده",
-  IMPORTER: "واردکننده",
-  DISTRIBUTOR: "توزیع‌کننده",
-  WHOLESALER: "عمده‌فروش",
-  RETAILER: "خرده‌فروش",
-  AGENT: "نماینده فروش",
-  OTHER: "سایر",
 };
 
 export const SUPPLIER_OFFERED_SERVICE_OPTIONS = [

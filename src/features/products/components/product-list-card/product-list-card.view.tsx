@@ -8,7 +8,7 @@ import { Fragment, useMemo, useState } from "react";
 
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
 import { SellerBadgeChips } from "@/features/listing-detail/components/seller-badge-chips.view";
-import { getPromotionBadgeTone, isPromotionPinActive, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
+import { getPromotionBadgeTone, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
 import { PRODUCTS_LIST_SCROLL, saveListScrollBeforeDetail } from "@/lib/list-scroll-session";
 import {
   formatRelativeListingTime,
@@ -40,6 +40,13 @@ function hoursSince(dateString: string | null | undefined, now: number): number 
   return (now - date.getTime()) / (60 * 60 * 1000);
 }
 
+function daysSince(dateString: string | null | undefined, now: number): number {
+  if (!dateString) return Number.POSITIVE_INFINITY;
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
+  return (now - date.getTime()) / (24 * 60 * 60 * 1000);
+}
+
 function ProductPromotionBadge({
   tier,
   label,
@@ -64,7 +71,6 @@ function ProductPromotionBadge({
   if (tier === PROMOTION_TIER.DISCOUNT) return null;
 
   if (tier === PROMOTION_TIER.UPGRADE && hoursSince(publishedAt, now) > 24) return null;
-  if (tier === PROMOTION_TIER.QUICK_SALE && !isPromotionPinActive(promotionUntil, now)) return null;
 
   const tone = getPromotionBadgeTone(tier);
   const baseClass = tone ? promotionBadgeClassName(tone) : "bg-green-100 text-green-700";
@@ -102,11 +108,14 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
     const showUpgradeBadge = (() => {
       if (!tier || tier === PROMOTION_TIER.NONE || tier === PROMOTION_TIER.UPGRADE) return false;
       if (tier === PROMOTION_TIER.SPECIAL_SALE && !specialSaleActive) return false;
-      if (tier === PROMOTION_TIER.QUICK_SALE) return isPromotionPinActive(item.promotionUntil, now);
+      if (tier === PROMOTION_TIER.QUICK_SALE) return daysSince(displayTime, now) <= 6;
       return true;
     })();
 
-    const upgradeBadgeIsGray = false;
+    const upgradeBadgeIsGray =
+      tier === PROMOTION_TIER.QUICK_SALE &&
+      hoursSince(displayTime, now) > 24 &&
+      daysSince(displayTime, now) <= 6;
 
     return { tier, showUpgradeText, showUpgradeBadge, upgradeBadgeIsGray, specialSaleActive };
   }, [item.promotionTier, item.promotionUntil, displayTime, now]);

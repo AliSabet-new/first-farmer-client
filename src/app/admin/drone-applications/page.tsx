@@ -1,5 +1,5 @@
-import { AdminSupplierApplicationsPage } from "@/features/admin";
+import { notFound } from "next/navigation";
 
 export default function Page() {
-  return <AdminSupplierApplicationsPage category="DRONE" />;
+  notFound();
 }

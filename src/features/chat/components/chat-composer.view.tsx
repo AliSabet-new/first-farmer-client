@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { isLikelyImageFile } from "@/lib/prepare-image-file";
 import { EmojiPicker } from "@/features/chat/components/emoji-picker.view";
 
 type ChatComposerProps = {
@@ -100,7 +101,7 @@ export const ChatComposer = ({ onSendText, onSendImage, onTyping, disabled }: Ch
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
+    if (!isLikelyImageFile(file)) {
       setError("فقط ارسال تصویر مجاز است.");
       return;
     }

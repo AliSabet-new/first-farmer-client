@@ -28,8 +28,7 @@ export const LogoImagePicker = ({
   onClearExisting,
   disabled = false,
   className,
-  label = "لوگوی کسب‌وکار",
-  hint = "تصویر مربعی با حداکثر ۸ مگابایت — در کارت‌ها و پروفایل نمایش داده می‌شود",
+  label = "لوگو کسب‌وکار",
 }: LogoImagePickerProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -38,7 +37,7 @@ export const LogoImagePicker = ({
   const displayUrl = value
     ? previewUrl
     : existingUrl
-      ? resolveStorageUrl(existingUrl) ?? existingUrl
+      ? (resolveStorageUrl(existingUrl) ?? existingUrl)
       : null;
 
   const handlePick = (picked: FileList | null) => {
@@ -73,9 +72,6 @@ export const LogoImagePicker = ({
     <div className={cn("space-y-2", className)}>
       <div>
         <p className="text-[13px] font-medium">{label}</p>
-        {hint ? (
-          <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground">{hint}</p>
-        ) : null}
       </div>
 
       <div className="flex items-center gap-4">
@@ -89,7 +85,13 @@ export const LogoImagePicker = ({
           )}
         >
           {displayUrl ? (
-            <AppImage src={displayUrl} alt="" fill unoptimized className="object-cover" />
+            <AppImage
+              src={displayUrl}
+              alt="تصویر پروفایل"
+              fill
+              unoptimized
+              className="object-cover"
+            />
           ) : (
             <Camera className="size-6 text-muted-foreground" />
           )}
@@ -104,7 +106,7 @@ export const LogoImagePicker = ({
             onClick={() => inputRef.current?.click()}
             className="rounded-xl"
           >
-            {displayUrl ? "تغییر لوگو" : "انتخاب لوگو"}
+            {displayUrl ? "تغییر تصویر" : "انتخاب تصویر"}
           </Button>
           {displayUrl ? (
             <Button

@@ -29,7 +29,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
-import { useMyBusinessById } from "@/features/businesses/api/use-my-business.api";
+// import { useMyBusinessById } from "@/features/businesses/api/use-my-business.api";
 import {
   CREATE_PRODUCT_STEP_FIELDS,
   CREATE_PRODUCT_STEPS,
@@ -135,10 +135,11 @@ export const ProductCreatePageView = ({
     businessIdParam && businessIdParam > 0 ? businessIdParam : undefined;
   const isEditMode = Boolean(editProductId);
   const { data: profile } = useProfile();
-  const { data: linkedBusiness } = useMyBusinessById(
-    businessId ?? 0,
-    Boolean(businessId),
-  );
+  // Hidden until business APIs are ready
+  // const { data: linkedBusiness } = useMyBusinessById(
+  //   businessId ?? 0,
+  //   Boolean(businessId),
+  // );
   const { data: categories = [], isLoading: categoriesLoading } =
     useProductCategories("OWNER_PRODUCT");
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
@@ -174,9 +175,13 @@ export const ProductCreatePageView = ({
 
   const manageHref = editProductId
     ? `/profile/products/${editProductId}`
-    : businessId
-      ? `/profile/business/${businessId}`
-      : "/profile";
+    : "/profile";
+  // Hidden until business APIs are ready
+  // const manageHref = editProductId
+  //   ? `/profile/products/${editProductId}`
+  //   : businessId
+  //     ? `/profile/business/${businessId}`
+  //     : "/profile";
 
   const form = useForm<CreateProductFormValues>({
     resolver: zodResolver(
@@ -468,10 +473,11 @@ export const ProductCreatePageView = ({
       {
         onSuccess: (data) => {
           if (data.status === "success") {
-            if (businessId) {
-              router.push(`/profile/business/${businessId}`);
-              return;
-            }
+            // Hidden until business APIs are ready
+            // if (businessId) {
+            //   router.push(`/profile/business/${businessId}`);
+            //   return;
+            // }
             router.push("/products");
           }
         },
@@ -1064,6 +1070,7 @@ export const ProductCreatePageView = ({
           onSubmit={onFormSubmit}
           className="space-y-4 px-4 pb-5 pt-[5.75rem]"
         >
+          {/* Hidden until business APIs are ready
           {businessId && !isEditMode ? (
             <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
               <p className="text-xs text-muted-foreground">اتصال به کسب‌وکار</p>
@@ -1075,6 +1082,7 @@ export const ProductCreatePageView = ({
               </p>
             </div>
           ) : null}
+          */}
           {isEditMode ? (
             <ListingRejectionNotice
               approvalStatus={editData?.approvalStatus}

@@ -63,7 +63,7 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
   const { sendText, sendImage } = useSendMessage(publicId, currentUserId);
   const deleteMessage = useDeleteMessage(publicId);
   const markRead = useMarkConversationRead(publicId);
-  const { emitTyping, typingByConversation, setActiveConversation } = useChatSocket();
+  const { emitTyping, typingByConversation } = useChatSocket();
   const isPeerTyping = (typingByConversation[publicId] ?? []).some((id) => id !== currentUserId);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
@@ -73,12 +73,6 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
   const prevScrollHeightRef = useRef(0);
   const loadingOlderRef = useRef(false);
   const initialScrollDoneRef = useRef(false);
-  const lastMarkedIdRef = useRef(0);
-  const messagesRef = useRef(messages);
-
-  useLayoutEffect(() => {
-    messagesRef.current = messages;
-  }, [messages]);
 
   const imageMessages = useMemo(
     () => messages.filter((message) => isImageAttachment(message)),
@@ -136,36 +130,18 @@ export const ChatConversationPageView = ({ publicId }: ChatConversationPageViewP
     prevCountRef.current = count;
   }, [messages, currentUserId]);
 
-  // Tell the server this room is open so live messages are not counted as unread.
+  // Mark the newest message as read whenever the thread has unread items.
   useEffect(() => {
-    setActiveConversation(publicId);
-    return () => {
-      const newest = [...messagesRef.current].reverse().find((message) => message.id > 0);
-      if (newest) markRead.mutate(newest.id);
-      setActiveConversation(null);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [publicId]);
+    if (!detail || messages.length === 0) return;
+    if (detail.unreadCount <= 0) return;
 
-  useEffect(() => {
-    if (detail?.lastReadMessageId) {
-      lastMarkedIdRef.current = Math.max(lastMarkedIdRef.current, detail.lastReadMessageId);
-    }
-  }, [detail?.lastReadMessageId]);
+    const newest = messages[messages.length - 1];
+    if (newest.id <= 0) return;
+    if (detail.lastReadMessageId && newest.id <= detail.lastReadMessageId) return;
 
-  // Mark the newest persisted message as read while this room is open.
-  useEffect(() => {
-    const newest = [...messages].reverse().find((message) => message.id > 0);
-    if (!newest) return;
-    if (newest.senderUserId === currentUserId) {
-      lastMarkedIdRef.current = Math.max(lastMarkedIdRef.current, newest.id);
-      return;
-    }
-    if (newest.id <= lastMarkedIdRef.current) return;
-    lastMarkedIdRef.current = newest.id;
     markRead.mutate(newest.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages, currentUserId, publicId]);
+  }, [detail?.unreadCount, messages.length]);
 
   // Reveal the typing bubble if the user is already near the bottom.
   useEffect(() => {

@@ -161,6 +161,7 @@ export const PublicUserProfilePageView = ({ userId }: PublicUserProfilePageViewP
             </p>
             <p className="mt-0.5">دنبال‌شونده</p>
           </Link>
+          {/* Hidden until business APIs are ready
           <Link
             href={`/users/${userId}/following?tab=businesses`}
             className="hover:text-foreground"
@@ -170,6 +171,7 @@ export const PublicUserProfilePageView = ({ userId }: PublicUserProfilePageViewP
             </p>
             <p className="mt-0.5">کسب و کار</p>
           </Link>
+          */}
         </div>
       </div>
 

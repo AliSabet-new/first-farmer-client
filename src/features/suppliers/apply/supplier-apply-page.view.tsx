@@ -38,6 +38,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
 import { useCreateSupplierApplication } from "@/features/businesses/api/use-create-supplier-application.api";
+import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
 import { useMySupplierApplication } from "@/features/businesses/api/use-my-supplier-application.api";
 import { useUpdateSupplierApplication } from "@/features/businesses/api/use-update-supplier-application.api";
 import {
@@ -53,55 +54,73 @@ import {
 } from "@/features/businesses/components/image-gallery-picker.view";
 import type { ListingVideo } from "@/features/video/api/video.types";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
-import type { SupplierApplicationCategory } from "@/features/businesses/types";
-import { SUPPLIER_APPLICATION_CATEGORY_LABELS } from "@/features/businesses/utils/marketplace-labels.utils";
-import { useCatalogProducts } from "@/features/catalog/api/use-catalog-products.api";
+import {
+  BUSINESS_KIND_LABELS,
+  isBusinessKind,
+  type BusinessKind,
+} from "@/features/businesses/business-kind";
 import { useProfile } from "@/features/profile/api/use-profile.api";
+import {
+  useProductCategories,
+  type ProductCategoryNode,
+} from "@/features/products/create/api/use-product-categories.api";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import { LogoImagePicker } from "@/features/businesses/components/logo-image-picker.view";
 import { navigateReplaceTo } from "@/lib/navigation-history";
 import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
 import {
+  createSupplierApplySchema,
   SUPPLIER_APPLY_STEP_FIELDS,
   SUPPLIER_APPLY_STEPS,
   isSupplierApplyStepReady,
-  supplierApplySchema,
   type SupplierApplyFormValues,
 } from "@/features/suppliers/apply/api/create-supplier-application.schema";
 import {
-  INPUTS_SUPPLIER_CATEGORIES,
-  INPUTS_SUPPLIER_CATEGORY_LABELS,
+  INPUTS_ACTIVITY_CATEGORIES,
+  INPUTS_ACTIVITY_CATEGORY_LABELS,
+  INPUTS_SUPPLIER_ROLE_GROUPS,
   INPUTS_SUPPLIER_ROLE_LABELS,
-  INPUTS_SUPPLIER_ROLES,
-  SUPPLIER_COOPERATION_TYPE_LABELS,
-  SUPPLIER_COOPERATION_TYPES,
+  PRODUCT_SUPPLIER_ROLE_GROUPS,
+  PRODUCT_SUPPLIER_ROLE_LABELS,
   SUPPLIER_PAYMENT_TERM_LABELS,
   SUPPLIER_PAYMENT_TERMS,
-  SUPPLIER_ROLE_GROUPS,
-  SUPPLIER_ROLE_LABELS,
-  SUPPLIER_ROLES,
   SUPPLIER_TRANSACTION_TYPE_LABELS,
   SUPPLIER_TRANSACTION_TYPES,
-  mergeActivityScopes,
-  parseActivityScopes,
-  splitActivityScopes,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import { parseSupplierCorrectionReason } from "@/features/suppliers/apply/supplier-correction.utils";
 import { Z_INDEX } from "@/constants";
 import { cn } from "@/lib/utils";
 
-const SUPPLY_FALLBACK = [
-  "گندم",
-  "جو",
-  "ذرت",
-  "برنج",
-  "نهاده دامی",
-  "کود شیمیایی",
-  "صیفی‌جات",
-];
+const collectLeafCategories = (nodes: ProductCategoryNode[]): ProductCategoryNode[] => {
+  const leaves: ProductCategoryNode[] = [];
+  const walk = (list: ProductCategoryNode[]) => {
+    for (const node of list) {
+      if (!node.children?.length) {
+        leaves.push(node);
+        continue;
+      }
+      walk(node.children);
+    }
+  };
+  walk(nodes);
+  return leaves;
+};
 
-const CATEGORY_VALUES = ["SUPPLIER", "DRONE", "COMBINE", "INPUTS"] as const;
+const normalizeCategorySelections = (
+  values: string[],
+  categories: Array<{ slug: string; name: string }>,
+) => {
+  if (values.length === 0 || categories.length === 0) return values;
+  const slugSet = new Set(categories.map((category) => category.slug));
+  const slugByName = new Map(categories.map((category) => [category.name, category.slug]));
+  return values.map((item) => {
+    if (slugSet.has(item)) return item;
+    return slugByName.get(item) ?? item;
+  });
+};
+
+const KIND_VALUES = ["PRODUCT", "INPUTS"] as const;
 
 const COVERAGE_NATIONWIDE = "__nationwide__";
 const COVERAGE_EXPORT = "__export__";
@@ -121,23 +140,28 @@ const RequiredFieldLabel = ({ children }: { children: ReactNode }) => (
 
 export const SupplierApplyPageView = () => {
   const router = useRouter();
-  const [categoryParam] = useQueryState(
-    "category",
-    parseAsStringEnum([...CATEGORY_VALUES]).withDefault("SUPPLIER"),
+  const [kindParam] = useQueryState(
+    "kind",
+    parseAsStringEnum([...KIND_VALUES]).withDefault("PRODUCT"),
   );
+  const [legacyCategory] = useQueryState("category", parseAsStringEnum(["SUPPLIER", "DRONE", "COMBINE"]));
+  const applicationKind: BusinessKind =
+    isBusinessKind(kindParam) ? kindParam : legacyCategory === "SUPPLIER" ? "PRODUCT" : "PRODUCT";
   const [applicationIdParam] = useQueryState("applicationId", parseAsInteger);
-  const applicationCategory = categoryParam;
   const applicationId =
     applicationIdParam && applicationIdParam > 0 ? applicationIdParam : null;
 
   const { data: profile } = useProfile();
+  const { data: hub } = useMyBusinessHub(true);
   const { data: existing, isLoading: existingLoading } =
-    useMySupplierApplication(true, applicationCategory, applicationId);
+    useMySupplierApplication(true, applicationKind, applicationId);
   const { mutate: createApplication, isPending: isCreating } =
     useCreateSupplierApplication();
   const { mutate: updateApplication, isPending: isUpdating } =
     useUpdateSupplierApplication();
   const isPending = isCreating || isUpdating;
+  const approvedChild =
+    applicationKind === "INPUTS" ? hub?.inputs : hub?.product;
 
   const exitApply = useCallback(() => {
     navigateReplaceTo(router, "/profile/business");
@@ -159,14 +183,31 @@ export const SupplierApplyPageView = () => {
   const [videoBusy, setVideoBusy] = useState(false);
 
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
-  const { data: catalogProducts = [] } = useCatalogProducts();
+  const { data: productCategoryTree = [], isLoading: productCategoriesLoading } =
+    useProductCategories("OWNER_PRODUCT", { enabled: applicationKind === "PRODUCT" });
+
+  const productRootCategories = productCategoryTree;
+  const productLeafCategories = useMemo(
+    () => collectLeafCategories(productCategoryTree),
+    [productCategoryTree],
+  );
+
+  const productCategorySlugs = useMemo(
+    () => new Set(productRootCategories.map((category) => category.slug)),
+    [productRootCategories],
+  );
+
+  const resolver = useMemo(
+    () =>
+      zodResolver(
+        createSupplierApplySchema(applicationKind, { productCategorySlugs }),
+      ) as Resolver<SupplierApplyFormValues>,
+    [applicationKind, productCategorySlugs],
+  );
 
   const form = useForm<SupplierApplyFormValues>({
-    resolver: zodResolver(
-      supplierApplySchema,
-    ) as Resolver<SupplierApplyFormValues>,
+    resolver,
     defaultValues: {
-      applicationCategory: applicationCategory === "INPUTS" ? "INPUTS" : "SUPPLIER",
       displayName: "",
       description: "",
       contactPhone: "",
@@ -180,11 +221,11 @@ export const SupplierApplyPageView = () => {
       latitude: undefined,
       longitude: undefined,
       supplierRoles: [],
-      kindPayload: {},
+      activityCategories: [],
       transactionTypes: [],
-      cooperationTypes: [],
       paymentTerms: [],
       interestTags: [],
+      specialtyProduct: "",
       coverageProvinceIds: [],
       coverageNationwide: false,
       coverageExport: false,
@@ -196,7 +237,7 @@ export const SupplierApplyPageView = () => {
 
   const watchedValues = form.watch();
   const canProceed =
-    isSupplierApplyStepReady(currentStep.id, watchedValues) && !videoBusy;
+    isSupplierApplyStepReady(currentStep.id, watchedValues, applicationKind) && !videoBusy;
 
   const provinceId = form.watch("provinceId");
   const cityId = form.watch("cityId");
@@ -206,73 +247,76 @@ export const SupplierApplyPageView = () => {
     provinceId || null,
   );
 
-  const supplySuggestions = useMemo(() => {
-    const fromCatalog = catalogProducts
-      .map((item) => item.name)
-      .filter(Boolean);
-    return fromCatalog.length > 0 ? fromCatalog : SUPPLY_FALLBACK;
-  }, [catalogProducts]);
-
   const productOptions = useMemo(
-    () => supplySuggestions.map((name) => ({ id: name, label: name })),
-    [supplySuggestions],
-  );
-
-  const isInputs = applicationCategory === "INPUTS";
-
-  const roleGroups = useMemo(
     () =>
-      SUPPLIER_ROLE_GROUPS.map((group) => ({
-        title: group.title,
-        options: group.roles.map((role) => ({
-          id: role,
-          label: SUPPLIER_ROLE_LABELS[role],
-        })),
+      productLeafCategories.map((category) => ({
+        id: category.slug,
+        label: category.name,
       })),
-    [],
+    [productLeafCategories],
   );
 
-  const inputsCategoryOptions = useMemo(
-    () =>
-      INPUTS_SUPPLIER_CATEGORIES.map((cat) => ({
-        id: cat,
-        label: INPUTS_SUPPLIER_CATEGORY_LABELS[cat],
-      })),
-    [],
-  );
+  const interestTagLabelById = useMemo(() => {
+    const labels = new Map<string, string>();
+    for (const option of productOptions) {
+      labels.set(option.id, option.label);
+    }
+    return labels;
+  }, [productOptions]);
 
-  const inputsRoleOptions = useMemo(
-    () =>
-      INPUTS_SUPPLIER_ROLES.map((role) => ({
+  const roleGroups = useMemo(() => {
+    const groups =
+      applicationKind === "INPUTS"
+        ? INPUTS_SUPPLIER_ROLE_GROUPS
+        : PRODUCT_SUPPLIER_ROLE_GROUPS;
+    const labels =
+      applicationKind === "INPUTS"
+        ? INPUTS_SUPPLIER_ROLE_LABELS
+        : PRODUCT_SUPPLIER_ROLE_LABELS;
+    return groups.map((group) => ({
+      title: group.title,
+      options: group.roles.map((role) => ({
         id: role,
-        label: INPUTS_SUPPLIER_ROLE_LABELS[role],
+        label: labels[role as keyof typeof labels],
+      })),
+    }));
+  }, [applicationKind]);
+
+  const activityCategoryOptions = useMemo(() => {
+    if (applicationKind === "INPUTS") {
+      return INPUTS_ACTIVITY_CATEGORIES.map((id) => ({
+        id,
+        label: INPUTS_ACTIVITY_CATEGORY_LABELS[id],
+      }));
+    }
+    return productRootCategories.map((category) => ({
+      id: category.slug,
+      label: category.name,
+    }));
+  }, [applicationKind, productRootCategories]);
+
+  const activityCategoryLabelById = useMemo(() => {
+    const labels = new Map<string, string>();
+    for (const option of activityCategoryOptions) {
+      labels.set(option.id, option.label);
+    }
+    return labels;
+  }, [activityCategoryOptions]);
+
+  const transactionTypeOptions = useMemo(
+    () =>
+      SUPPLIER_TRANSACTION_TYPES.map((id) => ({
+        id,
+        label: SUPPLIER_TRANSACTION_TYPE_LABELS[id],
       })),
     [],
   );
 
-  const transactionOptions = useMemo(
+  const paymentTermOptions = useMemo(
     () =>
-      SUPPLIER_TRANSACTION_TYPES.map((type) => ({
-        id: type,
-        label: SUPPLIER_TRANSACTION_TYPE_LABELS[type],
-      })),
-    [],
-  );
-
-  const cooperationOptions = useMemo(
-    () =>
-      SUPPLIER_COOPERATION_TYPES.map((type) => ({
-        id: type,
-        label: SUPPLIER_COOPERATION_TYPE_LABELS[type],
-      })),
-    [],
-  );
-
-  const paymentOptions = useMemo(
-    () =>
-      SUPPLIER_PAYMENT_TERMS.map((term) => ({
-        id: term,
-        label: SUPPLIER_PAYMENT_TERM_LABELS[term],
+      SUPPLIER_PAYMENT_TERMS.map((id) => ({
+        id,
+        label: SUPPLIER_PAYMENT_TERM_LABELS[id],
       })),
     [],
   );
@@ -334,31 +378,25 @@ export const SupplierApplyPageView = () => {
     if (!existing || prefilled) return;
     if (
       existing.status !== "REJECTED" &&
-      existing.status !== "CHANGES_REQUESTED"
+      existing.status !== "CHANGES_REQUESTED" &&
+      existing.status !== "DRAFT"
     )
       return;
 
     const existingId = asPositiveInt(existing.id);
     if (applicationId && existingId !== applicationId) return;
 
-    const roleSet = new Set<string>(SUPPLIER_ROLES);
-    const supplierRoles = asStringList(existing.supplierRoles)
-      .filter(
-        (role): role is SupplierApplyFormValues["supplierRoles"][number] =>
-          roleSet.has(role),
-      )
+    const payload = existing.kindPayload;
+    const roleLabels =
+      applicationKind === "INPUTS"
+        ? INPUTS_SUPPLIER_ROLE_LABELS
+        : PRODUCT_SUPPLIER_ROLE_LABELS;
+    const roleSet = new Set(Object.keys(roleLabels));
+    const supplierRoles = asStringList(payload?.roles ?? existing.supplierRoles)
+      .filter((role) => roleSet.has(role))
       .slice(0, 2);
-    const splitScopes = splitActivityScopes(
-      parseActivityScopes([
-        ...asStringList(existing.transactionTypes),
-        ...asStringList(existing.cooperationTypes),
-        ...asStringList(existing.paymentTerms),
-        ...asStringList(existing.activityScopes),
-      ]),
-    );
 
     form.reset({
-      applicationCategory: applicationCategory === "INPUTS" ? "INPUTS" : "SUPPLIER",
       displayName: existing.displayName ?? "",
       description: existing.description ?? "",
       contactPhone: existing.contactPhone,
@@ -368,26 +406,35 @@ export const SupplierApplyPageView = () => {
       whatsappPhone: existing.whatsappPhone ?? "",
       provinceId: asPositiveInt(existing.provinceId),
       cityId: asPositiveInt(existing.cityId),
-      addressLine: existing.addressLine ?? "",
+      addressLine: existing.address ?? existing.addressLine ?? "",
       latitude:
         existing.latitude != null ? Number(existing.latitude) : undefined,
       longitude:
         existing.longitude != null ? Number(existing.longitude) : undefined,
       supplierRoles,
-      kindPayload:
-        applicationCategory === "INPUTS" && existing.kindPayload && typeof existing.kindPayload === "object"
-          ? existing.kindPayload
-          : {},
-      transactionTypes: splitScopes.transactionTypes,
-      cooperationTypes: splitScopes.cooperationTypes,
-      paymentTerms: splitScopes.paymentTerms,
-      interestTags: asStringList(existing.interestTags),
-      coverageProvinceIds: asNumberList(existing.coverageProvinceIds),
-      coverageNationwide: Boolean(existing.coverageNationwide),
-      coverageExport: Boolean(existing.coverageExport),
+      activityCategories: asStringList(
+        payload?.activityCategories,
+      ).slice(0, 2),
+      transactionTypes: asStringList(payload?.transactionTypes).slice(0, 4),
+      paymentTerms: asStringList(payload?.paymentTerms).slice(0, 3),
+      interestTags:
+        applicationKind === "PRODUCT"
+          ? asStringList(payload?.interestTags ?? existing.interestTags)
+          : [],
+      specialtyProduct:
+        applicationKind === "INPUTS"
+          ? asStringList(payload?.interestTags ?? existing.interestTags)[0] ?? ""
+          : "",
+      coverageProvinceIds: asNumberList(
+        payload?.coverageProvinceIds ?? existing.coverageProvinceIds,
+      ),
+      coverageNationwide: Boolean(
+        payload?.coverageNationwide ?? existing.coverageNationwide,
+      ),
+      coverageExport: Boolean(payload?.coverageExport ?? existing.coverageExport),
       yearsOfExperience:
-        existing.yearsOfExperience != null
-          ? String(existing.yearsOfExperience)
+        (payload?.yearsOfExperience ?? existing.yearsOfExperience) != null
+          ? String(payload?.yearsOfExperience ?? existing.yearsOfExperience)
           : "",
       termsAccepted: true,
     });
@@ -417,7 +464,33 @@ export const SupplierApplyPageView = () => {
 
     setEditMode(true);
     setPrefilled(true);
-  }, [applicationId, existing, form, prefilled]);
+  }, [applicationId, applicationKind, existing, form, prefilled]);
+
+  useEffect(() => {
+    if (!prefilled || applicationKind !== "PRODUCT") return;
+
+    if (productRootCategories.length > 0) {
+      const current = form.getValues("activityCategories");
+      const normalized = normalizeCategorySelections(current, productRootCategories);
+      if (normalized.join("|") !== current.join("|")) {
+        form.setValue("activityCategories", normalized, { shouldValidate: true });
+      }
+    }
+
+    if (productLeafCategories.length > 0) {
+      const current = form.getValues("interestTags");
+      const normalized = normalizeCategorySelections(current, productLeafCategories);
+      if (normalized.join("|") !== current.join("|")) {
+        form.setValue("interestTags", normalized, { shouldValidate: true });
+      }
+    }
+  }, [
+    applicationKind,
+    form,
+    prefilled,
+    productLeafCategories,
+    productRootCategories,
+  ]);
 
   const correctionNote = useMemo(() => {
     if (!existing) return null;
@@ -458,7 +531,7 @@ export const SupplierApplyPageView = () => {
   };
 
   const buildPayload = (values: SupplierApplyFormValues) => ({
-    applicationCategory,
+    kind: applicationKind,
     displayName: values.displayName,
     description: values.description || undefined,
     contactPhone: values.contactPhone,
@@ -466,38 +539,29 @@ export const SupplierApplyPageView = () => {
     instagramUrl: values.instagramUrl || undefined,
     telegramUrl: values.telegramUrl || undefined,
     whatsappPhone: values.whatsappPhone || undefined,
-    provinceId: values.provinceId,
     cityId: values.cityId,
-    addressLine: values.addressLine || undefined,
+    address: values.addressLine || undefined,
     latitude: values.latitude,
     longitude: values.longitude,
-    supplierRoles: values.supplierRoles,
-    kindPayload:
-      applicationCategory === "INPUTS"
-        ? {
-            inputsCategories: Array.isArray(values.kindPayload?.inputsCategories)
-              ? values.kindPayload.inputsCategories
-              : [],
-            inputsRoles: Array.isArray(values.kindPayload?.inputsRoles)
-              ? values.kindPayload.inputsRoles
-              : [],
-          }
-        : {},
-    transactionTypes: values.transactionTypes,
-    cooperationTypes: values.cooperationTypes,
-    paymentTerms: values.paymentTerms,
-    activityScopes: mergeActivityScopes({
+    kindPayload: {
+      schemaVersion: 1 as const,
+      roles: values.supplierRoles,
+      activityCategories: values.activityCategories,
       transactionTypes: values.transactionTypes,
-      cooperationTypes: values.cooperationTypes,
       paymentTerms: values.paymentTerms,
-    }),
-    interestTags: values.interestTags,
-    coverageProvinceIds: values.coverageProvinceIds,
-    coverageNationwide: values.coverageNationwide,
-    coverageExport: values.coverageExport,
-    yearsOfExperience: values.yearsOfExperience
-      ? Number(values.yearsOfExperience)
-      : undefined,
+      coverageProvinceIds: values.coverageProvinceIds,
+      coverageNationwide: values.coverageNationwide,
+      coverageExport: values.coverageExport,
+      yearsOfExperience: values.yearsOfExperience
+        ? Number(values.yearsOfExperience)
+        : null,
+      interestTags:
+        applicationKind === "INPUTS"
+          ? values.specialtyProduct?.trim()
+            ? [values.specialtyProduct.trim()]
+            : []
+          : values.interestTags,
+    },
     termsAccepted: values.termsAccepted,
     logo: logoFile,
     gallery: galleryNewFiles(galleryItems),
@@ -533,28 +597,23 @@ export const SupplierApplyPageView = () => {
     void form.handleSubmit(submitValues)(event);
   };
 
-  if (applicationCategory !== "SUPPLIER" && applicationCategory !== "INPUTS") {
+  if (approvedChild) {
     return (
       <StatusScreen
         onBack={exitApply}
-        title="ثبت درخواست خدمات"
-        subtitle={SUPPLIER_APPLICATION_CATEGORY_LABELS[applicationCategory]}
+        title="تأیید شد"
+        subtitle="کسب‌وکار فعال است"
       >
-        <div className="space-y-4 px-4 pt-6">
-          <p className="text-sm text-muted-foreground">
-            برای ثبت خدمات پهپاد و کمباین از مسیر ماشین‌ها استفاده کنید. این فرم
-            مخصوص تأمین‌کننده محصول است.
+        <div className="mx-4 mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
+          <CheckCircle2 className="mx-auto size-10 text-emerald-600" />
+          <h2 className="mt-3 text-base font-bold text-emerald-900">
+            درخواست تأیید شد
+          </h2>
+          <p className="mt-2 text-sm text-emerald-800">
+            کسب‌وکار شما برای {BUSINESS_KIND_LABELS[applicationKind]} فعال است.
           </p>
-          <Button asChild className="w-full">
-            <Link
-              href={
-                applicationCategory === "DRONE"
-                  ? "/equipment/new?kind=DRONE"
-                  : "/equipment/new?kind=COMBINE"
-              }
-            >
-              ادامه ثبت خدمت
-            </Link>
+          <Button asChild className="mt-4 w-full">
+            <Link href="/profile/business">مشاهده پروفایل کسب‌وکار</Link>
           </Button>
         </div>
       </StatusScreen>
@@ -603,19 +662,10 @@ export const SupplierApplyPageView = () => {
             درخواست تأیید شد
           </h2>
           <p className="mt-2 text-sm text-emerald-800">
-            اکنون می‌توانید اطلاعات تخصصی، احراز هویت و مدارک را تکمیل کنید تا
-            نشان تأمین‌کننده تأییدشده را دریافت کنید.
+            کسب‌وکار شما فعال است. از داشبورد کسب‌وکار درخواست‌های ورودی را ببینید.
           </p>
           <Button asChild className="mt-4 w-full">
-            <Link
-              href={
-                existing.businessProfileId
-                  ? `/profile/business/${existing.businessProfileId}/complete`
-                  : "/profile/business"
-              }
-            >
-              تکمیل اطلاعات و دریافت نشان
-            </Link>
+            <Link href="/profile/business">پروفایل کسب‌وکار</Link>
           </Button>
         </div>
       </StatusScreen>
@@ -641,7 +691,9 @@ export const SupplierApplyPageView = () => {
             <ChevronRight className="size-5" />
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="text-[15px] font-bold">ثبت‌نام تأمین‌کننده محصول</h1>
+            <h1 className="text-[15px] font-bold">
+              ثبت‌نام {BUSINESS_KIND_LABELS[applicationKind]}
+            </h1>
             <p className="text-[11px] text-muted-foreground">
               مرحله {(stepIndex + 1).toLocaleString("fa-IR")} از{" "}
               {SUPPLIER_APPLY_STEPS.length.toLocaleString("fa-IR")} ·{" "}
@@ -706,9 +758,8 @@ export const SupplierApplyPageView = () => {
           {currentStep.id === "intro" ? (
             <div className="space-y-4">
               <p className="text-[12px] leading-6 text-muted-foreground">
-                {isInputs
-                  ? "شما در حال ثبت درخواست فعالیت به‌عنوان تأمین‌کننده نهاده در اول کشاورز هستید. پس از بررسی کارشناسان، درخواست تأیید یا رد"
-                  : "شما در حال ثبت درخواست فعالیت به‌عنوان تأمین‌کننده محصولات در اول کشاورز هستید. پس از بررسی کارشناسان، درخواست تأیید یا رد"}
+                شما در حال ثبت درخواست فعالیت به‌عنوان تأمین‌کننده محصولات در
+                اول کشاورز هستید. پس از بررسی کارشناسان، درخواست تأیید یا رد
                 می‌شود.
               </p>
               <FormField
@@ -782,16 +833,13 @@ export const SupplierApplyPageView = () => {
                         markerLabel="کسب‌وکار"
                         hideHeader
                         onChange={(coords) => {
-                          form.setValue(
-                            "latitude",
-                            coords?.latitude,
-                            { shouldDirty: true },
-                          );
-                          form.setValue(
-                            "longitude",
-                            coords?.longitude,
-                            { shouldDirty: true },
-                          );
+                          if (!coords) return;
+                          form.setValue("latitude", coords.latitude, {
+                            shouldDirty: true,
+                          });
+                          form.setValue("longitude", coords.longitude, {
+                            shouldDirty: true,
+                          });
                         }}
                       />
                     </FormControl>
@@ -829,85 +877,54 @@ export const SupplierApplyPageView = () => {
 
           {currentStep.id === "activity" ? (
             <div className="space-y-5">
-              {isInputs ? (
-                <>
+              <FormField
+                control={form.control}
+                name="supplierRoles"
+                render={({ field }) => (
                   <FormItem>
                     <FormControl>
                       <ChipSearchMultiSelect
-                        label="دسته‌بندی نهاده"
+                        label="نوع فعالیت"
                         required
-                        placeholder="انتخاب دسته‌بندی"
+                        placeholder="انتخاب نوع فعالیت"
                         hint="حداکثر ۲ مورد"
-                        options={inputsCategoryOptions}
-                        value={
-                          Array.isArray(form.watch("kindPayload")?.inputsCategories)
-                            ? (form.watch("kindPayload")?.inputsCategories as string[])
-                            : []
-                        }
-                        onChange={(next) =>
-                          form.setValue("kindPayload", {
-                            ...(form.getValues("kindPayload") ?? {}),
-                            inputsCategories: next,
-                          })
-                        }
+                        groups={roleGroups}
+                        value={field.value}
+                        onChange={field.onChange}
                         disabled={isPending}
                         maxItems={2}
                       />
                     </FormControl>
-                    <FormMessage>
-                      {form.formState.errors.kindPayload?.inputsCategories?.message as string | undefined}
-                    </FormMessage>
+                    <FormMessage />
                   </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="activityCategories"
+                render={({ field }) => (
                   <FormItem>
                     <FormControl>
                       <ChipSearchMultiSelect
-                        label="نقش فعالیت"
+                        label="حوزه فعالیت"
                         required
-                        placeholder="انتخاب نقش"
-                        options={inputsRoleOptions}
-                        value={
-                          Array.isArray(form.watch("kindPayload")?.inputsRoles)
-                            ? (form.watch("kindPayload")?.inputsRoles as string[])
-                            : []
+                        placeholder="انتخاب حوزه فعالیت"
+                        hint="حداکثر ۲ مورد"
+                        options={activityCategoryOptions}
+                        value={field.value}
+                        onChange={field.onChange}
+                        disabled={
+                          isPending ||
+                          (applicationKind === "PRODUCT" && productCategoriesLoading)
                         }
-                        onChange={(next) =>
-                          form.setValue("kindPayload", {
-                            ...(form.getValues("kindPayload") ?? {}),
-                            inputsRoles: next,
-                          })
-                        }
-                        disabled={isPending}
+                        maxItems={2}
                       />
                     </FormControl>
-                    <FormMessage>
-                      {form.formState.errors.kindPayload?.inputsRoles?.message as string | undefined}
-                    </FormMessage>
+                    <FormMessage />
                   </FormItem>
-                </>
-              ) : (
-                <FormField
-                  control={form.control}
-                  name="supplierRoles"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                        <ChipSearchMultiSelect
-                          label="زمینه فعالیت"
-                          required
-                          placeholder="انتخاب زمینه فعالیت"
-                          hint="حداکثر ۲ مورد"
-                          groups={roleGroups}
-                          value={field.value}
-                          onChange={field.onChange}
-                          disabled={isPending}
-                          maxItems={2}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              )}
+                )}
+              />
 
               <FormField
                 control={form.control}
@@ -919,28 +936,7 @@ export const SupplierApplyPageView = () => {
                         label="نوع معامله"
                         required
                         placeholder="انتخاب نوع معامله"
-                        options={transactionOptions}
-                        value={field.value}
-                        onChange={field.onChange}
-                        disabled={isPending}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="cooperationTypes"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <ChipSearchMultiSelect
-                        label="نوع همکاری"
-                        required
-                        placeholder="انتخاب نوع همکاری"
-                        options={cooperationOptions}
+                        options={transactionTypeOptions}
                         value={field.value}
                         onChange={field.onChange}
                         disabled={isPending}
@@ -961,7 +957,7 @@ export const SupplierApplyPageView = () => {
                         label="شرایط پرداخت"
                         required
                         placeholder="انتخاب شرایط پرداخت"
-                        options={paymentOptions}
+                        options={paymentTermOptions}
                         value={field.value}
                         onChange={field.onChange}
                         disabled={isPending}
@@ -972,7 +968,7 @@ export const SupplierApplyPageView = () => {
                 )}
               />
 
-              {!isInputs ? (
+              {applicationKind === "PRODUCT" ? (
                 <FormField
                   control={form.control}
                   name="interestTags"
@@ -981,14 +977,35 @@ export const SupplierApplyPageView = () => {
                       <FormControl>
                         <SearchMultiSelect
                           label="محصولات تخصصی قابل تامین"
-                          required
-                          hint="حوزه کاری خود را مشخص کنید؛ ظرفیت و جزئیات هر محصول را بعد از تأیید، در ویترین تامین‌کننده ثبت می‌کنید"
+                          hint="اختیاری — فقط دسته‌های نهایی محصولات"
                           placeholder="انتخاب محصولات"
                           searchPlaceholder="جستجوی محصول..."
                           options={productOptions}
                           value={field.value}
                           onChange={field.onChange}
-                          allowCustom
+                          allowCustom={false}
+                          disabled={isPending || productCategoriesLoading}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              ) : null}
+
+              {applicationKind === "INPUTS" ? (
+                <FormField
+                  control={form.control}
+                  name="specialtyProduct"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>محصول تخصصی — اختیاری</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="مثلاً کود NPK، بذر گوجه"
+                          className="rounded-xl"
+                          {...field}
+                          value={field.value ?? ""}
                           disabled={isPending}
                         />
                       </FormControl>
@@ -1126,8 +1143,9 @@ export const SupplierApplyPageView = () => {
           {currentStep.id === "media" ? (
             <div className="space-y-5 pb-4">
               <p className="text-[12px] leading-6 text-muted-foreground">
-                لوگو، گالری تصاویر و ویدیوی معرفی — همه اختیاری‌اند و در پروفایل
-                عمومی نمایش داده می‌شوند.
+                تصویر پروفایل همان عکسی است که مخاطب در صفحه شما می‌بیند — مثل
+                عکس پروفایل در شبکه‌های اجتماعی. لوگو، عکس فروشگاه یا تصویر خودتان
+                قابل قبول است. گالری و ویدیو هم اختیاری‌اند.
               </p>
               <LogoImagePicker
                 value={logoFile}
@@ -1135,6 +1153,8 @@ export const SupplierApplyPageView = () => {
                 onChange={setLogoFile}
                 onClearExisting={() => setExistingLogoUrl(null)}
                 disabled={isPending}
+                label="تصویر پروفایل کسب‌وکار"
+                hint="در لیست تأمین‌کنندگان، صفحه پروفایل و گفتگو نمایش داده می‌شود. مربع و واضح باشد؛ حداکثر ۸ مگابایت."
               />
               <ImageGalleryPicker
                 title="گالری تصاویر"
@@ -1182,55 +1202,50 @@ export const SupplierApplyPageView = () => {
                       : "ثبت نشده"
                   }
                 />
-                {isInputs ? (
-                  <>
-                    <ReviewRow
-                      label="دسته‌بندی نهاده"
-                      value={
-                        (Array.isArray(form.getValues("kindPayload")?.inputsCategories)
-                          ? (form.getValues("kindPayload")?.inputsCategories as string[])
-                          : [])
-                          .map((cat) => INPUTS_SUPPLIER_CATEGORY_LABELS[cat])
-                          .join("، ") || "—"
-                      }
-                    />
-                    <ReviewRow
-                      label="نقش فعالیت"
-                      value={
-                        (Array.isArray(form.getValues("kindPayload")?.inputsRoles)
-                          ? (form.getValues("kindPayload")?.inputsRoles as string[])
-                          : [])
-                          .map((role) => INPUTS_SUPPLIER_ROLE_LABELS[role])
-                          .join("، ") || "—"
-                      }
-                    />
-                  </>
-                ) : (
-                  <ReviewRow
-                    label="زمینه فعالیت"
-                    value={
-                      form
-                        .getValues("supplierRoles")
-                        .map((role) => SUPPLIER_ROLE_LABELS[role])
-                        .join("، ") || "—"
-                    }
-                  />
-                )}
+                <ReviewRow
+                  label="زمینه فعالیت"
+                  value={
+                    form
+                      .getValues("supplierRoles")
+                      .map((role) =>
+                        applicationKind === "INPUTS"
+                          ? INPUTS_SUPPLIER_ROLE_LABELS[
+                              role as keyof typeof INPUTS_SUPPLIER_ROLE_LABELS
+                            ]
+                          : PRODUCT_SUPPLIER_ROLE_LABELS[
+                              role as keyof typeof PRODUCT_SUPPLIER_ROLE_LABELS
+                            ],
+                      )
+                      .filter(Boolean)
+                      .join("، ") || "—"
+                  }
+                />
+                <ReviewRow
+                  label="حوزه فعالیت"
+                  value={
+                    form
+                      .getValues("activityCategories")
+                      .map((item) =>
+                        applicationKind === "INPUTS"
+                          ? INPUTS_ACTIVITY_CATEGORY_LABELS[
+                              item as keyof typeof INPUTS_ACTIVITY_CATEGORY_LABELS
+                            ] ?? item
+                          : activityCategoryLabelById.get(item) ?? item,
+                      )
+                      .join("، ") || "—"
+                  }
+                />
                 <ReviewRow
                   label="نوع معامله"
                   value={
                     form
                       .getValues("transactionTypes")
-                      .map((type) => SUPPLIER_TRANSACTION_TYPE_LABELS[type])
-                      .join("، ") || "—"
-                  }
-                />
-                <ReviewRow
-                  label="نوع همکاری"
-                  value={
-                    form
-                      .getValues("cooperationTypes")
-                      .map((type) => SUPPLIER_COOPERATION_TYPE_LABELS[type])
+                      .map(
+                        (item) =>
+                          SUPPLIER_TRANSACTION_TYPE_LABELS[
+                            item as keyof typeof SUPPLIER_TRANSACTION_TYPE_LABELS
+                          ] ?? item,
+                      )
                       .join("، ") || "—"
                   }
                 />
@@ -1239,21 +1254,37 @@ export const SupplierApplyPageView = () => {
                   value={
                     form
                       .getValues("paymentTerms")
-                      .map((term) => SUPPLIER_PAYMENT_TERM_LABELS[term])
+                      .map(
+                        (item) =>
+                          SUPPLIER_PAYMENT_TERM_LABELS[
+                            item as keyof typeof SUPPLIER_PAYMENT_TERM_LABELS
+                          ] ?? item,
+                      )
                       .join("، ") || "—"
                   }
                 />
-                {!isInputs ? (
+                {applicationKind === "PRODUCT" ? (
                   <ReviewRow
                     label="محصولات تخصصی قابل تامین"
-                    value={form.getValues("interestTags").join("، ") || "—"}
+                    value={
+                      form
+                        .getValues("interestTags")
+                        .map((item) => interestTagLabelById.get(item) ?? item)
+                        .join("، ") || "—"
+                    }
+                  />
+                ) : null}
+                {applicationKind === "INPUTS" ? (
+                  <ReviewRow
+                    label="محصول تخصصی"
+                    value={form.getValues("specialtyProduct")?.trim() || "—"}
                   />
                 ) : null}
                 <ReviewRow
                   label="رسانه"
                   value={
                     [
-                      logoFile || existingLogoUrl ? "لوگو" : null,
+                      logoFile || existingLogoUrl ? "تصویر پروفایل" : null,
                       galleryItems.length
                         ? `${galleryItems.length} تصویر گالری`
                         : null,

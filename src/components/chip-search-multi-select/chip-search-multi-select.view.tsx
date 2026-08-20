@@ -179,7 +179,7 @@ export const ChipSearchMultiSelect = ({
               {filteredGroups.map((group) => (
                 <li key={group.title || "default"} className="space-y-1">
                   {group.title ? (
-                    <p className="px-2 pt-1 text-[11px] font-semibold text-muted-foreground">
+                    <p className="px-2 pt-1 text-[12px] font-bold text-secondary">
                       {group.title}
                     </p>
                   ) : null}

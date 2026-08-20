@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { Loader2 } from "lucide-react";
-
 import { ProfileBusinessEditPageView } from "@/features/businesses/profile-business-edit-page.view";
 
 type PageProps = {

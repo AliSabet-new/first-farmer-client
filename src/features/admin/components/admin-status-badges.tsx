@@ -51,7 +51,7 @@ export const AdminPromotionBadge = ({
   tier?: number | null;
   label?: string | null;
 }) => {
-  if (!label) {
+  if (!label && (!tier || tier <= 0)) {
     return <span className="text-muted-foreground">—</span>;
   }
 

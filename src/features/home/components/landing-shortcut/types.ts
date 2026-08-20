@@ -8,10 +8,14 @@ export type LandingShortcutIconKey =
   | "articles"
   | "events"
   | "applySupplier"
+  | "applyProductSupplier"
+  | "applyInputsSupplier"
   | "specials"
   | "productsMap"
   | "analytics"
   | "suppliers"
+  | "productSuppliers"
+  | "inputsSuppliers"
   | "equipmentDrone"
   | "equipmentCombine";
 
@@ -26,6 +30,8 @@ export type LandingShortcutItem = {
   badgeLabel?: string | null;
   /** Disable the item */
   disable?: boolean;
+  /** Open a PRODUCT / INPUTS apply drawer instead of navigating. */
+  action?: "apply-kind";
 };
 
 export type LandingShortcutSection = {
@@ -33,16 +39,25 @@ export type LandingShortcutSection = {
   items: LandingShortcutItem[];
 };
 
-/** Second home services grid — icons from /public/icons/new */
+/** Second home services grid — icons from /public/icons */
 export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   {
-    id: "suppliers",
-    title: "تأمین‌کنندگان محصولات",
+    id: "product-suppliers",
+    title: "تأمین‌کننده محصولات کشاورزی ",
     href: "/suppliers",
-    iconKey: "suppliers",
-    badgeLabel: "به‌زودی",
+    iconKey: "productSuppliers",
     disable: true,
+    badgeLabel: "به‌زودی",
   },
+  {
+    id: "inputs-suppliers",
+    title: "تأمین‌کننده نهاده و تجهیزات",
+    href: "/inputs",
+    iconKey: "inputsSuppliers",
+    disable: true,
+    badgeLabel: "به‌زودی",
+  },
+
   {
     id: "products-map",
     title: "نقشه محصولات",
@@ -60,21 +75,21 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     title: "ثبت‌نام تأمین‌کننده",
     href: "/suppliers/apply-intro",
     iconKey: "applySupplier",
+    action: "apply-kind",
     // disable: true,
   },
-  // {
-  //   id: "articles",
-  //   title: "مجله",
-  //   href: "/blog",
-  //   iconKey: "articles",
-  // },
-  // {
-  //   id: "videos",
-  //   title: "ویدیو",
-  //   href: "/videos",
-  //   iconKey: "videos",
-  //   disable: true,
-  // },
+  {
+    id: "articles",
+    title: "مجله",
+    href: "/blog",
+    iconKey: "articles",
+  },
+  {
+    id: "videos",
+    title: "ویدیو",
+    href: "/videos",
+    iconKey: "videos",
+  },
 
   // {
   //   id: "equipment-drone",

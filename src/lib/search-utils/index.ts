@@ -1,4 +1,4 @@
-import { formatCurrency } from "@/lib/format-currency";
+import { formatCurrency, parseCurrencyNumber } from "@/lib/format-currency";
 
 import type {
   SearchAd,
@@ -62,14 +62,15 @@ export const filterSearchResults = (
 };
 
 export const formatSearchPrice = (price: SearchResultItem["price"]) => {
-  if (price === null || price === undefined || price === 0 || price === "0") {
+  if (price === null || price === undefined || price === "") {
     return "توافقی";
   }
 
   const numericPrice =
-    typeof price === "string" ? Number.parseFloat(price) : price;
+    typeof price === "number" ? price : parseCurrencyNumber(price);
 
-  if (Number.isNaN(numericPrice)) {
+  // Negotiable listings are stored as 0 — never show "۰ تومان"
+  if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
     return "توافقی";
   }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FileText, Megaphone, Package, Settings, Store, Tractor, TrendingUp } from "lucide-react";
+import { FileText, Megaphone, Package, Settings, Tractor, TrendingUp } from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
@@ -19,24 +19,25 @@ const PROMOTION_TARGETS = [
     description: "ارتقاء از جزئیات هر محصول — رایگان برای ادمین",
     icon: Package,
   },
-  {
-    href: "/admin/businesses",
-    title: "تأمین‌کنندگان محصول",
-    description: "ارتقاء پروفایل تأمین‌کننده",
-    icon: Store,
-  },
-  {
-    href: "/admin/drone-businesses",
-    title: "کسب‌وکار پهپاد",
-    description: "ارتقاء پروفایل و ماشین‌های پهپاد",
-    icon: Store,
-  },
-  {
-    href: "/admin/combine-businesses",
-    title: "کسب‌وکار کمباین",
-    description: "ارتقاء پروفایل و ماشین‌های کمباین",
-    icon: Store,
-  },
+  // Hidden until business APIs are ready
+  // {
+  //   href: "/admin/businesses",
+  //   title: "تأمین‌کنندگان محصول",
+  //   description: "ارتقاء پروفایل تأمین‌کننده",
+  //   icon: Store,
+  // },
+  // {
+  //   href: "/admin/drone-businesses",
+  //   title: "کسب‌وکار پهپاد",
+  //   description: "ارتقاء پروفایل و ماشین‌های پهپاد",
+  //   icon: Store,
+  // },
+  // {
+  //   href: "/admin/combine-businesses",
+  //   title: "کسب‌وکار کمباین",
+  //   description: "ارتقاء پروفایل و ماشین‌های کمباین",
+  //   icon: Store,
+  // },
   {
     href: "/admin/equipment/drone",
     title: "ماشین‌های پهپاد",

@@ -96,7 +96,7 @@ export const FollowListPageView = ({
   kind,
   userId,
   title,
-  showFollowingTabs = false,
+  showFollowingTabs: _showFollowingTabs = false,
 }: FollowListPageViewProps) => {
   const goBack = useNavigateBack("/profile");
   const backlink =
@@ -120,10 +120,11 @@ export const FollowListPageView = ({
   } = useFollowList(kind, { userId, enabled: isAuthenticated });
 
   const items = data?.pages.flatMap((page) => page.data) ?? [];
-  const businessesHref =
-    userId != null
-      ? `/users/${userId}/following?tab=businesses`
-      : "/profile/following?tab=businesses";
+  // Hidden until business APIs are ready
+  // const businessesHref =
+  //   userId != null
+  //     ? `/users/${userId}/following?tab=businesses`
+  //     : "/profile/following?tab=businesses";
 
   return (
     <div className="mx-auto min-h-dvh max-w-md bg-muted/30 pb-10" dir="rtl">
@@ -139,6 +140,7 @@ export const FollowListPageView = ({
           </button>
           <h1 className="text-base font-bold text-foreground">{title}</h1>
         </div>
+        {/* Hidden until business APIs are ready
         {showFollowingTabs && kind === "following" ? (
           <div className="mx-3 mb-3 grid grid-cols-2 gap-1 rounded-2xl bg-black/[0.035] p-1">
             <span className="rounded-xl bg-background py-2 text-center text-[12px] font-bold text-foreground shadow-sm">
@@ -152,6 +154,7 @@ export const FollowListPageView = ({
             </Link>
           </div>
         ) : null}
+        */}
       </header>
 
       {isProfileLoading || isLoading ? (

@@ -13,6 +13,7 @@ type ShortcutDisabledLinkProps = {
   isDisabled: boolean;
   className: string;
   children: ReactNode;
+  onClick?: () => void;
 };
 
 export const ShortcutDisabledLink = ({
@@ -20,12 +21,21 @@ export const ShortcutDisabledLink = ({
   isDisabled,
   className,
   children,
+  onClick,
 }: ShortcutDisabledLinkProps) => {
   if (isDisabled) {
     return (
       <div aria-disabled="true" className={cn(className, shortcutDisabledClasses)}>
         {children}
       </div>
+    );
+  }
+
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={className}>
+        {children}
+      </button>
     );
   }
 

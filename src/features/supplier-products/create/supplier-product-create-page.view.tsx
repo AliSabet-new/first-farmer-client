@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { parseAsInteger, useQueryState } from "nuqs";
+import { parseAsInteger, parseAsStringLiteral, useQueryState } from "nuqs";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ChevronRight, Loader2, Tag } from "lucide-react";
@@ -22,6 +22,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { type BusinessKind } from "@/features/businesses/business-kind";
+import { buildBusinessManageHref } from "@/features/businesses/business-kind";
 import { useMyBusinessById } from "@/features/businesses/api/use-my-business.api";
 import { findCategoryInTree } from "@/features/category/category-attribute-fields.utils";
 import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
@@ -41,6 +43,8 @@ import { useMySupplierProduct } from "@/features/supplier-products/api/use-my-su
 import {
   CREATE_SUPPLIER_PRODUCT_STEP_FIELDS,
   CREATE_SUPPLIER_PRODUCT_STEPS,
+  EMPTY_INPUTS_SPECS,
+  SUPPLIER_LISTING_COPY,
   createSupplierProductSchema,
   isSupplierProductStepReady,
   SUPPLIER_PRODUCT_PERIOD_OPTIONS,
@@ -48,6 +52,7 @@ import {
   type CreateSupplierProductFormValues,
   type CreateSupplierProductStepId,
 } from "@/features/supplier-products/create/api/create-supplier-product.schema";
+import { InputsListingSpecFields } from "@/features/supplier-products/create/components/inputs-listing-spec-fields.view";
 import { useCreateSupplierProduct } from "@/features/supplier-products/create/api/use-create-supplier-product.api";
 import { useUpdateSupplierProduct } from "@/features/supplier-products/create/api/use-update-supplier-product.api";
 import { cn } from "@/lib/utils";
@@ -55,6 +60,7 @@ import { cn } from "@/lib/utils";
 export type SupplierProductCreatePageViewProps = {
   editProductId?: number;
   businessId?: number;
+  kind?: BusinessKind;
 };
 
 const selectClassName =
@@ -68,9 +74,16 @@ const SUPPLIER_UNIT_SELECT_OPTIONS = SUPPLIER_PRODUCT_UNIT_OPTIONS.map((option) 
 export const SupplierProductCreatePageView = ({
   editProductId,
   businessId: businessIdProp,
+  kind: kindProp,
 }: SupplierProductCreatePageViewProps = {}) => {
   const router = useRouter();
   const [businessIdParam] = useQueryState("businessId", parseAsInteger);
+  const [kindParam] = useQueryState(
+    "kind",
+    parseAsStringLiteral(["PRODUCT", "INPUTS"]).withDefault("PRODUCT"),
+  );
+  const kind: BusinessKind = kindProp ?? kindParam;
+  const copy = SUPPLIER_LISTING_COPY[kind];
   const businessId =
     businessIdProp && businessIdProp > 0
       ? businessIdProp
@@ -84,10 +97,10 @@ export const SupplierProductCreatePageView = ({
     Boolean(businessId),
   );
   const { data: categories = [], isLoading: categoriesLoading } =
-    useProductCategories("OWNER_PRODUCT");
+    useProductCategories(copy.categoryDomain, { enabled: kind === "PRODUCT" });
   const { data: editData, isLoading: editLoading } = useMySupplierProduct(
     editProductId ?? 0,
-    { businessId, enabled: isEditMode },
+    { businessId, kind, enabled: isEditMode },
   );
   const { mutate: createProduct, isPending: isCreating } =
     useCreateSupplierProduct();
@@ -107,7 +120,7 @@ export const SupplierProductCreatePageView = ({
       const target =
         businessId ?? editData?.businessId;
       router.push(
-        target ? `/profile/business/${target}` : "/profile/business",
+        target ? buildBusinessManageHref(target, kind) : "/profile/business",
       );
     },
   });
@@ -121,30 +134,40 @@ export const SupplierProductCreatePageView = ({
   const [prefilled, setPrefilled] = useState(false);
 
   const manageHref = businessId
-    ? `/profile/business/${businessId}`
+    ? buildBusinessManageHref(businessId, kind)
     : editData?.businessId
-      ? `/profile/business/${editData.businessId}`
+      ? buildBusinessManageHref(editData.businessId, kind)
       : "/profile/business";
 
   const form = useForm<CreateSupplierProductFormValues>({
     resolver: zodResolver(
-      createSupplierProductSchema,
+      createSupplierProductSchema(kind),
     ) as Resolver<CreateSupplierProductFormValues>,
     defaultValues: {
       title: "",
       description: "",
       categoryId: 0,
       catalogProductId: undefined,
-      priceUnit: "TON",
+      priceUnit: copy.defaultUnit,
       basePrice: undefined,
       minOrderQty: undefined,
-      minOrderUnit: "TON",
+      minOrderUnit: copy.defaultUnit,
       capacityAmount: undefined,
-      capacityUnit: "TON",
+      capacityUnit: copy.defaultUnit,
       capacityPeriod: "MONTH",
       capacityNotes: "",
       seasonalityNotes: "",
       packagingNotes: "",
+      variety: "",
+      grade: "",
+      originRegion: "",
+      moistureNotes: "",
+      activityCategory: "",
+      brand: "",
+      originType: "",
+      itemCondition: "",
+      packSize: "",
+      specs: { ...EMPTY_INPUTS_SPECS },
       status: "ACTIVE",
     },
     mode: "onChange",
@@ -157,6 +180,7 @@ export const SupplierProductCreatePageView = ({
     currentStep.id,
     watchedValues,
     galleryItems.length,
+    kind,
   );
 
   useEffect(() => {
@@ -179,25 +203,36 @@ export const SupplierProductCreatePageView = ({
       priceUnit:
         (editData.priceUnit as CreateSupplierProductFormValues["priceUnit"]) ||
         (editData.unit as CreateSupplierProductFormValues["priceUnit"]) ||
-        "TON",
+        copy.defaultUnit,
       basePrice: Number.isFinite(basePrice) ? basePrice : undefined,
       minOrderQty: Number.isFinite(minOrderQty) ? minOrderQty : undefined,
       minOrderUnit:
         (editData.minOrderUnit as CreateSupplierProductFormValues["minOrderUnit"]) ||
         (editData.unit as CreateSupplierProductFormValues["minOrderUnit"]) ||
-        "TON",
+        copy.defaultUnit,
       capacityAmount: Number.isFinite(capacityAmount)
         ? capacityAmount
         : undefined,
       capacityUnit:
         (editData.capacityUnit as CreateSupplierProductFormValues["capacityUnit"]) ||
-        "TON",
+        copy.defaultUnit,
       capacityPeriod:
         (editData.capacityPeriod as CreateSupplierProductFormValues["capacityPeriod"]) ||
         "MONTH",
       capacityNotes: editData.capacityNotes ?? "",
       seasonalityNotes: editData.seasonalityNotes ?? "",
       packagingNotes: editData.packagingNotes ?? "",
+      variety: editData.variety ?? "",
+      grade: editData.grade ?? "",
+      originRegion: editData.originRegion ?? "",
+      moistureNotes: editData.moistureNotes ?? "",
+      activityCategory: (editData.activityCategory as CreateSupplierProductFormValues["activityCategory"]) ?? "",
+      brand: editData.brand ?? "",
+      originType: (editData.originType as CreateSupplierProductFormValues["originType"]) ?? "",
+      itemCondition:
+        (editData.itemCondition as CreateSupplierProductFormValues["itemCondition"]) ?? "",
+      packSize: editData.packSize ?? "",
+      specs: { ...EMPTY_INPUTS_SPECS, ...(editData.specs ?? {}) },
       status:
         editData.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
     });
@@ -227,7 +262,7 @@ export const SupplierProductCreatePageView = ({
   const validateCurrentStep = async () => {
     if (currentStep.id === "media") {
       if (galleryItems.length < 1) {
-        setMediaError("حداقل یک تصویر برای محصول الزامی است.");
+        setMediaError(copy.mediaError);
         return false;
       }
       setMediaError(null);
@@ -248,7 +283,7 @@ export const SupplierProductCreatePageView = ({
 
   const submitValues = (values: CreateSupplierProductFormValues) => {
     if (galleryItems.length < 1) {
-      setMediaError("حداقل یک تصویر برای محصول الزامی است.");
+      setMediaError(copy.mediaError);
       setStepIndex(0, "replace");
       return;
     }
@@ -269,6 +304,7 @@ export const SupplierProductCreatePageView = ({
           capacityPeriod: hasCapacity ? values.capacityPeriod : undefined,
           media: media.length > 0 ? media : undefined,
           keptMediaIds,
+          kind,
           businessId: resolvedBusinessId,
           clearCapacity: !hasCapacity,
           clearBasePrice: !hasBasePrice,
@@ -290,6 +326,7 @@ export const SupplierProductCreatePageView = ({
         capacityPeriod: hasCapacity ? values.capacityPeriod : undefined,
         basePrice: hasBasePrice ? values.basePrice : undefined,
         media,
+        kind,
         businessId: resolvedBusinessId,
       },
       {
@@ -299,7 +336,7 @@ export const SupplierProductCreatePageView = ({
             resolvedBusinessId ?? data.data?.businessId;
           router.push(
             targetBusinessId
-              ? `/profile/business/${targetBusinessId}`
+              ? buildBusinessManageHref(targetBusinessId, kind)
               : "/profile/business",
           );
         },
@@ -330,8 +367,8 @@ export const SupplierProductCreatePageView = ({
                 disabled={isPending}
                 error={mediaError}
                 required
-                title="تصاویر محصول"
-                description="حداقل ۱ تصویر — تصویر اول کاور است"
+                title={copy.imagesTitle}
+                description={copy.imagesHint}
                 tip=""
               />
             </div>
@@ -347,13 +384,13 @@ export const SupplierProductCreatePageView = ({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    عنوان محصول
+                    {copy.titleLabel}
                     <RequiredMark />
                   </FormLabel>
                   <FormControl>
                     <Input
                       {...field}
-                      placeholder="مثلاً: گندم نانوایی درجه یک"
+                      placeholder={copy.titlePlaceholder}
                       disabled={isPending}
                       maxLength={255}
                     />
@@ -364,24 +401,111 @@ export const SupplierProductCreatePageView = ({
             />
 
             <FormItem>
-              <FormLabel>
-                دسته‌بندی
-                <RequiredMark />
-              </FormLabel>
-              <MobileSearchPickerRow
-                label="دسته‌بندی"
-                value={categoryLabel}
-                placeholder="انتخاب دسته‌بندی"
-                icon={<Tag className="h-5 w-5" />}
-                isLoading={categoriesLoading}
-                onClick={() => setCategorySheetOpen(true)}
-              />
-              {form.formState.errors.categoryId ? (
-                <p className="text-sm font-medium text-destructive">
-                  {form.formState.errors.categoryId.message}
-                </p>
-              ) : null}
+              {kind === "PRODUCT" ? (
+                <>
+                  <FormLabel>
+                    دسته‌بندی محصول
+                    <RequiredMark />
+                  </FormLabel>
+                  <MobileSearchPickerRow
+                    label="دسته‌بندی"
+                    value={categoryLabel}
+                    placeholder="انتخاب دسته‌بندی"
+                    icon={<Tag className="h-5 w-5" />}
+                    isLoading={categoriesLoading}
+                    onClick={() => setCategorySheetOpen(true)}
+                  />
+                  {form.formState.errors.categoryId ? (
+                    <p className="text-sm font-medium text-destructive">
+                      {form.formState.errors.categoryId.message}
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <InputsListingSpecFields
+                    control={form.control}
+                    activityCategory={form.watch("activityCategory")}
+                    disabled={isPending}
+                    onActivityChange={(value) =>
+                      form.setValue("activityCategory", value, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      })
+                    }
+                  />
+                  {form.formState.errors.activityCategory ? (
+                    <p className="text-sm font-medium text-destructive">
+                      {form.formState.errors.activityCategory.message}
+                    </p>
+                  ) : null}
+                </>
+              )}
             </FormItem>
+
+            {kind === "PRODUCT" ? (
+              <>
+                <FormField
+                  control={form.control}
+                  name="variety"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>رقم / واریته</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          value={field.value ?? ""}
+                          disabled={isPending}
+                          placeholder="مثلاً رقم سیروان"
+                          maxLength={120}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <FormField
+                    control={form.control}
+                    name="grade"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>درجه کیفی</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            value={field.value ?? ""}
+                            disabled={isPending}
+                            placeholder="مثلاً درجه یک"
+                            maxLength={80}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="originRegion"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>منطقه برداشت</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            value={field.value ?? ""}
+                            disabled={isPending}
+                            placeholder="مثلاً دشت مغان"
+                            maxLength={160}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </>
+            ) : null}
 
             <FormField
               control={form.control}
@@ -395,7 +519,7 @@ export const SupplierProductCreatePageView = ({
                       value={field.value ?? ""}
                       rows={5}
                       disabled={isPending}
-                      placeholder="کیفیت، شرایط تامین، بسته‌بندی..."
+                      placeholder={copy.descriptionPlaceholder}
                       className="resize-none"
                     />
                   </FormControl>
@@ -501,7 +625,7 @@ export const SupplierProductCreatePageView = ({
                       <FormControl>
                         <select
                           {...field}
-                          value={field.value ?? "TON"}
+                          value={field.value ?? copy.defaultUnit}
                           disabled={isPending}
                           className={selectClassName}
                         >
@@ -570,47 +694,72 @@ export const SupplierProductCreatePageView = ({
             </div>
 
             <div className="space-y-4 rounded-2xl border border-border bg-card p-4">
-              <FormField
-                control={form.control}
-                name="seasonalityNotes"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>فصل عرضه</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        value={field.value ?? ""}
-                        rows={3}
-                        disabled={isPending}
-                        placeholder="مثلاً از مهر تا اسفند"
-                        className="resize-none"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {kind === "PRODUCT" ? (
+                <>
+                  <FormField
+                    control={form.control}
+                    name="seasonalityNotes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{copy.seasonalityLabel}</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            {...field}
+                            value={field.value ?? ""}
+                            rows={3}
+                            disabled={isPending}
+                            placeholder={copy.seasonalityPlaceholder}
+                            className="resize-none"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-              <FormField
-                control={form.control}
-                name="packagingNotes"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>بسته‌بندی قابل تحویل</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        value={field.value ?? ""}
-                        rows={3}
-                        disabled={isPending}
-                        placeholder="مثلاً کیسه ۵۰ کیلویی"
-                        className="resize-none"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                  <FormField
+                    control={form.control}
+                    name="packagingNotes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>بسته‌بندی قابل تحویل</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            {...field}
+                            value={field.value ?? ""}
+                            rows={3}
+                            disabled={isPending}
+                            placeholder={copy.packagingPlaceholder}
+                            className="resize-none"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="moistureNotes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>رطوبت / سورتینگ</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            {...field}
+                            value={field.value ?? ""}
+                            rows={3}
+                            disabled={isPending}
+                            placeholder="اختیاری — درصد رطوبت، دانه‌بندی، سورت"
+                            className="resize-none"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </>
+              ) : null}
 
               <FormField
                 control={form.control}
@@ -618,7 +767,7 @@ export const SupplierProductCreatePageView = ({
                 render={({ field }) => (
                   <FormItem>
                     <div className="flex items-center justify-between rounded-2xl border border-border bg-background px-4 py-3">
-                      <p className="text-sm font-medium">نمایش در ویترین</p>
+                      <p className="text-sm font-medium">{copy.showcaseLabel}</p>
                       <FormControl>
                         <Switch
                           checked={field.value === "ACTIVE"}
@@ -671,7 +820,7 @@ export const SupplierProductCreatePageView = ({
           </Button>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-base font-bold">
-              {isEditMode ? "ویرایش محصول " : "افزودن محصول"}
+              {isEditMode ? copy.editTitle : copy.pageTitle}
             </h1>
             <p className="text-xs text-muted-foreground">
               مرحله {stepIndex + 1} از {CREATE_SUPPLIER_PRODUCT_STEPS.length} —{" "}
@@ -738,7 +887,7 @@ export const SupplierProductCreatePageView = ({
                   </>
                 ) : (
                   <>
-                    {isEditMode ? "ذخیره تغییرات" : "ثبت محصول "}
+                    {isEditMode ? "ذخیره تغییرات" : copy.submit}
                     <ArrowLeft className="size-4" />
                   </>
                 )}
@@ -748,18 +897,20 @@ export const SupplierProductCreatePageView = ({
         </form>
       </Form>
 
-      <ProductCategorySheet
-        open={categorySheetOpen}
-        onOpenChange={setCategorySheetOpen}
-        categories={categories}
-        value={form.watch("categoryId") > 0 ? form.watch("categoryId") : null}
-        loading={categoriesLoading}
-        openToBrowse
-        onChange={(categoryId, label) => {
-          form.setValue("categoryId", categoryId, { shouldValidate: true });
-          setCategoryLabel(label);
-        }}
-      />
+      {kind === "PRODUCT" ? (
+        <ProductCategorySheet
+          open={categorySheetOpen}
+          onOpenChange={setCategorySheetOpen}
+          categories={categories}
+          value={form.watch("categoryId") && form.watch("categoryId")! > 0 ? form.watch("categoryId")! : null}
+          loading={categoriesLoading}
+          openToBrowse
+          onChange={(categoryId, label) => {
+            form.setValue("categoryId", categoryId, { shouldValidate: true });
+            setCategoryLabel(label);
+          }}
+        />
+      ) : null}
     </div>
   );
 };

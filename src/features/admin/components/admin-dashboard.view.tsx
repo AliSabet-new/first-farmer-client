@@ -1,5 +1,6 @@
 "use client";
 
+import type { ComponentType } from "react";
 import Link from "next/link";
 import { useQueries } from "@tanstack/react-query";
 import {
@@ -17,9 +18,7 @@ import {
   Package,
   Search,
   Settings,
-  Store,
   Ticket,
-  Tractor,
   Users,
   Video,
 } from "lucide-react";
@@ -32,7 +31,7 @@ type DashboardCard = {
   key: string;
   title: string;
   hint: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: ComponentType<{ className?: string }>;
   resource?: string;
   countParams?: Record<string, string>;
   href: string;
@@ -50,42 +49,53 @@ type DashboardSection = {
 const sections: DashboardSection[] = [
   {
     title: "بازار عمده",
-    description: "پیش‌درخواست خرید کشاورز تا قبل از نمایش به تأمین‌کنندگان",
+    description: "پیش‌درخواست کشاورز تا قبل از نمایش به تأمین‌کنندگان",
     cards: [
       {
-        key: "marketplace-requests",
-        title: "پیش‌درخواست خرید",
+        key: "product-requests",
+        title: "پیش‌درخواست محصول",
         hint: "در انتظار تأیید ادمین",
         icon: ClipboardList,
-        resource: "marketplace/requests",
+        resource: "product-supply/requests",
         countParams: { approvalStatus: "PENDING" },
         href: "/admin/marketplace-requests",
+        pending: true,
+      },
+      {
+        key: "inputs-requests",
+        title: "پیش‌درخواست نهاده",
+        hint: "در انتظار تأیید ادمین",
+        icon: ClipboardList,
+        resource: "inputs-supply/requests",
+        countParams: { approvalStatus: "PENDING" },
+        href: "/admin/inputs-marketplace-requests",
         pending: true,
       },
     ],
   },
   {
-    title: "تأمین‌کننده محصول",
-    description: "عضویت، کسب‌وکار و اعتبارسنجی تأمین عمده",
+    title: "تأمین‌کنندگان",
+    description: "عضویت محصول و نهاده",
     cards: [
       {
-        key: "supplier-applications",
-        title: "عضویت تأمین‌کننده",
-        hint: "درخواست‌های عضویت جدید",
+        key: "product-applications",
+        title: "عضویت محصول",
+        hint: "بررسی درخواست یا ثبت با شماره",
         icon: Building2,
-        resource: "supplier-applications",
-        countParams: { applicationCategory: "SUPPLIER" },
+        resource: "business-applications",
+        countParams: { kind: "PRODUCT", status: "PENDING" },
         href: "/admin/supplier-applications",
         pending: true,
       },
       {
-        key: "businesses",
-        title: "تأمین‌کنندگان",
-        hint: "کسب‌وکارهای فعال",
-        icon: Store,
-        resource: "businesses",
-        countParams: { applicationCategory: "SUPPLIER" },
-        href: "/admin/businesses",
+        key: "inputs-applications",
+        title: "عضویت نهاده",
+        hint: "بررسی درخواست یا ثبت با شماره",
+        icon: Package,
+        resource: "business-applications",
+        countParams: { kind: "INPUTS", status: "PENDING" },
+        href: "/admin/inputs-applications",
+        pending: true,
       },
       {
         key: "supplier-trust",
@@ -94,74 +104,6 @@ const sections: DashboardSection[] = [
         icon: Building2,
         href: "/admin/supplier-trust-verifications",
         countless: true,
-      },
-    ],
-  },
-  {
-    title: "پهپاد",
-    description: "عضویت، کسب‌وکار و ناوگان پهپاد",
-    cards: [
-      {
-        key: "drone-applications",
-        title: "عضویت پهپاد",
-        hint: "درخواست‌های عضویت",
-        icon: Building2,
-        resource: "supplier-applications",
-        countParams: { applicationCategory: "DRONE" },
-        href: "/admin/drone-applications",
-        pending: true,
-      },
-      {
-        key: "drone-businesses",
-        title: "کسب‌وکارهای پهپاد",
-        hint: "پروفایل‌های تأییدشده",
-        icon: Store,
-        resource: "businesses",
-        countParams: { applicationCategory: "DRONE" },
-        href: "/admin/drone-businesses",
-      },
-      {
-        key: "equipment-drone",
-        title: "ناوگان پهپاد",
-        hint: "ماشین‌ها و تجهیزات",
-        icon: Tractor,
-        resource: "equipment",
-        countParams: { equipmentKind: "DRONE" },
-        href: "/admin/equipment/drone",
-      },
-    ],
-  },
-  {
-    title: "کمباین",
-    description: "عضویت، کسب‌وکار و ناوگان کمباین",
-    cards: [
-      {
-        key: "combine-applications",
-        title: "عضویت کمباین",
-        hint: "درخواست‌های عضویت",
-        icon: Building2,
-        resource: "supplier-applications",
-        countParams: { applicationCategory: "COMBINE" },
-        href: "/admin/combine-applications",
-        pending: true,
-      },
-      {
-        key: "combine-businesses",
-        title: "کسب‌وکارهای کمباین",
-        hint: "پروفایل‌های تأییدشده",
-        icon: Store,
-        resource: "businesses",
-        countParams: { applicationCategory: "COMBINE" },
-        href: "/admin/combine-businesses",
-      },
-      {
-        key: "equipment-combine",
-        title: "ناوگان کمباین",
-        hint: "ماشین‌ها و تجهیزات",
-        icon: Tractor,
-        resource: "equipment",
-        countParams: { equipmentKind: "COMBINE" },
-        href: "/admin/equipment/combine",
       },
     ],
   },

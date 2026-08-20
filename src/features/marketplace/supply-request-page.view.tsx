@@ -10,6 +10,7 @@ import { Form } from "@/components/ui/form";
 import type { MarketplaceRequest } from "@/features/businesses/types";
 import { PRICE_UNIT_LABELS } from "@/features/businesses/utils/marketplace-labels.utils";
 import { useCreateMarketplaceRequest } from "@/features/marketplace/api/use-marketplace.api";
+import type { SupplyStack } from "@/features/marketplace/api/use-marketplace.api";
 import {
   SupplyRequestFormFields,
   useSupplyRequestFormExtras,
@@ -18,19 +19,23 @@ import {
   buildSupplyRequestPayload,
   canSubmitSupplyRequest,
   createSupplyRequestDefaultValues,
+  supplyRequestCopy,
   type SupplyRequestFormValues,
 } from "@/features/marketplace/components/supply-request-form.shared";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { cn } from "@/lib/utils";
 
-const SIGNIN_BACKLINK = "/suppliers/request";
-
-export const SupplyRequestPageView = () => {
+export const SupplyRequestPageView = ({
+  stack = "PRODUCT",
+}: {
+  stack?: SupplyStack;
+}) => {
+  const copy = supplyRequestCopy(stack);
   const router = useRouter();
   const isAuthenticated = useIsAuthenticated();
   const { isLoading: profileLoading } = useProfile();
-  const createRequest = useCreateMarketplaceRequest();
+  const createRequest = useCreateMarketplaceRequest(stack);
   const {
     referenceImage,
     setReferenceImage,
@@ -41,15 +46,16 @@ export const SupplyRequestPageView = () => {
     resetExtras,
   } = useSupplyRequestFormExtras();
 
-  const [submittedRequest, setSubmittedRequest] = useState<MarketplaceRequest | null>(null);
+  const [submittedRequest, setSubmittedRequest] =
+    useState<MarketplaceRequest | null>(null);
   const redirectedToSignInRef = useRef(false);
 
-  const backToSuppliers = () => {
-    router.replace("/suppliers");
+  const backToHub = () => {
+    router.replace(copy.hubPath);
   };
 
   const form = useForm<SupplyRequestFormValues>({
-    defaultValues: createSupplyRequestDefaultValues(),
+    defaultValues: createSupplyRequestDefaultValues(stack),
     mode: "onChange",
   });
 
@@ -57,6 +63,7 @@ export const SupplyRequestPageView = () => {
     customActiveDays,
     customActiveDaysInput,
     isPending: createRequest.isPending,
+    stack,
   });
 
   useEffect(() => {
@@ -64,15 +71,15 @@ export const SupplyRequestPageView = () => {
     if (!isAuthenticated && !redirectedToSignInRef.current) {
       redirectedToSignInRef.current = true;
       window.location.replace(
-        `/auth/signin?backlink=${encodeURIComponent(SIGNIN_BACKLINK)}`,
+        `/auth/signin?backlink=${encodeURIComponent(copy.signinBacklink)}`,
       );
     }
-  }, [isAuthenticated, profileLoading]);
+  }, [copy.signinBacklink, isAuthenticated, profileLoading]);
 
   const onSubmit = form.handleSubmit((values) => {
     if (!isAuthenticated) {
       window.location.replace(
-        `/auth/signin?backlink=${encodeURIComponent(SIGNIN_BACKLINK)}`,
+        `/auth/signin?backlink=${encodeURIComponent(copy.signinBacklink)}`,
       );
       return;
     }
@@ -82,6 +89,7 @@ export const SupplyRequestPageView = () => {
       customActiveDays,
       customActiveDaysInput,
       visibility: "OPEN_BID",
+      stack,
       referenceImage,
     });
 
@@ -114,13 +122,16 @@ export const SupplyRequestPageView = () => {
     const proposalsCount = submittedRequest.proposalsCount ?? 0;
 
     return (
-      <div className="mx-auto min-h-dvh w-full max-w-md bg-background px-4 py-6 " dir="rtl">
+      <div
+        className="mx-auto min-h-dvh w-full max-w-md bg-background px-4 py-6 "
+        dir="rtl"
+      >
         <Button
           type="button"
           variant="ghost"
           size="icon"
           className="mb-8"
-          onClick={() => router.push("/suppliers")}
+          onClick={() => router.push(copy.hubPath)}
           aria-label="بازگشت"
         >
           <ChevronRight className="size-5" />
@@ -130,7 +141,9 @@ export const SupplyRequestPageView = () => {
           <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-600 text-white">
             <Check className="size-7" strokeWidth={2.5} />
           </div>
-          <h1 className="mt-5 text-xl font-bold tracking-tight">درخواست شما ثبت شد</h1>
+          <h1 className="mt-5 text-xl font-bold tracking-tight">
+            درخواست شما ثبت شد
+          </h1>
           <p className="mt-2 text-sm leading-7 text-muted-foreground">
             درخواست برای تأمین‌کنندگان مناسب ارسال می‌شود.
           </p>
@@ -139,15 +152,19 @@ export const SupplyRequestPageView = () => {
             <p className="text-5xl font-bold tabular-nums tracking-tight">
               {proposalsCount.toLocaleString("fa-IR")}
             </p>
-            <p className="mt-1 text-sm text-muted-foreground">پیشنهاد دریافت شده</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              پیشنهاد دریافت شده
+            </p>
             <p className="mt-4 text-xs text-muted-foreground/80">
-              {proposalsCount > 0 ? "پیشنهادها را بررسی کنید" : "در انتظار اولین پیشنهاد..."}
+              {proposalsCount > 0
+                ? "پیشنهادها را بررسی کنید"
+                : "در انتظار اولین پیشنهاد..."}
             </p>
           </div>
 
           <div className="mt-10 space-y-3 border-t border-border pt-6 text-sm">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-muted-foreground">محصول</span>
+              <span className="text-muted-foreground">{copy.successItemLabel}</span>
               <span className="font-medium">{submittedRequest.title}</span>
             </div>
             {submittedRequest.quantity ? (
@@ -155,7 +172,9 @@ export const SupplyRequestPageView = () => {
                 <span className="text-muted-foreground">مقدار</span>
                 <span className="font-medium">
                   {Number(submittedRequest.quantity).toLocaleString("fa-IR")}{" "}
-                  {submittedRequest.unit ? PRICE_UNIT_LABELS[submittedRequest.unit] : ""}
+                  {submittedRequest.unit
+                    ? PRICE_UNIT_LABELS[submittedRequest.unit]
+                    : ""}
                 </span>
               </div>
             ) : null}
@@ -163,11 +182,14 @@ export const SupplyRequestPageView = () => {
               <div className="flex items-center justify-between gap-3">
                 <span className="text-muted-foreground">فعال تا</span>
                 <span className="font-medium">
-                  {new Date(submittedRequest.expiresAt).toLocaleDateString("fa-IR", {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })}
+                  {new Date(submittedRequest.expiresAt).toLocaleDateString(
+                    "fa-IR",
+                    {
+                      year: "numeric",
+                      month: "short",
+                      day: "numeric",
+                    },
+                  )}
                 </span>
               </div>
             ) : null}
@@ -176,7 +198,11 @@ export const SupplyRequestPageView = () => {
           <div className="mt-8 space-y-2">
             <Button
               className="w-full rounded-xl py-5"
-              onClick={() => router.push(`/profile/requests/${submittedRequest.id}`)}
+              onClick={() =>
+                router.push(
+                  `/profile/requests/${submittedRequest.id}${stack === "INPUTS" ? "?stack=INPUTS" : ""}`,
+                )
+              }
             >
               مشاهده درخواست
             </Button>
@@ -193,7 +219,7 @@ export const SupplyRequestPageView = () => {
               onClick={() => {
                 setSubmittedRequest(null);
                 resetExtras();
-                form.reset(createSupplyRequestDefaultValues());
+                form.reset(createSupplyRequestDefaultValues(stack));
               }}
             >
               ثبت درخواست جدید
@@ -206,62 +232,61 @@ export const SupplyRequestPageView = () => {
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md bg-background" dir="rtl">
-        <header className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-md border-b border-border bg-background/95 backdrop-blur">
-          <div className="flex items-center gap-2 px-4 py-3">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="shrink-0"
-              onClick={backToSuppliers}
-              aria-label="بازگشت"
-            >
-              <ChevronRight className="size-5" />
-            </Button>
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate text-base font-bold">درخواست تأمین</h1>
-              <p className="text-xs text-muted-foreground">
-                درخواست خود را ثبت کنید تا تأمین‌کنندگان مناسب پیشنهاد ارسال کنند.
-              </p>
-            </div>
+      <header className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-md border-b border-border bg-background/95 backdrop-blur">
+        <div className="flex items-center gap-2 px-4 py-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="shrink-0"
+            onClick={backToHub}
+            aria-label="بازگشت"
+          >
+            <ChevronRight className="size-5" />
+          </Button>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-base font-bold">{copy.pageTitle}</h1>
+            <p className="text-xs text-muted-foreground">{copy.pageSubtitle}</p>
           </div>
-        </header>
+        </div>
+      </header>
 
-        <Form {...form}>
-          <form onSubmit={onSubmit} className="space-y-5 px-4 pb-28 pt-24">
-            <SupplyRequestFormFields
-              form={form}
-              isPending={createRequest.isPending}
-              referenceImage={referenceImage}
-              onReferenceImageChange={setReferenceImage}
-              customActiveDays={customActiveDays}
-              onCustomActiveDaysChange={setCustomActiveDays}
-              customActiveDaysInput={customActiveDaysInput}
-              onCustomActiveDaysInputChange={setCustomActiveDaysInput}
-            />
+      <Form {...form}>
+        <form onSubmit={onSubmit} className="space-y-5 px-4 pb-28 pt-24">
+          <SupplyRequestFormFields
+            form={form}
+            stack={stack}
+            isPending={createRequest.isPending}
+            referenceImage={referenceImage}
+            onReferenceImageChange={setReferenceImage}
+            customActiveDays={customActiveDays}
+            onCustomActiveDaysChange={setCustomActiveDays}
+            customActiveDaysInput={customActiveDaysInput}
+            onCustomActiveDaysInputChange={setCustomActiveDaysInput}
+          />
 
-            <div className="sticky bottom-0 -mx-4 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
-              <Button
-                type="submit"
-                disabled={!canSubmit}
-                className={cn(
-                  "w-full rounded-xl py-5",
-                  !canSubmit &&
-                    "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
-                )}
-              >
-                {createRequest.isPending ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" />
-                    در حال ثبت...
-                  </>
-                ) : (
-                  "ثبت درخواست تأمین"
-                )}
-              </Button>
-            </div>
-          </form>
-        </Form>
-      </div>
+          <div className="sticky bottom-0 -mx-4 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
+            <Button
+              type="submit"
+              disabled={!canSubmit}
+              className={cn(
+                "w-full rounded-xl py-5",
+                !canSubmit &&
+                  "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
+              )}
+            >
+              {createRequest.isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  در حال ثبت...
+                </>
+              ) : (
+                copy.submitLabel
+              )}
+            </Button>
+          </div>
+        </form>
+      </Form>
+    </div>
   );
 };

@@ -30,8 +30,8 @@ const typeBadgeClass = (priority: number | null) => {
 export const NewsRotator = ({ items }: NewsRotatorProps) => {
   if (items.length === 0) return null;
 
-  // Slower pace so titles are readable (~5s per item, min 24s per loop)
-  const durationSec = Math.max(24, items.length * 5);
+  // Slower pace so titles are readable (~4s per item, min 20s per loop)
+  const durationSec = Math.max(20, items.length * 4);
   const loopItems = [...items, ...items];
 
   return (
@@ -46,7 +46,7 @@ export const NewsRotator = ({ items }: NewsRotatorProps) => {
       />
 
       <div
-        className="flex w-max items-center gap-6 py-2.5 motion-safe:animate-[news-marquee_20s_linear_infinite] motion-safe:group-hover:[animation-play-state:paused]"
+        className="flex w-max items-center gap-4 py-2.5 motion-safe:animate-[news-marquee_20s_linear_infinite] motion-safe:group-hover:[animation-play-state:paused]"
         style={{ animationDuration: `${durationSec}s` } satisfies CSSProperties}
         dir="rtl"
       >

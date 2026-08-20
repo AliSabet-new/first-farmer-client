@@ -4,8 +4,8 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
 
+import type { BusinessKind } from "@/features/businesses/business-kind";
 import type { BusinessProfile, PaginatedResponse } from "@/features/businesses/types";
-import type { SupplierRole } from "@/features/suppliers/apply/supplier-apply.constants";
 
 const FEED_LIMIT = 20;
 
@@ -15,30 +15,25 @@ export type BusinessesFeedFilters = {
   search?: string;
   provinceId?: number | null;
   cityId?: number | null;
-  supplierRole?: SupplierRole | "ALL";
-  verified?: boolean;
-  hasProducts?: boolean;
   sort?: SupplierFeedSort;
 };
 
-export const useBusinessesFeed = (filters: BusinessesFeedFilters = {}) => {
+const feedPath = (kind: BusinessKind) => (kind === "INPUTS" ? "/inputs" : "/suppliers");
+
+export const useBusinessesFeed = (
+  filters: BusinessesFeedFilters = {},
+  kind: BusinessKind = "PRODUCT",
+) => {
   const query = useInfiniteQuery({
-    queryKey: ["businesses-feed", filters],
+    queryKey: ["businesses-feed", kind, filters],
     queryFn: async ({ pageParam = 0 }) => {
-      const response = await api.get<PaginatedResponse<BusinessProfile>>("/businesses", {
+      const response = await api.get<PaginatedResponse<BusinessProfile>>(feedPath(kind), {
         params: {
           page: pageParam,
           limit: FEED_LIMIT,
           search: filters.search || undefined,
           provinceId: filters.provinceId || undefined,
           cityId: filters.cityId || undefined,
-          supplierRole:
-            filters.supplierRole && filters.supplierRole !== "ALL"
-              ? filters.supplierRole
-              : undefined,
-          verified: filters.verified || undefined,
-          hasProducts: filters.hasProducts || undefined,
-          sort: filters.sort && filters.sort !== "default" ? filters.sort : undefined,
         },
       });
 

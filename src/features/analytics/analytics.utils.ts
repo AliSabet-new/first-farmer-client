@@ -6,8 +6,7 @@ import type {
 } from "@/features/analytics/analytics.types";
 import type { ProductCategoryNode } from "@/features/products/create/api/use-product-categories.api";
 
-const ORCHARD_ROOT_SLUGS = ["fruits", "owner_product-محصولات-باغی"];
-const ORCHARD_ROOT_NAME = "محصولات باغی";
+const ORCHARD_ROOT_SLUG = "fruits";
 
 export const parseWeightKg = (weight: string | null | undefined): number => {
   if (weight == null || weight === "") return 0;
@@ -18,22 +17,12 @@ export const parseWeightKg = (weight: string | null | undefined): number => {
 export const weightKgToTons = (weightKg: number): number =>
   weightKg > 0 ? Number((weightKg / 1000).toFixed(2)) : 0;
 
-export const buildCategoryTypeMap = (
-  tree: ProductCategoryNode[],
-): Map<number, AnalyticsProductType> => {
+export const buildCategoryTypeMap = (tree: ProductCategoryNode[]): Map<number, AnalyticsProductType> => {
   const map = new Map<number, AnalyticsProductType>();
 
-  const walk = (
-    node: ProductCategoryNode,
-    inheritedType: AnalyticsProductType,
-  ) => {
+  const walk = (node: ProductCategoryNode, inheritedType: AnalyticsProductType) => {
     const type: AnalyticsProductType =
-      ORCHARD_ROOT_SLUGS.includes(node.slug) ||
-      node.slug.includes("باغی") ||
-      node.name.trim() === ORCHARD_ROOT_NAME ||
-      inheritedType === "باغی"
-        ? "باغی"
-        : "زراعی";
+      node.slug === ORCHARD_ROOT_SLUG || inheritedType === "باغی" ? "باغی" : "زراعی";
 
     if (node.children.length === 0) {
       map.set(node.id, type);
@@ -70,16 +59,12 @@ export const applyAnalyticsChartMode = (
         case "count":
           value = item.count;
           percent =
-            totals.count > 0
-              ? Number(((item.count / totals.count) * 100).toFixed(2))
-              : 0;
+            totals.count > 0 ? Number(((item.count / totals.count) * 100).toFixed(2)) : 0;
           break;
         case "amount":
           value = Number(item.amount.toFixed(2));
           percent =
-            totals.amount > 0
-              ? Number(((item.amount / totals.amount) * 100).toFixed(2))
-              : 0;
+            totals.amount > 0 ? Number(((item.amount / totals.amount) * 100).toFixed(2)) : 0;
           break;
       }
 
@@ -125,7 +110,5 @@ export const buildChartSeries = (
   const others = sortedDesc.slice(5);
   const otherValue = others.reduce((sum, item) => sum + item.value, 0);
 
-  return [...top5, { name: "غیره", value: otherValue }].sort(
-    (a, b) => a.value - b.value,
-  );
+  return [...top5, { name: "غیره", value: otherValue }].sort((a, b) => a.value - b.value);
 };

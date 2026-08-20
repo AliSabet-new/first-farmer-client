@@ -4,12 +4,12 @@ import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  Building2,
-  ChevronLeft,
+  // Building2,
+  // ChevronLeft,
   ChevronRight,
   Loader2,
   MapPin,
-  Phone,
+  // Phone,
   Settings2,
   UserCheck,
 } from "lucide-react";
@@ -244,9 +244,11 @@ export const EquipmentDetailPageView = ({ id }: { id: number }) => {
             <Button asChild size="sm" variant="ghost" className="shrink-0 rounded-lg text-[11px]">
               <Link href={`/equipment/${data.id}/edit`}>ویرایش</Link>
             </Button>
+            {/* Hidden until business APIs are ready
             <Button asChild size="sm" variant="ghost" className="shrink-0 rounded-lg text-[11px]">
               <Link href={`/profile/business/${data.businessId}`}>پنل</Link>
             </Button>
+            */}
           </div>
         ) : null}
 
@@ -345,7 +347,7 @@ export const EquipmentDetailPageView = ({ id }: { id: number }) => {
           </div>
         </section>
 
-        {/* Supplier */}
+        {/* Hidden until business APIs are ready
         {data.businessSlug ? (
           <section className="border-t border-border/60 py-5">
             <Link
@@ -374,6 +376,7 @@ export const EquipmentDetailPageView = ({ id }: { id: number }) => {
             </Link>
           </section>
         ) : null}
+        */}
       </div>
 
       {/* CTA */}

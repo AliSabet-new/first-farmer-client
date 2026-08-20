@@ -1,11 +1,11 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { ChevronLeft, MapPin } from "lucide-react";
 
 import {
   ProfileListingsEmpty,
-  ProfileListingsLoadMore,
   ProfileListingsShell,
   ProfileListingsSkeleton,
 } from "@/features/profile/listings/components/profile-listings-shell.view";
@@ -16,14 +16,23 @@ import {
   PRICE_UNIT_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { useMyMarketplaceRequests } from "@/features/marketplace/api/use-marketplace.api";
+import { formatSupplyRequestType } from "@/features/marketplace/components/supply-request-form.shared";
 import {
   formatMarketplaceDate,
   isMarketplaceRequestExpired,
 } from "@/features/marketplace/marketplace-request.utils";
 
 export const ProfileRequestsPageView = () => {
-  const { items, isInitialLoading, isEmpty, canLoadMore, isFetchingNextPage, fetchNextPage } =
-    useMyMarketplaceRequests();
+  const product = useMyMarketplaceRequests("PRODUCT", "PRODUCT");
+  const inputs = useMyMarketplaceRequests("PRODUCT", "INPUTS");
+  const items = useMemo(() => {
+    const merged = [...product.items, ...inputs.items];
+    return merged.sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+  }, [product.items, inputs.items]);
+  const isInitialLoading = product.isInitialLoading || inputs.isInitialLoading;
+  const isEmpty = !isInitialLoading && items.length === 0;
 
   return (
     <ProfileListingsShell
@@ -51,15 +60,17 @@ export const ProfileRequestsPageView = () => {
             const location = [request.provinceName, request.cityName].filter(Boolean).join("، ");
             return (
               <Link
-                key={request.id}
-                href={`/profile/requests/${request.id}`}
+                key={`${request.businessKind ?? "PRODUCT"}-${request.id}`}
+                href={`/profile/requests/${request.id}${
+                  request.businessKind === "INPUTS" ? "?stack=INPUTS" : ""
+                }`}
                 className="flex items-start justify-between gap-3 py-4 transition active:opacity-70"
               >
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold leading-6">{request.title}</p>
                   <p className="mt-1 text-[12px] text-muted-foreground">
                     {[
-                      request.productType,
+                      formatSupplyRequestType(request.businessKind, request.productType),
                       request.quantity
                         ? `${Number(request.quantity).toLocaleString("fa-IR")} ${
                             request.unit ? PRICE_UNIT_LABELS[request.unit] : ""
@@ -101,11 +112,6 @@ export const ProfileRequestsPageView = () => {
               </Link>
             );
           })}
-          <ProfileListingsLoadMore
-            canLoadMore={canLoadMore}
-            isLoading={isFetchingNextPage}
-            onLoadMore={() => fetchNextPage()}
-          />
         </div>
       ) : null}
     </ProfileListingsShell>

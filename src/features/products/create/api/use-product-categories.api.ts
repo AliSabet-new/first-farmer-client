@@ -25,9 +25,13 @@ type CategoryTreeApiResponse = {
   data: ProductCategoryNode[];
 };
 
-export const useProductCategories = (domain: CategoryDomain = "OWNER_PRODUCT") => {
+export const useProductCategories = (
+  domain: CategoryDomain = "OWNER_PRODUCT",
+  options?: { enabled?: boolean },
+) => {
   return useQuery({
     queryKey: ["categories", domain, "tree"],
+    enabled: options?.enabled ?? true,
     queryFn: async () => {
       if (!API_URL) return [] as ProductCategoryNode[];
 

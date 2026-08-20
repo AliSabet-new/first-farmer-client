@@ -2007,7 +2007,7 @@ export const AdminMarketPricesPage = () => {
             <Plus className="size-4" />
           )}
           ایجاد هاب
-        </Button>
+          </Button>
       </div>
     </div>
   );
@@ -2052,8 +2052,8 @@ export const AdminMarketPricesPage = () => {
         <div className="space-y-2">
           {Array.from({ length: 3 }, (_, index) => (
             <div key={index} className="h-14 animate-pulse rounded-xl bg-muted/60" />
-          ))}
-        </div>
+        ))}
+      </div>
       ) : hubs.length === 0 ? (
         <div className="rounded-xl border border-dashed px-4 py-8 text-center">
           <p className="text-sm text-muted-foreground">هنوز هابی ثبت نشده است.</p>
@@ -2221,7 +2221,7 @@ export const AdminMarketPricesPage = () => {
                         <Loader2 className="size-4 animate-spin" />
                       ) : null}
                       ذخیره زمان انقضا
-                    </Button>
+          </Button>
                   </div>
                 </AccordionContent>
               </AccordionItem>
@@ -2342,7 +2342,7 @@ export const AdminMarketPricesPage = () => {
                           <Plus className="size-4" />
                         )}
                         افزودن به هاب
-                      </Button>
+          </Button>
                     </div>
                   </div>
                 ) : (

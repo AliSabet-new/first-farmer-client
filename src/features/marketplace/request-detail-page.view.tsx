@@ -26,6 +26,7 @@ import {
   categoriesOccupiedByBusiness,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { CreateProposalSheet } from "@/features/marketplace/create-proposal-sheet.view";
+import { formatSupplyRequestType } from "@/features/marketplace/components/supply-request-form.shared";
 import {
   useAcceptProposal,
   useCancelMarketplaceRequest,
@@ -54,24 +55,22 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
   const searchParams = useSearchParams();
   const fromBusiness = searchParams.get("from") === "business";
   const fromInquiry = searchParams.get("source") === "inquiry";
+  const stack = searchParams.get("stack") === "INPUTS" ? "INPUTS" : "PRODUCT";
 
   const { data: profile } = useProfile();
   const { data: businesses = [] } = useMyBusinesses();
-  const { data: request, isLoading, isError } = useMarketplaceRequestDetail(requestId);
+  const { data: request, isLoading, isError } = useMarketplaceRequestDetail(requestId, stack);
   const { mutate: acceptProposal, isPending: accepting, variables: acceptingId } =
-    useAcceptProposal(requestId);
-  const { mutate: cancelRequest, isPending: cancelling } = useCancelMarketplaceRequest(requestId);
-  const { mutate: deleteInquiry, isPending: deleting } = useDeletePriceInquiry(requestId);
+    useAcceptProposal(requestId, stack);
+  const { mutate: cancelRequest, isPending: cancelling } = useCancelMarketplaceRequest(requestId, stack);
+  const { mutate: deleteInquiry, isPending: deleting } = useDeletePriceInquiry(requestId, stack);
 
   const [proposeOpen, setProposeOpen] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const supplierBusinesses = useMemo(
-    () =>
-      businesses.filter(
-        (b) => b.status === "ACTIVE" && categoriesOccupiedByBusiness(b).includes("SUPPLIER"),
-      ),
+    () => businesses.filter((b) => b.status === "ACTIVE"),
     [businesses],
   );
 
@@ -151,12 +150,16 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
     Boolean(request.supplierProductId || request.supplierProduct?.id);
 
   const supplyRequestHref = canStartSupplyFromInquiry
-    ? buildDirectSupplyRequestHref(request.targetBusiness!.slug!, {
-        id: Number(request.supplierProductId ?? request.supplierProduct?.id),
-        title: request.supplierProduct?.title ?? request.title,
-        unit: request.unit,
-        quantity: request.quantity,
-      })
+    ? buildDirectSupplyRequestHref(
+        request.targetBusiness!.slug!,
+        {
+          id: Number(request.supplierProductId ?? request.supplierProduct?.id),
+          title: request.supplierProduct?.title ?? request.title,
+          unit: request.unit,
+          quantity: request.quantity,
+        },
+        stack,
+      )
     : null;
   const imageUrl = resolveStorageUrl(request.referenceImagePath);
   const unitLabel = request.unit ? PRICE_UNIT_LABELS[request.unit] : "";
@@ -259,8 +262,12 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
         <div className={cn("space-y-3 text-sm", imageUrl && "mt-5")}>
           {request.supplierProduct?.title || request.productType ? (
             <Field
-              label="محصول"
-              value={request.supplierProduct?.title ?? request.productType}
+              label={stack === "INPUTS" ? "نهاده" : "محصول"}
+              value={
+                request.supplierProduct?.title ??
+                formatSupplyRequestType(stack, request.productType) ??
+                request.productType
+              }
             />
           ) : null}
           {quantityLabel ? <Field label="مقدار" value={quantityLabel} /> : null}
@@ -366,6 +373,7 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
                     <li key={proposal.id} className="py-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
+                          {/* Hidden until business APIs are ready
                           {proposal.business?.slug ? (
                             <Link
                               href={`/businesses/${proposal.business.slug}`}
@@ -378,6 +386,10 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
                               {proposal.business?.name ?? `تأمین‌کننده #${proposal.businessId}`}
                             </p>
                           )}
+                          */}
+                          <p className="text-[14px] font-semibold">
+                            {proposal.business?.name ?? `تأمین‌کننده #${proposal.businessId}`}
+                          </p>
                           <p className="mt-1 text-base font-bold text-primary">
                             {formatPrice(proposal.price)}
                             {isPriceInquiry && unitLabel ? (
@@ -623,6 +635,7 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
           unit={request.unit}
           supplierProductId={request.supplierProductId}
           isPriceInquiry={isPriceInquiry}
+          stack={stack}
         />
       ) : null}
     </div>

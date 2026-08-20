@@ -1,8 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { Image } from "@/components/app-image";
 import { Link } from "@/components/link";
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
+import {
+  ApplyCategorySheet,
+  APPLY_KIND_OPTIONS,
+} from "@/features/businesses/components/apply-category-sheet.view";
 import { useComingSoonServiceDisabled } from "@/features/services/hooks/use-coming-soon-service-disabled";
 import { useServicesPageData } from "@/features/services/api/use-services-page-data.api";
 import { ServicesGridCard } from "@/features/services/components/services-grid-card.view";
@@ -19,6 +24,7 @@ import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 export const ServicesPageView = () => {
   const { featuredItems, otherItems, isFeaturedLoading } = useServicesPageData();
   const { resolveDisabled } = useComingSoonServiceDisabled();
+  const [sheet, setSheet] = useState<"apply" | null>(null);
 
   const handleProtectedNav = (href: string, disabled?: boolean) => {
     if (resolveDisabled(disabled)) return;
@@ -50,6 +56,11 @@ export const ServicesPageView = () => {
                     item={item}
                     featured
                     showCount
+                    onSelect={
+                      item.action === "apply-kind"
+                        ? () => setSheet("apply")
+                        : undefined
+                    }
                   />
                 ))}
               </div>
@@ -61,9 +72,18 @@ export const ServicesPageView = () => {
           <section>
             <ServicesSectionHeader title="سایر خدمات" />
             <div className="grid grid-cols-3 justify-items-center gap-x-2 gap-y-4 py-1">
-              {otherItems.map((item) => (
-                <ServicesGridCard key={item.id} item={item} showCount />
-              ))}
+                {otherItems.map((item) => (
+                  <ServicesGridCard
+                    key={item.id}
+                    item={item}
+                    showCount
+                    onSelect={
+                      item.action === "apply-kind"
+                        ? () => setSheet("apply")
+                        : undefined
+                    }
+                  />
+                ))}
             </div>
           </section>
         ) : null}
@@ -84,7 +104,11 @@ export const ServicesPageView = () => {
                   badgeLabel: action.badgeLabel,
                   disable: action.disable,
                 }}
-                onClick={() => handleProtectedNav(action.href, action.disable)}
+                onClick={() =>
+                  action.id === "apply-supplier"
+                    ? setSheet("apply")
+                    : handleProtectedNav(action.href, action.disable)
+                }
               />
             ))}
           </div>
@@ -108,6 +132,13 @@ export const ServicesPageView = () => {
           </div>
         </section>
       </div>
+
+      <ApplyCategorySheet
+        open={sheet === "apply"}
+        onOpenChange={(open) => setSheet(open ? "apply" : null)}
+        options={APPLY_KIND_OPTIONS}
+        title="ثبت‌نام تأمین‌کننده"
+      />
 
       <MobileTabBarWithSuspense />
     </div>

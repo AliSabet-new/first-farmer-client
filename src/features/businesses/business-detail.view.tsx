@@ -27,6 +27,11 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
+import {
+  BUSINESS_KIND_LABELS,
+  buildBusinessManageHref,
+  type BusinessKind,
+} from "@/features/businesses/business-kind";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useStartConversation } from "@/features/chat/api/use-chat-actions.api";
@@ -34,7 +39,6 @@ import { useFollowBusiness } from "@/features/business-follows/api/use-follow-bu
 import {
   useBusinessBySlug,
   useBusinessEquipmentByBusiness,
-  useBusinessSupplierProducts,
   useBusinessReviewsByOwner,
   useCreateBusinessReview,
 } from "@/features/businesses/api/use-business-by-slug.api";
@@ -49,9 +53,9 @@ import { EquipmentRequestSheet } from "@/features/equipment/components/equipment
 import { PriceInquirySheet } from "@/features/marketplace/price-inquiry-sheet.view";
 import {
   normalizeBusinessProductToCardItem,
-  buildDirectSupplyRequestHref,
   type BusinessProductCardItem,
 } from "@/features/businesses/utils/business-product-card.utils";
+import { formatCatalogSpecLine } from "@/features/supplier-products/utils/listing-display.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import {
   profileDisplayName,
@@ -74,6 +78,7 @@ import { toast } from "sonner";
 
 export type BusinessDetailViewProps = {
   slug: string;
+  kind?: "PRODUCT" | "INPUTS";
 };
 
 type TabId = "products" | "farmers" | "about" | "reviews" | "contact";
@@ -174,11 +179,11 @@ const ProductDetailMap = dynamic(
   },
 );
 
-export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
+export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailViewProps) => {
   const router = useRouter();
-  const goBack = useNavigateBack("/suppliers");
+  const goBack = useNavigateBack(kind === "INPUTS" ? "/inputs" : "/suppliers");
   const { data: profile } = useProfile();
-  const { data: business, isLoading, isError } = useBusinessBySlug(slug);
+  const { data: business, isLoading, isError } = useBusinessBySlug(slug, kind);
   const { data: myBusinesses = [] } = useMyBusinesses(Boolean(profile?.id));
   const [requestOpen, setRequestOpen] = useState(false);
   const [inquiryProduct, setInquiryProduct] = useState<BusinessProductCardItem | null>(null);
@@ -191,13 +196,11 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
   const businessKind =
     business?.kind === "DRONE" ||
     business?.kind === "COMBINE" ||
-    business?.kind === "SUPPLIER" ||
-    business?.kind === "INPUTS"
+    business?.kind === "SUPPLIER"
       ? business.kind
       : business?.applicationCategory === "DRONE" ||
           business?.applicationCategory === "COMBINE" ||
-          business?.applicationCategory === "SUPPLIER" ||
-          business?.applicationCategory === "INPUTS"
+          business?.applicationCategory === "SUPPLIER"
         ? business.applicationCategory
         : "SUPPLIER";
   const isEquipmentBusiness =
@@ -206,14 +209,6 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
   const productsTabActive = activeTab === "products";
   const reviewsTabActive = activeTab === "reviews";
 
-  const productsQuery = useBusinessSupplierProducts(
-    business?.id,
-    {
-      cityName: business?.cityName,
-      provinceName: business?.provinceName,
-    },
-    Boolean(business?.id) && !isEquipmentBusiness && productsTabActive,
-  );
   const equipmentQuery = useBusinessEquipmentByBusiness(
     business?.id,
     Boolean(business?.id) && isEquipmentBusiness && productsTabActive,
@@ -242,20 +237,23 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
     ownedMatch && business ? { ...ownedMatch, ...business } : business
   ) as NonNullable<typeof business>;
 
-  const profileProductItems = useMemo(
+  const products = useMemo(
     () =>
       (business?.products ?? []).map((product) =>
-        normalizeBusinessProductToCardItem(product, {
-          cityName: business?.cityName,
-          provinceName: business?.provinceName,
-        }),
+        normalizeBusinessProductToCardItem(
+          {
+            ...product,
+            kind: "SUPPLIER_CATALOG",
+            specLine: formatCatalogSpecLine(product),
+          },
+          {
+            cityName: business?.cityName,
+            provinceName: business?.provinceName,
+          },
+        ),
       ),
     [business?.products, business?.cityName, business?.provinceName],
   );
-
-  const products =
-    productsQuery.data?.items ??
-    (productsQuery.isLoading ? profileProductItems : []);
 
   if (isLoading) {
     return (
@@ -305,10 +303,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
     [];
   const introVideo =
     mergedBusiness.media?.video ?? mergedBusiness.video ?? null;
-  const productsCount =
-    productsQuery.data?.total ??
-    mergedBusiness.productsCount ??
-    products.length;
+  const productsCount = mergedBusiness.productsCount ?? products.length;
   const equipmentItems = equipmentQuery.data?.items ?? [];
   const equipmentTotal =
     equipmentQuery.data?.total ?? mergedBusiness.equipmentCount ?? 0;
@@ -384,7 +379,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
         id: "products",
         icon: Package,
         value: faNumber(isEquipmentBusiness ? equipmentTotal : productsCount),
-        label: isEquipmentBusiness ? "ماشین" : "محصول",
+        label: isEquipmentBusiness ? "ماشین" : kind === "INPUTS" ? "نهاده" : "محصول",
         show: isEquipmentBusiness ? equipmentTotal > 0 : true,
       },
       {
@@ -421,16 +416,8 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
 
   const openTab = (id: TabId) => setActiveTab(id);
 
-  const openRequest = (product?: BusinessProductCardItem) => {
-    if (isEquipmentBusiness) {
-      setRequestOpen(true);
-      return;
-    }
-    if (product?.kind === "SUPPLIER_CATALOG") {
-      setInquiryProduct(product);
-      return;
-    }
-    router.push(buildDirectSupplyRequestHref(slug, product));
+  const openInquiry = (product: BusinessProductCardItem) => {
+    setInquiryProduct(product);
   };
 
   const ownerUserId = mergedBusiness.ownerUserId ?? owner?.id ?? null;
@@ -461,7 +448,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
         { id: "contact", label: "ارتباط" },
       ]
     : [
-        { id: "products", label: "محصولات" },
+        { id: "products", label: kind === "INPUTS" ? "نهاده‌ها" : "محصولات" },
         { id: "farmers", label: "کشاورزان همکار" },
         { id: "about", label: "درباره ما" },
         { id: "reviews", label: "نظرات" },
@@ -643,7 +630,9 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                 title={
                   isEquipmentBusiness
                     ? "ماشین‌های قابل ارائه"
-                    : "محصولات قابل تأمین"
+                    : kind === "INPUTS"
+                      ? "نهاده‌های قابل تأمین"
+                      : "محصولات قابل تأمین"
                 }
                 action={
                   (isEquipmentBusiness ? equipmentTotal : productsCount) > 0 ? (
@@ -712,14 +701,9 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                     })}
                   </div>
                 )
-              ) : productsQuery.isLoading ? (
-                <div className="space-y-3">
-                  <Skeleton className="h-36 w-full rounded-2xl" />
-                  <Skeleton className="h-36 w-full rounded-2xl" />
-                </div>
               ) : products.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-[#bdcabd] bg-white/70 py-10 text-center text-sm text-[#6e7a6f]">
-                  هنوز محصولی ثبت نشده
+                  هنوز {kind === "INPUTS" ? "نهاده‌ای" : "محصولی"} ثبت نشده
                 </p>
               ) : (
                 <div className="space-y-3">
@@ -729,7 +713,8 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
                       product={product}
                       locationFallback={location}
                       aboveFold={index === 0}
-                      onInquire={openRequest}
+                      onInquire={openInquiry}
+                      canInquire={!isOwnBusiness}
                     />
                   ))}
                 </div>
@@ -1156,24 +1141,24 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
         </div>
       </main>
 
-      {!isOwnBusiness ? (
+      {isOwnBusiness ? (
+        <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-[#bdcabd]/30 bg-white/95 px-4 py-3 backdrop-blur-xl">
+          <Button asChild variant="outline" className="h-11 w-full rounded-xl">
+            <Link href={buildBusinessManageHref(business.id, kind)}>
+              مدیریت {BUSINESS_KIND_LABELS[kind]}
+            </Link>
+          </Button>
+        </footer>
+      ) : isEquipmentBusiness ? (
         <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-[#bdcabd]/25 bg-white/95 px-4 py-3 backdrop-blur-xl">
           <Button
             className="h-12 w-full rounded-xl bg-primary text-sm font-bold shadow-[0_8px_20px_rgba(0,106,55,0.22)] transition active:scale-[0.99]"
-            onClick={() => openRequest()}
+            onClick={() => setRequestOpen(true)}
           >
             درخواست تأمین
           </Button>
         </footer>
-      ) : (
-        <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-[#bdcabd]/30 bg-white/95 px-4 py-3 backdrop-blur-xl">
-          <Button asChild variant="outline" className="h-11 w-full rounded-xl">
-            <Link href={`/profile/business/${business.id}`}>
-              مدیریت این کسب‌وکار
-            </Link>
-          </Button>
-        </footer>
-      )}
+      ) : null}
 
       {!isOwnBusiness && isEquipmentBusiness ? (
           <EquipmentRequestSheet
@@ -1196,6 +1181,7 @@ export const BusinessDetailView = ({ slug }: BusinessDetailViewProps) => {
           businessSlug={slug}
           businessName={businessName}
           businessId={business.id}
+          stack={kind}
         />
       ) : null}
     </div>
@@ -1207,16 +1193,18 @@ const SupplyProductCard = ({
   locationFallback,
   aboveFold,
   onInquire,
+  canInquire,
 }: {
   product: BusinessProductCardItem;
   locationFallback: string;
   aboveFold?: boolean;
   onInquire: (product: BusinessProductCardItem) => void;
+  canInquire: boolean;
 }) => {
   const origin =
+    product.originLabel ||
     [product.cityName, product.provinceName].filter(Boolean).join("، ") ||
     locationFallback;
-  const isCatalog = product.kind === "SUPPLIER_CATALOG";
 
   return (
     <div
@@ -1225,60 +1213,34 @@ const SupplyProductCard = ({
         "group flex h-[9.25rem] flex-row-reverse overflow-hidden transition active:scale-[0.995]",
       )}
     >
-      {isCatalog ? (
-        <div className="relative w-[38%] overflow-hidden bg-[#f0f5ed]">
-          {product.coverImageUrl ? (
-            <Image
-              src={product.coverImageUrl}
-              alt=""
-              fill
-              unoptimized
-              aboveFold={aboveFold}
-              className="object-cover transition duration-500 group-hover:scale-[1.04]"
-            />
-          ) : (
-            <div className="flex size-full items-center justify-center text-[#bdcabd]">
-              <Package className="size-6" />
-            </div>
-          )}
-        </div>
-      ) : (
-        <Link
-          href={`/products/${product.id}`}
-          className="relative w-[38%] overflow-hidden bg-[#f0f5ed]"
-        >
-          {product.coverImageUrl ? (
-            <Image
-              src={product.coverImageUrl}
-              alt=""
-              fill
-              unoptimized
-              aboveFold={aboveFold}
-              className="object-cover transition duration-500 group-hover:scale-[1.04]"
-            />
-          ) : (
-            <div className="flex size-full items-center justify-center text-[#bdcabd]">
-              <Package className="size-6" />
-            </div>
-          )}
-        </Link>
-      )}
+      <div className="relative w-[38%] overflow-hidden bg-[#f0f5ed]">
+        {product.coverImageUrl ? (
+          <Image
+            src={product.coverImageUrl}
+            alt=""
+            fill
+            unoptimized
+            aboveFold={aboveFold}
+            className="object-cover transition duration-500 group-hover:scale-[1.04]"
+          />
+        ) : (
+          <div className="flex size-full items-center justify-center text-[#bdcabd]">
+            <Package className="size-6" />
+          </div>
+        )}
+      </div>
 
       <div className="flex w-[62%] flex-col justify-between p-3.5">
         <div>
-          {isCatalog ? (
-            <h4 className="line-clamp-1 text-[14px] font-bold leading-6 text-[#171d18]">
-              {product.title}
-            </h4>
-          ) : (
-            <Link href={`/products/${product.id}`}>
-              <h4 className="line-clamp-1 text-[14px] font-bold leading-6 text-[#171d18]">
-                {product.title}
-              </h4>
-            </Link>
-          )}
+          <h4 className="line-clamp-1 text-[14px] font-bold leading-6 text-[#171d18]">
+            {product.title}
+          </h4>
           <div className="mt-1.5 flex flex-col gap-1">
-            {origin ? (
+            {product.specLine ? (
+              <p className="line-clamp-2 text-[10px] leading-4 text-[#6e7a6f]">
+                {product.specLine}
+              </p>
+            ) : origin ? (
               <div className="flex items-center gap-1 text-[10px] text-[#6e7a6f]">
                 <MapPin className="size-3 shrink-0 opacity-80" />
                 <span className="truncate">مبدأ: {origin}</span>
@@ -1292,22 +1254,20 @@ const SupplyProductCard = ({
             ) : null}
             {product.priceLabel ? (
               <p className="truncate text-[11px] font-bold text-[#171d18]">
-                {isCatalog
-                  ? product.priceLabel
-                  : product.isNegotiable
-                    ? "توافقی"
-                    : product.priceLabel}
+                {product.priceLabel}
               </p>
             ) : null}
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => onInquire(product)}
-          className="w-full rounded-lg border border-primary/80 py-1.5 text-[11px] font-bold text-primary transition hover:bg-primary/5 active:scale-[0.98]"
-        >
-          {isCatalog ? "استعلام قیمت" : "درخواست تأمین"}
-        </button>
+        {canInquire ? (
+          <button
+            type="button"
+            onClick={() => onInquire(product)}
+            className="w-full rounded-lg border border-primary/80 py-1.5 text-[11px] font-bold text-primary transition hover:bg-primary/5 active:scale-[0.98]"
+          >
+            استعلام قیمت
+          </button>
+        ) : null}
       </div>
     </div>
   );

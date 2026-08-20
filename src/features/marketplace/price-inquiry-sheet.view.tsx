@@ -16,6 +16,7 @@ import { followBusiness } from "@/features/business-follows/api/business-follows
 import { PRICE_UNIT_LABELS } from "@/features/businesses/utils/marketplace-labels.utils";
 import type { PriceUnit } from "@/features/businesses/types";
 import { useCreatePriceInquiry } from "@/features/marketplace/api/use-marketplace.api";
+import { supplyRequestCopy } from "@/features/marketplace/components/supply-request-form.shared";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { cn } from "@/lib/utils";
 
@@ -32,12 +33,13 @@ type PriceInquirySheetProps = {
   businessSlug: string;
   businessName: string;
   businessId: number;
+  stack?: "PRODUCT" | "INPUTS";
 };
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
-const buildTemplate = (productTitle: string) =>
-  `سلام، به محصول «${productTitle}» علاقه‌مندم و قیمت و جزئیات بیشتر می‌خواستم. منتظر پاسخ شما هستم.`;
+const buildTemplate = (productTitle: string, stack: "PRODUCT" | "INPUTS") =>
+  supplyRequestCopy(stack).inquiryTemplate(productTitle);
 
 export const PriceInquirySheet = ({
   open,
@@ -46,14 +48,18 @@ export const PriceInquirySheet = ({
   businessSlug,
   businessName,
   businessId,
+  stack = "PRODUCT",
 }: PriceInquirySheetProps) => {
+  const copy = supplyRequestCopy(stack);
   const router = useRouter();
   const { data: profile } = useProfile();
-  const createInquiry = useCreatePriceInquiry();
+  const createInquiry = useCreatePriceInquiry(stack);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [quantity, setQuantity] = useState("");
   const [description, setDescription] = useState("");
+  const [brand, setBrand] = useState("");
+  const [packSize, setPackSize] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
   const [attachmentPreview, setAttachmentPreview] = useState<string | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
@@ -71,12 +77,14 @@ export const PriceInquirySheet = ({
   useEffect(() => {
     if (!open || !product) return;
     setQuantity("");
-    setDescription(buildTemplate(product.title));
+    setDescription(buildTemplate(product.title, stack));
+    setBrand("");
+    setPackSize("");
     setAttachment(null);
     setAttachmentPreview(null);
     setImageError(null);
     setFollowSupplier(false);
-  }, [open, product]);
+  }, [open, product, stack]);
 
   useEffect(() => {
     if (!attachment) {
@@ -120,12 +128,21 @@ export const PriceInquirySheet = ({
     const qty = Number(quantity);
     if (!Number.isFinite(qty) || qty <= 0) return;
 
+    const extras =
+      stack === "INPUTS"
+        ? [
+            brand.trim() ? `برند موردنظر: ${brand.trim()}` : null,
+            packSize.trim() ? `بسته‌بندی: ${packSize.trim()}` : null,
+          ].filter(Boolean)
+        : [];
+    const message = [description.trim(), extras.join(" · ")].filter(Boolean).join("\n");
+
     createInquiry.mutate(
       {
-        supplierProductId: product.id,
+        listingId: product.id,
         quantity: qty,
-        description: description.trim(),
-        referenceImage: attachment,
+        message: message || undefined,
+        stack,
       },
       {
         onSuccess: async () => {
@@ -161,7 +178,7 @@ export const PriceInquirySheet = ({
             <X className="size-5" />
           </button>
           <h2 className="min-w-0 flex-1 text-center text-[15px] font-bold text-foreground">
-            ارسال استعلام
+            {copy.inquiryTitle}
           </h2>
           <div className="size-9 shrink-0" aria-hidden />
         </header>
@@ -189,7 +206,7 @@ export const PriceInquirySheet = ({
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-semibold text-foreground">{product.title}</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">استعلام قیمت این محصول</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">{copy.inquirySubtitle}</p>
             </div>
           </div>
         ) : null}
@@ -205,7 +222,7 @@ export const PriceInquirySheet = ({
 
           <div className="mt-4 space-y-1.5">
             <label className="text-[13px] font-medium text-foreground" htmlFor="inquiry-quantity">
-              مقدار موردنیاز
+              {copy.quantityLabel}
             </label>
             <div className="flex items-center gap-2">
               <Input
@@ -223,6 +240,35 @@ export const PriceInquirySheet = ({
               ) : null}
             </div>
           </div>
+
+          {stack === "INPUTS" ? (
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="space-y-1.5">
+                <label className="text-[13px] font-medium text-foreground" htmlFor="inquiry-brand">
+                  برند موردنظر
+                </label>
+                <Input
+                  id="inquiry-brand"
+                  value={brand}
+                  onChange={(event) => setBrand(event.target.value)}
+                  placeholder="اختیاری"
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[13px] font-medium text-foreground" htmlFor="inquiry-pack">
+                  بسته‌بندی
+                </label>
+                <Input
+                  id="inquiry-pack"
+                  value={packSize}
+                  onChange={(event) => setPackSize(event.target.value)}
+                  placeholder="مثلاً کیسه ۲۵ک"
+                  className="rounded-xl"
+                />
+              </div>
+            </div>
+          ) : null}
 
           <div className="mt-4 space-y-2">
             <p className="text-[13px] font-medium text-foreground">
@@ -308,7 +354,7 @@ export const PriceInquirySheet = ({
               onChange={(event) => setFollowSupplier(event.target.checked)}
               className="mt-1 size-4 shrink-0 rounded border-border"
             />
-            <span>این تأمین‌کننده را دنبال کن تا از محصولات و پیشنهادهای جدیدش باخبر شوم.</span>
+            <span>{copy.followLabel}</span>
           </label>
         </div>
 
@@ -325,7 +371,7 @@ export const PriceInquirySheet = ({
                 در حال ارسال...
               </>
             ) : (
-              "ارسال استعلام"
+              copy.inquirySubmit
             )}
           </Button>
         </div>

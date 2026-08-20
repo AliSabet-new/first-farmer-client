@@ -46,6 +46,14 @@ export type ServicesLinkItem = {
 
 export const SERVICES_QUICK_ACTIONS: ServicesQuickAction[] = [
   {
+    id: "apply-supplier",
+    title: "ثبت‌نام تأمین‌کننده",
+    subtitle: "محصول یا نهاده — درخواست عضویت",
+    href: "/suppliers/apply-intro",
+    iconSrc: "/icons/apply-suppliers.webp",
+    requiresAuth: true,
+  },
+  {
     id: "new-product",
     title: "ثبت محصول جدید",
     subtitle: "معرفی رایگان محصولات کشاورزی به بازار",

@@ -5,13 +5,18 @@ import { toast } from "sonner";
 
 import { apiForm } from "@/lib/api-client";
 import { businessKeys } from "@/features/businesses/api/use-my-business.api";
+import { listingOwnerPath } from "@/features/businesses/api/listing-owner-path";
+import { listingKeys } from "@/features/businesses/api/use-my-listings.api";
+import type { BusinessKind } from "@/features/businesses/business-kind";
 import type { CreateSupplierProductFormValues } from "@/features/supplier-products/create/api/create-supplier-product.schema";
+import { pickInputsSpecs } from "@/features/supplier-products/create/api/create-supplier-product.schema";
 import { supplierProductKeys } from "@/features/supplier-products/api/supplier-product.keys";
 
 export type UpdateSupplierProductPayload = CreateSupplierProductFormValues & {
   media?: File[];
   keptMediaIds?: number[];
   businessId?: number;
+  kind?: BusinessKind;
   /** When true, clears capacity fields on the server. */
   clearCapacity?: boolean;
   clearBasePrice?: boolean;
@@ -34,22 +39,32 @@ export const useUpdateSupplierProduct = (productId: number) => {
     mutationFn: async (payload: UpdateSupplierProductPayload) => {
       const formData = new FormData();
       formData.append("title", payload.title);
-      formData.append("categoryId", String(payload.categoryId));
+      formData.append("unit", payload.priceUnit);
       formData.append("priceUnit", payload.priceUnit);
       formData.append("minOrderUnit", payload.minOrderUnit);
       formData.append("status", payload.status);
       formData.append("description", payload.description?.trim() ?? "");
       formData.append("capacityNotes", payload.capacityNotes?.trim() ?? "");
-      formData.append("seasonalityNotes", payload.seasonalityNotes?.trim() ?? "");
-      formData.append("packagingNotes", payload.packagingNotes?.trim() ?? "");
-      appendIfPresent(formData, "minOrderQty", payload.minOrderQty);
-      appendIfPresent(formData, "businessId", payload.businessId);
-
-      if (payload.clearCatalogProduct) {
-        formData.append("catalogProductId", "null");
+      if (payload.kind === "INPUTS") {
+        appendIfPresent(formData, "activityCategory", payload.activityCategory);
+        appendIfPresent(formData, "brand", payload.brand);
+        appendIfPresent(formData, "originType", payload.originType);
+        appendIfPresent(formData, "itemCondition", payload.itemCondition);
+        appendIfPresent(formData, "packSize", payload.packSize);
+        formData.append(
+          "specs",
+          JSON.stringify(pickInputsSpecs(payload.activityCategory, payload.specs)),
+        );
       } else {
-        appendIfPresent(formData, "catalogProductId", payload.catalogProductId);
+        appendIfPresent(formData, "categoryId", payload.categoryId);
+        appendIfPresent(formData, "variety", payload.variety);
+        appendIfPresent(formData, "grade", payload.grade);
+        appendIfPresent(formData, "originRegion", payload.originRegion);
+        formData.append("moistureNotes", payload.moistureNotes?.trim() ?? "");
+        formData.append("seasonalityNotes", payload.seasonalityNotes?.trim() ?? "");
+        formData.append("packagingNotes", payload.packagingNotes?.trim() ?? "");
       }
+      appendIfPresent(formData, "minOrderQty", payload.minOrderQty);
 
       if (payload.clearBasePrice) {
         formData.append("basePrice", "null");
@@ -73,18 +88,20 @@ export const useUpdateSupplierProduct = (productId: number) => {
         formData.append("media", file);
       }
 
-      return apiForm.patch(`/supplier-products/${productId}`, { body: formData });
+      const kind = payload.kind ?? "PRODUCT";
+      return apiForm.patch(`${listingOwnerPath(kind)}/${productId}`, { body: formData });
     },
-    onSuccess: () => {
-      toast.success("محصول ویترین به‌روزرسانی شد");
+    onSuccess: (_data, payload) => {
+      toast.success(payload.kind === "INPUTS" ? "نهاده به‌روزرسانی شد" : "محصول به‌روزرسانی شد");
       void queryClient.invalidateQueries({ queryKey: businessKeys.all });
+      void queryClient.invalidateQueries({ queryKey: listingKeys.all });
       void queryClient.invalidateQueries({ queryKey: supplierProductKeys.all });
       void queryClient.invalidateQueries({
         queryKey: supplierProductKeys.mineOne(productId),
       });
     },
     onError: (error: Error) => {
-      toast.error(error.message || "ویرایش محصول انجام نشد");
+      toast.error(error.message || "ویرایش انجام نشد");
     },
   });
 };

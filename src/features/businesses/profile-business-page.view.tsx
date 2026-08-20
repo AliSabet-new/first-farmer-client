@@ -10,130 +10,109 @@ import {
   ClipboardList,
   ExternalLink,
   Inbox,
-  Package,
   Receipt,
   Store,
 } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
-import { CombineIcon } from "@/components/combine-icon";
-import { DroneIcon } from "@/components/drone-icon";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
-import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
+import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
 import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
+import { APPLY_KIND_OPTIONS } from "@/features/businesses/components/apply-category-sheet.view";
+import {
+  BUSINESS_KIND_LABELS,
+  buildBusinessManageHref,
+  buildBusinessPublicHref,
+  resolveKindTradeName,
+  type BusinessKind,
+} from "@/features/businesses/business-kind";
 import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
-import { ApplyCategorySheet } from "@/features/businesses/components/apply-category-sheet.view";
 import { AdminApprovalBadge } from "@/features/admin/components/admin-status-badges";
 import type {
   BusinessProfile,
+  MarketplaceRequest,
   PriceUnit,
   SupplierApplication,
-  SupplierApplicationCategory,
 } from "@/features/businesses/types";
 import {
   MARKETPLACE_DELIVERY_MODE_LABELS,
   MARKETPLACE_VISIBILITY_LABELS,
   PRICE_UNIT_LABELS,
-  SUPPLIER_APPLICATION_CATEGORY_LABELS,
-  categoriesOccupiedByBusiness,
-  resolveBusinessServiceCategory,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { CreateProposalSheet } from "@/features/marketplace/create-proposal-sheet.view";
 import {
   useIncomingMarketplaceRequests,
-  usePriceInquiryUnreadCount,
 } from "@/features/marketplace/api/use-marketplace.api";
 import { formatMarketplaceDate } from "@/features/marketplace/marketplace-request.utils";
 import { cn } from "@/lib/utils";
 
-const SUPPLIER_APPLY_OPTIONS: Array<{
-  category: SupplierApplicationCategory;
-  title: string;
-  subtitle: string;
-  href: string;
-  icon: React.ReactNode;
-}> = [
-  {
-    category: "SUPPLIER",
-    title: "تأمین‌کننده محصولات",
-    subtitle: "فروش و تأمین محصولات کشاورزی",
-    href: "/suppliers/apply?category=SUPPLIER",
-    icon: <Store size={18} />,
-  },
-  {
-    category: "INPUTS",
-    title: "تأمین‌کننده نهاده",
-    subtitle: "کود، بذر، سم، تجهیزات آبیاری و گلخانه‌ای",
-    href: "/suppliers/apply?category=INPUTS",
-    icon: <Package size={18} />,
-  },
-];
+const CATEGORY_APPLY_OPTIONS = APPLY_KIND_OPTIONS.map((option) => ({
+  category: option.kind as BusinessKind,
+  title: option.title ?? BUSINESS_KIND_LABELS[option.kind!],
+  subtitle: option.subtitle,
+  href: option.href,
+  icon: option.kind === "INPUTS" ? <Store size={18} /> : <Store size={18} />,
+}));
 
 export const ProfileBusinessPageView = () => {
   const router = useRouter();
   const goBack = useNavigateBack("/profile");
   const { data: applications = [], isLoading: appsLoading } = useMySupplierApplicationsList();
-  const { data: businesses = [], isLoading: bizLoading } = useMyBusinesses();
-  const visibleBusinesses = businesses.filter((business) => {
-    const category = resolveBusinessServiceCategory(business);
-    return category === "SUPPLIER" || category === "INPUTS";
-  });
-  const visibleApplications = applications.filter((application) => {
-    const category = application.applicationCategory ?? "SUPPLIER";
-    return category === "SUPPLIER" || category === "INPUTS";
-  });
-  const activeBusinesses = visibleBusinesses.filter((b) => b.status === "ACTIVE");
-  const activeSupplierBusinesses = useMemo(
-    () => activeBusinesses.filter((b) => {
-      const cats = categoriesOccupiedByBusiness(b);
-      return cats.includes("SUPPLIER") || cats.includes("INPUTS");
-    }),
-    [activeBusinesses],
-  );
-  const { data: incoming = [], isLoading: incomingLoading } = useIncomingMarketplaceRequests(
-    activeSupplierBusinesses.length > 0,
-  );
-  const { data: incomingInquiries = [], isLoading: inquiriesLoading } =
-    useIncomingMarketplaceRequests(activeSupplierBusinesses.length > 0, "PRICE_INQUIRY");
-  const inquiryUnread = usePriceInquiryUnreadCount(activeSupplierBusinesses.length > 0);
+  const { data: hub, isLoading: bizLoading } = useMyBusinessHub();
+  const parent = hub?.business ?? null;
+  const productActive = hub?.product?.status === "ACTIVE";
+  const inputsActive = hub?.inputs?.status === "ACTIVE";
+  const kindRows: Array<{ kind: BusinessKind; status: string }> = [];
+  if (parent && hub?.product) kindRows.push({ kind: "PRODUCT", status: hub.product.status });
+  if (parent && hub?.inputs) kindRows.push({ kind: "INPUTS", status: hub.inputs.status });
+  const visibleApplications = applications;
+  const hasProductChild = productActive;
+  const hasInputsChild = inputsActive;
+  const { data: incomingProduct = [], isLoading: incomingProductLoading } =
+    useIncomingMarketplaceRequests(hasProductChild, "PRODUCT", "PRODUCT");
+  const { data: incomingInputs = [], isLoading: incomingInputsLoading } =
+    useIncomingMarketplaceRequests(hasInputsChild, "PRODUCT", "INPUTS");
+  const incomingLoading = incomingProductLoading || incomingInputsLoading;
+  const { data: incomingProductInquiries = [], isLoading: productInquiryLoading } =
+    useIncomingMarketplaceRequests(hasProductChild, "PRICE_INQUIRY", "PRODUCT");
+  const { data: incomingInputsInquiries = [], isLoading: inputsInquiryLoading } =
+    useIncomingMarketplaceRequests(hasInputsChild, "PRICE_INQUIRY", "INPUTS");
+  const inquiriesLoading = productInquiryLoading || inputsInquiryLoading;
 
   const [proposalSheet, setProposalSheet] = useState<{
     requestId: number;
     title: string;
     remainingQuantity?: number | string | null;
     unit?: PriceUnit | null;
+    stack?: BusinessKind;
   } | null>(null);
 
   const isLoading = appsLoading || bizLoading;
-  const totalProducts = visibleBusinesses.reduce((sum, b) => sum + (b.productCount ?? 0), 0);
   // Hidden for now — drone / combine equipment count
   // const totalEquipment = businesses.reduce((sum, b) => sum + (b.equipmentCount ?? 0), 0);
 
-  const blockedCategories = useMemo(() => {
-    const blocked = new Set<SupplierApplicationCategory>();
+  const blockedKinds = useMemo(() => {
+    const blocked = new Set<BusinessKind>();
     for (const app of applications) {
-      const category = app.applicationCategory ?? "SUPPLIER";
-      if (app.status === "PENDING" || app.status === "APPROVED") {
-        blocked.add(category);
+      const kind = (app.kind ?? "PRODUCT") as BusinessKind;
+      if (app.status === "PENDING" || app.status === "APPROVED" || app.status === "DRAFT") {
+        blocked.add(kind);
       }
     }
-    for (const business of businesses) {
-      if (business.status !== "ACTIVE") continue;
-      for (const category of categoriesOccupiedByBusiness(business)) {
-        blocked.add(category);
-      }
-    }
+    if (hub?.product) blocked.add("PRODUCT");
+    if (hub?.inputs) blocked.add("INPUTS");
     return blocked;
-  }, [applications, businesses]);
+  }, [applications, hub]);
 
-  const availableApplyOptions = SUPPLIER_APPLY_OPTIONS.filter(
-    (option) => !blockedCategories.has(option.category),
+  const availableApplyOptions = CATEGORY_APPLY_OPTIONS.filter(
+    (option) => !blockedKinds.has(option.category),
   );
-  const [applySheetOpen, setApplySheetOpen] = useState(false);
 
-  const pendingApps = visibleApplications.filter((app) => app.status === "PENDING");
+  const pendingApps = visibleApplications.filter(
+    (app) => app.status === "PENDING" || app.status === "DRAFT",
+  );
   const rejectedApps = visibleApplications.filter(
     (app) => app.status === "REJECTED" || app.status === "CHANGES_REQUESTED",
   );
@@ -149,7 +128,7 @@ export const ProfileBusinessPageView = () => {
     );
   }
 
-  if (visibleApplications.length === 0 && visibleBusinesses.length === 0) {
+  if (visibleApplications.length === 0 && kindRows.length === 0) {
     return (
       <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
         <PageHeader title="کسب‌وکارهای من" onBack={goBack} />
@@ -160,27 +139,21 @@ export const ProfileBusinessPageView = () => {
             </span>
             <p className="mt-4 text-[15px] font-bold">هنوز کسب‌وکاری ندارید</p>
             <p className="mt-2 text-[13px] leading-6 text-muted-foreground">
-              نوع تأمین‌کنندگی خود را انتخاب کنید و درخواست دهید.
+              یکی از انواع زیر را انتخاب کنید و درخواست دهید.
             </p>
-            <Button
-              className="mt-4 w-full"
-              onClick={() => setApplySheetOpen(true)}
-            >
-              ثبت نام تأمین‌کننده
-            </Button>
           </div>
+          <MenuSection title="شروع درخواست">
+            {CATEGORY_APPLY_OPTIONS.map((option) => (
+              <MenuRow
+                key={option.category}
+                icon={option.icon}
+                title={option.title}
+                subtitle={option.subtitle}
+                href={option.href}
+              />
+            ))}
+          </MenuSection>
         </div>
-        <ApplyCategorySheet
-          open={applySheetOpen}
-          onOpenChange={setApplySheetOpen}
-          title="ثبت نام تأمین‌کننده"
-          options={availableApplyOptions.map((o) => ({
-            category: o.category,
-            title: o.title,
-            subtitle: o.subtitle,
-            href: o.href,
-          }))}
-        />
         <MobileTabBarWithSuspense />
       </div>
     );
@@ -192,19 +165,28 @@ export const ProfileBusinessPageView = () => {
 
       <div className="space-y-6 px-4 py-5">
         <div className="flex items-stretch border-b border-border pb-4">
-          <StatCell label="کسب‌وکار" value={visibleBusinesses.length} />
+          <StatCell label="کسب‌وکار" value={kindRows.length} />
           <div className="w-px self-stretch bg-border" aria-hidden />
-          <StatCell label="محصول" value={totalProducts} />
+          <StatCell label="نوع فعالیت" value={kindRows.filter((row) => row.status === "ACTIVE").length} />
           {/* Hidden for now — drone / combine
           <div className="w-px self-stretch bg-border" aria-hidden />
           <StatCell label="ماشین" value={totalEquipment} />
           */}
         </div>
 
-        {visibleBusinesses.length > 0 ? (
+        {kindRows.length > 0 && parent ? (
           <MenuSection title="کسب‌وکارهای من">
-            {visibleBusinesses.map((business) => (
-              <BusinessRow key={business.id} business={business} />
+            {kindRows.map((row) => (
+              <BusinessKindRow
+                key={row.kind}
+                kind={row.kind}
+                status={row.status}
+                business={parent}
+                tradeName={resolveKindTradeName(
+                  parent.name,
+                  row.kind === "PRODUCT" ? hub?.product : hub?.inputs,
+                )}
+              />
             ))}
           </MenuSection>
         ) : null}
@@ -221,37 +203,34 @@ export const ProfileBusinessPageView = () => {
         )}
 
         {availableApplyOptions.length > 0 ? (
-          <section className="space-y-1.5">
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={() => setApplySheetOpen(true)}
-            >
-              <Store size={16} className="ml-2" />
-              ثبت نام تأمین‌کننده
-            </Button>
-          </section>
+          <MenuSection title="درخواست جدید">
+            {availableApplyOptions.map((option) => (
+              <MenuRow
+                key={option.category}
+                icon={option.icon}
+                title={option.title}
+                subtitle={option.subtitle}
+                href={option.href}
+              />
+            ))}
+          </MenuSection>
         ) : null}
 
-        {activeSupplierBusinesses.length > 0 ? (
+        {hasProductChild ? (
           <MenuSection
-            title={
-              (inquiryUnread.data?.supplierUnread ?? 0) > 0
-                ? `استعلام‌های قیمت (${(inquiryUnread.data?.supplierUnread ?? 0).toLocaleString("fa-IR")})`
-                : "استعلام‌های قیمت"
-            }
+            title="استعلام قیمت محصول"
           >
             {inquiriesLoading ? (
               <div className="px-2.5 py-3">
                 <Skeleton className="h-10 w-full rounded-lg" />
               </div>
             ) : null}
-            {!inquiriesLoading && incomingInquiries.length === 0 ? (
+            {!inquiriesLoading && incomingProductInquiries.length === 0 ? (
               <p className="px-3 py-4 text-center text-[12px] text-muted-foreground">
                 هنوز استعلام قیمتی روی محصولات شما ثبت نشده است.
               </p>
             ) : null}
-            {incomingInquiries.slice(0, 5).map((request) => (
+            {incomingProductInquiries.slice(0, 5).map((request) => (
               <MenuRow
                 key={request.id}
                 icon={<Inbox size={18} />}
@@ -267,7 +246,7 @@ export const ProfileBusinessPageView = () => {
                 ]
                   .filter(Boolean)
                   .join(" · ")}
-                href={`/profile/requests/${request.id}?from=business&source=inquiry`}
+                href={`/profile/requests/${request.id}?from=business&source=inquiry&stack=PRODUCT`}
               />
             ))}
             <MenuRow
@@ -279,96 +258,83 @@ export const ProfileBusinessPageView = () => {
           </MenuSection>
         ) : null}
 
-        {activeSupplierBusinesses.length > 0 ? (
-          <MenuSection title="درخواست‌های ورودی">
-            {incomingLoading ? (
+        {hasInputsChild ? (
+          <MenuSection title="استعلام قیمت نهاده">
+            {inquiriesLoading ? (
               <div className="px-2.5 py-3">
                 <Skeleton className="h-10 w-full rounded-lg" />
               </div>
             ) : null}
-            {!incomingLoading && incoming.length === 0 ? (
+            {!inquiriesLoading && incomingInputsInquiries.length === 0 ? (
               <p className="px-3 py-4 text-center text-[12px] text-muted-foreground">
-                هنوز پیش‌درخواست تأییدشده‌ای برای نقش تأمین شما نیست. درخواست‌های خودتان در
-                «درخواست‌های ارسال‌شده» دیده می‌شوند.
+                هنوز استعلام قیمتی روی نهاده‌های شما ثبت نشده است.
               </p>
             ) : null}
-            {incoming.map((request) => {
-              const location = [request.provinceName, request.cityName].filter(Boolean).join("، ");
-              return (
-                <div
-                  key={request.id}
-                  className="rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60"
-                >
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-3 text-right"
-                    onClick={() =>
-                      router.push(`/profile/requests/${request.id}?from=business`)
-                    }
-                  >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/80 text-foreground/70">
-                      <Inbox size={18} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-semibold">{request.title}</span>
-                      <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
-                        {MARKETPLACE_VISIBILITY_LABELS[request.visibility]}
-                        {request.quantity
-                          ? ` · ${Number(request.quantity).toLocaleString("fa-IR")}${
-                              request.unit ? ` ${PRICE_UNIT_LABELS[request.unit]}` : ""
-                            }`
-                          : ""}
-                        {request.deliveryMode
-                          ? ` · ${MARKETPLACE_DELIVERY_MODE_LABELS[request.deliveryMode]}`
-                          : ""}
-                      </span>
-                      {location || formatMarketplaceDate(request.expiresAt) ? (
-                        <span className="mt-0.5 block truncate text-[10px] text-muted-foreground/80">
-                          {[location, formatMarketplaceDate(request.expiresAt)
-                            ? `تا ${formatMarketplaceDate(request.expiresAt)}`
-                            : null]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                      ) : null}
-                    </div>
-                    <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
-                  </button>
-                  <div className="mt-2 flex gap-2 pr-12">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-8 flex-1 text-[11px]"
-                      onClick={() =>
-                        router.push(`/profile/requests/${request.id}?from=business`)
-                      }
-                    >
-                      جزئیات
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="h-8 flex-1 text-[11px]"
-                      onClick={() =>
-                        setProposalSheet({
-                          requestId: request.id,
-                          title: request.title,
-                          remainingQuantity: request.remainingQuantity,
-                          unit: request.unit,
-                        })
-                      }
-                    >
-                      پیشنهاد قیمت
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
+            {incomingInputsInquiries.slice(0, 5).map((request) => (
+              <MenuRow
+                key={request.id}
+                icon={<Inbox size={18} />}
+                title={request.supplierProduct?.title ?? request.title}
+                subtitle={[
+                  request.status === "CLOSED" ? "پاسخ‌داده‌شده" : null,
+                  request.quantity
+                    ? `${Number(request.quantity).toLocaleString("fa-IR")}${
+                        request.unit ? ` ${PRICE_UNIT_LABELS[request.unit]}` : ""
+                      }`
+                    : null,
+                  request.supplierUnread ? "خوانده‌نشده" : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                href={`/profile/requests/${request.id}?from=business&source=inquiry&stack=INPUTS`}
+              />
+            ))}
           </MenuSection>
         ) : null}
 
-        {activeSupplierBusinesses.length > 0 ? (
+        {hasProductChild ? (
+          <IncomingRfpSection
+            title="درخواست‌های ورودی محصول"
+            requests={incomingProduct}
+            loading={incomingLoading}
+            defaultStack="PRODUCT"
+            onOpenDetails={(request) =>
+              router.push(`/profile/requests/${request.id}?from=business&stack=PRODUCT`)
+            }
+            onPropose={(request) =>
+              setProposalSheet({
+                requestId: request.id,
+                title: request.title,
+                remainingQuantity: request.remainingQuantity,
+                unit: request.unit,
+                stack: "PRODUCT",
+              })
+            }
+          />
+        ) : null}
+
+        {hasInputsChild ? (
+          <IncomingRfpSection
+            title="درخواست‌های ورودی نهاده"
+            requests={incomingInputs}
+            loading={incomingLoading}
+            defaultStack="INPUTS"
+            onOpenDetails={(request) =>
+              router.push(`/profile/requests/${request.id}?from=business&stack=INPUTS`)
+            }
+            onPropose={(request) =>
+              setProposalSheet({
+                requestId: request.id,
+                title: request.title,
+                remainingQuantity: request.remainingQuantity,
+                unit: request.unit,
+                stack: "INPUTS",
+              })
+            }
+          />
+        ) : null}
+
+        {(hasProductChild || hasInputsChild) ? (
           <MenuSection title="میانبرها">
             <MenuRow
               icon={<Receipt size={18} />}
@@ -392,27 +358,16 @@ export const ProfileBusinessPageView = () => {
         ) : null}
       </div>
 
-      <ApplyCategorySheet
-        open={applySheetOpen}
-        onOpenChange={setApplySheetOpen}
-        title="ثبت نام تأمین‌کننده"
-        options={availableApplyOptions.map((o) => ({
-          category: o.category,
-          title: o.title,
-          subtitle: o.subtitle,
-          href: o.href,
-        }))}
-      />
-
       {proposalSheet ? (
         <CreateProposalSheet
           open
           onOpenChange={(open) => !open && setProposalSheet(null)}
           requestId={proposalSheet.requestId}
           requestTitle={proposalSheet.title}
-          businesses={activeSupplierBusinesses}
+          businesses={parent ? [parent] : []}
           remainingQuantity={proposalSheet.remainingQuantity}
           unit={proposalSheet.unit}
+          stack={proposalSheet.stack}
         />
       ) : null}
 
@@ -483,51 +438,138 @@ const MenuRow = ({
   </Link>
 );
 
-const BusinessRow = ({ business }: { business: BusinessProfile }) => {
-  const category = resolveBusinessServiceCategory(business);
-  const kindLabel = SUPPLIER_APPLICATION_CATEGORY_LABELS[category];
-  const location = [business.cityName, business.provinceName].filter(Boolean).join("، ");
-  const countLabel =
-    category === "SUPPLIER" || category === "INPUTS"
-      ? `${(business.productCount ?? 0).toLocaleString("fa-IR")} محصول`
-      : `${(business.equipmentCount ?? 0).toLocaleString("fa-IR")} ماشین`;
-  const subtitle = [location || null, countLabel].filter(Boolean).join(" · ");
+const IncomingRfpSection = ({
+  title,
+  requests,
+  loading,
+  onOpenDetails,
+  onPropose,
+}: {
+  title: string;
+  requests: MarketplaceRequest[];
+  loading: boolean;
+  defaultStack: BusinessKind;
+  onOpenDetails: (request: MarketplaceRequest) => void;
+  onPropose: (request: MarketplaceRequest) => void;
+}) => (
+  <MenuSection title={title}>
+    {loading ? (
+      <div className="px-2.5 py-3">
+        <Skeleton className="h-10 w-full rounded-lg" />
+      </div>
+    ) : null}
+    {!loading && requests.length === 0 ? (
+      <p className="px-3 py-4 text-center text-[12px] text-muted-foreground">
+        هنوز پیش‌درخواست تأییدشده‌ای برای این نقش نیست.
+      </p>
+    ) : null}
+    {requests.map((request) => {
+      const location = [request.provinceName, request.cityName].filter(Boolean).join("، ");
+      return (
+        <div
+          key={request.id}
+          className="rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60"
+        >
+          <button
+            type="button"
+            className="flex w-full items-center gap-3 text-right"
+            onClick={() => onOpenDetails(request)}
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/80 text-foreground/70">
+              <Inbox size={18} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-semibold">{request.title}</span>
+              <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                {MARKETPLACE_VISIBILITY_LABELS[request.visibility]}
+                {request.quantity
+                  ? ` · ${Number(request.quantity).toLocaleString("fa-IR")}${
+                      request.unit ? ` ${PRICE_UNIT_LABELS[request.unit]}` : ""
+                    }`
+                  : ""}
+                {request.deliveryMode
+                  ? ` · ${MARKETPLACE_DELIVERY_MODE_LABELS[request.deliveryMode]}`
+                  : ""}
+              </span>
+              {location || formatMarketplaceDate(request.expiresAt) ? (
+                <span className="mt-0.5 block truncate text-[10px] text-muted-foreground/80">
+                  {[
+                    location,
+                    formatMarketplaceDate(request.expiresAt)
+                      ? `تا ${formatMarketplaceDate(request.expiresAt)}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              ) : null}
+            </div>
+            <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
+          </button>
+          <div className="mt-2 flex gap-2 pr-12">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-8 flex-1 text-[11px]"
+              onClick={() => onOpenDetails(request)}
+            >
+              جزئیات
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className="h-8 flex-1 text-[11px]"
+              onClick={() => onPropose(request)}
+            >
+              پیشنهاد قیمت
+            </Button>
+          </div>
+        </div>
+      );
+    })}
+  </MenuSection>
+);
 
-  const categoryIcon =
-    category === "DRONE" ? (
-      <DroneIcon size={18} />
-    ) : category === "COMBINE" ? (
-      <CombineIcon size={18} />
-    ) : category === "INPUTS" ? (
-      <Package size={18} />
-    ) : (
-      <Building2 size={18} />
-    );
+const BusinessKindRow = ({
+  kind,
+  status,
+  business,
+  tradeName,
+}: {
+  kind: BusinessKind;
+  status: string;
+  business: BusinessProfile;
+  tradeName: string;
+}) => {
+  const location = [business.cityName, business.provinceName].filter(Boolean).join("، ");
 
   return (
     <div className="flex items-center gap-1 rounded-xl px-1 py-1">
       <Link
-        href={`/profile/business/${business.id}`}
+        href={buildBusinessManageHref(business.id, kind)}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
       >
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          {categoryIcon}
+          <Store size={18} />
         </span>
         <div className="min-w-0 flex-1 text-right">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="truncate text-[13px] font-semibold">{kindLabel}</span>
-            <BusinessStatusBadge status={business.status} />
+            <span className="truncate text-[13px] font-semibold">
+              {tradeName}
+            </span>
+            <BusinessStatusBadge status={status} />
           </div>
           <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
-            {business.name}
-            {subtitle ? ` · ${subtitle}` : ""}
+            {BUSINESS_KIND_LABELS[kind]}
+            {location ? ` · ${location}` : ""}
           </span>
         </div>
         <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
       </Link>
       {business.slug ? (
         <Link
-          href={`/businesses/${business.slug}`}
+          href={buildBusinessPublicHref(business.slug, kind)}
           className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
           aria-label="صفحه عمومی"
           title="صفحه عمومی"
@@ -540,15 +582,15 @@ const BusinessRow = ({ business }: { business: BusinessProfile }) => {
 };
 
 const ApplicationRow = ({ application }: { application: SupplierApplication }) => {
-  const category = application.applicationCategory ?? "SUPPLIER";
+  const kind = (application.kind ?? "PRODUCT") as "PRODUCT" | "INPUTS";
   const canResubmit =
-    application.status === "REJECTED" || application.status === "CHANGES_REQUESTED";
+    application.status === "REJECTED" ||
+    application.status === "CHANGES_REQUESTED" ||
+    application.status === "DRAFT";
   const href = canResubmit
-    ? `/suppliers/apply?category=${category}&applicationId=${application.id}${
-        category !== "SUPPLIER" ? `&equipment=${category}` : ""
-      }`
-    : application.status === "APPROVED" && application.businessProfileId
-      ? `/profile/business/${application.businessProfileId}`
+    ? `/suppliers/apply?kind=${kind}&applicationId=${application.id}`
+    : application.status === "APPROVED"
+      ? "/profile/business"
       : undefined;
 
   const content = (
@@ -560,22 +602,15 @@ const ApplicationRow = ({ application }: { application: SupplierApplication }) =
           application.status === "APPROVED" && "bg-emerald-50 text-emerald-700",
           application.status === "REJECTED" && "bg-rose-50 text-rose-600",
           application.status === "CHANGES_REQUESTED" && "bg-orange-50 text-orange-700",
+          application.status === "DRAFT" && "bg-muted text-muted-foreground",
         )}
       >
-        {category === "DRONE" ? (
-          <DroneIcon size={18} />
-        ) : category === "COMBINE" ? (
-          <CombineIcon size={18} />
-        ) : category === "INPUTS" ? (
-          <Package size={18} />
-        ) : (
-          <ClipboardList size={18} />
-        )}
+        <ClipboardList size={18} />
       </span>
       <div className="min-w-0 flex-1 text-right">
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           <span className="text-[13px] font-semibold">
-            {SUPPLIER_APPLICATION_CATEGORY_LABELS[category]}
+            {BUSINESS_KIND_LABELS[kind]}
           </span>
           <AdminApprovalBadge status={application.status} />
         </div>

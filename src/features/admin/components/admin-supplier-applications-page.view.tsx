@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Image } from "@/components/app-image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
-import { Building2, Check, ExternalLink, FileText, Loader2, PencilLine, X } from "lucide-react";
+import { Building2, Check, ExternalLink, FileText, Loader2, PencilLine, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { DataTable } from "@/components/table";
@@ -17,28 +17,27 @@ import { AdminApprovalBadge } from "@/features/admin/components/admin-status-bad
 import { AdminDetailSheet } from "@/features/admin/components/admin-detail-sheet";
 import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
 import { AdminSupplierMediaPreview } from "@/features/admin/components/admin-supplier-media-preview.view";
+import { AdminProvisionSupplierForm } from "@/features/admin/components/admin-provision-supplier-form.view";
 import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-sheet";
 import { ADMIN_SEARCH_DEBOUNCE_MS, PAGE_SIZE } from "@/features/admin/utils/admin-format.utils";
+import {
+  BUSINESS_KIND_LABELS,
+  type BusinessKind,
+} from "@/features/businesses/business-kind";
 import type {
   SupplierApplication,
-  SupplierApplicationCategory,
   SupplierDocument,
 } from "@/features/businesses/types";
 import {
-  SUPPLIER_APPLICATION_CATEGORY_LABELS,
   SUPPLIER_APPLICATION_STATUS_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import {
-  INPUTS_SUPPLIER_CATEGORY_LABELS,
-  INPUTS_SUPPLIER_ROLE_LABELS,
   SUPPLIER_COOPERATION_TYPE_LABELS,
   SUPPLIER_PAYMENT_TERM_LABELS,
   SUPPLIER_TRANSACTION_TYPE_LABELS,
   parseActivityScopes,
   splitActivityScopes,
   SUPPLIER_ROLE_LABELS,
-  type InputsSupplierCategory,
-  type InputsSupplierRole,
   type SupplierRole,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import {
@@ -52,16 +51,6 @@ import { cn } from "@/lib/utils";
 const labelRoles = (roles: string[]) =>
   roles
     .map((role) => SUPPLIER_ROLE_LABELS[role as SupplierRole] ?? role)
-    .join("، ");
-
-const labelInputsCategories = (categories: string[]) =>
-  categories
-    .map((cat) => INPUTS_SUPPLIER_CATEGORY_LABELS[cat as InputsSupplierCategory] ?? cat)
-    .join("، ");
-
-const labelInputsRoles = (roles: string[]) =>
-  roles
-    .map((role) => INPUTS_SUPPLIER_ROLE_LABELS[role as InputsSupplierRole] ?? role)
     .join("، ");
 
 const labelTransactionTypes = (values: string[]) =>
@@ -89,11 +78,12 @@ const labelPaymentTerms = (values: string[]) =>
     .join("، ");
 
 const resolveScopeGroups = (detail?: SupplierApplication | null) => {
+  const payload = detail?.kindPayload;
   const split = splitActivityScopes(
     parseActivityScopes([
-      ...asStringList(detail?.transactionTypes),
-      ...asStringList(detail?.cooperationTypes),
-      ...asStringList(detail?.paymentTerms),
+      ...asStringList(detail?.transactionTypes ?? payload?.transactionTypes),
+      ...asStringList(detail?.cooperationTypes ?? payload?.cooperationTypes),
+      ...asStringList(detail?.paymentTerms ?? payload?.paymentTerms),
       ...asStringList(detail?.activityScopes),
     ]),
   );
@@ -109,52 +99,39 @@ const STATUS_OPTIONS = [
   })),
 ];
 
-const PAGE_COPY: Record<
-  SupplierApplicationCategory,
-  { title: string; description: string; empty: string }
-> = {
-  SUPPLIER: {
-    title: "عضویت تأمین‌کننده",
+const PAGE_COPY: Record<BusinessKind, { title: string; description: string; empty: string }> = {
+  PRODUCT: {
+    title: "عضویت تأمین‌کننده محصول",
     description: "بررسی و تأیید درخواست عضویت تأمین عمده محصول",
-    empty: "درخواست عضویت تأمین‌کننده‌ای با این فیلتر نیست.",
-  },
-  DRONE: {
-    title: "عضویت پهپاد",
-    description: "بررسی و تأیید درخواست عضویت ارائه‌دهنده پهپاد",
-    empty: "درخواست عضویت پهپادی با این فیلتر نیست.",
-  },
-  COMBINE: {
-    title: "عضویت کمباین",
-    description: "بررسی و تأیید درخواست عضویت ارائه‌دهنده کمباین",
-    empty: "درخواست عضویت کمباینی با این فیلتر نیست.",
+    empty: "درخواست عضویت محصولی با این فیلتر نیست.",
   },
   INPUTS: {
     title: "عضویت تأمین‌کننده نهاده",
-    description: "بررسی و تأیید درخواست عضویت تأمین‌کننده نهاده کشاورزی",
-    empty: "درخواست عضویت تأمین‌کننده نهاده‌ای با این فیلتر نیست.",
+    description: "بررسی و تأیید درخواست عضویت تأمین نهاده",
+    empty: "درخواست عضویت نهاده‌ای با این فیلتر نیست.",
   },
 };
 
 type AdminSupplierApplicationsPageProps = {
-  category: SupplierApplicationCategory;
+  kind: BusinessKind;
 };
 
 export const AdminSupplierApplicationsPage = ({
-  category,
+  kind,
 }: AdminSupplierApplicationsPageProps) => {
   const queryClient = useQueryClient();
-  const { openEdit, mode, recordId, close } = useAdminUrlSheet();
+  const { openEdit, openCreate, mode, recordId, close } = useAdminUrlSheet();
   const [pageIndex, setPageIndex] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("PENDING");
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
   const [rejectReason, setRejectReason] = useState("");
   const [correctionSections, setCorrectionSections] = useState<string[]>([]);
-  const copy = PAGE_COPY[category];
+  const copy = PAGE_COPY[kind];
 
   useEffect(() => {
     setPageIndex(0);
-  }, [debouncedSearch, statusFilter, category]);
+  }, [debouncedSearch, statusFilter, kind]);
 
   useEffect(() => {
     setRejectReason("");
@@ -165,18 +142,18 @@ export const AdminSupplierApplicationsPage = ({
     queryKey: [
       "admin",
       "supplier-applications",
-      category,
+      kind,
       pageIndex,
       debouncedSearch,
       statusFilter,
     ],
     queryFn: async () => {
-      const response = await adminApi.list<SupplierApplication>("supplier-applications", {
+      const response = await adminApi.list<SupplierApplication>("business-applications", {
         page: pageIndex,
         limit: PAGE_SIZE,
-        search: debouncedSearch || undefined,
         status: statusFilter || undefined,
-        applicationCategory: category,
+        kind,
+        search: debouncedSearch || undefined,
       });
       return response.data;
     },
@@ -186,7 +163,7 @@ export const AdminSupplierApplicationsPage = ({
     queryKey: ["admin", "supplier-applications", "detail", recordId],
     enabled: mode === "edit" && recordId != null,
     queryFn: async () => {
-      const response = await adminApi.one<SupplierApplication>("supplier-applications", recordId!);
+      const response = await adminApi.one<SupplierApplication>("business-applications", recordId!);
       return response.data;
     },
   });
@@ -196,10 +173,17 @@ export const AdminSupplierApplicationsPage = ({
       status: "APPROVED" | "REJECTED" | "CHANGES_REQUESTED";
       rejectReason?: string;
     }) => {
-      return adminApi.update<SupplierApplication, typeof body>(
-        "supplier-applications",
-        recordId!,
-        body,
+      return adminApi.post<SupplierApplication, { action: string; reason?: string }>(
+        `business-applications/${recordId}/review`,
+        {
+          action:
+            body.status === "APPROVED"
+              ? "APPROVE"
+              : body.status === "REJECTED"
+                ? "REJECT"
+                : "CHANGES_REQUESTED",
+          reason: body.rejectReason,
+        },
       );
     },
     onSuccess: async (_data, variables) => {
@@ -282,7 +266,16 @@ export const AdminSupplierApplicationsPage = ({
 
   return (
     <section className="space-y-4">
-      <AdminPageHeader title={copy.title} description={copy.description} />
+      <AdminPageHeader
+        title={copy.title}
+        description={copy.description}
+        action={
+          <Button type="button" onClick={openCreate}>
+            <Plus className="size-4" />
+            ثبت با شماره
+          </Button>
+        }
+      />
 
       <div className="max-w-sm">
         <AdminSelectField
@@ -326,11 +319,20 @@ export const AdminSupplierApplicationsPage = ({
       />
 
       <AdminDetailSheet
-        title={`جزئیات — ${SUPPLIER_APPLICATION_CATEGORY_LABELS[category]}`}
-        description={detail?.displayName}
-        isLoading={detailQuery.isLoading}
+        title={
+          mode === "create"
+            ? `ثبت ${BUSINESS_KIND_LABELS[kind]}`
+            : `جزئیات — ${BUSINESS_KIND_LABELS[kind]}`
+        }
+        className={mode === "create" ? "sm:max-w-3xl" : undefined}
+        description={
+          mode === "create"
+            ? "همان جزئیات درخواست کاربر: معرفی، فعالیت، شبکه‌های اجتماعی، لوگو، گالری و ویدیو"
+            : detail?.displayName
+        }
+        isLoading={mode === "edit" && detailQuery.isLoading}
         footer={
-          detail?.status === "PENDING" ? (
+          mode === "edit" && detail?.status === "PENDING" ? (
             <div className="space-y-3" dir="rtl">
               <div>
                 <p className="mb-2 text-[12px] font-semibold text-foreground">
@@ -400,7 +402,15 @@ export const AdminSupplierApplicationsPage = ({
           ) : null
         }
       >
-        {detail ? (
+        {mode === "create" ? (
+          <AdminProvisionSupplierForm
+            kind={kind}
+            onSuccess={async () => {
+              await queryClient.invalidateQueries({ queryKey: ["admin", "supplier-applications"] });
+              close();
+            }}
+          />
+        ) : detail ? (
           <div className="space-y-4 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">وضعیت</span>
@@ -409,9 +419,7 @@ export const AdminSupplierApplicationsPage = ({
             <InfoRow label="متقاضی" value={detail.displayName} />
             <InfoRow
               label="نوع خدمت"
-              value={
-                SUPPLIER_APPLICATION_CATEGORY_LABELS[detail.applicationCategory ?? category]
-              }
+              value={BUSINESS_KIND_LABELS[detail.kind ?? kind]}
             />
             <InfoRow label="تماس" value={detail.contactPhone} />
             {detail.contactEmail ? <InfoRow label="ایمیل" value={detail.contactEmail} /> : null}
@@ -425,12 +433,6 @@ export const AdminSupplierApplicationsPage = ({
             {detail.coverageNotes ? <InfoRow label="پوشش" value={detail.coverageNotes} /> : null}
             {asStringList(detail?.supplierRoles).length > 0 ? (
               <InfoRow label="زمینه فعالیت" value={labelRoles(asStringList(detail?.supplierRoles))} />
-            ) : null}
-            {asStringList((detail as { kindPayload?: Record<string, unknown> })?.kindPayload?.inputsCategories).length > 0 ? (
-              <InfoRow label="دسته‌بندی نهاده" value={labelInputsCategories(asStringList((detail as { kindPayload?: Record<string, unknown> })?.kindPayload?.inputsCategories))} />
-            ) : null}
-            {asStringList((detail as { kindPayload?: Record<string, unknown> })?.kindPayload?.inputsRoles).length > 0 ? (
-              <InfoRow label="نقش نهاده" value={labelInputsRoles(asStringList((detail as { kindPayload?: Record<string, unknown> })?.kindPayload?.inputsRoles))} />
             ) : null}
             {(() => {
               const scopes = resolveScopeGroups(detail);

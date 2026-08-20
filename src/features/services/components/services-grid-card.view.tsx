@@ -13,6 +13,7 @@ type ServicesGridCardProps = {
   featured?: boolean;
   showCount?: boolean;
   disable?: boolean;
+  onSelect?: () => void;
 };
 
 export const ServicesGridCard = ({
@@ -20,6 +21,7 @@ export const ServicesGridCard = ({
   featured = false,
   showCount = false,
   disable = false,
+  onSelect,
 }: ServicesGridCardProps) => {
   const { resolveDisabled } = useComingSoonServiceDisabled();
   const isDisabled = resolveDisabled(disable || item.disable);
@@ -49,6 +51,7 @@ export const ServicesGridCard = ({
     <ShortcutDisabledLink
       href={item.href}
       isDisabled={isDisabled}
+      onClick={onSelect}
       className="group mx-auto flex w-full max-w-[5.25rem] flex-col items-center gap-1.5 text-center transition-transform active:scale-[0.97]"
     >
       {badge ? <ShortcutTileRingBadge label={badge}>{icon}</ShortcutTileRingBadge> : icon}

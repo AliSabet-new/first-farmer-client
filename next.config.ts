@@ -64,8 +64,8 @@ const storageRemotePatterns = (() => {
     "http://localhost:5000",
     "http://127.0.0.1:3000",
     "http://127.0.0.1:5000",
-    "http://192.168.1.3:3000",
-    "http://192.168.1.3:3000",
+    "http://192.168.43.89:3000",
+    "http://192.168.43.89:3000",
   ]) {
     pushRemotePattern(patterns, candidate);
   }
@@ -75,7 +75,11 @@ const storageRemotePatterns = (() => {
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
-  allowedDevOrigins: ["192.168.1.3"],
+  allowedDevOrigins: ["192.168.43.89"],
+  experimental: {
+    // Production `next start` buffers proxy/rewrite bodies; phone photos exceed the default.
+    proxyClientMaxBodySize: "15mb",
+  },
   async rewrites() {
     return [
       {

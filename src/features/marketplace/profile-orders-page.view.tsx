@@ -33,7 +33,11 @@ export const ProfileOrdersPageView = () => {
         <div className="flex items-center gap-3 px-3 py-3">
           <button
             type="button"
-            onClick={() => router.push(isSupplierView ? "/profile/business" : "/profile")}
+            onClick={() =>
+              router.push(
+                isSupplierView ? "/profile/business" : "/profile",
+              )
+            }
             className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
             aria-label="بازگشت"
           >
@@ -70,7 +74,12 @@ export const ProfileOrdersPageView = () => {
                 : "بعد از پذیرش پیشنهاد قیمت، سفارش اینجا ساخته می‌شود."}
             </p>
             <Button asChild className="mt-5" variant="outline">
-              <Link href={isSupplierView ? "/profile/business" : "/profile/requests"}>
+              <Link
+                href={
+                  // Hidden until business APIs are ready: isSupplierView ? "/profile/business" :
+                  isSupplierView ? "/profile" : "/profile/requests"
+                }
+              >
                 {isSupplierView ? "درخواست‌های ورودی" : "درخواست‌های من"}
               </Link>
             </Button>

@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, apiForm } from "@/lib/api-client";
+import { prepareImageFile } from "@/lib/prepare-image-file";
 
 import { chatKeys } from "@/features/chat/api/chat.keys";
 import {
@@ -16,7 +17,6 @@ import {
 import { messagePreview } from "@/features/chat/api/chat.utils";
 import type {
   ChatMessage,
-  ConversationDetail,
   ConversationDetailApiResponse,
   MessageApiResponse,
 } from "@/features/chat/api/chat.types";
@@ -103,8 +103,9 @@ export const useSendMessage = (publicId: string, currentUserId?: number) => {
       upsertMessageInCache(queryClient, publicId, optimistic);
 
       try {
+        const uploadFile = await prepareImageFile(file);
         const formData = new FormData();
-        formData.append("file", file);
+        formData.append("file", uploadFile, uploadFile.name || "image.jpg");
         if (body?.trim()) formData.append("body", body.trim());
         formData.append("clientMessageId", clientMessageId);
 
@@ -138,13 +139,8 @@ export const useMarkConversationRead = (publicId: string) => {
       });
       return lastReadMessageId;
     },
-    onMutate: (lastReadMessageId) => {
-      bumpInboxConversation(queryClient, publicId, { unreadCount: 0, lastReadMessageId });
-      queryClient.setQueryData<ConversationDetail>(chatKeys.detail(publicId), (prev) =>
-        prev ? { ...prev, unreadCount: 0, lastReadMessageId } : prev,
-      );
-    },
     onSuccess: () => {
+      bumpInboxConversation(queryClient, publicId, { unreadCount: 0 });
       queryClient.invalidateQueries({ queryKey: chatKeys.unread() });
     },
   });

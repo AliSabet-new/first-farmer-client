@@ -6,5 +6,5 @@ type PageProps = {
 
 export default async function BusinessPage({ params }: PageProps) {
   const { slug } = await params;
-  return <BusinessDetailView slug={slug} />;
+  return <BusinessDetailView slug={slug} kind="PRODUCT" />;
 }

@@ -6,5 +6,5 @@ type PageProps = {
 
 export default async function BusinessRequestPage({ params }: PageProps) {
   const { slug } = await params;
-  return <DirectSupplyRequestPageView slug={slug} />;
+  return <DirectSupplyRequestPageView slug={slug} stack="PRODUCT" />;
 }

@@ -1,9 +1,11 @@
 export type SupplierApplicationStatus =
+  | "DRAFT"
   | "PENDING"
   | "APPROVED"
   | "REJECTED"
   | "CHANGES_REQUESTED";
-export type SupplierApplicationCategory = "SUPPLIER" | "DRONE" | "COMBINE" | "INPUTS";
+export type SupplierApplicationCategory = "SUPPLIER" | "DRONE" | "COMBINE";
+export type BusinessKind = "PRODUCT" | "INPUTS";
 export type SupplierRole =
   | "FARMER"
   | "TRADER"
@@ -21,11 +23,14 @@ export type SupplierRole =
   | "OTHER";
 export type BusinessProfileStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED";
 export type ProductOfferStatus = "ACTIVE" | "INACTIVE";
-export type MarketplaceRequestVisibility = "OPEN_BID" | "DIRECT";
+export type MarketplaceRequestVisibility = "OPEN_BID" | "DIRECT" | "OPEN";
 export type MarketplaceRequestStatus =
+  | "PENDING_ADMIN"
   | "OPEN"
+  | "ORDERED"
   | "CLOSED"
   | "CANCELLED"
+  | "EXPIRED"
   | "FULFILLED";
 
 export type MarketplaceRequestApprovalStatus =
@@ -88,10 +93,29 @@ export type SupplierDocument = {
   url?: string;
 };
 
+export type BusinessKindPayload = {
+  schemaVersion?: 1;
+  roles?: string[];
+  activityCategories?: string[];
+  transactionTypes?: string[];
+  paymentTerms?: string[];
+  coverageProvinceIds?: number[];
+  coverageNationwide?: boolean;
+  coverageExport?: boolean;
+  coverageNotes?: string | null;
+  capacityAmount?: number | null;
+  capacityUnit?: string | null;
+  capacityPeriod?: string | null;
+  yearsOfExperience?: number | null;
+  interestTags?: string[];
+};
+
 export type SupplierApplication = {
   id: number;
   userId: number;
   status: SupplierApplicationStatus;
+  kind?: BusinessKind;
+  kindPayload?: BusinessKindPayload | null;
   applicationCategory?: SupplierApplicationCategory;
   displayName: string;
   description?: string | null;
@@ -101,6 +125,7 @@ export type SupplierApplication = {
   instagramUrl?: string | null;
   telegramUrl?: string | null;
   whatsappPhone?: string | null;
+  address?: string | null;
   addressLine?: string | null;
   latitude?: number | string | null;
   longitude?: number | string | null;
@@ -121,7 +146,6 @@ export type SupplierApplication = {
   coverageExport?: boolean;
   interestTags?: string[];
   supplierRoles?: string[];
-  kindPayload?: Record<string, unknown>;
   activityScopes?: string[];
   transactionTypes?: string[];
   cooperationTypes?: string[];
@@ -192,7 +216,7 @@ export type ProductOffer = {
 export type BusinessProduct = {
   id: number;
   title: string | null;
-  price: string | number | null;
+  price?: string | number | null;
   isNegotiable?: boolean;
   coverImage?: string | null;
   cityName?: string | null;
@@ -211,6 +235,13 @@ export type BusinessProduct = {
   capacityAmount?: string | number | null;
   capacityUnit?: SupplierCapacityUnit | string | null;
   capacityPeriod?: SupplierCapacityPeriod | string | null;
+  specLine?: string | null;
+  originRegion?: string | null;
+  variety?: string | null;
+  grade?: string | null;
+  activityCategory?: string | null;
+  brand?: string | null;
+  packSize?: string | null;
 };
 
 export type SupplierCatalogProduct = {
@@ -232,6 +263,18 @@ export type SupplierCatalogProduct = {
   status?: string;
   publishedAt?: string | null;
   category?: { id: number; name: string | null; slug: string | null } | null;
+  variety?: string | null;
+  grade?: string | null;
+  originRegion?: string | null;
+  seasonalityNotes?: string | null;
+  packagingNotes?: string | null;
+  moistureNotes?: string | null;
+  activityCategory?: string | null;
+  brand?: string | null;
+  originType?: string | null;
+  itemCondition?: string | null;
+  packSize?: string | null;
+  specs?: Record<string, string> | null;
 };
 
 export type BusinessType = {
@@ -312,6 +355,7 @@ export type BusinessProfile = PromotionListingFields & {
   instagramUrl?: string | null;
   telegramUrl?: string | null;
   whatsappPhone?: string | null;
+  address?: string | null;
   addressLine?: string | null;
   latitude?: number | null;
   longitude?: number | null;
@@ -396,14 +440,36 @@ export type BusinessProfile = PromotionListingFields & {
   }>;
 };
 
+export type BusinessChildProfile = {
+  businessId: number;
+  status: "ACTIVE" | "INACTIVE";
+  name?: string | null;
+  description?: string | null;
+  roles?: string[];
+  activityCategories?: string[];
+  coverageProvinceIds?: number[];
+  coverageNationwide?: boolean;
+  coverageExport?: boolean;
+  yearsOfExperience?: number | null;
+  interestTags?: string[];
+};
+
 export type MyBusinessesResponse = {
   businesses: BusinessProfile[];
+};
+
+export type MyBusinessHub = {
+  business: BusinessProfile | null;
+  product: BusinessChildProfile | null;
+  inputs: BusinessChildProfile | null;
 };
 
 export type MarketplaceRequest = {
   id: number;
   requesterUserId: number;
-  kind: "PRODUCT" | "PRICE_INQUIRY";
+  kind: "PRODUCT" | "PRICE_INQUIRY" | "RFP";
+  requestKind?: "RFP" | "PRICE_INQUIRY";
+  businessKind?: BusinessKind;
   visibility: MarketplaceRequestVisibility;
   targetBusinessId?: number | null;
   targetBusiness?: {
@@ -414,6 +480,7 @@ export type MarketplaceRequest = {
   catalogProductId?: number | null;
   catalogProduct?: CatalogProduct;
   supplierProductId?: number | null;
+  listingId?: number | null;
   supplierProduct?: {
     id: number;
     title: string;
@@ -444,6 +511,7 @@ export type MarketplaceRequest = {
   acceptedQuantity?: number | string | null;
   remainingQuantity?: number | string | null;
   proposals?: MarketplaceProposal[];
+  bids?: MarketplaceProposal[];
   createdAt: string;
   updatedAt: string;
 };

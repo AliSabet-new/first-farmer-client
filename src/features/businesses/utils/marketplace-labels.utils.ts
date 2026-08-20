@@ -16,6 +16,7 @@ import type {
 } from "@/features/businesses/types";
 
 export const SUPPLIER_APPLICATION_STATUS_LABELS: Record<SupplierApplicationStatus, string> = {
+  DRAFT: "پیش‌نویس",
   PENDING: "در انتظار بررسی",
   APPROVED: "تأیید شده",
   REJECTED: "رد شده",
@@ -23,8 +24,7 @@ export const SUPPLIER_APPLICATION_STATUS_LABELS: Record<SupplierApplicationStatu
 };
 
 export const SUPPLIER_APPLICATION_CATEGORY_LABELS: Record<SupplierApplicationCategory, string> = {
-  SUPPLIER: "تأمین‌کننده محصولات",
-  INPUTS: "تأمین‌کننده نهاده",
+  SUPPLIER: "تأمین‌کننده محصول",
   DRONE: "خدمات پهپاد",
   COMBINE: "خدمات کمباین",
 };
@@ -60,7 +60,7 @@ export const categoriesOccupiedByBusiness = (
   business: BusinessCategorySource,
 ): SupplierApplicationCategory[] => {
   const kind = business.kind ?? business.applicationCategory;
-  if (kind === "SUPPLIER" || kind === "DRONE" || kind === "COMBINE" || kind === "INPUTS") return [kind];
+  if (kind === "SUPPLIER" || kind === "DRONE" || kind === "COMBINE") return [kind];
 
   const equipmentKinds = collectEquipmentKinds(business);
   if (equipmentKinds.size > 0) return [...equipmentKinds];
@@ -93,9 +93,12 @@ export const businessServiceCategoryLabel = (
 };
 
 export const MARKETPLACE_REQUEST_STATUS_LABELS: Record<MarketplaceRequestStatus, string> = {
+  PENDING_ADMIN: "در انتظار تأیید ادمین",
   OPEN: "باز",
+  ORDERED: "سفارش شده",
   CLOSED: "بسته",
   CANCELLED: "لغو شده",
+  EXPIRED: "منقضی شده",
   FULFILLED: "تکمیل شده",
 };
 
@@ -117,6 +120,7 @@ export const MARKETPLACE_PROPOSAL_STATUS_LABELS: Record<MarketplaceProposalStatu
 
 export const MARKETPLACE_VISIBILITY_LABELS: Record<MarketplaceRequestVisibility, string> = {
   OPEN_BID: "مناقصه عمومی",
+  OPEN: "مناقصه عمومی",
   DIRECT: "مستقیم به تأمین‌کننده",
 };
 

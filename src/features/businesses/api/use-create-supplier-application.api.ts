@@ -3,121 +3,100 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { apiForm } from "@/lib/api-client";
+import { api, apiForm } from "@/lib/api-client";
 
 import { supplierApplicationKeys } from "@/features/businesses/api/use-my-supplier-application.api";
+import type { BusinessKind } from "@/features/businesses/business-kind";
 import type { ApiResponse, SupplierApplication } from "@/features/businesses/types";
-import type {
-  SupplierCooperationType,
-  SupplierPaymentTerm,
-  SupplierRole,
-  SupplierTransactionType,
-} from "@/features/suppliers/apply/supplier-apply.constants";
 
 export type CreateSupplierApplicationPayload = {
-  applicationCategory?: "SUPPLIER" | "DRONE" | "COMBINE" | "INPUTS";
-  displayName?: string;
+  kind: BusinessKind;
+  displayName: string;
   description?: string;
   contactPhone: string;
-  contactEmail?: string;
   websiteUrl?: string;
   instagramUrl?: string;
   telegramUrl?: string;
   whatsappPhone?: string;
-  addressLine?: string;
+  cityId: number;
+  address?: string;
   latitude?: number;
   longitude?: number;
-  serviceRadiusKm?: number;
-  operatingHours?: string;
-  offeredServices?: string[];
-  yearsOfExperience?: number;
-  licensesNotes?: string;
-  insuranceNotes?: string;
-  equipmentCapabilities?: Array<"DRONE" | "COMBINE">;
-  provinceId: number;
-  cityId: number;
-  coverageNotes?: string;
-  coverageProvinceIds?: number[];
-  coverageNationwide?: boolean;
-  coverageExport?: boolean;
-  interestTags?: string[];
-  supplierRoles?: SupplierRole[];
-  kindPayload?: Record<string, unknown>;
-  transactionTypes?: SupplierTransactionType[];
-  cooperationTypes?: SupplierCooperationType[];
-  paymentTerms?: SupplierPaymentTerm[];
-  activityScopes?: Array<
-    SupplierTransactionType | SupplierCooperationType | SupplierPaymentTerm
-  >;
+  kindPayload: {
+    schemaVersion: 1;
+    roles: string[];
+    activityCategories: string[];
+    transactionTypes?: string[];
+    paymentTerms?: string[];
+    coverageProvinceIds: number[];
+    coverageNationwide: boolean;
+    coverageExport: boolean;
+    yearsOfExperience?: number | null;
+    interestTags: string[];
+  };
   termsAccepted?: boolean;
-  documents?: File[];
   gallery?: File[];
   logo?: File | null;
   cover?: File | null;
   videoPublicId?: string | null;
   keptGalleryPaths?: string[];
-  keptDocumentPaths?: string[];
 };
 
-const appendOptional = (formData: FormData, key: string, value: string | number | boolean | undefined | null) => {
-  if (value === undefined || value === null || value === "") return;
-  formData.append(key, String(value));
+const toOptionalUrl = (value?: string | null) => {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith("@")) return `https://instagram.com/${trimmed.slice(1)}`;
+  return `https://${trimmed}`;
 };
 
-export const appendSupplierApplicationFields = (
+const toOptionalPhone = (value?: string | null) => {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : undefined;
+};
+
+export const appendBusinessApplicationFields = (
   formData: FormData,
-  payload: Omit<CreateSupplierApplicationPayload, "documents" | "gallery" | "logo" | "cover">,
+  payload: Omit<CreateSupplierApplicationPayload, "gallery" | "logo" | "cover">,
 ) => {
-  formData.append("applicationCategory", payload.applicationCategory ?? "SUPPLIER");
-  appendOptional(formData, "displayName", payload.displayName);
+  formData.append("kind", payload.kind);
+  formData.append("displayName", payload.displayName);
   if (payload.description) formData.append("description", payload.description);
-  if (payload.contactPhone) formData.append("contactPhone", payload.contactPhone);
-  appendOptional(formData, "contactEmail", payload.contactEmail);
-  appendOptional(formData, "websiteUrl", payload.websiteUrl);
-  appendOptional(formData, "instagramUrl", payload.instagramUrl);
-  appendOptional(formData, "telegramUrl", payload.telegramUrl);
-  appendOptional(formData, "whatsappPhone", payload.whatsappPhone);
-  appendOptional(formData, "addressLine", payload.addressLine);
-  appendOptional(formData, "latitude", payload.latitude);
-  appendOptional(formData, "longitude", payload.longitude);
-  appendOptional(formData, "serviceRadiusKm", payload.serviceRadiusKm);
-  appendOptional(formData, "operatingHours", payload.operatingHours);
-  appendOptional(formData, "yearsOfExperience", payload.yearsOfExperience);
-  appendOptional(formData, "licensesNotes", payload.licensesNotes);
-  appendOptional(formData, "insuranceNotes", payload.insuranceNotes);
-  appendOptional(formData, "coverageNationwide", payload.coverageNationwide ?? false);
-  appendOptional(formData, "coverageExport", payload.coverageExport ?? false);
-  appendOptional(formData, "termsAccepted", payload.termsAccepted ?? false);
-  appendOptional(formData, "videoPublicId", payload.videoPublicId);
-  if (payload.provinceId) formData.append("provinceId", String(payload.provinceId));
-  if (payload.cityId) formData.append("cityId", String(payload.cityId));
-  if (payload.coverageNotes) formData.append("coverageNotes", payload.coverageNotes);
-  formData.append("interestTags", JSON.stringify(payload.interestTags ?? []));
-  formData.append("offeredServices", JSON.stringify(payload.offeredServices ?? []));
-  formData.append("supplierRoles", JSON.stringify(payload.supplierRoles ?? []));
-  formData.append("kindPayload", JSON.stringify(payload.kindPayload ?? {}));
-  formData.append("transactionTypes", JSON.stringify(payload.transactionTypes ?? []));
-  formData.append("cooperationTypes", JSON.stringify(payload.cooperationTypes ?? []));
-  formData.append("paymentTerms", JSON.stringify(payload.paymentTerms ?? []));
-  formData.append("activityScopes", JSON.stringify(payload.activityScopes ?? []));
-  formData.append("coverageProvinceIds", JSON.stringify(payload.coverageProvinceIds ?? []));
-  formData.append(
-    "equipmentCapabilities",
-    JSON.stringify(payload.equipmentCapabilities ?? []),
-  );
+  formData.append("contactPhone", payload.contactPhone);
+  const websiteUrl = toOptionalUrl(payload.websiteUrl);
+  const instagramUrl = toOptionalUrl(payload.instagramUrl);
+  const telegramUrl = toOptionalUrl(payload.telegramUrl);
+  const whatsappPhone = toOptionalPhone(payload.whatsappPhone);
+  if (websiteUrl) formData.append("websiteUrl", websiteUrl);
+  if (instagramUrl) formData.append("instagramUrl", instagramUrl);
+  if (telegramUrl) formData.append("telegramUrl", telegramUrl);
+  if (whatsappPhone) formData.append("whatsappPhone", whatsappPhone);
+  if (payload.address) formData.append("address", payload.address);
+  formData.append("cityId", String(payload.cityId));
+  if (payload.latitude != null) formData.append("latitude", String(payload.latitude));
+  if (payload.longitude != null) formData.append("longitude", String(payload.longitude));
+  formData.append("kindPayload", JSON.stringify(payload.kindPayload));
+  if (payload.videoPublicId) formData.append("videoPublicId", payload.videoPublicId);
+  if (payload.keptGalleryPaths) {
+    formData.append("galleryPaths", JSON.stringify(payload.keptGalleryPaths));
+  }
 };
 
 export const appendSupplierMediaFiles = (
   formData: FormData,
-  payload: Pick<CreateSupplierApplicationPayload, "documents" | "gallery" | "logo" | "cover" | "keptGalleryPaths">,
+  payload: Pick<CreateSupplierApplicationPayload, "gallery" | "logo" | "cover">,
 ) => {
-  for (const file of payload.documents ?? []) formData.append("documents", file);
   for (const file of payload.gallery ?? []) formData.append("gallery", file);
   if (payload.logo) formData.append("logo", payload.logo);
   if (payload.cover) formData.append("cover", payload.cover);
-  if (payload.keptGalleryPaths) {
-    formData.append("keptGalleryPaths", JSON.stringify(payload.keptGalleryPaths));
-  }
+};
+
+const submitApplication = async (id: number, termsAccepted = true) => {
+  const response = await api.post<ApiResponse<SupplierApplication>, { termsAccepted: boolean }>(
+    `/business-applications/${id}/submit`,
+    { body: { termsAccepted } },
+  );
+  return response.data;
 };
 
 export const useCreateSupplierApplication = () => {
@@ -126,12 +105,19 @@ export const useCreateSupplierApplication = () => {
   return useMutation({
     mutationFn: async (payload: CreateSupplierApplicationPayload) => {
       const formData = new FormData();
-      appendSupplierApplicationFields(formData, payload);
+      appendBusinessApplicationFields(formData, payload);
       appendSupplierMediaFiles(formData, payload);
 
-      return apiForm.post<ApiResponse<SupplierApplication>>("/supplier-applications", {
+      const created = await apiForm.post<ApiResponse<SupplierApplication>>("/business-applications", {
         body: formData,
       });
+      const application = created.data;
+      if (!application?.id) return created;
+      if (payload.termsAccepted) {
+        const submitted = await submitApplication(application.id, true);
+        return { ...created, data: submitted ?? application };
+      }
+      return created;
     },
     onSuccess: () => {
       toast.success("درخواست تأمین‌کننده با موفقیت ثبت شد");

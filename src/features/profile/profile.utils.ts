@@ -6,12 +6,42 @@ export type ProfileNameFields = {
   phone?: string | null;
 };
 
+const sameOriginPublicPath = (url: URL) => {
+  if (!url.pathname.startsWith("/public/")) return null;
+  return `${url.pathname}${url.search}`;
+};
+
+const toBrowserSafeUrl = (raw: string) => {
+  try {
+    const url = new URL(raw);
+    const publicPath = sameOriginPublicPath(url);
+    if (publicPath) return publicPath;
+
+    if (
+      typeof window !== "undefined" &&
+      window.location.protocol === "https:" &&
+      url.protocol === "http:"
+    ) {
+      url.protocol = "https:";
+    }
+
+    return url.toString();
+  } catch {
+    return raw;
+  }
+};
+
 /**
- * Build an absolute storage URL for next/image (requires remotePatterns in next.config).
+ * Build a browser-safe media URL. `/public/...` is rewritten to the API
+ * (see next.config) so production HTTPS does not hit mixed-content / missing
+ * next/image remotePatterns the way localhost does.
  */
 export const resolveStorageUrl = (value?: string | null): string | null => {
   if (!value?.trim()) return null;
-  if (value.startsWith("http://") || value.startsWith("https://")) return value;
+  if (value.startsWith("blob:") || value.startsWith("data:")) return value;
+  if (value.startsWith("http://") || value.startsWith("https://")) {
+    return toBrowserSafeUrl(value);
+  }
 
   const normalized = value
     .trim()
@@ -19,11 +49,15 @@ export const resolveStorageUrl = (value?: string | null): string | null => {
     .replace(/^\.\//, "")
     .replace(/^\/+/, "");
 
+  if (normalized.startsWith("public/")) {
+    return `/${normalized}`;
+  }
+
   if (!STORAGE_URL?.trim()) {
     return `/${normalized}`;
   }
 
-  return `${STORAGE_URL.replace(/\/$/, "")}/${normalized}`;
+  return toBrowserSafeUrl(`${STORAGE_URL.replace(/\/$/, "")}/${normalized}`);
 };
 
 export const profileDisplayName = (user?: ProfileNameFields | null): string => {

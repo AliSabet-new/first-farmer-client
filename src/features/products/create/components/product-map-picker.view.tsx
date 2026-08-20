@@ -6,12 +6,21 @@ import { LocateFixed, Maximize2, X } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { cn } from "@/lib/utils";
-import { FORM_MAP_STYLE, IRAN_CENTER } from "@/features/map/map.utils";
+import { FORM_MAP_STYLE, IRAN_BOUNDS, IRAN_CENTER } from "@/features/map/map.utils";
 
 const DEFAULT_CENTER = { latitude: IRAN_CENTER.latitude, longitude: IRAN_CENTER.longitude };
 const PREVIEW_ZOOM = 14;
-/** Country-level view of Iran until a pin is chosen. */
-const EMPTY_ZOOM = IRAN_CENTER.zoom;
+/** Country-level view of Iran, slightly closer than the main map. */
+const EMPTY_ZOOM = IRAN_CENTER.zoom - 0.2;
+
+const fitIranOverview = (map: {
+  fitBounds: (bounds: typeof IRAN_BOUNDS, options?: { padding?: number; duration?: number }) => void;
+  getZoom: () => number;
+  setZoom: (zoom: number) => void;
+}) => {
+  map.fitBounds(IRAN_BOUNDS, { padding: 12, duration: 0 });
+  map.setZoom(map.getZoom() + 0.5);
+};
 
 const ProductMapMarker = ({ label = "محصول" }: { label?: string }) => (
   <div className="relative flex flex-col items-center">
@@ -162,6 +171,9 @@ export const ProductMapPicker = ({
                 longitude: center.longitude,
                 zoom: hasPin ? PREVIEW_ZOOM : EMPTY_ZOOM,
               }}
+              onLoad={(event) => {
+                if (!hasPin) fitIranOverview(event.target);
+              }}
               mapStyle={FORM_MAP_STYLE}
               style={{ width: "100%", height: "180px" }}
               scrollZoom={false}
@@ -225,6 +237,16 @@ export const ProductMapPicker = ({
           <div className="relative min-h-0 flex-1">
             <Map
               {...viewState}
+              onLoad={(event) => {
+                if (!hasPin) {
+                  fitIranOverview(event.target);
+                  const centerLngLat = event.target.getCenter();
+                  setDraftCenter({
+                    latitude: centerLngLat.lat,
+                    longitude: centerLngLat.lng,
+                  });
+                }
+              }}
               onMove={(event) => setViewState(event.viewState)}
               onMoveEnd={(event) => {
                 const { latitude: lat, longitude: lng } = event.viewState;

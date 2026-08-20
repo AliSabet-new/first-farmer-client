@@ -20,75 +20,34 @@ export const adminSidebarConfig: AppSidebarProps = {
       label: "بازار عمده",
       items: [
         {
-          title: "پیش‌درخواست خرید",
+          title: "پیش‌درخواست محصول",
           url: "/admin/marketplace-requests",
+          icon: "ShoppingBag",
+        },
+        {
+          title: "پیش‌درخواست نهاده",
+          url: "/admin/inputs-marketplace-requests",
           icon: "ShoppingBag",
         },
       ],
     },
     {
-      label: "تأمین‌کننده محصول",
+      label: "تأمین‌کنندگان",
       items: [
         {
-          title: "عضویت تأمین‌کننده",
+          title: "عضویت محصول",
           url: "/admin/supplier-applications",
           icon: "FileText",
         },
-        { title: "تأمین‌کنندگان", url: "/admin/businesses", icon: "Store" },
-        {
-          title: "اعتبار تأمین‌کننده",
-          url: "/admin/supplier-trust-verifications",
-          icon: "Shield",
-        },
-      ],
-    },
-    {
-      label: "تأمین‌کننده نهاده",
-      items: [
         {
           title: "عضویت نهاده",
           url: "/admin/inputs-applications",
           icon: "FileText",
         },
-      ],
-    },
-    {
-      label: "پهپاد",
-      items: [
         {
-          title: "عضویت پهپاد",
-          url: "/admin/drone-applications",
-          icon: "FileText",
-        },
-        {
-          title: "کسب‌وکارهای پهپاد",
-          url: "/admin/drone-businesses",
-          icon: "Store",
-        },
-        {
-          title: "ناوگان پهپاد",
-          url: "/admin/equipment/drone",
-          icon: "Package",
-        },
-      ],
-    },
-    {
-      label: "کمباین",
-      items: [
-        {
-          title: "عضویت کمباین",
-          url: "/admin/combine-applications",
-          icon: "FileText",
-        },
-        {
-          title: "کسب‌وکارهای کمباین",
-          url: "/admin/combine-businesses",
-          icon: "Store",
-        },
-        {
-          title: "ناوگان کمباین",
-          url: "/admin/equipment/combine",
-          icon: "Package",
+          title: "اعتبار تأمین‌کننده",
+          url: "/admin/supplier-trust-verifications",
+          icon: "Shield",
         },
       ],
     },

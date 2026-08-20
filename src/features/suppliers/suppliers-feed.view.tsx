@@ -31,37 +31,50 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBusinessesFeed } from "@/features/businesses/api/use-businesses-feed.api";
 import type { SupplierFeedSort } from "@/features/businesses/api/use-businesses-feed.api";
-import type {
-  BusinessProfile,
-  SupplierRole,
-} from "@/features/businesses/types";
+import type { BusinessKind } from "@/features/businesses/business-kind";
+import { BUSINESS_KIND_LABELS } from "@/features/businesses/business-kind";
+import type { BusinessProfile } from "@/features/businesses/types";
 import { resolveBusinessDisplayName } from "@/features/businesses/utils/business-display-name";
 import { normalizeBusinessProductToCardItem } from "@/features/businesses/utils/business-product-card.utils";
 import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
 import {
-  SUPPLIER_ROLE_LABELS,
-  SUPPLIER_ROLES,
+  INPUTS_SUPPLIER_ROLE_LABELS,
+  INPUTS_SUPPLIER_ROLES,
+  PRODUCT_SUPPLIER_ROLE_LABELS,
+  PRODUCT_SUPPLIER_ROLES,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import {
   profileInitials,
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
+import { useProfile } from "@/features/profile/api/use-profile.api";
 import { cn } from "@/lib/utils";
 import { asStringList } from "@/lib/as-string-list";
 import { Z_INDEX } from "@/constants";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
-import { useProfile } from "@/features/profile/api/use-profile.api";
+import { supplyRequestCopy } from "@/features/marketplace/components/supply-request-form.shared";
 
 const PRODUCT_PREVIEW_COUNT = 3;
 
-const ROLE_FILTERS: Array<{ id: "ALL" | SupplierRole; label: string }> = [
-  { id: "ALL", label: "همه" },
-  ...SUPPLIER_ROLES.map((role) => ({
-    id: role as SupplierRole,
-    label: SUPPLIER_ROLE_LABELS[role],
-  })),
-];
+const roleFiltersFor = (kind: BusinessKind) => {
+  if (kind === "INPUTS") {
+    return [
+      { id: "ALL" as const, label: "همه" },
+      ...INPUTS_SUPPLIER_ROLES.map((role) => ({
+        id: role,
+        label: INPUTS_SUPPLIER_ROLE_LABELS[role],
+      })),
+    ];
+  }
+  return [
+    { id: "ALL" as const, label: "همه" },
+    ...PRODUCT_SUPPLIER_ROLES.map((role) => ({
+      id: role,
+      label: PRODUCT_SUPPLIER_ROLE_LABELS[role],
+    })),
+  ];
+};
 
 type SupplierSort = SupplierFeedSort;
 
@@ -81,9 +94,11 @@ const formatScore = (score: number) =>
     maximumFractionDigits: 1,
   });
 
-const resolveRoleLine = (roles: unknown) => {
+const resolveRoleLine = (roles: unknown, kind: BusinessKind) => {
+  const labelsMap =
+    kind === "INPUTS" ? INPUTS_SUPPLIER_ROLE_LABELS : PRODUCT_SUPPLIER_ROLE_LABELS;
   const labels = asStringList(roles)
-    .map((role) => SUPPLIER_ROLE_LABELS[role as SupplierRole] ?? role)
+    .map((role) => labelsMap[role as keyof typeof labelsMap] ?? role)
     .filter(Boolean)
     .slice(0, 2);
   if (labels.length === 0) return null;
@@ -98,13 +113,15 @@ const getBusinessScore = (business: BusinessProfile) => {
 const getBusinessProductsCount = (business: BusinessProfile) =>
   business.productsCount ?? business.products?.length ?? 0;
 
-export const SuppliersFeedView = () => {
+export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind }) => {
   const router = useRouter();
   const goBack = useNavigateBack("/");
+  const requestCopy = supplyRequestCopy(kind === "INPUTS" ? "INPUTS" : "PRODUCT");
+  const requestHref = kind === "INPUTS" ? "/inputs/request" : "/suppliers/request";
   const { isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
   const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState<"ALL" | SupplierRole>("ALL");
+  const [roleFilter, setRoleFilter] = useState<"ALL" | string>("ALL");
   const [sortBy, setSortBy] = useState<SupplierSort>("default");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [hasProductsOnly, setHasProductsOnly] = useState(false);
@@ -120,30 +137,31 @@ export const SuppliersFeedView = () => {
     canLoadMore,
     isFetchingNextPage,
     fetchNextPage,
-  } = useBusinessesFeed({
-    search: debouncedSearch.trim() || undefined,
-    supplierRole: roleFilter,
-    verified: verifiedOnly,
-    hasProducts: hasProductsOnly,
-    sort: sortBy,
-  });
+  } = useBusinessesFeed(
+    {
+      search: debouncedSearch.trim() || undefined,
+      sort: sortBy,
+    },
+    kind,
+  );
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(0);
 
-  const selectRoleFilter = (role: "ALL" | SupplierRole) => {
+  const selectRoleFilter = (role: "ALL" | string) => {
     setRoleFilter(role);
   };
+  const ROLE_FILTERS = roleFiltersFor(kind);
 
   const openSupplyRequest = () => {
     if (profileLoading) return;
     if (!isAuthenticated) {
       window.location.assign(
-        `/auth/signin?backlink=${encodeURIComponent("/suppliers/request")}`,
+        `/auth/signin?backlink=${encodeURIComponent(requestHref)}`,
       );
       return;
     }
-    router.push("/suppliers/request");
+    router.push(requestHref);
   };
 
   const openFilterSheet = () => {
@@ -237,7 +255,7 @@ export const SuppliersFeedView = () => {
           </button>
 
           <h1 className="text-[15px] font-bold tracking-tight text-[#1a1c1a]">
-            تأمین‌کنندگان
+            {kind === "INPUTS" ? "تأمین‌کنندگان نهاده" : "تأمین‌کنندگان محصول"}
           </h1>
 
           <button
@@ -391,7 +409,9 @@ export const SuppliersFeedView = () => {
             <p className="mt-1.5 text-xs leading-5 text-[#6e7a6f]">
               {hasQueryOrFilter
                 ? "فیلتر یا عبارت دیگری را امتحان کنید"
-                : "می‌توانید درخواست تأمین ثبت کنید تا تأمین‌کنندگان به شما پیشنهاد دهند"}
+                : kind === "INPUTS"
+                  ? "می‌توانید درخواست نهاده ثبت کنید تا تأمین‌کنندگان به شما پیشنهاد دهند"
+                  : "می‌توانید درخواست تأمین ثبت کنید تا تأمین‌کنندگان به شما پیشنهاد دهند"}
             </p>
             {hasQueryOrFilter ? (
               <Button
@@ -406,7 +426,7 @@ export const SuppliersFeedView = () => {
                 className="mt-5 rounded-xl bg-[#006a37] hover:bg-[#005229]"
                 onClick={openSupplyRequest}
               >
-                ثبت درخواست تأمین
+                {requestCopy.emptyCta}
               </Button>
             )}
           </div>
@@ -422,9 +442,14 @@ export const SuppliersFeedView = () => {
         <div className="divide-y divide-[#e5eae6] bg-white pb-2">
           {items.map((business, index) => (
             <div key={business.id}>
-              <SupplierCard business={business} aboveFold={index === 0} />
+              <SupplierCard kind={kind} business={business} aboveFold={index === 0} />
               {index === 0 ? (
-                <SupplyRequestBanner onRequest={openSupplyRequest} />
+                <SupplyRequestBanner
+                  onRequest={openSupplyRequest}
+                  title={requestCopy.bannerTitle}
+                  body={requestCopy.bannerBody}
+                  cta={requestCopy.bannerCta}
+                />
               ) : null}
             </div>
           ))}
@@ -606,19 +631,24 @@ export const SuppliersFeedView = () => {
   );
 };
 
-const SupplyRequestBanner = ({ onRequest }: { onRequest: () => void }) => (
+const SupplyRequestBanner = ({
+  onRequest,
+  title,
+  body,
+  cta,
+}: {
+  onRequest: () => void;
+  title: string;
+  body: string;
+  cta: string;
+}) => (
   <section className="relative mx-4 my-3.5 overflow-hidden rounded-2xl bg-linear-to-l from-[#006a37] to-[#0B8F4D] p-4 text-white shadow-[0_8px_24px_rgba(0,106,55,0.16)]">
     <div className="pointer-events-none absolute -left-8 -top-10 size-32 rounded-full bg-white/10" />
     <div className="pointer-events-none absolute -bottom-12 left-16 size-28 rounded-full bg-white/5" />
 
     <div className="relative min-w-0">
-      <h2 className="text-[15px] font-bold leading-7">
-        نیاز به تأمین عمده دارید؟
-      </h2>
-      <p className="mt-2 text-[12px] leading-6 text-white/85">
-        درخواست تأمین خود را ثبت کنید تا تأمین‌کنندگان معتبر اول کشاورز، متناسب
-        با نیاز شما، پیشنهادهای خود را ارسال کنند.
-      </p>
+      <h2 className="text-[15px] font-bold leading-7">{title}</h2>
+      <p className="mt-2 text-[12px] leading-6 text-white/85">{body}</p>
     </div>
 
     <button
@@ -626,16 +656,18 @@ const SupplyRequestBanner = ({ onRequest }: { onRequest: () => void }) => (
       onClick={onRequest}
       className="relative mt-4 flex h-10 w-full items-center justify-center rounded-xl bg-white text-[13px] font-bold text-[#006a37] shadow-sm transition hover:bg-white/95 active:scale-[0.99]"
     >
-      درخواست تأمین
+      {cta}
     </button>
   </section>
 );
 
 const SupplierCard = ({
   business,
+  kind = "PRODUCT",
   aboveFold = false,
 }: {
   business: BusinessProfile;
+  kind?: BusinessKind;
   aboveFold?: boolean;
 }) => {
   const owner = business.owner;
@@ -652,7 +684,7 @@ const SupplierCard = ({
     .join("، ");
   const products = business.products ?? [];
   const productsCount = business.productsCount ?? products.length;
-  const roleLine = resolveRoleLine(business.supplierRoles);
+  const roleLine = resolveRoleLine(business.supplierRoles, kind);
   const trustLevel = business.trustLevel ?? (owner?.isVerified ? 1 : 0);
   const reviewsCount =
     business.stats?.reviewsCount ?? business.stats?.reviewCount ?? 0;
@@ -671,7 +703,7 @@ const SupplierCard = ({
 
   return (
     <Link
-      href={`/businesses/${business.slug}`}
+      href={kind === "INPUTS" ? `/inputs/${business.slug}` : `/suppliers/${business.slug}`}
       className="group block bg-white px-4 py-4 transition active:bg-[#f7f8f6]"
     >
       <div className="mb-3.5 flex items-start gap-3">

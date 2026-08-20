@@ -27,6 +27,7 @@ import {
   formatPrice,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { formatMarketplaceDateTime } from "@/features/marketplace/marketplace-request.utils";
+import type { BusinessKind } from "@/features/businesses/business-kind";
 
 type AdminMarketplaceRequestRow = MarketplaceRequest & {
   userName?: string | null;
@@ -51,9 +52,24 @@ const APPROVAL_OPTIONS = [
   })),
 ];
 
-const RESOURCE = "marketplace/requests";
+const STACK_COPY: Record<BusinessKind, { title: string; description: string; empty: string; resource: string }> = {
+  PRODUCT: {
+    title: "پیش‌درخواست‌های محصول",
+    description: "تأیید پیش‌درخواست کشاورز قبل از نمایش به تأمین‌کنندگان محصول",
+    empty: "پیش‌درخواست محصولی با این فیلتر نیست.",
+    resource: "product-supply/requests",
+  },
+  INPUTS: {
+    title: "پیش‌درخواست‌های نهاده",
+    description: "تأیید پیش‌درخواست کشاورز قبل از نمایش به تأمین‌کنندگان نهاده",
+    empty: "پیش‌درخواست نهاده‌ای با این فیلتر نیست.",
+    resource: "inputs-supply/requests",
+  },
+};
 
-export const AdminMarketplaceRequestsPage = () => {
+export const AdminMarketplaceRequestsPage = ({ stack = "PRODUCT" }: { stack?: BusinessKind }) => {
+  const copy = STACK_COPY[stack];
+  const resource = copy.resource;
   const queryClient = useQueryClient();
   const { openEdit, recordId, close } = useAdminUrlSheet();
   const [pageIndex, setPageIndex] = useState(0);
@@ -71,9 +87,9 @@ export const AdminMarketplaceRequestsPage = () => {
   }, [recordId]);
 
   const listQuery = useQuery({
-    queryKey: ["admin", "marketplace-requests", pageIndex, debouncedSearch, approvalFilter],
+    queryKey: ["admin", "marketplace-requests", stack, pageIndex, debouncedSearch, approvalFilter],
     queryFn: async () => {
-      const response = await adminApi.list<AdminMarketplaceRequestRow>(RESOURCE, {
+      const response = await adminApi.list<AdminMarketplaceRequestRow>(resource, {
         page: pageIndex,
         limit: PAGE_SIZE,
         search: debouncedSearch || undefined,
@@ -84,19 +100,22 @@ export const AdminMarketplaceRequestsPage = () => {
   });
 
   const detailQuery = useQuery({
-    queryKey: ["admin", "marketplace-requests", "detail", recordId],
+    queryKey: ["admin", "marketplace-requests", stack, "detail", recordId, listQuery.data],
     enabled: recordId != null,
     queryFn: async () => {
-      const response = await adminApi.one<AdminMarketplaceRequestDetail>(RESOURCE, recordId!);
-      return response.data;
+      const rows = listQuery.data?.data ?? [];
+      return rows.find((row) => row.id === recordId) ?? null;
     },
   });
 
   const reviewMutation = useMutation({
     mutationFn: async (body: { approvalStatus: "APPROVED" | "REJECTED"; note?: string }) => {
-      return adminApi.patch<AdminMarketplaceRequestDetail, typeof body>(
-        `${RESOURCE}/${recordId}/approval`,
-        body,
+      return adminApi.post<AdminMarketplaceRequestDetail, { action: "APPROVE" | "REJECT"; reason?: string }>(
+        `${resource}/${recordId}/review`,
+        {
+          action: body.approvalStatus === "APPROVED" ? "APPROVE" : "REJECT",
+          reason: body.note,
+        },
       );
     },
     onSuccess: async (_data, variables) => {
@@ -175,8 +194,8 @@ export const AdminMarketplaceRequestsPage = () => {
   return (
     <section className="space-y-4" dir="rtl">
       <AdminPageHeader
-        title="پیش‌درخواست‌های خرید"
-        description="تأیید پیش‌درخواست کشاورز قبل از نمایش به تأمین‌کنندگان و مشاهده پیشنهادها"
+        title={copy.title}
+        description={copy.description}
       />
 
       <div className="max-w-sm">
@@ -215,7 +234,7 @@ export const AdminMarketplaceRequestsPage = () => {
           emptyState: {
             icon: ClipboardList,
             title: "درخواستی یافت نشد",
-            description: "پیش‌درخواستی با این فیلتر نیست.",
+            description: copy.empty,
           },
         }}
       />

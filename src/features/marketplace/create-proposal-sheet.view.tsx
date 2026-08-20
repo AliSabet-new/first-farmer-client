@@ -32,6 +32,7 @@ type CreateProposalSheetProps = {
   unit?: PriceUnit | null;
   supplierProductId?: number | null;
   isPriceInquiry?: boolean;
+  stack?: "PRODUCT" | "INPUTS";
 };
 
 export const CreateProposalSheet = ({
@@ -44,8 +45,9 @@ export const CreateProposalSheet = ({
   unit,
   supplierProductId,
   isPriceInquiry = false,
+  stack = "PRODUCT",
 }: CreateProposalSheetProps) => {
-  const { mutate: createProposal, isPending } = useCreateProposal();
+  const { mutate: createProposal, isPending } = useCreateProposal(stack);
   const [businessId, setBusinessId] = useState(businesses[0]?.id ?? 0);
   const [price, setPrice] = useState("");
   const [message, setMessage] = useState("");
@@ -76,7 +78,8 @@ export const CreateProposalSheet = ({
         message: message.trim() || undefined,
         deliveryDays: deliveryDays ? Number(deliveryDays) : undefined,
         availableQty: Number.isFinite(qty) && qty > 0 ? qty : undefined,
-        supplierProductId: supplierProductId ?? undefined,
+        listingId: supplierProductId ?? undefined,
+        stack,
       },
       {
         onSuccess: () => {

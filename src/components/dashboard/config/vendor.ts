@@ -10,11 +10,12 @@ export const vendorSidebarConfig: AppSidebarProps = {
   },
   linkItems: [],
   menuItems: [
-    {
-      title: "کسب‌وکارهای من",
-      url: "/profile/business",
-      icon: "BarChart3",
-    },
+    // Hidden until business APIs are ready
+    // {
+    //   title: "کسب‌وکارهای من",
+    //   url: "/profile/business",
+    //   icon: "BarChart3",
+    // },
     {
       title: "سفارش‌های دریافتی",
       url: "/profile/orders?role=supplier",

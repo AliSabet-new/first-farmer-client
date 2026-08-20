@@ -1,5 +1,9 @@
-import { AdminBusinessesPage } from "@/features/admin";
+import { notFound } from "next/navigation";
+
+// Hidden until business APIs are ready
+// import { AdminBusinessesPage } from "@/features/admin";
 
 export default function Page() {
-  return <AdminBusinessesPage category="DRONE" />;
+  notFound();
+  // return <AdminBusinessesPage category="DRONE" />;
 }

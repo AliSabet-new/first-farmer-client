@@ -98,7 +98,7 @@ export const clearSpecialtyDraft = (businessId: number) => {
 
 export const buildPrefillShared = (
   trust: SupplierTrustSummary | undefined,
-  business: BusinessProfile | undefined,
+  business: BusinessProfile | null | undefined,
   draft?: SharedSpecialtyState | null,
 ): SharedSpecialtyState => {
   const profile = trust?.prefill?.specialtyProfile;

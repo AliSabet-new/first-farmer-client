@@ -6,19 +6,7 @@ export const PROMOTION_TIER = {
   SPECIAL_SALE: 4,
 } as const;
 
-/** Pin window: upgrade = 24h, quick sale = 48h. */
-export const PROMOTION_PIN_HOURS = {
-  UPGRADE: 24,
-  QUICK_SALE: 48,
-} as const;
-
-export const isPromotionPinActive = (until?: string | null, now = Date.now()): boolean => {
-  if (!until) return false;
-  const time = new Date(until).getTime();
-  return Number.isFinite(time) && time > now;
-};
-
-export type PromotionBadgeTone = "upgrade" | "quick" | "special";
+export type PromotionBadgeTone = "upgrade" | "discount" | "quick" | "special";
 
 export const getPromotionBadgeTone = (tier?: number | null): PromotionBadgeTone | null => {
   switch (tier) {
@@ -26,6 +14,8 @@ export const getPromotionBadgeTone = (tier?: number | null): PromotionBadgeTone 
       return "quick";
     case PROMOTION_TIER.SPECIAL_SALE:
       return "special";
+    case PROMOTION_TIER.DISCOUNT:
+      return "discount";
     case PROMOTION_TIER.UPGRADE:
       return "upgrade";
     default:
@@ -39,6 +29,8 @@ export const promotionBadgeClassName = (tone: PromotionBadgeTone): string => {
       return "bg-red-500 text-white";
     case "special":
       return "bg-purple-100 text-purple-700";
+    case "discount":
+      return "bg-blue-100 text-blue-700";
     default:
       return "bg-green-100 text-green-700";
   }

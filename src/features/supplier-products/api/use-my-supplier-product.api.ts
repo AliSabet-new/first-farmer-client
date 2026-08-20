@@ -4,12 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
 import type { ApiResponse, PriceUnit, SupplierCapacityPeriod } from "@/features/businesses/types";
+import type { BusinessKind } from "@/features/businesses/business-kind";
+import { listingOwnerPath } from "@/features/businesses/api/listing-owner-path";
 import { supplierProductKeys } from "@/features/supplier-products/api/supplier-product.keys";
 
 export type MySupplierProductDetail = {
   id: number;
   businessId: number;
-  categoryId: number;
+  categoryId?: number | null;
   catalogProductId?: number | null;
   title: string;
   description?: string | null;
@@ -24,6 +26,16 @@ export type MySupplierProductDetail = {
   capacityNotes?: string | null;
   seasonalityNotes?: string | null;
   packagingNotes?: string | null;
+  variety?: string | null;
+  grade?: string | null;
+  originRegion?: string | null;
+  moistureNotes?: string | null;
+  activityCategory?: string | null;
+  brand?: string | null;
+  originType?: string | null;
+  itemCondition?: string | null;
+  packSize?: string | null;
+  specs?: Record<string, string> | null;
   status?: "ACTIVE" | "INACTIVE" | string;
   coverImage?: string | null;
   category?: { id: number; name: string | null; slug: string | null } | null;
@@ -38,18 +50,15 @@ export type MySupplierProductDetail = {
 
 export const useMySupplierProduct = (
   productId: number,
-  options?: { businessId?: number; enabled?: boolean },
+  options?: { businessId?: number; kind?: BusinessKind; enabled?: boolean },
 ) => {
-  const businessId = options?.businessId;
+  const kind = options?.kind ?? "PRODUCT";
   return useQuery({
-    queryKey: [...supplierProductKeys.mineOne(productId), businessId ?? null],
+    queryKey: [...supplierProductKeys.mineOne(productId, kind), options?.businessId ?? null],
     enabled: productId > 0 && (options?.enabled ?? true),
     queryFn: async () => {
       const response = await api.get<ApiResponse<MySupplierProductDetail>>(
-        `/supplier-products/mine/${productId}`,
-        {
-          params: businessId ? { businessId } : undefined,
-        },
+        `${listingOwnerPath(kind)}/${productId}`,
       );
       return response.data;
     },

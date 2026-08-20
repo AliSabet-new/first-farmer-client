@@ -76,50 +76,43 @@ const fetchOwnerProductsForBusiness = async (input: {
   return { items, total };
 };
 
-export const useBusinessBySlug = (slug: string) => {
+export const useBusinessBySlug = (slug: string, kind: "PRODUCT" | "INPUTS" = "PRODUCT") => {
   return useQuery({
-    queryKey: ["business", slug],
+    queryKey: ["business", kind, slug],
     enabled: Boolean(slug),
     queryFn: async () => {
-      const response = await api.get<ApiResponse<BusinessDetail>>(`/businesses/${slug}`);
-      return response.data;
+      const path = kind === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`;
+      const response = await api.get<ApiResponse<BusinessDetail & { listings?: SupplierCatalogProduct[] }>>(
+        path,
+      );
+      const data = response.data;
+      if (!data) return data;
+      const listings = data.products ?? data.listings ?? [];
+      const products: BusinessProduct[] = listings.map((item) => {
+        const listingPrice = "price" in item ? item.price : null;
+        const basePrice = item.basePrice ?? null;
+        return {
+          ...item,
+          title: item.title ?? null,
+          kind: "SUPPLIER_CATALOG",
+          basePrice,
+          price: listingPrice ?? basePrice,
+          priceOnRequest: basePrice == null && listingPrice == null,
+        } as BusinessProduct;
+      });
+      return {
+        ...data,
+        products,
+      };
     },
     staleTime: 60_000,
   });
 };
 
 const fetchSupplierProductsForBusiness = async (
-  businessId: number,
-  location?: { cityName?: string | null; provinceName?: string | null },
-) => {
-  const limit = 50;
-  let page = 0;
-  let hasNextPage = true;
-  const items: BusinessProductCardItem[] = [];
-  let total = 0;
-
-  while (hasNextPage) {
-    const response = await api.get<SupplierProductsResponse>("/supplier-products", {
-      params: {
-        businessId,
-        page,
-        limit,
-      },
-    });
-
-    const payload = response.data;
-    items.push(
-      ...(payload?.data ?? []).map((product) =>
-        normalizeSupplierCatalogProductToCardItem(product, location),
-      ),
-    );
-    total = payload?.pagination.total ?? items.length;
-    hasNextPage = payload?.pagination.hasNextPage ?? false;
-    page += 1;
-  }
-
-  return { items, total };
-};
+  _businessId: number,
+  _location?: { cityName?: string | null; provinceName?: string | null },
+) => ({ items: [] as BusinessProductCardItem[], total: 0 });
 
 export const useBusinessSupplierProducts = (
   businessId: number | undefined,

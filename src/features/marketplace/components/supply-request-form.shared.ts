@@ -2,13 +2,25 @@ import type { UseFormReturn } from "react-hook-form";
 
 import type { PriceUnit } from "@/features/businesses/types";
 import { PRICE_UNIT_LABELS } from "@/features/businesses/utils/marketplace-labels.utils";
-import type { CreateMarketplaceRequestPayload } from "@/features/marketplace/api/use-marketplace.api";
+import type { CreateMarketplaceRequestPayload, SupplyStack } from "@/features/marketplace/api/use-marketplace.api";
+import {
+  INPUTS_ACTIVITY_CATEGORIES,
+  INPUTS_ACTIVITY_CATEGORY_LABELS,
+} from "@/features/suppliers/apply/supplier-apply.constants";
 
 export const QUANTITY_UNITS: Array<{ id: PriceUnit; label: string }> = [
   { id: "KG", label: PRICE_UNIT_LABELS.KG },
   { id: "TON", label: PRICE_UNIT_LABELS.TON },
   { id: "BOX", label: PRICE_UNIT_LABELS.BOX },
   { id: "BASKET", label: PRICE_UNIT_LABELS.BASKET },
+  { id: "CARTON", label: PRICE_UNIT_LABELS.CARTON },
+];
+
+export const INPUTS_QUANTITY_UNITS: Array<{ id: PriceUnit; label: string }> = [
+  { id: "KG", label: PRICE_UNIT_LABELS.KG },
+  { id: "TON", label: PRICE_UNIT_LABELS.TON },
+  { id: "UNIT", label: PRICE_UNIT_LABELS.UNIT },
+  { id: "BOX", label: PRICE_UNIT_LABELS.BOX },
   { id: "CARTON", label: PRICE_UNIT_LABELS.CARTON },
 ];
 
@@ -19,20 +31,122 @@ export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 export type SupplyRequestFormValues = {
   title: string;
   productType: string;
+  activityCategory: string;
+  brand: string;
+  packSize: string;
   quantity?: number;
   unit: PriceUnit;
   description: string;
   activeDays?: number;
 };
 
-export const createSupplyRequestDefaultValues = (): SupplyRequestFormValues => ({
+export const createSupplyRequestDefaultValues = (
+  stack: SupplyStack = "PRODUCT",
+): SupplyRequestFormValues => ({
   title: "",
   productType: "",
+  activityCategory: "",
+  brand: "",
+  packSize: "",
   quantity: undefined,
-  unit: "TON",
+  unit: stack === "INPUTS" ? "KG" : "TON",
   description: "",
   activeDays: undefined,
 });
+
+export const supplyRequestCopy = (stack: SupplyStack) =>
+  stack === "INPUTS"
+    ? {
+        pageTitle: "درخواست نهاده",
+        pageSubtitle:
+          "کود، بذر، سم یا تجهیزات را ثبت کنید تا تأمین‌کنندگان نهاده پیشنهاد بفرستند.",
+        submitLabel: "ثبت درخواست نهاده",
+        successItemLabel: "نهاده",
+        hubPath: "/inputs",
+        signinBacklink: "/inputs/request",
+        titleLabel: "نهاده مورد نیاز",
+        titlePlaceholder: "مثلاً کود اوره، بذر گندم، قطره‌ای",
+        titleRequired: "نهاده مورد نیاز الزامی است",
+        varietyLabel: "رقم/نوع محصول",
+        varietyPlaceholder: "",
+        quantityLabel: "مقدار / تعداد",
+        quantityHint: "مقدار مورد نیاز برای تأمین نهاده",
+        descriptionPlaceholder:
+          "آنالیز یا مشخصات فنی، برند ترجیحی، زمان نیاز، محل تحویل و شرایط پرداخت...",
+        imageHint: "عکس نمونه بسته‌بندی، لیبل یا قطعه — اختیاری",
+        activeDaysHint:
+          "درخواست شما تا پایان این مدت برای تأمین‌کنندگان نهاده قابل مشاهده خواهد بود",
+        categoryRequired: "انتخاب دسته نهاده الزامی است",
+        selectedItemLabel: "نهاده انتخاب‌شده",
+        followLabel:
+          "این تأمین‌کننده نهاده را دنبال کن تا از موجودی و پیشنهادهای جدیدش باخبر شوم.",
+        inquiryTitle: "ارسال استعلام نهاده",
+        inquirySubtitle: "استعلام قیمت این نهاده",
+        inquirySubmit: "ارسال استعلام نهاده",
+        inquiryTemplate: (title: string) =>
+          `سلام، به «${title}» نیاز دارم. لطفاً قیمت، موجودی، بسته‌بندی و شرایط تأمین را اعلام کنید.`,
+        bannerTitle: "نیاز به کود، بذر یا تجهیزات دارید؟",
+        bannerBody:
+          "درخواست نهاده ثبت کنید تا تأمین‌کنندگان معتبر، متناسب با دسته و مشخصات شما پیشنهاد بفرستند.",
+        bannerCta: "درخواست نهاده",
+        emptyCta: "ثبت درخواست نهاده",
+        directSubtitle: "این درخواست فقط برای این تأمین‌کننده نهاده ارسال می‌شود",
+        directLock: "فقط این تأمین‌کننده می‌تواند پیشنهاد ارسال کند",
+        directTo: "درخواست مستقیم نهاده به",
+      }
+    : {
+        pageTitle: "درخواست تأمین",
+        pageSubtitle:
+          "درخواست خود را ثبت کنید تا تأمین‌کنندگان محصول پیشنهاد ارسال کنند.",
+        submitLabel: "ثبت درخواست تأمین",
+        successItemLabel: "محصول",
+        hubPath: "/suppliers",
+        signinBacklink: "/suppliers/request",
+        titleLabel: "محصول مورد نیاز",
+        titlePlaceholder: "مثلاً گوجه فرنگی درجه یک",
+        titleRequired: "محصول مورد نیاز الزامی است",
+        varietyLabel: "رقم/نوع محصول",
+        varietyPlaceholder: "مثلاً صادراتی، گلخانه‌ای، گوجه ۸۳۲۰",
+        quantityLabel: "مقدار / وزن",
+        quantityHint: "مقدار مورد نیاز برای تأمین",
+        descriptionPlaceholder:
+          "نوع بسته‌بندی، کیفیت، اندازه، شرایط بارگیری، شرایط پرداخت و هر توضیح دیگری...",
+        imageHint: "عکس نمونه محصول — اختیاری",
+        activeDaysHint:
+          "درخواست شما تا پایان این مدت برای تأمین‌کنندگان قابل مشاهده خواهد بود",
+        categoryRequired: "",
+        selectedItemLabel: "محصول انتخاب‌شده",
+        followLabel:
+          "این تأمین‌کننده را دنبال کن تا از محصولات و پیشنهادهای جدیدش باخبر شوم.",
+        inquiryTitle: "ارسال استعلام",
+        inquirySubtitle: "استعلام قیمت این محصول",
+        inquirySubmit: "ارسال استعلام",
+        inquiryTemplate: (title: string) =>
+          `سلام، به «${title}» علاقه‌مندم و قیمت و جزئیات بیشتر می‌خواستم. منتظر پاسخ شما هستم.`,
+        bannerTitle: "نیاز به تأمین عمده دارید؟",
+        bannerBody:
+          "درخواست تأمین خود را ثبت کنید تا تأمین‌کنندگان معتبر اول کشاورز، متناسب با نیاز شما، پیشنهادهای خود را ارسال کنند.",
+        bannerCta: "درخواست تأمین",
+        emptyCta: "ثبت درخواست تأمین",
+        directSubtitle: "این درخواست فقط برای این تأمین‌کننده ارسال می‌شود",
+        directLock: "فقط این تأمین‌کننده می‌تواند پیشنهاد ارسال کند",
+        directTo: "درخواست مستقیم به",
+      };
+
+export const formatSupplyRequestType = (
+  stack: SupplyStack | undefined,
+  productType?: string | null,
+) => {
+  if (!productType) return null;
+  if (stack === "INPUTS") {
+    return (
+      INPUTS_ACTIVITY_CATEGORY_LABELS[
+        productType as (typeof INPUTS_ACTIVITY_CATEGORIES)[number]
+      ] ?? productType
+    );
+  }
+  return productType;
+};
 
 type BuildPayloadInput = {
   values: SupplyRequestFormValues;
@@ -40,6 +154,8 @@ type BuildPayloadInput = {
   customActiveDaysInput: string;
   visibility: "OPEN_BID" | "DIRECT";
   targetBusinessId?: number;
+  listingId?: number;
+  stack: SupplyStack;
   referenceImage?: File | null;
 };
 
@@ -58,14 +174,22 @@ export const buildSupplyRequestPayload = ({
   customActiveDaysInput,
   visibility,
   targetBusinessId,
+  listingId,
+  stack,
   referenceImage,
 }: BuildPayloadInput): SupplyRequestValidationResult => {
-  const fieldErrors: Partial<Record<keyof SupplyRequestFormValues | "activeDays", string>> =
-    {};
+  const fieldErrors: Partial<
+    Record<keyof SupplyRequestFormValues | "activeDays", string>
+  > = {};
+  const copy = supplyRequestCopy(stack);
 
   const quantity = Number(values.quantity);
   if (!Number.isFinite(quantity) || quantity <= 0) {
     fieldErrors.quantity = "مقدار باید بیشتر از صفر باشد";
+  }
+
+  if (stack === "INPUTS" && !values.activityCategory.trim()) {
+    fieldErrors.activityCategory = copy.categoryRequired;
   }
 
   let activeDays = values.activeDays;
@@ -84,17 +208,33 @@ export const buildSupplyRequestPayload = ({
     return { ok: false, fieldErrors };
   }
 
+  const extras =
+    stack === "INPUTS"
+      ? [
+          values.brand.trim() ? `برند: ${values.brand.trim()}` : null,
+          values.packSize.trim() ? `بسته‌بندی: ${values.packSize.trim()}` : null,
+        ].filter(Boolean)
+      : [];
+  const description = [values.description.trim(), extras.join(" · ")]
+    .filter(Boolean)
+    .join("\n");
+
   return {
     ok: true,
     payload: {
       title: values.title.trim(),
-      productType: values.productType.trim() || undefined,
-      description: values.description.trim(),
+      productType:
+        stack === "INPUTS"
+          ? values.activityCategory.trim()
+          : values.productType.trim() || undefined,
+      description,
       quantity,
       unit: values.unit,
       visibility,
       targetBusinessId: visibility === "DIRECT" ? targetBusinessId : undefined,
+      listingId,
       activeDays,
+      stack,
       referenceImage,
     },
   };
@@ -106,17 +246,21 @@ export const canSubmitSupplyRequest = (
     customActiveDays: boolean;
     customActiveDaysInput: string;
     isPending?: boolean;
+    stack?: SupplyStack;
   },
 ) => {
   const title = form.watch("title") ?? "";
   const quantity = form.watch("quantity");
   const description = form.watch("description") ?? "";
   const activeDays = form.watch("activeDays");
+  const activityCategory = form.watch("activityCategory") ?? "";
+  const stack = options.stack ?? "PRODUCT";
 
   return (
     title.trim().length >= 3 &&
     Number(quantity) > 0 &&
     description.trim().length >= 10 &&
+    (stack !== "INPUTS" || activityCategory.trim().length > 0) &&
     (options.customActiveDays
       ? Number.isInteger(Number(options.customActiveDaysInput)) &&
         Number(options.customActiveDaysInput) >= 1 &&

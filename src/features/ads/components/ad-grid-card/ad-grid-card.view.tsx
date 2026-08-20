@@ -9,9 +9,7 @@ import { ListingImageCountBadge } from "@/features/listing-detail/components/lis
 import { SellerBadgeChips } from "@/features/listing-detail/components/seller-badge-chips.view";
 import {
   getPromotionBadgeTone,
-  isPromotionPinActive,
   promotionBadgeClassName,
-  PROMOTION_PIN_HOURS,
   PROMOTION_TIER,
 } from "@/lib/listing-promotion";
 import {
@@ -41,6 +39,13 @@ function hoursSince(
   return (now - date.getTime()) / (60 * 60 * 1000);
 }
 
+function daysSince(dateString: string | null | undefined, now: number): number {
+  if (!dateString) return Number.POSITIVE_INFINITY;
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
+  return (now - date.getTime()) / (24 * 60 * 60 * 1000);
+}
+
 export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
   const [now] = useState(() => Date.now());
   const hasDiscount =
@@ -60,7 +65,7 @@ export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
       tier === PROMOTION_TIER.UPGRADE
         ? hoursSince(displayTime, now) <= 6
         : tier === PROMOTION_TIER.QUICK_SALE
-          ? hoursSince(displayTime, now) <= PROMOTION_PIN_HOURS.UPGRADE
+          ? hoursSince(displayTime, now) <= 24
           : false;
 
     const showUpgradeBadge = (() => {
@@ -74,11 +79,14 @@ export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
       if (tier === PROMOTION_TIER.SPECIAL_SALE && !specialSaleActive)
         return false;
       if (tier === PROMOTION_TIER.QUICK_SALE)
-        return isPromotionPinActive(item.promotionUntil, now);
+        return daysSince(displayTime, now) <= 6;
       return true;
     })();
 
-    const upgradeBadgeIsGray = false;
+    const upgradeBadgeIsGray =
+      tier === PROMOTION_TIER.QUICK_SALE &&
+      hoursSince(displayTime, now) > 24 &&
+      daysSince(displayTime, now) <= 6;
 
     return { tier, showUpgradeText, showUpgradeBadge, upgradeBadgeIsGray };
   }, [item.promotionTier, item.promotionUntil, displayTime, now]);

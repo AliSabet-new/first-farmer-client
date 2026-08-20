@@ -9,6 +9,7 @@ import type {
   PriceUnit,
   SupplierCatalogProduct,
 } from "@/features/businesses/types";
+import { formatCatalogSpecLine } from "@/features/supplier-products/utils/listing-display.utils";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 
 export type BusinessProductCardItem = {
@@ -26,6 +27,8 @@ export type BusinessProductCardItem = {
   unit?: PriceUnit | string | null;
   minOrderUnit?: PriceUnit | string | null;
   basePrice?: string | number | null;
+  specLine?: string | null;
+  originLabel?: string | null;
 };
 
 export const buildDirectSupplyRequestHref = (
@@ -34,8 +37,9 @@ export const buildDirectSupplyRequestHref = (
     weightLabel?: string | null;
     quantity?: string | number | null;
   },
+  stack: "PRODUCT" | "INPUTS" = "PRODUCT",
 ) => {
-  const base = `/businesses/${slug}/request`;
+  const base = stack === "INPUTS" ? `/inputs/${slug}/request` : `/businesses/${slug}/request`;
   if (!product) return base;
 
   const params = new URLSearchParams({
@@ -83,15 +87,18 @@ type BusinessProductCardSource = Pick<
   | "minOrderUnit"
   | "basePrice"
   | "minOrderQty"
-  | "price"
->;
+  | "specLine"
+  | "originRegion"
+> & {
+  price?: BusinessProduct["price"];
+};
 
 export const normalizeBusinessProductToCardItem = (
   product: BusinessProductCardSource,
   location?: LocationFallback,
 ): BusinessProductCardItem => {
   const catalog = isSupplierCatalog(product);
-  const basePrice = product.basePrice ?? (catalog ? product.price : null);
+  const basePrice = product.basePrice ?? (catalog ? product.price ?? null : null);
   const priceUnit = product.priceUnit ?? product.unit;
   const minOrderUnit = product.minOrderUnit ?? product.unit;
   const fromPrice = formatSupplierBasePrice(basePrice, priceUnit);
@@ -121,6 +128,8 @@ export const normalizeBusinessProductToCardItem = (
     unit: priceUnit ?? null,
     minOrderUnit: minOrderUnit ?? null,
     basePrice: catalog ? basePrice : null,
+    specLine: product.specLine ?? null,
+    originLabel: product.originRegion ?? null,
   };
 };
 
@@ -145,6 +154,8 @@ export const normalizeSupplierCatalogProductToCardItem = (
       minOrderQty: product.minOrderQty,
       minOrderUnit: product.minOrderUnit ?? product.unit,
       price: product.basePrice ?? null,
+      specLine: formatCatalogSpecLine(product),
+      originRegion: product.originRegion,
     },
     location,
   );

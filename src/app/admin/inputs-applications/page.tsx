@@ -1,5 +1,5 @@
 import { AdminSupplierApplicationsPage } from "@/features/admin";
 
 export default function Page() {
-  return <AdminSupplierApplicationsPage category="INPUTS" />;
+  return <AdminSupplierApplicationsPage kind="INPUTS" />;
 }
