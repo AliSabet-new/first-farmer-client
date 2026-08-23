@@ -34,7 +34,7 @@ import {
 import {
   SUPPLIER_COOPERATION_TYPE_LABELS,
   SUPPLIER_PAYMENT_TERM_LABELS,
-  SUPPLIER_TRANSACTION_TYPE_LABELS,
+  ALL_SUPPLIER_TRANSACTION_TYPE_LABELS,
   parseActivityScopes,
   splitActivityScopes,
   SUPPLIER_ROLE_LABELS,
@@ -55,10 +55,8 @@ const labelRoles = (roles: string[]) =>
 
 const labelTransactionTypes = (values: string[]) =>
   parseActivityScopes(values)
-    .filter((value): value is keyof typeof SUPPLIER_TRANSACTION_TYPE_LABELS =>
-      value in SUPPLIER_TRANSACTION_TYPE_LABELS,
-    )
-    .map((value) => SUPPLIER_TRANSACTION_TYPE_LABELS[value])
+    .filter((value) => value in ALL_SUPPLIER_TRANSACTION_TYPE_LABELS)
+    .map((value) => ALL_SUPPLIER_TRANSACTION_TYPE_LABELS[value] ?? value)
     .join("، ");
 
 const labelCooperationTypes = (values: string[]) =>

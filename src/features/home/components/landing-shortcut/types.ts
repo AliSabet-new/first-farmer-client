@@ -42,6 +42,38 @@ export type LandingShortcutSection = {
 /** Second home services grid — icons from /public/icons */
 export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   {
+    id: "products-map",
+    title: "نقشه محصولات",
+    href: "/map",
+    iconKey: "productsMap",
+  },
+  {
+    id: "analytics",
+    title: "تحلیل بازار",
+    href: "/analytics",
+    iconKey: "analytics",
+  },
+  {
+    id: "articles",
+    title: "مجله",
+    href: "/blog",
+    iconKey: "articles",
+  },
+  {
+    id: "videos",
+    title: "ویدیو",
+    href: "/videos",
+    iconKey: "videos",
+  },
+  {
+    id: "apply-supplier",
+    title: "ثبت‌نام تأمین‌کننده",
+    href: "/suppliers/apply-intro",
+    iconKey: "applySupplier",
+    action: "apply-kind",
+    disable: true,
+  },
+  {
     id: "product-suppliers",
     title: "تأمین‌کننده محصولات کشاورزی ",
     href: "/suppliers",
@@ -56,39 +88,6 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     iconKey: "inputsSuppliers",
     disable: true,
     badgeLabel: "به‌زودی",
-  },
-
-  {
-    id: "products-map",
-    title: "نقشه محصولات",
-    href: "/map",
-    iconKey: "productsMap",
-  },
-  {
-    id: "analytics",
-    title: "تحلیل بازار",
-    href: "/analytics",
-    iconKey: "analytics",
-  },
-  {
-    id: "apply-supplier",
-    title: "ثبت‌نام تأمین‌کننده",
-    href: "/suppliers/apply-intro",
-    iconKey: "applySupplier",
-    action: "apply-kind",
-    // disable: true,
-  },
-  {
-    id: "articles",
-    title: "مجله",
-    href: "/blog",
-    iconKey: "articles",
-  },
-  {
-    id: "videos",
-    title: "ویدیو",
-    href: "/videos",
-    iconKey: "videos",
   },
 
   // {

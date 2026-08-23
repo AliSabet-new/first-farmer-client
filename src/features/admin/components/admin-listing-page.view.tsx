@@ -68,6 +68,7 @@ export const AdminListingPage = ({
 }: AdminListingPageProps) => {
   const queryClient = useQueryClient();
   const router = useRouter();
+  const linkingVideoIdRef = useRef<string | null>(null);
   const usePages = Boolean(pagesBasePath);
   const { mode, recordId, openCreate, openEdit, close } = useAdminUrlSheet();
   const [pageParam, setPageParam] = useQueryState(
@@ -244,7 +245,21 @@ export const AdminListingPage = ({
       await queryClient.invalidateQueries({ queryKey: ["admin", resourcePath, "detail", recordId] });
       await queryClient.invalidateQueries({ queryKey: ["admin", resourcePath] });
     },
+    onSettled: () => {
+      linkingVideoIdRef.current = null;
+    },
   });
+
+  const handleVideoPublicIdChange = useCallback(
+    (publicId: string | null) => {
+      const currentPublicId = (detailQuery.data?.video as ListingVideo | null | undefined)?.publicId;
+      if (!publicId || publicId === currentPublicId) return;
+      if (linkingVideoIdRef.current === publicId) return;
+      linkingVideoIdRef.current = publicId;
+      replaceVideoMutation.mutate(publicId);
+    },
+    [detailQuery.data?.video, replaceVideoMutation.mutate],
+  );
 
   const promotionEntity: ListingPromotionEntity =
     kind === "classified" ? "CLASSIFIED" : "OWNER_PRODUCT";
@@ -509,11 +524,7 @@ export const AdminListingPage = ({
                   channel={kind === "classified" ? "advertisement" : "products"}
                   disabled={isPending}
                   initialVideo={(detail.video as ListingVideo | null | undefined) ?? null}
-                  onPublicIdChange={(publicId) => {
-                    const currentPublicId = (detail.video as ListingVideo | null | undefined)?.publicId;
-                    if (!publicId || publicId === currentPublicId) return;
-                    replaceVideoMutation.mutate(publicId);
-                  }}
+                  onPublicIdChange={handleVideoPublicIdChange}
                   onClearAttached={() => {
                     const publicId = (detail.video as ListingVideo | null | undefined)?.publicId;
                     if (publicId) removeVideoMutation.mutate(publicId);

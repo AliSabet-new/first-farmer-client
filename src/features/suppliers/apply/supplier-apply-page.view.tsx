@@ -83,16 +83,18 @@ import {
   INPUTS_SUPPLIER_ROLE_LABELS,
   PRODUCT_SUPPLIER_ROLE_GROUPS,
   PRODUCT_SUPPLIER_ROLE_LABELS,
+  ALL_SUPPLIER_TRANSACTION_TYPE_LABELS,
+  getSupplierTransactionTypes,
   SUPPLIER_PAYMENT_TERM_LABELS,
   SUPPLIER_PAYMENT_TERMS,
-  SUPPLIER_TRANSACTION_TYPE_LABELS,
-  SUPPLIER_TRANSACTION_TYPES,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import { parseSupplierCorrectionReason } from "@/features/suppliers/apply/supplier-correction.utils";
 import { Z_INDEX } from "@/constants";
 import { cn } from "@/lib/utils";
 
-const collectLeafCategories = (nodes: ProductCategoryNode[]): ProductCategoryNode[] => {
+const collectLeafCategories = (
+  nodes: ProductCategoryNode[],
+): ProductCategoryNode[] => {
   const leaves: ProductCategoryNode[] = [];
   const walk = (list: ProductCategoryNode[]) => {
     for (const node of list) {
@@ -113,7 +115,9 @@ const normalizeCategorySelections = (
 ) => {
   if (values.length === 0 || categories.length === 0) return values;
   const slugSet = new Set(categories.map((category) => category.slug));
-  const slugByName = new Map(categories.map((category) => [category.name, category.slug]));
+  const slugByName = new Map(
+    categories.map((category) => [category.name, category.slug]),
+  );
   return values.map((item) => {
     if (slugSet.has(item)) return item;
     return slugByName.get(item) ?? item;
@@ -144,9 +148,15 @@ export const SupplierApplyPageView = () => {
     "kind",
     parseAsStringEnum([...KIND_VALUES]).withDefault("PRODUCT"),
   );
-  const [legacyCategory] = useQueryState("category", parseAsStringEnum(["SUPPLIER", "DRONE", "COMBINE"]));
-  const applicationKind: BusinessKind =
-    isBusinessKind(kindParam) ? kindParam : legacyCategory === "SUPPLIER" ? "PRODUCT" : "PRODUCT";
+  const [legacyCategory] = useQueryState(
+    "category",
+    parseAsStringEnum(["SUPPLIER", "DRONE", "COMBINE"]),
+  );
+  const applicationKind: BusinessKind = isBusinessKind(kindParam)
+    ? kindParam
+    : legacyCategory === "SUPPLIER"
+      ? "PRODUCT"
+      : "PRODUCT";
   const [applicationIdParam] = useQueryState("applicationId", parseAsInteger);
   const applicationId =
     applicationIdParam && applicationIdParam > 0 ? applicationIdParam : null;
@@ -164,7 +174,7 @@ export const SupplierApplyPageView = () => {
     applicationKind === "INPUTS" ? hub?.inputs : hub?.product;
 
   const exitApply = useCallback(() => {
-    navigateReplaceTo(router, "/profile/business");
+    navigateReplaceTo(router, "/profile");
   }, [router]);
 
   const { stepIndex, currentStep, goToPreviousStep, goToNextStep } =
@@ -183,8 +193,12 @@ export const SupplierApplyPageView = () => {
   const [videoBusy, setVideoBusy] = useState(false);
 
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
-  const { data: productCategoryTree = [], isLoading: productCategoriesLoading } =
-    useProductCategories("OWNER_PRODUCT", { enabled: applicationKind === "PRODUCT" });
+  const {
+    data: productCategoryTree = [],
+    isLoading: productCategoriesLoading,
+  } = useProductCategories("OWNER_PRODUCT", {
+    enabled: applicationKind === "PRODUCT",
+  });
 
   const productRootCategories = productCategoryTree;
   const productLeafCategories = useMemo(
@@ -237,7 +251,8 @@ export const SupplierApplyPageView = () => {
 
   const watchedValues = form.watch();
   const canProceed =
-    isSupplierApplyStepReady(currentStep.id, watchedValues, applicationKind) && !videoBusy;
+    isSupplierApplyStepReady(currentStep.id, watchedValues, applicationKind) &&
+    !videoBusy;
 
   const provinceId = form.watch("provinceId");
   const cityId = form.watch("cityId");
@@ -303,14 +318,13 @@ export const SupplierApplyPageView = () => {
     return labels;
   }, [activityCategoryOptions]);
 
-  const transactionTypeOptions = useMemo(
-    () =>
-      SUPPLIER_TRANSACTION_TYPES.map((id) => ({
-        id,
-        label: SUPPLIER_TRANSACTION_TYPE_LABELS[id],
-      })),
-    [],
-  );
+  const transactionTypeOptions = useMemo(() => {
+    const types = getSupplierTransactionTypes(applicationKind);
+    return types.map((id) => ({
+      id,
+      label: ALL_SUPPLIER_TRANSACTION_TYPE_LABELS[id] ?? id,
+    }));
+  }, [applicationKind]);
 
   const paymentTermOptions = useMemo(
     () =>
@@ -412,10 +426,11 @@ export const SupplierApplyPageView = () => {
       longitude:
         existing.longitude != null ? Number(existing.longitude) : undefined,
       supplierRoles,
-      activityCategories: asStringList(
-        payload?.activityCategories,
-      ).slice(0, 2),
-      transactionTypes: asStringList(payload?.transactionTypes).slice(0, 4),
+      activityCategories: asStringList(payload?.activityCategories),
+      transactionTypes: asStringList(payload?.transactionTypes).slice(
+        0,
+        applicationKind === "INPUTS" ? 1 : 4,
+      ),
       paymentTerms: asStringList(payload?.paymentTerms).slice(0, 3),
       interestTags:
         applicationKind === "PRODUCT"
@@ -423,7 +438,8 @@ export const SupplierApplyPageView = () => {
           : [],
       specialtyProduct:
         applicationKind === "INPUTS"
-          ? asStringList(payload?.interestTags ?? existing.interestTags)[0] ?? ""
+          ? (asStringList(payload?.interestTags ?? existing.interestTags)[0] ??
+            "")
           : "",
       coverageProvinceIds: asNumberList(
         payload?.coverageProvinceIds ?? existing.coverageProvinceIds,
@@ -431,7 +447,9 @@ export const SupplierApplyPageView = () => {
       coverageNationwide: Boolean(
         payload?.coverageNationwide ?? existing.coverageNationwide,
       ),
-      coverageExport: Boolean(payload?.coverageExport ?? existing.coverageExport),
+      coverageExport: Boolean(
+        payload?.coverageExport ?? existing.coverageExport,
+      ),
       yearsOfExperience:
         (payload?.yearsOfExperience ?? existing.yearsOfExperience) != null
           ? String(payload?.yearsOfExperience ?? existing.yearsOfExperience)
@@ -471,15 +489,23 @@ export const SupplierApplyPageView = () => {
 
     if (productRootCategories.length > 0) {
       const current = form.getValues("activityCategories");
-      const normalized = normalizeCategorySelections(current, productRootCategories);
+      const normalized = normalizeCategorySelections(
+        current,
+        productRootCategories,
+      );
       if (normalized.join("|") !== current.join("|")) {
-        form.setValue("activityCategories", normalized, { shouldValidate: true });
+        form.setValue("activityCategories", normalized, {
+          shouldValidate: true,
+        });
       }
     }
 
     if (productLeafCategories.length > 0) {
       const current = form.getValues("interestTags");
-      const normalized = normalizeCategorySelections(current, productLeafCategories);
+      const normalized = normalizeCategorySelections(
+        current,
+        productLeafCategories,
+      );
       if (normalized.join("|") !== current.join("|")) {
         form.setValue("interestTags", normalized, { shouldValidate: true });
       }
@@ -644,6 +670,9 @@ export const SupplierApplyPageView = () => {
             درخواست «{existing.displayName}» ثبت شد و توسط کارشناسان اول کشاورز
             بررسی می‌شود.
           </p>
+          <Button asChild className="mt-4 w-full" variant="outline">
+            <Link href="/profile">بازگشت به پروفایل</Link>
+          </Button>
         </div>
       </StatusScreen>
     );
@@ -662,7 +691,8 @@ export const SupplierApplyPageView = () => {
             درخواست تأیید شد
           </h2>
           <p className="mt-2 text-sm text-emerald-800">
-            کسب‌وکار شما فعال است. از داشبورد کسب‌وکار درخواست‌های ورودی را ببینید.
+            کسب‌وکار شما فعال است. از داشبورد کسب‌وکار درخواست‌های ورودی را
+            ببینید.
           </p>
           <Button asChild className="mt-4 w-full">
             <Link href="/profile/business">پروفایل کسب‌وکار</Link>
@@ -758,9 +788,9 @@ export const SupplierApplyPageView = () => {
           {currentStep.id === "intro" ? (
             <div className="space-y-4">
               <p className="text-[12px] leading-6 text-muted-foreground">
-                شما در حال ثبت درخواست فعالیت به‌عنوان تأمین‌کننده محصولات در
-                اول کشاورز هستید. پس از بررسی کارشناسان، درخواست تأیید یا رد
-                می‌شود.
+                شما در حال ثبت درخواست فعالیت به‌عنوان{" "}
+                {BUSINESS_KIND_LABELS[applicationKind]} در اول کشاورز هستید. پس
+                از بررسی کارشناسان، درخواست تأیید یا رد می‌شود.
               </p>
               <FormField
                 control={form.control}
@@ -771,7 +801,10 @@ export const SupplierApplyPageView = () => {
                       <RequiredFieldLabel>نام کسب‌وکار</RequiredFieldLabel>
                     </FormLabel>
                     <FormControl>
-                      <Input placeholder="مثلاً بازرگانی جنوب" {...field} />
+                      <Input
+                        placeholder="نام فروشگاه، شرکت یا نامی که با آن فعالیت می‌کنید"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -910,15 +943,14 @@ export const SupplierApplyPageView = () => {
                         label="حوزه فعالیت"
                         required
                         placeholder="انتخاب حوزه فعالیت"
-                        hint="حداکثر ۲ مورد"
                         options={activityCategoryOptions}
                         value={field.value}
                         onChange={field.onChange}
                         disabled={
                           isPending ||
-                          (applicationKind === "PRODUCT" && productCategoriesLoading)
+                          (applicationKind === "PRODUCT" &&
+                            productCategoriesLoading)
                         }
-                        maxItems={2}
                       />
                     </FormControl>
                     <FormMessage />
@@ -940,6 +972,7 @@ export const SupplierApplyPageView = () => {
                         value={field.value}
                         onChange={field.onChange}
                         disabled={isPending}
+                        maxItems={applicationKind === "INPUTS" ? 1 : undefined}
                       />
                     </FormControl>
                     <FormMessage />
@@ -999,10 +1032,10 @@ export const SupplierApplyPageView = () => {
                   name="specialtyProduct"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>محصول تخصصی — اختیاری</FormLabel>
+                      <FormLabel>برند تخصصی — اختیاری</FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="مثلاً کود NPK، بذر گوجه"
+                          placeholder="مثلاً بایرن، سینجنتا "
                           className="rounded-xl"
                           {...field}
                           value={field.value ?? ""}
@@ -1144,8 +1177,8 @@ export const SupplierApplyPageView = () => {
             <div className="space-y-5 pb-4">
               <p className="text-[12px] leading-6 text-muted-foreground">
                 تصویر پروفایل همان عکسی است که مخاطب در صفحه شما می‌بیند — مثل
-                عکس پروفایل در شبکه‌های اجتماعی. لوگو، عکس فروشگاه یا تصویر خودتان
-                قابل قبول است. گالری و ویدیو هم اختیاری‌اند.
+                عکس پروفایل در شبکه‌های اجتماعی. لوگو، عکس فروشگاه یا تصویر
+                خودتان قابل قبول است. گالری و ویدیو هم اختیاری‌اند.
               </p>
               <LogoImagePicker
                 value={logoFile}
@@ -1227,10 +1260,10 @@ export const SupplierApplyPageView = () => {
                       .getValues("activityCategories")
                       .map((item) =>
                         applicationKind === "INPUTS"
-                          ? INPUTS_ACTIVITY_CATEGORY_LABELS[
+                          ? (INPUTS_ACTIVITY_CATEGORY_LABELS[
                               item as keyof typeof INPUTS_ACTIVITY_CATEGORY_LABELS
-                            ] ?? item
-                          : activityCategoryLabelById.get(item) ?? item,
+                            ] ?? item)
+                          : (activityCategoryLabelById.get(item) ?? item),
                       )
                       .join("، ") || "—"
                   }
@@ -1242,9 +1275,7 @@ export const SupplierApplyPageView = () => {
                       .getValues("transactionTypes")
                       .map(
                         (item) =>
-                          SUPPLIER_TRANSACTION_TYPE_LABELS[
-                            item as keyof typeof SUPPLIER_TRANSACTION_TYPE_LABELS
-                          ] ?? item,
+                          ALL_SUPPLIER_TRANSACTION_TYPE_LABELS[item] ?? item,
                       )
                       .join("، ") || "—"
                   }

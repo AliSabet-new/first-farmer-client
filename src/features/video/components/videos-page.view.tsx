@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { parseAsString, useQueryState } from "nuqs";
-import { Calendar, Clapperboard, Clock } from "lucide-react";
+import { Calendar, Clapperboard, Clock, ListVideo } from "lucide-react";
 
 import { BottomNavigationPlus } from "@/components/bottom-navigation-plus";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,6 +29,7 @@ const serializeTagsParam = (slugs: string[]) =>
   slugs.length > 0 ? slugs.join(",") : null;
 
 export const VideosPageView = () => {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const [tagsParam, setTagsParam] = useQueryState("tags", parseAsString);
@@ -88,13 +89,14 @@ export const VideosPageView = () => {
     if (!canLoadMore || !loadMoreRef.current) return;
 
     const node = loadMoreRef.current;
+    const root = scrollRef.current;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
           void fetchNextPage();
         }
       },
-      { rootMargin: "240px" },
+      { root, rootMargin: "240px" },
     );
 
     observer.observe(node);
@@ -110,9 +112,13 @@ export const VideosPageView = () => {
   const selectedTagLine = selectedVideo ? formatVideoTagLine(selectedVideo.tags) : null;
 
   return (
-    <div className="min-h-screen w-full bg-black pb-20 text-white" dir="rtl">
-      <div className="mx-auto w-full max-w-md overflow-x-hidden">
-        <div className="sticky top-0 z-40 overflow-hidden bg-black">
+    <div
+      ref={scrollRef}
+      className="h-dvh w-full overflow-y-auto overscroll-contain bg-black pb-20 text-white scrollbar-none"
+      dir="rtl"
+    >
+      <div className="mx-auto w-full max-w-md">
+        <div className="sticky top-0 z-30 bg-black shadow-[0_12px_32px_rgba(0,0,0,0.65)]">
           <VideoTagFilter
             tags={tagOptions}
             selectedSlugs={selectedTagSlugs}
@@ -120,22 +126,22 @@ export const VideosPageView = () => {
             loading={tagsLoading}
           />
 
-          <div className="relative mx-auto aspect-video w-full max-w-full overflow-hidden bg-gray-950">
+          <div className="relative mx-auto aspect-video w-full overflow-hidden bg-zinc-950 ring-1 ring-inset ring-white/5">
             {selectedVideo && playbackUrl ? (
               <ListingVideoPlayer
                 key={selectedVideo.publicId}
                 video={selectedVideo}
                 poster={poster}
-                className="h-full w-full max-w-full object-contain"
+                className="h-full w-full object-contain"
                 controls
                 playsInline
                 autoPlay
                 onEnded={() => setVideoEnded(true)}
               />
             ) : isInitialLoading ? (
-              <Skeleton className="h-full w-full rounded-none bg-gray-900" />
+              <Skeleton className="h-full w-full rounded-none bg-zinc-900" />
             ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-gray-500">
+              <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-zinc-500">
                 <Clapperboard className="size-10" />
                 <span className="text-sm">
                   {selectedTagSlugs.length > 0
@@ -147,47 +153,66 @@ export const VideosPageView = () => {
           </div>
 
           {selectedVideo ? (
-            <div className="border-b border-gray-800 bg-black px-4 py-3.5">
-              <h1 className="mb-1.5 line-clamp-2 text-right text-base font-bold leading-7 text-white">
+            <div className="border-b border-white/5 bg-gradient-to-b from-black to-zinc-950 px-4 py-3">
+              <h1 className="line-clamp-2 text-right text-[15px] font-bold leading-6 text-white">
                 {selectedVideo.title || "بدون عنوان"}
               </h1>
 
               {selectedTagLine ? (
-                <p className="mb-2 text-right text-xs text-emerald-500/90">{selectedTagLine}</p>
+                <p className="mt-1.5 line-clamp-1 text-right text-[11px] font-medium text-emerald-500/90">
+                  {selectedTagLine}
+                </p>
               ) : null}
 
               {selectedVideo.description?.trim() ? (
-                <p className="mb-3 whitespace-pre-wrap text-right text-xs leading-6 text-gray-400">
+                <p className="mt-2 line-clamp-2 text-right text-[11px] leading-5 text-zinc-400">
                   {selectedVideo.description}
                 </p>
               ) : null}
 
-              <div className="flex items-center justify-between gap-3 text-xs text-gray-500">
+              <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/5 pt-2.5 text-[11px] text-zinc-500">
                 <VideoShareMenu video={selectedVideo} />
                 <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
                   <span className="inline-flex items-center gap-1">
-                    <Calendar size={13} className="shrink-0 text-emerald-600" />
+                    <Calendar size={12} className="shrink-0 text-emerald-600" />
                     {formatVideoDate(selectedVideo.createdAt)}
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <Clock size={13} className="shrink-0 text-emerald-600" />
+                    <Clock size={12} className="shrink-0 text-emerald-600" />
                     {formatRelativeVideoDate(selectedVideo.createdAt)}
                   </span>
                 </div>
               </div>
             </div>
           ) : null}
+
+          <div
+            className="pointer-events-none h-3 bg-gradient-to-b from-black/80 to-transparent"
+            aria-hidden
+          />
         </div>
 
-        <div className="py-1">
+        <section className="relative rounded-t-[1.25rem] bg-zinc-950/90 px-1 pb-6 pt-1 ring-1 ring-inset ring-white/5">
+          <div className="mb-1 flex items-center justify-between px-3 py-3">
+            <div className="flex items-center gap-2 text-zinc-400">
+              <ListVideo size={14} className="text-emerald-600" />
+              <h2 className="text-xs font-semibold">لیست ویدیوها</h2>
+            </div>
+            {!isInitialLoading && items.length > 0 ? (
+              <span className="text-[10px] text-zinc-600">
+                {items.length.toLocaleString("fa-IR")} ویدیو
+              </span>
+            ) : null}
+          </div>
+
           {isInitialLoading ? (
-            <div className="space-y-1 px-1 py-2">
+            <div className="space-y-1 px-1 pb-2">
               {Array.from({ length: 5 }).map((_, index) => (
-                <Skeleton key={index} className="mx-2 h-24 w-[calc(100%-1rem)] rounded-xl bg-gray-900" />
+                <Skeleton key={index} className="mx-2 h-24 w-[calc(100%-1rem)] rounded-xl bg-zinc-900" />
               ))}
             </div>
           ) : isEmpty ? (
-            <div className="px-3 py-16 text-center text-sm text-gray-500">
+            <div className="px-3 py-16 text-center text-sm text-zinc-500">
               {selectedTagSlugs.length > 0 ? (
                 <>ویدیویی با برچسب‌های انتخاب‌شده پیدا نشد.</>
               ) : (
@@ -203,7 +228,7 @@ export const VideosPageView = () => {
               )}
             </div>
           ) : (
-            <div className="divide-y divide-gray-800/60">
+            <div className="divide-y divide-white/5">
               {items.map((item) => (
                 <VideoFeedCard
                   key={item.publicId}
@@ -218,16 +243,16 @@ export const VideosPageView = () => {
 
               {isFetchingNextPage ? (
                 <div className="px-3 py-2">
-                  <Skeleton className="h-24 w-full rounded-xl bg-gray-900" />
+                  <Skeleton className="h-24 w-full rounded-xl bg-zinc-900" />
                 </div>
               ) : null}
 
               {!canLoadMore && items.length > 0 ? (
-                <p className="py-6 text-center text-sm text-gray-600">همه ویدیوها نمایش داده شد</p>
+                <p className="py-6 text-center text-sm text-zinc-600">همه ویدیوها نمایش داده شد</p>
               ) : null}
             </div>
           )}
-        </div>
+        </section>
       </div>
 
       <BottomNavigationPlus type="video" dark videoIcon />

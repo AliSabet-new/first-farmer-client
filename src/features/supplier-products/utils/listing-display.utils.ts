@@ -63,8 +63,14 @@ export const formatCatalogSpecLine = (row: CatalogListingExtras): string | null 
     return parts.length > 0 ? parts.join(" · ") : null;
   }
 
-  const produce = [row.variety, row.grade, row.originRegion]
-    .map((value) => value?.trim())
-    .filter(Boolean);
-  return produce.length > 0 ? produce.join(" · ") : null;
+  const produceParts = [
+    row.variety?.trim() || null,
+    row.grade?.trim() || null,
+    row.originRegion?.trim() || null,
+    row.packagingNotes?.trim() ? `بسته‌بندی: ${row.packagingNotes.trim()}` : null,
+    row.seasonalityNotes?.trim() ? `فصل: ${row.seasonalityNotes.trim()}` : null,
+    row.moistureNotes?.trim() || null,
+  ].filter(Boolean);
+
+  return produceParts.length > 0 ? produceParts.join(" · ") : null;
 };

@@ -15,7 +15,7 @@ import { useSocketContext } from "@/providers/socket-provider";
 
 import { chatKeys } from "@/features/chat/api/chat.keys";
 import { bumpInboxConversation, upsertMessageInCache } from "@/features/chat/api/chat.cache";
-import { messagePreview } from "@/features/chat/api/chat.utils";
+import { messagePreview, normalizeChatMessage } from "@/features/chat/api/chat.utils";
 import type {
   ConversationRealtimeMessage,
   ConversationRealtimeRead,
@@ -94,12 +94,12 @@ export const ChatRealtimeProvider = ({ children }: { children: ReactNode }) => {
     const offMessage = on<ConversationRealtimeMessage>(WS_EVENTS.MESSAGE, (payload) => {
       if (!payload?.message || !payload.publicId) return;
 
-      upsertMessageInCache(queryClient, payload.publicId, payload.message);
+      upsertMessageInCache(queryClient, payload.publicId, normalizeChatMessage(payload.message));
 
       const hasInboxRow = bumpInboxConversation(queryClient, payload.publicId, {
         lastMessageId: payload.message.id,
         lastMessageAt: payload.message.createdAt,
-        lastMessagePreview: messagePreview(payload.message),
+        lastMessagePreview: messagePreview(normalizeChatMessage(payload.message)),
       });
 
       if (!hasInboxRow) {

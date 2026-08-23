@@ -47,23 +47,6 @@ export const PricesFeedView = () => {
     }
   }, [hubParam, selectedHubId, setHubParam]);
 
-  useEffect(() => {
-    const element = headerRef.current;
-    if (!element) return;
-
-    const measure = () => setHeaderHeight(element.offsetHeight);
-    measure();
-
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    window.addEventListener("resize", measure);
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [hubs.length, hubsLoading]);
-
   const {
     data: feed,
     isLoading: itemsLoading,
@@ -93,6 +76,25 @@ export const PricesFeedView = () => {
   const feedMatchesHub = feed?.hub.id === selectedHubId;
   const isInitialLoading = hubsLoading || (itemsLoading && !feedMatchesHub);
   const showListSkeleton = isInitialLoading || (itemsFetching && !feedMatchesHub);
+
+  useEffect(() => {
+    if (isInitialLoading) return;
+
+    const element = headerRef.current;
+    if (!element) return;
+
+    const measure = () => setHeaderHeight(element.offsetHeight);
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    window.addEventListener("resize", measure);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [isInitialLoading, hubs.length, hubsLoading]);
 
   const activeFeed = feedMatchesHub ? feed : undefined;
 
@@ -151,7 +153,9 @@ export const PricesFeedView = () => {
 
       <div
         className="mx-auto w-full max-w-md overflow-x-hidden"
-        style={{ paddingTop: headerHeight > 0 ? headerHeight : 96 }}
+        style={{
+          paddingTop: (headerHeight > 0 ? headerHeight : 112) + 12,
+        }}
       >
       <PriceMarketSheet
         hubs={hubs}

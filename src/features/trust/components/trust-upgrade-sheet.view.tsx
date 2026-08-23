@@ -49,7 +49,7 @@ export const TrustUpgradeSheet = ({
   const status = verification?.status;
   const canSubmit =
     level >= TRUST_LEVEL.VERIFIED &&
-    level < TRUST_LEVEL.ACTIVE &&
+    level < TRUST_LEVEL.FEATURED &&
     (!status || status === "REJECTED" || status === "CHANGES_REQUESTED");
 
   const nationalIdDigits = nationalId.replace(/\D/g, "").slice(0, 10);
@@ -59,7 +59,7 @@ export const TrustUpgradeSheet = ({
     if (level < TRUST_LEVEL.VERIFIED) {
       return "ابتدا اطلاعات تخصصی را تکمیل کنید.";
     }
-    if (level >= TRUST_LEVEL.ACTIVE) return "نشان آبی تأمین‌کننده فعال است.";
+    if (level >= TRUST_LEVEL.FEATURED) return "نشان طلایی تأمین‌کننده منتخب فعال است.";
     if (!verification) return null;
     if (status === "PENDING") return "در صف بررسی ادمین است.";
     if (status === "CHANGES_REQUESTED" || status === "REJECTED") {
@@ -232,9 +232,9 @@ export const TrustUpgradeSheet = ({
             </>
           ) : null}
 
-          {level >= TRUST_LEVEL.ACTIVE ? (
-            <p className="text-center text-[13px] font-semibold text-sky-700">
-              نشان آبی تأمین‌کننده فعال است
+          {level >= TRUST_LEVEL.FEATURED ? (
+            <p className="text-center text-[13px] font-semibold text-amber-700">
+              نشان طلایی تأمین‌کننده منتخب فعال است
             </p>
           ) : null}
         </div>

@@ -4,6 +4,7 @@ export {
   LandingBannerShimmer,
   LandingServicesShimmer,
   LandingCarouselShimmer,
+  LandingHotSearchesShimmer,
   LandingMarketPricesShimmer,
   LandingNewsShimmer,
   LandingSectionHeaderShimmer,

@@ -129,13 +129,16 @@ export const SupplierStage2CompletePageView = ({
   const nationalIdError = nationalIdLiveMessage(nationalId);
   const fatherNameOk = fatherName.trim().length >= 2;
   const identityReady = !nationalIdError && nationalId.trim().length === 10 && fatherNameOk;
+  const hasDocuments = documents.some((item) => item.source === "new" || item.source === "existing");
 
   const canProceed =
     currentStep.id === "specialty"
       ? true
       : currentStep.id === "identity"
         ? identityReady
-        : true;
+        : currentStep.id === "documents" || currentStep.id === "review"
+          ? hasDocuments
+          : true;
 
   const specialtyCompletion = useMemo(
     () => computeSpecialtyCompletion(shared, byRole, roleSteps),
@@ -165,7 +168,7 @@ export const SupplierStage2CompletePageView = ({
   };
 
   const handleSubmit = () => {
-    if (!identityReady || isPending) return;
+    if (!identityReady || !hasDocuments || isPending) return;
     const newDocs = documents
       .filter((item): item is Extract<DocumentItem, { source: "new" }> => item.source === "new")
       .map((item) => item.file);

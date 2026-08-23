@@ -78,6 +78,8 @@ export const SearchMultiSelect = ({
     !value.includes(query.trim()) &&
     value.length < maxItems;
 
+  const canConfirm = !required || value.length > 0;
+
   const toggle = (id: string) => {
     if (disabled) return;
     if (value.includes(id)) {
@@ -157,8 +159,17 @@ export const SearchMultiSelect = ({
             </div>
             <button
               type="button"
-              onClick={() => setOpen(false)}
-              className="shrink-0 rounded-full bg-emerald-600 px-3 py-1.5 text-[12px] font-semibold text-white"
+              disabled={!canConfirm}
+              onClick={() => {
+                if (!canConfirm) return;
+                setOpen(false);
+              }}
+              className={cn(
+                "shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold transition",
+                canConfirm
+                  ? "bg-emerald-600 text-white"
+                  : "cursor-not-allowed bg-gray-200 text-gray-400",
+              )}
             >
               تأیید ({value.length.toLocaleString("fa-IR")})
             </button>

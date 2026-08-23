@@ -29,7 +29,6 @@ export const EventDetailView = ({ eventId }: EventDetailViewProps) => {
   const photoUrls = event?.images.map((image) => image.url) ?? [];
   const { openPhoto, visiblePhotoIndex, closePhoto, onPhotoIndexChange } = useGalleryUrlSync({
     photoCount: photoUrls.length,
-    hasVideo: false,
   });
 
   const relatedEvents = allEvents.filter((item) => item.id !== eventId).slice(0, 8);

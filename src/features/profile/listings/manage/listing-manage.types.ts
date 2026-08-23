@@ -11,6 +11,8 @@ export type MyProductDetailApiItem = ProductDetailApiItem & {
   approvalStatus: ListingApprovalStatus;
   approvalRejectReason?: string | null;
   provinceId?: number | null;
+  isExpired?: boolean;
+  expiresAt?: string | null;
 };
 
 export type MyAdDetailApiItem = AdDetailApiItem & {
@@ -19,6 +21,8 @@ export type MyAdDetailApiItem = AdDetailApiItem & {
   approvalStatus: ListingApprovalStatus;
   approvalRejectReason?: string | null;
   provinceId: number | null;
+  isExpired?: boolean;
+  expiresAt?: string | null;
 };
 
 export type ListingManageMedia = {
@@ -56,6 +60,9 @@ export type ListingManageDetail = {
   canUpgrade: boolean;
   canViewPublic: boolean;
   viewPublicDisabledReason: string | null;
+  isExpired: boolean;
+  expiresAt: string | null;
+  canEdit: boolean;
 };
 
 export type ListingPromotionEntity =

@@ -93,6 +93,7 @@ export const ChipSearchMultiSelect = ({
   }, [groups, options, query]);
 
   const atMax = maxItems != null && value.length >= maxItems;
+  const canConfirm = !required || value.length > 0;
 
   const toggle = (id: string) => {
     if (disabled) return;
@@ -119,7 +120,13 @@ export const ChipSearchMultiSelect = ({
       ) : null}
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
 
-      <Sheet open={open} onOpenChange={setOpen}>
+      <Sheet
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setQuery("");
+        }}
+      >
         <SheetTrigger asChild>
           <button
             type="button"
@@ -157,10 +164,20 @@ export const ChipSearchMultiSelect = ({
             </div>
             <button
               type="button"
-              className="shrink-0 rounded-full bg-emerald-600 px-3 py-1.5 text-[12px] font-semibold text-white"
-              onClick={() => setOpen(false)}
+              disabled={!canConfirm}
+              className={cn(
+                "shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold transition",
+                canConfirm
+                  ? "bg-emerald-600 text-white"
+                  : "cursor-not-allowed bg-gray-200 text-gray-400",
+              )}
+              onClick={() => {
+                if (!canConfirm) return;
+                setOpen(false);
+              }}
             >
               تأیید
+              {value.length > 0 ? ` (${value.length.toLocaleString("fa-IR")})` : null}
             </button>
           </div>
           <div className="px-3 pb-2 pt-3">

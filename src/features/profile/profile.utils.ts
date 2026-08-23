@@ -43,11 +43,18 @@ export const resolveStorageUrl = (value?: string | null): string | null => {
     return toBrowserSafeUrl(value);
   }
 
-  const normalized = value
+  let normalized = value
     .trim()
     .replace(/\\/g, "/")
-    .replace(/^\.\//, "")
-    .replace(/^\/+/, "");
+    .replace(/^\.\//, "");
+
+  // Absolute FS paths: "C:/app/public/foo.webp" or "/var/app/public/foo.webp"
+  const publicIdx = normalized.indexOf("public/");
+  if (publicIdx >= 0) {
+    normalized = normalized.slice(publicIdx);
+  }
+
+  normalized = normalized.replace(/^\/+/, "");
 
   if (normalized.startsWith("public/")) {
     return `/${normalized}`;

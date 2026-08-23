@@ -36,7 +36,11 @@ export const marketplaceKeys = {
 };
 
 const mapRequest = (
-  row: MarketplaceRequest & { requestKind?: string; bids?: MarketplaceProposal[] },
+  row: MarketplaceRequest & {
+    requestKind?: string;
+    bids?: MarketplaceProposal[];
+    ownerUnread?: boolean;
+  },
   stack: SupplyStack,
 ): MarketplaceRequest => {
   const requestKind = row.requestKind ?? row.kind;
@@ -48,6 +52,7 @@ const mapRequest = (
     visibility: row.visibility === "DIRECT" ? "DIRECT" : "OPEN_BID",
     proposals: row.proposals ?? row.bids ?? [],
     supplierProductId: row.supplierProductId ?? row.listingId ?? null,
+    supplierUnread: row.supplierUnread ?? row.ownerUnread ?? false,
   };
 };
 
@@ -133,8 +138,18 @@ export const usePriceInquiryUnreadCount = (enabled = true) => {
   return useQuery({
     queryKey: marketplaceKeys.inquiryUnread(),
     enabled,
-    queryFn: async () => ({ buyerUnread: 0, supplierUnread: 0, unread: 0 }),
-    staleTime: 60_000,
+    queryFn: async () => {
+      const response = await api.get<
+        ApiResponse<{ buyerUnread: number; supplierUnread: number; unread: number }>
+      >("/product-supply/price-inquiries/unread-count");
+      return {
+        buyerUnread: Number(response.data?.buyerUnread ?? 0),
+        supplierUnread: Number(response.data?.supplierUnread ?? 0),
+        unread: Number(response.data?.unread ?? 0),
+      };
+    },
+    staleTime: 30_000,
+    refetchInterval: 60_000,
   });
 };
 

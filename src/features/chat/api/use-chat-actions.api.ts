@@ -115,13 +115,12 @@ export const useSendMessage = (publicId: string, currentUserId?: number) => {
         );
         const saved = response.data;
         upsertMessageInCache(queryClient, publicId, { ...saved, clientMessageId });
+        URL.revokeObjectURL(previewUrl);
         refreshInbox(saved);
         return saved;
       } catch (error) {
         markMessageFailedInCache(queryClient, publicId, clientMessageId);
         throw error;
-      } finally {
-        URL.revokeObjectURL(previewUrl);
       }
     },
   });

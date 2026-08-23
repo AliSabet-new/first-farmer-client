@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Image } from "@/components/app-image";
 import { useRouter } from "next/navigation";
@@ -37,6 +37,9 @@ import { BusinessStatusBadge } from "@/features/businesses/components/business-s
 import { formatCatalogSpecLine } from "@/features/supplier-products/utils/listing-display.utils";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useSupplierProductVisibility } from "@/features/supplier-products/api/use-supplier-product-visibility.api";
+import { FeaturedRequestSheet } from "@/features/trust/components/featured-request-sheet.view";
+import { SupplierProfileCompletionPanel } from "@/features/trust/components/supplier-profile-completion-panel.view";
+import { TRUST_LEVEL } from "@/features/trust/trust.types";
 import { cn } from "@/lib/utils";
 
 export type ProfileBusinessManagePageViewProps = {
@@ -84,6 +87,7 @@ export const ProfileBusinessManagePageView = ({
   const kind: BusinessKind | null =
     kindParam ?? (hasProduct && !hasInputs ? "PRODUCT" : hasInputs && !hasProduct ? "INPUTS" : null);
   const listingsQuery = useMyListings(kind ?? "PRODUCT", Boolean(business) && Boolean(kind));
+  const [featuredOpen, setFeaturedOpen] = useState(false);
 
   useEffect(() => {
     if (isLoading || !business) return;
@@ -200,7 +204,10 @@ export const ProfileBusinessManagePageView = ({
 
       <div className="space-y-4 px-4 py-5">
         <div className="grid grid-cols-3 overflow-hidden rounded-2xl bg-white/80 shadow-[0_1px_0_rgba(15,40,20,0.04)] ring-1 ring-black/[0.04]">
-          <StatCell label="آیتم‌ها" value={items.length} />
+          <StatCell
+            label={kind === "INPUTS" ? "نهاده‌ها" : "محصولات"}
+            value={items.length}
+          />
           <StatCell label="فعال" value={activeCatalogCount} bordered />
           <StatCell label="غیرفعال" value={inactiveCatalogCount} bordered />
         </div>
@@ -226,6 +233,20 @@ export const ProfileBusinessManagePageView = ({
               />
             ) : null}
           </div>
+        ) : null}
+
+        {isActive ? (
+          <SupplierProfileCompletionPanel businessId={business.id} business={business} />
+        ) : null}
+
+        {isActive && (business.trustLevel ?? TRUST_LEVEL.BASE) >= TRUST_LEVEL.VERIFIED ? (
+          <button
+            type="button"
+            onClick={() => setFeaturedOpen(true)}
+            className="w-full rounded-2xl bg-amber-50 px-4 py-3 text-[12px] font-semibold text-amber-900 ring-1 ring-amber-200/80 transition hover:bg-amber-100/80"
+          >
+            درخواست نشان طلایی (منتخب اول کشاورز)
+          </button>
         ) : null}
 
         {(business.description || business.contactPhone) && (
@@ -254,6 +275,12 @@ export const ProfileBusinessManagePageView = ({
           isLoading={listingsQuery.isLoading}
         />
       </div>
+
+      <FeaturedRequestSheet
+        open={featuredOpen}
+        onOpenChange={setFeaturedOpen}
+        businessId={business.id}
+      />
     </div>
   );
 };
@@ -286,6 +313,7 @@ const CatalogSection = ({
   isActive: boolean;
   isLoading: boolean;
 }) => {
+  const unitLabel = kind === "INPUTS" ? "نهاده" : "محصول";
   const router = useRouter();
   return (
     <section>
@@ -293,7 +321,7 @@ const CatalogSection = ({
         <h3 className="text-[12px] font-bold text-emerald-900/70">{title}</h3>
         {items.length > 0 ? (
           <span className="text-[11px] tabular-nums text-muted-foreground">
-            {items.length.toLocaleString("fa-IR")} مورد
+            {items.length.toLocaleString("fa-IR")} {unitLabel}
           </span>
         ) : null}
       </div>
@@ -301,7 +329,9 @@ const CatalogSection = ({
         <Skeleton className="h-24 w-full rounded-2xl" />
       ) : items.length === 0 ? (
         <div className="rounded-2xl bg-white/80 px-4 py-10 text-center ring-1 ring-black/[0.04]">
-          <p className="text-[13px] text-muted-foreground">آیتمی ثبت نشده</p>
+          <p className="text-[13px] text-muted-foreground">
+            {kind === "INPUTS" ? "نهاده‌ای ثبت نشده" : "محصولی ثبت نشده"}
+          </p>
           {isActive ? (
             <button
               type="button"
@@ -310,7 +340,7 @@ const CatalogSection = ({
               }
               className="mt-2 text-[12px] font-bold text-emerald-700"
             >
-              ثبت اولین مورد
+              {kind === "INPUTS" ? "ثبت اولین نهاده" : "ثبت اولین محصول"}
             </button>
           ) : null}
         </div>

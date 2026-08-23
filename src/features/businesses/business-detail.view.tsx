@@ -51,7 +51,9 @@ import { resolveBusinessDisplayName } from "@/features/businesses/utils/business
 import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
 import { EquipmentRequestSheet } from "@/features/equipment/components/equipment-request-sheet.view";
 import { PriceInquirySheet } from "@/features/marketplace/price-inquiry-sheet.view";
+import { supplyRequestCopy } from "@/features/marketplace/components/supply-request-form.shared";
 import {
+  buildDirectSupplyRequestHref,
   normalizeBusinessProductToCardItem,
   type BusinessProductCardItem,
 } from "@/features/businesses/utils/business-product-card.utils";
@@ -62,15 +64,17 @@ import {
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
 import {
+  INPUTS_SUPPLIER_ROLE_LABELS,
+  PRODUCT_SUPPLIER_ROLE_LABELS,
   SUPPLIER_COOPERATION_TYPE_LABELS,
   SUPPLIER_PAYMENT_TERM_LABELS,
-  SUPPLIER_ROLE_LABELS,
-  SUPPLIER_TRANSACTION_TYPE_LABELS,
+  ALL_SUPPLIER_TRANSACTION_TYPE_LABELS,
   parseActivityScopes,
   splitActivityScopes,
-  type SupplierRole,
 } from "@/features/suppliers/apply/supplier-apply.constants";
+import { formatCatalogSlugLabels } from "@/features/businesses/utils/catalog-slug-label.utils";
 import { TRUST_LEVEL_SHORT } from "@/features/trust/trust.types";
+import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 import { cn } from "@/lib/utils";
 import { asStringList } from "@/lib/as-string-list";
 import { formatSupplierLastActiveLabel } from "@/lib/format-relative-time";
@@ -149,9 +153,11 @@ const StarRow = ({
   </div>
 );
 
-const resolveRoleLine = (roles: unknown) => {
+const resolveRoleLine = (roles: unknown, kind: "PRODUCT" | "INPUTS" = "PRODUCT") => {
+  const labelsMap =
+    kind === "INPUTS" ? INPUTS_SUPPLIER_ROLE_LABELS : PRODUCT_SUPPLIER_ROLE_LABELS;
   const labels = asStringList(roles)
-    .map((role) => SUPPLIER_ROLE_LABELS[role as SupplierRole] ?? role)
+    .map((role) => labelsMap[role as keyof typeof labelsMap] ?? role)
     .filter(Boolean)
     .slice(0, 3);
   if (labels.length === 0) return null;
@@ -223,7 +229,7 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
     isPending: isFollowPending,
     toggle: toggleFollow,
   } = useFollowBusiness(business?.id ?? 0, {
-    backlink: `/businesses/${slug}`,
+    backlink: kind === "INPUTS" ? `/inputs/${slug}` : `/businesses/${slug}`,
     ownerUserId: business?.ownerUserId ?? business?.owner?.id ?? null,
     initialFollowing: business?.isFollowing,
   });
@@ -323,13 +329,14 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
   const trustLabel =
     trustLevel >= 2 ? (TRUST_LEVEL_SHORT[trustLevel] ?? null) : null;
   const isVerified = trustLevel >= 2;
+  const isGold = trustLevel >= 3;
   const memberSince = formatMemberSince(mergedBusiness.createdAt);
   const lastActiveLabel = formatSupplierLastActiveLabel(
     mergedBusiness.lastActiveAt ??
       mergedBusiness.updatedAt ??
       mergedBusiness.createdAt,
   );
-  const roleLine = resolveRoleLine(mergedBusiness.supplierRoles);
+  const roleLine = resolveRoleLine(mergedBusiness.supplierRoles, kind);
   const scopeGroups = splitActivityScopes(
     parseActivityScopes([
       ...asStringList(mergedBusiness.transactionTypes),
@@ -339,16 +346,20 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
     ]),
   );
   const transactionLine = scopeGroups.transactionTypes
-    .map((type) => SUPPLIER_TRANSACTION_TYPE_LABELS[type])
+    .map((type) => ALL_SUPPLIER_TRANSACTION_TYPE_LABELS[type] ?? type)
+    .filter(Boolean)
     .join("، ");
   const cooperationLine = scopeGroups.cooperationTypes
-    .map((type) => SUPPLIER_COOPERATION_TYPE_LABELS[type])
+    .map((type) => SUPPLIER_COOPERATION_TYPE_LABELS[type] ?? type)
+    .filter(Boolean)
     .join("، ");
   const paymentLine = scopeGroups.paymentTerms
-    .map((term) => SUPPLIER_PAYMENT_TERM_LABELS[term])
+    .map((term) => SUPPLIER_PAYMENT_TERM_LABELS[term] ?? term)
+    .filter(Boolean)
     .join("، ");
   const offeredServices = asStringList(mergedBusiness.offeredServices);
-  const interestTags = asStringList(mergedBusiness.interestTags);
+  const interestTags = formatCatalogSlugLabels(mergedBusiness.interestTags);
+  const activityCategories = formatCatalogSlugLabels(mergedBusiness.activityCategories);
   const isOwnBusiness =
     Boolean(profile?.id) &&
     (mergedBusiness.ownerUserId === profile?.id || owner?.id === profile?.id);
@@ -371,7 +382,9 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
       ? offeredServices.join("، ")
       : interestTags.length > 0
         ? interestTags.join("، ")
-        : roleLine;
+        : activityCategories.length > 0
+          ? activityCategories.join("، ")
+          : roleLine;
 
   const capabilityCards = (
     [
@@ -482,10 +495,26 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-1.5">
               {isVerified ? (
-                <div className="inline-flex w-max items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1">
-                  <BadgeCheck className="size-3.5 text-primary" />
-                  <span className="text-[10px] font-bold tracking-wide text-primary">
-                    {trustLabel ?? "تأمین‌کننده تأیید شده"}
+                <div
+                  className={
+                    isGold
+                      ? "inline-flex w-max items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-1"
+                      : "inline-flex w-max items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1"
+                  }
+                >
+                  <BadgeCheck
+                    className={
+                      isGold ? "size-3.5 text-amber-600" : "size-3.5 text-primary"
+                    }
+                  />
+                  <span
+                    className={
+                      isGold
+                        ? "text-[10px] font-bold tracking-wide text-amber-800"
+                        : "text-[10px] font-bold tracking-wide text-primary"
+                    }
+                  >
+                    {trustLabel ?? (isGold ? "منتخب" : "تأمین‌کننده تأیید شده")}
                   </span>
                 </div>
               ) : null}
@@ -523,6 +552,12 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
                 <p className="text-[12px] leading-6 text-[#5d6b5f]">
                   <span className="font-semibold text-[#3e4a40]">شرایط پرداخت:</span>{" "}
                   {paymentLine}
+                </p>
+              ) : null}
+              {activityCategories.length > 0 ? (
+                <p className="text-[12px] leading-6 text-[#5d6b5f]">
+                  <span className="font-semibold text-[#3e4a40]">حوزه فعالیت:</span>{" "}
+                  {activityCategories.join("، ")}
                 </p>
               ) : null}
             </div>
@@ -640,7 +675,11 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
                       {faNumber(
                         isEquipmentBusiness ? equipmentTotal : productsCount,
                       )}{" "}
-                      مورد
+                      {isEquipmentBusiness
+                        ? "ماشین"
+                        : kind === "INPUTS"
+                          ? "نهاده"
+                          : "محصول"}
                     </span>
                   ) : null
                 }
@@ -806,7 +845,11 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
 
               {servicesLine ? (
                 <p className="rounded-xl bg-[#eaf0e7]/80 px-3.5 py-3 text-[13px] leading-6 text-[#171d18]">
-                  <span className="font-bold text-primary">خدمات ما: </span>
+                  <span className="font-bold text-primary">
+                    {interestTags.length > 0 || activityCategories.length > 0
+                      ? "محصولات و حوزه‌ها: "
+                      : "خدمات ما: "}
+                  </span>
                   {servicesLine}
                 </p>
               ) : null}
@@ -1158,7 +1201,20 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
             درخواست تأمین
           </Button>
         </footer>
-      ) : null}
+      ) : (
+        <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-[#bdcabd]/25 bg-white/95 px-4 py-3 backdrop-blur-xl">
+          <Button
+            className="h-12 w-full rounded-xl bg-primary text-sm font-bold shadow-[0_8px_20px_rgba(0,106,55,0.22)] transition active:scale-[0.99]"
+            onClick={() =>
+              navigateToProtectedRoute(
+                buildDirectSupplyRequestHref(slug, undefined, kind),
+              )
+            }
+          >
+            {supplyRequestCopy(kind).bannerCta}
+          </Button>
+        </footer>
+      )}
 
       {!isOwnBusiness && isEquipmentBusiness ? (
           <EquipmentRequestSheet

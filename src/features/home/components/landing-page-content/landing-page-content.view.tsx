@@ -8,6 +8,7 @@ import { LandingLazySection } from "@/features/home/components/landing-lazy-sect
 import {
   LandingBannerShimmer,
   LandingCarouselShimmer,
+  LandingHotSearchesShimmer,
   LandingMarketPricesShimmer,
   LandingNewsShimmer,
 } from "@/features/home/components/landing-shimmers";
@@ -18,6 +19,22 @@ const LandingBanner = dynamic(
       default: mod.LandingBanner,
     })),
   { loading: () => <LandingBannerShimmer /> },
+);
+
+const LandingSpecialSales = dynamic(
+  () =>
+    import("@/features/home/components/landing-special-sales").then((mod) => ({
+      default: mod.LandingSpecialSales,
+    })),
+  { loading: () => <LandingCarouselShimmer withPrice />, ssr: false },
+);
+
+const LandingHotSearches = dynamic(
+  () =>
+    import("@/features/home/components/landing-hot-searches").then((mod) => ({
+      default: mod.LandingHotSearches,
+    })),
+  { loading: () => <LandingHotSearchesShimmer />, ssr: false },
 );
 
 const LandingOwnerProducts = dynamic(
@@ -65,7 +82,7 @@ const LandingEvents = dynamic(
 
 export const LandingPageContent = () => {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-1 pt-14 pb-28">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-1 pt-14 pb-16">
       {/* Above the fold — load immediately */}
       <LandingTop />
       <LandingBanner />
@@ -92,6 +109,10 @@ export const LandingPageContent = () => {
         fallback={<LandingCarouselShimmer withPrice={false} />}
       >
         <LandingEvents />
+      </LandingLazySection>
+
+      <LandingLazySection fallback={<LandingHotSearchesShimmer />}>
+        <LandingHotSearches />
       </LandingLazySection>
     </main>
   );

@@ -166,7 +166,9 @@ export const ListingManagePageView = ({
               <div>
                 <p className="text-sm font-medium text-foreground">نمایش در سایت</p>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  {detail.publishPending
+                  {detail.isExpired
+                    ? "مدت نمایش به پایان رسیده است"
+                    : detail.publishPending
                     ? "زمان انتشار هنوز نرسیده است"
                     : detail.approvalStatus !== "APPROVED"
                     ? "پس از تأیید ادمین، با فعال بودن این گزینه در سایت دیده می‌شود"
@@ -176,13 +178,24 @@ export const ListingManagePageView = ({
                 </p>
               </div>
               <Switch
-                checked={detail.status === "ACTIVE"}
-                disabled={visibilityMutation.isPending || !detail.canToggleVisibility}
+                checked={detail.status === "ACTIVE" && !detail.isExpired}
+                disabled={
+                  visibilityMutation.isPending ||
+                  !detail.canToggleVisibility ||
+                  detail.isExpired
+                }
                 onCheckedChange={(checked) =>
                   visibilityMutation.mutate(checked ? "ACTIVE" : "INACTIVE")
                 }
               />
             </div>
+
+            {detail.isExpired ? (
+              <div className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-3 text-[12px] leading-6 text-red-800">
+                مدت نمایش این {labels.entity} به پایان رسیده است. امکان ویرایش، ارتقا یا نمایش
+                عمومی وجود ندارد. می‌توانید آن را حذف کنید یا {labels.entity} جدیدی ثبت کنید.
+              </div>
+            ) : null}
 
             <h2 className="text-lg font-bold leading-8 text-foreground">{detail.title}</h2>
 
@@ -215,12 +228,20 @@ export const ListingManagePageView = ({
             <ManageRow
               icon={Edit3}
               title={`ویرایش ${labels.entity}`}
+              subtitle={detail.isExpired ? "منقضی شده — قابل ویرایش نیست" : undefined}
+              disabled={!detail.canEdit}
               onClick={() => router.push(labels.editHref)}
             />
             <ManageRow
               icon={TrendingUp}
               title="ارتقاء و تبلیغ"
-              subtitle={detail.canUpgrade ? "پرداخت از کیف پول" : `پس از تایید ${labels.entity}`}
+              subtitle={
+                detail.isExpired
+                  ? "منقضی شده — قابل ارتقا نیست"
+                  : detail.canUpgrade
+                    ? "پرداخت از کیف پول"
+                    : `پس از تایید ${labels.entity}`
+              }
               disabled={!detail.canUpgrade}
               onClick={() => router.push(labels.upgradeHref)}
             />

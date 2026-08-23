@@ -177,6 +177,30 @@ export const LandingCarouselShimmer = ({
   </section>
 );
 
+export const LandingHotSearchesShimmer = () => (
+  <section className="mx-auto w-full max-w-md py-3" aria-hidden>
+    <LandingSectionHeaderShimmer />
+    <div className="mt-3 flex gap-2.5 overflow-hidden px-3">
+      {Array.from({ length: 3 }).map((_, index) => (
+        <div
+          key={index}
+          className="w-[42%] shrink-0 overflow-hidden rounded-2xl border border-gray-200 bg-white"
+        >
+          <LandingPulse
+            className="aspect-square w-full"
+            rounded="none"
+            delayMs={index * 80}
+          />
+          <div className="space-y-1.5 px-2 py-2">
+            <LandingPulse className="h-2.5 w-[85%]" rounded="md" delayMs={index * 80 + 30} />
+            <LandingPulse className="h-2 w-[50%]" rounded="md" delayMs={index * 80 + 50} />
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+);
+
 export const LandingMarketPricesShimmer = () => (
   <section className="mx-auto w-full max-w-md py-3" aria-hidden>
     <LandingSectionHeaderShimmer />

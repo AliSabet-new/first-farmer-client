@@ -32,9 +32,10 @@ export const normalizeMyProductManageDetail = (
   item: MyProductDetailApiItem,
   categoryName?: string | null,
 ): ListingManageDetail => {
+  const isExpired = Boolean(item.isExpired);
   const approvalMeta = getListingApprovalMeta(item.approvalStatus);
-  const activeMeta = getListingActiveMeta(item.status);
-  const statusMeta = getListingStatusMeta(item.approvalStatus, item.status);
+  const activeMeta = getListingActiveMeta(item.status, isExpired);
+  const statusMeta = getListingStatusMeta(item.approvalStatus, item.status, isExpired);
   const { label: weightLabel, unit: weightUnit } = formatProductWeight(
     item.weight,
     item.weightUnit,
@@ -61,15 +62,24 @@ export const normalizeMyProductManageDetail = (
     promotionUntil: item.promotionUntil,
     media: mapMedia(item.media),
     publicHref: `/products/${item.id}`,
-    canUpgrade: item.approvalStatus === "APPROVED",
-    canToggleVisibility: !isListingPublishPending(item.publishedAt),
+    isExpired,
+    expiresAt: item.expiresAt ?? null,
+    canEdit: !isExpired,
+    canUpgrade: !isExpired && item.approvalStatus === "APPROVED",
+    canToggleVisibility: !isExpired && !isListingPublishPending(item.publishedAt),
     publishPending: isListingPublishPending(item.publishedAt),
-    canViewPublic: canViewListingPublicly(item.approvalStatus, item.status, item.publishedAt),
+    canViewPublic: canViewListingPublicly(
+      item.approvalStatus,
+      item.status,
+      item.publishedAt,
+      isExpired,
+    ),
     viewPublicDisabledReason: getViewPublicDisabledReason(
       item.approvalStatus,
       item.status,
       "محصول",
       item.publishedAt,
+      isExpired,
     ),
   };
 };
@@ -78,9 +88,10 @@ export const normalizeMyAdManageDetail = (
   item: MyAdDetailApiItem,
   categoryName?: string | null,
 ): ListingManageDetail => {
+  const isExpired = Boolean(item.isExpired);
   const approvalMeta = getListingApprovalMeta(item.approvalStatus);
-  const activeMeta = getListingActiveMeta(item.status);
-  const statusMeta = getListingStatusMeta(item.approvalStatus, item.status);
+  const activeMeta = getListingActiveMeta(item.status, isExpired);
+  const statusMeta = getListingStatusMeta(item.approvalStatus, item.status, isExpired);
 
   return {
     id: item.id,
@@ -103,15 +114,24 @@ export const normalizeMyAdManageDetail = (
     promotionUntil: item.promotionUntil,
     media: mapMedia(item.media),
     publicHref: `/ads/${item.id}`,
-    canUpgrade: item.approvalStatus === "APPROVED",
-    canToggleVisibility: !isListingPublishPending(item.publishedAt),
+    isExpired,
+    expiresAt: item.expiresAt ?? null,
+    canEdit: !isExpired,
+    canUpgrade: !isExpired && item.approvalStatus === "APPROVED",
+    canToggleVisibility: !isExpired && !isListingPublishPending(item.publishedAt),
     publishPending: isListingPublishPending(item.publishedAt),
-    canViewPublic: canViewListingPublicly(item.approvalStatus, item.status, item.publishedAt),
+    canViewPublic: canViewListingPublicly(
+      item.approvalStatus,
+      item.status,
+      item.publishedAt,
+      isExpired,
+    ),
     viewPublicDisabledReason: getViewPublicDisabledReason(
       item.approvalStatus,
       item.status,
       "آگهی",
       item.publishedAt,
+      isExpired,
     ),
   };
 };

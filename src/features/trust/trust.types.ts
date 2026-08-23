@@ -4,7 +4,7 @@ export type SupplierTrustVerificationStatus =
   | "REJECTED"
   | "CHANGES_REQUESTED";
 
-export type SupplierTrustVerificationKind = "SPECIALTY" | "IDENTITY" | "FEATURED";
+export type SupplierTrustVerificationKind = "SPECIALTY" | "FEATURED";
 
 export type TrustDocument = {
   path: string;
@@ -35,6 +35,7 @@ export type SupplierTrustVerification = {
   updatedAt?: string;
   businessName?: string | null;
   currentTrustLevel?: number | null;
+  currentTrustScore?: number | null;
   userPhone?: string | null;
   userName?: string | null;
   userFirstName?: string | null;
@@ -111,31 +112,10 @@ export type SpecialtyFormBlueprint = {
   submit: { method: string; pathHint: string; contentType: string };
 };
 
-export type BusinessMediaPayload = {
-  logoUrl?: string | null;
-  coverUrl?: string | null;
-  displayLogoUrl?: string | null;
-  ownerAvatarUrl?: string | null;
-  gallery?: Array<{ path: string; url: string }>;
-  galleryUrls?: string[];
-  video?: {
-    publicId: string;
-    title?: string | null;
-    status?: string;
-    playerUrl?: string | null;
-    hlsUrl?: string | null;
-    mp4Url?: string | null;
-    thumbnailUrl?: string | null;
-    durationSec?: number | null;
-  } | null;
-  videoPublicId?: string | null;
-  hasVideo?: boolean;
-  imageCount?: number;
-};
-
 export type SupplierTrustSummary = {
   trustLevel: number;
   trustLabel: string;
+  trustScore?: number | null;
   specialtyReviewStatus: string;
   specialtyRejectReason?: string | null;
   specialtyCompletedAt?: string | null;
@@ -148,60 +128,38 @@ export type SupplierTrustSummary = {
     };
     offeredServices?: string[];
   };
-  media?: BusinessMediaPayload;
   specialty: SupplierTrustVerification | null;
   identity: SupplierTrustVerification | null;
   featured: SupplierTrustVerification | null;
   nextStep: TrustNextStep;
 };
 
-/** @deprecated */
-export type IdentityVerificationStatus = SupplierTrustVerificationStatus;
-/** @deprecated */
-export type IdentityDocument = TrustDocument;
-/** @deprecated */
-export type IdentityVerification = SupplierTrustVerification & {
-  notes?: string | null;
-  userTrustLevel?: number;
-  userAvatar?: string | null;
-};
-
 export const TRUST_LEVEL = {
   BASE: 1,
   VERIFIED: 2,
-  ACTIVE: 3,
-  FEATURED: 4,
+  FEATURED: 3,
 } as const;
 
 export const TRUST_LEVEL_LABELS: Record<number, string> = {
-  1: "تأمین‌کننده محصولات",
+  1: "تأمین‌کننده بدون نشان",
   2: "تأمین‌کننده تأییدشده",
-  3: "تأمین‌کننده فعال",
-  4: "تأمین‌کننده منتخب اول کشاورز",
+  3: "تأمین‌کننده منتخب اول کشاورز",
 };
 
 export const TRUST_LEVEL_SHORT: Record<number, string> = {
-  1: "پایه",
+  1: "بدون نشان",
   2: "تأییدشده",
-  3: "فعال",
-  4: "منتخب",
+  3: "منتخب",
 };
 
 export const TRUST_LEVEL_BENEFITS: Record<number, string[]> = {
   1: ["ثبت محصول نامحدود", "پروفایل تأمین‌کننده", "بدون نشان اعتبار"],
   2: [
     "نشان سبز تأیید",
-    "تا ۱۰ درخواست تأمین در روز",
-    "نمایش در لیست تأمین‌کنندگان",
+    "نمایش در لیست تأمین‌کنندگان تأییدشده",
     "اولویت بالاتر از کاربران عادی",
   ],
   3: [
-    "نشان آبی تأمین‌کننده فعال",
-    "اختصاص فقط توسط پشتیبانی اول کشاورز",
-    "درخواست تأمین نامحدود",
-    "اولویت بالاتر در جستجو",
-  ],
-  4: [
     "نشان طلایی منتخب اول کشاورز",
     "بالاترین اولویت نمایش و پیشنهاد",
     "حضور در بخش منتخب",
@@ -210,9 +168,8 @@ export const TRUST_LEVEL_BENEFITS: Record<number, string[]> = {
 };
 
 export const TRUST_KIND_LABELS: Record<SupplierTrustVerificationKind, string> = {
-  SPECIALTY: "تکمیل پروفایل تخصصی",
-  IDENTITY: "احراز هویت پیشرفته",
-  FEATURED: "ارزیابی منتخب",
+  SPECIALTY: "تأیید مدارک (نشان سبز)",
+  FEATURED: "ارزیابی منتخب (نشان طلایی)",
 };
 
 export const SUPPLIER_TRUST_STATUS_LABELS: Record<SupplierTrustVerificationStatus, string> = {
@@ -221,6 +178,3 @@ export const SUPPLIER_TRUST_STATUS_LABELS: Record<SupplierTrustVerificationStatu
   REJECTED: "رد شده",
   CHANGES_REQUESTED: "نیاز به اصلاح",
 };
-
-/** @deprecated */
-export const IDENTITY_STATUS_LABELS = SUPPLIER_TRUST_STATUS_LABELS;

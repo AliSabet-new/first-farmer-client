@@ -9,13 +9,11 @@ import {
   ChevronRight,
   ClipboardList,
   ExternalLink,
-  Inbox,
   Receipt,
   Store,
 } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
@@ -30,22 +28,19 @@ import {
 } from "@/features/businesses/business-kind";
 import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
 import { AdminApprovalBadge } from "@/features/admin/components/admin-status-badges";
+import { FeaturedRequestSheet } from "@/features/trust/components/featured-request-sheet.view";
+import { SupplierTrustHub } from "@/features/trust/components/supplier-trust-hub.view";
 import type {
   BusinessProfile,
   MarketplaceRequest,
   PriceUnit,
   SupplierApplication,
 } from "@/features/businesses/types";
-import {
-  MARKETPLACE_DELIVERY_MODE_LABELS,
-  MARKETPLACE_VISIBILITY_LABELS,
-  PRICE_UNIT_LABELS,
-} from "@/features/businesses/utils/marketplace-labels.utils";
 import { CreateProposalSheet } from "@/features/marketplace/create-proposal-sheet.view";
 import {
   useIncomingMarketplaceRequests,
 } from "@/features/marketplace/api/use-marketplace.api";
-import { formatMarketplaceDate } from "@/features/marketplace/marketplace-request.utils";
+import { MarketplaceRequestCard } from "@/features/marketplace/components/marketplace-request-card.view";
 import { cn } from "@/lib/utils";
 
 const CATEGORY_APPLY_OPTIONS = APPLY_KIND_OPTIONS.map((option) => ({
@@ -88,6 +83,7 @@ export const ProfileBusinessPageView = () => {
     unit?: PriceUnit | null;
     stack?: BusinessKind;
   } | null>(null);
+  const [featuredOpen, setFeaturedOpen] = useState(false);
 
   const isLoading = appsLoading || bizLoading;
   // Hidden for now — drone / combine equipment count
@@ -191,6 +187,21 @@ export const ProfileBusinessPageView = () => {
           </MenuSection>
         ) : null}
 
+        {parent?.id ? (
+          <MenuSection title="اعتبار تأمین‌کننده">
+            <div className="px-3 py-3">
+              <SupplierTrustHub
+                businessId={parent.id}
+                trustLevel={parent.trustLevel}
+                onOpenSpecialty={() =>
+                  router.push(`/profile/business/${parent.id}/complete`)
+                }
+                onOpenFeatured={() => setFeaturedOpen(true)}
+              />
+            </div>
+          </MenuSection>
+        ) : null}
+
         {(pendingApps.length > 0 || rejectedApps.length > 0) && (
           <MenuSection title="وضعیت درخواست‌ها">
             {pendingApps.map((application) => (
@@ -217,87 +228,79 @@ export const ProfileBusinessPageView = () => {
         ) : null}
 
         {hasProductChild ? (
-          <MenuSection
-            title="استعلام قیمت محصول"
-          >
-            {inquiriesLoading ? (
-              <div className="px-2.5 py-3">
-                <Skeleton className="h-10 w-full rounded-lg" />
+          <section className="space-y-2">
+            <div className="flex items-end justify-between gap-2 px-1">
+              <div>
+                <h3 className="text-[11px] font-semibold text-muted-foreground">استعلام قیمت محصول</h3>
+                <p className="mt-0.5 text-[11px] text-muted-foreground/80">
+                  خریداران درباره قیمت محصولات شما پرسیده‌اند
+                </p>
               </div>
+              <Link
+                href="/chats?tab=inquiries"
+                className="shrink-0 text-[11px] font-semibold text-primary"
+              >
+                همه
+              </Link>
+            </div>
+            {inquiriesLoading ? (
+              <Skeleton className="h-28 w-full rounded-2xl" />
             ) : null}
             {!inquiriesLoading && incomingProductInquiries.length === 0 ? (
-              <p className="px-3 py-4 text-center text-[12px] text-muted-foreground">
-                هنوز استعلام قیمتی روی محصولات شما ثبت نشده است.
-              </p>
+              <div className="rounded-2xl border border-dashed border-border bg-card px-4 py-6 text-center text-[12px] text-muted-foreground">
+                هنوز استعلامی روی محصولات شما نیست.
+              </div>
             ) : null}
-            {incomingProductInquiries.slice(0, 5).map((request) => (
-              <MenuRow
-                key={request.id}
-                icon={<Inbox size={18} />}
-                title={request.supplierProduct?.title ?? request.title}
-                subtitle={[
-                  request.status === "CLOSED" ? "پاسخ‌داده‌شده" : null,
-                  request.quantity
-                    ? `${Number(request.quantity).toLocaleString("fa-IR")}${
-                        request.unit ? ` ${PRICE_UNIT_LABELS[request.unit]}` : ""
-                      }`
-                    : null,
-                  request.supplierUnread ? "خوانده‌نشده" : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-                href={`/profile/requests/${request.id}?from=business&source=inquiry&stack=PRODUCT`}
-              />
-            ))}
-            <MenuRow
-              icon={<ClipboardList size={18} />}
-              title="مشاهده همه در پیام‌ها"
-              subtitle="تب استعلام‌ها ← دریافتی"
-              href="/chats?tab=inquiries"
-            />
-          </MenuSection>
+            <div className="space-y-2.5">
+              {incomingProductInquiries.slice(0, 4).map((request) => (
+                <MarketplaceRequestCard
+                  key={request.id}
+                  request={request}
+                  href={`/profile/requests/${request.id}?from=business&source=inquiry&stack=PRODUCT`}
+                  mode="inquiry-received"
+                  unread={Boolean(request.supplierUnread)}
+                />
+              ))}
+            </div>
+          </section>
         ) : null}
 
         {hasInputsChild ? (
-          <MenuSection title="استعلام قیمت نهاده">
+          <section className="space-y-2">
+            <div className="px-1">
+              <h3 className="text-[11px] font-semibold text-muted-foreground">استعلام قیمت نهاده</h3>
+              <p className="mt-0.5 text-[11px] text-muted-foreground/80">
+                خریداران درباره قیمت نهاده‌های شما پرسیده‌اند
+              </p>
+            </div>
             {inquiriesLoading ? (
-              <div className="px-2.5 py-3">
-                <Skeleton className="h-10 w-full rounded-lg" />
-              </div>
+              <Skeleton className="h-28 w-full rounded-2xl" />
             ) : null}
             {!inquiriesLoading && incomingInputsInquiries.length === 0 ? (
-              <p className="px-3 py-4 text-center text-[12px] text-muted-foreground">
-                هنوز استعلام قیمتی روی نهاده‌های شما ثبت نشده است.
-              </p>
+              <div className="rounded-2xl border border-dashed border-border bg-card px-4 py-6 text-center text-[12px] text-muted-foreground">
+                هنوز استعلامی روی نهاده‌های شما نیست.
+              </div>
             ) : null}
-            {incomingInputsInquiries.slice(0, 5).map((request) => (
-              <MenuRow
-                key={request.id}
-                icon={<Inbox size={18} />}
-                title={request.supplierProduct?.title ?? request.title}
-                subtitle={[
-                  request.status === "CLOSED" ? "پاسخ‌داده‌شده" : null,
-                  request.quantity
-                    ? `${Number(request.quantity).toLocaleString("fa-IR")}${
-                        request.unit ? ` ${PRICE_UNIT_LABELS[request.unit]}` : ""
-                      }`
-                    : null,
-                  request.supplierUnread ? "خوانده‌نشده" : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-                href={`/profile/requests/${request.id}?from=business&source=inquiry&stack=INPUTS`}
-              />
-            ))}
-          </MenuSection>
+            <div className="space-y-2.5">
+              {incomingInputsInquiries.slice(0, 4).map((request) => (
+                <MarketplaceRequestCard
+                  key={request.id}
+                  request={request}
+                  href={`/profile/requests/${request.id}?from=business&source=inquiry&stack=INPUTS`}
+                  mode="inquiry-received"
+                  unread={Boolean(request.supplierUnread)}
+                />
+              ))}
+            </div>
+          </section>
         ) : null}
 
         {hasProductChild ? (
           <IncomingRfpSection
             title="درخواست‌های ورودی محصول"
+            hint="نیاز خریداران را ببینید و پیشنهاد قیمت بدهید"
             requests={incomingProduct}
             loading={incomingLoading}
-            defaultStack="PRODUCT"
             onOpenDetails={(request) =>
               router.push(`/profile/requests/${request.id}?from=business&stack=PRODUCT`)
             }
@@ -316,9 +319,9 @@ export const ProfileBusinessPageView = () => {
         {hasInputsChild ? (
           <IncomingRfpSection
             title="درخواست‌های ورودی نهاده"
+            hint="نیاز خریداران نهاده را ببینید و پیشنهاد قیمت بدهید"
             requests={incomingInputs}
             loading={incomingLoading}
-            defaultStack="INPUTS"
             onOpenDetails={(request) =>
               router.push(`/profile/requests/${request.id}?from=business&stack=INPUTS`)
             }
@@ -368,6 +371,14 @@ export const ProfileBusinessPageView = () => {
           remainingQuantity={proposalSheet.remainingQuantity}
           unit={proposalSheet.unit}
           stack={proposalSheet.stack}
+        />
+      ) : null}
+
+      {parent?.id ? (
+        <FeaturedRequestSheet
+          open={featuredOpen}
+          onOpenChange={setFeaturedOpen}
+          businessId={parent.id}
         />
       ) : null}
 
@@ -440,95 +451,43 @@ const MenuRow = ({
 
 const IncomingRfpSection = ({
   title,
+  hint,
   requests,
   loading,
   onOpenDetails,
   onPropose,
 }: {
   title: string;
+  hint: string;
   requests: MarketplaceRequest[];
   loading: boolean;
-  defaultStack: BusinessKind;
   onOpenDetails: (request: MarketplaceRequest) => void;
   onPropose: (request: MarketplaceRequest) => void;
 }) => (
-  <MenuSection title={title}>
-    {loading ? (
-      <div className="px-2.5 py-3">
-        <Skeleton className="h-10 w-full rounded-lg" />
+  <section className="space-y-2">
+    <div className="px-1">
+      <h3 className="text-[11px] font-semibold text-muted-foreground">{title}</h3>
+      <p className="mt-0.5 text-[11px] text-muted-foreground/80">{hint}</p>
+    </div>
+    {loading ? <Skeleton className="h-32 w-full rounded-2xl" /> : null}
+    {!loading && requests.length === 0 ? (
+      <div className="rounded-2xl border border-dashed border-border bg-card px-4 py-6 text-center text-[12px] text-muted-foreground">
+        هنوز درخواست تأییدشده‌ای برای این نقش نیست.
       </div>
     ) : null}
-    {!loading && requests.length === 0 ? (
-      <p className="px-3 py-4 text-center text-[12px] text-muted-foreground">
-        هنوز پیش‌درخواست تأییدشده‌ای برای این نقش نیست.
-      </p>
-    ) : null}
-    {requests.map((request) => {
-      const location = [request.provinceName, request.cityName].filter(Boolean).join("، ");
-      return (
-        <div
+    <div className="space-y-2.5">
+      {requests.map((request) => (
+        <MarketplaceRequestCard
           key={request.id}
-          className="rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60"
-        >
-          <button
-            type="button"
-            className="flex w-full items-center gap-3 text-right"
-            onClick={() => onOpenDetails(request)}
-          >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/80 text-foreground/70">
-              <Inbox size={18} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-semibold">{request.title}</span>
-              <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
-                {MARKETPLACE_VISIBILITY_LABELS[request.visibility]}
-                {request.quantity
-                  ? ` · ${Number(request.quantity).toLocaleString("fa-IR")}${
-                      request.unit ? ` ${PRICE_UNIT_LABELS[request.unit]}` : ""
-                    }`
-                  : ""}
-                {request.deliveryMode
-                  ? ` · ${MARKETPLACE_DELIVERY_MODE_LABELS[request.deliveryMode]}`
-                  : ""}
-              </span>
-              {location || formatMarketplaceDate(request.expiresAt) ? (
-                <span className="mt-0.5 block truncate text-[10px] text-muted-foreground/80">
-                  {[
-                    location,
-                    formatMarketplaceDate(request.expiresAt)
-                      ? `تا ${formatMarketplaceDate(request.expiresAt)}`
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              ) : null}
-            </div>
-            <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
-          </button>
-          <div className="mt-2 flex gap-2 pr-12">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-8 flex-1 text-[11px]"
-              onClick={() => onOpenDetails(request)}
-            >
-              جزئیات
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="h-8 flex-1 text-[11px]"
-              onClick={() => onPropose(request)}
-            >
-              پیشنهاد قیمت
-            </Button>
-          </div>
-        </div>
-      );
-    })}
-  </MenuSection>
+          request={request}
+          href={`/profile/requests/${request.id}`}
+          mode="incoming"
+          onOpenDetails={() => onOpenDetails(request)}
+          onPropose={() => onPropose(request)}
+        />
+      ))}
+    </div>
+  </section>
 );
 
 const BusinessKindRow = ({

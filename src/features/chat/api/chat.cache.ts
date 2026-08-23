@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { chatKeys } from "@/features/chat/api/chat.keys";
 import type { ChatMessage, InboxConversation } from "@/features/chat/api/chat.types";
+import { normalizeChatMessage } from "@/features/chat/api/chat.utils";
 import type { MessagesPage } from "@/features/chat/api/use-messages.api";
 
 type MessagesInfinite = {
@@ -18,9 +19,14 @@ export const upsertMessageInCache = (
   publicId: string,
   message: ChatMessage,
 ) => {
+  const normalized = normalizeChatMessage(message);
+
   queryClient.setQueryData<MessagesInfinite>(chatKeys.messages(publicId), (prev) => {
     if (!prev || prev.pages.length === 0) {
-      return { pages: [{ items: [message], oldestId: message.id, hasMoreBefore: false }], pageParams: [undefined] };
+      return {
+        pages: [{ items: [normalized], oldestId: normalized.id, hasMoreBefore: false }],
+        pageParams: [undefined],
+      };
     }
 
     const pages = [...prev.pages];
@@ -28,23 +34,28 @@ export const upsertMessageInCache = (
     const first = pages[0];
     const matchIndex = first.items.findIndex(
       (item) =>
-        (message.clientMessageId && item.clientMessageId === message.clientMessageId) ||
-        item.id === message.id,
+        (normalized.clientMessageId && item.clientMessageId === normalized.clientMessageId) ||
+        item.id === normalized.id,
     );
 
     let items: ChatMessage[];
     if (matchIndex >= 0) {
       items = [...first.items];
+      const previous = items[matchIndex]!;
       // Explicitly reset transient flags so a confirmed (non-pending) message
       // replacing an optimistic one drops the "sending" state instead of inheriting it.
-      items[matchIndex] = {
-        ...items[matchIndex],
-        ...message,
-        pending: message.pending ?? false,
-        failed: message.failed ?? false,
-      };
+      items[matchIndex] = normalizeChatMessage({
+        ...previous,
+        ...normalized,
+        pending: normalized.pending ?? false,
+        failed: normalized.failed ?? false,
+        metadata:
+          normalized.id > 0 && normalized.metadata
+            ? normalized.metadata
+            : (normalized.metadata ?? previous.metadata),
+      });
     } else {
-      items = [...first.items, message];
+      items = [...first.items, normalized];
     }
 
     pages[0] = { ...first, items };

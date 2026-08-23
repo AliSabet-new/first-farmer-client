@@ -26,16 +26,25 @@ export const getListingApprovalMeta = (
 
 export const getListingActiveMeta = (
   status: ListingActiveStatus,
-): Pick<MyListingItem, "activeLabel" | "activeTone"> =>
-  status === "ACTIVE"
+  isExpired = false,
+): Pick<MyListingItem, "activeLabel" | "activeTone"> => {
+  if (isExpired) {
+    return { activeLabel: "منقضی", activeTone: "danger" };
+  }
+  return status === "ACTIVE"
     ? { activeLabel: "فعال", activeTone: "success" }
     : { activeLabel: "غیرفعال", activeTone: "muted" };
+};
 
 /** @deprecated Use getListingApprovalMeta + getListingActiveMeta */
 export const getListingStatusMeta = (
   approvalStatus: ListingApprovalStatus,
   status: ListingActiveStatus,
+  isExpired = false,
 ): Pick<MyListingItem, "statusLabel" | "statusTone"> => {
+  if (isExpired) {
+    return { statusLabel: "منقضی", statusTone: "danger" };
+  }
   const approval = getListingApprovalMeta(approvalStatus);
   const active = getListingActiveMeta(status);
   return {
@@ -48,7 +57,9 @@ export const canViewListingPublicly = (
   approvalStatus: ListingApprovalStatus,
   status: ListingActiveStatus,
   publishedAt?: string | Date | null,
+  isExpired = false,
 ) =>
+  !isExpired &&
   approvalStatus === "APPROVED" &&
   status === "ACTIVE" &&
   !isListingPublishPending(publishedAt);
@@ -65,7 +76,12 @@ export const getViewPublicDisabledReason = (
   status: ListingActiveStatus,
   entity: string,
   publishedAt?: string | Date | null,
+  isExpired = false,
 ) => {
+  if (isExpired) {
+    return `مدت نمایش ${entity} به پایان رسیده و در سایت نمایش داده نمی‌شود`;
+  }
+
   if (isListingPublishPending(publishedAt)) {
     return `زمان انتشار ${entity} هنوز نرسیده است`;
   }
@@ -111,8 +127,9 @@ export const normalizeMyListingItem = (
       : null;
 
   const approvalMeta = getListingApprovalMeta(item.approvalStatus);
-  const activeMeta = getListingActiveMeta(item.status);
-  const legacyMeta = getListingStatusMeta(item.approvalStatus, item.status);
+  const isExpired = Boolean(item.isExpired);
+  const activeMeta = getListingActiveMeta(item.status, isExpired);
+  const legacyMeta = getListingStatusMeta(item.approvalStatus, item.status, isExpired);
 
   return {
     id: item.id,
@@ -130,6 +147,8 @@ export const normalizeMyListingItem = (
     approvalRejectReason: item.approvalRejectReason ?? null,
     publishedAt: item.publishedAt,
     createdAt: item.createdAt,
+    isExpired,
+    expiresAt: item.expiresAt ?? null,
     ...approvalMeta,
     ...activeMeta,
     ...legacyMeta,

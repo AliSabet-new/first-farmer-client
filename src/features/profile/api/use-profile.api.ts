@@ -41,7 +41,7 @@ export const useProfileBadges = () => {
         api.get<ProfileBadgesApiResponse>("/conversations/mine/unread-count"),
         api.get<
           ApiResponse<{ buyerUnread: number; supplierUnread: number; unread: number }>
-        >("/marketplace/price-inquiries/unread-count"),
+        >("/product-supply/price-inquiries/unread-count"),
       ]);
 
       return {

@@ -404,8 +404,10 @@ export const SupplyRequestFormFields = ({
       </div>
 
       <div className="space-y-2">
+        <FormLabel className={labelClass}>
+          <RequiredFieldLabel>مدت اعتبار درخواست</RequiredFieldLabel>
+        </FormLabel>
         <SearchSelect
-          label="مدت اعتبار درخواست"
           placeholder="انتخاب مدت فعال بودن"
           searchPlaceholder="جستجوی مدت..."
           data={activeDayOptions}

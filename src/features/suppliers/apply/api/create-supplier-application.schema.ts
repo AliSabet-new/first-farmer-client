@@ -5,6 +5,7 @@ import type { BusinessKind } from "@/features/businesses/business-kind";
 import {
   INPUTS_ACTIVITY_CATEGORIES,
   INPUTS_SUPPLIER_ROLES,
+  INPUTS_SUPPLIER_TRANSACTION_TYPES,
   PRODUCT_SUPPLIER_ROLES,
   SUPPLIER_PAYMENT_TERMS,
   SUPPLIER_TRANSACTION_TYPES,
@@ -23,7 +24,6 @@ export type SupplierApplyStepId = (typeof SUPPLIER_APPLY_STEPS)[number]["id"];
 const PRODUCT_ROLE_SET = new Set<string>(PRODUCT_SUPPLIER_ROLES);
 const INPUTS_ROLE_SET = new Set<string>(INPUTS_SUPPLIER_ROLES);
 const INPUTS_CATEGORY_SET = new Set<string>(INPUTS_ACTIVITY_CATEGORIES);
-const TRANSACTION_TYPE_SET = new Set<string>(SUPPLIER_TRANSACTION_TYPES);
 const PAYMENT_TERM_SET = new Set<string>(SUPPLIER_PAYMENT_TERMS);
 
 export const supplierApplySchema = z
@@ -57,8 +57,7 @@ export const supplierApplySchema = z
       .max(2, "حداکثر دو زمینه فعالیت قابل انتخاب است"),
     activityCategories: z
       .array(z.string().trim().min(1).max(80))
-      .min(1, "حداقل یک دسته فعالیت انتخاب کنید")
-      .max(2, "حداکثر ۲ دسته فعالیت مجاز است"),
+      .min(1, "حداقل یک دسته فعالیت انتخاب کنید"),
     transactionTypes: z.array(z.string()).default([]),
     paymentTerms: z.array(z.string()).default([]),
     interestTags: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
@@ -104,6 +103,9 @@ export const createSupplierApplySchema = (
 ) =>
   supplierApplySchema.superRefine((data, ctx) => {
     const roleSet = kind === "INPUTS" ? INPUTS_ROLE_SET : PRODUCT_ROLE_SET;
+    const transactionTypeSet = new Set<string>(
+      kind === "INPUTS" ? INPUTS_SUPPLIER_TRANSACTION_TYPES : SUPPLIER_TRANSACTION_TYPES,
+    );
     if (data.supplierRoles.some((role) => !roleSet.has(role))) {
       ctx.addIssue({
         code: "custom",
@@ -136,7 +138,7 @@ export const createSupplierApplySchema = (
         message: "حداقل یک نوع معامله را انتخاب کنید",
         path: ["transactionTypes"],
       });
-    } else if (data.transactionTypes.some((item) => !TRANSACTION_TYPE_SET.has(item))) {
+    } else if (data.transactionTypes.some((item) => !transactionTypeSet.has(item))) {
       ctx.addIssue({
         code: "custom",
         message: "نوع معامله انتخاب‌شده معتبر نیست",

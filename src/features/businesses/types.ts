@@ -98,6 +98,7 @@ export type BusinessKindPayload = {
   roles?: string[];
   activityCategories?: string[];
   transactionTypes?: string[];
+  cooperationTypes?: string[];
   paymentTerms?: string[];
   coverageProvinceIds?: number[];
   coverageNationwide?: boolean;
@@ -363,6 +364,7 @@ export type BusinessProfile = PromotionListingFields & {
   operatingHours?: string | null;
   offeredServices?: string[];
   interestTags?: string[];
+  activityCategories?: string[];
   yearsOfExperience?: number | null;
   licensesNotes?: string | null;
   insuranceNotes?: string | null;
@@ -381,8 +383,9 @@ export type BusinessProfile = PromotionListingFields & {
   specialtyProfile?: Record<string, unknown> | null;
   specialtyCompletedAt?: string | null;
   profileCompletionPercent?: number;
-  /** Supplier trust: 1 = approved supplier, 2 = identity verified */
+  /** Supplier trust: 1 = unverified, 2 = green, 3 = gold */
   trustLevel?: number | null;
+  trustScore?: number | null;
   status: BusinessProfileStatus;
   createdAt: string;
   updatedAt?: string;

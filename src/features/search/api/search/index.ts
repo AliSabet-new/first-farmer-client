@@ -1,10 +1,11 @@
 import { API_URL } from "@/constants";
 import { api } from "@/lib/api-client";
 
-import type { SearchListResponse } from "@/features/search/api/search-list/types";
+import type { SearchFilter, SearchListResponse } from "@/features/search/api/search-list/types";
 
 export const getSearchList = async (
   query: string,
+  scope: SearchFilter = "all",
 ): Promise<SearchListResponse> => {
   if (!API_URL) {
     return {
@@ -14,6 +15,6 @@ export const getSearchList = async (
   }
 
   return api.get<SearchListResponse>(`/search`, {
-    params: { q: query },
+    params: { q: query, scope },
   });
 };

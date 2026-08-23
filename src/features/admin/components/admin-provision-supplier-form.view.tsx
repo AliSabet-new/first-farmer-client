@@ -568,12 +568,10 @@ export const AdminProvisionSupplierForm = ({
                       label="حوزه فعالیت"
                       required
                       placeholder="انتخاب دسته"
-                      hint="حداکثر ۲ مورد"
                       options={activityCategoryOptions}
                       value={field.value}
                       onChange={field.onChange}
                       disabled={formLocked || (kind === "PRODUCT" && productCategoriesLoading)}
-                      maxItems={2}
                     />
                   </FormControl>
                   <FormMessage />

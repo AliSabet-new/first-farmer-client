@@ -7,18 +7,111 @@ import type {
   MessageAttachment,
 } from "@/features/chat/api/chat.types";
 
+const INVALID_STORED_PATH = /^(blob:|data:)/i;
+
+/** MySQL / socket payloads sometimes return JSON columns as strings — parse once. */
+export const parseMessageMetadata = (raw: unknown): Record<string, unknown> | null => {
+  if (raw == null) return null;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    try {
+      const parsed: unknown = JSON.parse(trimmed);
+      if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+  if (typeof raw === "object" && !Array.isArray(raw)) {
+    return raw as Record<string, unknown>;
+  }
+  return null;
+};
+
+/** Normalize API / websocket messages so attachment metadata is always a usable object. */
+export const normalizeChatMessage = (message: ChatMessage): ChatMessage => {
+  const metadata = parseMessageMetadata(message.metadata);
+  if (message.kind !== "ATTACHMENT") {
+    return metadata === message.metadata ? message : { ...message, metadata: metadata as ChatMessage["metadata"] };
+  }
+
+  if (!metadata) {
+    return { ...message, metadata: null };
+  }
+
+  const rawPath =
+    metadata.filePath ?? metadata.url ?? metadata.path ?? metadata.src ?? metadata.storageKey;
+  if (typeof rawPath !== "string" || !rawPath.trim() || INVALID_STORED_PATH.test(rawPath.trim())) {
+    if (!message.pending) {
+      return { ...message, metadata: null };
+    }
+    return { ...message, metadata: metadata as ChatMessage["metadata"] };
+  }
+
+  let path = rawPath.trim().replace(/\\/g, "/").replace(/^\.\//, "");
+  const publicIdx = path.indexOf("public/");
+  if (publicIdx >= 0) path = path.slice(publicIdx);
+  path = path.replace(/^\/+/, "");
+
+  return {
+    ...message,
+    metadata: {
+      ...metadata,
+      filePath: path,
+      fileName: String(metadata.fileName ?? metadata.name ?? "تصویر"),
+      mimeType: String(metadata.mimeType ?? metadata.type ?? "image/jpeg"),
+      size: Number(metadata.size ?? metadata.fileSize ?? 0),
+    },
+  };
+};
+
+const normalizeAttachmentPath = (filePath: string): string => {
+  let path = filePath.trim().replace(/\\/g, "/").replace(/^\.\//, "");
+  if (
+    path.startsWith("blob:") ||
+    path.startsWith("data:") ||
+    path.startsWith("http://") ||
+    path.startsWith("https://")
+  ) {
+    return path;
+  }
+
+  const publicIdx = path.indexOf("public/");
+  if (publicIdx >= 0) path = path.slice(publicIdx);
+  return path.replace(/^\/+/, "");
+};
+
+/**
+ * Chat attachments are stored on the API under `public/conversation-attachments/`.
+ * Serve via same-origin `/public/...` rewrite — not CDN STORAGE_URL (listings media).
+ */
 export const resolveAttachmentUrl = (filePath?: string | null): string | null => {
   if (!filePath?.trim()) return null;
-  // Optimistic previews created client-side are already usable URLs.
+  // Optimistic local previews only (pending messages).
   if (filePath.startsWith("blob:") || filePath.startsWith("data:")) return filePath;
-  return resolveStorageUrl(filePath);
+  if (filePath.startsWith("http://") || filePath.startsWith("https://")) {
+    return resolveStorageUrl(filePath);
+  }
+
+  const normalized = normalizeAttachmentPath(filePath);
+  if (normalized.startsWith("public/")) {
+    return resolveStorageUrl(normalized);
+  }
+
+  return resolveStorageUrl(normalized);
 };
 
 export const isImageAttachment = (message: ChatMessage): boolean => {
   if (message.kind !== "ATTACHMENT") return false;
-  const mime = message.metadata?.mimeType;
+  const meta = parseMessageMetadata(message.metadata);
+  if (!meta) return false;
+  const mime = meta.mimeType;
   if (typeof mime === "string") return mime.startsWith("image/");
-  return Boolean(message.metadata?.filePath);
+  const path = meta.filePath;
+  return typeof path === "string" && !INVALID_STORED_PATH.test(path);
 };
 
 const attachmentPath = (meta: Record<string, unknown>) => {
@@ -29,11 +122,13 @@ const attachmentPath = (meta: Record<string, unknown>) => {
     meta.src ??
     meta.storageKey ??
     meta.fileUrl;
-  return typeof raw === "string" && raw.trim() ? raw.trim() : null;
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  if (INVALID_STORED_PATH.test(raw.trim())) return null;
+  return raw.trim();
 };
 
 export const getAttachment = (message: ChatMessage): MessageAttachment | null => {
-  const meta = message.metadata;
+  const meta = parseMessageMetadata(message.metadata);
   if (!meta) return null;
   const filePath = attachmentPath(meta);
   if (!filePath) return null;
@@ -75,7 +170,13 @@ export const conversationInitials = (
 };
 
 export const messagePreview = (message: ChatMessage | null | undefined, fallback?: string | null): string => {
-  if (!message) return fallback ?? "";
+  if (!message) {
+    const fb = fallback?.trim() ?? "";
+    if (!fb) return "";
+    // Legacy server previews used the original file name (e.g. "📎 download.jpg").
+    if (/^📎\s+\S+\.(jpe?g|png|webp|gif|heic|avif)/i.test(fb)) return "🖼️ تصویر";
+    return fb;
+  }
   if (message.kind === "ATTACHMENT") {
     const caption = message.body?.trim();
     return caption ? `🖼️ ${caption}` : "🖼️ تصویر";

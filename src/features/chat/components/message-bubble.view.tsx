@@ -168,7 +168,7 @@ export const MessageBubble = ({
             >
               <Image
                 src={imageUrl}
-                alt={attachment?.fileName ?? "تصویر"}
+                alt=""
                 width={400}
                 height={288}
                 unoptimized

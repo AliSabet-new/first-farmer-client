@@ -45,22 +45,35 @@ export const MyListingCard = ({ item, href }: MyListingCardProps) => {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <span
-            className={cn(
-              "rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1",
-              statusToneClass[item.approvalTone],
-            )}
-          >
-            {item.approvalLabel}
-          </span>
-          <span
-            className={cn(
-              "rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1",
-              statusToneClass[item.activeTone],
-            )}
-          >
-            {item.activeLabel}
-          </span>
+          {item.isExpired ? (
+            <span
+              className={cn(
+                "rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1",
+                statusToneClass.danger,
+              )}
+            >
+              منقضی
+            </span>
+          ) : (
+            <>
+              <span
+                className={cn(
+                  "rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1",
+                  statusToneClass[item.approvalTone],
+                )}
+              >
+                {item.approvalLabel}
+              </span>
+              <span
+                className={cn(
+                  "rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1",
+                  statusToneClass[item.activeTone],
+                )}
+              >
+                {item.activeLabel}
+              </span>
+            </>
+          )}
           {item.categoryName ? (
             <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
               {item.categoryName}

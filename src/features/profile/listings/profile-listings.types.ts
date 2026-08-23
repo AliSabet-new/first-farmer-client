@@ -21,6 +21,9 @@ export type MyListingApiItem = {
   createdAt: string;
   promotionTier?: number | null;
   promotionBadgeLabel?: string | null;
+  /** Past platform show-time from listing_expiry settings */
+  isExpired?: boolean;
+  expiresAt?: string | null;
 };
 
 export type MyListingPagination = {
@@ -60,6 +63,8 @@ export type MyListingItem = {
   statusTone: "success" | "warning" | "danger" | "muted";
   publishedAt: string | null;
   createdAt: string;
+  isExpired: boolean;
+  expiresAt: string | null;
 };
 
 export type ProfileListingKind = "products" | "ads";

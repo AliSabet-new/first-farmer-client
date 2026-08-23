@@ -3,6 +3,7 @@
 import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -90,6 +91,7 @@ export const AdminClassifiedListingEditPage = ({ listingId }: { listingId: numbe
   const queryClient = useQueryClient();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const linkingVideoIdRef = useRef<string | null>(null);
   const listHref = resolveAdminListHref(
     LIST_HREF,
     parseAdminListReturnQuery(searchParams.get("return")),
@@ -166,7 +168,21 @@ export const AdminClassifiedListingEditPage = ({ listingId }: { listingId: numbe
       await queryClient.invalidateQueries({ queryKey: ["admin", RESOURCE, "detail", listingId] });
       await queryClient.invalidateQueries({ queryKey: ["admin", RESOURCE] });
     },
+    onSettled: () => {
+      linkingVideoIdRef.current = null;
+    },
   });
+
+  const handleVideoPublicIdChange = useCallback(
+    (publicId: string | null) => {
+      const currentPublicId = (detailQuery.data?.video as ListingVideo | null | undefined)?.publicId;
+      if (!publicId || publicId === currentPublicId) return;
+      if (linkingVideoIdRef.current === publicId) return;
+      linkingVideoIdRef.current = publicId;
+      replaceVideoMutation.mutate(publicId);
+    },
+    [detailQuery.data?.video, replaceVideoMutation.mutate],
+  );
 
   const detail = detailQuery.data;
   const isPending =
@@ -297,11 +313,7 @@ export const AdminClassifiedListingEditPage = ({ listingId }: { listingId: numbe
               channel="advertisement"
               disabled={isPending}
               initialVideo={(detail.video as ListingVideo | null | undefined) ?? null}
-              onPublicIdChange={(publicId) => {
-                const currentPublicId = (detail.video as ListingVideo | null | undefined)?.publicId;
-                if (!publicId || publicId === currentPublicId) return;
-                replaceVideoMutation.mutate(publicId);
-              }}
+              onPublicIdChange={handleVideoPublicIdChange}
               onClearAttached={() => {
                 const publicId = (detail.video as ListingVideo | null | undefined)?.publicId;
                 if (publicId) removeVideoMutation.mutate(publicId);

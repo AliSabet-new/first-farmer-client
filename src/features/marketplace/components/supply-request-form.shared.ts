@@ -51,7 +51,7 @@ export const createSupplyRequestDefaultValues = (
   quantity: undefined,
   unit: stack === "INPUTS" ? "KG" : "TON",
   description: "",
-  activeDays: undefined,
+  activeDays: 7,
 });
 
 export const supplyRequestCopy = (stack: SupplyStack) =>
@@ -255,10 +255,12 @@ export const canSubmitSupplyRequest = (
   const activeDays = form.watch("activeDays");
   const activityCategory = form.watch("activityCategory") ?? "";
   const stack = options.stack ?? "PRODUCT";
+  const qty = typeof quantity === "number" ? quantity : Number(quantity);
 
   return (
     title.trim().length >= 3 &&
-    Number(quantity) > 0 &&
+    Number.isFinite(qty) &&
+    qty > 0 &&
     description.trim().length >= 10 &&
     (stack !== "INPUTS" || activityCategory.trim().length > 0) &&
     (options.customActiveDays
@@ -268,4 +270,41 @@ export const canSubmitSupplyRequest = (
       : activeDays != null && activeDays >= 1) &&
     !options.isPending
   );
+};
+
+/** Human-readable missing-field hints for the supply request form. */
+export const getSupplyRequestMissingHints = (
+  form: UseFormReturn<SupplyRequestFormValues>,
+  options: {
+    customActiveDays: boolean;
+    customActiveDaysInput: string;
+    stack?: SupplyStack;
+  },
+): string[] => {
+  const copy = supplyRequestCopy(options.stack ?? "PRODUCT");
+  const title = form.getValues("title") ?? "";
+  const quantity = form.getValues("quantity");
+  const description = form.getValues("description") ?? "";
+  const activeDays = form.getValues("activeDays");
+  const activityCategory = form.getValues("activityCategory") ?? "";
+  const stack = options.stack ?? "PRODUCT";
+  const qty = typeof quantity === "number" ? quantity : Number(quantity);
+  const hints: string[] = [];
+
+  if (stack === "INPUTS" && !activityCategory.trim()) {
+    hints.push(copy.categoryRequired || "انتخاب دسته نهاده");
+  }
+  if (title.trim().length < 3) hints.push(copy.titleRequired);
+  if (!Number.isFinite(qty) || qty <= 0) hints.push("مقدار باید بیشتر از صفر باشد");
+  if (description.trim().length < 10) hints.push("توضیحات حداقل ۱۰ کاراکتر");
+  if (options.customActiveDays) {
+    const days = Number(options.customActiveDaysInput);
+    if (!Number.isInteger(days) || days < 1 || days > 90) {
+      hints.push("مدت فعال بودن باید بین ۱ تا ۹۰ روز باشد");
+    }
+  } else if (activeDays == null || activeDays < 1) {
+    hints.push("انتخاب مدت اعتبار درخواست الزامی است");
+  }
+
+  return hints;
 };

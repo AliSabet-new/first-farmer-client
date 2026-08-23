@@ -231,10 +231,10 @@ export const ChatComposer = ({ onSendText, onSendImage, onTyping, disabled }: Ch
 
       {previewUrl ? (
         <div className="mb-2 flex items-center gap-3 px-1">
-          <div className="relative size-16 overflow-hidden rounded-xl border border-border">
+          <div className="relative size-16 shrink-0 overflow-hidden rounded-xl border border-border">
             <Image
               src={previewUrl}
-              alt="پیش‌نمایش"
+              alt=""
               fill
               unoptimized
               className="object-cover"
@@ -248,7 +248,6 @@ export const ChatComposer = ({ onSendText, onSendImage, onTyping, disabled }: Ch
               <X className="size-3" />
             </button>
           </div>
-          <span className="text-xs text-muted-foreground">تصویر آماده ارسال است. می‌توانید متن هم اضافه کنید.</span>
         </div>
       ) : null}
 

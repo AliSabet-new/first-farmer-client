@@ -23,7 +23,7 @@ export const VideoTagFilter = ({ tags, selectedSlugs, onChange, loading = false 
 
   if (loading) {
     return (
-      <div className="flex gap-2 overflow-x-auto px-3 py-2 scrollbar-hide" dir="rtl">
+      <div className="flex gap-2 overflow-x-auto px-3 py-2 scrollbar-none" dir="rtl">
         {Array.from({ length: 5 }).map((_, index) => (
           <Shimmer key={index} className="h-8 w-16 shrink-0 rounded-full bg-gray-800" delayMs={index * 40} />
         ))}
@@ -34,7 +34,7 @@ export const VideoTagFilter = ({ tags, selectedSlugs, onChange, loading = false 
   if (tags.length === 0) return null;
 
   return (
-    <div className="border-b border-gray-800/80 bg-black/95" dir="rtl">
+    <div className="border-b border-white/5 bg-black/95 backdrop-blur-md" dir="rtl">
       <div className="flex items-center gap-2 overflow-x-auto px-3 py-2.5 scrollbar-none">
         <button
           type="button"

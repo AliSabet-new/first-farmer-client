@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Image } from "@/components/app-image";
 import { Play } from "lucide-react";
 import { PhotoSlider } from "react-photo-view";
@@ -15,7 +14,6 @@ import {
   PROMOTION_TIER,
 } from "@/lib/listing-promotion";
 import { cn } from "@/lib/utils";
-import { Z_INDEX } from "@/constants";
 
 import { NO_PRODUCT_IMAGE } from "@/features/ads/api/listing-media.utils";
 import type { ProductDetail } from "@/features/products/api/product-detail.types";
@@ -30,10 +28,6 @@ import "swiper/css";
 import "react-photo-view/dist/react-photo-view.css";
 
 const GALLERY_HEIGHT = "h-[322px]";
-
-const subscribeNoop = () => () => {};
-const clientTrue = () => true;
-const serverFalse = () => false;
 
 type ProductDetailGalleryProps = {
   product: ProductDetail;
@@ -56,7 +50,7 @@ export const ProductDetailGallery = ({
 }: ProductDetailGalleryProps) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [swiperRef, setSwiperRef] = useState<SwiperType | null>(null);
-  const portalReady = useSyncExternalStore(subscribeNoop, clientTrue, serverFalse);
+  const [videoPlaying, setVideoPlaying] = useState(false);
 
   const photoUrls = useMemo(() => product.images.map((image) => image.url), [product.images]);
   const sliderImages = useMemo(
@@ -104,15 +98,9 @@ export const ProductDetailGallery = ({
   const videoCover =
     listingVideo?.thumbnailUrl ?? product.video?.thumbnailUrl ?? product.images[0]?.url ?? null;
 
-  const {
-    visiblePhotoIndex,
-    videoOpen,
-    openPhoto,
-    openVideo,
-    onPhotoIndexChange,
-    closePhoto,
-    closeVideo,
-  } = useGalleryUrlSync({ photoCount: photoUrls.length, hasVideo });
+  const { visiblePhotoIndex, openPhoto, onPhotoIndexChange, closePhoto } = useGalleryUrlSync({
+    photoCount: photoUrls.length,
+  });
 
   const syncSwiperToPhotoIndex = useCallback(
     (photoIndex: number) => {
@@ -127,19 +115,22 @@ export const ProductDetailGallery = ({
     swiperRef?.slideTo(0);
   }, [hasVideo, swiperRef]);
 
-  // Keep the carousel in sync with URL-driven lightbox/video open state.
-  // slideTo updates Swiper; onSlideChange keeps activeIndex current.
+  const startVideoPlayback = useCallback(() => {
+    if (!hasVideo) return;
+    syncSwiperToVideo();
+    setVideoPlaying(true);
+  }, [hasVideo, syncSwiperToVideo]);
+
+  const stopVideoPlayback = useCallback(() => {
+    setVideoPlaying(false);
+  }, []);
+
+  // Keep the carousel in sync with URL-driven photo lightbox state.
   useEffect(() => {
     if (visiblePhotoIndex >= 0) {
       syncSwiperToPhotoIndex(visiblePhotoIndex);
     }
   }, [visiblePhotoIndex, syncSwiperToPhotoIndex]);
-
-  useEffect(() => {
-    if (videoOpen) {
-      syncSwiperToVideo();
-    }
-  }, [videoOpen, syncSwiperToVideo]);
 
   const getPhotoCountLabel = () => {
     if (!hasPhotos) return "";
@@ -178,37 +169,60 @@ export const ProductDetailGallery = ({
             slidesPerView={1}
             centeredSlides
             onSwiper={setSwiperRef}
-            onSlideChange={(swiper) => setActiveIndex(swiper.activeIndex)}
+            onSlideChange={(swiper) => {
+              setActiveIndex(swiper.activeIndex);
+              if (hasVideo && swiper.activeIndex !== 0) {
+                stopVideoPlayback();
+              }
+            }}
             className={cn(GALLERY_HEIGHT, "w-full")}
           >
-            {hasVideo ? (
+            {hasVideo && listingVideo ? (
               <SwiperSlide>
-                <button
-                  type="button"
-                  onClick={openVideo}
-                  className={cn("relative w-full cursor-pointer", GALLERY_HEIGHT)}
-                  aria-label="پخش ویدیو"
-                >
-                  {videoCover ? (
-                    <Image
-                      src={videoCover}
-                      alt="کاور ویدیو"
-                      fill
-                      unoptimized
-                      className="object-cover"
+                <div className={cn("relative w-full bg-black", GALLERY_HEIGHT)}>
+                  {videoPlaying && activeIndex === 0 ? (
+                    <ListingVideoPlayer
+                      video={listingVideo}
+                      layout="fill"
+                      objectFit="cover"
+                      autoPlay
+                      muted={false}
+                      loop={false}
+                      controls
+                      playsInline
+                      poster={listingVideo.thumbnailUrl ?? videoCover}
+                      className="min-h-0! bg-transparent!"
+                      onEnded={() => stopVideoPlayback()}
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gray-200 text-sm text-gray-500">
-                      ویدیو
-                    </div>
+                    <button
+                      type="button"
+                      onClick={startVideoPlayback}
+                      className={cn("relative w-full cursor-pointer", GALLERY_HEIGHT)}
+                      aria-label="پخش ویدیو"
+                    >
+                      {videoCover ? (
+                        <Image
+                          src={videoCover}
+                          alt="کاور ویدیو"
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-gray-200 text-sm text-gray-500">
+                          ویدیو
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-black/10" />
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-white">
+                          <Play className="ml-0.5 h-7 w-7 fill-current" />
+                        </div>
+                      </div>
+                    </button>
                   )}
-                  <div className="absolute inset-0 bg-black/10" />
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-white">
-                      <Play className="ml-0.5 h-7 w-7 fill-current" />
-                    </div>
-                  </div>
-                </button>
+                </div>
               </SwiperSlide>
             ) : null}
 
@@ -253,13 +267,10 @@ export const ProductDetailGallery = ({
                 {hasVideo ? (
                   <button
                     type="button"
-                    onClick={() => {
-                      syncSwiperToVideo();
-                      openVideo();
-                    }}
+                    onClick={startVideoPlayback}
                     className={cn(
                       "rounded-full px-4 py-0.5 text-[11px] font-medium transition-all duration-300",
-                      activeIndex === 0 || videoOpen
+                      activeIndex === 0 || videoPlaying
                         ? "scale-105 bg-white text-black shadow-sm"
                         : "bg-transparent text-white/85 hover:scale-105 hover:bg-white/15 hover:text-white",
                     )}
@@ -299,38 +310,6 @@ export const ProductDetailGallery = ({
         maskOpacity={0.92}
         bannerVisible={false}
       />
-
-      {videoOpen && listingVideo && portalReady
-        ? createPortal(
-            <div
-              className="fixed inset-0 flex items-center justify-center bg-black/90 p-4"
-              style={{ zIndex: Z_INDEX.overlay + 100 }}
-              role="dialog"
-              aria-modal="true"
-              aria-label="پخش ویدیو"
-            >
-              <button
-                type="button"
-                onClick={closeVideo}
-                className="absolute left-4 top-4 rounded-full bg-white/10 px-3 py-1.5 text-sm text-white"
-              >
-                بستن
-              </button>
-              <div className="relative aspect-video w-full max-w-md overflow-hidden rounded-xl bg-black">
-                <ListingVideoPlayer
-                  video={listingVideo}
-                  autoPlay
-                  muted
-                  controls
-                  playsInline
-                  poster={listingVideo.thumbnailUrl ?? videoCover}
-                  className="h-full w-full"
-                />
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
     </>
   );
 };

@@ -7,6 +7,7 @@ import { api } from "@/lib/api-client";
 
 import { chatKeys } from "@/features/chat/api/chat.keys";
 import type { ChatMessage, MessagesApiResponse } from "@/features/chat/api/chat.types";
+import { normalizeChatMessage } from "@/features/chat/api/chat.utils";
 
 const PAGE_LIMIT = 30;
 
@@ -26,7 +27,7 @@ export const useMessages = (publicId: string) => {
         { params: { limit: PAGE_LIMIT, before: pageParam ?? undefined } },
       );
       return {
-        items: response.data?.data ?? [],
+        items: (response.data?.data ?? []).map(normalizeChatMessage),
         oldestId: response.data?.cursor?.oldestId ?? null,
         hasMoreBefore: response.data?.cursor?.hasMoreBefore ?? false,
       };

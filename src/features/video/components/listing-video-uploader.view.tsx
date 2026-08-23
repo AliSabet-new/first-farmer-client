@@ -42,6 +42,7 @@ export const ListingVideoUploader = ({
   onClearAttached,
 }: ListingVideoUploaderProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
+  const lastEmittedPublicIdRef = useRef<string | null | undefined>(undefined);
   const [dragging, setDragging] = useState(false);
   const [attachedDismissed, setAttachedDismissed] = useState(false);
 
@@ -73,7 +74,11 @@ export const ListingVideoUploader = ({
     setAttachedDismissed(false);
   }, [initialVideo?.publicId]);
 
+  // Only emit when the publicId *value* changes — not when the parent
+  // recreates an inline onPublicIdChange (that caused PATCH/notification storms).
   useEffect(() => {
+    if (lastEmittedPublicIdRef.current === activePublicId) return;
+    lastEmittedPublicIdRef.current = activePublicId;
     onPublicIdChange?.(activePublicId);
   }, [activePublicId, onPublicIdChange]);
 
@@ -100,12 +105,15 @@ export const ListingVideoUploader = ({
 
   const handleClearUpload = () => {
     clear();
-    onPublicIdChange?.(showingAttached ? initialVideo?.publicId ?? null : null);
+    const nextId = showingAttached ? initialVideo?.publicId ?? null : null;
+    lastEmittedPublicIdRef.current = nextId;
+    onPublicIdChange?.(nextId);
     if (inputRef.current) inputRef.current.value = "";
   };
 
   const handleClearAttached = () => {
     setAttachedDismissed(true);
+    lastEmittedPublicIdRef.current = null;
     onPublicIdChange?.(null);
     onClearAttached?.();
   };

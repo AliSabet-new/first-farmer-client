@@ -352,18 +352,13 @@ export const AdminSupplierTrustPage = () => {
   const levelActions = [
     {
       level: TRUST_LEVEL.BASE,
-      label: "پایه (بدون نشان)",
+      label: "بدون نشان",
       className: "border-border text-foreground hover:bg-muted",
     },
     {
       level: TRUST_LEVEL.VERIFIED,
       label: "نشان سبز",
       className: "border-emerald-300 text-emerald-900 hover:bg-emerald-50",
-    },
-    {
-      level: TRUST_LEVEL.ACTIVE,
-      label: "نشان آبی",
-      className: "border-sky-300 text-sky-900 hover:bg-sky-50",
     },
     {
       level: TRUST_LEVEL.FEATURED,
@@ -376,7 +371,7 @@ export const AdminSupplierTrustPage = () => {
     <section className="space-y-4">
       <AdminPageHeader
         title="اعتبارسنجی تأمین‌کنندگان"
-        description="بررسی تکمیل پروفایل تخصصی (سبز). ارتقای سطح آبی فقط توسط ادمین انجام می‌شود."
+        description="بررسی مدارک برای نشان سبز، و اختصاص نشان طلایی با امتیاز توسط ادمین."
       />
 
       <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
@@ -482,7 +477,7 @@ export const AdminSupplierTrustPage = () => {
                 <div>
                   <p className="text-sm font-semibold">تنظیم سطح اعتبار (ادمین)</p>
                   <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
-                    می‌توانید نشان سبز، آبی یا طلایی را اختصاص دهید یا سطح را به حالت قبل برگردانید.
+                    می‌توانید نشان سبز یا طلایی را اختصاص دهید یا سطح را به حالت بدون نشان برگردانید.
                     سطح فعلی:{" "}
                     <span className="font-semibold text-foreground">
                       {TRUST_LEVEL_LABELS[currentLevel] ?? `سطح ${currentLevel}`}

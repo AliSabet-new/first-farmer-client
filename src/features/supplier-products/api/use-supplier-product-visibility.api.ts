@@ -26,7 +26,8 @@ export const useSupplierProductVisibility = (
       });
     },
     onSuccess: (_data, status) => {
-      toast.success(status === "ACTIVE" ? "آیتم فعال شد" : "آیتم غیرفعال شد");
+      const noun = kind === "INPUTS" ? "نهاده" : "محصول";
+      toast.success(status === "ACTIVE" ? `${noun} فعال شد` : `${noun} غیرفعال شد`);
       void queryClient.invalidateQueries({ queryKey: businessKeys.all });
       void queryClient.invalidateQueries({ queryKey: listingKeys.all });
       void queryClient.invalidateQueries({ queryKey: supplierProductKeys.all });

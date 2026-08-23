@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronRight, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
@@ -17,7 +18,7 @@ import {
 } from "@/features/marketplace/components/supply-request-form-fields.view";
 import {
   buildSupplyRequestPayload,
-  canSubmitSupplyRequest,
+  getSupplyRequestMissingHints,
   createSupplyRequestDefaultValues,
   supplyRequestCopy,
   type SupplyRequestFormValues,
@@ -59,13 +60,6 @@ export const SupplyRequestPageView = ({
     mode: "onChange",
   });
 
-  const canSubmit = canSubmitSupplyRequest(form, {
-    customActiveDays,
-    customActiveDaysInput,
-    isPending: createRequest.isPending,
-    stack,
-  });
-
   useEffect(() => {
     if (profileLoading) return;
     if (!isAuthenticated && !redirectedToSignInRef.current) {
@@ -76,39 +70,56 @@ export const SupplyRequestPageView = ({
     }
   }, [copy.signinBacklink, isAuthenticated, profileLoading]);
 
-  const onSubmit = form.handleSubmit((values) => {
-    if (!isAuthenticated) {
-      window.location.replace(
-        `/auth/signin?backlink=${encodeURIComponent(copy.signinBacklink)}`,
-      );
-      return;
-    }
+  const onSubmit = form.handleSubmit(
+    (values) => {
+      if (!isAuthenticated) {
+        window.location.replace(
+          `/auth/signin?backlink=${encodeURIComponent(copy.signinBacklink)}`,
+        );
+        return;
+      }
 
-    const result = buildSupplyRequestPayload({
-      values,
-      customActiveDays,
-      customActiveDaysInput,
-      visibility: "OPEN_BID",
-      stack,
-      referenceImage,
-    });
-
-    if (!result.ok) {
-      Object.entries(result.fieldErrors).forEach(([field, message]) => {
-        if (!message) return;
-        form.setError(field as keyof SupplyRequestFormValues, { message });
+      const result = buildSupplyRequestPayload({
+        values,
+        customActiveDays,
+        customActiveDaysInput,
+        visibility: "OPEN_BID",
+        stack,
+        referenceImage,
       });
-      return;
-    }
 
-    createRequest.mutate(result.payload, {
-      onSuccess: (data) => {
-        if (!data) return;
-        setSubmittedRequest(data);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      },
-    });
-  });
+      if (!result.ok) {
+        Object.entries(result.fieldErrors).forEach(([field, message]) => {
+          if (!message) return;
+          form.setError(field as keyof SupplyRequestFormValues, { message });
+        });
+        const hints = getSupplyRequestMissingHints(form, {
+          customActiveDays,
+          customActiveDaysInput,
+          stack,
+        });
+        toast.error(hints[0] ?? "لطفاً فیلدهای الزامی را کامل کنید");
+        return;
+      }
+
+      createRequest.mutate(result.payload, {
+        onSuccess: (data) => {
+          if (!data) return;
+          toast.success("درخواست شما ثبت شد");
+          setSubmittedRequest(data);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        },
+      });
+    },
+    () => {
+      const hints = getSupplyRequestMissingHints(form, {
+        customActiveDays,
+        customActiveDaysInput,
+        stack,
+      });
+      toast.error(hints[0] ?? "لطفاً فیلدهای الزامی را کامل کنید");
+    },
+  );
 
   if (profileLoading || !isAuthenticated) {
     return (
@@ -268,12 +279,8 @@ export const SupplyRequestPageView = ({
           <div className="sticky bottom-0 -mx-4 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
             <Button
               type="submit"
-              disabled={!canSubmit}
-              className={cn(
-                "w-full rounded-xl py-5",
-                !canSubmit &&
-                  "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
-              )}
+              disabled={createRequest.isPending}
+              className={cn("w-full rounded-xl py-5")}
             >
               {createRequest.isPending ? (
                 <>

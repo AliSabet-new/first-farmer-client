@@ -106,7 +106,7 @@ export const SUPPLIER_ROLES = [
 
 export type SupplierRole = (typeof SUPPLIER_ROLES)[number];
 
-export const SUPPLIER_ROLE_LABELS: Record<SupplierRole, string> = {
+export const SUPPLIER_ROLE_LABELS: Record<string, string> = {
   FARMER: "کشاورز / تولیدکننده",
   TRADER: "تاجر",
   WHOLESALE: "عمده‌فروش",
@@ -117,9 +117,14 @@ export const SUPPLIER_ROLE_LABELS: Record<SupplierRole, string> = {
   IMPORTER: "واردکننده",
   COLD_STORAGE: "سردخانه",
   SORTING: "سورتینگ و بسته‌بندی",
+  PACKHOUSE: "سورتینگ و بسته‌بندی",
   MARKET_STALL: "میدان‌دار",
   PROCESSING_PLANT: "کارخانه فرآوری",
   LABORATORY: "آزمایشگاه",
+  MANUFACTURER: "تولیدکننده",
+  WHOLESALER: "عمده‌فروش",
+  RETAILER: "خرده‌فروش",
+  AGENT: "نماینده",
   OTHER: "سایر",
 };
 
@@ -159,6 +164,28 @@ export const SUPPLIER_TRANSACTION_TYPE_LABELS: Record<SupplierTransactionType, s
   IMPORT: "واردات",
 };
 
+export const INPUTS_SUPPLIER_TRANSACTION_TYPES = ["WHOLESALE", "RETAIL", "BOTH"] as const;
+export type InputsSupplierTransactionType = (typeof INPUTS_SUPPLIER_TRANSACTION_TYPES)[number];
+
+export const INPUTS_SUPPLIER_TRANSACTION_TYPE_LABELS: Record<
+  InputsSupplierTransactionType,
+  string
+> = {
+  WHOLESALE: "عمده",
+  RETAIL: "خرده",
+  BOTH: "هردو",
+};
+
+export type AnySupplierTransactionType = SupplierTransactionType | InputsSupplierTransactionType;
+
+export const ALL_SUPPLIER_TRANSACTION_TYPE_LABELS: Record<string, string> = {
+  ...SUPPLIER_TRANSACTION_TYPE_LABELS,
+  ...INPUTS_SUPPLIER_TRANSACTION_TYPE_LABELS,
+};
+
+export const getSupplierTransactionTypes = (kind: "PRODUCT" | "INPUTS") =>
+  kind === "INPUTS" ? INPUTS_SUPPLIER_TRANSACTION_TYPES : SUPPLIER_TRANSACTION_TYPES;
+
 export const SUPPLIER_COOPERATION_TYPES = [
   "CONTINUOUS_SUPPLY",
   "LONG_TERM_CONTRACT",
@@ -183,6 +210,7 @@ export const SUPPLIER_PAYMENT_TERM_LABELS: Record<SupplierPaymentTerm, string> =
 
 export const SUPPLIER_ACTIVITY_SCOPES = [
   ...SUPPLIER_TRANSACTION_TYPES,
+  ...INPUTS_SUPPLIER_TRANSACTION_TYPES,
   ...SUPPLIER_COOPERATION_TYPES,
   ...SUPPLIER_PAYMENT_TERMS,
   "CASH_PURCHASE",
@@ -196,7 +224,10 @@ const LEGACY_SCOPE_ALIASES: Record<string, SupplierActivityScope> = {
   CREDIT_PURCHASE: "CREDIT",
 };
 
-const TRANSACTION_SET = new Set<string>(SUPPLIER_TRANSACTION_TYPES);
+const TRANSACTION_SET = new Set<string>([
+  ...SUPPLIER_TRANSACTION_TYPES,
+  ...INPUTS_SUPPLIER_TRANSACTION_TYPES,
+]);
 const COOPERATION_SET = new Set<string>(SUPPLIER_COOPERATION_TYPES);
 const PAYMENT_SET = new Set<string>(SUPPLIER_PAYMENT_TERMS);
 
@@ -205,6 +236,9 @@ export const SUPPLIER_ACTIVITY_SCOPE_LABELS: Record<SupplierActivityScope, strin
   SELL: SUPPLIER_TRANSACTION_TYPE_LABELS.SELL,
   EXPORT: SUPPLIER_TRANSACTION_TYPE_LABELS.EXPORT,
   IMPORT: SUPPLIER_TRANSACTION_TYPE_LABELS.IMPORT,
+  WHOLESALE: INPUTS_SUPPLIER_TRANSACTION_TYPE_LABELS.WHOLESALE,
+  RETAIL: INPUTS_SUPPLIER_TRANSACTION_TYPE_LABELS.RETAIL,
+  BOTH: INPUTS_SUPPLIER_TRANSACTION_TYPE_LABELS.BOTH,
   CONTINUOUS_SUPPLY: SUPPLIER_COOPERATION_TYPE_LABELS.CONTINUOUS_SUPPLY,
   LONG_TERM_CONTRACT: SUPPLIER_COOPERATION_TYPE_LABELS.LONG_TERM_CONTRACT,
   SPOT_TRANSACTION: SUPPLIER_COOPERATION_TYPE_LABELS.SPOT_TRANSACTION,
@@ -237,7 +271,7 @@ export const parseActivityScopes = (values: string[]): SupplierActivityScope[] =
 };
 
 export const splitActivityScopes = (scopes: SupplierActivityScope[]) => ({
-  transactionTypes: scopes.filter((scope): scope is SupplierTransactionType =>
+  transactionTypes: scopes.filter((scope): scope is AnySupplierTransactionType =>
     TRANSACTION_SET.has(scope),
   ),
   cooperationTypes: scopes.filter((scope): scope is SupplierCooperationType =>
@@ -247,7 +281,7 @@ export const splitActivityScopes = (scopes: SupplierActivityScope[]) => ({
 });
 
 export const mergeActivityScopes = (input: {
-  transactionTypes?: SupplierTransactionType[];
+  transactionTypes?: AnySupplierTransactionType[];
   cooperationTypes?: SupplierCooperationType[];
   paymentTerms?: SupplierPaymentTerm[];
 }) => [

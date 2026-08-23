@@ -30,7 +30,7 @@ import {
 } from "@/features/marketplace/components/supply-request-form-fields.view";
 import {
   buildSupplyRequestPayload,
-  canSubmitSupplyRequest,
+  getSupplyRequestMissingHints,
   createSupplyRequestDefaultValues,
   supplyRequestCopy,
   type SupplyRequestFormValues,
@@ -39,6 +39,7 @@ import { useProfile } from "@/features/profile/api/use-profile.api";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 export type DirectSupplyRequestPageViewProps = {
   slug: string;
@@ -125,12 +126,7 @@ export const DirectSupplyRequestPageView = ({
     Boolean(business?.id) &&
     !isOwnBusiness &&
     !isEquipmentBusiness &&
-    canSubmitSupplyRequest(form, {
-      customActiveDays,
-      customActiveDaysInput,
-      isPending: createRequest.isPending,
-      stack,
-    });
+    !createRequest.isPending;
 
   useEffect(() => {
     if (!selectedProduct?.title) return;
@@ -195,36 +191,53 @@ export const DirectSupplyRequestPageView = ({
     }
   }, [business, businessLoading, isEquipmentBusiness, router, slug]);
 
-  const onSubmit = form.handleSubmit((values) => {
-    if (!isAuthenticated || !business?.id || isOwnBusiness) return;
+  const onSubmit = form.handleSubmit(
+    (values) => {
+      if (!isAuthenticated || !business?.id || isOwnBusiness) return;
 
-    const result = buildSupplyRequestPayload({
-      values,
-      customActiveDays,
-      customActiveDaysInput,
-      visibility: "DIRECT",
-      targetBusinessId: business.id,
-      listingId: selectedProduct?.id && selectedProduct.id > 0 ? selectedProduct.id : undefined,
-      stack,
-      referenceImage,
-    });
-
-    if (!result.ok) {
-      Object.entries(result.fieldErrors).forEach(([field, message]) => {
-        if (!message) return;
-        form.setError(field as keyof SupplyRequestFormValues, { message });
+      const result = buildSupplyRequestPayload({
+        values,
+        customActiveDays,
+        customActiveDaysInput,
+        visibility: "DIRECT",
+        targetBusinessId: business.id,
+        listingId: selectedProduct?.id && selectedProduct.id > 0 ? selectedProduct.id : undefined,
+        stack,
+        referenceImage,
       });
-      return;
-    }
 
-    createRequest.mutate(result.payload, {
-      onSuccess: (data) => {
-        if (!data) return;
-        setSubmittedRequest(data);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      },
-    });
-  });
+      if (!result.ok) {
+        Object.entries(result.fieldErrors).forEach(([field, message]) => {
+          if (!message) return;
+          form.setError(field as keyof SupplyRequestFormValues, { message });
+        });
+        const hints = getSupplyRequestMissingHints(form, {
+          customActiveDays,
+          customActiveDaysInput,
+          stack,
+        });
+        toast.error(hints[0] ?? "لطفاً فیلدهای الزامی را کامل کنید");
+        return;
+      }
+
+      createRequest.mutate(result.payload, {
+        onSuccess: (data) => {
+          if (!data) return;
+          toast.success("درخواست شما ثبت شد");
+          setSubmittedRequest(data);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        },
+      });
+    },
+    () => {
+      const hints = getSupplyRequestMissingHints(form, {
+        customActiveDays,
+        customActiveDaysInput,
+        stack,
+      });
+      toast.error(hints[0] ?? "لطفاً فیلدهای الزامی را کامل کنید");
+    },
+  );
 
   if (profileLoading || businessLoading || !isAuthenticated) {
     return (
@@ -435,11 +448,7 @@ export const DirectSupplyRequestPageView = ({
                 <Button
                   type="submit"
                   disabled={!canSubmit}
-                  className={cn(
-                    "w-full rounded-xl py-5",
-                    !canSubmit &&
-                      "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
-                  )}
+                  className={cn("w-full rounded-xl py-5")}
                 >
                   {createRequest.isPending ? (
                     <>

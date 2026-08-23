@@ -28,7 +28,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLogout } from "@/features/auth/api/logout";
+import { AdminApprovalBadge } from "@/features/admin/components/admin-status-badges";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
+import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
+import {
+  BUSINESS_KIND_SHORT_LABELS,
+  type BusinessKind,
+} from "@/features/businesses/business-kind";
+import type { SupplierApplication } from "@/features/businesses/types";
 import {
   useProfile,
   useProfileBadges,
@@ -177,11 +184,23 @@ export const ProfilePageView = () => {
   const { data: badges } = useProfileBadges();
   const { waitingCount } = useMyTickets();
   const { data: hub } = useMyBusinessHub(Boolean(profile?.id));
+  const { data: supplierApplications = [] } = useMySupplierApplicationsList(
+    Boolean(profile?.id),
+  );
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(108);
 
   const hasApprovedBusiness = Boolean(hub?.business);
+  const openSupplierApplications = supplierApplications.filter(
+    (app) =>
+      app.status === "PENDING" ||
+      app.status === "DRAFT" ||
+      app.status === "REJECTED" ||
+      app.status === "CHANGES_REQUESTED",
+  );
+  const showBusinessSection =
+    hasApprovedBusiness || openSupplierApplications.length > 0;
   const isAdmin = isAdminRole(profile?.role);
 
   useEffect(() => {
@@ -422,15 +441,30 @@ export const ProfilePageView = () => {
           />
         </MenuSection>
 
-        {hasApprovedBusiness ? (
+        {showBusinessSection ? (
           <MenuSection title="کسب‌وکار">
-            <MenuItem
-              icon={<Building2 size={18} />}
-              title="پروفایل کسب‌وکار"
-              subtitle="داشبورد تأمین‌کننده و درخواست‌های ورودی"
-              href="/profile/business"
-              highlight
-            />
+            {openSupplierApplications.map((application) => (
+              <SupplierApplicationStatusItem
+                key={application.id}
+                application={application}
+              />
+            ))}
+            {hasApprovedBusiness ? (
+              <MenuItem
+                icon={<Building2 size={18} />}
+                title="پروفایل کسب‌وکار"
+                subtitle="داشبورد تأمین‌کننده و درخواست‌های ورودی"
+                href="/profile/business"
+                highlight
+              />
+            ) : (
+              <MenuItem
+                icon={<Building2 size={18} />}
+                title="وضعیت درخواست تأمین‌کننده"
+                subtitle="جزئیات و پیگیری درخواست‌های ثبت‌شده"
+                href="/profile/business"
+              />
+            )}
           </MenuSection>
         ) : null}
 
@@ -485,5 +519,55 @@ export const ProfilePageView = () => {
 
       <MobileTabBarWithSuspense />
     </div>
+  );
+};
+
+const SupplierApplicationStatusItem = ({
+  application,
+}: {
+  application: SupplierApplication;
+}) => {
+  const kind = (application.kind ?? "PRODUCT") as BusinessKind;
+  const canResubmit =
+    application.status === "REJECTED" ||
+    application.status === "CHANGES_REQUESTED" ||
+    application.status === "DRAFT";
+  const href = canResubmit
+    ? `/suppliers/apply?kind=${kind}&applicationId=${application.id}`
+    : "/profile/business";
+
+  return (
+    <Link
+      href={href}
+      className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
+    >
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-lg",
+          application.status === "PENDING" && "bg-amber-50 text-amber-700",
+          application.status === "REJECTED" && "bg-rose-50 text-rose-600",
+          application.status === "CHANGES_REQUESTED" &&
+            "bg-orange-50 text-orange-700",
+          application.status === "DRAFT" && "bg-muted text-muted-foreground",
+        )}
+      >
+        <ClipboardList size={18} />
+      </span>
+      <div className="min-w-0 flex-1 text-right">
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <span className="text-[13px] font-semibold">
+            {BUSINESS_KIND_SHORT_LABELS[kind]}
+          </span>
+          <AdminApprovalBadge status={application.status} />
+        </div>
+        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+          {application.displayName}
+          {canResubmit && application.rejectReason
+            ? ` · ${application.rejectReason.split("\n")[0]}`
+            : ""}
+        </span>
+      </div>
+      <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
+    </Link>
   );
 };

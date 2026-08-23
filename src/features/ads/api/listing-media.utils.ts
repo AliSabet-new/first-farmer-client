@@ -10,9 +10,19 @@ export const resolveListingMediaUrl = (value?: string | null): string | null => 
     return value;
   }
 
-  if (!STORAGE_URL) return value;
+  let normalized = value
+    .trim()
+    .replace(/\\/g, "/")
+    .replace(/^\.\//, "");
 
-  return `${STORAGE_URL}${value.startsWith("/") ? value : `/${value}`}`;
+  // Absolute FS paths from older uploads: ".../public/foo.webp" → "public/foo.webp"
+  const publicIdx = normalized.indexOf("public/");
+  if (publicIdx >= 0) normalized = normalized.slice(publicIdx);
+  normalized = normalized.replace(/^\/+/, "");
+
+  if (!STORAGE_URL) return `/${normalized}`;
+
+  return `${STORAGE_URL.replace(/\/$/, "")}/${normalized}`;
 };
 
 export const resolveProductCoverUrl = (value?: string | null): string =>
