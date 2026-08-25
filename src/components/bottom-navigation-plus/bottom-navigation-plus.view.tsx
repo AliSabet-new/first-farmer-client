@@ -25,6 +25,8 @@ import {
 } from "@/features/video/api/use-user-video-upload-setting.api";
 import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 import { cn } from "@/lib/utils";
+import { useAuthStatus } from "@/hooks/use-auth-status";
+import { useIsClient } from "@/lib/use-is-client";
 import { useSession } from "@/providers/session-provider";
 
 import type { BottomNavigationPlusProps } from "@/components/bottom-navigation-plus/types";
@@ -53,13 +55,15 @@ export const BottomNavigationPlus = ({
 }: BottomNavigationPlusProps) => {
   const pathname = usePathname();
   const { hasSession } = useSession();
+  const isClient = useIsClient();
+  const authStatus = useAuthStatus();
 
   const { data: unseenMessages = null } = useQuery({
     queryKey: ["chatrooms", "unseen"],
     queryFn: () => getUnseenMessages(),
-    enabled: hasSession,
+    enabled: hasSession && isClient,
   });
-  const { data: inquiryUnread } = usePriceInquiryUnreadCount(hasSession);
+  const { data: inquiryUnread } = usePriceInquiryUnreadCount(hasSession && isClient);
 
   const isDetailsMode = details === true && typeof onPlusClick === "function";
   const isUserVideoUploadNav = type === "video" && videoIcon && !isDetailsMode;
@@ -78,6 +82,8 @@ export const BottomNavigationPlus = ({
   };
 
   const handleCreateNew = useCallback(() => {
+    if (authStatus === "loading") return;
+
     if (isUserVideoUploadNav && !userVideoUploadEnabled) {
       toast.message("بارگذاری ویدیو فعلاً غیرفعال است");
       return;
@@ -87,7 +93,7 @@ export const BottomNavigationPlus = ({
       type === "land" ? action.id === "product" : type === "ads" ? action.id === "ad" : false,
     );
     navigateToProtectedRoute(primaryAction?.href ?? NEW_ITEM_ROUTES[type]);
-  }, [isUserVideoUploadNav, type, userVideoUploadEnabled]);
+  }, [authStatus, isUserVideoUploadNav, type, userVideoUploadEnabled]);
 
   const createLabel = isDetailsMode ? "تماس" : CREATE_LABELS[type];
   const createIcon = isDetailsMode ? (
@@ -105,6 +111,7 @@ export const BottomNavigationPlus = ({
         item={item}
         active={pathname === item.href}
         badgeCount={getBadgeCount(item.badgeKey)}
+        authStatus={authStatus}
       />
     ));
 

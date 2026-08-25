@@ -12,15 +12,18 @@ import {
   computeSpecialtyCompletion,
 } from "@/features/trust/supplier-specialty-form.shared";
 import { TRUST_LEVEL } from "@/features/trust/trust.types";
+import { cn } from "@/lib/utils";
 
 type SupplierProfileCompletionPanelProps = {
   businessId: number;
   business: BusinessProfile;
+  compact?: boolean;
 };
 
 export const SupplierProfileCompletionPanel = ({
   businessId,
   business,
+  compact = false,
 }: SupplierProfileCompletionPanelProps) => {
   const { data: trust, isLoading } = useSupplierTrustSummary(businessId);
   const completeHref = `/profile/business/${businessId}/complete`;
@@ -47,8 +50,13 @@ export const SupplierProfileCompletionPanel = ({
 
   if (isLoading) {
     return (
-      <div className="flex justify-center rounded-2xl bg-white/80 py-8 ring-1 ring-black/[0.04]">
-        <Loader2 className="size-5 animate-spin text-muted-foreground" />
+      <div
+        className={cn(
+          "flex justify-center bg-white/80 ring-1 ring-black/[0.04]",
+          compact ? "rounded-xl py-2.5" : "rounded-2xl py-8",
+        )}
+      >
+        <Loader2 className="size-4 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -59,8 +67,38 @@ export const SupplierProfileCompletionPanel = ({
 
   if (trust.specialtyReviewStatus === "PENDING") {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3.5 text-[12px] leading-6 text-amber-900 ring-1 ring-amber-100">
-        درخواست تکمیل اطلاعات در حال بررسی است. نتیجه از طریق اعلان اعلام می‌شود.
+      <div
+        className={cn(
+          "border border-amber-200 bg-amber-50/80 text-amber-900 ring-1 ring-amber-100",
+          compact
+            ? "rounded-xl px-3 py-2 text-[11px] leading-5"
+            : "rounded-2xl px-4 py-3.5 text-[12px] leading-6",
+        )}
+      >
+        درخواست تکمیل اطلاعات در حال بررسی است.
+      </div>
+    );
+  }
+
+  if (compact) {
+    return (
+      <div className="space-y-1.5">
+        {trust.specialtyRejectReason ? (
+          <div className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-[11px] leading-5 text-orange-900">
+            {trust.specialtyRejectReason}
+          </div>
+        ) : null}
+        <Link
+          href={completeHref}
+          className="flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 ring-1 ring-black/[0.04] transition active:scale-[0.99]"
+        >
+          <BadgeCheck className="size-4 shrink-0 text-emerald-600" />
+          <span className="min-w-0 flex-1 text-[12px] font-semibold">ارتقای پروفایل</span>
+          <span className="shrink-0 text-[11px] font-bold tabular-nums text-emerald-700">
+            {specialtyCompletion.toLocaleString("fa-IR")}٪
+          </span>
+          <ChevronLeft className="size-3.5 shrink-0 text-muted-foreground" />
+        </Link>
       </div>
     );
   }

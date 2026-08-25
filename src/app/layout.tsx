@@ -6,6 +6,7 @@ import { QueryProvider } from "@/providers/query-provider";
 import { SessionProvider } from "@/providers/session-provider";
 import { AuthSessionKeepAlive } from "@/providers/auth-session-keep-alive";
 import { AuthSessionBootstrap } from "@/providers/auth-session-bootstrap";
+import { AuthProfileWarmup } from "@/providers/auth-profile-warmup";
 import { SocketProvider } from "@/providers/socket-provider";
 import { NavigationHistoryRoot } from "@/providers/navigation-history-root";
 import { ChatRealtimeProvider } from "@/features/chat/hooks/chat-realtime-provider";
@@ -36,6 +37,7 @@ export default async function RootLayout({
             <QueryProvider>
               <NavigationHistoryRoot>
                 <AuthSessionBootstrap />
+                <AuthProfileWarmup />
                 <AuthSessionKeepAlive />
                 <SocketProvider>
                   <ChatRealtimeProvider>

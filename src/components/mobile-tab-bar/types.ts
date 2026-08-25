@@ -1,3 +1,5 @@
+export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
+
 export interface TabItem {
   id: string;
   label: string;
@@ -5,6 +7,8 @@ export interface TabItem {
   icon: React.ReactNode;
   activeIcon?: React.ReactNode;
   badgeKey?: "unseen-messages";
+  /** Block navigation until session/profile validation completes. */
+  requiresAuth?: boolean;
 }
 
 export interface HubAction {
@@ -37,6 +41,7 @@ export interface TabBarItemProps {
   item: TabItem;
   active: boolean;
   badgeCount?: number | null;
+  authStatus?: AuthStatus;
 }
 
 export interface CreateHubSheetProps {

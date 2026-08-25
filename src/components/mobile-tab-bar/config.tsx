@@ -47,6 +47,7 @@ export const DEFAULT_TAB_ITEMS: TabItem[] = [
     icon: <IoIosChatbubbles   size={ICON_SIZE} fill={INACTIVE_ICON_COLOR} />,
     activeIcon: <IoIosChatbubbles   size={ICON_SIZE} fill={ACTIVE_ICON_COLOR} />,
     badgeKey: "unseen-messages",
+    requiresAuth: true,
   },
   {
     id: "profile",
@@ -54,6 +55,7 @@ export const DEFAULT_TAB_ITEMS: TabItem[] = [
     href: "/profile",
     icon: <FaUser size={ICON_SIZE} fill={INACTIVE_ICON_COLOR} />,
     activeIcon: <FaUser size={ICON_SIZE} fill={ACTIVE_ICON_COLOR} />,
+    requiresAuth: true,
   },
 ];
 

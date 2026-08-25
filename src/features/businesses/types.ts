@@ -488,6 +488,7 @@ export type MarketplaceRequest = {
     id: number;
     title: string;
     unit?: PriceUnit | string | null;
+    coverImagePath?: string | null;
   } | null;
   title: string;
   productType?: string | null;
@@ -557,10 +558,13 @@ export type MarketplaceProposal = {
     slug?: string;
   };
   price: string | number;
+  unit?: PriceUnit | null;
   message?: string | null;
   deliveryDays?: number | null;
   availableQty?: string | number | null;
   status: MarketplaceProposalStatus;
+  media?: Array<{ id: number; filePath: string; sortOrder?: number }>;
+  imagePaths?: string[];
   createdAt: string;
   updatedAt?: string;
 };

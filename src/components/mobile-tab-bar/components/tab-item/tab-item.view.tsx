@@ -1,16 +1,19 @@
 import Link from "next/link";
 
+import { withReturnQuery } from "@/lib/auth-intent.utils";
 import { cn } from "@/lib/utils";
 
 import type { TabBarItemProps } from "@/components/mobile-tab-bar/types";
 
 const formatBadgeCount = (count: number) => (count > 99 ? "99+" : count);
 
-export const TabBarItem = ({ item, active, badgeCount }: TabBarItemProps) => {
+export const TabBarItem = ({ item, active, badgeCount, authStatus }: TabBarItemProps) => {
   const showBadge =
     item.badgeKey === "unseen-messages" &&
     typeof badgeCount === "number" &&
     badgeCount > 0;
+
+  const isAuthLoading = Boolean(item.requiresAuth && authStatus === "loading");
 
   const content = (
     <>
@@ -36,6 +39,7 @@ export const TabBarItem = ({ item, active, badgeCount }: TabBarItemProps) => {
         className={cn(
           "max-w-19 truncate text-center text-[10px] leading-none transition-colors",
           active ? "font-bold text-primary" : "font-medium text-gray-500",
+          isAuthLoading && "opacity-70",
         )}
       >
         {item.label}
@@ -43,12 +47,31 @@ export const TabBarItem = ({ item, active, badgeCount }: TabBarItemProps) => {
     </>
   );
 
-  const itemClassName =
-    "flex min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 transition-[transform,background-color] duration-100 active:scale-95 active:bg-gray-100";
+  const itemClassName = cn(
+    "flex min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 transition-[transform,background-color,opacity] duration-100",
+    isAuthLoading
+      ? "cursor-wait opacity-55 pointer-events-none"
+      : "active:scale-95 active:bg-gray-100",
+  );
 
   if (item.href) {
+    const href =
+      item.requiresAuth && authStatus === "unauthenticated"
+        ? withReturnQuery("/auth/signin", item.href)
+        : item.href;
+
     return (
-      <Link href={item.href} className={itemClassName}>
+      <Link
+        href={href}
+        className={itemClassName}
+        aria-label={item.label}
+        aria-busy={isAuthLoading || undefined}
+        onClick={(event) => {
+          if (isAuthLoading) {
+            event.preventDefault();
+          }
+        }}
+      >
         {content}
       </Link>
     );
@@ -59,6 +82,9 @@ export const TabBarItem = ({ item, active, badgeCount }: TabBarItemProps) => {
       type="button"
       className={itemClassName}
       style={{ WebkitTapHighlightColor: "transparent" }}
+      aria-label={item.label}
+      aria-busy={isAuthLoading || undefined}
+      disabled={isAuthLoading}
     >
       {content}
     </button>

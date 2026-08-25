@@ -51,18 +51,18 @@ export const PriceInquiriesPanel = ({ subTab, onSubTabChange }: PriceInquiriesPa
         </p>
         <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-muted/70 p-1">
           <SubTabButton
-            active={subTab === "sent"}
-            onClick={() => onSubTabChange("sent")}
-            label="ارسال‌شده"
-            icon={<Send className="size-3.5" />}
-            badge={buyerUnread}
-          />
-          <SubTabButton
             active={subTab === "received"}
             onClick={() => onSubTabChange("received")}
             label="دریافتی"
             icon={<Inbox className="size-3.5" />}
             badge={supplierUnread}
+          />
+          <SubTabButton
+            active={subTab === "sent"}
+            onClick={() => onSubTabChange("sent")}
+            label="ارسال‌شده"
+            icon={<Send className="size-3.5" />}
+            badge={buyerUnread}
           />
         </div>
       </div>

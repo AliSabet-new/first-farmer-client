@@ -36,7 +36,7 @@ export const requestKindLabel = (request: MarketplaceRequest) =>
 
 type StatusTone = "neutral" | "success" | "warning" | "danger" | "info";
 
-const StatusPill = ({
+export const StatusPill = ({
   label,
   tone = "neutral",
 }: {
@@ -57,7 +57,7 @@ const StatusPill = ({
   </span>
 );
 
-const MetaRow = ({
+export const MetaRow = ({
   icon,
   label,
   value,
@@ -80,6 +80,17 @@ const requestStatusTone = (
   expired: boolean,
 ): StatusTone => {
   if (expired && request.status === "OPEN") return "danger";
+  if (request.kind === "PRICE_INQUIRY") {
+    if (
+      request.status === "CLOSED" ||
+      (request.proposals?.length ?? 0) > 0 ||
+      (request.proposalsCount ?? 0) > 0
+    ) {
+      return "success";
+    }
+    if (request.status === "OPEN") return "warning";
+    if (request.status === "CANCELLED") return "danger";
+  }
   if (request.status === "CLOSED" || request.status === "FULFILLED" || request.status === "ORDERED") {
     return "success";
   }
@@ -90,9 +101,19 @@ const requestStatusTone = (
 };
 
 const requestStatusLabel = (request: MarketplaceRequest, expired: boolean) => {
-  if (expired && request.status === "OPEN") return "منقضی";
-  if (request.kind === "PRICE_INQUIRY" && request.status === "CLOSED") return "پاسخ‌داده‌شده";
-  if (request.kind === "PRICE_INQUIRY" && request.status === "OPEN") return "در انتظار پاسخ";
+  if (expired || request.status === "EXPIRED") return "منقضی";
+  if (request.status === "ORDERED" || request.status === "FULFILLED") return "تکمیل شده";
+  if (request.kind === "PRICE_INQUIRY") {
+    if (
+      request.status === "CLOSED" ||
+      (request.proposals?.length ?? 0) > 0 ||
+      (request.proposalsCount ?? 0) > 0
+    ) {
+      return "پاسخ‌داده‌شده";
+    }
+    if (request.status === "CANCELLED") return "حذف‌شده";
+    if (request.status === "OPEN") return "منتظر پاسخ";
+  }
   return (
     MARKETPLACE_REQUEST_STATUS_LABELS[request.status] ??
     MARKETPLACE_REQUEST_APPROVAL_LABELS[request.approvalStatus ?? "PENDING"]
@@ -109,6 +130,11 @@ type MarketplaceRequestCardProps = {
   onPropose?: () => void;
 };
 
+const outgoingActionLabel = (request: MarketplaceRequest) => {
+  if (request.status === "CANCELLED") return "مشاهده جزئیات ←";
+  return "مشاهده و مدیریت ←";
+};
+
 export const MarketplaceRequestCard = ({
   request,
   href,
@@ -117,7 +143,9 @@ export const MarketplaceRequestCard = ({
   onOpenDetails,
   onPropose,
 }: MarketplaceRequestCardProps) => {
-  const expired = isMarketplaceRequestExpired(request.expiresAt);
+  const expired =
+    request.status === "EXPIRED" ||
+    isMarketplaceRequestExpired(request.expiresAt ?? request.deadlineAt);
   const quantity = formatRequestQuantity(request);
   const location = [request.provinceName, request.cityName].filter(Boolean).join("، ");
   const title = request.supplierProduct?.title ?? request.title;
@@ -125,11 +153,18 @@ export const MarketplaceRequestCard = ({
     request.kind === "PRICE_INQUIRY"
       ? null
       : formatSupplyRequestType(request.businessKind, request.productType);
+  const inquiryAnswered =
+    request.kind === "PRICE_INQUIRY" &&
+    (request.status === "CLOSED" ||
+      (request.proposals?.length ?? 0) > 0 ||
+      (request.proposalsCount ?? 0) > 0);
 
   const secondaryParty =
     mode === "inquiry-sent" || mode === "outgoing"
       ? request.targetBusiness?.name
-      : null;
+      : mode === "inquiry-received"
+        ? request.targetBusiness?.name
+        : null;
 
   const body = (
     <>
@@ -232,7 +267,7 @@ export const MarketplaceRequestCard = ({
             className="h-10 rounded-xl text-[12px] font-semibold"
             onClick={onPropose}
           >
-            پیشنهاد قیمت
+            پیشنهاد تامین
           </Button>
         </div>
       </article>
@@ -250,10 +285,12 @@ export const MarketplaceRequestCard = ({
       {body}
       <p className="mt-3 text-center text-[11px] font-semibold text-primary">
         {mode === "inquiry-received"
-          ? "پاسخ دادن ←"
+          ? inquiryAnswered
+            ? "مشاهده وضعیت ←"
+            : "پاسخ دادن ←"
           : mode === "inquiry-sent"
             ? "مشاهده وضعیت ←"
-            : "مشاهده و مدیریت ←"}
+            : outgoingActionLabel(request)}
       </p>
     </Link>
   );

@@ -81,6 +81,10 @@ import {
   toPersianDate,
   toPersianPriceHint,
 } from "@/features/admin/utils/admin-format.utils";
+import {
+  isAdminListingLive,
+  isAdminListingScheduled,
+} from "@/features/admin/utils/admin-listing-publish.utils";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import type { ListingVideo } from "@/features/video/api/video.types";
 import { LANDING_BANNER_UPLOAD } from "@/features/home/components/landing-banner/landing-banner.constants";
@@ -362,15 +366,38 @@ export const AdminVideosPage = () => {
               </Badge>
             );
           }
-          return row.original.publishedAt ? (
-            <Badge variant="outline" className="border-emerald-200 text-emerald-700">
-              منتشر شده
-            </Badge>
-          ) : (
+          const publishedAt = row.original.publishedAt as string | null | undefined;
+          if (isAdminListingScheduled(publishedAt)) {
+            return (
+              <Badge variant="outline" className="border-sky-200 text-sky-700">
+                زمان‌بندی‌شده
+              </Badge>
+            );
+          }
+          if (isAdminListingLive(publishedAt)) {
+            return (
+              <Badge variant="outline" className="border-emerald-200 text-emerald-700">
+                منتشر شده
+              </Badge>
+            );
+          }
+          return (
             <Badge variant="outline" className="border-slate-300 text-slate-700">
               در کتابخانه
             </Badge>
           );
+        },
+      },
+      {
+        id: "publishedAtDate",
+        accessorKey: "publishedAt",
+        header: "زمان انتشار",
+        cell: ({ row }) => {
+          const publishedAt = row.original.publishedAt as string | null | undefined;
+          if (!publishedAt) {
+            return <span className="text-xs text-muted-foreground">—</span>;
+          }
+          return toPersianDate(publishedAt);
         },
       },
       {
@@ -403,7 +430,8 @@ export const AdminVideosPage = () => {
         header: "عملیات",
         cell: ({ row }) => {
           const isReady = row.original.status === "ready";
-          const isDraft = !row.original.publishedAt;
+          const publishedAt = row.original.publishedAt as string | null | undefined;
+          const isDraft = !publishedAt;
           const publicId = String(row.original.publicId ?? "");
 
           return (
@@ -438,7 +466,7 @@ export const AdminVideosPage = () => {
     <section className="space-y-4">
       <AdminPageHeader
         title="مدیریت ویدیوها"
-        description="ویدیوها را به کتابخانه آپلود کنید؛ هر زمان که خواستید از فهرست یکی را منتشر کنید."
+        description="ویدیوها را آپلود کنید، زمان انتشار تنظیم کنید، یا در کتابخانه نگه دارید. ترتیب فهرست: زمان‌بندی‌شده، سپس کتابخانه، سپس منتشرشده."
         action={
           <Button
             variant="destructive"
@@ -469,6 +497,7 @@ export const AdminVideosPage = () => {
           onChange={(value) => setPublishFilter(value ?? "")}
           options={[
             { value: "", label: "همه" },
+            { value: "scheduled", label: "زمان‌بندی‌شده" },
             { value: "draft", label: "در کتابخانه (منتشر نشده)" },
             { value: "published", label: "منتشر شده" },
           ]}
@@ -519,11 +548,19 @@ export const AdminVideosPage = () => {
       <Dialog open={Boolean(editPublicId)} onOpenChange={(open) => !open && setEditPublicId(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg" dir="rtl">
           <DialogHeader>
-            <DialogTitle>{editVideoQuery.data?.publishedAt ? "ویرایش ویدیو" : "انتشار ویدیو"}</DialogTitle>
+            <DialogTitle>
+              {isAdminListingLive(editVideoQuery.data?.publishedAt)
+                ? "ویرایش ویدیو"
+                : isAdminListingScheduled(editVideoQuery.data?.publishedAt)
+                  ? "ویرایش زمان‌بندی ویدیو"
+                  : "انتشار ویدیو"}
+            </DialogTitle>
             <DialogDescription>
-              {editVideoQuery.data?.publishedAt
-                ? "عنوان، توضیحات و برچسب‌ها را ویرایش کنید."
-                : "اطلاعات را تکمیل کنید و ویدیو را منتشر کنید."}
+              {isAdminListingLive(editVideoQuery.data?.publishedAt)
+                ? "عنوان، توضیحات، برچسب‌ها و زمان انتشار را ویرایش کنید."
+                : isAdminListingScheduled(editVideoQuery.data?.publishedAt)
+                  ? "زمان انتشار را تغییر دهید یا همین حالا منتشر کنید."
+                  : "اطلاعات را تکمیل کنید؛ می‌توانید همین حالا منتشر کنید یا زمان آینده بگذارید."}
             </DialogDescription>
           </DialogHeader>
 

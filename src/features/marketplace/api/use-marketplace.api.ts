@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { api } from "@/lib/api-client";
+import { api, apiForm, ApiError } from "@/lib/api-client";
 
 import type { BusinessKind } from "@/features/businesses/business-kind";
 import type {
@@ -161,6 +161,7 @@ export type CreatePriceInquiryPayload = {
   message?: string;
   cityId?: number;
   stack?: SupplyStack;
+  referenceImage?: File | null;
 };
 
 export const useCreatePriceInquiry = (stack: SupplyStack = "PRODUCT") => {
@@ -169,14 +170,30 @@ export const useCreatePriceInquiry = (stack: SupplyStack = "PRODUCT") => {
   return useMutation({
     mutationFn: async (payload: CreatePriceInquiryPayload) => {
       const listingId = payload.listingId ?? payload.supplierProductId;
+      const path = `${stackPath(payload.stack ?? stack)}/price-inquiries`;
+      const message = payload.message ?? payload.description;
+
+      if (payload.referenceImage) {
+        const formData = new FormData();
+        formData.append("listingId", String(listingId ?? 0));
+        formData.append("quantity", String(payload.quantity));
+        if (message) formData.append("message", message);
+        if (payload.cityId != null) formData.append("cityId", String(payload.cityId));
+        formData.append("referenceImage", payload.referenceImage);
+        const response = await apiForm.post<ApiResponse<MarketplaceRequest>>(path, {
+          body: formData,
+        });
+        return response.data;
+      }
+
       const response = await api.post<
         ApiResponse<MarketplaceRequest>,
         { listingId: number; quantity: number; message?: string; cityId?: number }
-      >(`${stackPath(payload.stack ?? stack)}/price-inquiries`, {
+      >(path, {
         body: {
           listingId: listingId ?? 0,
           quantity: payload.quantity,
-          message: payload.message ?? payload.description,
+          message,
           cityId: payload.cityId,
         },
       });
@@ -255,11 +272,13 @@ export type CreateProposalPayload = {
   requestId: number;
   businessId?: number;
   price: number;
+  unit?: string;
   message?: string;
   deliveryDays?: number;
   availableQty?: number;
   supplierProductId?: number;
   listingId?: number;
+  images?: File[];
   stack?: SupplyStack;
 };
 
@@ -268,13 +287,32 @@ export const useCreateProposal = (stack: SupplyStack = "PRODUCT") => {
 
   return useMutation({
     mutationFn: async (payload: CreateProposalPayload) => {
-      const { requestId, ...body } = payload;
+      const { requestId, images = [], ...body } = payload;
       const resolvedStack = payload.stack ?? stack;
+      const path = `${stackPath(resolvedStack)}/requests/${requestId}/bids`;
+
+      if (images.length > 0) {
+        const formData = new FormData();
+        formData.append("price", String(body.price));
+        if (body.unit) formData.append("unit", body.unit);
+        if (body.message) formData.append("message", body.message);
+        if (body.deliveryDays != null) formData.append("deliveryDays", String(body.deliveryDays));
+        if (body.availableQty != null) formData.append("availableQty", String(body.availableQty));
+        const listingId = body.listingId ?? body.supplierProductId;
+        if (listingId != null) formData.append("listingId", String(listingId));
+        images.forEach((file) => formData.append("media", file));
+        const response = await apiForm.post<ApiResponse<MarketplaceProposal>>(path, {
+          body: formData,
+        });
+        return response.data;
+      }
+
       const response = await api.post<ApiResponse<MarketplaceProposal>, Record<string, unknown>>(
-        `${stackPath(resolvedStack)}/requests/${requestId}/bids`,
+        path,
         {
           body: {
             price: body.price,
+            unit: body.unit,
             message: body.message,
             deliveryDays: body.deliveryDays,
             availableQty: body.availableQty,
@@ -352,18 +390,36 @@ export const useDeletePriceInquiry = (requestId: number, stack: SupplyStack = "P
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async () => {
-      const response = await api.post<ApiResponse<MarketplaceRequest>>(
-        `${stackPath(stack)}/requests/${requestId}/cancel`,
-      );
-      return response.data;
+    mutationFn: async (vars?: { stack?: SupplyStack }) => {
+      const primary = vars?.stack ?? stack;
+      const tryDelete = (s: SupplyStack) =>
+        api.delete<ApiResponse<{ id: number; deleted: boolean }>>(
+          `${stackPath(s)}/price-inquiries/${requestId}`,
+        );
+
+      try {
+        const response = await tryDelete(primary);
+        return { data: response.data, stack: primary };
+      } catch (error) {
+        const other: SupplyStack = primary === "INPUTS" ? "PRODUCT" : "INPUTS";
+        if (!(error instanceof ApiError) || error.status !== 404 || other === primary) {
+          throw error;
+        }
+        const response = await tryDelete(other);
+        return { data: response.data, stack: other };
+      }
     },
-    onSuccess: () => {
-      toast.success("استعلام لغو شد");
+    onSuccess: (result) => {
+      toast.success("استعلام حذف شد");
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
-      queryClient.removeQueries({ queryKey: marketplaceKeys.request(requestId, stack) });
+      queryClient.removeQueries({
+        queryKey: marketplaceKeys.request(requestId, result.stack),
+      });
+      queryClient.removeQueries({
+        queryKey: marketplaceKeys.request(requestId, stack),
+      });
     },
-    onError: (error: Error) => toast.error(error.message || "لغو استعلام ناموفق بود"),
+    onError: (error: Error) => toast.error(error.message || "حذف استعلام ناموفق بود"),
   });
 };
 

@@ -95,7 +95,7 @@ export const businessServiceCategoryLabel = (
 export const MARKETPLACE_REQUEST_STATUS_LABELS: Record<MarketplaceRequestStatus, string> = {
   PENDING_ADMIN: "در انتظار تأیید ادمین",
   OPEN: "باز",
-  ORDERED: "سفارش شده",
+  ORDERED: "تکمیل شده",
   CLOSED: "بسته",
   CANCELLED: "لغو شده",
   EXPIRED: "منقضی شده",

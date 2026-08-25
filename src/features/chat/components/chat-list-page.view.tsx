@@ -42,7 +42,7 @@ export const ChatListPageView = () => {
   const searchParams = useSearchParams();
   const initialTab = searchParams.get("tab") === "inquiries" ? "inquiries" : "chats";
   const [tab, setTab] = useState<MainTab>(initialTab);
-  const [inquirySubTab, setInquirySubTab] = useState<InquirySubTab>("sent");
+  const [inquirySubTab, setInquirySubTab] = useState<InquirySubTab>("received");
 
   useEffect(() => {
     setTab(searchParams.get("tab") === "inquiries" ? "inquiries" : "chats");

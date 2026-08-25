@@ -74,7 +74,7 @@ const storageRemotePatterns = (() => {
 })();
 
 const nextConfig: NextConfig = {
-  reactCompiler: true,
+  // reactCompiler: true,
   allowedDevOrigins: ["10.212.162.48"],
   // experimental: {
   //   // Production `next start` buffers proxy/rewrite bodies; phone photos exceed the default.

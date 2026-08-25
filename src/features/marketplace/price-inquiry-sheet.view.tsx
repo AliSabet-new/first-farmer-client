@@ -142,6 +142,7 @@ export const PriceInquirySheet = ({
         listingId: product.id,
         quantity: qty,
         message: message || undefined,
+        referenceImage: attachment,
         stack,
       },
       {

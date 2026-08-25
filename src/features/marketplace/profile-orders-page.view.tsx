@@ -74,14 +74,7 @@ export const ProfileOrdersPageView = () => {
                 : "بعد از پذیرش پیشنهاد قیمت، سفارش اینجا ساخته می‌شود."}
             </p>
             <Button asChild className="mt-5" variant="outline">
-              <Link
-                href={
-                  // Hidden until business APIs are ready: isSupplierView ? "/profile/business" :
-                  isSupplierView ? "/profile" : "/profile/requests"
-                }
-              >
-                {isSupplierView ? "درخواست‌های ورودی" : "درخواست‌های من"}
-              </Link>
+              <Link href="/profile/requests">درخواست‌های من</Link>
             </Button>
           </div>
         ) : null}

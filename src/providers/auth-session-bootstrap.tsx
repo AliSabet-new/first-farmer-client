@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { ApiError, api } from "@/lib/api-client";
+import type { UserProfile, ProfileApiResponse } from "@/features/profile/api/profile.types";
 import { useSession } from "@/providers/session-provider";
 
 /**
@@ -12,6 +14,7 @@ import { useSession } from "@/providers/session-provider";
  */
 export const AuthSessionBootstrap = () => {
   const { hasSession, setHasSession } = useSession();
+  const queryClient = useQueryClient();
   const inFlightRef = useRef(false);
 
   useEffect(() => {
@@ -22,8 +25,11 @@ export const AuthSessionBootstrap = () => {
 
     const recover = async () => {
       try {
-        await api.get("/users/profile");
+        const response = await api.get<ProfileApiResponse>("/users/profile");
         if (cancelled) return;
+        if (response.data) {
+          queryClient.setQueryData(["profile"], response.data as UserProfile);
+        }
         setHasSession(true);
         window.dispatchEvent(new Event("auth:success"));
       } catch (error) {
@@ -48,7 +54,7 @@ export const AuthSessionBootstrap = () => {
     return () => {
       cancelled = true;
     };
-  }, [hasSession, setHasSession]);
+  }, [hasSession, queryClient, setHasSession]);
 
   return null;
 };

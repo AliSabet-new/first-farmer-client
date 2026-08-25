@@ -312,7 +312,7 @@ export const ProfilePageView = () => {
               href="/profile/wallet"
               className="mr-auto inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 font-medium hover:bg-white/15"
             >
-              <Wallet className="size-3" /> 
+              <Wallet className="size-3" />
               <span className="tabular-nums">
                 {walletBalance.toLocaleString("fa-IR")}
               </span>
@@ -407,7 +407,7 @@ export const ProfilePageView = () => {
             href="/support/tickets"
           />
         </MenuSection>
-
+        {/* 
         <MenuSection title="تنظیمات">
           <MenuItem
             icon={<Settings size={18} />}
@@ -424,25 +424,10 @@ export const ProfilePageView = () => {
               highlight
             />
           ) : null}
-        </MenuSection>
-
-        <MenuSection title="درخواست‌های ارسال‌شده">
-          <MenuItem
-            icon={<ClipboardList size={18} />}
-            title="درخواست‌های من"
-            subtitle="درخواست‌هایی که خودتان برای تأمین ثبت کرده‌اید"
-            href="/profile/requests"
-          />
-          <MenuItem
-            icon={<Receipt size={18} />}
-            title="سفارش‌های من"
-            subtitle="سفارش‌هایی که از پیشنهاد روی درخواست‌هایتان ساخته شده"
-            href="/profile/orders?role=buyer"
-          />
-        </MenuSection>
+        </MenuSection> */}
 
         {showBusinessSection ? (
-          <MenuSection title="کسب‌وکار">
+          <MenuSection title="پروفایل کسب و کارها">
             {openSupplierApplications.map((application) => (
               <SupplierApplicationStatusItem
                 key={application.id}
@@ -452,8 +437,8 @@ export const ProfilePageView = () => {
             {hasApprovedBusiness ? (
               <MenuItem
                 icon={<Building2 size={18} />}
-                title="پروفایل کسب‌وکار"
-                subtitle="داشبورد تأمین‌کننده و درخواست‌های ورودی"
+                title="کسب و کارهای من"
+                subtitle="داشبورد تأمین‌کننده"
                 href="/profile/business"
                 highlight
               />
@@ -468,6 +453,15 @@ export const ProfilePageView = () => {
           </MenuSection>
         ) : null}
 
+        <MenuSection title="درخواست و سفارش">
+          <MenuItem
+            icon={<ClipboardList size={18} />}
+            title="درخواست‌های من"
+            subtitle="درخواست‌های تأمین ارسال‌شده"
+            href="/profile/requests"
+          />
+        
+        </MenuSection>
         {isAdmin ? (
           <MenuSection title="مدیریت">
             {/* Hidden until business APIs are ready

@@ -22,6 +22,8 @@ import { Z_INDEX } from "@/constants";
 import { isMobileTabBarHidden } from "@/components/mobile-tab-bar/hidden-paths";
 import { getUnseenMessages } from "@/features/chat/api/unseen-messages";
 import { usePriceInquiryUnreadCount } from "@/features/marketplace/api/use-marketplace.api";
+import { useAuthStatus } from "@/hooks/use-auth-status";
+import { useIsClient } from "@/lib/use-is-client";
 import { cn } from "@/lib/utils";
 import { useFloatNav } from "@/store/use-float-nav";
 import { useSession } from "@/providers/session-provider";
@@ -57,12 +59,14 @@ export const MobileTabBar = ({
   const [hubOpenPath, setHubOpenPath] = useState<string | null>(null);
   const hubOpen = hubOpenPath === pathname;
   const { hasSession } = useSession();
+  const isClient = useIsClient();
+  const authStatus = useAuthStatus();
   const { data: unseenMessages = null } = useQuery({
     queryKey: ["chatrooms", "unseen"],
     queryFn: () => getUnseenMessages(),
-    enabled: hasSession,
+    enabled: hasSession && isClient,
   });
-  const { data: inquiryUnread } = usePriceInquiryUnreadCount(hasSession);
+  const { data: inquiryUnread } = usePriceInquiryUnreadCount(hasSession && isClient);
   const isFloatNavVisible = useFloatNav((state) => state.isVisible);
 
   const { startItems, endItems } = useMemo(() => splitTabItems(items), [items]);
@@ -99,6 +103,7 @@ export const MobileTabBar = ({
         item={item}
         active={pathname === item.href}
         badgeCount={getBadgeCount(item.badgeKey)}
+        authStatus={authStatus}
       />
     ));
 

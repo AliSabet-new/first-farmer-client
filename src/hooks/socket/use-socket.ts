@@ -1,12 +1,18 @@
 "use client";
 
 import { io, type Socket } from "socket.io-client";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 
 import type { SocketConfig, UseSocketReturn } from "@/hooks/socket/types";
 
 import { SOCKET_URL } from "@/constants";
 
+/**
+ * Keep socket lifecycle stable across renders.
+ * Callers often pass inline config objects; depending on that object identity
+ * recreates `connect` every render → connect/disconnect setState loop
+ * ("Maximum update depth exceeded") and severe memory growth.
+ */
 export const useSocket = (config?: SocketConfig): UseSocketReturn => {
   const [socket, setSocket] = useState<Socket | null>(null);
   const [connected, setConnected] = useState(false);
@@ -16,34 +22,42 @@ export const useSocket = (config?: SocketConfig): UseSocketReturn => {
   const eventHandlersRef = useRef<Map<string, Set<(data: unknown) => void>>>(
     new Map(),
   );
+  const configRef = useRef(config);
+  configRef.current = config;
 
-  const getSocketUrl = useCallback((): string => {
-    return config?.url || SOCKET_URL!;
-  }, [config?.url]);
+  const autoConnect = config?.autoConnect !== false;
+  const url = config?.url || SOCKET_URL || "";
+  const connectionType = config?.connectionType || "broadcast";
+  const roomId = config?.handshake?.roomId;
+  const handshakeUserId = config?.handshake?.userId;
+  const handshakeToken = config?.handshake?.token;
+  const withCredentials = Boolean(config?.withCredentials);
 
   const buildSocketOptions = useCallback(() => {
-    const url = getSocketUrl();
-    const connectionType = config?.connectionType || "broadcast";
+    const current = configRef.current;
+    const resolvedUrl = current?.url || SOCKET_URL!;
+    const type = current?.connectionType || "broadcast";
 
     const baseOptions: Record<string, unknown> = {
-      reconnection: config?.reconnection ?? true,
-      reconnectionAttempts: config?.reconnectionAttempts ?? 5,
-      reconnectionDelay: config?.reconnectionDelay ?? 1000,
-      reconnectionDelayMax: config?.reconnectionDelayMax ?? 5000,
-      timeout: config?.timeout ?? 20000,
-      transports: config?.transports ?? ["websocket", "polling"],
-      autoConnect: config?.autoConnect ?? true,
+      reconnection: current?.reconnection ?? true,
+      reconnectionAttempts: current?.reconnectionAttempts ?? 5,
+      reconnectionDelay: current?.reconnectionDelay ?? 1000,
+      reconnectionDelayMax: current?.reconnectionDelayMax ?? 5000,
+      timeout: current?.timeout ?? 20000,
+      transports: current?.transports ?? ["websocket", "polling"],
+      autoConnect: current?.autoConnect ?? true,
+      withCredentials: current?.withCredentials,
     };
 
-    const handshake = config?.handshake || {};
-    const query = { ...(config?.query || {}) };
-    const auth = { ...(config?.auth || {}) };
+    const handshake = current?.handshake || {};
+    const query = { ...(current?.query || {}) };
+    const auth = { ...(current?.auth || {}) };
 
-    if (connectionType === "room" && handshake.roomId) {
+    if (type === "room" && handshake.roomId) {
       query.roomId = String(handshake.roomId);
     }
 
-    if (connectionType === "direct" && handshake.userId) {
+    if (type === "direct" && handshake.userId) {
       query.targetUserId = String(handshake.userId);
     }
 
@@ -63,29 +77,8 @@ export const useSocket = (config?: SocketConfig): UseSocketReturn => {
       baseOptions.auth = auth;
     }
 
-    Object.keys(config || {}).forEach((key) => {
-      if (
-        ![
-          "url",
-          "connectionType",
-          "handshake",
-          "autoConnect",
-          "reconnection",
-          "reconnectionAttempts",
-          "reconnectionDelay",
-          "reconnectionDelayMax",
-          "timeout",
-          "transports",
-          "query",
-          "auth",
-        ].includes(key)
-      ) {
-        baseOptions[key] = config?.[key];
-      }
-    });
-
-    return { url, options: baseOptions };
-  }, [config, getSocketUrl]);
+    return { url: resolvedUrl, options: baseOptions };
+  }, []);
 
   const connect = useCallback(() => {
     if (socketRef.current?.connected) {
@@ -101,18 +94,19 @@ export const useSocket = (config?: SocketConfig): UseSocketReturn => {
     setError(null);
 
     try {
-      const { url, options } = buildSocketOptions();
-      const newSocket = io(url, options);
+      const { url: socketUrl, options } = buildSocketOptions();
+      const newSocket = io(socketUrl, options);
+      const current = configRef.current;
 
       newSocket.on("connect", () => {
         setConnected(true);
         setConnecting(false);
         setError(null);
 
-        const connectionType = config?.connectionType || "broadcast";
-        const handshake = config?.handshake || {};
+        const type = current?.connectionType || "broadcast";
+        const handshake = current?.handshake || {};
 
-        if (connectionType === "room" && handshake.roomId) {
+        if (type === "room" && handshake.roomId) {
           newSocket.emit("join_room", { roomId: handshake.roomId });
         }
       });
@@ -138,12 +132,12 @@ export const useSocket = (config?: SocketConfig): UseSocketReturn => {
       socketRef.current = newSocket;
       setSocket(newSocket);
     } catch (err) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      setError(error);
+      const nextError = err instanceof Error ? err : new Error(String(err));
+      setError(nextError);
       setConnecting(false);
       setConnected(false);
     }
-  }, [config, buildSocketOptions]);
+  }, [buildSocketOptions]);
 
   const disconnect = useCallback(() => {
     if (socketRef.current) {
@@ -197,30 +191,44 @@ export const useSocket = (config?: SocketConfig): UseSocketReturn => {
   }, []);
 
   useEffect(() => {
-    if (config?.autoConnect !== false) {
-      const timeoutId = setTimeout(() => {
-        connect();
-      }, 0);
-
+    if (!autoConnect) {
       return () => {
-        clearTimeout(timeoutId);
         disconnect();
       };
     }
 
+    const timeoutId = setTimeout(() => {
+      connect();
+    }, 0);
+
     return () => {
+      clearTimeout(timeoutId);
       disconnect();
     };
-  }, [connect, disconnect, config?.autoConnect]);
-
-  return {
-    socket,
-    connected,
-    connecting,
-    error,
-    on,
-    emit,
+    // Primitive identity only — never depend on the whole config object.
+  }, [
+    autoConnect,
+    url,
+    connectionType,
+    roomId,
+    handshakeUserId,
+    handshakeToken,
+    withCredentials,
     connect,
     disconnect,
-  };
+  ]);
+
+  return useMemo(
+    () => ({
+      socket,
+      connected,
+      connecting,
+      error,
+      on,
+      emit,
+      connect,
+      disconnect,
+    }),
+    [socket, connected, connecting, error, on, emit, connect, disconnect],
+  );
 };

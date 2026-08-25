@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useSocket } from "@/hooks/socket/use-socket";
 
 import type { UseSocketReturn } from "@/hooks/socket/types";
@@ -29,20 +29,25 @@ export const SocketProvider = ({ children }: SocketProviderProps) => {
     };
   }, []);
 
-  const socket = useSocket({
-    connectionType: "broadcast",
-    autoConnect: true,
-    withCredentials: true,
-    handshake: {
-      token: token || undefined,
-      userId: userId || undefined,
-    },
-  });
+  const socketConfig = useMemo(
+    () => ({
+      connectionType: "broadcast" as const,
+      autoConnect: true,
+      withCredentials: true,
+      handshake: {
+        token: token || undefined,
+        userId: userId || undefined,
+      },
+    }),
+    [token, userId],
+  );
+
+  const socket = useSocket(socketConfig);
+
+  const value = useMemo(() => ({ socket }), [socket]);
 
   return (
-    <SocketContext.Provider value={{ socket }}>
-      {children}
-    </SocketContext.Provider>
+    <SocketContext.Provider value={value}>{children}</SocketContext.Provider>
   );
 };
 

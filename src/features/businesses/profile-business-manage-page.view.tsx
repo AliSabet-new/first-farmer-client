@@ -22,7 +22,6 @@ import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
 import { useMyListings } from "@/features/businesses/api/use-my-listings.api";
 import {
-  BUSINESS_KIND_LABELS,
   buildBusinessManageHref,
   buildBusinessPublicHref,
   resolveKindTradeName,
@@ -40,11 +39,20 @@ import { useSupplierProductVisibility } from "@/features/supplier-products/api/u
 import { FeaturedRequestSheet } from "@/features/trust/components/featured-request-sheet.view";
 import { SupplierProfileCompletionPanel } from "@/features/trust/components/supplier-profile-completion-panel.view";
 import { TRUST_LEVEL } from "@/features/trust/trust.types";
+import { BusinessIncomingRequestsSection } from "@/features/marketplace/business-incoming-requests-section.view";
+import { useIncomingMarketplaceRequests } from "@/features/marketplace/api/use-marketplace.api";
 import { cn } from "@/lib/utils";
 
 export type ProfileBusinessManagePageViewProps = {
   businessId: number;
 };
+
+type ManageTab = "requests" | "catalog";
+
+const MANAGE_TABS: Array<{ id: ManageTab; label: string }> = [
+  { id: "requests", label: "درخواست‌ها" },
+  { id: "catalog", label: "کاتالوگ" },
+];
 
 const listingToProduct = (row: SupplierCatalogProduct): BusinessProduct => ({
   id: row.id,
@@ -80,6 +88,12 @@ export const ProfileBusinessManagePageView = ({
     "kind",
     parseAsStringLiteral(["PRODUCT", "INPUTS"]),
   );
+  const [tab, setTab] = useQueryState(
+    "tab",
+    parseAsStringLiteral(["requests", "catalog"])
+      .withDefault("requests")
+      .withOptions({ clearOnDefault: false }),
+  );
   const { data: hub, isLoading, isError } = useMyBusinessHub();
   const business = hub?.business?.id === businessId ? hub.business : null;
   const hasProduct = hub?.product?.status === "ACTIVE";
@@ -87,19 +101,28 @@ export const ProfileBusinessManagePageView = ({
   const kind: BusinessKind | null =
     kindParam ?? (hasProduct && !hasInputs ? "PRODUCT" : hasInputs && !hasProduct ? "INPUTS" : null);
   const listingsQuery = useMyListings(kind ?? "PRODUCT", Boolean(business) && Boolean(kind));
+  const incomingQuery = useIncomingMarketplaceRequests(
+    Boolean(business) && Boolean(kind) && (kind === "PRODUCT" ? hasProduct : hasInputs),
+    "PRODUCT",
+    kind ?? "PRODUCT",
+  );
   const [featuredOpen, setFeaturedOpen] = useState(false);
 
   useEffect(() => {
-    if (isLoading || !business) return;
-    if (kindParam) return;
-    if (hasProduct && hasInputs) {
+    if (isLoading || !business || !kind) return;
+    if (hasProduct && hasInputs && !kindParam) {
       router.replace("/profile/business");
       return;
     }
-    if (kind && !kindParam) {
-      router.replace(buildBusinessManageHref(business.id, kind));
+    if (!kindParam) {
+      router.replace(buildBusinessManageHref(business.id, kind, tab));
+      return;
     }
-  }, [isLoading, business, kindParam, hasProduct, hasInputs, kind, router]);
+    // Keep tab in the URL (default: requests).
+    if (typeof window !== "undefined" && !new URLSearchParams(window.location.search).has("tab")) {
+      void setTab(tab);
+    }
+  }, [isLoading, business, kindParam, hasProduct, hasInputs, kind, tab, router, setTab]);
 
   if (isLoading || (!kindParam && hasProduct && hasInputs)) {
     return (
@@ -137,143 +160,186 @@ export const ProfileBusinessManagePageView = ({
   const activeCatalogCount = items.filter((p) => (p.status ?? "ACTIVE") === "ACTIVE").length;
   const inactiveCatalogCount = items.filter((p) => p.status === "INACTIVE").length;
   const isActive = business.status === "ACTIVE" && (kind === "PRODUCT" ? hasProduct : hasInputs);
-  const kindLabel = BUSINESS_KIND_LABELS[kind];
   const tradeName = resolveKindTradeName(
     business.name,
     kind === "PRODUCT" ? hub?.product : hub?.inputs,
   );
   const logo = resolveStorageUrl(business.logoUrl || business.logoPath);
+  const incomingCount = (incomingQuery.data ?? []).length;
+  const catalogTabLabel = kind === "INPUTS" ? "نهاده‌ها" : "محصولات";
 
   return (
     <div
       className="mx-auto min-h-dvh w-full max-w-md bg-[#f6f8f6] pb-28 text-foreground"
       dir="rtl"
     >
-      <header className="border-b border-black/[0.04] bg-[#f6f8f6]/95 px-4 pb-5 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md">
-        <div className="mb-5 flex items-center gap-1">
-          <button
-            type="button"
-            onClick={goBack}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-foreground transition hover:bg-black/[0.07]"
-            aria-label="بازگشت"
-          >
-            <ChevronRight className="size-5" />
-          </button>
-          <p className="min-w-0 flex-1 truncate text-center text-[13px] font-bold">
-            مدیریت {kindLabel}
-          </p>
-          {isActive ? (
+      <header className="sticky top-0 z-20 border-b border-black/[0.04] bg-[#f6f8f6]/95 backdrop-blur-md">
+        <div className="px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <div className="mb-4 flex items-center gap-1">
             <button
               type="button"
-              onClick={() => router.push(`/profile/business/${business.id}/edit?kind=${kind}`)}
+              onClick={goBack}
               className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-foreground transition hover:bg-black/[0.07]"
-              aria-label="ویرایش"
+              aria-label="بازگشت"
             >
-              <Settings2 className="size-4" />
+              <ChevronRight className="size-5" />
             </button>
-          ) : (
-            <span className="size-9 shrink-0" aria-hidden />
-          )}
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="relative size-14 shrink-0 overflow-hidden rounded-full bg-emerald-100 shadow-[0_8px_20px_rgba(15,40,20,0.1)] ring-[3px] ring-[#f6f8f6]">
-            {logo ? (
-              <Image src={logo} alt="" fill unoptimized className="object-cover" />
+            <p className="min-w-0 flex-1 truncate text-center text-[13px] font-bold">
+              مدیریت {kind === "INPUTS" ? "نهاده" : "محصول"}
+            </p>
+            {isActive ? (
+              <button
+                type="button"
+                onClick={() => router.push(`/profile/business/${business.id}/edit?kind=${kind}`)}
+                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-foreground transition hover:bg-black/[0.07]"
+                aria-label="ویرایش"
+              >
+                <Settings2 className="size-4" />
+              </button>
             ) : (
-              <div className="flex size-full items-center justify-center text-base font-bold text-emerald-800">
-                {tradeName?.charAt(0) || "ک"}
-              </div>
+              <span className="size-9 shrink-0" aria-hidden />
             )}
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <h1 className="truncate text-[1.05rem] font-bold tracking-tight">
-                {tradeName}
-              </h1>
-              {business.status && business.status !== "ACTIVE" ? (
-                <BusinessStatusBadge status={business.status} />
-              ) : null}
+
+          <div className="flex items-center gap-3">
+            <div className="relative size-14 shrink-0 overflow-hidden rounded-full bg-emerald-100 shadow-[0_8px_20px_rgba(15,40,20,0.1)] ring-[3px] ring-[#f6f8f6]">
+              {logo ? (
+                <Image src={logo} alt="" fill unoptimized className="object-cover" />
+              ) : (
+                <div className="flex size-full items-center justify-center text-base font-bold text-emerald-800">
+                  {tradeName?.charAt(0) || "ک"}
+                </div>
+              )}
             </div>
-            <p className="mt-1 truncate text-[12px] text-muted-foreground">
-              {[kindLabel, location || null].filter(Boolean).join(" · ")}
-            </p>
-          </div>
-        </div>
-      </header>
-
-      <div className="space-y-4 px-4 py-5">
-        <div className="grid grid-cols-3 overflow-hidden rounded-2xl bg-white/80 shadow-[0_1px_0_rgba(15,40,20,0.04)] ring-1 ring-black/[0.04]">
-          <StatCell
-            label={kind === "INPUTS" ? "نهاده‌ها" : "محصولات"}
-            value={items.length}
-          />
-          <StatCell label="فعال" value={activeCatalogCount} bordered />
-          <StatCell label="غیرفعال" value={inactiveCatalogCount} bordered />
-        </div>
-
-        {isActive ? (
-          <div className="space-y-2.5">
-            <button
-              type="button"
-              onClick={() =>
-                router.push(
-                  `/supplier-products/new?businessId=${business.id}&kind=${kind}`,
-                )
-              }
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-3 py-3 text-[13px] font-bold text-white transition hover:bg-emerald-800 active:scale-[0.98]"
-            >
-              <Plus className="size-4" strokeWidth={2.5} />
-              {kind === "INPUTS" ? "ثبت نهاده" : "ثبت محصول"}
-            </button>
-            {business.slug ? (
-              <PublicLink
-                href={buildBusinessPublicHref(business.slug, kind)}
-                label={kind === "INPUTS" ? "صفحه عمومی نهاده" : "صفحه عمومی محصول"}
-              />
-            ) : null}
-          </div>
-        ) : null}
-
-        {isActive ? (
-          <SupplierProfileCompletionPanel businessId={business.id} business={business} />
-        ) : null}
-
-        {isActive && (business.trustLevel ?? TRUST_LEVEL.BASE) >= TRUST_LEVEL.VERIFIED ? (
-          <button
-            type="button"
-            onClick={() => setFeaturedOpen(true)}
-            className="w-full rounded-2xl bg-amber-50 px-4 py-3 text-[12px] font-semibold text-amber-900 ring-1 ring-amber-200/80 transition hover:bg-amber-100/80"
-          >
-            درخواست نشان طلایی (منتخب اول کشاورز)
-          </button>
-        ) : null}
-
-        {(business.description || business.contactPhone) && (
-          <section className="rounded-2xl bg-white/80 p-4 ring-1 ring-black/[0.04]">
-            <h3 className="text-[12px] font-bold text-emerald-900/70">درباره</h3>
-            <div className="mt-2.5 space-y-2 text-[12px] leading-6 text-foreground/75">
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <h1 className="truncate text-[1.05rem] font-bold tracking-tight">
+                  {tradeName}
+                </h1>
+                {business.status && business.status !== "ACTIVE" ? (
+                  <BusinessStatusBadge status={business.status} />
+                ) : null}
+              </div>
               {business.description ? (
-                <p className="whitespace-pre-line">{business.description}</p>
+                <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-muted-foreground">
+                  {business.description}
+                </p>
+              ) : location ? (
+                <p className="mt-1 truncate text-[12px] text-muted-foreground">{location}</p>
               ) : null}
               {business.contactPhone ? (
-                <p className="flex items-center gap-1.5 font-medium" dir="ltr">
-                  <Phone className="size-3.5 text-emerald-700" />
+                <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-emerald-800" dir="ltr">
+                  <Phone className="size-3.5 shrink-0" />
                   {business.contactPhone}
                 </p>
               ) : null}
             </div>
-          </section>
-        )}
+          </div>
 
-        <CatalogSection
-          title={kind === "INPUTS" ? "نهاده‌های من" : "محصولات من"}
-          items={items}
-          businessId={business.id}
-          kind={kind}
-          isActive={isActive}
-          isLoading={listingsQuery.isLoading}
-        />
+          {isActive ? (
+            <div className="mb-3 space-y-2">
+              <SupplierProfileCompletionPanel
+                businessId={business.id}
+                business={business}
+                compact
+              />
+
+              {(business.trustLevel ?? TRUST_LEVEL.BASE) >= TRUST_LEVEL.VERIFIED ? (
+                <button
+                  type="button"
+                  onClick={() => setFeaturedOpen(true)}
+                  className="w-full rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900 ring-1 ring-amber-200/80 transition hover:bg-amber-100/80"
+                >
+                  درخواست نشان طلایی
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="flex items-center gap-1 px-2">
+          {MANAGE_TABS.map((option) => {
+            const active = tab === option.id;
+            const label = option.id === "catalog" ? catalogTabLabel : option.label;
+            const count = option.id === "requests" ? incomingCount : items.length;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => void setTab(option.id)}
+                className={cn(
+                  "relative flex-1 px-2 py-2.5 text-[13px] font-semibold transition",
+                  active ? "text-foreground" : "text-muted-foreground",
+                )}
+              >
+                {label}
+                <span className="ms-1 text-[11px] font-medium tabular-nums text-muted-foreground">
+                  ({count.toLocaleString("fa-IR")})
+                </span>
+                {active ? (
+                  <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-foreground" />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
+      <div className="space-y-4 px-4 py-5">
+        {tab === "requests" ? (
+          isActive ? (
+            <BusinessIncomingRequestsSection kind={kind} enabled={isActive} hideHeading />
+          ) : (
+            <div className="rounded-2xl bg-white/80 px-4 py-10 text-center ring-1 ring-black/[0.04]">
+              <p className="text-[13px] text-muted-foreground">
+                برای دریافت درخواست، کسب‌وکار باید فعال باشد.
+              </p>
+            </div>
+          )
+        ) : (
+          <>
+            <div className="grid grid-cols-3 overflow-hidden rounded-2xl bg-white/80 shadow-[0_1px_0_rgba(15,40,20,0.04)] ring-1 ring-black/[0.04]">
+              <StatCell
+                label={kind === "INPUTS" ? "نهاده‌ها" : "محصولات"}
+                value={items.length}
+              />
+              <StatCell label="فعال" value={activeCatalogCount} bordered />
+              <StatCell label="غیرفعال" value={inactiveCatalogCount} bordered />
+            </div>
+
+            {isActive ? (
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    router.push(
+                      `/supplier-products/new?businessId=${business.id}&kind=${kind}`,
+                    )
+                  }
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-3 py-3 text-[13px] font-bold text-white transition hover:bg-emerald-800 active:scale-[0.98]"
+                >
+                  <Plus className="size-4" strokeWidth={2.5} />
+                  {kind === "INPUTS" ? "ثبت نهاده" : "ثبت محصول"}
+                </button>
+                {business.slug ? (
+                  <PublicLink
+                    href={buildBusinessPublicHref(business.slug, kind)}
+                    label={kind === "INPUTS" ? "صفحه عمومی نهاده" : "صفحه عمومی محصول"}
+                  />
+                ) : null}
+              </div>
+            ) : null}
+
+            <CatalogSection
+              title={kind === "INPUTS" ? "نهاده‌های من" : "محصولات من"}
+              items={items}
+              businessId={business.id}
+              kind={kind}
+              isActive={isActive}
+              isLoading={listingsQuery.isLoading}
+            />
+          </>
+        )}
       </div>
 
       <FeaturedRequestSheet
