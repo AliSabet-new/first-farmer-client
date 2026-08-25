@@ -12,6 +12,11 @@ import type {
 
 const normalizeItem = (item: LandingHotSearchApiItem): LandingHotSearchItem => {
   const isProduct = item.entityType === "OWNER_PRODUCT";
+  const keyword = item.searchTerm?.trim() || item.title?.trim() || "";
+  const listPath = isProduct ? "/products" : "/ads";
+  const href = keyword
+    ? `${listPath}?search=${encodeURIComponent(keyword)}`
+    : listPath;
 
   return {
     id: item.id,
@@ -20,7 +25,7 @@ const normalizeItem = (item: LandingHotSearchApiItem): LandingHotSearchItem => {
       ? resolveProductCoverUrl(item.coverImage)
       : resolveAdCoverUrl(item.coverImage),
     cityName: item.cityName ?? item.locationLabel,
-    href: isProduct ? `/products/${item.id}` : `/ads/${item.id}`,
+    href,
     entityType: item.entityType,
   };
 };

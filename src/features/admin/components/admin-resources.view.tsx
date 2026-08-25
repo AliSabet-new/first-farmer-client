@@ -1392,7 +1392,11 @@ type AdminMarketPriceProductCardProps = {
   expanded: boolean;
   onToggleExpand: () => void;
   onDraftChange: (patch: Partial<GridPriceDraft>) => void;
-  onUpdateTracked: (patch: { isFeatured?: boolean; isActive?: boolean }) => void;
+  onUpdateTracked: (patch: {
+    isFeatured?: boolean;
+    isActive?: boolean;
+    displayOrder?: number;
+  }) => void;
   onDelete: () => void;
   isUpdating: boolean;
   isDeleting: boolean;
@@ -1409,12 +1413,24 @@ const AdminMarketPriceProductCard = ({
   isUpdating,
   isDeleting,
 }: AdminMarketPriceProductCardProps) => {
+  const [orderDraft, setOrderDraft] = useState(String(item.displayOrder ?? 0));
   const latestPrice =
     item.latestReferencePrice ??
     (item.latestMinPrice != null && item.latestMaxPrice != null
       ? (Number(item.latestMinPrice) + Number(item.latestMaxPrice)) / 2
       : null);
   const marketVisible = item.isActive !== false;
+
+  useEffect(() => {
+    setOrderDraft(String(item.displayOrder ?? 0));
+  }, [item.displayOrder]);
+
+  const commitDisplayOrder = () => {
+    const next = Math.max(0, Number(toLatinDigits(orderDraft)) || 0);
+    setOrderDraft(String(next));
+    if (next === item.displayOrder) return;
+    onUpdateTracked({ displayOrder: next });
+  };
 
   return (
     <div
@@ -1521,6 +1537,32 @@ const AdminMarketPriceProductCard = ({
               onCheckedChange={(next) => onUpdateTracked({ isFeatured: next })}
             />
           </label>
+
+          <div
+            className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 sm:col-span-2"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="min-w-0">
+              <p className="text-xs font-medium">ترتیب در لندینگ</p>
+              <p className="text-[10px] text-muted-foreground">عدد کمتر = زودتر در کاروسل</p>
+            </div>
+            <Input
+              value={orderDraft}
+              onChange={(event) => setOrderDraft(event.target.value)}
+              onBlur={commitDisplayOrder}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  (event.target as HTMLInputElement).blur();
+                }
+              }}
+              disabled={isUpdating}
+              dir="ltr"
+              inputMode="numeric"
+              className="h-8 w-20 text-center"
+              aria-label="ترتیب در لندینگ"
+            />
+          </div>
         </div>
 
         <div className="flex justify-end border-t pt-2">
@@ -1801,14 +1843,17 @@ export const AdminMarketPricesPage = () => {
       trackedItemId,
       isFeatured,
       isActive,
+      displayOrder,
     }: {
       trackedItemId: number;
       isFeatured?: boolean;
       isActive?: boolean;
+      displayOrder?: number;
     }) =>
       adminApi.patch(`market-prices/tracked-items/${trackedItemId}`, {
         ...(isFeatured !== undefined ? { isFeatured } : {}),
         ...(isActive !== undefined ? { isActive } : {}),
+        ...(displayOrder !== undefined ? { displayOrder } : {}),
       }),
     onSuccess: async () => {
       toast.success("وضعیت محصول به‌روزرسانی شد.");
@@ -2523,8 +2568,14 @@ export const AdminMarketPricesPage = () => {
                             })
                           }
                           onDelete={() => deleteTrackedMutation.mutate(item.id)}
-                          isUpdating={updateTrackedMutation.isPending}
-                          isDeleting={deleteTrackedMutation.isPending}
+                          isUpdating={
+                            updateTrackedMutation.isPending &&
+                            updateTrackedMutation.variables?.trackedItemId === item.id
+                          }
+                          isDeleting={
+                            deleteTrackedMutation.isPending &&
+                            deleteTrackedMutation.variables === item.id
+                          }
                         />
                       );
                     })

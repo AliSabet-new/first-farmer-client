@@ -2,7 +2,7 @@
 
 import { Image } from "@/components/app-image";
 import Link from "next/link";
-import { MapPin } from "lucide-react";
+import { ChevronLeft, MapPin } from "lucide-react";
 import { Autoplay, FreeMode } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 
@@ -51,16 +51,20 @@ export const HotSearchCarousel = ({ items }: HotSearchCarouselProps) => {
                 className="object-cover transition duration-500 group-hover:scale-[1.04]"
               />
             </div>
-            <div className="px-2 py-2 text-right">
+            <div className="flex flex-1 flex-col gap-1.5 px-2 py-2 text-right">
               <h3 className="line-clamp-2 text-[12px] font-bold leading-snug text-slate-900">
                 {item.title}
               </h3>
               {item.cityName ? (
-                <p className="mt-0.5 inline-flex max-w-full items-center gap-0.5 text-[10px] text-gray-500">
+                <p className="inline-flex max-w-full items-center gap-0.5 text-[10px] text-gray-500">
                   <MapPin size={10} className="shrink-0 text-primary/70" />
                   <span className="truncate">{item.cityName}</span>
                 </p>
               ) : null}
+              <span className="mt-auto inline-flex items-center gap-0.5 self-end text-[11px] font-bold text-primary">
+                مشاهده
+                <ChevronLeft size={13} strokeWidth={2.5} />
+              </span>
             </div>
           </Link>
         </SwiperSlide>

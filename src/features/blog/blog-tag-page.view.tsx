@@ -15,7 +15,6 @@ import {
 } from "@/features/blog/api/blog.utils";
 import type { BlogPostItem } from "@/features/blog/api/blog.types";
 import { BlogListCard } from "@/features/blog/components/blog-list-card.view";
-import { cn } from "@/lib/utils";
 
 type BlogTagPageViewProps = {
   slug: string;
@@ -101,7 +100,7 @@ export const BlogTagPageView = ({ slug, onBack }: BlogTagPageViewProps) => {
   return (
     <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-6" dir="rtl">
       <header
-        className="sticky top-0 border-b border-gray-100 bg-white"
+        className="fixed inset-x-0 top-0 mx-auto w-full max-w-md border-b border-gray-100 bg-white"
         style={{ zIndex: Z_INDEX.appHeader }}
       >
         <div className="flex h-11 items-center gap-1 px-1.5">
@@ -119,11 +118,7 @@ export const BlogTagPageView = ({ slug, onBack }: BlogTagPageViewProps) => {
         </div>
       </header>
 
-      <section
-        className={cn(
-          isInitialLoading || isEmpty || isError ? "px-2 pt-2 pb-4" : "px-2 pb-4",
-        )}
-      >
+      <section className="px-2 pb-4 pt-11">
         {isError ? (
           <div className="rounded-md border px-4 py-10 text-center text-sm text-gray-600">
             خطا در بارگذاری مقالات

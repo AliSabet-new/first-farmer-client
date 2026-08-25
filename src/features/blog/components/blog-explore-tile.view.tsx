@@ -58,7 +58,7 @@ export const BlogExploreTile = ({
     <Link
       href={blogTagPath(tag.slug)}
       className={cn(
-        "group relative block overflow-hidden bg-stone-200",
+        "group relative block overflow-hidden rounded-lg bg-stone-200",
         fill ? "size-full" : null,
         !fill && isHero && "min-h-[220px]",
         !fill && variant === "square" && "aspect-square",
