@@ -12,6 +12,9 @@ import type {
   MarketplaceProposal,
   MarketplaceRequest,
   PaginatedPayload,
+  SupplyPaymentOutcome,
+  SupplyPromotionFees,
+  SupplyRfpQuota,
 } from "@/features/businesses/types";
 
 export type SupplyStack = BusinessKind;
@@ -33,6 +36,10 @@ export const marketplaceKeys = {
   inquiryUnread: () => [...marketplaceKeys.all, "inquiry-unread"] as const,
   myOrders: () => [...marketplaceKeys.all, "my-orders"] as const,
   order: (id: number) => [...marketplaceKeys.all, "order", id] as const,
+  promotionFees: () => [...marketplaceKeys.all, "promotion-fees"] as const,
+  rfpCredits: (stack: SupplyStack = "PRODUCT") => [...marketplaceKeys.all, "rfp-credits", stack] as const,
+  paymentQuote: (orderId: number, stack: SupplyStack = "PRODUCT") =>
+    [...marketplaceKeys.all, "payment-quote", stack, orderId] as const,
 };
 
 const mapRequest = (
@@ -123,11 +130,20 @@ export const useIncomingMarketplaceRequests = (
     queryKey: marketplaceKeys.incoming(kind, stack),
     enabled,
     queryFn: async () => {
-      const rows = await fetchPagedRequests(ownerInboxPath(stack), stack);
-      if (kind === "PRICE_INQUIRY") {
-        return rows.filter((row) => row.kind === "PRICE_INQUIRY");
-      }
-      return rows.filter((row) => row.kind !== "PRICE_INQUIRY");
+      const response = await api.get<
+        ApiResponse<PaginatedPayload<MarketplaceRequest> & { quota?: SupplyRfpQuota }>
+      >(ownerInboxPath(stack), {
+        params: { page: 0, limit: 50 },
+      });
+      const rows = (response.data?.data ?? []).map((row) => mapRequest(row, stack));
+      const filtered =
+        kind === "PRICE_INQUIRY"
+          ? rows.filter((row) => row.kind === "PRICE_INQUIRY")
+          : rows.filter((row) => row.kind !== "PRICE_INQUIRY");
+      return {
+        items: filtered,
+        quota: response.data?.quota ?? null,
+      };
     },
     staleTime: 30_000,
     retry: false,
@@ -345,6 +361,17 @@ export const useAcceptProposal = (requestId: number, stack: SupplyStack = "PRODU
           proposalId: number;
           remainingQuantity?: number;
           fulfilled?: boolean;
+          mode?: "CONTACT_ONLY" | "ESCROW";
+          status?: string;
+          conversationReady?: boolean;
+          paymentRequired?: boolean;
+          amounts?: {
+            acceptFee: number;
+            depositAmount: number;
+            initialDue: number;
+            contractTotal: number;
+            finalDue: number | null;
+          } | null;
         }>,
         { bidId: number }
       >(`${stackPath(stack)}/requests/${requestId}/accept-bid`, {
@@ -353,13 +380,17 @@ export const useAcceptProposal = (requestId: number, stack: SupplyStack = "PRODU
       return response.data;
     },
     onSuccess: (data) => {
-      toast.success(
-        data?.fulfilled
-          ? "پیشنهاد پذیرفته شد و درخواست تکمیل شد"
-          : data?.orderId
-            ? `پیشنهاد پذیرفته شد — سفارش #${data.orderId}`
-            : "پیشنهاد پذیرفته شد",
-      );
+      if (data?.paymentRequired) {
+        toast.success("قرارداد ایجاد شد — پرداخت اولیه لازم است");
+      } else {
+        toast.success(
+          data?.fulfilled
+            ? "پیشنهاد پذیرفته شد و درخواست تکمیل شد"
+            : data?.orderId
+              ? `قرارداد #${data.orderId} ایجاد شد`
+              : "پیشنهاد پذیرفته شد",
+        );
+      }
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.request(requestId, stack) });
     },
@@ -423,10 +454,33 @@ export const useDeletePriceInquiry = (requestId: number, stack: SupplyStack = "P
   });
 };
 
-export const useMyMarketplaceOrders = (role?: "buyer" | "supplier") => {
+export const useMyMarketplaceOrders = (
+  role: "buyer" | "supplier" = "buyer",
+  stack?: SupplyStack,
+  enabled = true,
+) => {
   const query = useQuery({
-    queryKey: [...marketplaceKeys.myOrders(), role ?? "all"] as const,
-    queryFn: async () => [] as MarketplaceOrder[],
+    queryKey: [...marketplaceKeys.myOrders(), role, stack ?? "ALL"] as const,
+    enabled,
+    queryFn: async () => {
+      const stacks: SupplyStack[] = stack ? [stack] : ["PRODUCT", "INPUTS"];
+      const pages = await Promise.all(
+        stacks.map(async (s) => {
+          const response = await api.get<ApiResponse<PaginatedPayload<MarketplaceOrder>>>(
+            `${stackPath(s)}/orders/mine`,
+            { params: { page: 0, limit: 50, role } },
+          );
+          return (response.data?.data ?? []).map((row) => ({
+            ...row,
+            businessKind: row.businessKind ?? s,
+            role: row.role ?? (role === "supplier" ? "SUPPLIER" : "BUYER"),
+          }));
+        }),
+      );
+      return pages
+        .flat()
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    },
     staleTime: 30_000,
   });
 
@@ -448,22 +502,262 @@ export const useUpdateMarketplaceOrderStatus = () => {
       orderId: number;
       status: "CONFIRMED" | "COMPLETED" | "CANCELLED";
       stack?: SupplyStack;
+      cancelReason?: string;
     }) => {
       const status = payload.status === "CONFIRMED" ? "COMPLETED" : payload.status;
       if (status !== "COMPLETED" && status !== "CANCELLED") {
         throw new Error("این وضعیت پشتیبانی نمی‌شود");
       }
-      const response = await api.patch<ApiResponse<MarketplaceOrder>, { status: "COMPLETED" | "CANCELLED" }>(
-        `${stackPath(payload.stack ?? "PRODUCT")}/orders/${payload.orderId}`,
-        { body: { status } },
-      );
+      const response = await api.patch<
+        ApiResponse<MarketplaceOrder>,
+        { status: "COMPLETED" | "CANCELLED"; cancelReason?: string }
+      >(`${stackPath(payload.stack ?? "PRODUCT")}/orders/${payload.orderId}`, {
+        body: {
+          status,
+          ...(payload.cancelReason ? { cancelReason: payload.cancelReason } : {}),
+        },
+      });
       return response.data;
     },
-    onSuccess: () => {
-      toast.success("وضعیت سفارش به‌روز شد");
+    onSuccess: (_data, variables) => {
+      toast.success(
+        variables.status === "CANCELLED" ? "قرارداد لغو شد" : "قرارداد تکمیل شد",
+      );
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.myOrders() });
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
+      queryClient.invalidateQueries({
+        queryKey: marketplaceKeys.paymentQuote(variables.orderId, variables.stack ?? "PRODUCT"),
+      });
     },
-    onError: (error: Error) => toast.error(error.message || "به‌روزرسانی سفارش ناموفق بود"),
+    onError: (error: Error) => toast.error(error.message || "به‌روزرسانی قرارداد ناموفق بود"),
+  });
+};
+
+const handlePaymentOutcome = (
+  response: ApiResponse<SupplyPaymentOutcome>,
+  successMessage: string,
+) => {
+  const data = response.data;
+  if (data?.outcome === "GATEWAY_REDIRECT" && data.gatewayUrl) {
+    window.location.assign(data.gatewayUrl);
+    return data;
+  }
+  toast.success(response.message || successMessage);
+  return data;
+};
+
+export const useSupplyPromotionFees = (enabled = true) => {
+  return useQuery({
+    queryKey: marketplaceKeys.promotionFees(),
+    enabled,
+    queryFn: async () => {
+      const response = await api.get<ApiResponse<SupplyPromotionFees>>("/product-supply/promotion/fees");
+      return response.data;
+    },
+    staleTime: 60_000,
+  });
+};
+
+export const usePromoteSupplyRequest = (requestId: number) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: { tier: "QUICK" | "PINNED"; returnPath?: string }) => {
+      return api.post<ApiResponse<SupplyPaymentOutcome>, typeof body>(
+        `/product-supply/requests/${requestId}/promote`,
+        {
+          body: {
+            ...body,
+            returnPath: body.returnPath ?? `/profile/requests/${requestId}`,
+          },
+        },
+      );
+    },
+    onSuccess: (response) => {
+      handlePaymentOutcome(response, "ارتقای درخواست انجام شد");
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.request(requestId, "PRODUCT") });
+    },
+    onError: (error: Error) => toast.error(error.message || "ارتقای درخواست ناموفق بود"),
+  });
+};
+
+export const usePurchaseBidSlots = (requestId: number) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: { pack: "PLUS_5" | "UNLIMITED"; returnPath?: string }) => {
+      return api.post<ApiResponse<SupplyPaymentOutcome>, typeof body>(
+        `/product-supply/requests/${requestId}/bid-slots`,
+        {
+          body: {
+            ...body,
+            returnPath: body.returnPath ?? `/profile/requests/${requestId}`,
+          },
+        },
+      );
+    },
+    onSuccess: (response) => {
+      handlePaymentOutcome(response, "ظرفیت پیشنهاد افزایش یافت");
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.request(requestId, "PRODUCT") });
+    },
+    onError: (error: Error) => toast.error(error.message || "خرید ظرفیت ناموفق بود"),
+  });
+};
+
+export const useRfpCredits = (enabled = true) => {
+  return useQuery({
+    queryKey: marketplaceKeys.rfpCredits("PRODUCT"),
+    enabled,
+    queryFn: async () => {
+      const response = await api.get<
+        ApiResponse<
+          SupplyRfpQuota & {
+            businessId: number;
+            packs: Record<string, { credits: number; feeToman: number }>;
+          }
+        >
+      >("/product-supply/rfp-credits");
+      return response.data;
+    },
+    staleTime: 30_000,
+    retry: false,
+  });
+};
+
+export const usePurchaseRfpPack = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: {
+      pack: "PACK_20" | "PACK_50" | "PACK_100";
+      returnPath?: string;
+    }) => {
+      return api.post<ApiResponse<SupplyPaymentOutcome>, typeof body>(
+        "/product-supply/rfp-credits/packs",
+        {
+          body: {
+            ...body,
+            returnPath: body.returnPath ?? "/profile/business",
+          },
+        },
+      );
+    },
+    onSuccess: (response) => {
+      handlePaymentOutcome(response, "بسته سهمیه خریداری شد");
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.rfpCredits("PRODUCT") });
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.incoming("PRODUCT", "PRODUCT") });
+    },
+    onError: (error: Error) => toast.error(error.message || "خرید بسته سهمیه ناموفق بود"),
+  });
+};
+
+export const useOrderPaymentQuote = (orderId: number, enabled = true) => {
+  return useQuery({
+    queryKey: marketplaceKeys.paymentQuote(orderId, "PRODUCT"),
+    enabled: enabled && orderId > 0,
+    queryFn: async () => {
+      const response = await api.get<
+        ApiResponse<{
+          orderId: number;
+          mode: string;
+          status: string;
+          contractTotal: number;
+          acceptFee: number;
+          depositAmount: number;
+          initialDue: number;
+          finalDue: number;
+          amountPaidByBuyer: number;
+          amountHeld: number;
+          platformFeeAmount: number;
+        }>
+      >(`/product-supply/orders/${orderId}/payment-quote`);
+      return response.data;
+    },
+    staleTime: 10_000,
+  });
+};
+
+export const usePayOrderInitial = (orderId: number) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (returnPath?: string) => {
+      return api.post<ApiResponse<SupplyPaymentOutcome>, { returnPath?: string }>(
+        `/product-supply/orders/${orderId}/pay-initial`,
+        { body: { returnPath: returnPath ?? `/profile/orders/${orderId}` } },
+      );
+    },
+    onSuccess: (response) => {
+      handlePaymentOutcome(response, "پرداخت اولیه انجام شد");
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.paymentQuote(orderId, "PRODUCT") });
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
+    },
+    onError: (error: Error) => toast.error(error.message || "پرداخت اولیه ناموفق بود"),
+  });
+};
+
+export const usePayOrderFinal = (orderId: number) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (returnPath?: string) => {
+      return api.post<ApiResponse<SupplyPaymentOutcome>, { returnPath?: string }>(
+        `/product-supply/orders/${orderId}/pay-final`,
+        { body: { returnPath: returnPath ?? `/profile/orders/${orderId}` } },
+      );
+    },
+    onSuccess: (response) => {
+      handlePaymentOutcome(response, "پرداخت نهایی انجام شد");
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.paymentQuote(orderId, "PRODUCT") });
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
+    },
+    onError: (error: Error) => toast.error(error.message || "پرداخت نهایی ناموفق بود"),
+  });
+};
+
+export const useMarkOrderDelivered = (orderId: number) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      return api.post<ApiResponse<MarketplaceOrder>>(
+        `/product-supply/orders/${orderId}/mark-delivered`,
+      );
+    },
+    onSuccess: (response) => {
+      toast.success(response.message || "تحویل ثبت شد");
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.paymentQuote(orderId, "PRODUCT") });
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
+    },
+    onError: (error: Error) => toast.error(error.message || "ثبت تحویل ناموفق بود"),
+  });
+};
+
+export const useLockProductCollateral = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (amount?: number) => {
+      return api.post<
+        ApiResponse<{
+          businessId: number;
+          holdId?: number;
+          collateralHeldAmount: number;
+          collateralRequired?: number;
+          escrowEligible: boolean;
+        }>,
+        { amount?: number }
+      >("/me/business/product/collateral/lock", {
+        body: amount != null ? { amount } : {},
+      });
+    },
+    onSuccess: (response) => {
+      toast.success(response.message || "وثیقه قفل شد");
+      queryClient.invalidateQueries({ queryKey: ["businesses"] });
+      queryClient.invalidateQueries({ queryKey: ["wallet"] });
+    },
+    onError: (error: Error) => toast.error(error.message || "قفل وثیقه ناموفق بود"),
   });
 };

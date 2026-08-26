@@ -24,6 +24,19 @@ import {
 } from "@/features/marketplace/marketplace-request.utils";
 import { cn } from "@/lib/utils";
 
+const isPromotionActive = (
+  request: MarketplaceRequest,
+  tier: "QUICK" | "PINNED",
+) => {
+  if (request.promotionTier !== tier) return false;
+  const until =
+    tier === "PINNED"
+      ? request.pinUntil
+      : request.quickUntil;
+  if (!until) return false;
+  return new Date(until).getTime() > Date.now();
+};
+
 export const formatRequestQuantity = (request: MarketplaceRequest) => {
   if (request.quantity == null || request.quantity === "") return null;
   const amount = Number(request.quantity).toLocaleString("fa-IR");
@@ -178,6 +191,11 @@ export const MarketplaceRequestCard = ({
               label={requestStatusLabel(request, expired)}
               tone={requestStatusTone(request, expired)}
             />
+            {isPromotionActive(request, "PINNED") ? (
+              <StatusPill label="پین" tone="warning" />
+            ) : isPromotionActive(request, "QUICK") ? (
+              <StatusPill label="فوری" tone="info" />
+            ) : null}
             <StatusPill label={requestKindLabel(request)} tone="neutral" />
             {typeLabel ? <StatusPill label={typeLabel} tone="neutral" /> : null}
           </div>

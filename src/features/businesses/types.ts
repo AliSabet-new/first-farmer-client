@@ -37,6 +37,7 @@ export type MarketplaceRequestApprovalStatus =
   | "PENDING"
   | "APPROVED"
   | "REJECTED";
+export type MarketplacePromotionTier = "NORMAL" | "QUICK" | "PINNED";
 export type MarketplaceProposalStatus =
   | "PENDING"
   | "ACCEPTED"
@@ -508,6 +509,12 @@ export type MarketplaceRequest = {
   targetSupplierRoles?: SupplierRole[] | null;
   status: MarketplaceRequestStatus;
   approvalStatus?: MarketplaceRequestApprovalStatus | null;
+  promotionTier?: MarketplacePromotionTier | null;
+  quickUntil?: string | null;
+  pinUntil?: string | null;
+  bidCount?: number | null;
+  maxBidCount?: number | null;
+  bidSlotsPurchased?: number | null;
   requesterUnread?: boolean;
   supplierUnread?: boolean;
   acceptedProposalId?: number | null;
@@ -522,20 +529,39 @@ export type MarketplaceRequest = {
 
 export type MarketplaceOrderStatus =
   | "PENDING"
-  | "CONFIRMED"
+  | "ACCEPTED"
+  | "PENDING_PAYMENT"
+  | "ACTIVE"
+  | "AWAITING_DELIVERY"
+  | "INSPECTION_PENDING"
+  | "AWAITING_FINAL_PAYMENT"
+  | "PAYOUT_PENDING"
   | "COMPLETED"
-  | "CANCELLED";
+  | "CANCELLED"
+  | "DISPUTED"
+  | "PENALIZED"
+  | "CONFIRMED";
+
+export type MarketplaceContractMode = "CONTACT_ONLY" | "ESCROW";
 
 export type MarketplaceOrder = {
   id: number;
   requestId: number;
-  proposalId: number;
+  proposalId?: number;
+  bidId?: number;
   businessId: number;
   requesterUserId: number;
   agreedPrice: string | number;
   quantity?: string | number | null;
   unit?: PriceUnit | null;
   status: MarketplaceOrderStatus;
+  mode?: MarketplaceContractMode | null;
+  depositAmount?: string | number | null;
+  contractTotal?: string | number | null;
+  finalDueAmount?: string | number | null;
+  platformFeeAmount?: string | number | null;
+  amountPaidByBuyer?: string | number | null;
+  amountHeld?: string | number | null;
   requestTitle?: string | null;
   business?: {
     id: number;
@@ -544,6 +570,7 @@ export type MarketplaceOrder = {
     contactPhone?: string | null;
   } | null;
   role?: "BUYER" | "SUPPLIER";
+  businessKind?: BusinessKind;
   createdAt: string;
   updatedAt?: string;
 };
@@ -562,9 +589,52 @@ export type MarketplaceProposal = {
   message?: string | null;
   deliveryDays?: number | null;
   availableQty?: string | number | null;
+  depositAmount?: string | number | null;
   status: MarketplaceProposalStatus;
   media?: Array<{ id: number; filePath: string; sortOrder?: number }>;
   imagePaths?: string[];
   createdAt: string;
   updatedAt?: string;
+};
+
+export type SupplyRfpQuota = {
+  freeLimit: number;
+  freeUsed: number;
+  freeRemaining: number;
+  purchasedRemaining: number;
+  totalRemaining: number;
+  enforceQuota?: boolean;
+};
+
+export type SupplyPromotionFees = {
+  enabled: boolean;
+  quickFeeToman: number;
+  pinFeeToman: number;
+  quickDurationHours: number;
+  pinDurationHours: number;
+  maxQuickPerBuyerPerWeek: number;
+  slotPackPlus5FeeToman: number;
+  slotPackUnlimitedFeeToman: number;
+  quickBonusSlots: number;
+  pinIncludesUnlimitedBids: boolean;
+  enforceBidCaps: boolean;
+};
+
+export type SupplyPaymentOutcome = {
+  outcome?: "WALLET_PAID" | "GATEWAY_REDIRECT";
+  gatewayUrl?: string;
+  paymentPublicId?: string;
+  token?: string;
+  amount?: number;
+  shortfall?: number;
+  requiredAmount?: number;
+  walletBalance?: number;
+  availableToSpend?: number;
+  order?: MarketplaceOrder;
+  request?: MarketplaceRequest;
+  action?: string;
+  acceptFee?: number;
+  depositAmount?: number;
+  finalAmount?: number;
+  holdId?: number | null;
 };

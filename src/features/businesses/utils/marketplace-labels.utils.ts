@@ -140,9 +140,18 @@ export const MARKETPLACE_PRICE_PREFERENCE_LABELS: Record<MarketplaceRequestPrice
 
 export const MARKETPLACE_ORDER_STATUS_LABELS: Record<MarketplaceOrderStatus, string> = {
   PENDING: "در انتظار تأیید تأمین‌کننده",
-  CONFIRMED: "تأیید شده",
+  ACCEPTED: "پذیرفته‌شده",
+  PENDING_PAYMENT: "در انتظار پرداخت",
+  ACTIVE: "فعال",
+  AWAITING_DELIVERY: "منتظر تحویل",
+  INSPECTION_PENDING: "در حال کارشناسی",
+  AWAITING_FINAL_PAYMENT: "منتظر پرداخت نهایی",
+  PAYOUT_PENDING: "منتظر تسویه",
   COMPLETED: "تکمیل شده",
   CANCELLED: "لغو شده",
+  DISPUTED: "اختلاف",
+  PENALIZED: "جریمه",
+  CONFIRMED: "تأیید شده",
 };
 
 export const PRICE_UNIT_LABELS: Record<PriceUnit, string> = {

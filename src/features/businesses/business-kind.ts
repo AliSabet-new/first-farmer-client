@@ -21,7 +21,7 @@ export const buildApplyKindHref = (kind: BusinessKind) => `/suppliers/apply?kind
 export const buildBusinessManageHref = (
   businessId: number,
   kind: BusinessKind,
-  tab: "requests" | "catalog" = "requests",
+  tab: "requests" | "catalog" | "contracts" = "requests",
 ) => {
   const params = new URLSearchParams({ kind, tab });
   return `/profile/business/${businessId}?${params.toString()}`;

@@ -40,17 +40,23 @@ import { FeaturedRequestSheet } from "@/features/trust/components/featured-reque
 import { SupplierProfileCompletionPanel } from "@/features/trust/components/supplier-profile-completion-panel.view";
 import { TRUST_LEVEL } from "@/features/trust/trust.types";
 import { BusinessIncomingRequestsSection } from "@/features/marketplace/business-incoming-requests-section.view";
-import { useIncomingMarketplaceRequests } from "@/features/marketplace/api/use-marketplace.api";
+import { BusinessIncomingOrdersSection } from "@/features/marketplace/business-incoming-orders-section.view";
+import {
+  useIncomingMarketplaceRequests,
+  useLockProductCollateral,
+  useMyMarketplaceOrders,
+} from "@/features/marketplace/api/use-marketplace.api";
 import { cn } from "@/lib/utils";
 
 export type ProfileBusinessManagePageViewProps = {
   businessId: number;
 };
 
-type ManageTab = "requests" | "catalog";
+type ManageTab = "requests" | "contracts" | "catalog";
 
 const MANAGE_TABS: Array<{ id: ManageTab; label: string }> = [
   { id: "requests", label: "درخواست‌ها" },
+  { id: "contracts", label: "قراردادها" },
   { id: "catalog", label: "کاتالوگ" },
 ];
 
@@ -90,7 +96,7 @@ export const ProfileBusinessManagePageView = ({
   );
   const [tab, setTab] = useQueryState(
     "tab",
-    parseAsStringLiteral(["requests", "catalog"])
+    parseAsStringLiteral(["requests", "contracts", "catalog"])
       .withDefault("requests")
       .withOptions({ clearOnDefault: false }),
   );
@@ -106,7 +112,13 @@ export const ProfileBusinessManagePageView = ({
     "PRODUCT",
     kind ?? "PRODUCT",
   );
+  const supplierOrdersQuery = useMyMarketplaceOrders(
+    "supplier",
+    kind ?? "PRODUCT",
+    Boolean(business) && Boolean(kind) && (kind === "PRODUCT" ? hasProduct : hasInputs),
+  );
   const [featuredOpen, setFeaturedOpen] = useState(false);
+  const lockCollateral = useLockProductCollateral();
 
   useEffect(() => {
     if (isLoading || !business || !kind) return;
@@ -165,7 +177,8 @@ export const ProfileBusinessManagePageView = ({
     kind === "PRODUCT" ? hub?.product : hub?.inputs,
   );
   const logo = resolveStorageUrl(business.logoUrl || business.logoPath);
-  const incomingCount = (incomingQuery.data ?? []).length;
+  const incomingCount = (incomingQuery.data?.items ?? []).length;
+  const contractsCount = supplierOrdersQuery.items.length;
   const catalogTabLabel = kind === "INPUTS" ? "نهاده‌ها" : "محصولات";
 
   return (
@@ -253,6 +266,18 @@ export const ProfileBusinessManagePageView = ({
                   درخواست نشان طلایی
                 </button>
               ) : null}
+
+              {kind === "PRODUCT" &&
+              (business.trustLevel ?? TRUST_LEVEL.BASE) >= TRUST_LEVEL.VERIFIED ? (
+                <button
+                  type="button"
+                  disabled={lockCollateral.isPending}
+                  onClick={() => lockCollateral.mutate(undefined)}
+                  className="w-full rounded-xl bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-900 ring-1 ring-emerald-200/80 transition hover:bg-emerald-100/80 disabled:opacity-60"
+                >
+                  {lockCollateral.isPending ? "در حال قفل وثیقه..." : "قفل وثیقه برای قرارداد امن"}
+                </button>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -261,7 +286,12 @@ export const ProfileBusinessManagePageView = ({
           {MANAGE_TABS.map((option) => {
             const active = tab === option.id;
             const label = option.id === "catalog" ? catalogTabLabel : option.label;
-            const count = option.id === "requests" ? incomingCount : items.length;
+            const count =
+              option.id === "requests"
+                ? incomingCount
+                : option.id === "contracts"
+                  ? contractsCount
+                  : items.length;
             return (
               <button
                 key={option.id}
@@ -293,6 +323,16 @@ export const ProfileBusinessManagePageView = ({
             <div className="rounded-2xl bg-white/80 px-4 py-10 text-center ring-1 ring-black/[0.04]">
               <p className="text-[13px] text-muted-foreground">
                 برای دریافت درخواست، کسب‌وکار باید فعال باشد.
+              </p>
+            </div>
+          )
+        ) : tab === "contracts" ? (
+          isActive ? (
+            <BusinessIncomingOrdersSection kind={kind} enabled={isActive} />
+          ) : (
+            <div className="rounded-2xl bg-white/80 px-4 py-10 text-center ring-1 ring-black/[0.04]">
+              <p className="text-[13px] text-muted-foreground">
+                برای مشاهده قراردادها، کسب‌وکار باید فعال باشد.
               </p>
             </div>
           )

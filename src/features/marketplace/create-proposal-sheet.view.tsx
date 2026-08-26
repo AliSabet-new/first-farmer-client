@@ -24,7 +24,12 @@ import {
   INPUTS_QUANTITY_UNITS,
   QUANTITY_UNITS,
 } from "@/features/marketplace/components/supply-request-form.shared";
-import { formatMarketplaceQuantity, toQuantityNumber } from "@/features/marketplace/marketplace-request.utils";
+import {
+  formatMarketplaceQuantity,
+  toQuantityNumber,
+} from "@/features/marketplace/marketplace-request.utils";
+import { ProductPriceUnitInput } from "@/features/products/create/components/product-price-unit-input.view";
+import { ProductWeightInput } from "@/features/products/create/components/product-weight-input.view";
 import { cn } from "@/lib/utils";
 
 const MAX_IMAGES = 5;
@@ -62,20 +67,21 @@ export const CreateProposalSheet = ({
       : unitOptions[0]!.id;
 
   const [businessId, setBusinessId] = useState(businesses[0]?.id ?? 0);
-  const [price, setPrice] = useState("");
+  const [price, setPrice] = useState<number | undefined>();
   const [priceUnit, setPriceUnit] = useState<PriceUnit>(defaultUnit);
   const [message, setMessage] = useState("");
   const [deliveryDays, setDeliveryDays] = useState("");
-  const [availableQty, setAvailableQty] = useState("");
+  const [availableQty, setAvailableQty] = useState<number | undefined>();
   const [images, setImages] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const maxQty = toQuantityNumber(remainingQuantity);
-  const unitLabel = unit ? PRICE_UNIT_LABELS[unit] : "";
-  const priceUnitLabel = PRICE_UNIT_LABELS[priceUnit] ?? priceUnit;
   const remainingLabel =
     maxQty > 0
-      ? formatMarketplaceQuantity(maxQty, isPriceInquiry ? undefined : unitLabel || undefined)
+      ? formatMarketplaceQuantity(
+          maxQty,
+          isPriceInquiry ? undefined : (unit ? PRICE_UNIT_LABELS[unit] : PRICE_UNIT_LABELS[priceUnit]) || undefined,
+        )
       : null;
 
   const previews = useMemo(
@@ -93,7 +99,8 @@ export const CreateProposalSheet = ({
     if (!open) return;
     setBusinessId(businesses[0]?.id ?? 0);
     setPriceUnit(defaultUnit);
-    if (maxQty > 0) setAvailableQty(String(maxQty));
+    setPrice(undefined);
+    setAvailableQty(maxQty > 0 ? maxQty : undefined);
     setImages([]);
   }, [open, businesses, maxQty, defaultUnit]);
 
@@ -114,7 +121,7 @@ export const CreateProposalSheet = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const qty = Number(availableQty);
+    const qty = availableQty ?? 0;
     if (!price || !businessId) return;
     if (!isPriceInquiry && (!Number.isFinite(qty) || qty <= 0)) return;
     if (!isPriceInquiry && maxQty > 0 && qty > maxQty) return;
@@ -123,7 +130,7 @@ export const CreateProposalSheet = ({
       {
         requestId,
         businessId,
-        price: Number(price),
+        price,
         unit: priceUnit,
         message: message.trim() || undefined,
         deliveryDays: deliveryDays ? Number(deliveryDays) : undefined,
@@ -135,10 +142,10 @@ export const CreateProposalSheet = ({
       {
         onSuccess: () => {
           onOpenChange(false);
-          setPrice("");
+          setPrice(undefined);
           setMessage("");
           setDeliveryDays("");
-          setAvailableQty("");
+          setAvailableQty(undefined);
           setImages([]);
         },
       },
@@ -195,34 +202,16 @@ export const CreateProposalSheet = ({
               </Field>
             ) : null}
 
-            <Field
-              label="قیمت پیشنهادی"
-              hint={`به ازای هر ${priceUnitLabel} (تومان)`}
-            >
-              <div className="flex gap-2">
-                <Input
-                  className="min-w-0 flex-1 rounded-xl"
-                  type="number"
-                  dir="ltr"
-                  inputMode="decimal"
-                  placeholder="مثلاً 850000"
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  required
-                />
-                <select
-                  className="w-[7.75rem] shrink-0 rounded-xl border border-border bg-background px-2 py-2 text-sm"
-                  value={priceUnit}
-                  onChange={(e) => setPriceUnit(e.target.value as PriceUnit)}
-                  aria-label="واحد قیمت"
-                >
-                  {unitOptions.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      / {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <Field label="قیمت پیشنهادی">
+              <ProductPriceUnitInput
+                value={price}
+                unit={priceUnit}
+                units={unitOptions}
+                disabled={isPending}
+                hint="قیمت به تومان برای هر واحد انتخاب‌شده"
+                onValueChange={setPrice}
+                onUnitChange={(nextUnit) => setPriceUnit(nextUnit as PriceUnit)}
+              />
             </Field>
 
             {isPriceInquiry ? null : (
@@ -231,28 +220,18 @@ export const CreateProposalSheet = ({
                 hint={
                   remainingLabel
                     ? `حداکثر ${remainingLabel} — می‌توانید بخشی از مقدار را پیشنهاد دهید`
-                    : unitLabel
-                      ? `واحد: ${unitLabel}`
-                      : undefined
+                    : undefined
                 }
               >
-                <div className="relative">
-                  <Input
-                    className="rounded-xl pe-16"
-                    type="number"
-                    dir="ltr"
-                    min={0}
-                    max={maxQty > 0 ? maxQty : undefined}
-                    value={availableQty}
-                    onChange={(e) => setAvailableQty(e.target.value)}
-                    required
-                  />
-                  {unitLabel ? (
-                    <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[12px] text-muted-foreground">
-                      {unitLabel}
-                    </span>
-                  ) : null}
-                </div>
+                <ProductWeightInput
+                  value={availableQty}
+                  unit={priceUnit}
+                  units={unitOptions}
+                  disabled={isPending}
+                  hint="مقدار قابل عرضه برای این پیشنهاد"
+                  onValueChange={setAvailableQty}
+                  onUnitChange={(nextUnit) => setPriceUnit(nextUnit as PriceUnit)}
+                />
               </Field>
             )}
 
@@ -333,7 +312,10 @@ export const CreateProposalSheet = ({
               type="submit"
               className="h-11 w-full rounded-xl text-[14px] font-bold"
               disabled={
-                isPending || !businessId || !price || (!isPriceInquiry && !availableQty)
+                isPending ||
+                !businessId ||
+                !price ||
+                (!isPriceInquiry && !(availableQty && availableQty > 0))
               }
             >
               {isPending ? <Loader2 className="size-4 animate-spin" /> : null}

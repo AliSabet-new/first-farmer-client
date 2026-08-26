@@ -31,9 +31,10 @@ export const PriceInquiriesPanel = ({ subTab, onSubTabChange }: PriceInquiriesPa
   const sentItems = [...sentProduct.items, ...sentInputs.items].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
-  const receivedItems = [...(receivedProduct.data ?? []), ...(receivedInputs.data ?? [])].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  );
+  const receivedItems = [
+    ...(receivedProduct.data?.items ?? []),
+    ...(receivedInputs.data?.items ?? []),
+  ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   const items = subTab === "sent" ? sentItems : receivedItems;
   const isLoading =
     subTab === "sent"

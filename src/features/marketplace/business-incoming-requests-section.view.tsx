@@ -11,12 +11,21 @@ import type { PriceUnit } from "@/features/businesses/types";
 import { CreateProposalSheet } from "@/features/marketplace/create-proposal-sheet.view";
 import { useIncomingMarketplaceRequests } from "@/features/marketplace/api/use-marketplace.api";
 import { MarketplaceRequestCard } from "@/features/marketplace/components/marketplace-request-card.view";
+import { SupplierRfpCreditsCard } from "@/features/marketplace/supplier-rfp-credits-card.view";
 import { useProfile } from "@/features/profile/api/use-profile.api";
+import { buildBusinessManageHref } from "@/features/businesses/business-kind";
 
 type BusinessIncomingRequestsSectionProps = {
   kind: BusinessKind;
   enabled?: boolean;
   hideHeading?: boolean;
+};
+
+const promoScore = (tier?: string | null, pinUntil?: string | null, quickUntil?: string | null) => {
+  const now = Date.now();
+  if (tier === "PINNED" && pinUntil && new Date(pinUntil).getTime() > now) return 2;
+  if (tier === "QUICK" && quickUntil && new Date(quickUntil).getTime() > now) return 1;
+  return 0;
 };
 
 export const BusinessIncomingRequestsSection = ({
@@ -27,11 +36,7 @@ export const BusinessIncomingRequestsSection = ({
   const router = useRouter();
   const { data: profile } = useProfile();
   const { data: businesses = [] } = useMyBusinesses();
-  const incomingQuery = useIncomingMarketplaceRequests(
-    enabled,
-    "PRODUCT",
-    kind,
-  );
+  const incomingQuery = useIncomingMarketplaceRequests(enabled, "PRODUCT", kind);
 
   const [proposalSheet, setProposalSheet] = useState<{
     requestId: number;
@@ -42,24 +47,29 @@ export const BusinessIncomingRequestsSection = ({
 
   const items = useMemo(() => {
     const myUserId = profile?.id;
-    const rows = incomingQuery.data ?? [];
+    const rows = incomingQuery.data?.items ?? [];
     return [...rows]
       .filter((row) => {
         if (row.kind === "PRICE_INQUIRY" || row.requestKind === "PRICE_INQUIRY") return false;
         if (myUserId != null && row.requesterUserId === myUserId) return false;
         return true;
       })
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      );
-  }, [incomingQuery.data, profile?.id]);
+      .sort((a, b) => {
+        const boost =
+          promoScore(b.promotionTier, b.pinUntil, b.quickUntil) -
+          promoScore(a.promotionTier, a.pinUntil, a.quickUntil);
+        if (boost !== 0) return boost;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+  }, [incomingQuery.data?.items, profile?.id]);
 
   const openItems = useMemo(
     () => items.filter((item) => item.status === "OPEN"),
     [items],
   );
   const displayItems = openItems.length > 0 ? openItems : items.slice(0, 8);
+  const quota = incomingQuery.data?.quota;
+  const businessId = businesses.find((b) => b.status === "ACTIVE")?.id;
 
   const requestHref = (requestId: number) => {
     const params = new URLSearchParams({ from: "business" });
@@ -79,6 +89,22 @@ export const BusinessIncomingRequestsSection = ({
           ) : null}
         </div>
       )}
+
+      {kind === "PRODUCT" && quota?.enforceQuota ? (
+        <div className="mb-3">
+          <SupplierRfpCreditsCard
+            returnPath={
+              businessId != null ? buildBusinessManageHref(businessId, "PRODUCT") : "/profile/business"
+            }
+          />
+        </div>
+      ) : null}
+
+      {quota?.enforceQuota && kind === "PRODUCT" ? (
+        <p className="mb-2.5 px-0.5 text-[11px] text-muted-foreground">
+          سهمیه باقی‌مانده: {(quota.totalRemaining ?? 0).toLocaleString("fa-IR")}
+        </p>
+      ) : null}
 
       {incomingQuery.isLoading ? (
         <div className="space-y-2">
@@ -102,10 +128,11 @@ export const BusinessIncomingRequestsSection = ({
         <div className="space-y-2">
           {displayItems.map((request) => (
             <MarketplaceRequestCard
-              key={`${kind}-${request.id}`}
+              key={request.id}
               request={request}
               href={requestHref(request.id)}
               mode="incoming"
+              unread={Boolean(request.supplierUnread)}
               onOpenDetails={() => router.push(requestHref(request.id))}
               onPropose={() =>
                 setProposalSheet({

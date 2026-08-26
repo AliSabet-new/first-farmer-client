@@ -460,7 +460,12 @@ export const ProfilePageView = () => {
             subtitle="درخواست‌های تأمین ارسال‌شده"
             href="/profile/requests"
           />
-        
+          <MenuItem
+            icon={<Receipt size={18} />}
+            title="قراردادهای من"
+            subtitle="قراردادهای تأمین پذیرفته‌شده"
+            href="/profile/orders"
+          />
         </MenuSection>
         {isAdmin ? (
           <MenuSection title="مدیریت">

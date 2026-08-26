@@ -333,6 +333,11 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
                 }
               />
             ) : null}
+            {!isPriceInquiry && request.promotionTier === "PINNED" ? (
+              <StatusPill label="پین" tone="warning" />
+            ) : !isPriceInquiry && request.promotionTier === "QUICK" ? (
+              <StatusPill label="فوری" tone="info" />
+            ) : null}
           </div>
 
           {!isPriceInquiry && (quantityLabel || remainingQuantity > 0) ? (
@@ -558,15 +563,23 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
                           onClick={() =>
                             acceptProposal(proposal.id, {
                               onSuccess: (data) => {
-                                if (data?.fulfilled) {
-                                  router.push("/profile/orders?role=buyer");
+                                if (data?.paymentRequired && data.orderId) {
+                                  router.push(`/profile/orders/${data.orderId}?role=buyer`);
+                                  return;
+                                }
+                                if (data?.fulfilled || data?.orderId) {
+                                  router.push(
+                                    data?.orderId
+                                      ? `/profile/orders/${data.orderId}?role=buyer`
+                                      : "/profile/orders",
+                                  );
                                 }
                               },
                             })
                           }
                         >
                           {isAccepting ? <Loader2 className="size-4 animate-spin" /> : null}
-                          پذیرش و ایجاد سفارش
+                          پذیرش و ایجاد قرارداد
                         </Button>
                       ) : null}
                     </li>
@@ -643,11 +656,27 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
           </section>
         )}
 
-        {(canCancel || canDeleteInquiry || (fulfilled && isOwner && !isPriceInquiry)) && (
+        {(canCancel ||
+          canDeleteInquiry ||
+          (fulfilled && isOwner && !isPriceInquiry) ||
+          (isOwner &&
+            !isPriceInquiry &&
+            stack === "PRODUCT" &&
+            request.visibility !== "DIRECT" &&
+            (request.status === "OPEN" || request.status === "PENDING_ADMIN"))) && (
           <section className="space-y-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
+            {isOwner &&
+            !isPriceInquiry &&
+            stack === "PRODUCT" &&
+            request.visibility !== "DIRECT" &&
+            (request.status === "OPEN" || request.status === "PENDING_ADMIN") ? (
+              <Button asChild variant="outline" className="h-11 w-full rounded-xl text-[13px] font-bold">
+                <Link href={`/profile/requests/${request.id}/promote`}>ارتقای درخواست (فوری / پین)</Link>
+              </Button>
+            ) : null}
             {fulfilled && isOwner && !isPriceInquiry ? (
               <Button asChild variant="outline" className="w-full">
-                <Link href="/profile/orders?role=buyer">مشاهده سفارش‌ها</Link>
+                <Link href="/profile/orders">مشاهده قراردادها</Link>
               </Button>
             ) : null}
 
