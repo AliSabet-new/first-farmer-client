@@ -43,11 +43,7 @@ import { TRUST_LEVEL } from "@/features/trust/trust.types";
 import { BusinessIncomingRequestsSection } from "@/features/marketplace/business-incoming-requests-section.view";
 import { BusinessIncomingInquiriesSection } from "@/features/marketplace/business-incoming-inquiries-section.view";
 import { BusinessIncomingOrdersSection } from "@/features/marketplace/business-incoming-orders-section.view";
-import {
-  useIncomingMarketplaceRequests,
-  useLockProductCollateral,
-  useMyMarketplaceOrders,
-} from "@/features/marketplace/api/use-marketplace.api";
+import { useLockProductCollateral } from "@/features/marketplace/api/use-marketplace.api";
 import { cn } from "@/lib/utils";
 
 export type ProfileBusinessManagePageViewProps = {
@@ -109,21 +105,18 @@ export const ProfileBusinessManagePageView = ({
   const hasInputs = hub?.inputs?.status === "ACTIVE";
   const kind: BusinessKind | null =
     kindParam ?? (hasProduct && !hasInputs ? "PRODUCT" : hasInputs && !hasProduct ? "INPUTS" : null);
-  const listingsQuery = useMyListings(kind ?? "PRODUCT", Boolean(business) && Boolean(kind));
-  const incomingQuery = useIncomingMarketplaceRequests(
-    Boolean(business) && Boolean(kind) && (kind === "PRODUCT" ? hasProduct : hasInputs),
-    "PRODUCT",
+  const kindReady =
+    Boolean(business) &&
+    Boolean(kind) &&
+    (kind === "PRODUCT" ? hasProduct : hasInputs);
+  const isActiveKind =
+    Boolean(business) &&
+    business?.status === "ACTIVE" &&
+    kindReady;
+  // Tab bodies fetch their own data; only load catalog listings on that tab.
+  const listingsQuery = useMyListings(
     kind ?? "PRODUCT",
-  );
-  const incomingInquiriesQuery = useIncomingMarketplaceRequests(
-    Boolean(business) && Boolean(kind) && (kind === "PRODUCT" ? hasProduct : hasInputs),
-    "PRICE_INQUIRY",
-    kind ?? "PRODUCT",
-  );
-  const supplierOrdersQuery = useMyMarketplaceOrders(
-    "supplier",
-    kind ?? "PRODUCT",
-    Boolean(business) && Boolean(kind) && (kind === "PRODUCT" ? hasProduct : hasInputs),
+    kindReady && tab === "catalog",
   );
   const [featuredOpen, setFeaturedOpen] = useState(false);
   const lockCollateral = useLockProductCollateral();
@@ -179,15 +172,12 @@ export const ProfileBusinessManagePageView = ({
   const items = (listingsQuery.data ?? []).map(listingToProduct);
   const activeCatalogCount = items.filter((p) => (p.status ?? "ACTIVE") === "ACTIVE").length;
   const inactiveCatalogCount = items.filter((p) => p.status === "INACTIVE").length;
-  const isActive = business.status === "ACTIVE" && (kind === "PRODUCT" ? hasProduct : hasInputs);
+  const isActive = Boolean(isActiveKind);
   const tradeName = resolveKindTradeName(
     business.name,
     kind === "PRODUCT" ? hub?.product : hub?.inputs,
   );
   const logo = resolveStorageUrl(business.logoUrl || business.logoPath);
-  const incomingCount = (incomingQuery.data?.items ?? []).length;
-  const inquiriesCount = (incomingInquiriesQuery.data?.items ?? []).length;
-  const contractsCount = supplierOrdersQuery.items.length;
   const catalogTabLabel = kind === "INPUTS" ? "نهاده‌ها" : "محصولات";
 
   return (
@@ -261,12 +251,6 @@ export const ProfileBusinessManagePageView = ({
                 ) : null}
               </div>
             </div>
-
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              <TopChip label="درخواست‌های باز" value={incomingCount} />
-              <TopChip label="قراردادها" value={contractsCount} />
-              <TopChip label={catalogTabLabel} value={items.length} />
-            </div>
           </section>
 
           {isActive ? (
@@ -306,14 +290,6 @@ export const ProfileBusinessManagePageView = ({
           {MANAGE_TABS.map((option) => {
             const active = tab === option.id;
             const label = option.id === "catalog" ? catalogTabLabel : option.label;
-            const count =
-              option.id === "requests"
-                ? incomingCount
-                : option.id === "inquiries"
-                  ? inquiriesCount
-                  : option.id === "contracts"
-                    ? contractsCount
-                    : items.length;
             return (
               <button
                 key={option.id}
@@ -325,9 +301,6 @@ export const ProfileBusinessManagePageView = ({
                 )}
               >
                 {label}
-                <span className="ms-1 text-[11px] font-medium tabular-nums text-muted-foreground">
-                  ({count.toLocaleString("fa-IR")})
-                </span>
                 {active ? (
                   <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-foreground" />
                 ) : null}
@@ -517,13 +490,6 @@ const StatCell = ({
       {value.toLocaleString("fa-IR")}
     </span>
     <span className="text-[10px] font-medium text-muted-foreground">{label}</span>
-  </div>
-);
-
-const TopChip = ({ label, value }: { label: string; value: number }) => (
-  <div className="rounded-xl bg-muted/60 px-2 py-2 text-center">
-    <p className="text-[12px] font-bold tabular-nums text-foreground">{value.toLocaleString("fa-IR")}</p>
-    <p className="mt-0.5 truncate text-[10px] font-medium text-muted-foreground">{label}</p>
   </div>
 );
 
