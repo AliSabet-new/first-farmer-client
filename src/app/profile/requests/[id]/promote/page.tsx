@@ -2,9 +2,16 @@ import { SupplyRequestPromotePageView } from "@/features/marketplace/supply-requ
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ stack?: string }>;
 };
 
-export default async function ProfileRequestPromotePage({ params }: PageProps) {
+export default async function ProfileRequestPromotePage({ params, searchParams }: PageProps) {
   const { id } = await params;
-  return <SupplyRequestPromotePageView requestId={Number(id)} />;
+  const { stack } = await searchParams;
+  return (
+    <SupplyRequestPromotePageView
+      requestId={Number(id)}
+      stack={stack === "INPUTS" ? "INPUTS" : "PRODUCT"}
+    />
+  );
 }

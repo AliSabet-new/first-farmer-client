@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ChevronRight,
   Loader2,
+  MessageCircle,
   Package,
   ShieldCheck,
   Store,
@@ -36,14 +37,24 @@ import {
   useOrderPaymentQuote,
   usePayOrderFinal,
   usePayOrderInitial,
+  useStartOrderConversation,
   useUpdateMarketplaceOrderStatus,
 } from "@/features/marketplace/api/use-marketplace.api";
 import {
   MetaRow,
   StatusPill,
 } from "@/features/marketplace/components/marketplace-request-card.view";
+import { marketplaceOrderStatusTone } from "@/features/marketplace/marketplace-order-status.utils";
+import {
+  buildBuyerContractsHref,
+  buildContractDetailHref,
+  buildRequestDetailHref,
+  buildSupplierContractsHref,
+} from "@/features/marketplace/marketplace-urls.utils";
 import { useWallet } from "@/features/profile/wallet/api/use-wallet.api";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { formatCurrency } from "@/lib/format-currency";
+import { Z_INDEX } from "@/constants";
 
 type SupplyOrderContractPageViewProps = {
   orderId: number;
@@ -53,29 +64,6 @@ type SupplyOrderContractPageViewProps = {
 
 type ConfirmKind = "cancel" | "complete" | null;
 
-const statusTone = (
-  status: MarketplaceOrder["status"],
-): "neutral" | "success" | "warning" | "danger" | "info" => {
-  if (status === "COMPLETED") return "success";
-  if (status === "CANCELLED" || status === "PENALIZED" || status === "DISPUTED") return "danger";
-  if (
-    status === "PENDING_PAYMENT" ||
-    status === "AWAITING_FINAL_PAYMENT" ||
-    status === "INSPECTION_PENDING"
-  ) {
-    return "warning";
-  }
-  if (
-    status === "ACTIVE" ||
-    status === "ACCEPTED" ||
-    status === "CONFIRMED" ||
-    status === "AWAITING_DELIVERY"
-  ) {
-    return "info";
-  }
-  return "neutral";
-};
-
 export const SupplyOrderContractPageView = ({
   orderId,
   role = "buyer",
@@ -83,11 +71,19 @@ export const SupplyOrderContractPageView = ({
 }: SupplyOrderContractPageViewProps) => {
   const router = useRouter();
   const isSupplier = role === "supplier";
-  const backHref = isSupplier ? "/profile/business" : "/profile/orders";
   const { items, isInitialLoading } = useMyMarketplaceOrders(role);
   const order = items.find((row) => row.id === orderId) ?? null;
   const stack =
     stackProp ?? (order?.businessKind === "INPUTS" ? "INPUTS" : "PRODUCT");
+
+  const backHref = useMemo(() => {
+    if (isSupplier) {
+      return buildSupplierContractsHref(order?.businessId, stack);
+    }
+    return buildBuyerContractsHref();
+  }, [isSupplier, order?.businessId, stack]);
+
+  const goBack = useNavigateBack(backHref);
 
   const isEscrowProduct = order?.mode === "ESCROW" && stack === "PRODUCT";
   const { data: quote, isLoading: quoteLoading, refetch } = useOrderPaymentQuote(
@@ -99,6 +95,7 @@ export const SupplyOrderContractPageView = ({
   const payFinal = usePayOrderFinal(orderId);
   const markDelivered = useMarkOrderDelivered(orderId);
   const updateStatus = useUpdateMarketplaceOrderStatus();
+  const startConversation = useStartOrderConversation(orderId, stack);
   const [confirmKind, setConfirmKind] = useState<ConfirmKind>(null);
 
   const balance = wallet?.balance ?? 0;
@@ -124,18 +121,29 @@ export const SupplyOrderContractPageView = ({
       }`
     : null;
 
-  const requestHref = `/profile/requests/${order?.requestId ?? ""}${
-    isSupplier
-      ? `?from=business&stack=${stack}`
-      : stack === "INPUTS"
-        ? "?stack=INPUTS"
-        : ""
-  }`;
+  const requestHref = order?.requestId
+    ? buildRequestDetailHref(order.requestId, {
+        stack,
+        from: isSupplier ? "business" : undefined,
+        fromTab: isSupplier ? "contracts" : undefined,
+      })
+    : "/profile/requests";
 
+  const paymentReturnPath = buildContractDetailHref(orderId, { stack });
   const pageTitle = isSupplier ? "قرارداد دریافتی" : "قرارداد من";
   const pageSubtitle =
-    order?.requestTitle?.trim() ||
-    `شماره ${orderId.toLocaleString("fa-IR")}`;
+    order?.contractRef || order?.requestTitle?.trim() || `شماره ${orderId.toLocaleString("fa-IR")}`;
+  const conversationPublicId = order?.conversationPublicId ?? null;
+
+  const openConversation = () => {
+    if (conversationPublicId) {
+      router.push(`/chats/${conversationPublicId}`);
+      return;
+    }
+    startConversation.mutate(undefined, {
+      onSuccess: (publicId) => router.push(`/chats/${publicId}`),
+    });
+  };
 
   const confirmCancel = () => {
     updateStatus.mutate(
@@ -162,42 +170,54 @@ export const SupplyOrderContractPageView = ({
   };
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
-      <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
-        <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 px-3 py-3">
+    <div className="relative mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-background pb-28" dir="rtl">
+      <header
+        className="fixed inset-x-0 top-0 z-20 mx-auto w-full max-w-md border-b border-border bg-background/95 backdrop-blur"
+        style={{ zIndex: Z_INDEX.appHeader }}
+      >
+        <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <button
             type="button"
-            onClick={() => router.push(backHref)}
+            onClick={goBack}
             className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
             aria-label="بازگشت"
           >
             <ChevronRight className="size-5" />
           </button>
           <div className="min-w-0 text-center">
-            <h1 className="truncate text-sm font-bold text-foreground">{pageTitle}</h1>
+            <h1 className="truncate text-[15px] font-bold text-foreground">{pageTitle}</h1>
             <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{pageSubtitle}</p>
           </div>
-          <div aria-hidden />
+          <div className="size-9 shrink-0" aria-hidden />
         </div>
       </header>
 
-      <main className="min-w-0 space-y-4 px-4 py-4">
+      <main className="min-w-0 space-y-4 px-4 py-4 pt-[calc(5.25rem+env(safe-area-inset-top))]">
         {isInitialLoading ? (
-          <Skeleton className="h-40 w-full rounded-2xl" />
+          <div className="space-y-3">
+            <Skeleton className="h-40 w-full rounded-2xl" />
+            <Skeleton className="h-24 w-full rounded-2xl" />
+          </div>
         ) : !order ? (
-          <section className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
-            قرارداد پیدا نشد یا به آن دسترسی ندارید.
-            <Button asChild variant="outline" className="mt-4 h-10 w-full rounded-xl">
-              <Link href={backHref}>بازگشت به لیست</Link>
+          <section className="rounded-3xl border border-dashed border-border bg-card px-6 py-12 text-center shadow-sm">
+            <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+              <Package className="size-7" />
+            </span>
+            <h2 className="mt-4 text-[15px] font-bold text-foreground">قرارداد پیدا نشد</h2>
+            <p className="mx-auto mt-2 max-w-xs text-[12px] leading-6 text-muted-foreground">
+              این قرارداد وجود ندارد یا به آن دسترسی ندارید.
+            </p>
+            <Button asChild className="mt-5 rounded-2xl px-6" variant="outline">
+              <Link href={backHref}>بازگشت</Link>
             </Button>
           </section>
         ) : (
           <>
-            <section className="rounded-2xl border border-border bg-card p-4">
+            <section className="rounded-2xl border border-border/80 bg-card p-3.5 shadow-sm">
               <div className="flex flex-wrap items-center gap-1.5">
                 <StatusPill
                   label={MARKETPLACE_ORDER_STATUS_LABELS[order.status] ?? order.status}
-                  tone={statusTone(order.status)}
+                  tone={marketplaceOrderStatusTone(order.status)}
                 />
                 <StatusPill
                   label={mode === "ESCROW" ? "پرداخت امن" : "تماس مستقیم"}
@@ -206,7 +226,7 @@ export const SupplyOrderContractPageView = ({
                 <StatusPill label={stack === "INPUTS" ? "نهاده" : "محصول"} tone="neutral" />
               </div>
               <h2 className="mt-3 text-[15px] font-bold leading-6 text-foreground">
-                {order.requestTitle || `قرارداد #${order.id.toLocaleString("fa-IR")}`}
+                {order.requestTitle || order.contractRef || `قرارداد #${order.id.toLocaleString("fa-IR")}`}
               </h2>
               <div className="mt-3 space-y-1.5 rounded-xl bg-muted/40 px-3 py-2.5">
                 <MetaRow
@@ -226,8 +246,8 @@ export const SupplyOrderContractPageView = ({
                 ) : null}
                 <MetaRow
                   icon={<ShieldCheck className="size-3.5" />}
-                  label="شماره قرارداد"
-                  value={`#${order.id.toLocaleString("fa-IR")}`}
+                  label="شناسه قرارداد"
+                  value={order.contractRef || `#${order.id.toLocaleString("fa-IR")}`}
                 />
               </div>
               {order.requestId ? (
@@ -235,10 +255,25 @@ export const SupplyOrderContractPageView = ({
                   <Link href={requestHref}>جزئیات درخواست</Link>
                 </Button>
               ) : null}
+              <Button
+                type="button"
+                className="mt-2 h-10 w-full rounded-xl text-[12px] font-bold"
+                disabled={startConversation.isPending}
+                onClick={openConversation}
+              >
+                {startConversation.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <span className="inline-flex items-center gap-1.5">
+                    <MessageCircle className="size-3.5" />
+                    {conversationPublicId ? "مشاهده گفتگو" : "شروع گفتگو"}
+                  </span>
+                )}
+              </Button>
             </section>
 
             {isEscrowProduct && role === "buyer" ? (
-              <section className="rounded-2xl border border-border bg-card p-4">
+              <section className="rounded-2xl border border-border/80 bg-card p-3.5 shadow-sm">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="size-4 text-primary" />
                   <p className="text-sm font-bold text-foreground">جزئیات پرداخت امن</p>
@@ -271,7 +306,7 @@ export const SupplyOrderContractPageView = ({
                 className="h-12 w-full rounded-2xl text-sm font-bold"
                 disabled={payInitial.isPending}
                 onClick={() =>
-                  payInitial.mutate(`/profile/orders/${orderId}?role=buyer&stack=${stack}`, {
+                  payInitial.mutate(paymentReturnPath, {
                     onSuccess: (response) => {
                       if (response.data?.outcome !== "GATEWAY_REDIRECT") refetch();
                     },
@@ -297,7 +332,7 @@ export const SupplyOrderContractPageView = ({
                 className="h-12 w-full rounded-2xl text-sm font-bold"
                 disabled={payFinal.isPending}
                 onClick={() =>
-                  payFinal.mutate(`/profile/orders/${orderId}?role=buyer&stack=${stack}`, {
+                  payFinal.mutate(paymentReturnPath, {
                     onSuccess: (response) => {
                       if (response.data?.outcome !== "GATEWAY_REDIRECT") refetch();
                     },
@@ -339,7 +374,7 @@ export const SupplyOrderContractPageView = ({
             ) : null}
 
             {canComplete || canCancel ? (
-              <section className="space-y-2 rounded-2xl border border-border bg-card p-4">
+              <section className="space-y-2 rounded-2xl border border-border/80 bg-card p-3.5 shadow-sm">
                 <p className="text-[12px] font-semibold text-foreground">مدیریت قرارداد</p>
                 <p className="text-[11px] leading-5 text-muted-foreground">
                   {mode === "CONTACT_ONLY"

@@ -453,7 +453,7 @@ export const ProfilePageView = () => {
           </MenuSection>
         ) : null}
 
-        <MenuSection title="درخواست و سفارش">
+        <MenuSection title="درخواست و قرارداد">
           <MenuItem
             icon={<ClipboardList size={18} />}
             title="درخواست‌های من"

@@ -12,6 +12,11 @@ import { CreateProposalSheet } from "@/features/marketplace/create-proposal-shee
 import { useIncomingMarketplaceRequests } from "@/features/marketplace/api/use-marketplace.api";
 import { MarketplaceRequestCard } from "@/features/marketplace/components/marketplace-request-card.view";
 import { SupplierRfpCreditsCard } from "@/features/marketplace/supplier-rfp-credits-card.view";
+import { buildRequestDetailHref } from "@/features/marketplace/marketplace-urls.utils";
+import {
+  isMarketplaceRequestExpired,
+  toQuantityNumber,
+} from "@/features/marketplace/marketplace-request.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { buildBusinessManageHref } from "@/features/businesses/business-kind";
 
@@ -52,6 +57,12 @@ export const BusinessIncomingRequestsSection = ({
       .filter((row) => {
         if (row.kind === "PRICE_INQUIRY" || row.requestKind === "PRICE_INQUIRY") return false;
         if (myUserId != null && row.requesterUserId === myUserId) return false;
+        // Only actionable open RFPs — hide expired / fulfilled / closed.
+        if (row.status !== "OPEN") return false;
+        if (isMarketplaceRequestExpired(row.expiresAt)) return false;
+        const requested = toQuantityNumber(row.quantity);
+        const remaining = toQuantityNumber(row.remainingQuantity);
+        if (requested > 0 && remaining <= 0) return false;
         return true;
       })
       .sort((a, b) => {
@@ -63,25 +74,22 @@ export const BusinessIncomingRequestsSection = ({
       });
   }, [incomingQuery.data?.items, profile?.id]);
 
-  const openItems = useMemo(
-    () => items.filter((item) => item.status === "OPEN"),
-    [items],
-  );
-  const displayItems = openItems.length > 0 ? openItems : items.slice(0, 8);
+  const displayItems = items;
   const quota = incomingQuery.data?.quota;
   const businessId = businesses.find((b) => b.status === "ACTIVE")?.id;
 
-  const requestHref = (requestId: number) => {
-    const params = new URLSearchParams({ from: "business" });
-    if (kind === "INPUTS") params.set("stack", "INPUTS");
-    return `/profile/requests/${requestId}?${params.toString()}`;
-  };
+  const requestHref = (requestId: number) =>
+    buildRequestDetailHref(requestId, {
+      stack: kind,
+      from: "business",
+      fromTab: "requests",
+    });
 
   return (
     <section>
       {hideHeading ? null : (
         <div className="mb-2.5 flex items-center justify-between px-0.5">
-          <h3 className="text-[12px] font-bold text-emerald-900/70">پیشنهاد تامین</h3>
+          <h3 className="text-[12px] font-bold text-emerald-900/70">پیشنهاد تأمین</h3>
           {items.length > 0 ? (
             <span className="text-[11px] tabular-nums text-muted-foreground">
               {items.length.toLocaleString("fa-IR")}
@@ -108,8 +116,8 @@ export const BusinessIncomingRequestsSection = ({
 
       {incomingQuery.isLoading ? (
         <div className="space-y-2">
-          <Skeleton className="h-24 w-full rounded-2xl" />
-          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
         </div>
       ) : displayItems.length === 0 ? (
         <div className="rounded-2xl bg-white/80 px-4 py-8 text-center ring-1 ring-black/[0.04]">

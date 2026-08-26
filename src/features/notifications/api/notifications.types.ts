@@ -9,7 +9,14 @@ export type NotificationType =
   | "RATING"
   | "SYSTEM"
   | "PROMOTION"
-  | "MESSAGE";
+  | "MESSAGE"
+  | "BUSINESS_APPLICATION"
+  | "PRODUCT_SUPPLY_REQUEST"
+  | "PRODUCT_SUPPLY_BID"
+  | "PRODUCT_SUPPLY_ORDER"
+  | "INPUTS_SUPPLY_REQUEST"
+  | "INPUTS_SUPPLY_BID"
+  | "INPUTS_SUPPLY_ORDER";
 
 export type NotificationStatus = "UNREAD" | "READ";
 

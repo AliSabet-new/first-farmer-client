@@ -18,10 +18,12 @@ export const BUSINESS_KIND_SUBTITLES: Record<BusinessKind, string> = {
 
 export const buildApplyKindHref = (kind: BusinessKind) => `/suppliers/apply?kind=${kind}`;
 
+export type BusinessManageTab = "requests" | "inquiries" | "contracts" | "catalog";
+
 export const buildBusinessManageHref = (
   businessId: number,
   kind: BusinessKind,
-  tab: "requests" | "catalog" | "contracts" = "requests",
+  tab: BusinessManageTab = "requests",
 ) => {
   const params = new URLSearchParams({ kind, tab });
   return `/profile/business/${businessId}?${params.toString()}`;

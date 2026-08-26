@@ -6,3 +6,10 @@ export { CreateProposalSheet } from "@/features/marketplace/create-proposal-shee
 export { SupplyRequestPromotePageView } from "@/features/marketplace/supply-request-promote-page.view";
 export { SupplyOrderContractPageView } from "@/features/marketplace/supply-order-contract-page.view";
 export { SupplierRfpCreditsCard } from "@/features/marketplace/supplier-rfp-credits-card.view";
+export {
+  buildBuyerContractsHref,
+  buildContractDetailHref,
+  buildRequestDetailHref,
+  buildRequestPromoteHref,
+  buildSupplierContractsHref,
+} from "@/features/marketplace/marketplace-urls.utils";

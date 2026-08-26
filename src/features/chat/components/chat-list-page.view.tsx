@@ -35,14 +35,12 @@ import { PriceInquiriesPanel } from "@/features/marketplace/price-inquiries-pane
 import { usePriceInquiryUnreadCount } from "@/features/marketplace/api/use-marketplace.api";
 
 type MainTab = "chats" | "inquiries";
-type InquirySubTab = "sent" | "received";
 
 export const ChatListPageView = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialTab = searchParams.get("tab") === "inquiries" ? "inquiries" : "chats";
   const [tab, setTab] = useState<MainTab>(initialTab);
-  const [inquirySubTab, setInquirySubTab] = useState<InquirySubTab>("received");
 
   useEffect(() => {
     setTab(searchParams.get("tab") === "inquiries" ? "inquiries" : "chats");
@@ -59,7 +57,7 @@ export const ChatListPageView = () => {
   const inquiryUnread = usePriceInquiryUnreadCount();
 
   const chatUnread = chatUnreadQuery.data ?? 0;
-  const inquiryUnreadTotal = inquiryUnread.data?.unread ?? 0;
+  const inquiryUnreadTotal = inquiryUnread.data?.buyerUnread ?? 0;
 
   const selectTab = (next: MainTab) => {
     setTab(next);
@@ -103,7 +101,7 @@ export const ChatListPageView = () => {
 
       <main className="min-w-0 px-3 py-3">
         {tab === "inquiries" ? (
-          <PriceInquiriesPanel subTab={inquirySubTab} onSubTabChange={setInquirySubTab} />
+          <PriceInquiriesPanel />
         ) : (
           <>
             {isInitialLoading ? <ChatListSkeleton /> : null}

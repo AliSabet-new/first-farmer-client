@@ -28,7 +28,6 @@ import {
   MARKETPLACE_PRICE_PREFERENCE_LABELS,
   formatPrice,
   MARKETPLACE_PROPOSAL_STATUS_LABELS,
-  MARKETPLACE_REQUEST_APPROVAL_LABELS,
   MARKETPLACE_REQUEST_STATUS_LABELS,
   MARKETPLACE_VISIBILITY_LABELS,
   PRICE_UNIT_LABELS,
@@ -53,14 +52,20 @@ import { buildBusinessManageHref } from "@/features/businesses/business-kind";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
 import {
   canAcceptMarketplaceProposal,
-  formatMarketplaceDate,
   formatMarketplaceDateTime,
   formatMarketplaceQuantity,
   isMarketplaceRequestExpired,
   toQuantityNumber,
 } from "@/features/marketplace/marketplace-request.utils";
+import {
+  buildBuyerContractsHref,
+  buildContractDetailHref,
+  buildRequestPromoteHref,
+  parseBusinessManageTab,
+} from "@/features/marketplace/marketplace-urls.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { cn } from "@/lib/utils";
 
 export type RequestDetailPageViewProps = {
@@ -72,6 +77,9 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
   const searchParams = useSearchParams();
   const fromBusiness = searchParams.get("from") === "business";
   const fromInquiry = searchParams.get("source") === "inquiry";
+  const fromTab = parseBusinessManageTab(
+    searchParams.get("fromTab") ?? (fromBusiness && fromInquiry ? "inquiries" : null),
+  );
   const stack = searchParams.get("stack") === "INPUTS" ? "INPUTS" : "PRODUCT";
 
   const { data: profile } = useProfile();
@@ -95,14 +103,14 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
   const isPriceInquiry = request?.kind === "PRICE_INQUIRY";
   const manageHref =
     hub?.business?.id != null
-      ? buildBusinessManageHref(hub.business.id, stack)
+      ? buildBusinessManageHref(hub.business.id, stack, fromTab)
       : "/profile/business";
-  const backHref =
-    fromInquiry || isPriceInquiry
+  const backHref = fromBusiness
+    ? manageHref
+    : fromInquiry || isPriceInquiry
       ? "/chats?tab=inquiries"
-      : fromBusiness
-        ? manageHref
-        : "/profile/requests";
+      : "/profile/requests";
+  const goBack = useNavigateBack(backHref);
 
   if (isLoading) {
     return (
@@ -133,7 +141,7 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center" dir="rtl">
         <p className="text-sm text-muted-foreground">درخواست یافت نشد</p>
-        <Button variant="outline" className="mt-4" onClick={() => router.push(backHref)}>
+        <Button variant="outline" className="mt-4" onClick={goBack}>
           بازگشت
         </Button>
       </div>
@@ -211,11 +219,15 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
   const rolesLabel = request.targetSupplierRoles?.length
     ? request.targetSupplierRoles.map((role) => SUPPLIER_ROLE_LABELS[role]).join("، ")
     : null;
-  const deliveryLabel = request.deliveryMode
-    ? request.deliveryMode === "EXACT_DATE" && request.deadlineAt
-      ? `${MARKETPLACE_DELIVERY_MODE_LABELS[request.deliveryMode]} · ${formatMarketplaceDate(request.deadlineAt)}`
-      : MARKETPLACE_DELIVERY_MODE_LABELS[request.deliveryMode]
-    : null;
+  const deliveryLabel = (() => {
+    const mode = request.deliveryMode;
+    // Form currently only collects request validity (activeDays → expiresAt).
+    // deliveryMode defaults to FLEXIBLE and must not be shown as a real delivery choice.
+    // Never use deadlineAt/expiresAt here — those are the bid window, not delivery.
+    if (!mode || mode === "FLEXIBLE") return null;
+    return MARKETPLACE_DELIVERY_MODE_LABELS[mode] ?? null;
+  })();
+  const expiresLabel = formatMarketplaceDateTime(request.expiresAt ?? request.deadlineAt);
   const priceLabel = request.pricePreference
     ? request.pricePreference === "HAS_PRICE" && request.budgetPrice
       ? `${MARKETPLACE_PRICE_PREFERENCE_LABELS[request.pricePreference]} · ${formatPrice(request.budgetPrice)}`
@@ -245,7 +257,6 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
       : isOwner
         ? "درخواست ارسال‌شده"
         : "درخواست ورودی",
-    isPriceInquiry ? null : MARKETPLACE_REQUEST_APPROVAL_LABELS[approvalStatus],
     isPriceInquiry ? null : MARKETPLACE_VISIBILITY_LABELS[request.visibility],
     isPriceInquiry
       ? null
@@ -274,7 +285,7 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
         <div className="flex items-center gap-2 px-3 py-2.5">
           <button
             type="button"
-            onClick={() => router.push(backHref)}
+            onClick={goBack}
             className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
             aria-label="بازگشت"
           >
@@ -321,18 +332,6 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
               <StatusPill label={requestKindLabel(request)} tone="neutral" />
             ) : null}
             {typeLabel ? <StatusPill label={typeLabel} tone="neutral" /> : null}
-            {!isPriceInquiry && isOwner ? (
-              <StatusPill
-                label={MARKETPLACE_REQUEST_APPROVAL_LABELS[approvalStatus]}
-                tone={
-                  approvalStatus === "APPROVED"
-                    ? "success"
-                    : approvalStatus === "REJECTED"
-                      ? "danger"
-                      : "warning"
-                }
-              />
-            ) : null}
             {!isPriceInquiry && request.promotionTier === "PINNED" ? (
               <StatusPill label="پین" tone="warning" />
             ) : !isPriceInquiry && request.promotionTier === "QUICK" ? (
@@ -397,7 +396,7 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
             <MetaRow icon={<MapPin className="size-3.5" />} label="محل تحویل" value={locationLabel} />
           ) : null}
           {!isPriceInquiry && deliveryLabel ? (
-            <MetaRow icon={<Truck className="size-3.5" />} label="زمان تحویل" value={deliveryLabel} />
+            <MetaRow icon={<Truck className="size-3.5" />} label="ترجیح تحویل" value={deliveryLabel} />
           ) : null}
           {!isPriceInquiry && priceLabel ? (
             <MetaRow icon={<Package className="size-3.5" />} label="وضعیت قیمت" value={priceLabel} />
@@ -423,11 +422,11 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
               value={formatMarketplaceDateTime(request.createdAt)!}
             />
           ) : null}
-          {!isPriceInquiry && formatMarketplaceDateTime(request.expiresAt) ? (
+          {!isPriceInquiry && expiresLabel ? (
             <MetaRow
               icon={<Clock className="size-3.5" />}
-              label="فعال تا"
-              value={formatMarketplaceDateTime(request.expiresAt)!}
+              label="مهلت دریافت پیشنهاد"
+              value={expiresLabel}
             />
           ) : null}
           {isOwner && !isPriceInquiry ? (
@@ -435,13 +434,6 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
               icon={<Package className="size-3.5" />}
               label="پیشنهادها"
               value={`${proposals.length.toLocaleString("fa-IR")} مورد`}
-            />
-          ) : null}
-          {!isPriceInquiry && !isOwner ? (
-            <MetaRow
-              icon={<Package className="size-3.5" />}
-              label="وضعیت تأیید"
-              value={MARKETPLACE_REQUEST_APPROVAL_LABELS[approvalStatus]}
             />
           ) : null}
         </section>
@@ -483,11 +475,11 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
             ) : null}
             {!isPriceInquiry && approvalStatus === "PENDING" ? (
               <Notice tone="warning">
-                درخواست در انتظار تأیید ادمین است؛ بعد از تأیید، پیشنهادها فعال می‌شوند.
+                درخواست در حال بررسی است؛ پس از انتشار، پیشنهادها فعال می‌شوند.
               </Notice>
             ) : null}
             {!isPriceInquiry && approvalStatus === "REJECTED" ? (
-              <Notice tone="danger">این درخواست توسط ادمین رد شده است.</Notice>
+              <Notice tone="danger">این درخواست منتشر نشده است.</Notice>
             ) : null}
             {!isPriceInquiry && proposals.length === 0 && approvalStatus === "APPROVED" ? (
               <EmptyState text="هنوز پیشنهادی دریافت نشده." />
@@ -563,16 +555,14 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
                           onClick={() =>
                             acceptProposal(proposal.id, {
                               onSuccess: (data) => {
-                                if (data?.paymentRequired && data.orderId) {
-                                  router.push(`/profile/orders/${data.orderId}?role=buyer`);
+                                if (data?.orderId) {
+                                  router.push(
+                                    buildContractDetailHref(data.orderId, { stack }),
+                                  );
                                   return;
                                 }
-                                if (data?.fulfilled || data?.orderId) {
-                                  router.push(
-                                    data?.orderId
-                                      ? `/profile/orders/${data.orderId}?role=buyer`
-                                      : "/profile/orders",
-                                  );
+                                if (data?.fulfilled) {
+                                  router.push(buildBuyerContractsHref());
                                 }
                               },
                             })
@@ -671,12 +661,12 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
             request.visibility !== "DIRECT" &&
             (request.status === "OPEN" || request.status === "PENDING_ADMIN") ? (
               <Button asChild variant="outline" className="h-11 w-full rounded-xl text-[13px] font-bold">
-                <Link href={`/profile/requests/${request.id}/promote`}>ارتقای درخواست (فوری / پین)</Link>
+                <Link href={buildRequestPromoteHref(request.id, stack)}>ارتقای درخواست (فوری / پین)</Link>
               </Button>
             ) : null}
             {fulfilled && isOwner && !isPriceInquiry ? (
               <Button asChild variant="outline" className="w-full">
-                <Link href="/profile/orders">مشاهده قراردادها</Link>
+                <Link href={buildBuyerContractsHref()}>مشاهده قراردادها</Link>
               </Button>
             ) : null}
 

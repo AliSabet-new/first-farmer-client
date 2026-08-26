@@ -8,4 +8,6 @@ export const Z_INDEX = {
   appHeader: 200,
   overlay: 300,
   drawer: 310,
+  dialog: 400,
+  dialogContent: 410,
 } as const;

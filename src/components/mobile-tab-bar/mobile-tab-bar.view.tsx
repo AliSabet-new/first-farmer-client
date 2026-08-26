@@ -82,7 +82,7 @@ export const MobileTabBar = ({
   const getBadgeCount = (badgeKey?: string) => {
     if (badgeKey === "unseen-messages") {
       const chat = unseenMessages ?? 0;
-      const inquiries = inquiryUnread?.unread ?? 0;
+      const inquiries = inquiryUnread?.buyerUnread ?? 0;
       const total = chat + inquiries;
       return total > 0 ? total : null;
     }

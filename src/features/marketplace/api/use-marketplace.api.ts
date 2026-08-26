@@ -16,6 +16,7 @@ import type {
   SupplyPromotionFees,
   SupplyRfpQuota,
 } from "@/features/businesses/types";
+import { chatKeys } from "@/features/chat/api/chat.keys";
 
 export type SupplyStack = BusinessKind;
 
@@ -357,6 +358,7 @@ export const useAcceptProposal = (requestId: number, stack: SupplyStack = "PRODU
       const response = await api.post<
         ApiResponse<{
           orderId: number;
+          contractRef?: string;
           requestId: number;
           proposalId: number;
           remainingQuantity?: number;
@@ -386,8 +388,10 @@ export const useAcceptProposal = (requestId: number, stack: SupplyStack = "PRODU
         toast.success(
           data?.fulfilled
             ? "پیشنهاد پذیرفته شد و درخواست تکمیل شد"
-            : data?.orderId
-              ? `قرارداد #${data.orderId} ایجاد شد`
+            : data?.contractRef
+              ? `قرارداد ${data.contractRef} ایجاد شد`
+              : data?.orderId
+                ? `قرارداد #${data.orderId} ایجاد شد`
               : "پیشنهاد پذیرفته شد",
         );
       }
@@ -492,6 +496,26 @@ export const useMyMarketplaceOrders = (
     isInitialLoading: query.isLoading && !query.data,
     isEmpty: !query.isLoading && items.length === 0,
   };
+};
+
+export const useStartOrderConversation = (orderId: number, stack: SupplyStack = "PRODUCT") => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      const response = await api.post<ApiResponse<{ publicId: string }>>(
+        `${stackPath(stack)}/orders/${orderId}/start-conversation`,
+      );
+      const publicId = response.data?.publicId;
+      if (!publicId) throw new Error("گفتگو ایجاد نشد");
+      return publicId;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.myOrders() });
+      queryClient.invalidateQueries({ queryKey: chatKeys.inbox() });
+    },
+    onError: (error: Error) => toast.error(error.message || "شروع گفتگو ناموفق بود"),
+  });
 };
 
 export const useUpdateMarketplaceOrderStatus = () => {

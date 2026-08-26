@@ -14,19 +14,26 @@ import {
   useSupplyPromotionFees,
 } from "@/features/marketplace/api/use-marketplace.api";
 import { useWallet } from "@/features/profile/wallet/api/use-wallet.api";
+import { buildRequestDetailHref } from "@/features/marketplace/marketplace-urls.utils";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { formatCurrency } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 
 type SupplyRequestPromotePageViewProps = {
   requestId: number;
+  stack?: "PRODUCT" | "INPUTS";
 };
 
 type PromoChoice = "QUICK" | "PINNED" | "PLUS_5" | "UNLIMITED";
 
-export const SupplyRequestPromotePageView = ({ requestId }: SupplyRequestPromotePageViewProps) => {
+export const SupplyRequestPromotePageView = ({
+  requestId,
+  stack = "PRODUCT",
+}: SupplyRequestPromotePageViewProps) => {
   const router = useRouter();
-  const backHref = `/profile/requests/${requestId}`;
-  const { data: request, isLoading: requestLoading } = useMarketplaceRequestDetail(requestId, "PRODUCT");
+  const backHref = buildRequestDetailHref(requestId, { stack });
+  const goBack = useNavigateBack(backHref);
+  const { data: request, isLoading: requestLoading } = useMarketplaceRequestDetail(requestId, stack);
   const { data: fees, isLoading: feesLoading } = useSupplyPromotionFees(true);
   const { data: wallet } = useWallet();
   const promote = usePromoteSupplyRequest(requestId);
@@ -127,7 +134,7 @@ export const SupplyRequestPromotePageView = ({ requestId }: SupplyRequestPromote
         <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 px-3 py-3">
           <button
             type="button"
-            onClick={() => router.push(backHref)}
+            onClick={goBack}
             className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
             aria-label="بازگشت"
           >

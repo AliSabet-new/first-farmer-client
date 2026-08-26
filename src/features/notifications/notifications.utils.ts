@@ -1,7 +1,10 @@
 import {
   Bell,
   BadgeCheck,
+  ClipboardList,
   CreditCard,
+  FileCheck2,
+  Handshake,
   MessageSquare,
   Package,
   ShoppingBag,
@@ -32,6 +35,13 @@ const VISUALS: Record<NotificationType, NotificationVisual> = {
   SYSTEM: { icon: Bell, label: "سیستمی", tone: "muted" },
   PROMOTION: { icon: Tag, label: "پیشنهاد ویژه", tone: "warning" },
   MESSAGE: { icon: MessageSquare, label: "پیام", tone: "info" },
+  BUSINESS_APPLICATION: { icon: Store, label: "درخواست کسب‌وکار", tone: "info" },
+  PRODUCT_SUPPLY_REQUEST: { icon: ClipboardList, label: "درخواست تأمین", tone: "info" },
+  PRODUCT_SUPPLY_BID: { icon: FileCheck2, label: "پیشنهاد تأمین", tone: "primary" },
+  PRODUCT_SUPPLY_ORDER: { icon: Handshake, label: "قرارداد تأمین", tone: "success" },
+  INPUTS_SUPPLY_REQUEST: { icon: ClipboardList, label: "درخواست نهاده", tone: "info" },
+  INPUTS_SUPPLY_BID: { icon: FileCheck2, label: "پیشنهاد نهاده", tone: "primary" },
+  INPUTS_SUPPLY_ORDER: { icon: Handshake, label: "قرارداد نهاده", tone: "success" },
 };
 
 const FALLBACK: NotificationVisual = { icon: Bell, label: "اعلان", tone: "muted" };

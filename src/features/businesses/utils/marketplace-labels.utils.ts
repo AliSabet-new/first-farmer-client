@@ -93,7 +93,7 @@ export const businessServiceCategoryLabel = (
 };
 
 export const MARKETPLACE_REQUEST_STATUS_LABELS: Record<MarketplaceRequestStatus, string> = {
-  PENDING_ADMIN: "در انتظار تأیید ادمین",
+  PENDING_ADMIN: "در حال بررسی",
   OPEN: "باز",
   ORDERED: "تکمیل شده",
   CLOSED: "بسته",

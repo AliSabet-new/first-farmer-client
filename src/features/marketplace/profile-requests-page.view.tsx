@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { MarketplaceRequest } from "@/features/businesses/types";
 import { useMyMarketplaceRequests } from "@/features/marketplace/api/use-marketplace.api";
 import { MarketplaceRequestCard } from "@/features/marketplace/components/marketplace-request-card.view";
+import { buildRequestDetailHref } from "@/features/marketplace/marketplace-urls.utils";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { Z_INDEX } from "@/constants";
 import { cn } from "@/lib/utils";
@@ -20,7 +21,7 @@ type StatusFilter = "all" | "OPEN" | "ORDERED" | "CLOSED" | "CANCELLED" | "EXPIR
 const STATUS_OPTIONS: Array<{ id: StatusFilter; label: string }> = [
   { id: "all", label: "همه" },
   { id: "OPEN", label: "باز" },
-  { id: "ORDERED", label: "تکمیل‌شده" },
+  { id: "ORDERED", label: "دارای قرارداد" },
   { id: "CLOSED", label: "بسته" },
   { id: "CANCELLED", label: "لغو‌شده" },
   { id: "EXPIRED", label: "منقضی" },
@@ -84,12 +85,10 @@ export const ProfileRequestsPageView = () => {
     router.replace(qs ? `/profile/requests?${qs}` : "/profile/requests", { scroll: false });
   };
 
-  const requestHref = (request: MarketplaceRequest) => {
-    const stack = request.businessKind === "INPUTS" ? "INPUTS" : "PRODUCT";
-    return stack === "INPUTS"
-      ? `/profile/requests/${request.id}?stack=INPUTS`
-      : `/profile/requests/${request.id}`;
-  };
+  const requestHref = (request: MarketplaceRequest) =>
+    buildRequestDetailHref(request.id, {
+      stack: request.businessKind === "INPUTS" ? "INPUTS" : "PRODUCT",
+    });
 
   return (
     <div
@@ -142,9 +141,9 @@ export const ProfileRequestsPageView = () => {
       <main className="space-y-3 px-4 py-4 pt-[calc(6.5rem+env(safe-area-inset-top))]">
         {isLoading ? (
           <div className="space-y-2.5">
-            <Skeleton className="h-28 w-full rounded-2xl" />
-            <Skeleton className="h-28 w-full rounded-2xl" />
-            <Skeleton className="h-28 w-full rounded-2xl" />
+            <Skeleton className="h-20 w-full rounded-2xl" />
+            <Skeleton className="h-20 w-full rounded-2xl" />
+            <Skeleton className="h-20 w-full rounded-2xl" />
           </div>
         ) : null}
 

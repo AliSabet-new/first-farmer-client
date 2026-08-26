@@ -546,6 +546,8 @@ export type MarketplaceContractMode = "CONTACT_ONLY" | "ESCROW";
 
 export type MarketplaceOrder = {
   id: number;
+  contractRef?: string | null;
+  conversationPublicId?: string | null;
   requestId: number;
   proposalId?: number;
   bidId?: number;

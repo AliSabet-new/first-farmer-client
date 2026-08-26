@@ -47,7 +47,7 @@ export const useProfileBadges = () => {
       return {
         notifications: Number(notifications.data?.unread ?? 0),
         messages:
-          Number(messages.data?.unread ?? 0) + Number(inquiries.data?.unread ?? 0),
+          Number(messages.data?.unread ?? 0) + Number(inquiries.data?.buyerUnread ?? 0),
       };
     },
     enabled: hasSession && isClient,
