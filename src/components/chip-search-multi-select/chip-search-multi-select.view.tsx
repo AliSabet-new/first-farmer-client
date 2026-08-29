@@ -32,6 +32,8 @@ type ChipSearchMultiSelectProps = {
   required?: boolean;
   /** When set, selection cannot grow past this size (deselection still allowed). */
   maxItems?: number;
+  /** Fallback label for stored ids missing from options (e.g. legacy PACKHOUSE → سورتینگ). */
+  resolveLabel?: (id: string) => string | undefined;
 };
 
 const MULTI_PICK_HINT = "می‌توانید چند مورد را انتخاب کنید";
@@ -55,6 +57,7 @@ export const ChipSearchMultiSelect = ({
   disabled = false,
   required = false,
   maxItems,
+  resolveLabel,
 }: ChipSearchMultiSelectProps) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -67,9 +70,9 @@ export const ChipSearchMultiSelect = ({
   const selectedLabels = useMemo(
     () =>
       value
-        .map((id) => flatOptions.find((option) => option.id === id)?.label)
+        .map((id) => flatOptions.find((option) => option.id === id)?.label ?? resolveLabel?.(id))
         .filter((item): item is string => Boolean(item)),
-    [flatOptions, value],
+    [flatOptions, resolveLabel, value],
   );
 
   const filteredGroups = useMemo(() => {

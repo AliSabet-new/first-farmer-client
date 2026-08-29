@@ -52,6 +52,7 @@ import {
   PRODUCT_ACTIVITY_CATEGORY_LABELS,
   PRODUCT_SUPPLIER_ROLE_GROUPS,
   PRODUCT_SUPPLIER_ROLE_LABELS,
+  labelSupplierRole,
   SUPPLIER_COOPERATION_TYPE_LABELS,
   SUPPLIER_COOPERATION_TYPES,
   SUPPLIER_PAYMENT_TERM_LABELS,
@@ -571,6 +572,7 @@ export const AdminProvisionSupplierForm = ({
                       onChange={field.onChange}
                       disabled={formLocked}
                       maxItems={2}
+                      resolveLabel={labelSupplierRole}
                     />
                   </FormControl>
                   <FormMessage />

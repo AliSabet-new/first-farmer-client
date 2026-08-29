@@ -42,6 +42,7 @@ import {
   INPUTS_SUPPLIER_ROLES,
   PRODUCT_SUPPLIER_ROLE_LABELS,
   PRODUCT_SUPPLIER_ROLES,
+  labelSupplierRoles,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import {
   profileInitials,
@@ -94,15 +95,13 @@ const formatScore = (score: number) =>
     maximumFractionDigits: 1,
   });
 
-const resolveRoleLine = (roles: unknown, kind: BusinessKind) => {
-  const labelsMap =
-    kind === "INPUTS" ? INPUTS_SUPPLIER_ROLE_LABELS : PRODUCT_SUPPLIER_ROLE_LABELS;
-  const labels = asStringList(roles)
-    .map((role) => labelsMap[role as keyof typeof labelsMap] ?? role)
-    .filter(Boolean)
-    .slice(0, 2);
-  if (labels.length === 0) return null;
-  return labels.join(" و ");
+const resolveRoleLine = (roles: unknown, _kind: BusinessKind) => {
+  const line = labelSupplierRoles(asStringList(roles));
+  if (!line) return null;
+  return line
+    .split("، ")
+    .slice(0, 2)
+    .join(" و ");
 };
 
 const getBusinessScore = (business: BusinessProfile) => {

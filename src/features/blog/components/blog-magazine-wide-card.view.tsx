@@ -4,10 +4,7 @@ import Link from "next/link";
 import { ChevronLeft, Clock } from "lucide-react";
 import { Image } from "@/components/app-image";
 
-import {
-  blogPostDetailPath,
-  estimateBlogReadingTimeMinutes,
-} from "@/features/blog/api/blog.utils";
+import { blogPostDetailPath } from "@/features/blog/api/blog.utils";
 import type { BlogPostItem } from "@/features/blog/api/blog.types";
 
 type BlogMagazineWideCardProps = {
@@ -24,8 +21,7 @@ export const BlogMagazineWideCard = ({
   tagLabel,
   ctaLabel = "مشاهده تجربه",
 }: BlogMagazineWideCardProps) => {
-  const minutes = estimateBlogReadingTimeMinutes(post.excerpt);
-  const readingLabel = `${toFaDigits(minutes)} دقیقه مطالعه`;
+  const readingLabel = `${toFaDigits(post.readingTimeMinutes)} دقیقه مطالعه`;
 
   return (
     <article className="group relative h-[180px] overflow-hidden rounded-xl shadow-sm">

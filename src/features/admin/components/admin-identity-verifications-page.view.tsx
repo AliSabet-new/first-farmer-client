@@ -20,8 +20,7 @@ import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-shee
 import { ADMIN_SEARCH_DEBOUNCE_MS, PAGE_SIZE } from "@/features/admin/utils/admin-format.utils";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import {
-  SUPPLIER_ROLE_LABELS,
-  type SupplierRole,
+  labelSupplierRole,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import {
   SUPPLIER_TRUST_STATUS_LABELS,
@@ -185,7 +184,7 @@ const SpecialtyPayloadView = ({ payload }: { payload: Record<string, unknown> })
         return (
           <div key={role} className="rounded-xl border border-border bg-muted/20 p-3 space-y-2">
             <p className="text-sm font-semibold">
-              اطلاعات تخصصی {SUPPLIER_ROLE_LABELS[role as SupplierRole] ?? role}
+              اطلاعات تخصصی {labelSupplierRole(role)}
             </p>
             {entries.map(([key, value]) => (
               <InfoRow key={key} label={FIELD_LABELS[key] ?? key} value={formatFieldValue(value)} />

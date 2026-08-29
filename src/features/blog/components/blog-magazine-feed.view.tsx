@@ -25,14 +25,9 @@ import { BlogTagFilterStrip } from "@/features/blog/components/blog-tag-filter-s
 type BlogMagazineFeedProps = {
   tags: BlogTagApiItem[];
   onSelectTag: (slug: string) => void;
-  onAllTopics?: () => void;
 };
 
-export const BlogMagazineFeed = ({
-  tags,
-  onSelectTag,
-  onAllTopics,
-}: BlogMagazineFeedProps) => {
+export const BlogMagazineFeed = ({ tags, onSelectTag }: BlogMagazineFeedProps) => {
   const newsTag = useMemo(() => pickNewsTag(tags), [tags]);
   const experienceTag = useMemo(() => pickExperienceTag(tags), [tags]);
   const wideTag = useMemo(() => {
@@ -77,11 +72,11 @@ export const BlogMagazineFeed = ({
   const showBelowFold = !loading || Boolean(heroPost);
 
   return (
-    <div className="flex flex-col gap-4">
-      <BlogMagazineHeader onAllTopics={onAllTopics} />
+    <>
+      <BlogMagazineHeader tags={tags} onSelectTag={onSelectTag} />
       <BlogTagFilterStrip tags={tags} onSelectTag={onSelectTag} />
 
-      <main className="flex flex-col gap-4 px-4">
+      <main className="flex flex-col gap-4 px-4 pt-3">
         {loading && !heroPost ? (
           <Shimmer className="h-[320px] w-full rounded-xl" />
         ) : heroPost ? (
@@ -133,6 +128,6 @@ export const BlogMagazineFeed = ({
           </div>
         ) : null}
       </main>
-    </div>
+    </>
   );
 };

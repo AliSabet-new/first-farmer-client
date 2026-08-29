@@ -37,8 +37,7 @@ import {
   ALL_SUPPLIER_TRANSACTION_TYPE_LABELS,
   parseActivityScopes,
   splitActivityScopes,
-  SUPPLIER_ROLE_LABELS,
-  type SupplierRole,
+  labelSupplierRole,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import {
   SUPPLIER_CORRECTION_SECTIONS,
@@ -49,9 +48,7 @@ import { asStringList } from "@/lib/as-string-list";
 import { cn } from "@/lib/utils";
 
 const labelRoles = (roles: string[]) =>
-  roles
-    .map((role) => SUPPLIER_ROLE_LABELS[role as SupplierRole] ?? role)
-    .join("، ");
+  roles.map(labelSupplierRole).join("، ");
 
 const labelTransactionTypes = (values: string[]) =>
   parseActivityScopes(values)

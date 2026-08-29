@@ -10,7 +10,7 @@ import {
   isBlogVideoPost,
   resolveBlogCategoryTone,
 } from "@/features/blog/components/blog-category-badge.utils";
-import { blogPostDetailPath, blogTagPath, estimateBlogReadingTimeMinutes } from "@/features/blog/api/blog.utils";
+import { blogPostDetailPath, blogTagPath } from "@/features/blog/api/blog.utils";
 import type { BlogPostItem } from "@/features/blog/api/blog.types";
 import { formatRelativeItemTime } from "@/lib/format-relative-time";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,7 @@ const toFaDigits = (value: number) =>
   new Intl.NumberFormat("fa-IR", { useGrouping: false }).format(value);
 
 const postMetaLabel = (post: BlogPostItem) => {
-  const minutes = estimateBlogReadingTimeMinutes(post.excerpt);
+  const minutes = post.readingTimeMinutes;
   if (isBlogVideoPost(post)) return `${toFaDigits(minutes)} دقیقه`;
   return `${toFaDigits(minutes)} دقیقه مطالعه`;
 };

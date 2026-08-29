@@ -64,13 +64,13 @@ import {
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
 import {
-  INPUTS_SUPPLIER_ROLE_LABELS,
-  PRODUCT_SUPPLIER_ROLE_LABELS,
   SUPPLIER_COOPERATION_TYPE_LABELS,
   SUPPLIER_PAYMENT_TERM_LABELS,
   ALL_SUPPLIER_TRANSACTION_TYPE_LABELS,
   parseActivityScopes,
   splitActivityScopes,
+  labelSupplierRole,
+  labelSupplierRoles,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import { formatCatalogSlugLabels } from "@/features/businesses/utils/catalog-slug-label.utils";
 import { TRUST_LEVEL_SHORT } from "@/features/trust/trust.types";
@@ -153,15 +153,13 @@ const StarRow = ({
   </div>
 );
 
-const resolveRoleLine = (roles: unknown, kind: "PRODUCT" | "INPUTS" = "PRODUCT") => {
-  const labelsMap =
-    kind === "INPUTS" ? INPUTS_SUPPLIER_ROLE_LABELS : PRODUCT_SUPPLIER_ROLE_LABELS;
-  const labels = asStringList(roles)
-    .map((role) => labelsMap[role as keyof typeof labelsMap] ?? role)
-    .filter(Boolean)
-    .slice(0, 3);
-  if (labels.length === 0) return null;
-  return labels.join("، ");
+const resolveRoleLine = (roles: unknown, _kind: "PRODUCT" | "INPUTS" = "PRODUCT") => {
+  const line = labelSupplierRoles(asStringList(roles));
+  if (!line) return null;
+  return line
+    .split("، ")
+    .slice(0, 3)
+    .join("، ");
 };
 
 const CoworkerInitials = ({ name }: { name: string }) =>

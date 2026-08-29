@@ -10,6 +10,7 @@ export type BlogPostApiItem = {
   publishedAt: string | null;
   viewCount: number;
   createdAt: string;
+  readingTimeMinutes?: number | null;
 };
 
 export type BlogPostDetailApiItem = BlogPostApiItem & {
@@ -90,6 +91,7 @@ export type BlogPostItem = {
   publishedAt: string | null;
   displayTime: string;
   viewCount: number;
+  readingTimeMinutes: number;
 };
 
 export type BlogPostDetailItem = BlogPostItem & {

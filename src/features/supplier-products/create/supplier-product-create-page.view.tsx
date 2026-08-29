@@ -743,14 +743,14 @@ export const SupplierProductCreatePageView = ({
                     name="moistureNotes"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>رطوبت / سورتینگ</FormLabel>
+                        <FormLabel>{copy.moistureLabel}</FormLabel>
                         <FormControl>
                           <Textarea
                             {...field}
                             value={field.value ?? ""}
                             rows={3}
                             disabled={isPending}
-                            placeholder="اختیاری — درصد رطوبت، دانه‌بندی، سورت"
+                            placeholder={copy.moisturePlaceholder}
                             className="resize-none"
                           />
                         </FormControl>

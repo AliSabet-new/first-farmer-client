@@ -37,9 +37,10 @@ export const BlogTagFilterStrip = ({ tags, onSelectTag }: BlogTagFilterStripProp
   if (visibleTags.length === 0) return null;
 
   return (
-    <section className="pb-4" id="blog-tag-filter">
+    <section className="border-b border-gray-100 bg-[#fafaf4] pb-3 pt-1" id="blog-tag-filter">
       <div
         ref={scrollRef}
+        data-tag-scroll
         className="flex gap-2.5 overflow-x-auto px-4 pb-0.5 scrollbar-none"
       >
         {visibleTags.map((tag) => {

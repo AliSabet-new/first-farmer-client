@@ -4,20 +4,13 @@ import Link from "next/link";
 import { ChevronLeft, Play } from "lucide-react";
 import { Image } from "@/components/app-image";
 
-import {
-  blogPostDetailPath,
-  blogTagPath,
-  estimateBlogReadingTimeMinutes,
-} from "@/features/blog/api/blog.utils";
+import { blogPostDetailPath, blogTagPath } from "@/features/blog/api/blog.utils";
 import type { BlogPostItem, BlogTagApiItem } from "@/features/blog/api/blog.types";
 
 type BlogPodcastRowProps = {
   posts: BlogPostItem[];
   tag: BlogTagApiItem | null | undefined;
 };
-
-const toFaDigits = (value: number) =>
-  new Intl.NumberFormat("fa-IR", { useGrouping: false }).format(value);
 
 export const BlogPodcastRow = ({ posts, tag }: BlogPodcastRowProps) => {
   if (posts.length === 0) return null;
@@ -38,41 +31,35 @@ export const BlogPodcastRow = ({ posts, tag }: BlogPodcastRowProps) => {
       </div>
 
       <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2 scrollbar-none">
-        {posts.map((post) => {
-          const minutes = estimateBlogReadingTimeMinutes(post.excerpt);
-          return (
-            <Link
-              key={post.id}
-              href={blogPostDetailPath(post.id)}
-              className="group flex min-w-[120px] shrink-0 flex-col gap-2"
-            >
-              <div className="relative size-[120px] overflow-hidden rounded-2xl">
-                {post.coverImageUrl ? (
-                  <Image
-                    src={post.coverImageUrl}
-                    alt={post.title}
-                    fill
-                    sizes="120px"
-                    className="object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
-                ) : (
-                  <div className="absolute inset-0 bg-gradient-to-br from-red-500 to-red-900" />
-                )}
-                <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                  <span className="flex size-10 items-center justify-center rounded-full bg-white/90 text-emerald-700 shadow-lg">
-                    <Play className="ms-0.5 size-5 fill-emerald-700" />
-                  </span>
-                </div>
+        {posts.map((post) => (
+          <Link
+            key={post.id}
+            href={blogPostDetailPath(post.id)}
+            className="group flex w-[120px] max-w-[120px] shrink-0 flex-col gap-1"
+          >
+            <div className="relative size-[120px] overflow-hidden rounded-2xl">
+              {post.coverImageUrl ? (
+                <Image
+                  src={post.coverImageUrl}
+                  alt={post.title}
+                  fill
+                  sizes="120px"
+                  className="object-cover transition-transform duration-500 group-hover:scale-110"
+                />
+              ) : (
+                <div className="absolute inset-0 bg-linear-to-br from-red-500 to-red-900" />
+              )}
+              <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                <span className="flex size-10 items-center justify-center rounded-full bg-white/90 text-emerald-700 shadow-lg">
+                  <Play className="ms-0.5 size-5 fill-emerald-700" />
+                </span>
               </div>
-              <h3 className="line-clamp-1 text-[12px] font-medium text-gray-900">
-                {post.title}
-              </h3>
-              <span className="text-[10px] text-gray-500">
-                {toFaDigits(minutes)} دقیقه
-              </span>
-            </Link>
-          );
-        })}
+            </div>
+            <h3 className="line-clamp-2 w-full text-[10px] leading-4 font-medium text-gray-800">
+              {post.title}
+            </h3>
+          </Link>
+        ))}
       </div>
     </section>
   );

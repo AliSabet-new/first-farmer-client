@@ -89,6 +89,8 @@ import {
   SUPPLIER_COOPERATION_TYPES,
   SUPPLIER_PAYMENT_TERM_LABELS,
   SUPPLIER_PAYMENT_TERMS,
+  labelSupplierRole,
+  normalizeSupplierRole,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import { parseSupplierCorrectionReason } from "@/features/suppliers/apply/supplier-correction.utils";
 import { Z_INDEX } from "@/constants";
@@ -424,9 +426,13 @@ export const SupplierApplyPageView = () => {
         ? INPUTS_SUPPLIER_ROLE_LABELS
         : PRODUCT_SUPPLIER_ROLE_LABELS;
     const roleSet = new Set(Object.keys(roleLabels));
-    const supplierRoles = asStringList(payload?.roles ?? existing.supplierRoles)
-      .filter((role) => roleSet.has(role))
-      .slice(0, 2);
+    const supplierRoles = Array.from(
+      new Set(
+        asStringList(payload?.roles ?? existing.supplierRoles)
+          .map(normalizeSupplierRole)
+          .filter((role) => roleSet.has(role)),
+      ),
+    ).slice(0, 2);
 
     form.reset({
       displayName: existing.displayName ?? "",
@@ -925,6 +931,7 @@ export const SupplierApplyPageView = () => {
                         onChange={field.onChange}
                         disabled={isPending}
                         maxItems={2}
+                        resolveLabel={labelSupplierRole}
                       />
                     </FormControl>
                     <FormMessage />
@@ -1238,15 +1245,7 @@ export const SupplierApplyPageView = () => {
                   value={
                     form
                       .getValues("supplierRoles")
-                      .map((role) =>
-                        applicationKind === "INPUTS"
-                          ? INPUTS_SUPPLIER_ROLE_LABELS[
-                              role as keyof typeof INPUTS_SUPPLIER_ROLE_LABELS
-                            ]
-                          : PRODUCT_SUPPLIER_ROLE_LABELS[
-                              role as keyof typeof PRODUCT_SUPPLIER_ROLE_LABELS
-                            ],
-                      )
+                      .map(labelSupplierRole)
                       .filter(Boolean)
                       .join("، ") || "—"
                   }

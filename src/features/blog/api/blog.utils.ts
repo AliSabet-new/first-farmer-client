@@ -56,31 +56,42 @@ export const estimateBlogReadingTimeMinutes = (text: string | null | undefined) 
 
 export const normalizeBlogPostItem = (item: BlogPostApiItem): BlogPostItem => {
   const displayTime = item.publishedAt ?? item.createdAt;
+  const excerpt = item.excerpt?.trim() || null;
 
   return {
     id: item.id,
     title: item.title?.trim() || "مقاله",
     slug: item.slug,
-    excerpt: item.excerpt?.trim() || null,
+    excerpt,
     coverImageUrl: resolveBlogMediaUrl(item.coverImagePath),
     categoryName: item.categoryName?.trim() || null,
     tags: item.tags ?? [],
     publishedAt: item.publishedAt,
     displayTime,
     viewCount: item.viewCount ?? 0,
+    readingTimeMinutes:
+      typeof item.readingTimeMinutes === "number" && item.readingTimeMinutes > 0
+        ? Math.max(1, Math.round(item.readingTimeMinutes))
+        : estimateBlogReadingTimeMinutes(excerpt),
   };
 };
 
 export const normalizeBlogDetailItem = (item: BlogPostDetailApiItem): BlogPostDetailItem => {
   const base = normalizeBlogPostItem(item);
   const body = item.body?.trim() || null;
+  const readingFromBody = estimateBlogReadingTimeMinutes(
+    plainTextFromArticleBody(body) || base.excerpt,
+  );
 
   return {
     ...base,
     body,
     authorName: item.authorName?.trim() || null,
     dateLabel: formatBlogDate(base.displayTime),
-    readingTimeMinutes: estimateBlogReadingTimeMinutes(plainTextFromArticleBody(body) || base.excerpt),
+    readingTimeMinutes:
+      typeof item.readingTimeMinutes === "number" && item.readingTimeMinutes > 0
+        ? Math.max(1, Math.round(item.readingTimeMinutes))
+        : readingFromBody,
     updatedAt: item.updatedAt,
   };
 };

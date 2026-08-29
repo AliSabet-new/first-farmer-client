@@ -185,11 +185,50 @@ export type SupplierRole = (typeof SUPPLIER_ROLES)[number];
 export const SUPPLIER_ROLE_LABELS: Record<string, string> = {
   ...PRODUCT_SUPPLIER_ROLE_LABELS,
   PACKHOUSE: "سورتینگ و بسته‌بندی",
+  LABORATORY: "آزمایشگاه",
   MANUFACTURER: "تولیدکننده",
   WHOLESALER: "عمده‌فروش",
   RETAILER: "خرده‌فروش",
   AGENT: "نماینده",
   COOPERATIVE: "تعاونی کشاورزی",
+};
+
+/** Legacy stored codes → current selectable roles. PACKHOUSE is SORTING. */
+const SUPPLIER_ROLE_ALIASES: Record<string, string> = {
+  PACKHOUSE: "SORTING",
+};
+
+export const normalizeSupplierRole = (role: string): string =>
+  SUPPLIER_ROLE_ALIASES[role] ?? role;
+
+/** Normalize + dedupe role codes (PACKHOUSE → SORTING). */
+export const normalizeSupplierRoles = (roles: readonly string[]): string[] => {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const role of roles) {
+    const normalized = normalizeSupplierRole(role);
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    out.push(normalized);
+  }
+  return out;
+};
+
+export const labelSupplierRole = (role: string): string => {
+  const normalized = normalizeSupplierRole(role);
+  return SUPPLIER_ROLE_LABELS[normalized] ?? SUPPLIER_ROLE_LABELS[role] ?? "سایر";
+};
+
+export const labelSupplierRoles = (roles: readonly string[], separator = "، ") => {
+  const seen = new Set<string>();
+  const labels: string[] = [];
+  for (const role of roles) {
+    const label = labelSupplierRole(role);
+    if (seen.has(label)) continue;
+    seen.add(label);
+    labels.push(label);
+  }
+  return labels.join(separator);
 };
 
 export const SUPPLIER_ROLE_GROUPS: Array<{

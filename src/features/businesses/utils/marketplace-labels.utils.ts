@@ -10,7 +10,6 @@ import type {
   MarketplaceRequestVisibility,
   PriceUnit,
   ProductOfferStatus,
-  SupplierRole,
   SupplierApplicationCategory,
   SupplierApplicationStatus,
 } from "@/features/businesses/types";
@@ -164,7 +163,7 @@ export const PRICE_UNIT_LABELS: Record<PriceUnit, string> = {
   CARTON: "کارتن",
 };
 
-export const SUPPLIER_ROLE_LABELS: Record<SupplierRole, string> = {
+export const SUPPLIER_ROLE_LABELS: Record<string, string> = {
   FARMER: "کشاورز / تولیدکننده",
   TRADER: "تاجر",
   WHOLESALE: "عمده‌فروش",
@@ -178,8 +177,18 @@ export const SUPPLIER_ROLE_LABELS: Record<SupplierRole, string> = {
   MARKET_STALL: "میدان‌دار",
   PROCESSING_PLANT: "کارخانه فرآوری",
   AGRICULTURAL_COOPERATIVE: "تعاونی کشاورزی",
+  LABORATORY: "آزمایشگاه",
   OTHER: "سایر",
+  // legacy stored codes — use labelSupplierRole() instead of reading this map directly
+  PACKHOUSE: "سورتینگ و بسته‌بندی",
 };
+
+export {
+  labelSupplierRole,
+  labelSupplierRoles,
+  normalizeSupplierRole,
+  normalizeSupplierRoles,
+} from "@/features/suppliers/apply/supplier-apply.constants";
 
 export const PRODUCT_OFFER_STATUS_LABELS: Record<ProductOfferStatus, string> = {
   ACTIVE: "فعال",

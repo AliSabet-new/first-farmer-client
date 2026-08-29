@@ -69,7 +69,9 @@ export const formatCatalogSpecLine = (row: CatalogListingExtras): string | null 
     row.originRegion?.trim() || null,
     row.packagingNotes?.trim() ? `بسته‌بندی: ${row.packagingNotes.trim()}` : null,
     row.seasonalityNotes?.trim() ? `فصل: ${row.seasonalityNotes.trim()}` : null,
-    row.moistureNotes?.trim() || null,
+    row.moistureNotes?.trim()
+      ? `رطوبت و دانه‌بندی: ${row.moistureNotes.trim()}`
+      : null,
   ].filter(Boolean);
 
   return produceParts.length > 0 ? produceParts.join(" · ") : null;

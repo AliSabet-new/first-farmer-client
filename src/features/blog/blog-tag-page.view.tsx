@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ChevronRight, Clock3, Loader2, Search } from "lucide-react";
 import { Image } from "@/components/app-image";
 
@@ -10,22 +11,21 @@ import { useBlogFeed } from "@/features/blog/api/use-blog-feed.api";
 import { useBlogTags } from "@/features/blog/api/use-blog-tags.api";
 import {
   blogPostDetailPath,
-  estimateBlogReadingTimeMinutes,
   formatBlogDateNumeric,
 } from "@/features/blog/api/blog.utils";
 import type { BlogPostItem } from "@/features/blog/api/blog.types";
 import { BlogListCard } from "@/features/blog/components/blog-list-card.view";
+import { navigateReplaceTo } from "@/lib/navigation-history";
 
 type BlogTagPageViewProps = {
   slug: string;
-  onBack: () => void;
 };
 
 const toFaDigits = (value: number) =>
   new Intl.NumberFormat("fa-IR", { useGrouping: false }).format(value);
 
 const FeaturedArticle = ({ post }: { post: BlogPostItem }) => {
-  const minutes = estimateBlogReadingTimeMinutes(post.excerpt);
+  const minutes = post.readingTimeMinutes;
   const timeLabel = formatBlogDateNumeric(post.displayTime);
 
   return (
@@ -66,10 +66,15 @@ const FeaturedArticle = ({ post }: { post: BlogPostItem }) => {
   );
 };
 
-export const BlogTagPageView = ({ slug, onBack }: BlogTagPageViewProps) => {
+export const BlogTagPageView = ({ slug }: BlogTagPageViewProps) => {
+  const router = useRouter();
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const { data: tags = [], isLoading: tagsLoading } = useBlogTags();
   const tag = tags.find((item) => item.slug === slug) ?? null;
+
+  const handleBack = useCallback(() => {
+    navigateReplaceTo(router, "/blog");
+  }, [router]);
 
   const {
     items,
@@ -106,7 +111,7 @@ export const BlogTagPageView = ({ slug, onBack }: BlogTagPageViewProps) => {
         <div className="flex h-11 items-center gap-1 px-1.5">
           <button
             type="button"
-            onClick={onBack}
+            onClick={handleBack}
             className="flex size-9 shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-gray-100"
             aria-label="بازگشت"
           >
@@ -136,7 +141,7 @@ export const BlogTagPageView = ({ slug, onBack }: BlogTagPageViewProps) => {
             <p className="text-sm text-gray-500">هنوز مطلبی در این موضوع نیست.</p>
             <button
               type="button"
-              onClick={onBack}
+              onClick={handleBack}
               className="mt-4 rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white"
             >
               بازگشت

@@ -280,6 +280,8 @@ export const SUPPLIER_LISTING_COPY: Record<
     seasonalityLabel: string;
     seasonalityPlaceholder: string;
     packagingPlaceholder: string;
+    moistureLabel: string;
+    moisturePlaceholder: string;
   }
 > = {
   PRODUCT: {
@@ -298,6 +300,8 @@ export const SUPPLIER_LISTING_COPY: Record<
     seasonalityLabel: "فصل / پنجره برداشت",
     seasonalityPlaceholder: "مثلاً از مهر تا اسفند",
     packagingPlaceholder: "مثلاً کیسه ۵۰ کیلویی",
+    moistureLabel: "رطوبت و دانه‌بندی",
+    moisturePlaceholder: "مثلاً رطوبت ۱۲٪، دانه درشت و یکنواخت",
   },
   INPUTS: {
     pageTitle: "افزودن نهاده",
@@ -315,6 +319,8 @@ export const SUPPLIER_LISTING_COPY: Record<
     seasonalityLabel: "زمان تأمین",
     seasonalityPlaceholder: "",
     packagingPlaceholder: "",
+    moistureLabel: "",
+    moisturePlaceholder: "",
   },
 };
 

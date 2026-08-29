@@ -30,7 +30,6 @@ import {
   MARKETPLACE_PROPOSAL_STATUS_LABELS,
   MARKETPLACE_REQUEST_STATUS_LABELS,
   PRICE_UNIT_LABELS,
-  SUPPLIER_ROLE_LABELS,
   categoriesOccupiedByBusiness,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { CreateProposalSheet } from "@/features/marketplace/create-proposal-sheet.view";
@@ -39,6 +38,7 @@ import {
   StatusPill,
 } from "@/features/marketplace/components/marketplace-request-card.view";
 import { formatSupplyRequestType } from "@/features/marketplace/components/supply-request-form.shared";
+import { labelSupplierRole } from "@/features/suppliers/apply/supplier-apply.constants";
 import {
   useAcceptProposal,
   useCancelMarketplaceRequest,
@@ -215,7 +215,7 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
       : null;
   const locationLabel = [request.cityName, request.provinceName].filter(Boolean).join("، ");
   const rolesLabel = request.targetSupplierRoles?.length
-    ? request.targetSupplierRoles.map((role) => SUPPLIER_ROLE_LABELS[role]).join("، ")
+    ? request.targetSupplierRoles.map(labelSupplierRole).join("، ")
     : null;
   const deliveryLabel = (() => {
     const mode = request.deliveryMode;

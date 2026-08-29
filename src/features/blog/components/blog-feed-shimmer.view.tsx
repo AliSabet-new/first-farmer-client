@@ -3,11 +3,11 @@ import { Shimmer } from "@/components/ui/shimmer";
 export const BlogFeedShimmer = () => {
   return (
     <div className="mx-auto min-h-screen max-w-md bg-[#fafaf4] pb-24" aria-hidden>
-      <div className="border-b border-gray-100 bg-white px-3 pb-2 pt-2.5">
+      <div className="fixed inset-x-0 top-0 mx-auto w-full max-w-md border-b border-gray-100 bg-white px-3 pb-2 pt-2.5">
         <Shimmer className="h-10 w-full rounded-xl" />
       </div>
 
-      <div className="space-y-4 px-4 pt-4">
+      <div className="space-y-4 px-4 pt-[72px]">
         <div className="flex items-center justify-between">
           <div className="space-y-2">
             <Shimmer className="h-4 w-32 rounded-md" delayMs={100} />

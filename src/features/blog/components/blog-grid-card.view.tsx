@@ -10,7 +10,7 @@ import {
   isBlogVideoPost,
   resolveBlogCategoryTone,
 } from "@/features/blog/components/blog-category-badge.utils";
-import { blogPostDetailPath, blogTagPath, estimateBlogReadingTimeMinutes } from "@/features/blog/api/blog.utils";
+import { blogPostDetailPath, blogTagPath } from "@/features/blog/api/blog.utils";
 import type { BlogPostItem } from "@/features/blog/api/blog.types";
 import { formatRelativeItemTime } from "@/lib/format-relative-time";
 import { cn } from "@/lib/utils";
@@ -29,7 +29,7 @@ export const BlogGridCard = ({ post, priority = false }: BlogGridCardProps) => {
   const tone = resolveBlogCategoryTone(primaryTag?.name || label);
   const timeLabel = formatRelativeItemTime(post.displayTime);
   const isVideo = isBlogVideoPost(post);
-  const minutes = estimateBlogReadingTimeMinutes(post.excerpt);
+  const minutes = post.readingTimeMinutes;
   const meta = isVideo
     ? `${toFaDigits(minutes)} دقیقه`
     : timeLabel || `${toFaDigits(minutes)} دقیقه مطالعه`;

@@ -19,7 +19,10 @@ export const BlogFeedView = () => {
     "q",
     parseAsString.withDefault(""),
   );
-  const [tagParam, setTagParam] = useQueryState("tag", parseAsString);
+  const [tagParam, setTagParam] = useQueryState(
+    "tag",
+    parseAsString.withOptions({ history: "push", shallow: true }),
+  );
   const [searchInput, setSearchInput] = useState(searchParam);
   const [searchFocused, setSearchFocused] = useState(false);
   const [prevSearchParam, setPrevSearchParam] = useState(searchParam);
@@ -37,6 +40,17 @@ export const BlogFeedView = () => {
 
   const activeSearch = searchParam.trim();
   const isSearchMode = searchFocused || Boolean(activeSearch);
+
+  const displayTags = tags
+    .filter((tag) => (tag.postCount ?? 0) > 0 || Boolean(tag.coverImageUrl))
+    .slice()
+    .sort((a, b) => {
+      const sortDiff = (b.sortOrder ?? 0) - (a.sortOrder ?? 0);
+      if (sortDiff !== 0) return sortDiff;
+      const boldDiff = Number(Boolean(b.isBold)) - Number(Boolean(a.isBold));
+      if (boldDiff !== 0) return boldDiff;
+      return (b.postCount ?? 0) - (a.postCount ?? 0);
+    });
 
   const {
     items: searchResults,
@@ -104,10 +118,6 @@ export const BlogFeedView = () => {
     }, 120);
   }, [searchInput, searchParam]);
 
-  const handleClearTag = useCallback(() => {
-    void setTagParam(null);
-  }, [setTagParam]);
-
   const handleSelectTag = useCallback(
     (slug: string) => {
       void setTagParam(slug);
@@ -115,23 +125,12 @@ export const BlogFeedView = () => {
     [setTagParam],
   );
 
-  const displayTags = tags
-    .filter((tag) => (tag.postCount ?? 0) > 0 || Boolean(tag.coverImageUrl))
-    .slice()
-    .sort((a, b) => {
-      const sortDiff = (b.sortOrder ?? 0) - (a.sortOrder ?? 0);
-      if (sortDiff !== 0) return sortDiff;
-      const boldDiff = Number(Boolean(b.isBold)) - Number(Boolean(a.isBold));
-      if (boldDiff !== 0) return boldDiff;
-      return (b.postCount ?? 0) - (a.postCount ?? 0);
-    });
-
   if (tagsLoading && !selectedTagSlug && !activeSearch) {
     return <BlogFeedShimmer />;
   }
 
   if (selectedTagSlug) {
-    return <BlogTagPageView slug={selectedTagSlug} onBack={handleClearTag} />;
+    return <BlogTagPageView slug={selectedTagSlug} />;
   }
 
   return (
@@ -141,7 +140,7 @@ export const BlogFeedView = () => {
         className="fixed inset-x-0 top-0 mx-auto w-full max-w-md bg-white"
         style={{ zIndex: Z_INDEX.appHeader }}
       >
-        <div className="border-b border-gray-100">
+        <div className="border-b border-gray-100 bg-white">
           <BlogSearchHeader
             value={searchInput}
             onChange={setSearchInput}
@@ -220,15 +219,7 @@ export const BlogFeedView = () => {
             <p className="text-sm text-gray-500">فعلاً موضوعی ثبت نشده است.</p>
           </div>
         ) : (
-          <BlogMagazineFeed
-            tags={displayTags}
-            onSelectTag={handleSelectTag}
-            onAllTopics={() => {
-              document
-                .getElementById("blog-tag-filter")
-                ?.scrollIntoView({ behavior: "smooth", block: "start" });
-            }}
-          />
+          <BlogMagazineFeed tags={displayTags} onSelectTag={handleSelectTag} />
         )}
       </div>
 

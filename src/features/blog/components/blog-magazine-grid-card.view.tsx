@@ -7,7 +7,6 @@ import { Image } from "@/components/app-image";
 import {
   blogPostDetailPath,
   blogTagPath,
-  estimateBlogReadingTimeMinutes,
 } from "@/features/blog/api/blog.utils";
 import type { BlogPostItem, BlogTagApiItem } from "@/features/blog/api/blog.types";
 
@@ -25,8 +24,6 @@ export const BlogMagazineGridCard = ({
   tag,
   aboveFold = false,
 }: BlogMagazineGridCardProps) => {
-  const minutes = estimateBlogReadingTimeMinutes(post.excerpt);
-
   return (
     <article className="group relative h-[180px] overflow-hidden rounded-xl shadow-sm">
       <Link
@@ -67,7 +64,7 @@ export const BlogMagazineGridCard = ({
         <div className="flex items-center justify-between gap-1">
           <div className="flex items-center gap-1 whitespace-nowrap text-[10px] text-white/60">
             <Clock className="size-3.5" />
-            {toFaDigits(minutes)} دقیقه مطالعه
+            {toFaDigits(post.readingTimeMinutes)} دقیقه مطالعه
           </div>
           <span className="text-white/80" aria-hidden>
             <Bookmark className="size-4" />

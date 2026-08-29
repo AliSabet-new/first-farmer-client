@@ -5,6 +5,7 @@ import type { BusinessKind } from "@/features/businesses/business-kind";
 import {
   INPUTS_ACTIVITY_CATEGORIES,
   INPUTS_SUPPLIER_ROLES,
+  normalizeSupplierRoles,
   PRODUCT_ACTIVITY_CATEGORIES,
   PRODUCT_SUPPLIER_ROLES,
   SUPPLIER_COOPERATION_TYPES,
@@ -54,9 +55,16 @@ export const supplierApplySchema = z
     latitude: z.number().min(-90).max(90).optional(),
     longitude: z.number().min(-180).max(180).optional(),
     supplierRoles: z
-      .array(z.string())
-      .min(1, "حداقل یک زمینه فعالیت را انتخاب کنید")
-      .max(2, "حداکثر دو زمینه فعالیت قابل انتخاب است"),
+      .preprocess(
+        (value) => normalizeSupplierRoles(Array.isArray(value) ? value.map(String) : []),
+        z.array(z.string()),
+      )
+      .pipe(
+        z
+          .array(z.string())
+          .min(1, "حداقل یک زمینه فعالیت را انتخاب کنید")
+          .max(2, "حداکثر دو زمینه فعالیت قابل انتخاب است"),
+      ),
     activityCategories: z
       .array(z.string().trim().min(1).max(80))
       .min(1, "حداقل یک دسته فعالیت انتخاب کنید"),
