@@ -109,7 +109,7 @@ export const ProfileBusinessEditPageView = ({
     setName(resolveKindTradeName(business.name, child));
     setDescription(child?.description ?? business.description ?? "");
     setContactPhone(business.contactPhone ?? "");
-    setAddressLine(business.addressLine ?? "");
+    setAddressLine(business.addressLine ?? business.address ?? "");
     setLatitude(
       business.latitude != null ? Number(business.latitude) : undefined,
     );
@@ -125,12 +125,19 @@ export const ProfileBusinessEditPageView = ({
     );
     const gallery =
       business.media?.gallery ??
-      (business.galleryPaths ?? []).map((path) => ({ path, url: path }));
+      (business.galleryPaths ?? []).map((path) => ({
+        path,
+        url: path.startsWith("/") ? path : path.startsWith("public/") ? `/${path}` : `/public/${path}`,
+      }));
     setGalleryItems(
       gallery.map((item) => ({
         source: "existing" as const,
-        path: item.path,
-        url: item.url,
+        path: item.path.replace(/^\//, ""),
+        url: item.url?.startsWith("/")
+          ? item.url
+          : item.path.startsWith("public/")
+            ? `/${item.path.replace(/^\//, "")}`
+            : `/public/${item.path.replace(/^\//, "")}`,
       })),
     );
     const nextVideoPublicId =
@@ -193,6 +200,7 @@ export const ProfileBusinessEditPageView = ({
         coverageNotes:
           coverageNotesFromProvinceIds(coverageProvinceIds, provinces) || null,
         logo: logoFile,
+        clearLogo: !logoFile && !existingLogoUrl,
         gallery: galleryNewFiles(galleryItems),
         keptGalleryPaths: galleryKeptPaths(galleryItems),
         videoPublicId: videoPublicId || undefined,
@@ -365,7 +373,7 @@ export const ProfileBusinessEditPageView = ({
           <div className="space-y-2">
             <p className="text-[13px] font-medium">ویدیوی معرفی</p>
             <ListingVideoUploader
-              channel="general"
+              channel="products"
               size="compact"
               disabled={isPending}
               initialVideo={initialVideo}

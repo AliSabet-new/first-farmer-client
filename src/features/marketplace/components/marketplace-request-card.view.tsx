@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 
@@ -9,7 +10,11 @@ import {
   MARKETPLACE_REQUEST_STATUS_LABELS,
   PRICE_UNIT_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
-import { isMarketplaceRequestExpired } from "@/features/marketplace/marketplace-request.utils";
+import {
+  formatMarketplaceDate,
+  isMarketplaceRequestExpired,
+} from "@/features/marketplace/marketplace-request.utils";
+import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { cn } from "@/lib/utils";
 
 const isPromotionActive = (
@@ -128,12 +133,6 @@ type MarketplaceRequestCardProps = {
   onPropose?: () => void;
 };
 
-const MetaChip = ({ children }: { children: React.ReactNode }) => (
-  <span className="inline-flex max-w-full truncate rounded-lg bg-muted/70 px-2 py-1 text-[11px] font-medium text-muted-foreground">
-    {children}
-  </span>
-);
-
 export const MarketplaceRequestCard = ({
   request,
   href,
@@ -147,55 +146,82 @@ export const MarketplaceRequestCard = ({
     isMarketplaceRequestExpired(request.expiresAt ?? request.deadlineAt);
   const quantity = formatRequestQuantity(request);
   const title = request.supplierProduct?.title ?? request.title;
+  const imageUrl =
+    resolveStorageUrl(request.referenceImagePath) ??
+    resolveStorageUrl(request.supplierProduct?.coverImagePath);
+  const location = [request.cityName, request.provinceName].filter(Boolean).join("، ") || null;
+  const expiresLabel = formatMarketplaceDate(request.expiresAt ?? request.deadlineAt);
   const party =
-    mode === "inquiry-sent" || mode === "outgoing"
+    mode === "inquiry-sent" || (mode === "outgoing" && request.visibility === "DIRECT")
       ? request.targetBusiness?.name
       : null;
   const proposalsLabel =
-    mode === "outgoing" && request.proposalsCount != null
-      ? `${request.proposalsCount.toLocaleString("fa-IR")} پیشنهاد`
+    mode === "outgoing" && (request.proposalsCount ?? 0) > 0
+      ? `${(request.proposalsCount ?? 0).toLocaleString("fa-IR")} پیشنهاد`
       : null;
-  const hasMeta = Boolean(quantity || proposalsLabel || party);
+  const promoLabel = isPromotionActive(request, "PINNED")
+    ? "پین"
+    : isPromotionActive(request, "QUICK")
+      ? "فوری"
+      : null;
+
+  // Inbox is OPEN-only — status/kind badges add noise. Outgoing/inquiry keep one status.
+  const showStatus = mode !== "incoming";
+  const showKindChip = mode === "outgoing" && request.businessKind === "INPUTS";
+  const statusLabel = showStatus ? requestStatusLabel(request, expired) : null;
+  const statusTone = showStatus ? requestStatusTone(request, expired) : "neutral";
+
+  const metaBits = [
+    quantity,
+    location && mode === "incoming" ? location : null,
+    expiresLabel && mode === "incoming" ? `تا ${expiresLabel}` : null,
+    proposalsLabel,
+    party,
+    showKindChip ? "نهاده" : null,
+  ].filter(Boolean) as string[];
 
   const body = (
-    <div className="flex items-start gap-2.5">
+    <div className="flex items-start gap-3">
+      {imageUrl ? (
+        <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-muted">
+          <Image src={imageUrl} alt="" fill className="object-cover" sizes="56px" unoptimized />
+        </div>
+      ) : (
+        <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-muted/80 text-[11px] font-semibold text-muted-foreground">
+          {request.businessKind === "INPUTS" ? "نهاده" : "محصول"}
+        </div>
+      )}
+
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
           {unread ? (
             <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-label="خوانده‌نشده" />
           ) : null}
-          <StatusPill
-            label={requestStatusLabel(request, expired)}
-            tone={requestStatusTone(request, expired)}
-          />
-          {isPromotionActive(request, "PINNED") ? (
-            <StatusPill label="پین" tone="warning" />
-          ) : isPromotionActive(request, "QUICK") ? (
-            <StatusPill label="فوری" tone="info" />
+          {statusLabel ? <StatusPill label={statusLabel} tone={statusTone} /> : null}
+          {promoLabel ? (
+            <StatusPill label={promoLabel} tone={promoLabel === "پین" ? "warning" : "info"} />
           ) : null}
-          <StatusPill label={requestKindLabel(request)} tone="neutral" />
         </div>
 
         <h3
           className={cn(
-            "mt-2 line-clamp-2 text-[14px] leading-6 text-foreground",
+            "line-clamp-2 text-[14px] leading-6 text-foreground",
+            statusLabel || promoLabel || unread ? "mt-1.5" : "mt-0.5",
             unread ? "font-bold" : "font-semibold",
           )}
         >
           {title}
         </h3>
 
-        {hasMeta ? (
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {quantity ? <MetaChip>{quantity}</MetaChip> : null}
-            {proposalsLabel ? <MetaChip>{proposalsLabel}</MetaChip> : null}
-            {party ? <MetaChip>{party}</MetaChip> : null}
-          </div>
+        {metaBits.length > 0 ? (
+          <p className="mt-1.5 line-clamp-1 text-[11px] leading-5 text-muted-foreground">
+            {metaBits.join(" · ")}
+          </p>
         ) : null}
       </div>
 
       {mode !== "incoming" ? (
-        <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted/70 text-muted-foreground">
+        <span className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted/70 text-muted-foreground">
           <ChevronLeft className="size-3.5" />
         </span>
       ) : null}

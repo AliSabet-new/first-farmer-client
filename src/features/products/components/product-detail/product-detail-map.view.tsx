@@ -6,7 +6,7 @@ import { MapPin, X } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { cn } from "@/lib/utils";
-import { DEFAULT_MAP_STYLE } from "@/features/map/map.utils";
+import { MAP_STYLES } from "@/features/map/map.utils";
 
 type ProductDetailMapProps = {
   latitude: number;
@@ -51,7 +51,7 @@ export const ProductDetailMap = ({
     <Map
       key={`${interactive ? "full" : "preview"}-${mapKey}`}
       initialViewState={initialView}
-      mapStyle={DEFAULT_MAP_STYLE}
+      mapStyle={MAP_STYLES.openstreet}
       style={{ width: "100%", height }}
       scrollZoom={interactive}
       dragPan={interactive}

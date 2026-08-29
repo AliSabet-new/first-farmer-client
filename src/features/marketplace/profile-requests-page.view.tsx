@@ -113,7 +113,9 @@ export const ProfileRequestsPageView = () => {
         </div>
 
         <div className="flex gap-1 overflow-x-auto px-3 pb-2.5 pt-1 scrollbar-none">
-          {STATUS_OPTIONS.map((option) => {
+          {STATUS_OPTIONS.filter(
+            (option) => option.id === "all" || counts[option.id] > 0 || status === option.id,
+          ).map((option) => {
             const active = status === option.id;
             const count = counts[option.id];
             return (

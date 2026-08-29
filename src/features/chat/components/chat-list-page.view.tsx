@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 
 import { useConversations } from "@/features/chat/api/use-conversations.api";
 import { DeleteConversationDialog } from "@/features/chat/components/delete-conversation-dialog.view";
@@ -39,6 +40,7 @@ type MainTab = "chats" | "inquiries";
 export const ChatListPageView = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const goBack = useNavigateBack("/");
   const initialTab = searchParams.get("tab") === "inquiries" ? "inquiries" : "chats";
   const [tab, setTab] = useState<MainTab>(initialTab);
 
@@ -71,7 +73,7 @@ export const ChatListPageView = () => {
         <div className="flex items-center gap-2 px-3 py-2.5">
           <button
             type="button"
-            onClick={() => router.push("/")}
+            onClick={goBack}
             className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
             aria-label="بازگشت"
           >

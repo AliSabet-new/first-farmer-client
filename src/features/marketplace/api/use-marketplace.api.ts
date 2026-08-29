@@ -250,33 +250,56 @@ export const useCreateMarketplaceRequest = (stack: SupplyStack = "PRODUCT") => {
 
   return useMutation({
     mutationFn: async (payload: CreateMarketplaceRequestPayload) => {
+      const resolvedStack = payload.stack ?? stack;
+      const path = `${stackPath(resolvedStack)}/requests`;
       const deadlineAt =
         payload.deadlineAt ??
         (payload.activeDays
           ? new Date(Date.now() + payload.activeDays * 24 * 60 * 60 * 1000).toISOString()
           : undefined);
-      const response = await api.post<
-        ApiResponse<MarketplaceRequest>,
-        Record<string, unknown>
-      >(`${stackPath(payload.stack ?? stack)}/requests`, {
-        body: {
-          title: payload.title,
-          productType: payload.productType,
-          description: payload.description,
-          quantity: payload.quantity,
-          unit: payload.unit,
-          provinceId: payload.provinceId,
-          cityId: payload.cityId,
-          visibility: payload.visibility === "DIRECT" ? "DIRECT" : "OPEN",
-          targetBusinessId: payload.targetBusinessId,
-          listingId: payload.listingId,
-          deliveryMode: payload.deliveryMode,
-          deadlineAt,
-          pricePreference: payload.pricePreference,
-          budgetPrice: payload.budgetPrice,
-        },
+      const visibility = payload.visibility === "DIRECT" ? "DIRECT" : "OPEN";
+      const activityCategories = payload.productType?.trim()
+        ? [payload.productType.trim()]
+        : undefined;
+
+      const bodyFields: Record<string, unknown> = {
+        title: payload.title,
+        productType: payload.productType,
+        description: payload.description,
+        quantity: payload.quantity,
+        unit: payload.unit,
+        cityId: payload.cityId,
+        visibility,
+        targetBusinessId: payload.targetBusinessId,
+        listingId: payload.listingId,
+        deliveryMode: payload.deliveryMode,
+        deadlineAt,
+        pricePreference: payload.pricePreference,
+        budgetPrice: payload.budgetPrice,
+        activityCategories,
+      };
+
+      if (payload.referenceImage) {
+        const formData = new FormData();
+        for (const [key, value] of Object.entries(bodyFields)) {
+          if (value == null || value === "") continue;
+          if (Array.isArray(value)) {
+            formData.append(key, JSON.stringify(value));
+            continue;
+          }
+          formData.append(key, String(value));
+        }
+        formData.append("referenceImage", payload.referenceImage);
+        const response = await apiForm.post<ApiResponse<MarketplaceRequest>>(path, {
+          body: formData,
+        });
+        return response.data ? mapRequest(response.data, resolvedStack) : response.data;
+      }
+
+      const response = await api.post<ApiResponse<MarketplaceRequest>, Record<string, unknown>>(path, {
+        body: bodyFields,
       });
-      return response.data ? mapRequest(response.data, payload.stack ?? stack) : response.data;
+      return response.data ? mapRequest(response.data, resolvedStack) : response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });

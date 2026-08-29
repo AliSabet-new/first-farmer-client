@@ -29,7 +29,6 @@ import {
   formatPrice,
   MARKETPLACE_PROPOSAL_STATUS_LABELS,
   MARKETPLACE_REQUEST_STATUS_LABELS,
-  MARKETPLACE_VISIBILITY_LABELS,
   PRICE_UNIT_LABELS,
   SUPPLIER_ROLE_LABELS,
   categoriesOccupiedByBusiness,
@@ -38,7 +37,6 @@ import { CreateProposalSheet } from "@/features/marketplace/create-proposal-shee
 import {
   MetaRow,
   StatusPill,
-  requestKindLabel,
 } from "@/features/marketplace/components/marketplace-request-card.view";
 import { formatSupplyRequestType } from "@/features/marketplace/components/supply-request-form.shared";
 import {
@@ -215,24 +213,22 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
     !isPriceInquiry && request.productType
       ? formatSupplyRequestType(stack, request.productType)
       : null;
-  const locationLabel = [request.provinceName, request.cityName].filter(Boolean).join("، ");
+  const locationLabel = [request.cityName, request.provinceName].filter(Boolean).join("، ");
   const rolesLabel = request.targetSupplierRoles?.length
     ? request.targetSupplierRoles.map((role) => SUPPLIER_ROLE_LABELS[role]).join("، ")
     : null;
   const deliveryLabel = (() => {
     const mode = request.deliveryMode;
-    // Form currently only collects request validity (activeDays → expiresAt).
-    // deliveryMode defaults to FLEXIBLE and must not be shown as a real delivery choice.
-    // Never use deadlineAt/expiresAt here — those are the bid window, not delivery.
     if (!mode || mode === "FLEXIBLE") return null;
     return MARKETPLACE_DELIVERY_MODE_LABELS[mode] ?? null;
   })();
   const expiresLabel = formatMarketplaceDateTime(request.expiresAt ?? request.deadlineAt);
-  const priceLabel = request.pricePreference
-    ? request.pricePreference === "HAS_PRICE" && request.budgetPrice
-      ? `${MARKETPLACE_PRICE_PREFERENCE_LABELS[request.pricePreference]} · ${formatPrice(request.budgetPrice)}`
-      : MARKETPLACE_PRICE_PREFERENCE_LABELS[request.pricePreference]
-    : null;
+  const priceLabel =
+    request.pricePreference === "HAS_PRICE" && request.budgetPrice
+      ? `${formatPrice(request.budgetPrice)}`
+      : request.pricePreference === "NEGOTIABLE"
+        ? MARKETPLACE_PRICE_PREFERENCE_LABELS.NEGOTIABLE
+        : null;
 
   const inquiryAnswered =
     isPriceInquiry &&
@@ -247,22 +243,17 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
           ? "منقضی"
           : fulfilled
             ? "تکمیل شده"
-            : MARKETPLACE_REQUEST_STATUS_LABELS[request.status];
+            : request.status === "PENDING_ADMIN"
+              ? "در حال بررسی"
+              : MARKETPLACE_REQUEST_STATUS_LABELS[request.status];
 
   const headerMeta = [
-    isPriceInquiry
-      ? isOwner
-        ? "استعلام ارسال‌شده"
-        : "استعلام دریافتی"
-      : isOwner
-        ? "درخواست ارسال‌شده"
-        : "درخواست ورودی",
-    isPriceInquiry ? null : MARKETPLACE_VISIBILITY_LABELS[request.visibility],
-    isPriceInquiry
-      ? null
-      : isOwner
-        ? `${proposals.length.toLocaleString("fa-IR")} پیشنهاد`
-        : null,
+    quantityLabel,
+    locationLabel || null,
+    !isPriceInquiry && request.visibility === "DIRECT" ? "مستقیم" : null,
+    isOwner && !isPriceInquiry && proposals.length > 0
+      ? `${proposals.length.toLocaleString("fa-IR")} پیشنهاد`
+      : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -271,6 +262,32 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
     expired && request.status === "OPEN" ? "EXPIRED" : inquiryAnswered ? "CLOSED" : request.status,
     inquiryAnswered,
     isPriceInquiry,
+  );
+
+  const showRemaining =
+    !isPriceInquiry &&
+    totalQuantity > 0 &&
+    remainingQuantity > 0 &&
+    remainingQuantity < totalQuantity &&
+    (isOwner || fromBusiness || approvalStatus === "APPROVED");
+
+  const productMetaValue = isPriceInquiry
+    ? (request.supplierProduct?.title ?? null)
+    : typeLabel && typeLabel !== displayTitle
+      ? typeLabel
+      : null;
+
+  const showQuantityBlock = !isPriceInquiry && Boolean(quantityLabel || showRemaining);
+  const showProgress = isOwner && !isPriceInquiry && totalQuantity > 0 && acceptedQuantity > 0;
+  const hasMetaRows = Boolean(
+    productMetaValue ||
+      (!isPriceInquiry && locationLabel) ||
+      (!isPriceInquiry && deliveryLabel) ||
+      (!isPriceInquiry && priceLabel) ||
+      (!isPriceInquiry && rolesLabel) ||
+      request.targetBusiness?.name ||
+      (!isPriceInquiry && expiresLabel) ||
+      formatMarketplaceDateTime(request.createdAt),
   );
 
   return (
@@ -293,7 +310,9 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
           </button>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[15px] font-bold leading-6">{displayTitle}</h1>
-            <p className="truncate text-[11px] text-muted-foreground">{headerMeta}</p>
+            {headerMeta ? (
+              <p className="truncate text-[11px] text-muted-foreground">{headerMeta}</p>
+            ) : null}
           </div>
           <StatusPill label={statusLabel} tone={statusTone} />
         </div>
@@ -312,131 +331,84 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
           </div>
         ) : null}
 
-        <section className="rounded-2xl border border-border/80 bg-card p-4 shadow-sm">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <StatusPill
-              label={
-                isPriceInquiry
-                  ? isOwner
-                    ? "استعلام ارسالی"
-                    : "استعلام دریافتی"
-                  : isOwner
-                    ? "درخواست ارسالی"
-                    : fromBusiness
-                      ? "درخواست ورودی"
-                      : "درخواست"
-              }
-              tone="neutral"
-            />
-            {!isPriceInquiry ? (
-              <StatusPill label={requestKindLabel(request)} tone="neutral" />
-            ) : null}
-            {typeLabel ? <StatusPill label={typeLabel} tone="neutral" /> : null}
-            {!isPriceInquiry && request.promotionTier === "PINNED" ? (
-              <StatusPill label="پین" tone="warning" />
-            ) : !isPriceInquiry && request.promotionTier === "QUICK" ? (
-              <StatusPill label="فوری" tone="info" />
-            ) : null}
-          </div>
-
-          {!isPriceInquiry && (quantityLabel || remainingQuantity > 0) ? (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {quantityLabel ? (
-                <StatChip label="مقدار درخواست" value={quantityLabel} />
-              ) : null}
-              {!isPriceInquiry && (isOwner || fromBusiness || approvalStatus === "APPROVED") ? (
-                <StatChip
-                  label="باقی‌مانده"
-                  value={formatMarketplaceQuantity(remainingQuantity, unitLabel)}
-                  accent="emerald"
-                />
-              ) : null}
-            </div>
-          ) : null}
-
-          {isOwner && !isPriceInquiry && totalQuantity > 0 && acceptedQuantity > 0 ? (
-            <div className="mt-4">
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                <span>پیشرفت تأمین</span>
-                <span className="tabular-nums">
-                  {formatMarketplaceQuantity(acceptedQuantity, unitLabel)} از {quantityLabel}
-                </span>
+        {showQuantityBlock || showProgress ? (
+          <section className="rounded-2xl border border-border/80 bg-card p-4 shadow-sm">
+            {showQuantityBlock ? (
+              <div className="flex flex-wrap gap-2">
+                {quantityLabel ? <StatChip label="مقدار" value={quantityLabel} /> : null}
+                {showRemaining ? (
+                  <StatChip
+                    label="باقی‌مانده"
+                    value={formatMarketplaceQuantity(remainingQuantity, unitLabel)}
+                    accent="emerald"
+                  />
+                ) : null}
               </div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary transition-all"
-                  style={{ width: `${fulfillmentProgress}%` }}
-                />
+            ) : null}
+
+            {showProgress ? (
+              <div className={cn(showQuantityBlock ? "mt-4" : undefined)}>
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                  <span>پیشرفت تأمین</span>
+                  <span className="tabular-nums">
+                    {formatMarketplaceQuantity(acceptedQuantity, unitLabel)} از {quantityLabel}
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full rounded-full bg-primary transition-all"
+                    style={{ width: `${fulfillmentProgress}%` }}
+                  />
+                </div>
               </div>
-            </div>
-          ) : null}
+            ) : null}
+          </section>
+        ) : null}
 
-          {fromBusiness && !isOwner && !isPriceInquiry && canPropose ? (
-            <p className="mt-3 rounded-xl bg-emerald-500/8 px-3 py-2.5 text-[12px] leading-5 text-emerald-900">
-              این درخواست هنوز باز است — می‌توانید پیشنهاد قیمت و مقدار قابل تأمین ثبت کنید.
-            </p>
-          ) : null}
-        </section>
-
-        <section className="space-y-1.5 rounded-2xl bg-muted/40 px-3 py-3">
-          {isPriceInquiry || request.supplierProduct?.title || request.productType ? (
-            <MetaRow
-              icon={<Package className="size-3.5" />}
-              label={stack === "INPUTS" ? "نهاده" : "محصول"}
-              value={
-                request.supplierProduct?.title ??
-                displayTitle ??
-                formatSupplyRequestType(stack, request.productType) ??
-                request.productType ??
-                "—"
-              }
-            />
-          ) : null}
-          {!isPriceInquiry && locationLabel ? (
-            <MetaRow icon={<MapPin className="size-3.5" />} label="محل تحویل" value={locationLabel} />
-          ) : null}
-          {!isPriceInquiry && deliveryLabel ? (
-            <MetaRow icon={<Truck className="size-3.5" />} label="ترجیح تحویل" value={deliveryLabel} />
-          ) : null}
-          {!isPriceInquiry && priceLabel ? (
-            <MetaRow icon={<Package className="size-3.5" />} label="وضعیت قیمت" value={priceLabel} />
-          ) : null}
-          {!isPriceInquiry && rolesLabel ? (
-            <MetaRow
-              icon={<Store className="size-3.5" />}
-              label="تأمین‌کنندگان هدف"
-              value={rolesLabel}
-            />
-          ) : null}
-          {request.targetBusiness?.name ? (
-            <MetaRow
-              icon={<Store className="size-3.5" />}
-              label={isPriceInquiry ? "تأمین‌کننده" : "تأمین‌کننده هدف"}
-              value={request.targetBusiness.name}
-            />
-          ) : null}
-          {formatMarketplaceDateTime(request.createdAt) ? (
-            <MetaRow
-              icon={<CalendarClock className="size-3.5" />}
-              label="ثبت"
-              value={formatMarketplaceDateTime(request.createdAt)!}
-            />
-          ) : null}
-          {!isPriceInquiry && expiresLabel ? (
-            <MetaRow
-              icon={<Clock className="size-3.5" />}
-              label="مهلت دریافت پیشنهاد"
-              value={expiresLabel}
-            />
-          ) : null}
-          {isOwner && !isPriceInquiry ? (
-            <MetaRow
-              icon={<Package className="size-3.5" />}
-              label="پیشنهادها"
-              value={`${proposals.length.toLocaleString("fa-IR")} مورد`}
-            />
-          ) : null}
-        </section>
+        {hasMetaRows ? (
+          <section className="space-y-1.5 rounded-2xl bg-muted/40 px-3 py-3">
+            {productMetaValue ? (
+              <MetaRow
+                icon={<Package className="size-3.5" />}
+                label={stack === "INPUTS" ? "دسته" : "نوع"}
+                value={productMetaValue}
+              />
+            ) : null}
+            {!isPriceInquiry && locationLabel ? (
+              <MetaRow icon={<MapPin className="size-3.5" />} label="محل تحویل" value={locationLabel} />
+            ) : null}
+            {!isPriceInquiry && deliveryLabel ? (
+              <MetaRow icon={<Truck className="size-3.5" />} label="ترجیح تحویل" value={deliveryLabel} />
+            ) : null}
+            {!isPriceInquiry && priceLabel ? (
+              <MetaRow icon={<Package className="size-3.5" />} label="بودجه" value={priceLabel} />
+            ) : null}
+            {!isPriceInquiry && rolesLabel ? (
+              <MetaRow
+                icon={<Store className="size-3.5" />}
+                label="تأمین‌کنندگان هدف"
+                value={rolesLabel}
+              />
+            ) : null}
+            {request.targetBusiness?.name ? (
+              <MetaRow
+                icon={<Store className="size-3.5" />}
+                label={isPriceInquiry ? "تأمین‌کننده" : "تأمین‌کننده هدف"}
+                value={request.targetBusiness.name}
+              />
+            ) : null}
+            {!isPriceInquiry && expiresLabel ? (
+              <MetaRow icon={<Clock className="size-3.5" />} label="مهلت پیشنهاد" value={expiresLabel} />
+            ) : null}
+            {formatMarketplaceDateTime(request.createdAt) ? (
+              <MetaRow
+                icon={<CalendarClock className="size-3.5" />}
+                label="ثبت"
+                value={formatMarketplaceDateTime(request.createdAt)!}
+              />
+            ) : null}
+          </section>
+        ) : null}
 
         {request.description ? (
           <section className="rounded-2xl border border-border/60 bg-card px-4 py-3.5 shadow-sm">
@@ -522,7 +494,11 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
                             ) : null}
                             {!isPriceInquiry && proposal.availableQty ? (
                               <p className="text-[12px] text-muted-foreground">
-                                مقدار {formatMarketplaceQuantity(proposal.availableQty, unitLabel)}
+                                مقدار{" "}
+                                {formatMarketplaceQuantity(
+                                  proposal.availableQty,
+                                  unitLabel || proposalUnitLabel(proposal.unit),
+                                )}
                               </p>
                             ) : null}
                             {formatMarketplaceDateTime(proposal.createdAt) ? (
@@ -618,7 +594,11 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
                         ) : null}
                         {!isPriceInquiry && mine.availableQty ? (
                           <p className="text-[12px] text-muted-foreground">
-                            مقدار {formatMarketplaceQuantity(mine.availableQty, unitLabel)}
+                            مقدار{" "}
+                            {formatMarketplaceQuantity(
+                              mine.availableQty,
+                              unitLabel || proposalUnitLabel(mine.unit),
+                            )}
                           </p>
                         ) : null}
                       </div>

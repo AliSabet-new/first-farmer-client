@@ -61,22 +61,37 @@ const labelTransactionTypes = (values: string[]) =>
 
 const labelCooperationTypes = (values: string[]) =>
   parseActivityScopes(values)
-    .filter((value): value is keyof typeof SUPPLIER_COOPERATION_TYPE_LABELS =>
-      value in SUPPLIER_COOPERATION_TYPE_LABELS,
-    )
-    .map((value) => SUPPLIER_COOPERATION_TYPE_LABELS[value])
+    .filter((value) => value in SUPPLIER_COOPERATION_TYPE_LABELS)
+    .map((value) => SUPPLIER_COOPERATION_TYPE_LABELS[value] ?? value)
     .join("، ");
 
 const labelPaymentTerms = (values: string[]) =>
   parseActivityScopes(values)
-    .filter((value): value is keyof typeof SUPPLIER_PAYMENT_TERM_LABELS =>
-      value in SUPPLIER_PAYMENT_TERM_LABELS,
-    )
-    .map((value) => SUPPLIER_PAYMENT_TERM_LABELS[value])
+    .filter((value) => value in SUPPLIER_PAYMENT_TERM_LABELS)
+    .map((value) => SUPPLIER_PAYMENT_TERM_LABELS[value] ?? value)
     .join("، ");
 
+const asKindPayload = (value: unknown): Record<string, unknown> | null => {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
+};
+
 const resolveScopeGroups = (detail?: SupplierApplication | null) => {
-  const payload = detail?.kindPayload;
+  const payload = asKindPayload(detail?.kindPayload);
   const split = splitActivityScopes(
     parseActivityScopes([
       ...asStringList(detail?.transactionTypes ?? payload?.transactionTypes),
@@ -259,7 +274,13 @@ export const AdminSupplierApplicationsPage = ({
   const rows = listQuery.data?.data ?? [];
   const pagination = listQuery.data?.pagination;
   const detail = detailQuery.data;
-  const interestTags = asStringList(detail?.interestTags);
+  const kindPayload = asKindPayload(detail?.kindPayload);
+  const interestTags = asStringList(
+    detail?.interestTags ?? kindPayload?.interestTags,
+  );
+  const supplierRoles = asStringList(
+    detail?.supplierRoles ?? kindPayload?.roles,
+  );
   const documents = Array.isArray(detail?.documents) ? detail.documents : [];
 
   return (
@@ -429,8 +450,8 @@ export const AdminSupplierApplicationsPage = ({
             {detail.description ? <p className="text-muted-foreground">{detail.description}</p> : null}
             {detail.coverageNotes ? <InfoRow label="پوشش" value={detail.coverageNotes} /> : null}
             {detail.coverageNotes ? <InfoRow label="پوشش" value={detail.coverageNotes} /> : null}
-            {asStringList(detail?.supplierRoles).length > 0 ? (
-              <InfoRow label="زمینه فعالیت" value={labelRoles(asStringList(detail?.supplierRoles))} />
+            {supplierRoles.length > 0 ? (
+              <InfoRow label="زمینه فعالیت" value={labelRoles(supplierRoles)} />
             ) : null}
             {(() => {
               const scopes = resolveScopeGroups(detail);
@@ -458,8 +479,11 @@ export const AdminSupplierApplicationsPage = ({
               );
             })()}
             {detail.whatsappPhone ? <InfoRow label="واتساپ" value={detail.whatsappPhone} /> : null}
-            {detail.yearsOfExperience != null ? (
-              <InfoRow label="سابقه" value={`${detail.yearsOfExperience} سال`} />
+            {(detail.yearsOfExperience ?? kindPayload?.yearsOfExperience) != null ? (
+              <InfoRow
+                label="سابقه"
+                value={`${detail.yearsOfExperience ?? kindPayload?.yearsOfExperience} سال`}
+              />
             ) : null}
             {detail.websiteUrl ? <InfoRow label="وب‌سایت" value={detail.websiteUrl} /> : null}
             {detail.instagramUrl ? <InfoRow label="اینستاگرام" value={detail.instagramUrl} /> : null}

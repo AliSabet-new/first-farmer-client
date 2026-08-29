@@ -123,6 +123,8 @@ export const clearNavigationStack = (): void => {
  * Record a forward navigation (or initial land).
  * If the entry already exists earlier in the stack, truncate to it
  * (prevents manage → edit → push(manage) loops).
+ * Query-only changes on the same pathname (tabs / filters) replace the tip
+ * instead of growing the stack — so header back leaves the page, not the tab.
  */
 export const recordNavigationEntry = (rawEntry: string): void => {
   const entry = normalizeNavigationEntry(rawEntry);
@@ -140,6 +142,8 @@ export const recordNavigationEntry = (rawEntry: string): void => {
     // Never re-append a page we just left (avoids manage↔edit growth races).
     if (stack.length === 0) {
       writeStack([entry]);
+    } else if (navigationPathOnly(stack[stack.length - 1]!) === navigationPathOnly(entry)) {
+      writeStack([...stack.slice(0, -1), entry]);
     } else if (stack[stack.length - 1] !== entry) {
       writeStack([...stack, entry]);
     }
@@ -154,7 +158,14 @@ export const recordNavigationEntry = (rawEntry: string): void => {
     return;
   }
 
-  if (stack[stack.length - 1] === entry) return;
+  const tip = stack[stack.length - 1];
+  if (tip === entry) return;
+  // Same route, different query (tab/filter) — update tip, don't push.
+  if (tip && navigationPathOnly(tip) === navigationPathOnly(entry)) {
+    writeStack([...stack.slice(0, -1), entry]);
+    return;
+  }
+
   stack.push(entry);
   writeStack(stack);
 };
@@ -205,6 +216,16 @@ export const navigateInAppBack = (
 
   popCurrentAndStaleChildren();
 
+  // Drop leftover tab/filter variants of the page we are leaving
+  // (legacy stacks recorded before query-only tip replacement).
+  const currentPath = navigationPathOnly(current);
+  while (
+    stack.length > 0 &&
+    navigationPathOnly(stack[stack.length - 1]!) === currentPath
+  ) {
+    stack.pop();
+  }
+
   let target = popSkippedBackTargets(stack, current);
   writeStack(stack);
 
@@ -240,13 +261,20 @@ export const canNavigateBackInApp = (): boolean => {
   while (
     withoutCurrent.length > 0 &&
     withoutCurrent[withoutCurrent.length - 1] !== current &&
-    isPathUnder(current, withoutCurrent[withoutCurrent.length - 1])
+    isPathUnder(current, withoutCurrent[withoutCurrent.length - 1]!)
   ) {
     withoutCurrent.pop();
   }
   while (
     withoutCurrent.length > 0 &&
     withoutCurrent[withoutCurrent.length - 1] === current
+  ) {
+    withoutCurrent.pop();
+  }
+  const currentPath = navigationPathOnly(current);
+  while (
+    withoutCurrent.length > 0 &&
+    navigationPathOnly(withoutCurrent[withoutCurrent.length - 1]!) === currentPath
   ) {
     withoutCurrent.pop();
   }

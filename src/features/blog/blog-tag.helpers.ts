@@ -1,0 +1,51 @@
+import type { BlogTagApiItem } from "@/features/blog/api/blog.types";
+
+const slugOf = (tag: BlogTagApiItem) => tag.slug?.toLowerCase() ?? "";
+const nameOf = (tag: BlogTagApiItem) => tag.name?.toLowerCase() ?? "";
+
+export const isNewsTag = (tag: BlogTagApiItem) => {
+  const slug = slugOf(tag);
+  const name = nameOf(tag);
+  return slug.includes("khabar") || slug.includes("news") || name.includes("خبر");
+};
+
+export const isPodcastTag = (tag: BlogTagApiItem) => {
+  const slug = slugOf(tag);
+  const name = nameOf(tag);
+  return slug.includes("podcast") || name.includes("پادکست");
+};
+
+export const isExperienceTag = (tag: BlogTagApiItem) => {
+  const slug = slugOf(tag);
+  const name = nameOf(tag);
+  return slug.includes("experience") || slug.includes("tajrobe") || name.includes("تجربه");
+};
+
+export const sortMagazineTags = (tags: BlogTagApiItem[]) =>
+  [...tags].sort((a, b) => {
+    const sortDiff = (b.sortOrder ?? 0) - (a.sortOrder ?? 0);
+    if (sortDiff !== 0) return sortDiff;
+    const boldDiff = Number(Boolean(b.isBold)) - Number(Boolean(a.isBold));
+    if (boldDiff !== 0) return boldDiff;
+    return (b.postCount ?? 0) - (a.postCount ?? 0);
+  });
+
+export const pickNewsTag = (tags: BlogTagApiItem[]) =>
+  tags.find(isNewsTag) ?? tags[0] ?? null;
+
+export const pickExperienceTag = (tags: BlogTagApiItem[]) =>
+  tags.find(isExperienceTag) ?? null;
+
+export const pickPodcastTag = (tags: BlogTagApiItem[]) =>
+  tags.find(isPodcastTag) ?? null;
+
+/** Tags shown in the 2-col grid — excludes news, experience, podcast hero slots. */
+export const gridMagazineTags = (
+  tags: BlogTagApiItem[],
+  reserved: BlogTagApiItem[],
+) => {
+  const reservedIds = new Set(reserved.map((tag) => tag.id));
+  return sortMagazineTags(tags).filter(
+    (tag) => !reservedIds.has(tag.id) && !isPodcastTag(tag) && (tag.postCount ?? 0) > 0,
+  );
+};

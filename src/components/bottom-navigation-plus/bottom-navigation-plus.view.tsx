@@ -34,7 +34,7 @@ import type { BottomNavigationPlusProps } from "@/components/bottom-navigation-p
 const NEW_ITEM_ROUTES: Record<BottomNavigationPlusProps["type"], string> = {
   land: "/products/new",
   ads: "/ads/new",
-  video: "/videos/new",
+  video: "/user/fun",
 };
 
 const CREATE_LABELS: Record<BottomNavigationPlusProps["type"], string> = {

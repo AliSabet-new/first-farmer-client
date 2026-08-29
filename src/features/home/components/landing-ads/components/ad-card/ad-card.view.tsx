@@ -47,7 +47,7 @@ export const AdCard = ({ item, priority = false }: AdCardProps) => {
         ) : null}
 
         {hasDiscount ? (
-          <span className="absolute inset-e-2 top-1.5 z-10 rounded-md bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
+          <span className="absolute inset-e-2 top-1.5 z-10 rounded-md bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
             {item.discountPercent}%
           </span>
         ) : null}
@@ -96,7 +96,7 @@ export const AdCard = ({ item, priority = false }: AdCardProps) => {
             ) : hasDiscount ? (
               <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
                 <span
-                  className="text-[12px] font-extrabold text-rose-600 tabular-nums"
+                  className="text-[12px] font-extrabold text-red-600 tabular-nums"
                   dir="ltr"
                 >
                   {item.discountedPriceLabel}

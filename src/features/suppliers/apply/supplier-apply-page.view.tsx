@@ -81,10 +81,12 @@ import {
   INPUTS_ACTIVITY_CATEGORY_LABELS,
   INPUTS_SUPPLIER_ROLE_GROUPS,
   INPUTS_SUPPLIER_ROLE_LABELS,
+  PRODUCT_ACTIVITY_CATEGORIES,
+  PRODUCT_ACTIVITY_CATEGORY_LABELS,
   PRODUCT_SUPPLIER_ROLE_GROUPS,
   PRODUCT_SUPPLIER_ROLE_LABELS,
-  ALL_SUPPLIER_TRANSACTION_TYPE_LABELS,
-  getSupplierTransactionTypes,
+  SUPPLIER_COOPERATION_TYPE_LABELS,
+  SUPPLIER_COOPERATION_TYPES,
   SUPPLIER_PAYMENT_TERM_LABELS,
   SUPPLIER_PAYMENT_TERMS,
 } from "@/features/suppliers/apply/supplier-apply.constants";
@@ -237,6 +239,7 @@ export const SupplierApplyPageView = () => {
       supplierRoles: [],
       activityCategories: [],
       transactionTypes: [],
+      cooperationTypes: [],
       paymentTerms: [],
       interestTags: [],
       specialtyProduct: "",
@@ -304,10 +307,24 @@ export const SupplierApplyPageView = () => {
         label: INPUTS_ACTIVITY_CATEGORY_LABELS[id],
       }));
     }
-    return productRootCategories.map((category) => ({
-      id: category.slug,
-      label: category.name,
+
+    const fixed = PRODUCT_ACTIVITY_CATEGORIES.map((id) => ({
+      id,
+      label: PRODUCT_ACTIVITY_CATEGORY_LABELS[id],
     }));
+    const fixedIds = new Set<string>(fixed.map((item) => item.id));
+    const fixedLabels = new Set(fixed.map((item) => item.label));
+    const fromCatalog = productRootCategories
+      .filter(
+        (category) =>
+          !fixedIds.has(category.slug) && !fixedLabels.has(category.name),
+      )
+      .map((category) => ({
+        id: category.slug,
+        label: category.name,
+      }));
+
+    return [...fixed, ...fromCatalog];
   }, [applicationKind, productRootCategories]);
 
   const activityCategoryLabelById = useMemo(() => {
@@ -318,13 +335,14 @@ export const SupplierApplyPageView = () => {
     return labels;
   }, [activityCategoryOptions]);
 
-  const transactionTypeOptions = useMemo(() => {
-    const types = getSupplierTransactionTypes(applicationKind);
-    return types.map((id) => ({
-      id,
-      label: ALL_SUPPLIER_TRANSACTION_TYPE_LABELS[id] ?? id,
-    }));
-  }, [applicationKind]);
+  const cooperationTypeOptions = useMemo(
+    () =>
+      SUPPLIER_COOPERATION_TYPES.map((id) => ({
+        id,
+        label: SUPPLIER_COOPERATION_TYPE_LABELS[id],
+      })),
+    [],
+  );
 
   const paymentTermOptions = useMemo(
     () =>
@@ -427,11 +445,11 @@ export const SupplierApplyPageView = () => {
         existing.longitude != null ? Number(existing.longitude) : undefined,
       supplierRoles,
       activityCategories: asStringList(payload?.activityCategories),
-      transactionTypes: asStringList(payload?.transactionTypes).slice(
-        0,
-        applicationKind === "INPUTS" ? 1 : 4,
+      transactionTypes: [],
+      cooperationTypes: asStringList(
+        payload?.cooperationTypes ?? existing.cooperationTypes,
       ),
-      paymentTerms: asStringList(payload?.paymentTerms).slice(0, 3),
+      paymentTerms: asStringList(payload?.paymentTerms),
       interestTags:
         applicationKind === "PRODUCT"
           ? asStringList(payload?.interestTags ?? existing.interestTags)
@@ -487,19 +505,6 @@ export const SupplierApplyPageView = () => {
   useEffect(() => {
     if (!prefilled || applicationKind !== "PRODUCT") return;
 
-    if (productRootCategories.length > 0) {
-      const current = form.getValues("activityCategories");
-      const normalized = normalizeCategorySelections(
-        current,
-        productRootCategories,
-      );
-      if (normalized.join("|") !== current.join("|")) {
-        form.setValue("activityCategories", normalized, {
-          shouldValidate: true,
-        });
-      }
-    }
-
     if (productLeafCategories.length > 0) {
       const current = form.getValues("interestTags");
       const normalized = normalizeCategorySelections(
@@ -510,13 +515,7 @@ export const SupplierApplyPageView = () => {
         form.setValue("interestTags", normalized, { shouldValidate: true });
       }
     }
-  }, [
-    applicationKind,
-    form,
-    prefilled,
-    productLeafCategories,
-    productRootCategories,
-  ]);
+  }, [applicationKind, form, prefilled, productLeafCategories]);
 
   const correctionNote = useMemo(() => {
     if (!existing) return null;
@@ -573,7 +572,7 @@ export const SupplierApplyPageView = () => {
       schemaVersion: 1 as const,
       roles: values.supplierRoles,
       activityCategories: values.activityCategories,
-      transactionTypes: values.transactionTypes,
+      cooperationTypes: values.cooperationTypes,
       paymentTerms: values.paymentTerms,
       coverageProvinceIds: values.coverageProvinceIds,
       coverageNationwide: values.coverageNationwide,
@@ -960,19 +959,18 @@ export const SupplierApplyPageView = () => {
 
               <FormField
                 control={form.control}
-                name="transactionTypes"
+                name="cooperationTypes"
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
                       <ChipSearchMultiSelect
-                        label="نوع معامله"
+                        label="نوع همکاری با خریداران"
                         required
-                        placeholder="انتخاب نوع معامله"
-                        options={transactionTypeOptions}
+                        placeholder="انتخاب نوع همکاری"
+                        options={cooperationTypeOptions}
                         value={field.value}
                         onChange={field.onChange}
                         disabled={isPending}
-                        maxItems={applicationKind === "INPUTS" ? 1 : undefined}
                       />
                     </FormControl>
                     <FormMessage />
@@ -1263,19 +1261,23 @@ export const SupplierApplyPageView = () => {
                           ? (INPUTS_ACTIVITY_CATEGORY_LABELS[
                               item as keyof typeof INPUTS_ACTIVITY_CATEGORY_LABELS
                             ] ?? item)
-                          : (activityCategoryLabelById.get(item) ?? item),
+                          : (PRODUCT_ACTIVITY_CATEGORY_LABELS[
+                              item as keyof typeof PRODUCT_ACTIVITY_CATEGORY_LABELS
+                            ] ??
+                            activityCategoryLabelById.get(item) ??
+                            item),
                       )
                       .join("، ") || "—"
                   }
                 />
                 <ReviewRow
-                  label="نوع معامله"
+                  label="نوع همکاری با خریداران"
                   value={
                     form
-                      .getValues("transactionTypes")
+                      .getValues("cooperationTypes")
                       .map(
                         (item) =>
-                          ALL_SUPPLIER_TRANSACTION_TYPE_LABELS[item] ?? item,
+                          SUPPLIER_COOPERATION_TYPE_LABELS[item] ?? item,
                       )
                       .join("، ") || "—"
                   }
@@ -1287,9 +1289,7 @@ export const SupplierApplyPageView = () => {
                       .getValues("paymentTerms")
                       .map(
                         (item) =>
-                          SUPPLIER_PAYMENT_TERM_LABELS[
-                            item as keyof typeof SUPPLIER_PAYMENT_TERM_LABELS
-                          ] ?? item,
+                          SUPPLIER_PAYMENT_TERM_LABELS[item] ?? item,
                       )
                       .join("، ") || "—"
                   }

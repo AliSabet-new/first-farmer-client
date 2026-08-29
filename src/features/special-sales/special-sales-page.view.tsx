@@ -386,7 +386,7 @@ const SpecialSalesPageInner = () => {
   const goBack = useNavigateBack("/");
   const [tabParam, setTabParam] = useQueryState(
     "tab",
-    parseAsString.withDefault("products"),
+    parseAsString.withDefault("products").withOptions({ history: "replace", shallow: true }),
   );
   const [hideBanner] = useQueryState(
     "hideBanner",

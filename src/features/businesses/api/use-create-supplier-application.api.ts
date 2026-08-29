@@ -27,6 +27,7 @@ export type CreateSupplierApplicationPayload = {
     roles: string[];
     activityCategories: string[];
     transactionTypes?: string[];
+    cooperationTypes?: string[];
     paymentTerms?: string[];
     coverageProvinceIds: number[];
     coverageNationwide: boolean;

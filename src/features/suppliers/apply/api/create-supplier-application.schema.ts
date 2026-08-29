@@ -5,10 +5,10 @@ import type { BusinessKind } from "@/features/businesses/business-kind";
 import {
   INPUTS_ACTIVITY_CATEGORIES,
   INPUTS_SUPPLIER_ROLES,
-  INPUTS_SUPPLIER_TRANSACTION_TYPES,
+  PRODUCT_ACTIVITY_CATEGORIES,
   PRODUCT_SUPPLIER_ROLES,
+  SUPPLIER_COOPERATION_TYPES,
   SUPPLIER_PAYMENT_TERMS,
-  SUPPLIER_TRANSACTION_TYPES,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 
 export const SUPPLIER_APPLY_STEPS = [
@@ -24,7 +24,9 @@ export type SupplierApplyStepId = (typeof SUPPLIER_APPLY_STEPS)[number]["id"];
 const PRODUCT_ROLE_SET = new Set<string>(PRODUCT_SUPPLIER_ROLES);
 const INPUTS_ROLE_SET = new Set<string>(INPUTS_SUPPLIER_ROLES);
 const INPUTS_CATEGORY_SET = new Set<string>(INPUTS_ACTIVITY_CATEGORIES);
+const PRODUCT_CATEGORY_SET = new Set<string>(PRODUCT_ACTIVITY_CATEGORIES);
 const PAYMENT_TERM_SET = new Set<string>(SUPPLIER_PAYMENT_TERMS);
+const COOPERATION_TYPE_SET = new Set<string>(SUPPLIER_COOPERATION_TYPES);
 
 export const supplierApplySchema = z
   .object({
@@ -59,6 +61,7 @@ export const supplierApplySchema = z
       .array(z.string().trim().min(1).max(80))
       .min(1, "حداقل یک دسته فعالیت انتخاب کنید"),
     transactionTypes: z.array(z.string()).default([]),
+    cooperationTypes: z.array(z.string()).default([]),
     paymentTerms: z.array(z.string()).default([]),
     interestTags: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
     specialtyProduct: z.string().trim().max(80).optional(),
@@ -103,9 +106,6 @@ export const createSupplierApplySchema = (
 ) =>
   supplierApplySchema.superRefine((data, ctx) => {
     const roleSet = kind === "INPUTS" ? INPUTS_ROLE_SET : PRODUCT_ROLE_SET;
-    const transactionTypeSet = new Set<string>(
-      kind === "INPUTS" ? INPUTS_SUPPLIER_TRANSACTION_TYPES : SUPPLIER_TRANSACTION_TYPES,
-    );
     if (data.supplierRoles.some((role) => !roleSet.has(role))) {
       ctx.addIssue({
         code: "custom",
@@ -120,29 +120,33 @@ export const createSupplierApplySchema = (
         path: ["activityCategories"],
       });
     }
-    if (
-      kind === "PRODUCT" &&
-      options?.productCategorySlugs &&
-      options.productCategorySlugs.size > 0 &&
-      data.activityCategories.some((item) => !options.productCategorySlugs!.has(item))
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        message: "حوزه فعالیت انتخاب‌شده معتبر نیست",
-        path: ["activityCategories"],
-      });
+    if (kind === "PRODUCT") {
+      const allowed = new Set<string>([
+        ...PRODUCT_CATEGORY_SET,
+        ...(options?.productCategorySlugs ?? []),
+      ]);
+      if (
+        allowed.size > 0 &&
+        data.activityCategories.some((item) => !allowed.has(item))
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          message: "حوزه فعالیت انتخاب‌شده معتبر نیست",
+          path: ["activityCategories"],
+        });
+      }
     }
-    if (data.transactionTypes.length === 0) {
+    if (data.cooperationTypes.length === 0) {
       ctx.addIssue({
         code: "custom",
-        message: "حداقل یک نوع معامله را انتخاب کنید",
-        path: ["transactionTypes"],
+        message: "حداقل یک نوع همکاری را انتخاب کنید",
+        path: ["cooperationTypes"],
       });
-    } else if (data.transactionTypes.some((item) => !transactionTypeSet.has(item))) {
+    } else if (data.cooperationTypes.some((item) => !COOPERATION_TYPE_SET.has(item))) {
       ctx.addIssue({
         code: "custom",
-        message: "نوع معامله انتخاب‌شده معتبر نیست",
-        path: ["transactionTypes"],
+        message: "نوع همکاری انتخاب‌شده معتبر نیست",
+        path: ["cooperationTypes"],
       });
     }
     if (data.paymentTerms.length === 0) {
@@ -175,7 +179,7 @@ export const SUPPLIER_APPLY_STEP_FIELDS: Record<
   activity: [
     "supplierRoles",
     "activityCategories",
-    "transactionTypes",
+    "cooperationTypes",
     "paymentTerms",
     "interestTags",
     "specialtyProduct",
@@ -211,7 +215,7 @@ export const isSupplierApplyStepReady = (
       return (
         values.supplierRoles.length > 0 &&
         values.activityCategories.length > 0 &&
-        values.transactionTypes.length > 0 &&
+        values.cooperationTypes.length > 0 &&
         values.paymentTerms.length > 0 &&
         (values.coverageNationwide ||
           values.coverageExport ||

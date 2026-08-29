@@ -93,16 +93,13 @@ export const OwnerProductCard = ({
             <p className="text-[15px] font-bold text-slate-900">توافقی</p>
           ) : hasDiscount ? (
             <div className="flex flex-wrap items-center justify-start gap-1.5">
-              <span
-                className="inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-bold text-white"
-                style={{ backgroundColor: ACCENT }}
-              >
+              <span className="inline-flex items-center rounded-md bg-red-500 px-1.5 py-0.5 text-[11px] font-bold text-white">
                 {item.discountPercent!.toLocaleString("fa-IR")}٪
               </span>
-              <span className="text-[13px] text-gray-400 line-through ">
+              <span className="text-[13px] text-gray-400 line-through">
                 {item.priceLabel}
               </span>
-              <span className="text-[15px] font-extrabold text-primary ">
+              <span className="text-[15px] font-extrabold text-red-600">
                 {item.discountedPriceLabel}
                 <span className="mr-0.5 text-[11px] font-medium text-slate-700">
                   تومان

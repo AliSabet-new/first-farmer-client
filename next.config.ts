@@ -64,8 +64,8 @@ const storageRemotePatterns = (() => {
     "http://localhost:5000",
     "http://127.0.0.1:3000",
     "http://127.0.0.1:5000",
-    "http://10.212.162.48:3000",
-    "http://10.212.162.48:3000",
+    "http://192.168.1.108:3000",
+    "http://192.168.1.108:3000",
   ]) {
     pushRemotePattern(patterns, candidate);
   }
@@ -74,12 +74,8 @@ const storageRemotePatterns = (() => {
 })();
 
 const nextConfig: NextConfig = {
-  // reactCompiler: true,
-  allowedDevOrigins: ["10.212.162.48"],
-  // experimental: {
-  //   // Production `next start` buffers proxy/rewrite bodies; phone photos exceed the default.
-  //   proxyClientMaxBodySize: "15mb",
-  // },
+  allowedDevOrigins: ["192.168.1.108"],
+
   async rewrites() {
     return [
       {
@@ -94,9 +90,10 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      // Legacy singular upload path → unified under /videos
-      { source: "/video/new", destination: "/videos/new", permanent: true },
-      { source: "/fun/user", destination: "/videos/new", permanent: true },
+      // Legacy video upload paths (avalkeshavarz-4) → /user/fun
+      { source: "/video/new", destination: "/user/fun", permanent: true },
+      { source: "/fun/user", destination: "/user/fun", permanent: true },
+      { source: "/videos/new", destination: "/user/fun", permanent: true },
     ];
   },
   images: {

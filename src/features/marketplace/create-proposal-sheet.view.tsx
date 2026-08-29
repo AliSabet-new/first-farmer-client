@@ -62,18 +62,19 @@ export const CreateProposalSheet = ({
 }: CreateProposalSheetProps) => {
   const { mutate: createProposal, isPending } = useCreateProposal(stack);
   const unitOptions = stack === "INPUTS" ? INPUTS_QUANTITY_UNITS : QUANTITY_UNITS;
-  const requestUnit =
+  const defaultUnit =
     unit && unitOptions.some((option) => option.id === unit)
       ? unit
       : unitOptions[0]!.id;
-  /** Bid unit must match request unit — only expose that option. */
-  const lockedUnits = useMemo(
-    () => unitOptions.filter((option) => option.id === requestUnit),
-    [unitOptions, requestUnit],
-  );
+  const requestUnit =
+    unit && unitOptions.some((option) => option.id === unit) ? unit : defaultUnit;
 
   const [businessId, setBusinessId] = useState(businesses[0]?.id ?? 0);
   const [price, setPrice] = useState<number | undefined>();
+  /** Price-per-unit sent as bid `unit` — independent from request / qty unit. */
+  const [priceUnit, setPriceUnit] = useState<PriceUnit>(defaultUnit);
+  /** Quantity entry unit — converted to request unit before submit for remaining checks. */
+  const [qtyUnit, setQtyUnit] = useState<PriceUnit>(defaultUnit);
   const [message, setMessage] = useState("");
   const [deliveryDays, setDeliveryDays] = useState("");
   const [availableQty, setAvailableQty] = useState<number | undefined>();
@@ -81,10 +82,10 @@ export const CreateProposalSheet = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const maxQty = toQuantityNumber(remainingQuantity);
-  const unitLabel = PRICE_UNIT_LABELS[requestUnit] || undefined;
+  const requestUnitLabel = PRICE_UNIT_LABELS[requestUnit] || undefined;
   const remainingLabel =
     maxQty > 0
-      ? formatMarketplaceQuantity(maxQty, isPriceInquiry ? undefined : unitLabel)
+      ? formatMarketplaceQuantity(maxQty, isPriceInquiry ? undefined : requestUnitLabel)
       : null;
 
   const previews = useMemo(
@@ -101,10 +102,12 @@ export const CreateProposalSheet = ({
   useEffect(() => {
     if (!open) return;
     setBusinessId(businesses[0]?.id ?? 0);
+    setPriceUnit(defaultUnit);
+    setQtyUnit(defaultUnit);
     setPrice(undefined);
     setAvailableQty(maxQty > 0 ? maxQty : undefined);
     setImages([]);
-  }, [open, businesses, maxQty]);
+  }, [open, businesses, maxQty, defaultUnit]);
 
   const addImages = (fileList: FileList | null) => {
     if (!fileList?.length) return;
@@ -123,10 +126,19 @@ export const CreateProposalSheet = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const qty = availableQty ?? 0;
+    const qtyEntered = availableQty ?? 0;
     if (!price || !businessId) return;
-    if (!isPriceInquiry && (!Number.isFinite(qty) || qty <= 0)) return;
+    if (!isPriceInquiry && (!Number.isFinite(qtyEntered) || qtyEntered <= 0)) return;
 
+    // Remaining qty is tracked in the request unit; convert when units differ.
+    const qtyInRequestUnit = isPriceInquiry
+      ? qtyEntered
+      : convertQuantity(qtyEntered, qtyUnit, requestUnit);
+    if (!isPriceInquiry && qtyInRequestUnit == null) {
+      toast.error("واحد مقدار با واحد درخواست سازگار نیست. واحد مقدار را تغییر دهید.");
+      return;
+    }
+    const qty = isPriceInquiry ? qtyEntered : (qtyInRequestUnit as number);
     if (!isPriceInquiry && maxQty > 0 && qty > maxQty) {
       toast.error(`مقدار نباید از باقی‌مانده درخواست (${remainingLabel}) بیشتر باشد.`);
       return;
@@ -137,7 +149,7 @@ export const CreateProposalSheet = ({
         requestId,
         businessId,
         price,
-        unit: requestUnit,
+        unit: priceUnit,
         message: message.trim() || undefined,
         deliveryDays: deliveryDays ? Number(deliveryDays) : undefined,
         availableQty: Number.isFinite(qty) && qty > 0 ? qty : undefined,
@@ -211,16 +223,12 @@ export const CreateProposalSheet = ({
             <Field label="قیمت پیشنهادی">
               <ProductPriceUnitInput
                 value={price}
-                unit={requestUnit}
-                units={lockedUnits}
+                unit={priceUnit}
+                units={unitOptions}
                 disabled={isPending}
-                hint={
-                  unitLabel
-                    ? `قیمت به تومان برای هر ${unitLabel}`
-                    : "قیمت به تومان برای هر واحد درخواست"
-                }
+                hint="قیمت به تومان برای هر واحد انتخاب‌شده"
                 onValueChange={setPrice}
-                onUnitChange={() => undefined}
+                onUnitChange={(nextUnit) => setPriceUnit(nextUnit as PriceUnit)}
               />
             </Field>
 
@@ -229,22 +237,18 @@ export const CreateProposalSheet = ({
                 label="مقدار قابل تأمین"
                 hint={
                   remainingLabel
-                    ? `حداکثر ${remainingLabel} — می‌توانید بخشی از مقدار را پیشنهاد دهید`
-                    : undefined
+                    ? `حداکثر ${remainingLabel} — واحد مقدار می‌تواند با واحد قیمت فرق داشته باشد`
+                    : "واحد مقدار می‌تواند با واحد قیمت فرق داشته باشد"
                 }
               >
                 <ProductWeightInput
                   value={availableQty}
-                  unit={requestUnit}
-                  units={lockedUnits}
+                  unit={qtyUnit}
+                  units={unitOptions}
                   disabled={isPending}
-                  hint={
-                    unitLabel
-                      ? `مقدار قابل عرضه بر حسب ${unitLabel}`
-                      : "مقدار قابل عرضه برای این پیشنهاد"
-                  }
+                  hint="مقدار قابل عرضه برای این پیشنهاد"
                   onValueChange={setAvailableQty}
-                  onUnitChange={() => undefined}
+                  onUnitChange={(nextUnit) => setQtyUnit(nextUnit as PriceUnit)}
                 />
               </Field>
             )}
@@ -357,3 +361,21 @@ const Field = ({
     <div className="mt-1.5">{children}</div>
   </div>
 );
+
+/** Convert mass-compatible units; identical units pass through; otherwise null. */
+const KG_FACTOR: Partial<Record<PriceUnit, number>> = {
+  KG: 1,
+  TON: 1000,
+};
+
+const convertQuantity = (
+  amount: number,
+  from: PriceUnit,
+  to: PriceUnit,
+): number | null => {
+  if (from === to) return amount;
+  const fromFactor = KG_FACTOR[from];
+  const toFactor = KG_FACTOR[to];
+  if (fromFactor == null || toFactor == null) return null;
+  return (amount * fromFactor) / toFactor;
+};

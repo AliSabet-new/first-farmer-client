@@ -1,8 +1,22 @@
+import {
+  INPUTS_ACTIVITY_CATEGORY_LABELS,
+  PRODUCT_ACTIVITY_CATEGORY_LABELS,
+} from "@/features/suppliers/apply/supplier-apply.constants";
+
 /** Turn stored category/tag slugs into readable Persian labels. */
 export const formatCatalogSlugLabel = (raw?: string | null): string | null => {
   if (!raw) return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
+
+  const known =
+    PRODUCT_ACTIVITY_CATEGORY_LABELS[
+      trimmed as keyof typeof PRODUCT_ACTIVITY_CATEGORY_LABELS
+    ] ??
+    INPUTS_ACTIVITY_CATEGORY_LABELS[
+      trimmed as keyof typeof INPUTS_ACTIVITY_CATEGORY_LABELS
+    ];
+  if (known) return known;
 
   // e.g. owner_product-سیر → سیر ; owner_product-محصولات-زراعی → محصولات زراعی
   const withoutPrefix = trimmed.replace(/^(owner_product|classified|inputs)[-_]/i, "");

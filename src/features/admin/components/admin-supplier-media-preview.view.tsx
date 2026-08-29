@@ -3,6 +3,7 @@
 import { Image } from "@/components/app-image";
 import { Clapperboard } from "lucide-react";
 
+import { asStringList } from "@/lib/as-string-list";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import type { ListingVideo } from "@/features/video/api/video.types";
 import { ListingVideoPlayer } from "@/features/video/components/listing-video-player.view";
@@ -11,7 +12,7 @@ import { hasLinkedListingVideo } from "@/features/video/utils/listing-video.util
 type AdminSupplierMediaPreviewProps = {
   logoPath?: string | null;
   coverPath?: string | null;
-  galleryPaths?: string[] | null;
+  galleryPaths?: string[] | string | null;
   gallery?: Array<{ path: string; url: string }> | null;
   video?:
     | (Omit<Partial<ListingVideo>, "status"> & {
@@ -32,7 +33,9 @@ export const AdminSupplierMediaPreview = ({
 }: AdminSupplierMediaPreviewProps) => {
   const logoUrl = resolveStorageUrl(logoPath);
   const coverUrl = resolveStorageUrl(coverPath);
-  const galleryUrls = (gallery?.map((item) => item.url || item.path) ?? galleryPaths ?? [])
+  const galleryUrls = (
+    gallery?.map((item) => item.url || item.path) ?? asStringList(galleryPaths)
+  )
     .map((path) => resolveStorageUrl(path))
     .filter((url): url is string => Boolean(url));
   const listingVideo = video?.publicId

@@ -48,12 +48,14 @@ import {
   INPUTS_ACTIVITY_CATEGORY_LABELS,
   INPUTS_SUPPLIER_ROLE_GROUPS,
   INPUTS_SUPPLIER_ROLE_LABELS,
+  PRODUCT_ACTIVITY_CATEGORIES,
+  PRODUCT_ACTIVITY_CATEGORY_LABELS,
   PRODUCT_SUPPLIER_ROLE_GROUPS,
   PRODUCT_SUPPLIER_ROLE_LABELS,
+  SUPPLIER_COOPERATION_TYPE_LABELS,
+  SUPPLIER_COOPERATION_TYPES,
   SUPPLIER_PAYMENT_TERM_LABELS,
   SUPPLIER_PAYMENT_TERMS,
-  SUPPLIER_TRANSACTION_TYPE_LABELS,
-  SUPPLIER_TRANSACTION_TYPES,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import { apiForm } from "@/lib/api-client";
@@ -135,7 +137,9 @@ export const AdminProvisionSupplierForm = ({
 
   const resolver = useMemo(
     () =>
-      zodResolver(createSupplierApplySchema(kind, { productCategorySlugs })) as Resolver<SupplierApplyFormValues>,
+      zodResolver(
+        createSupplierApplySchema(kind, { productCategorySlugs }),
+      ) as Resolver<SupplierApplyFormValues>,
     [kind, productCategorySlugs],
   );
 
@@ -157,6 +161,7 @@ export const AdminProvisionSupplierForm = ({
       supplierRoles: [],
       activityCategories: [],
       transactionTypes: [],
+      cooperationTypes: [],
       paymentTerms: [],
       interestTags: [],
       specialtyProduct: "",
@@ -211,17 +216,31 @@ export const AdminProvisionSupplierForm = ({
         label: INPUTS_ACTIVITY_CATEGORY_LABELS[id],
       }));
     }
-    return productRootCategories.map((category) => ({
-      id: category.slug,
-      label: category.name,
+
+    const fixed = PRODUCT_ACTIVITY_CATEGORIES.map((id) => ({
+      id,
+      label: PRODUCT_ACTIVITY_CATEGORY_LABELS[id],
     }));
+    const fixedIds = new Set<string>(fixed.map((item) => item.id));
+    const fixedLabels = new Set(fixed.map((item) => item.label));
+    const fromCatalog = productRootCategories
+      .filter(
+        (category) =>
+          !fixedIds.has(category.slug) && !fixedLabels.has(category.name),
+      )
+      .map((category) => ({
+        id: category.slug,
+        label: category.name,
+      }));
+
+    return [...fixed, ...fromCatalog];
   }, [kind, productRootCategories]);
 
-  const transactionTypeOptions = useMemo(
+  const cooperationTypeOptions = useMemo(
     () =>
-      SUPPLIER_TRANSACTION_TYPES.map((id) => ({
+      SUPPLIER_COOPERATION_TYPES.map((id) => ({
         id,
-        label: SUPPLIER_TRANSACTION_TYPE_LABELS[id],
+        label: SUPPLIER_COOPERATION_TYPE_LABELS[id],
       })),
     [],
   );
@@ -336,7 +355,7 @@ export const AdminProvisionSupplierForm = ({
           schemaVersion: 1,
           roles: values.supplierRoles,
           activityCategories: values.activityCategories,
-          transactionTypes: values.transactionTypes,
+          cooperationTypes: values.cooperationTypes,
           paymentTerms: values.paymentTerms,
           coverageProvinceIds: values.coverageProvinceIds,
           coverageNationwide: values.coverageNationwide,
@@ -571,7 +590,10 @@ export const AdminProvisionSupplierForm = ({
                       options={activityCategoryOptions}
                       value={field.value}
                       onChange={field.onChange}
-                      disabled={formLocked || (kind === "PRODUCT" && productCategoriesLoading)}
+                      disabled={
+                        formLocked ||
+                        (kind === "PRODUCT" && productCategoriesLoading)
+                      }
                     />
                   </FormControl>
                   <FormMessage />
@@ -580,15 +602,15 @@ export const AdminProvisionSupplierForm = ({
             />
             <FormField
               control={form.control}
-              name="transactionTypes"
+              name="cooperationTypes"
               render={({ field }) => (
                 <FormItem>
                   <FormControl>
                     <ChipSearchMultiSelect
-                      label="نوع معامله"
+                      label="نوع همکاری با خریداران"
                       required
-                      placeholder="انتخاب نوع معامله"
-                      options={transactionTypeOptions}
+                      placeholder="انتخاب نوع همکاری"
+                      options={cooperationTypeOptions}
                       value={field.value}
                       onChange={field.onChange}
                       disabled={formLocked}

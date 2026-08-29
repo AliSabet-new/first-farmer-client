@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import { Search } from "lucide-react";
 
+import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Z_INDEX } from "@/constants";
 import { PriceCard } from "@/features/prices/components/price-card.view";
 import { PriceCategoryChips } from "@/features/prices/components/price-category-chips.view";
@@ -120,7 +121,12 @@ export const PricesFeedView = () => {
     : null;
 
   if (isInitialLoading) {
-    return <PricesFeedShimmer />;
+    return (
+      <>
+        <PricesFeedShimmer />
+        <MobileTabBarWithSuspense reserveSpace={false} />
+      </>
+    );
   }
 
   return (
@@ -211,6 +217,8 @@ export const PricesFeedView = () => {
         )}
       </section>
       </div>
+
+      <MobileTabBarWithSuspense reserveSpace={false} />
     </div>
   );
 };

@@ -6,13 +6,11 @@ import { Loader2, Search } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Z_INDEX } from "@/constants";
-import { useBlogBreakingNews } from "@/features/blog/api/use-blog-breaking-news.api";
 import { useBlogFeed } from "@/features/blog/api/use-blog-feed.api";
 import { useBlogTags } from "@/features/blog/api/use-blog-tags.api";
-import { BlogBreakingNews } from "@/features/blog/components/blog-breaking-news.view";
-import { BlogExploreMosaic } from "@/features/blog/components/blog-explore-mosaic.view";
 import { BlogFeedShimmer } from "@/features/blog/components/blog-feed-shimmer.view";
 import { BlogListCard } from "@/features/blog/components/blog-list-card.view";
+import { BlogMagazineFeed } from "@/features/blog/components/blog-magazine-feed.view";
 import { BlogSearchHeader } from "@/features/blog/components/blog-search-header.view";
 import { BlogTagPageView } from "@/features/blog/blog-tag-page.view";
 
@@ -35,8 +33,6 @@ export const BlogFeedView = () => {
   const [headerHeight, setHeaderHeight] = useState(56);
 
   const { data: tags = [], isLoading: tagsLoading } = useBlogTags();
-  const { data: breakingNews = [], isLoading: breakingLoading } = useBlogBreakingNews(8);
-  const { items: previewPosts } = useBlogFeed({}, { enabled: !tagParam });
   const selectedTagSlug = tagParam?.trim() || null;
 
   const activeSearch = searchParam.trim();
@@ -63,7 +59,7 @@ export const BlogFeedView = () => {
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [searchParam, selectedTagSlug, breakingLoading, breakingNews.length, isSearchMode]);
+  }, [searchParam, selectedTagSlug, isSearchMode]);
 
   useEffect(() => {
     const node = loadMoreRef.current;
@@ -112,6 +108,13 @@ export const BlogFeedView = () => {
     void setTagParam(null);
   }, [setTagParam]);
 
+  const handleSelectTag = useCallback(
+    (slug: string) => {
+      void setTagParam(slug);
+    },
+    [setTagParam],
+  );
+
   const displayTags = tags
     .filter((tag) => (tag.postCount ?? 0) > 0 || Boolean(tag.coverImageUrl))
     .slice()
@@ -132,7 +135,7 @@ export const BlogFeedView = () => {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-[#f4f5f7] pb-28" dir="rtl">
+    <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-[#fafaf4] pb-28" dir="rtl">
       <div
         ref={headerRef}
         className="fixed inset-x-0 top-0 mx-auto w-full max-w-md bg-white"
@@ -148,16 +151,6 @@ export const BlogFeedView = () => {
             onBlur={handleSearchBlur}
           />
         </div>
-
-        {breakingLoading && breakingNews.length === 0 && previewPosts.length === 0 ? (
-          <div className="h-10 animate-pulse bg-rose-500/80" />
-        ) : (
-          <BlogBreakingNews
-            headlines={breakingNews}
-            fallbackPosts={previewPosts}
-            fullBleed
-          />
-        )}
       </div>
 
       <div style={{ paddingTop: headerHeight }}>
@@ -222,12 +215,20 @@ export const BlogFeedView = () => {
             )}
           </div>
         ) : displayTags.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-4 py-20 text-center">
+          <div className="flex flex-col items-center justify-center px-4 py-20 text-center mt-10">
             <Search className="mb-4 text-gray-300" size={56} />
             <p className="text-sm text-gray-500">فعلاً موضوعی ثبت نشده است.</p>
           </div>
         ) : (
-          <BlogExploreMosaic tags={displayTags} />
+          <BlogMagazineFeed
+            tags={displayTags}
+            onSelectTag={handleSelectTag}
+            onAllTopics={() => {
+              document
+                .getElementById("blog-tag-filter")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+          />
         )}
       </div>
 

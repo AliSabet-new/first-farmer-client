@@ -97,7 +97,7 @@ export const ProfileBusinessManagePageView = ({
     "tab",
     parseAsStringLiteral(["requests", "inquiries", "contracts", "catalog"])
       .withDefault("requests")
-      .withOptions({ clearOnDefault: false }),
+      .withOptions({ clearOnDefault: false, history: "replace", shallow: true }),
   );
   const { data: hub, isLoading, isError } = useMyBusinessHub();
   const business = hub?.business?.id === businessId ? hub.business : null;

@@ -177,7 +177,7 @@ export const SUPPLIER_ROLE_LABELS: Record<SupplierRole, string> = {
   SORTING: "سورتینگ و بسته‌بندی",
   MARKET_STALL: "میدان‌دار",
   PROCESSING_PLANT: "کارخانه فرآوری",
-  LABORATORY: "آزمایشگاه",
+  AGRICULTURAL_COOPERATIVE: "تعاونی کشاورزی",
   OTHER: "سایر",
 };
 

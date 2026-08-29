@@ -19,7 +19,7 @@ export type SupplierRole =
   | "SORTING"
   | "MARKET_STALL"
   | "PROCESSING_PLANT"
-  | "LABORATORY"
+  | "AGRICULTURAL_COOPERATIVE"
   | "OTHER";
 export type BusinessProfileStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED";
 export type ProductOfferStatus = "ACTIVE" | "INACTIVE";
