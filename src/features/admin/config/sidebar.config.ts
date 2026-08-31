@@ -13,6 +13,7 @@ export const adminSidebarConfig: AppSidebarProps = {
       label: "اصلی",
       items: [
         { title: "داشبورد", url: "/admin", icon: "LayoutDashboard" },
+        { title: "گزارش کاربران و ثبت‌ها", url: "/admin/crm", icon: "BarChart3" },
         { title: "کاربران", url: "/admin/users", icon: "Users" },
       ],
     },

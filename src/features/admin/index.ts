@@ -25,6 +25,7 @@ export { AdminTicketsPage } from "@/features/admin/tickets/components/admin-tick
 export { AdminReportsPage } from "@/features/admin/reports/components/admin-reports-page.view";
 export { AdminReviewsPage } from "@/features/admin/reviews/components/admin-reviews-page.view";
 export { AdminUsersPage } from "@/features/admin/user/components/admin-users-page.view";
+export { AdminCrmPage } from "@/features/admin/crm/components/admin-crm-page.view";
 export { AdminSupplierApplicationsPage } from "@/features/admin/components/admin-supplier-applications-page.view";
 export { AdminMarketplaceRequestsPage } from "@/features/admin/components/admin-marketplace-requests-page.view";
 export {

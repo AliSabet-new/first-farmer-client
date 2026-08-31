@@ -21,6 +21,7 @@ import {
   Ticket,
   Users,
   Video,
+  BarChart3,
 } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -110,6 +111,14 @@ const sections: DashboardSection[] = [
   {
     title: "محتوا و کاربران",
     cards: [
+      {
+        key: "crm",
+        title: "گزارش کاربران و ثبت‌ها",
+        hint: "کاربران جدید، تعداد آگهی و محصول",
+        icon: BarChart3,
+        href: "/admin/crm",
+        countless: true,
+      },
       { key: "users", title: "کاربران", hint: "همه حساب‌ها", icon: Users, resource: "users", href: "/admin/users" },
       {
         key: "classified-listings",
