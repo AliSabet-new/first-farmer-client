@@ -18,7 +18,7 @@ const HIDE_TAB_BAR_PATTERNS = [
 const INPUTS_HUB_ACTIONS: HubAction[] = [
   {
     id: "supply-request",
-    title: "ثبت درخواست نهاده",
+    title: "ثبت درخواست تأمین",
     description: "خرید کود، بذر و سم؛ تأمین‌کنندگان پیشنهاد می‌دهند",
     href: "/inputs/request",
     requiresAuth: true,

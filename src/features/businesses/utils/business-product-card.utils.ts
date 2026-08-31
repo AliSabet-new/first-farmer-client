@@ -29,6 +29,7 @@ export type BusinessProductCardItem = {
   basePrice?: string | number | null;
   specLine?: string | null;
   originLabel?: string | null;
+  averageScore?: number | null;
 };
 
 export const buildDirectSupplyRequestHref = (
@@ -89,6 +90,7 @@ type BusinessProductCardSource = Pick<
   | "minOrderQty"
   | "specLine"
   | "originRegion"
+  | "averageScore"
 > & {
   price?: BusinessProduct["price"];
 };
@@ -130,6 +132,7 @@ export const normalizeBusinessProductToCardItem = (
     basePrice: catalog ? basePrice : null,
     specLine: product.specLine ?? null,
     originLabel: product.originRegion ?? null,
+    averageScore: product.averageScore ?? null,
   };
 };
 
@@ -156,6 +159,7 @@ export const normalizeSupplierCatalogProductToCardItem = (
       price: product.basePrice ?? null,
       specLine: formatCatalogSpecLine(product),
       originRegion: product.originRegion,
+      averageScore: product.averageScore ?? null,
     },
     location,
   );

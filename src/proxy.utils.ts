@@ -94,6 +94,7 @@ export const ROUTES = {
   protected: [
     "/profile",
     "/products/new",
+    "/supplier-products",
     "/ads/new",
     "/user/fun",
     "/videos/new",

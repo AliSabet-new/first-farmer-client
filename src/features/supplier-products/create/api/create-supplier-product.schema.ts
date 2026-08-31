@@ -8,7 +8,8 @@ import {
   type InputsActivityCategory,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 
-const PRICE_UNITS = ["KG", "TON", "UNIT", "BOX", "BUNCH", "BASKET", "CARTON"] as const;
+const PRODUCT_PRICE_UNITS = ["KG", "TON", "UNIT", "BOX", "BUNCH", "BASKET", "CARTON"] as const;
+export const INPUTS_PRICE_UNITS = ["KG", "LITER", "UNIT", "BOX", "CARTON"] as const;
 const CAPACITY_PERIODS = ["DAY", "WEEK", "MONTH", "YEAR"] as const;
 const PRODUCT_STATUSES = ["ACTIVE", "INACTIVE"] as const;
 const ORIGIN_TYPES = ["DOMESTIC", "IMPORT"] as const;
@@ -133,8 +134,11 @@ const specsSchema = z.object({
   oemCompatible: z.string().optional(),
 });
 
-export const createSupplierProductSchema = (kind: BusinessKind) =>
-  z
+export const createSupplierProductSchema = (kind: BusinessKind) => {
+  const allowedUnits = kind === "INPUTS" ? INPUTS_PRICE_UNITS : PRODUCT_PRICE_UNITS;
+  const defaultUnit = kind === "INPUTS" ? "KG" : "KG";
+
+  return z
     .object({
       title: z
         .string({ error: "عنوان الزامی است" })
@@ -144,12 +148,12 @@ export const createSupplierProductSchema = (kind: BusinessKind) =>
       description: z.string().trim().max(5000, "توضیحات نباید بیشتر از ۵۰۰۰ کاراکتر باشد").optional(),
       categoryId: z.number().int().optional(),
       catalogProductId: z.number().int().positive().optional(),
-      priceUnit: z.enum(PRICE_UNITS).default("KG"),
+      priceUnit: z.enum(allowedUnits).default(defaultUnit),
       basePrice: optionalPositive,
       minOrderQty: optionalNonNeg,
-      minOrderUnit: z.enum(PRICE_UNITS).default("KG"),
+      minOrderUnit: z.enum(allowedUnits).default(defaultUnit),
       capacityAmount: optionalPositive,
-      capacityUnit: z.enum(PRICE_UNITS).optional(),
+      capacityUnit: z.enum(allowedUnits).optional(),
       capacityPeriod: z.enum(CAPACITY_PERIODS).optional(),
       capacityNotes: z.string().trim().max(2000).optional(),
       seasonalityNotes: z.string().trim().max(2000).optional(),
@@ -189,6 +193,7 @@ export const createSupplierProductSchema = (kind: BusinessKind) =>
         });
       }
     });
+};
 
 export type CreateSupplierProductFormValues = z.infer<
   ReturnType<typeof createSupplierProductSchema>
@@ -238,7 +243,7 @@ export const CREATE_SUPPLIER_PRODUCT_STEP_FIELDS: Record<
 };
 
 export const SUPPLIER_PRODUCT_UNIT_OPTIONS: Array<{
-  value: PriceUnit;
+  value: (typeof PRODUCT_PRICE_UNITS)[number];
   label: string;
 }> = [
   { value: "TON", label: "تن" },
@@ -247,6 +252,17 @@ export const SUPPLIER_PRODUCT_UNIT_OPTIONS: Array<{
   { value: "BOX", label: "جعبه" },
   { value: "BUNCH", label: "دسته" },
   { value: "BASKET", label: "سبد" },
+  { value: "CARTON", label: "کارتن" },
+];
+
+export const INPUTS_SUPPLIER_UNIT_OPTIONS: Array<{
+  value: (typeof INPUTS_PRICE_UNITS)[number];
+  label: string;
+}> = [
+  { value: "KG", label: "کیلوگرم" },
+  { value: "LITER", label: "لیتر" },
+  { value: "UNIT", label: "عدد" },
+  { value: "BOX", label: "جعبه" },
   { value: "CARTON", label: "کارتن" },
 ];
 
@@ -279,6 +295,7 @@ export const SUPPLIER_LISTING_COPY: Record<
     titlePlaceholder: string;
     imagesTitle: string;
     imagesHint: string;
+    videoTitle: string;
     mediaError: string;
     submit: string;
     descriptionPlaceholder: string;
@@ -299,6 +316,7 @@ export const SUPPLIER_LISTING_COPY: Record<
     titlePlaceholder: "مثلا: سیب‌زمینی سورت روسیه",
     imagesTitle: "تصاویر محصول",
     imagesHint: "حداقل ۱ تصویر — تصویر اول کاور است",
+    videoTitle: "ویدیو محصول (اختیاری)",
     mediaError: "حداقل یک تصویر برای محصول الزامی است.",
     submit: "ثبت محصول",
     descriptionPlaceholder: "کیفیت، شرایط تامین، بسته‌بندی...",
@@ -318,6 +336,7 @@ export const SUPPLIER_LISTING_COPY: Record<
     titlePlaceholder: "مثلاً: کود اوره ۵۰ کیلویی",
     imagesTitle: "تصاویر نهاده",
     imagesHint: "حداقل ۱ تصویر — تصویر اول کاور است",
+    videoTitle: "ویدیو نهاده (اختیاری)",
     mediaError: "حداقل یک تصویر برای نهاده الزامی است.",
     submit: "ثبت نهاده",
     descriptionPlaceholder: "برند، ترکیب، نحوه مصرف، موجودی انبار...",

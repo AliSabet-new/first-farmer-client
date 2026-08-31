@@ -1047,6 +1047,7 @@ type PriceImportResult = {
 const PRICE_UNIT_OPTIONS = [
   { value: "KG", label: "کیلوگرم" },
   { value: "TON", label: "تن" },
+  { value: "LITER", label: "لیتر" },
   { value: "UNIT", label: "عدد" },
   { value: "BOX", label: "جعبه" },
   { value: "BUNCH", label: "دسته" },

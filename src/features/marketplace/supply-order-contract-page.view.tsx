@@ -27,7 +27,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   formatPrice,
-  MARKETPLACE_ORDER_STATUS_LABELS,
   PRICE_UNIT_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import type { MarketplaceOrder } from "@/features/businesses/types";
@@ -42,9 +41,8 @@ import {
 } from "@/features/marketplace/api/use-marketplace.api";
 import {
   MetaRow,
-  StatusPill,
+  OrderContractBadges,
 } from "@/features/marketplace/components/marketplace-request-card.view";
-import { marketplaceOrderStatusTone } from "@/features/marketplace/marketplace-order-status.utils";
 import {
   buildBuyerContractsHref,
   buildContractDetailHref,
@@ -214,17 +212,7 @@ export const SupplyOrderContractPageView = ({
         ) : (
           <>
             <section className="rounded-2xl border border-border/80 bg-card p-3.5 shadow-sm">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <StatusPill
-                  label={MARKETPLACE_ORDER_STATUS_LABELS[order.status] ?? order.status}
-                  tone={marketplaceOrderStatusTone(order.status)}
-                />
-                <StatusPill
-                  label={mode === "ESCROW" ? "پرداخت امن" : "تماس مستقیم"}
-                  tone={mode === "ESCROW" ? "success" : "neutral"}
-                />
-                <StatusPill label={stack === "INPUTS" ? "نهاده" : "محصول"} tone="neutral" />
-              </div>
+              <OrderContractBadges status={order.status} mode={mode} />
               <h2 className="mt-3 text-[15px] font-bold leading-6 text-foreground">
                 {order.requestTitle || order.contractRef || `سفارش #${order.id.toLocaleString("fa-IR")}`}
               </h2>

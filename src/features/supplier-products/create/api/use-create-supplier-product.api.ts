@@ -14,6 +14,7 @@ import { supplierProductKeys } from "@/features/supplier-products/api/supplier-p
 
 export type CreateSupplierProductPayload = CreateSupplierProductFormValues & {
   media: File[];
+  videoPublicId?: string | null;
   businessId?: number;
   kind?: BusinessKind;
 };
@@ -77,6 +78,7 @@ export const useCreateSupplierProduct = () => {
       for (const file of payload.media) {
         formData.append("media", file);
       }
+      appendIfPresent(formData, "videoPublicId", payload.videoPublicId ?? undefined);
 
       const kind = payload.kind ?? "PRODUCT";
       return apiForm.post<CreateSupplierProductResponse>(listingOwnerPath(kind), {

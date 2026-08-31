@@ -15,6 +15,8 @@ import { supplierProductKeys } from "@/features/supplier-products/api/supplier-p
 export type UpdateSupplierProductPayload = CreateSupplierProductFormValues & {
   media?: File[];
   keptMediaIds?: number[];
+  videoPublicId?: string | null;
+  clearVideo?: boolean;
   businessId?: number;
   kind?: BusinessKind;
   /** When true, clears capacity fields on the server. */
@@ -86,6 +88,11 @@ export const useUpdateSupplierProduct = (productId: number) => {
 
       for (const file of payload.media ?? []) {
         formData.append("media", file);
+      }
+      if (payload.clearVideo) {
+        formData.append("clearVideo", "true");
+      } else if (payload.videoPublicId !== undefined) {
+        appendIfPresent(formData, "videoPublicId", payload.videoPublicId);
       }
 
       const kind = payload.kind ?? "PRODUCT";

@@ -1516,6 +1516,15 @@ const SupplyProductCard = ({
             {product.title}
           </h4>
 
+          {product.averageScore != null && product.averageScore > 0 ? (
+            <div className="inline-flex items-center gap-1 text-[11px] text-[#6c7a71]">
+              <Star className="size-3 fill-amber-400 text-amber-400" />
+              <span className="font-bold tabular-nums text-[#3f4d44]">
+                {formatScore(product.averageScore)}
+              </span>
+            </div>
+          ) : null}
+
           {product.priceLabel ? (
             <p className="truncate text-[13px] font-extrabold text-[#14361f]">
               {product.priceLabel}

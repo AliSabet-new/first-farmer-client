@@ -2,7 +2,10 @@ import type { UseFormReturn } from "react-hook-form";
 
 import type { PriceUnit } from "@/features/businesses/types";
 import { PRICE_UNIT_LABELS } from "@/features/businesses/utils/marketplace-labels.utils";
-import type { CreateMarketplaceRequestPayload, SupplyStack } from "@/features/marketplace/api/use-marketplace.api";
+import type {
+  CreateMarketplaceRequestPayload,
+  SupplyStack,
+} from "@/features/marketplace/api/use-marketplace.api";
 import {
   INPUTS_ACTIVITY_CATEGORIES,
   INPUTS_ACTIVITY_CATEGORY_LABELS,
@@ -18,7 +21,7 @@ export const QUANTITY_UNITS: Array<{ id: PriceUnit; label: string }> = [
 
 export const INPUTS_QUANTITY_UNITS: Array<{ id: PriceUnit; label: string }> = [
   { id: "KG", label: PRICE_UNIT_LABELS.KG },
-  { id: "TON", label: PRICE_UNIT_LABELS.TON },
+  { id: "LITER", label: PRICE_UNIT_LABELS.LITER },
   { id: "UNIT", label: PRICE_UNIT_LABELS.UNIT },
   { id: "BOX", label: PRICE_UNIT_LABELS.BOX },
   { id: "CARTON", label: PRICE_UNIT_LABELS.CARTON },
@@ -31,7 +34,6 @@ export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 export type SupplyRequestFormValues = {
   title: string;
   productType: string;
-  activityCategory: string;
   brand: string;
   packSize: string;
   quantity?: number;
@@ -45,7 +47,6 @@ export const createSupplyRequestDefaultValues = (
 ): SupplyRequestFormValues => ({
   title: "",
   productType: "",
-  activityCategory: "",
   brand: "",
   packSize: "",
   quantity: undefined,
@@ -57,15 +58,15 @@ export const createSupplyRequestDefaultValues = (
 export const supplyRequestCopy = (stack: SupplyStack) =>
   stack === "INPUTS"
     ? {
-        pageTitle: "درخواست نهاده",
+        pageTitle: "درخواست تامین",
         pageSubtitle:
-          "کود، بذر یا سم را ثبت کنید تا تأمین‌کنندگان نهاده پیشنهاد بفرستند.",
-        submitLabel: "ثبت درخواست نهاده",
+          "درخواست خود را ثبت کنید تا تأمین‌کنندگان نهاده پیشنهاد ارسال کنند.",
+        submitLabel: "ثبت درخواست تامین",
         successItemLabel: "نهاده",
         hubPath: "/inputs",
         signinBacklink: "/inputs/request",
         titleLabel: "نهاده مورد نیاز",
-        titlePlaceholder: "مثلاً کود اوره، بذر گندم، قطره‌ای",
+        titlePlaceholder: "مثلاً کود اوره، بذر گندم",
         titleRequired: "نهاده مورد نیاز الزامی است",
         varietyLabel: "رقم/نوع محصول",
         varietyPlaceholder: "",
@@ -76,7 +77,6 @@ export const supplyRequestCopy = (stack: SupplyStack) =>
         imageHint: "عکس نمونه بسته‌بندی، لیبل یا قطعه — اختیاری",
         activeDaysHint:
           "درخواست شما تا پایان این مدت برای تأمین‌کنندگان نهاده قابل مشاهده خواهد بود",
-        categoryRequired: "انتخاب دسته نهاده الزامی است",
         selectedItemLabel: "نهاده انتخاب‌شده",
         followLabel:
           "این تأمین‌کننده نهاده را دنبال کن تا از موجودی و پیشنهادهای جدیدش باخبر شوم.",
@@ -87,15 +87,16 @@ export const supplyRequestCopy = (stack: SupplyStack) =>
           `سلام، به «${title}» نیاز دارم. لطفاً قیمت، موجودی، بسته‌بندی و شرایط تأمین را اعلام کنید.`,
         bannerTitle: "نیاز به کود، بذر یا سم دارید؟",
         bannerBody:
-          "درخواست نهاده ثبت کنید تا تأمین‌کنندگان معتبر، متناسب با دسته و مشخصات شما پیشنهاد بفرستند.",
-        bannerCta: "درخواست نهاده",
-        emptyCta: "ثبت درخواست نهاده",
-        directSubtitle: "این درخواست فقط برای این تأمین‌کننده نهاده ارسال می‌شود",
+          "درخواست نهاده ثبت کنید تا تأمین‌کنندگان معتبر، متناسب با مشخصات شما پیشنهاد بفرستند.",
+        bannerCta: "ثبت درخواست تامین",
+        emptyCta: "ثبت درخواست تامین",
+        directSubtitle:
+          "این درخواست فقط برای این تأمین‌کننده نهاده ارسال می‌شود",
         directLock: "فقط این تأمین‌کننده می‌تواند پیشنهاد ارسال کند",
         directTo: "درخواست مستقیم نهاده به",
       }
     : {
-        pageTitle: "درخواست تأمین",
+        pageTitle: " درخواست تامین",
         pageSubtitle:
           "درخواست خود را ثبت کنید تا تأمین‌کنندگان محصول پیشنهاد ارسال کنند.",
         submitLabel: "ثبت درخواست تأمین",
@@ -114,7 +115,6 @@ export const supplyRequestCopy = (stack: SupplyStack) =>
         imageHint: "عکس نمونه محصول — اختیاری",
         activeDaysHint:
           "درخواست شما تا پایان این مدت برای تأمین‌کنندگان قابل مشاهده خواهد بود",
-        categoryRequired: "",
         selectedItemLabel: "محصول انتخاب‌شده",
         followLabel:
           "این تأمین‌کننده را دنبال کن تا از محصولات و پیشنهادهای جدیدش باخبر شوم.",
@@ -126,7 +126,7 @@ export const supplyRequestCopy = (stack: SupplyStack) =>
         bannerTitle: "نیاز به تأمین عمده دارید؟",
         bannerBody:
           "درخواست تأمین خود را ثبت کنید تا تأمین‌کنندگان معتبر اول کشاورز، متناسب با نیاز شما، پیشنهادهای خود را ارسال کنند.",
-        bannerCta: "درخواست تأمین",
+        bannerCta: "ثبت درخواست تامین",
         emptyCta: "ثبت درخواست تأمین",
         directSubtitle: "این درخواست فقط برای این تأمین‌کننده ارسال می‌شود",
         directLock: "فقط این تأمین‌کننده می‌تواند پیشنهاد ارسال کند",
@@ -181,15 +181,10 @@ export const buildSupplyRequestPayload = ({
   const fieldErrors: Partial<
     Record<keyof SupplyRequestFormValues | "activeDays", string>
   > = {};
-  const copy = supplyRequestCopy(stack);
 
   const quantity = Number(values.quantity);
   if (!Number.isFinite(quantity) || quantity <= 0) {
     fieldErrors.quantity = "مقدار باید بیشتر از صفر باشد";
-  }
-
-  if (stack === "INPUTS" && !values.activityCategory.trim()) {
-    fieldErrors.activityCategory = copy.categoryRequired;
   }
 
   let activeDays = values.activeDays;
@@ -212,7 +207,9 @@ export const buildSupplyRequestPayload = ({
     stack === "INPUTS"
       ? [
           values.brand.trim() ? `برند: ${values.brand.trim()}` : null,
-          values.packSize.trim() ? `بسته‌بندی: ${values.packSize.trim()}` : null,
+          values.packSize.trim()
+            ? `بسته‌بندی: ${values.packSize.trim()}`
+            : null,
         ].filter(Boolean)
       : [];
   const description = [values.description.trim(), extras.join(" · ")]
@@ -224,9 +221,7 @@ export const buildSupplyRequestPayload = ({
     payload: {
       title: values.title.trim(),
       productType:
-        stack === "INPUTS"
-          ? values.activityCategory.trim()
-          : values.productType.trim() || undefined,
+        stack === "INPUTS" ? undefined : values.productType.trim() || undefined,
       description,
       quantity,
       unit: values.unit,
@@ -253,8 +248,6 @@ export const canSubmitSupplyRequest = (
   const quantity = form.watch("quantity");
   const description = form.watch("description") ?? "";
   const activeDays = form.watch("activeDays");
-  const activityCategory = form.watch("activityCategory") ?? "";
-  const stack = options.stack ?? "PRODUCT";
   const qty = typeof quantity === "number" ? quantity : Number(quantity);
 
   return (
@@ -262,7 +255,6 @@ export const canSubmitSupplyRequest = (
     Number.isFinite(qty) &&
     qty > 0 &&
     description.trim().length >= 10 &&
-    (stack !== "INPUTS" || activityCategory.trim().length > 0) &&
     (options.customActiveDays
       ? Number.isInteger(Number(options.customActiveDaysInput)) &&
         Number(options.customActiveDaysInput) >= 1 &&
@@ -286,16 +278,12 @@ export const getSupplyRequestMissingHints = (
   const quantity = form.getValues("quantity");
   const description = form.getValues("description") ?? "";
   const activeDays = form.getValues("activeDays");
-  const activityCategory = form.getValues("activityCategory") ?? "";
-  const stack = options.stack ?? "PRODUCT";
   const qty = typeof quantity === "number" ? quantity : Number(quantity);
   const hints: string[] = [];
 
-  if (stack === "INPUTS" && !activityCategory.trim()) {
-    hints.push(copy.categoryRequired || "انتخاب دسته نهاده");
-  }
   if (title.trim().length < 3) hints.push(copy.titleRequired);
-  if (!Number.isFinite(qty) || qty <= 0) hints.push("مقدار باید بیشتر از صفر باشد");
+  if (!Number.isFinite(qty) || qty <= 0)
+    hints.push("مقدار باید بیشتر از صفر باشد");
   if (description.trim().length < 10) hints.push("توضیحات حداقل ۱۰ کاراکتر");
   if (options.customActiveDays) {
     const days = Number(options.customActiveDaysInput);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Image } from "@/components/app-image";
 import { Package, Play } from "lucide-react";
 import { PhotoSlider } from "react-photo-view";
@@ -9,6 +9,12 @@ import type { Swiper as SwiperType } from "swiper";
 
 import type { SupplierListingDetail } from "@/features/supplier-listings/types";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import { ListingVideoPlayer } from "@/features/video/components/listing-video-player.view";
+import {
+  resolveListingEmbedUrl,
+  resolveListingStreamUrl,
+  toListingVideo,
+} from "@/features/video/utils/listing-video.utils";
 import { cn } from "@/lib/utils";
 
 import "swiper/css";
@@ -36,19 +42,61 @@ export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps)
     return cover ? [cover] : [];
   }, [listing.coverImage, listing.images]);
 
-  const videoUrl = useMemo(() => {
-    const raw = listing.video?.url ?? listing.video?.path ?? null;
-    return raw ? resolveStorageUrl(raw) ?? raw : null;
-  }, [listing.video]);
+  const listingVideo = useMemo(() => {
+    const video = listing.video;
+    if (!video) return null;
+
+    const publicId = video.publicId?.trim() || `listing-${listing.id}-video`;
+    const candidate = toListingVideo({
+      publicId,
+      title: video.title ?? null,
+      status: video.status ?? "ready",
+      playerUrl: video.playerUrl ?? null,
+      hlsUrl: video.hlsUrl ?? null,
+      mp4Url: video.mp4Url ?? null,
+      thumbnailUrl: video.thumbnailUrl ?? null,
+    });
+
+    if (!resolveListingStreamUrl(candidate) && !resolveListingEmbedUrl(candidate)) {
+      const legacyUrl = video.url ?? video.path ?? null;
+      const resolvedLegacy = legacyUrl ? resolveStorageUrl(legacyUrl) ?? legacyUrl : null;
+      if (resolvedLegacy) {
+        if (/\.m3u8(\?|$)/i.test(resolvedLegacy)) {
+          candidate.hlsUrl = resolvedLegacy;
+        } else if (/\.(mp4|webm|ogg|mov)(\?|$)/i.test(resolvedLegacy)) {
+          candidate.mp4Url = resolvedLegacy;
+        } else {
+          candidate.playerUrl = resolvedLegacy;
+        }
+      }
+    }
+
+    if (!resolveListingStreamUrl(candidate) && !resolveListingEmbedUrl(candidate)) {
+      return null;
+    }
+
+    return candidate;
+  }, [listing.id, listing.video]);
 
   const sliderImages = useMemo(
     () => imageUrls.map((src, index) => ({ src, key: index })),
     [imageUrls],
   );
 
-  const hasVideo = Boolean(videoUrl);
+  const hasVideo = Boolean(listingVideo);
   const slideCount = imageUrls.length + (hasVideo ? 1 : 0);
   const photoSlideOffset = hasVideo ? 1 : 0;
+  const videoCover = listingVideo?.thumbnailUrl ?? imageUrls[0] ?? null;
+
+  const stopVideoPlayback = useCallback(() => {
+    setVideoPlaying(false);
+  }, []);
+
+  const startVideoPlayback = useCallback(() => {
+    if (!hasVideo) return;
+    swiperRef?.slideTo(0);
+    setVideoPlaying(true);
+  }, [hasVideo, swiperRef]);
 
   if (slideCount === 0) {
     return (
@@ -69,29 +117,36 @@ export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps)
           onSwiper={setSwiperRef}
           onSlideChange={(swiper) => {
             setActiveIndex(swiper.activeIndex);
-            if (hasVideo && swiper.activeIndex !== 0) setVideoPlaying(false);
+            if (hasVideo && swiper.activeIndex !== 0) stopVideoPlayback();
           }}
         >
-          {hasVideo && videoUrl ? (
+          {hasVideo && listingVideo ? (
             <SwiperSlide>
-              <div className="relative size-full bg-black">
+              <div className={cn("relative size-full bg-black", GALLERY_HEIGHT)}>
                 {videoPlaying && activeIndex === 0 ? (
-                  <video
-                    src={videoUrl}
-                    controls
+                  <ListingVideoPlayer
+                    video={listingVideo}
+                    layout="fill"
+                    objectFit="contain"
                     autoPlay
+                    muted={false}
+                    loop={false}
+                    controls
                     playsInline
-                    className="size-full object-contain"
+                    poster={listingVideo.thumbnailUrl ?? videoCover ?? undefined}
+                    className="min-h-0! bg-transparent!"
+                    onEnded={() => stopVideoPlayback()}
                   />
                 ) : (
                   <button
                     type="button"
                     className="relative size-full"
-                    onClick={() => setVideoPlaying(true)}
+                    onClick={startVideoPlayback}
+                    aria-label="پخش ویدیو"
                   >
-                    {imageUrls[0] ? (
+                    {videoCover ? (
                       <Image
-                        src={imageUrls[0]}
+                        src={videoCover}
                         alt=""
                         fill
                         unoptimized

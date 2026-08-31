@@ -28,10 +28,6 @@ import {
   supplyRequestCopy,
   type SupplyRequestFormValues,
 } from "@/features/marketplace/components/supply-request-form.shared";
-import {
-  INPUTS_ACTIVITY_CATEGORIES,
-  INPUTS_ACTIVITY_CATEGORY_LABELS,
-} from "@/features/suppliers/apply/supplier-apply.constants";
 import { cn } from "@/lib/utils";
 
 type SelectOption = { id: string; label: string };
@@ -138,45 +134,6 @@ export const SupplyRequestFormFields = ({
 
   return (
     <div className={fieldSpacing}>
-      {stack === "INPUTS" ? (
-        <FormField
-          control={form.control}
-          name="activityCategory"
-          rules={{ required: copy.categoryRequired }}
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className={labelClass}>
-                <RequiredFieldLabel>دسته نهاده</RequiredFieldLabel>
-              </FormLabel>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {INPUTS_ACTIVITY_CATEGORIES.map((id) => {
-                  const selected = field.value === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      disabled={isPending}
-                      onClick={() =>
-                        field.onChange(selected ? "" : id)
-                      }
-                      className={cn(
-                        "rounded-xl border px-3 py-2.5 text-right text-[12px] font-semibold leading-5 transition",
-                        selected
-                          ? "border-primary bg-primary/8 text-primary"
-                          : "border-border bg-background text-muted-foreground",
-                      )}
-                    >
-                      {INPUTS_ACTIVITY_CATEGORY_LABELS[id]}
-                    </button>
-                  );
-                })}
-              </div>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      ) : null}
-
       <FormField
         control={form.control}
         name="title"

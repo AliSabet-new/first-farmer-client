@@ -5,11 +5,17 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import type { MarketplaceRequest } from "@/features/businesses/types";
+import type {
+  MarketplaceOrder,
+  MarketplaceOrderStatus,
+  MarketplaceRequest,
+} from "@/features/businesses/types";
 import {
+  MARKETPLACE_ORDER_STATUS_LABELS,
   MARKETPLACE_REQUEST_STATUS_LABELS,
   PRICE_UNIT_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
+import { marketplaceOrderStatusTone } from "@/features/marketplace/marketplace-order-status.utils";
 import {
   formatMarketplaceDate,
   isMarketplaceRequestExpired,
@@ -58,6 +64,25 @@ export const StatusPill = ({
   >
     {label}
   </span>
+);
+
+/** Order cards: status + escrow only (no contact-mode or stack/kind chips). */
+export const OrderContractBadges = ({
+  status,
+  mode,
+}: {
+  status: MarketplaceOrderStatus | string;
+  mode?: MarketplaceOrder["mode"] | string | null;
+}) => (
+  <div className="flex flex-wrap items-center gap-1.5">
+    <StatusPill
+      label={
+        MARKETPLACE_ORDER_STATUS_LABELS[status as MarketplaceOrderStatus] ?? status
+      }
+      tone={marketplaceOrderStatusTone(status)}
+    />
+    {mode === "ESCROW" ? <StatusPill label="پرداخت امن" tone="success" /> : null}
+  </div>
 );
 
 export const MetaRow = ({

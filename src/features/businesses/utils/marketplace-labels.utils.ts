@@ -156,6 +156,7 @@ export const MARKETPLACE_ORDER_STATUS_LABELS: Record<MarketplaceOrderStatus, str
 export const PRICE_UNIT_LABELS: Record<PriceUnit, string> = {
   TON: "تن",
   KG: "کیلوگرم",
+  LITER: "لیتر",
   UNIT: "عدد",
   BOX: "جعبه",
   BUNCH: "دسته",

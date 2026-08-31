@@ -101,6 +101,7 @@ export const useBusinessBySlug = (slug: string, kind: "PRODUCT" | "INPUTS" = "PR
         minOrderQty: item.minOrderQty ?? null,
         minOrderUnit: item.minOrderUnit ?? null,
         coverImage: item.coverImage ?? null,
+        averageScore: item.averageScore ?? null,
         priceOnRequest: item.priceOnRequest ?? item.basePrice == null,
       }));
       return {

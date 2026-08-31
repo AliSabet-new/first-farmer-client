@@ -33,6 +33,8 @@ import {
   getSupplyRequestMissingHints,
   createSupplyRequestDefaultValues,
   supplyRequestCopy,
+  INPUTS_QUANTITY_UNITS,
+  QUANTITY_UNITS,
   type SupplyRequestFormValues,
 } from "@/features/marketplace/components/supply-request-form.shared";
 import { useProfile } from "@/features/profile/api/use-profile.api";
@@ -149,15 +151,9 @@ export const DirectSupplyRequestPageView = ({
       shouldDirty: true,
     });
 
-    const allowedUnits: PriceUnit[] = [
-      "KG",
-      "TON",
-      "UNIT",
-      "BOX",
-      "BUNCH",
-      "BASKET",
-      "CARTON",
-    ];
+    const allowedUnits: PriceUnit[] = (
+      stack === "INPUTS" ? INPUTS_QUANTITY_UNITS : QUANTITY_UNITS
+    ).map((option) => option.id);
     if (allowedUnits.includes(selectedProduct.unit as PriceUnit)) {
       form.setValue("unit", selectedProduct.unit as PriceUnit, {
         shouldValidate: true,

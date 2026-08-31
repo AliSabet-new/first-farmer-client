@@ -56,6 +56,7 @@ export type MarketplaceRequestPricePreference =
 export type PriceUnit =
   | "KG"
   | "TON"
+  | "LITER"
   | "UNIT"
   | "BOX"
   | "BUNCH"
@@ -256,6 +257,7 @@ export type SupplierCatalogListingCard = {
   minOrderQty?: string | number | null;
   minOrderUnit?: PriceUnit | string | null;
   coverImage?: string | null;
+  averageScore?: number | null;
   priceOnRequest?: boolean;
   kind: "SUPPLIER_CATALOG";
 };

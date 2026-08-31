@@ -57,6 +57,7 @@ import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { supplyRequestCopy } from "@/features/marketplace/components/supply-request-form.shared";
 
 const PRODUCT_PREVIEW_COUNT = 3;
+const SUPPLY_REQUEST_BUTTON_LABEL = "ثبت درخواست تأمین";
 
 const roleFiltersFor = (kind: BusinessKind) => {
   if (kind === "INPUTS") {
@@ -421,7 +422,7 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
                 className="mt-5 rounded-xl bg-[#006a37] hover:bg-[#005229]"
                 onClick={openSupplyRequest}
               >
-                {requestCopy.emptyCta}
+                {SUPPLY_REQUEST_BUTTON_LABEL}
               </Button>
             )}
           </div>
@@ -443,7 +444,7 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
                   onRequest={openSupplyRequest}
                   title={requestCopy.bannerTitle}
                   body={requestCopy.bannerBody}
-                  cta={requestCopy.bannerCta}
+                  cta={SUPPLY_REQUEST_BUTTON_LABEL}
                 />
               ) : null}
             </div>

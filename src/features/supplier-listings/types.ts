@@ -1,4 +1,5 @@
 import type { BusinessKind, PriceUnit, SupplierCapacityPeriod } from "@/features/businesses/types";
+import type { ListingVideo } from "@/features/video/api/video.types";
 
 export type SupplierListingMediaItem = {
   id: number;
@@ -14,10 +15,10 @@ export type SupplierListingImage = {
   path?: string | null;
 };
 
-export type SupplierListingVideo = {
+export type SupplierListingVideo = ListingVideo & {
   url?: string | null;
   path?: string | null;
-  mediaKind: "VIDEO";
+  mediaKind?: "VIDEO";
 };
 
 export type SupplierListingBusiness = {
@@ -57,6 +58,7 @@ export type SupplierListingDetail = {
   packSize?: string | null;
   specs?: Record<string, string> | null;
   coverImage?: string | null;
+  averageScore?: number | null;
   priceOnRequest?: boolean;
   kind?: "SUPPLIER_CATALOG";
   media?: SupplierListingMediaItem[];

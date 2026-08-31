@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
 import type { ApiResponse, PriceUnit, SupplierCapacityPeriod } from "@/features/businesses/types";
+import type { ListingVideo } from "@/features/video/api/video.types";
 import type { BusinessKind } from "@/features/businesses/business-kind";
 import { listingOwnerPath } from "@/features/businesses/api/listing-owner-path";
 import { supplierProductKeys } from "@/features/supplier-products/api/supplier-product.keys";
@@ -46,6 +47,7 @@ export type MySupplierProductDetail = {
     mediaKind: "IMAGE" | "VIDEO" | string;
     sortOrder: number;
   }>;
+  video?: ListingVideo | null;
 };
 
 export const useMySupplierProduct = (

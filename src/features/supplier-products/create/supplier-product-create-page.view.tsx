@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsInteger, parseAsStringLiteral, useQueryState } from "nuqs";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, ChevronRight, Loader2, Tag } from "lucide-react";
+import { ArrowLeft, ChevronRight, Loader2, Tag, Trash2 } from "lucide-react";
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
 import { RequiredMark } from "@/components/required-mark";
@@ -49,12 +49,15 @@ import {
   isSupplierProductStepReady,
   SUPPLIER_PRODUCT_PERIOD_OPTIONS,
   SUPPLIER_PRODUCT_UNIT_OPTIONS,
+  INPUTS_SUPPLIER_UNIT_OPTIONS,
   type CreateSupplierProductFormValues,
   type CreateSupplierProductStepId,
 } from "@/features/supplier-products/create/api/create-supplier-product.schema";
 import { InputsListingSpecFields } from "@/features/supplier-products/create/components/inputs-listing-spec-fields.view";
 import { useCreateSupplierProduct } from "@/features/supplier-products/create/api/use-create-supplier-product.api";
 import { useUpdateSupplierProduct } from "@/features/supplier-products/create/api/use-update-supplier-product.api";
+import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
+import { SupplierListingDeleteDialog } from "@/features/supplier-products/components/supplier-listing-delete-dialog.view";
 import { navigateReplaceTo } from "@/lib/navigation-history";
 import { cn } from "@/lib/utils";
 
@@ -72,6 +75,11 @@ const SUPPLIER_UNIT_SELECT_OPTIONS = SUPPLIER_PRODUCT_UNIT_OPTIONS.map((option) 
   label: option.label,
 }));
 
+const INPUTS_UNIT_SELECT_OPTIONS = INPUTS_SUPPLIER_UNIT_OPTIONS.map((option) => ({
+  id: option.value,
+  label: option.label,
+}));
+
 export const SupplierProductCreatePageView = ({
   editProductId,
   businessId: businessIdProp,
@@ -85,6 +93,10 @@ export const SupplierProductCreatePageView = ({
   );
   const kind: BusinessKind = kindProp ?? kindParam;
   const copy = SUPPLIER_LISTING_COPY[kind];
+  const unitSelectOptions =
+    kind === "INPUTS" ? INPUTS_UNIT_SELECT_OPTIONS : SUPPLIER_UNIT_SELECT_OPTIONS;
+  const unitPickerOptions =
+    kind === "INPUTS" ? INPUTS_SUPPLIER_UNIT_OPTIONS : SUPPLIER_PRODUCT_UNIT_OPTIONS;
   const businessId =
     businessIdProp && businessIdProp > 0
       ? businessIdProp
@@ -99,7 +111,7 @@ export const SupplierProductCreatePageView = ({
   );
   const { data: categories = [], isLoading: categoriesLoading } =
     useProductCategories(copy.categoryDomain, { enabled: kind === "PRODUCT" });
-  const { data: editData, isLoading: editLoading } = useMySupplierProduct(
+  const { data: editData, isLoading: editLoading, isError: editLoadError } = useMySupplierProduct(
     editProductId ?? 0,
     { businessId, kind, enabled: isEditMode },
   );
@@ -113,6 +125,8 @@ export const SupplierProductCreatePageView = ({
     const target = businessId ?? editData?.businessId;
     return target ? buildBusinessManageHref(target, kind) : "/profile/business";
   }, [businessId, editData?.businessId, kind]);
+
+  const resolvedBusinessId = businessId ?? editData?.businessId ?? 0;
 
   const exitToManage = useCallback(() => {
     navigateReplaceTo(router, manageHref, {
@@ -135,9 +149,13 @@ export const SupplierProductCreatePageView = ({
     [],
   );
   const [mediaError, setMediaError] = useState<string | null>(null);
+  const [videoPublicId, setVideoPublicId] = useState<string | null>(null);
+  const [videoUploadBusy, setVideoUploadBusy] = useState(false);
+  const initialVideoPublicIdRef = useRef<string | null>(null);
   const [categoryLabel, setCategoryLabel] = useState<string | null>(null);
   const [categorySheetOpen, setCategorySheetOpen] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const form = useForm<CreateSupplierProductFormValues>({
     resolver: zodResolver(
@@ -176,12 +194,14 @@ export const SupplierProductCreatePageView = ({
   const watchedValues = form.watch();
   const priceUnit = useWatch({ control: form.control, name: "priceUnit" });
   const minOrderUnit = useWatch({ control: form.control, name: "minOrderUnit" });
-  const canProceed = isSupplierProductStepReady(
-    currentStep.id,
-    watchedValues,
-    galleryItems.length,
-    kind,
-  );
+  const canProceed =
+    !videoUploadBusy &&
+    isSupplierProductStepReady(
+      currentStep.id,
+      watchedValues,
+      galleryItems.length,
+      kind,
+    );
 
   useEffect(() => {
     if (!isEditMode || !editData || prefilled) return;
@@ -242,14 +262,18 @@ export const SupplierProductCreatePageView = ({
 
     setGalleryItems(
       mapListingMediaToGalleryItems(
-        (editData.media ?? []).map((item) => ({
-          id: item.id,
-          filePath: item.filePath,
-          mediaKind: item.mediaKind === "VIDEO" ? "VIDEO" : "IMAGE",
-          sortOrder: item.sortOrder,
-        })),
+        (editData.media ?? [])
+          .filter((item) => item.mediaKind !== "VIDEO")
+          .map((item) => ({
+            id: item.id,
+            filePath: item.filePath,
+            mediaKind: "IMAGE" as const,
+            sortOrder: item.sortOrder,
+          })),
       ),
     );
+    initialVideoPublicIdRef.current = editData.video?.publicId ?? null;
+    setVideoPublicId(editData.video?.publicId ?? null);
     setPrefilled(true);
   }, [isEditMode, editData, prefilled, categories, form]);
 
@@ -282,6 +306,8 @@ export const SupplierProductCreatePageView = ({
   };
 
   const submitValues = (values: CreateSupplierProductFormValues) => {
+    if (videoUploadBusy) return;
+
     if (galleryItems.length < 1) {
       setMediaError(copy.mediaError);
       setStepIndex(0, "replace");
@@ -292,6 +318,12 @@ export const SupplierProductCreatePageView = ({
     const keptMediaIds = isEditMode
       ? galleryItemsToKeptIds(galleryItems)
       : undefined;
+    const resolvedVideoPublicId =
+      isEditMode && videoPublicId === initialVideoPublicIdRef.current
+        ? undefined
+        : videoPublicId;
+    const clearVideo =
+      isEditMode && Boolean(initialVideoPublicIdRef.current) && !videoPublicId;
     const resolvedBusinessId = businessId ?? editData?.businessId;
     const hasCapacity = values.capacityAmount != null;
     const hasBasePrice = values.basePrice != null && values.basePrice > 0;
@@ -304,6 +336,8 @@ export const SupplierProductCreatePageView = ({
           capacityPeriod: hasCapacity ? values.capacityPeriod : undefined,
           media: media.length > 0 ? media : undefined,
           keptMediaIds,
+          videoPublicId: resolvedVideoPublicId,
+          clearVideo,
           kind,
           businessId: resolvedBusinessId,
           clearCapacity: !hasCapacity,
@@ -326,6 +360,7 @@ export const SupplierProductCreatePageView = ({
         capacityPeriod: hasCapacity ? values.capacityPeriod : undefined,
         basePrice: hasBasePrice ? values.basePrice : undefined,
         media,
+        videoPublicId,
         kind,
         businessId: resolvedBusinessId,
       },
@@ -358,12 +393,23 @@ export const SupplierProductCreatePageView = ({
               <ProductImageUploader
                 items={galleryItems}
                 onChange={setGalleryItems}
-                disabled={isPending}
+                disabled={isPending || videoUploadBusy}
                 error={mediaError}
                 required
                 title={copy.imagesTitle}
                 description={copy.imagesHint}
                 tip=""
+              />
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <ListingVideoUploader
+                channel="products"
+                disabled={isPending}
+                initialVideo={isEditMode ? (editData?.video ?? null) : null}
+                onPublicIdChange={setVideoPublicId}
+                onBusyChange={setVideoUploadBusy}
+                title={copy.videoTitle}
               />
             </div>
           </section>
@@ -538,7 +584,7 @@ export const SupplierProductCreatePageView = ({
                       <ProductPriceUnitInput
                         value={field.value}
                         unit={priceUnit}
-                        units={SUPPLIER_UNIT_SELECT_OPTIONS}
+                        units={unitSelectOptions}
                         disabled={isPending}
                         hint="اختیاری — در ویترین به‌صورت «قیمت از» نمایش داده می‌شود"
                         onValueChange={(value) => field.onChange(value)}
@@ -565,7 +611,7 @@ export const SupplierProductCreatePageView = ({
                       <ProductWeightInput
                         value={field.value}
                         unit={minOrderUnit}
-                        units={SUPPLIER_UNIT_SELECT_OPTIONS}
+                        units={unitSelectOptions}
                         disabled={isPending}
                         hint="اختیاری — حداقل مقدار قابل سفارش"
                         onValueChange={field.onChange}
@@ -623,7 +669,7 @@ export const SupplierProductCreatePageView = ({
                           disabled={isPending}
                           className={selectClassName}
                         >
-                          {SUPPLIER_PRODUCT_UNIT_OPTIONS.map((option) => (
+                          {unitPickerOptions.map((option) => (
                             <option key={option.value} value={option.value}>
                               {option.label}
                             </option>
@@ -796,6 +842,23 @@ export const SupplierProductCreatePageView = ({
     );
   }
 
+  if (isEditMode && editLoadError && !editData) {
+    return (
+      <div
+        className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 bg-muted/30 px-6 text-center"
+        dir="rtl"
+      >
+        <p className="text-base font-bold text-foreground">آیتم یافت نشد</p>
+        <p className="text-sm text-muted-foreground">
+          ممکن است حذف شده یا دیگر در دسترس نباشد.
+        </p>
+        <Button asChild variant="outline" className="rounded-xl">
+          <Link href={manageHref}>بازگشت به مدیریت کسب‌وکار</Link>
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div
       className="relative mx-auto min-h-dvh w-full max-w-md bg-muted/30 pb-28"
@@ -890,6 +953,35 @@ export const SupplierProductCreatePageView = ({
           </div>
         </form>
       </Form>
+
+      {isEditMode && editProductId && resolvedBusinessId > 0 ? (
+        <section className="px-4 pb-6">
+          <button
+            type="button"
+            onClick={() => setDeleteOpen(true)}
+            disabled={isPending}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3.5 text-sm font-medium text-destructive transition hover:border-destructive/35 hover:bg-destructive/10 active:scale-[0.99] disabled:opacity-60"
+          >
+            <Trash2 className="size-4" strokeWidth={1.75} />
+            {kind === "INPUTS" ? "حذف نهاده" : "حذف محصول"}
+          </button>
+          <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">
+            این عمل دائمی است و قابل بازگشت نیست.
+          </p>
+        </section>
+      ) : null}
+
+      {isEditMode && editProductId && resolvedBusinessId > 0 ? (
+        <SupplierListingDeleteDialog
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          listingId={editProductId}
+          listingTitle={editData?.title ?? form.watch("title")}
+          businessId={resolvedBusinessId}
+          kind={kind}
+          redirectOnSuccess
+        />
+      ) : null}
 
       {kind === "PRODUCT" ? (
         <ProductCategorySheet

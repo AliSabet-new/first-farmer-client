@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Image } from "@/components/app-image";
 import { useRouter } from "next/navigation";
@@ -14,6 +14,7 @@ import {
   Phone,
   Plus,
   Settings2,
+  Trash2,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ import { BusinessStatusBadge } from "@/features/businesses/components/business-s
 import { formatCatalogSpecLine } from "@/features/supplier-products/utils/listing-display.utils";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useSupplierProductVisibility } from "@/features/supplier-products/api/use-supplier-product-visibility.api";
+import { SupplierListingDeleteDialog } from "@/features/supplier-products/components/supplier-listing-delete-dialog.view";
 import { SupplierProfileCompletionPanel } from "@/features/trust/components/supplier-profile-completion-panel.view";
 import { BusinessIncomingRequestsSection } from "@/features/marketplace/business-incoming-requests-section.view";
 import { BusinessIncomingInquiriesSection } from "@/features/marketplace/business-incoming-inquiries-section.view";
@@ -494,8 +496,9 @@ const OwnedProductRow = ({
   businessId: number;
   kind: BusinessKind;
 }) => {
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const cover = resolveStorageUrl(product.coverImage);
-  const href = `/profile/business/${businessId}/products/${product.id}/edit?kind=${kind}`;
+  const href = `/supplier-products/${product.id}/edit?businessId=${businessId}&kind=${kind}`;
   const capacityLabel = formatSupplierCapacity(
     product.capacityAmount,
     product.capacityUnit,
@@ -546,6 +549,14 @@ const OwnedProductRow = ({
           <CatalogStatusBadge active={isActive} />
         )}
       </button>
+      <button
+        type="button"
+        onClick={() => setDeleteOpen(true)}
+        className="flex size-8 shrink-0 items-center justify-center rounded-full text-destructive/70 transition hover:bg-destructive/10 hover:text-destructive"
+        aria-label="حذف"
+      >
+        <Trash2 className="size-4" />
+      </button>
       <Link
         href={href}
         className="flex size-8 shrink-0 items-center justify-center text-muted-foreground/50"
@@ -553,6 +564,14 @@ const OwnedProductRow = ({
       >
         <ChevronLeft className="size-4" />
       </Link>
+      <SupplierListingDeleteDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        listingId={product.id}
+        listingTitle={product.title}
+        businessId={businessId}
+        kind={kind}
+      />
     </div>
   );
 };
