@@ -6,6 +6,7 @@ import {
   navigateAfterAuth,
   normalizeServerRedirect,
 } from "@/lib/auth-navigation";
+import { prefetchProfile } from "@/features/profile/api/use-profile.api";
 import { useOtpSessionStore } from "@/store/otp-session.store";
 import { sanitizeReturnPath } from "@/lib/auth-intent.utils";
 import { useAuthIntent } from "@/features/auth/api/login/use-login.util";
@@ -22,15 +23,15 @@ export const useVerify = () => {
         body: data,
       });
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       if (data.status === "success") {
         toast.success(data.message);
         setSuppressAuthRefresh(false);
 
         window.dispatchEvent(new Event("auth:success"));
-        void queryClient.invalidateQueries({ queryKey: ["profile"] });
-
         useOtpSessionStore.getState().clearAuthSession();
+
+        await prefetchProfile(queryClient, { maxWaitMs: 3_000 });
 
         const redirectTarget =
           sanitizeReturnPath(data.data?.intent) ??

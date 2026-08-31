@@ -82,8 +82,6 @@ export const BottomNavigationPlus = ({
   };
 
   const handleCreateNew = useCallback(() => {
-    if (authStatus === "loading") return;
-
     if (isUserVideoUploadNav && !userVideoUploadEnabled) {
       toast.message("بارگذاری ویدیو فعلاً غیرفعال است");
       return;
@@ -93,7 +91,7 @@ export const BottomNavigationPlus = ({
       type === "land" ? action.id === "product" : type === "ads" ? action.id === "ad" : false,
     );
     navigateToProtectedRoute(primaryAction?.href ?? NEW_ITEM_ROUTES[type]);
-  }, [authStatus, isUserVideoUploadNav, type, userVideoUploadEnabled]);
+  }, [isUserVideoUploadNav, type, userVideoUploadEnabled]);
 
   const createLabel = isDetailsMode ? "تماس" : CREATE_LABELS[type];
   const createIcon = isDetailsMode ? (

@@ -8,14 +8,14 @@ import { useSession } from "@/providers/session-provider";
 export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 
 /**
- * Single client auth gate for navigation/UI.
- * During SSR and the first hydration paint, returns a stable status so tab markup
- * matches between server and client (avoids div vs Link hydration errors).
+ * Client auth gate for navigation/UI.
+ * Trusts the session cookie for navigation; only marks unauthenticated after a
+ * definitive 401/403 from /users/profile. Profile loading never blocks tabs.
  */
 export const useAuthStatus = (): AuthStatus => {
   const { hasSession } = useSession();
   const isClient = useIsClient();
-  const { data, isLoading, isFetched, isError, error } = useProfile();
+  const { isFetched, isError, error } = useProfile();
 
   if (!hasSession) {
     return "unauthenticated";
@@ -26,15 +26,8 @@ export const useAuthStatus = (): AuthStatus => {
     return "authenticated";
   }
 
-  if (!isFetched && isLoading) {
-    return "loading";
-  }
-
-  if (data) {
-    return "authenticated";
-  }
-
   if (
+    isFetched &&
     isError &&
     error instanceof ApiError &&
     (error.status === 401 || error.status === 403)

@@ -1,31 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { api } from "@/lib/api-client";
 import { useIsClient } from "@/lib/use-is-client";
 import { useSession } from "@/providers/session-provider";
+import {
+  profileQueryOptions,
+} from "@/features/profile/api/profile-query";
 
 import type {
-  ProfileApiResponse,
   ProfileBadgesApiResponse,
-  UserProfile,
 } from "@/features/profile/api/profile.types";
 import type { ApiResponse } from "@/features/businesses/types";
+import { api } from "@/lib/api-client";
+
+export { PROFILE_QUERY_KEY, prefetchProfile, profileQueryOptions } from "@/features/profile/api/profile-query";
 
 export const useProfile = () => {
   const { hasSession } = useSession();
   const isClient = useIsClient();
 
   return useQuery({
-    queryKey: ["profile"],
-    queryFn: async () => {
-      const response = await api.get<ProfileApiResponse>("/users/profile");
-      return response.data as UserProfile;
-    },
+    ...profileQueryOptions,
     enabled: hasSession && isClient,
-    staleTime: 60_000,
-    // Brief delay + one more attempt helps when access just rotated via Set-Cookie.
-    retry: 2,
-    retryDelay: (attempt) => 250 * (attempt + 1),
   });
 };
 

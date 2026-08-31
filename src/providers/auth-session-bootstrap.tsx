@@ -3,8 +3,8 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { ApiError, api } from "@/lib/api-client";
-import type { UserProfile, ProfileApiResponse } from "@/features/profile/api/profile.types";
+import { ApiError } from "@/lib/api-client";
+import { profileQueryOptions } from "@/features/profile/api/profile-query";
 import { useSession } from "@/providers/session-provider";
 
 /**
@@ -25,11 +25,8 @@ export const AuthSessionBootstrap = () => {
 
     const recover = async () => {
       try {
-        const response = await api.get<ProfileApiResponse>("/users/profile");
+        await queryClient.fetchQuery(profileQueryOptions);
         if (cancelled) return;
-        if (response.data) {
-          queryClient.setQueryData(["profile"], response.data as UserProfile);
-        }
         setHasSession(true);
         window.dispatchEvent(new Event("auth:success"));
       } catch (error) {

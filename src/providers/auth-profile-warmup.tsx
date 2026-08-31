@@ -1,9 +1,9 @@
 "use client";
 
-import { useAuthStatus } from "@/hooks/use-auth-status";
+import { useProfile } from "@/features/profile/api/use-profile.api";
 
-/** Starts profile validation as soon as the app shell mounts (before tab bar). */
+/** Starts the shared profile query as soon as the app shell mounts. */
 export const AuthProfileWarmup = () => {
-  useAuthStatus();
+  useProfile();
   return null;
 };

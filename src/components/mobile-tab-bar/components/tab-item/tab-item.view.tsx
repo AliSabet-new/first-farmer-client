@@ -13,8 +13,6 @@ export const TabBarItem = ({ item, active, badgeCount, authStatus }: TabBarItemP
     typeof badgeCount === "number" &&
     badgeCount > 0;
 
-  const isAuthLoading = Boolean(item.requiresAuth && authStatus === "loading");
-
   const content = (
     <>
       <div className="relative flex items-center justify-center">
@@ -39,7 +37,6 @@ export const TabBarItem = ({ item, active, badgeCount, authStatus }: TabBarItemP
         className={cn(
           "max-w-19 truncate text-center text-[10px] leading-none transition-colors",
           active ? "font-bold text-primary" : "font-medium text-gray-500",
-          isAuthLoading && "opacity-70",
         )}
       >
         {item.label}
@@ -48,10 +45,7 @@ export const TabBarItem = ({ item, active, badgeCount, authStatus }: TabBarItemP
   );
 
   const itemClassName = cn(
-    "flex min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 transition-[transform,background-color,opacity] duration-100",
-    isAuthLoading
-      ? "cursor-wait opacity-55 pointer-events-none"
-      : "active:scale-95 active:bg-gray-100",
+    "flex min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 transition-[transform,background-color,opacity] duration-100 active:scale-95 active:bg-gray-100",
   );
 
   if (item.href) {
@@ -65,12 +59,6 @@ export const TabBarItem = ({ item, active, badgeCount, authStatus }: TabBarItemP
         href={href}
         className={itemClassName}
         aria-label={item.label}
-        aria-busy={isAuthLoading || undefined}
-        onClick={(event) => {
-          if (isAuthLoading) {
-            event.preventDefault();
-          }
-        }}
       >
         {content}
       </Link>
@@ -83,8 +71,6 @@ export const TabBarItem = ({ item, active, badgeCount, authStatus }: TabBarItemP
       className={itemClassName}
       style={{ WebkitTapHighlightColor: "transparent" }}
       aria-label={item.label}
-      aria-busy={isAuthLoading || undefined}
-      disabled={isAuthLoading}
     >
       {content}
     </button>

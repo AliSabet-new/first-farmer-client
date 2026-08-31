@@ -25,14 +25,11 @@ const isHubActionDisabled = (action: HubAction) =>
 type HubActionRowProps = {
   action: HubAction;
   onAction: (action: HubAction) => void;
-  authLoading?: boolean;
 };
 
-const HubActionRow = ({ action, onAction, authLoading = false }: HubActionRowProps) => {
+const HubActionRow = ({ action, onAction }: HubActionRowProps) => {
   const { resolveDisabled } = useComingSoonServiceDisabled();
-  const isDisabled =
-    resolveDisabled(isHubActionDisabled(action)) ||
-    Boolean(action.requiresAuth && authLoading);
+  const isDisabled = resolveDisabled(isHubActionDisabled(action));
   const badge = action.badgeLabel?.trim();
 
   const content = (
@@ -113,7 +110,6 @@ export const CreateHubSheet = ({
 
   const handleActionClick = (action: HubAction) => {
     if (resolveDisabled(isHubActionDisabled(action))) return;
-    if (action.requiresAuth && authStatus === "loading") return;
 
     onOpenChange(false);
 
@@ -149,7 +145,6 @@ export const CreateHubSheet = ({
               key={action.id}
               action={action}
               onAction={handleActionClick}
-              authLoading={authStatus === "loading"}
             />
           ))}
         </div>
