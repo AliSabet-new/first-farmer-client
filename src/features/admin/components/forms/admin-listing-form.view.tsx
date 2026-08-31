@@ -11,12 +11,14 @@ import {
   Plus,
   Search,
   Star,
+  Tag,
   User,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { PersianDateTimePicker } from "@/components/persian-datetime-picker/persian-datetime-picker.view";
+import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -46,6 +48,7 @@ import {
 import { CategoryAttributeFieldsForm } from "@/features/category/components/category-attribute-fields-form.view";
 import {
   attributesAreEqual,
+  findCategoryInTree,
   pruneAttributesForFields,
 } from "@/features/category/category-attribute-fields.utils";
 import {
@@ -64,8 +67,9 @@ import {
   weightUnitToApi,
   type WeightUnit,
 } from "@/features/products/create/components/product-weight-input.view";
-import { flattenCategoryTree } from "@/features/admin/utils/flatten-category-tree";
+import { ProductCategorySheet } from "@/features/products/create/components/product-category-sheet.view";
 import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
+import type { ProductCategoryNode } from "@/features/products/create/api/use-product-categories.api";
 import {
   PROCESS_STATUS_OPTIONS,
   isHarvestDateRequiredForProcessStatus,
@@ -103,6 +107,29 @@ const resolveFormContactPhone = (
   const raw = phone.trim() || ownerPhone.trim() || readRecordContactPhone(record);
   if (!raw || !isValidIranPhone(raw)) return undefined;
   return normalizeIranPhone(raw);
+};
+
+const resolveCategoryPathLabel = (
+  nodes: ProductCategoryNode[],
+  categoryId: number,
+): string | null => {
+  const findPath = (
+    items: ProductCategoryNode[],
+    trail: ProductCategoryNode[],
+  ): ProductCategoryNode[] | null => {
+    for (const node of items) {
+      const nextTrail = [...trail, node];
+      if (node.id === categoryId) return nextTrail;
+      if (node.children.length > 0) {
+        const found = findPath(node.children, nextTrail);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+
+  const path = findPath(nodes, []);
+  return path ? path.map((node) => node.name).join(" / ") : null;
 };
 
 type OwnerPhoneSearchUser = {
@@ -217,6 +244,7 @@ export const AdminListingForm = ({
   const [showPhoneResults, setShowPhoneResults] = useState(true);
   const [phoneSearchUser, setPhoneSearchUser] = useState<OwnerPhoneSearchUser | null>(null);
   const [phoneSearchItems, setPhoneSearchItems] = useState<OwnerPhoneSearchItem[]>([]);
+  const [categorySheetOpen, setCategorySheetOpen] = useState(false);
   const hydratedRecordIdRef = useRef<string | null>(null);
 
   const { data: provinces = [] } = useProvinces();
@@ -229,10 +257,9 @@ export const AdminListingForm = ({
     : "";
   const effectiveProvinceId = provinceId || provinceIdFromRecordName;
   const { data: cities = [] } = useCities(Number(effectiveProvinceId) || undefined);
-  const { data: categoryTree = [] } = useProductCategories(
+  const { data: categoryTree = [], isLoading: categoriesLoading } = useProductCategories(
     kind === "classified" ? "CLASSIFIED" : "OWNER_PRODUCT",
   );
-  const categories = useMemo(() => flattenCategoryTree(categoryTree), [categoryTree]);
   const usersQuery = useQuery({
     queryKey: ["admin", "users", "owner-picker"],
     enabled: ownerPickerOpen,
@@ -313,14 +340,15 @@ export const AdminListingForm = ({
     value: String(c.id),
     label: c.name,
   }));
-  const categoryOptions = categories.map((c) => ({
-    value: String(c.id),
-    label: c.name,
-  }));
   const selectedCategory =
     categoryId && Number(categoryId) > 0
-      ? categories.find((category) => category.id === Number(categoryId)) ?? null
+      ? findCategoryInTree(categoryTree, Number(categoryId))
       : null;
+  const categoryPathLabel = useMemo(() => {
+    const id = Number(categoryId);
+    if (!id || id <= 0 || categoryTree.length === 0) return null;
+    return resolveCategoryPathLabel(categoryTree, id);
+  }, [categoryId, categoryTree]);
   const attributePreset = useMemo(
     () =>
       kind === "owner-product"
@@ -812,12 +840,18 @@ export const AdminListingForm = ({
               onChange={setTitle}
               disabled={formLocked}
             />
-            <AdminSelectField
-              label="دسته‌بندی *"
-              value={categoryId || null}
-              onChange={(v) => setCategoryId(v ?? "")}
-              options={categoryOptions}
-            />
+            <div className={formLocked ? "pointer-events-none opacity-50" : ""}>
+              <Label className="mb-2 block text-sm font-medium">دسته‌بندی *</Label>
+              <MobileSearchPickerRow
+                label="دسته‌بندی"
+                value={categoryPathLabel}
+                placeholder="انتخاب دسته‌بندی"
+                icon={<Tag className="h-5 w-5" />}
+                isLoading={categoriesLoading}
+                disabled={formLocked}
+                onClick={() => setCategorySheetOpen(true)}
+              />
+            </div>
             <AdminTextareaField
               label="توضیحات *"
               value={description}
@@ -1161,12 +1195,17 @@ export const AdminListingForm = ({
             placeholder="انتخاب کاربر"
           />
           <AdminTextField label="عنوان" value={title} onChange={setTitle} />
-          <AdminSelectField
-            label="دسته‌بندی *"
-            value={categoryId || null}
-            onChange={(v) => setCategoryId(v ?? "")}
-            options={categoryOptions}
-          />
+          <div>
+            <Label className="mb-2 block text-sm font-medium">دسته‌بندی *</Label>
+            <MobileSearchPickerRow
+              label="دسته‌بندی"
+              value={categoryPathLabel}
+              placeholder="انتخاب دسته‌بندی"
+              icon={<Tag className="h-5 w-5" />}
+              isLoading={categoriesLoading}
+              onClick={() => setCategorySheetOpen(true)}
+            />
+          </div>
           <AdminTextareaField
             label="توضیحات *"
             value={description}
@@ -1437,6 +1476,18 @@ export const AdminListingForm = ({
             ? "ایجاد"
             : "ذخیره تغییرات"}
       </Button>
+
+      <ProductCategorySheet
+        open={categorySheetOpen}
+        onOpenChange={setCategorySheetOpen}
+        categories={categoryTree}
+        value={categoryId && Number(categoryId) > 0 ? Number(categoryId) : null}
+        loading={categoriesLoading}
+        openToBrowse
+        onChange={(nextCategoryId) => {
+          setCategoryId(String(nextCategoryId));
+        }}
+      />
     </form>
   );
 };

@@ -3,7 +3,7 @@
 import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BadgeCheck,
   Building2,
@@ -122,6 +122,16 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
   const [draftHasProductsOnly, setDraftHasProductsOnly] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const debouncedSearch = useDebounce(search, 350);
+  const feedFilters = useMemo(
+    () => ({
+      search: debouncedSearch.trim() || undefined,
+      role: roleFilter !== "ALL" ? roleFilter : undefined,
+      sort: sortBy,
+      verifiedOnly: verifiedOnly || undefined,
+      hasProductsOnly: hasProductsOnly || undefined,
+    }),
+    [debouncedSearch, roleFilter, sortBy, verifiedOnly, hasProductsOnly],
+  );
   const {
     items,
     total,
@@ -129,16 +139,7 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
     canLoadMore,
     isFetchingNextPage,
     fetchNextPage,
-  } = useBusinessesFeed(
-    {
-      search: debouncedSearch.trim() || undefined,
-      role: roleFilter !== "ALL" ? roleFilter : undefined,
-      sort: sortBy,
-      verifiedOnly: verifiedOnly || undefined,
-      hasProductsOnly: hasProductsOnly || undefined,
-    },
-    kind,
-  );
+  } = useBusinessesFeed(feedFilters, kind);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(0);
