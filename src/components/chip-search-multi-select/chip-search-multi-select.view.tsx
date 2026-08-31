@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, ChevronLeft, Search } from "lucide-react";
+import { Check, ChevronLeft } from "lucide-react";
 
 import {
   Sheet,
@@ -45,7 +45,7 @@ const SelectedChip = ({ label }: { label: string }) => (
   </span>
 );
 
-/** Compact trigger + searchable multi-select sheet for enum-like options (roles/scopes). */
+/** Compact trigger + multi-select sheet for short enum-like option lists. */
 export const ChipSearchMultiSelect = ({
   value,
   onChange,
@@ -60,7 +60,6 @@ export const ChipSearchMultiSelect = ({
   resolveLabel,
 }: ChipSearchMultiSelectProps) => {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
 
   const flatOptions = useMemo(
     () => (groups?.length ? groups.flatMap((group) => group.options) : options),
@@ -75,25 +74,10 @@ export const ChipSearchMultiSelect = ({
     [flatOptions, resolveLabel, value],
   );
 
-  const filteredGroups = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    if (groups?.length) {
-      return groups
-        .map((group) => ({
-          ...group,
-          options: normalized
-            ? group.options.filter((option) => option.label.toLowerCase().includes(normalized))
-            : group.options,
-        }))
-        .filter((group) => group.options.length > 0);
-    }
-
-    const filtered = normalized
-      ? options.filter((option) => option.label.toLowerCase().includes(normalized))
-      : options;
-
-    return filtered.length > 0 ? [{ title: "", options: filtered }] : [];
-  }, [groups, options, query]);
+  const displayGroups = useMemo(() => {
+    if (groups?.length) return groups.filter((group) => group.options.length > 0);
+    return options.length > 0 ? [{ title: "", options }] : [];
+  }, [groups, options]);
 
   const atMax = maxItems != null && value.length >= maxItems;
   const canConfirm = !required || value.length > 0;
@@ -123,13 +107,7 @@ export const ChipSearchMultiSelect = ({
       ) : null}
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
 
-      <Sheet
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next);
-          if (!next) setQuery("");
-        }}
-      >
+      <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
           <button
             type="button"
@@ -157,7 +135,7 @@ export const ChipSearchMultiSelect = ({
         <SheetContent
           side="bottom"
           hideCloseButton
-          className="mx-auto flex h-[75vh] max-h-[75vh] max-w-md flex-col gap-0 overflow-hidden rounded-t-3xl border-0 p-0"
+          className="mx-auto flex max-h-[75vh] max-w-md flex-col gap-0 overflow-hidden rounded-t-3xl border-0 p-0"
         >
           <div className="mx-auto mt-2 h-1.5 w-12 rounded-full bg-muted-foreground/30" />
           <div className="flex items-start justify-between gap-3 border-b border-gray-100 px-4 py-3">
@@ -183,20 +161,9 @@ export const ChipSearchMultiSelect = ({
               {value.length > 0 ? ` (${value.length.toLocaleString("fa-IR")})` : null}
             </button>
           </div>
-          <div className="px-3 pb-2 pt-3">
-            <div className="relative">
-              <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" />
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="جستجو..."
-                className="h-11 w-full rounded-2xl border border-gray-200 bg-gray-50 pr-10 pl-3 text-sm outline-none focus:border-emerald-400 focus:bg-white"
-              />
-            </div>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+          <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 pt-2">
             <ul className="space-y-3">
-              {filteredGroups.map((group) => (
+              {displayGroups.map((group) => (
                 <li key={group.title || "default"} className="space-y-1">
                   {group.title ? (
                     <p className="px-2 pt-1 text-[12px] font-bold text-secondary">

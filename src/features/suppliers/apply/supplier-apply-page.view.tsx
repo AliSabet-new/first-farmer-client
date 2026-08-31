@@ -69,6 +69,7 @@ import { ProductMapPicker } from "@/features/products/create/components/product-
 import { LogoImagePicker } from "@/features/businesses/components/logo-image-picker.view";
 import { navigateReplaceTo } from "@/lib/navigation-history";
 import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
+import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import {
   createSupplierApplySchema,
   SUPPLIER_APPLY_STEP_FIELDS,
@@ -456,14 +457,12 @@ export const SupplierApplyPageView = () => {
         payload?.cooperationTypes ?? existing.cooperationTypes,
       ),
       paymentTerms: asStringList(payload?.paymentTerms),
-      interestTags:
-        applicationKind === "PRODUCT"
-          ? asStringList(payload?.interestTags ?? existing.interestTags)
-          : [],
+      interestTags: asStringList(
+        payload?.interestTags ?? existing.interestTags,
+      ),
       specialtyProduct:
         applicationKind === "INPUTS"
-          ? (asStringList(payload?.interestTags ?? existing.interestTags)[0] ??
-            "")
+          ? (asStringList(payload?.interestTags ?? existing.interestTags)[0] ?? "")
           : "",
       coverageProvinceIds: asNumberList(
         payload?.coverageProvinceIds ?? existing.coverageProvinceIds,
@@ -482,11 +481,14 @@ export const SupplierApplyPageView = () => {
     });
 
     setGalleryItems(
-      asStringList(existing.galleryPaths).map((path) => ({
-        source: "existing" as const,
-        path,
-        url: path,
-      })),
+      asStringList(existing.galleryPaths).map((path) => {
+        const stored = path.replace(/^\/+/, "");
+        return {
+          source: "existing" as const,
+          path: stored,
+          url: resolveStorageUrl(stored) ?? `/${stored}`,
+        };
+      }),
     );
     const existingVideo = existing.video?.publicId
       ? ({
@@ -502,7 +504,9 @@ export const SupplierApplyPageView = () => {
       : null;
     setInitialVideo(existingVideo);
     setVideoPublicId(existing.videoPublicId ?? existingVideo?.publicId ?? null);
-    setExistingLogoUrl(existing.logoPath ?? null);
+    setExistingLogoUrl(
+      resolveStorageUrl(existing.logoPath) ?? existing.logoPath ?? null,
+    );
 
     setEditMode(true);
     setPrefilled(true);
@@ -807,7 +811,11 @@ export const SupplierApplyPageView = () => {
                     </FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="نام فروشگاه، شرکت یا نامی که با آن فعالیت می‌کنید"
+                        placeholder={
+                          applicationKind === "PRODUCT"
+                            ? "نام شخص، شرکت یا مجموعه‌ای که با آن فعالیت می‌کنید"
+                            : "نام فروشگاه، شرکت یا نامی که با آن فعالیت می‌کنید"
+                        }
                         {...field}
                       />
                     </FormControl>
@@ -1029,29 +1037,30 @@ export const SupplierApplyPageView = () => {
                     </FormItem>
                   )}
                 />
-              ) : null}
-
-              {applicationKind === "INPUTS" ? (
+              ) : (
                 <FormField
                   control={form.control}
                   name="specialtyProduct"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>برند تخصصی — اختیاری</FormLabel>
+                      <FormLabel>برند تخصصی</FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="مثلاً بایرن، سینجنتا "
-                          className="rounded-xl"
                           {...field}
                           value={field.value ?? ""}
                           disabled={isPending}
+                          placeholder="مثلاً بایرن، سینجنتا"
+                          maxLength={80}
                         />
                       </FormControl>
+                      <p className="text-[11px] text-muted-foreground">
+                        اختیاری — برند یا نوع نهاده‌ای که تأمین می‌کنید
+                      </p>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-              ) : null}
+              )}
 
               <FormField
                 control={form.control}
@@ -1286,30 +1295,25 @@ export const SupplierApplyPageView = () => {
                   value={
                     form
                       .getValues("paymentTerms")
-                      .map(
-                        (item) =>
-                          SUPPLIER_PAYMENT_TERM_LABELS[item] ?? item,
-                      )
+                      .map((item) => SUPPLIER_PAYMENT_TERM_LABELS[item] ?? item)
                       .join("، ") || "—"
                   }
                 />
-                {applicationKind === "PRODUCT" ? (
-                  <ReviewRow
-                    label="محصولات تخصصی قابل تامین"
-                    value={
-                      form
-                        .getValues("interestTags")
-                        .map((item) => interestTagLabelById.get(item) ?? item)
-                        .join("، ") || "—"
-                    }
-                  />
-                ) : null}
-                {applicationKind === "INPUTS" ? (
-                  <ReviewRow
-                    label="محصول تخصصی"
-                    value={form.getValues("specialtyProduct")?.trim() || "—"}
-                  />
-                ) : null}
+                <ReviewRow
+                  label={
+                    applicationKind === "PRODUCT"
+                      ? "محصولات تخصصی قابل تامین"
+                      : "برند تخصصی"
+                  }
+                  value={
+                    applicationKind === "INPUTS"
+                      ? form.getValues("specialtyProduct")?.trim() || "—"
+                      : form
+                          .getValues("interestTags")
+                          .map((item) => interestTagLabelById.get(item) ?? item)
+                          .join("، ") || "—"
+                  }
+                />
                 <ReviewRow
                   label="رسانه"
                   value={

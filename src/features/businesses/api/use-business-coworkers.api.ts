@@ -83,7 +83,7 @@ export const useCreateBusinessCoworker = (businessId: number) => {
       toast.success("کشاورز همکار اضافه شد");
       queryClient.invalidateQueries({ queryKey: businessCoworkerKeys.mine(businessId) });
       queryClient.invalidateQueries({ queryKey: businessCoworkerKeys.public(businessId) });
-      queryClient.invalidateQueries({ queryKey: ["businesses"] });
+      queryClient.invalidateQueries({ queryKey: ["business"] });
     },
     onError: (error: Error) => toast.error(error.message || "ثبت ناموفق بود"),
   });
@@ -118,7 +118,7 @@ export const useUpdateBusinessCoworker = (businessId: number) => {
       toast.success("به‌روزرسانی شد");
       queryClient.invalidateQueries({ queryKey: businessCoworkerKeys.mine(businessId) });
       queryClient.invalidateQueries({ queryKey: businessCoworkerKeys.public(businessId) });
-      queryClient.invalidateQueries({ queryKey: ["businesses"] });
+      queryClient.invalidateQueries({ queryKey: ["business"] });
     },
     onError: (error: Error) => toast.error(error.message || "به‌روزرسانی ناموفق بود"),
   });
@@ -135,7 +135,7 @@ export const useDeleteBusinessCoworker = (businessId: number) => {
       toast.success("حذف شد");
       queryClient.invalidateQueries({ queryKey: businessCoworkerKeys.mine(businessId) });
       queryClient.invalidateQueries({ queryKey: businessCoworkerKeys.public(businessId) });
-      queryClient.invalidateQueries({ queryKey: ["businesses"] });
+      queryClient.invalidateQueries({ queryKey: ["business"] });
     },
     onError: (error: Error) => toast.error(error.message || "حذف ناموفق بود"),
   });

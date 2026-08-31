@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Image as AppImage } from "@/components/app-image";
 import { ImagePlus, Trash2, Upload } from "lucide-react";
 
@@ -12,7 +12,7 @@ const MAX_BYTES = 12 * 1024 * 1024;
 
 export type GalleryItem =
   | { source: "existing"; path: string; url?: string }
-  | { source: "new"; clientId: string; file: File; previewUrl: string };
+  | { source: "new"; clientId: string; file: File };
 
 type ImageGalleryPickerProps = {
   items: GalleryItem[];
@@ -24,7 +24,14 @@ type ImageGalleryPickerProps = {
   multiple?: boolean;
 };
 
-const createClientId = () => `img-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+const createClientId = () =>
+  `img-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+type PreviewItem = {
+  key: string;
+  url: string;
+  index: number;
+};
 
 export const ImageGalleryPicker = ({
   items,
@@ -38,15 +45,30 @@ export const ImageGalleryPicker = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const [localError, setLocalError] = useState<string | null>(null);
 
+  const displayPreviews = useMemo<PreviewItem[]>(
+    () =>
+      items.map((item, index) => ({
+        key: item.source === "existing" ? item.path : item.clientId,
+        url:
+          item.source === "existing"
+            ? resolveStorageUrl(item.url || item.path) || ""
+            : URL.createObjectURL(item.file),
+        index,
+      })),
+    [items],
+  );
+
+  // Revoke blob URLs only after the next preview set replaces them (or on unmount).
+  // Never revoke stored item URLs on step unmount — that blanks previews when returning.
   useEffect(() => {
+    const blobUrls = displayPreviews
+      .map((preview) => preview.url)
+      .filter((url) => url.startsWith("blob:"));
+
     return () => {
-      for (const item of items) {
-        if (item.source === "new") URL.revokeObjectURL(item.previewUrl);
-      }
+      for (const url of blobUrls) URL.revokeObjectURL(url);
     };
-    // Only revoke on unmount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [displayPreviews]);
 
   const handlePick = (picked: FileList | null) => {
     if (!picked?.length) return;
@@ -69,15 +91,12 @@ export const ImageGalleryPicker = ({
         source: "new",
         clientId: createClientId(),
         file,
-        previewUrl: URL.createObjectURL(file),
       });
     }
     onChange(multiple ? next : next.slice(0, 1));
   };
 
   const removeAt = (index: number) => {
-    const item = items[index];
-    if (item?.source === "new") URL.revokeObjectURL(item.previewUrl);
     onChange(items.filter((_, i) => i !== index));
   };
 
@@ -112,36 +131,36 @@ export const ImageGalleryPicker = ({
         </div>
       </div>
 
-      {items.length > 0 ? (
+      {displayPreviews.length > 0 ? (
         <div className="grid grid-cols-3 gap-2">
-          {items.map((item, index) => {
-            const src =
-              item.source === "existing"
-                ? resolveStorageUrl(item.url || item.path) || ""
-                : item.previewUrl;
-            return (
-              <div
-                key={item.source === "existing" ? item.path : item.clientId}
-                className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted"
+          {displayPreviews.map((preview) => (
+            <div
+              key={preview.key}
+              className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted"
+            >
+              {preview.url ? (
+                <AppImage
+                  src={preview.url}
+                  alt=""
+                  fill
+                  className="object-cover"
+                  unoptimized
+                />
+              ) : null}
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => removeAt(preview.index)}
+                className={cn(
+                  "absolute end-1 top-1 flex size-7 items-center justify-center rounded-full bg-black/55 text-white",
+                  disabled && "opacity-50",
+                )}
+                aria-label="حذف"
               >
-                {src ? (
-                  <AppImage src={src} alt="" fill className="object-cover" unoptimized />
-                ) : null}
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => removeAt(index)}
-                  className={cn(
-                    "absolute end-1 top-1 flex size-7 items-center justify-center rounded-full bg-black/55 text-white",
-                    disabled && "opacity-50",
-                  )}
-                  aria-label="حذف"
-                >
-                  <Trash2 className="size-3.5" />
-                </button>
-              </div>
-            );
-          })}
+                <Trash2 className="size-3.5" />
+              </button>
+            </div>
+          ))}
         </div>
       ) : null}
 
@@ -151,9 +170,17 @@ export const ImageGalleryPicker = ({
 };
 
 export const galleryNewFiles = (items: GalleryItem[]) =>
-  items.filter((item): item is Extract<GalleryItem, { source: "new" }> => item.source === "new").map((i) => i.file);
+  items
+    .filter(
+      (item): item is Extract<GalleryItem, { source: "new" }> =>
+        item.source === "new",
+    )
+    .map((i) => i.file);
 
 export const galleryKeptPaths = (items: GalleryItem[]) =>
   items
-    .filter((item): item is Extract<GalleryItem, { source: "existing" }> => item.source === "existing")
+    .filter(
+      (item): item is Extract<GalleryItem, { source: "existing" }> =>
+        item.source === "existing",
+    )
     .map((i) => i.path);

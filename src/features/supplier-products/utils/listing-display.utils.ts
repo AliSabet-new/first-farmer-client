@@ -1,10 +1,12 @@
 import {
   INPUTS_ACTIVITY_CATEGORY_LABELS,
+  LEGACY_INPUTS_ACTIVITY_CATEGORY_LABELS,
   type InputsActivityCategory,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import {
   INPUTS_SPEC_FIELD_META,
   INPUTS_SPEC_KEYS,
+  LEGACY_INPUTS_SPEC_KEYS,
   type InputsListingSpecs,
 } from "@/features/supplier-products/create/api/create-supplier-product.schema";
 
@@ -35,7 +37,11 @@ export type CatalogListingExtras = {
 
 export const formatInputsActivityLabel = (value?: string | null) => {
   if (!value) return null;
-  return INPUTS_ACTIVITY_CATEGORY_LABELS[value as InputsActivityCategory] ?? value;
+  return (
+    INPUTS_ACTIVITY_CATEGORY_LABELS[value as InputsActivityCategory] ??
+    LEGACY_INPUTS_ACTIVITY_CATEGORY_LABELS[value] ??
+    value
+  );
 };
 
 export const formatCatalogSpecLine = (row: CatalogListingExtras): string | null => {
@@ -53,7 +59,10 @@ export const formatCatalogSpecLine = (row: CatalogListingExtras): string | null 
     if (row.itemCondition && row.itemCondition in INPUTS_CONDITION_LABELS) {
       parts.push(INPUTS_CONDITION_LABELS[row.itemCondition as keyof typeof INPUTS_CONDITION_LABELS]);
     }
-    const keys = INPUTS_SPEC_KEYS[row.activityCategory as InputsActivityCategory] ?? [];
+    const keys =
+      INPUTS_SPEC_KEYS[row.activityCategory as InputsActivityCategory] ??
+      LEGACY_INPUTS_SPEC_KEYS[row.activityCategory] ??
+      [];
     for (const key of keys.slice(0, 2)) {
       const value = row.specs?.[key]?.trim();
       if (!value) continue;

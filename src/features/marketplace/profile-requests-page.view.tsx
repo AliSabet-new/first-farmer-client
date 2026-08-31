@@ -21,7 +21,7 @@ type StatusFilter = "all" | "OPEN" | "ORDERED" | "CLOSED" | "CANCELLED" | "EXPIR
 const STATUS_OPTIONS: Array<{ id: StatusFilter; label: string }> = [
   { id: "all", label: "همه" },
   { id: "OPEN", label: "باز" },
-  { id: "ORDERED", label: "دارای قرارداد" },
+  { id: "ORDERED", label: "دارای سفارش" },
   { id: "CLOSED", label: "بسته" },
   { id: "CANCELLED", label: "لغو‌شده" },
   { id: "EXPIRED", label: "منقضی" },
@@ -158,9 +158,14 @@ export const ProfileRequestsPageView = () => {
             <p className="mx-auto mt-2 max-w-xs text-[12px] leading-6 text-muted-foreground">
               نیاز خود را ثبت کنید تا تأمین‌کنندگان پیشنهاد قیمت بفرستند.
             </p>
-            <Button asChild className="mt-5 rounded-2xl px-6">
-              <Link href="/suppliers/request">ثبت درخواست تأمین</Link>
-            </Button>
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
+              <Button asChild className="rounded-2xl px-6">
+                <Link href="/suppliers/request">درخواست محصول</Link>
+              </Button>
+              <Button asChild variant="outline" className="rounded-2xl px-6">
+                <Link href="/inputs/request">درخواست نهاده</Link>
+              </Button>
+            </div>
           </section>
         ) : null}
 

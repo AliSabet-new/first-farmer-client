@@ -130,7 +130,7 @@ export const SupplyOrderContractPageView = ({
     : "/profile/requests";
 
   const paymentReturnPath = buildContractDetailHref(orderId, { stack });
-  const pageTitle = isSupplier ? "قرارداد دریافتی" : "قرارداد من";
+  const pageTitle = isSupplier ? "سفارش دریافتی" : "سفارش من";
   const pageSubtitle =
     order?.contractRef || order?.requestTitle?.trim() || `شماره ${orderId.toLocaleString("fa-IR")}`;
   const conversationPublicId = order?.conversationPublicId ?? null;
@@ -203,9 +203,9 @@ export const SupplyOrderContractPageView = ({
             <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
               <Package className="size-7" />
             </span>
-            <h2 className="mt-4 text-[15px] font-bold text-foreground">قرارداد پیدا نشد</h2>
+            <h2 className="mt-4 text-[15px] font-bold text-foreground">سفارش پیدا نشد</h2>
             <p className="mx-auto mt-2 max-w-xs text-[12px] leading-6 text-muted-foreground">
-              این قرارداد وجود ندارد یا به آن دسترسی ندارید.
+              این سفارش وجود ندارد یا به آن دسترسی ندارید.
             </p>
             <Button asChild className="mt-5 rounded-2xl px-6" variant="outline">
               <Link href={backHref}>بازگشت</Link>
@@ -226,7 +226,7 @@ export const SupplyOrderContractPageView = ({
                 <StatusPill label={stack === "INPUTS" ? "نهاده" : "محصول"} tone="neutral" />
               </div>
               <h2 className="mt-3 text-[15px] font-bold leading-6 text-foreground">
-                {order.requestTitle || order.contractRef || `قرارداد #${order.id.toLocaleString("fa-IR")}`}
+                {order.requestTitle || order.contractRef || `سفارش #${order.id.toLocaleString("fa-IR")}`}
               </h2>
               <div className="mt-3 space-y-1.5 rounded-xl bg-muted/40 px-3 py-2.5">
                 <MetaRow
@@ -246,7 +246,7 @@ export const SupplyOrderContractPageView = ({
                 ) : null}
                 <MetaRow
                   icon={<ShieldCheck className="size-3.5" />}
-                  label="شناسه قرارداد"
+                  label="شناسه سفارش"
                   value={order.contractRef || `#${order.id.toLocaleString("fa-IR")}`}
                 />
               </div>
@@ -375,11 +375,11 @@ export const SupplyOrderContractPageView = ({
 
             {canComplete || canCancel ? (
               <section className="space-y-2 rounded-2xl border border-border/80 bg-card p-3.5 shadow-sm">
-                <p className="text-[12px] font-semibold text-foreground">مدیریت قرارداد</p>
+                <p className="text-[12px] font-semibold text-foreground">مدیریت سفارش</p>
                 <p className="text-[11px] leading-5 text-muted-foreground">
                   {mode === "CONTACT_ONLY"
-                    ? "در حالت تماس مستقیم می‌توانید با توافق طرفین قرارداد را تکمیل یا لغو کنید. طرف مقابل مطلع می‌شود."
-                    : "قبل از پرداخت اولیه می‌توانید قرارداد را لغو کنید. طرف مقابل مطلع می‌شود."}
+                    ? "در حالت تماس مستقیم می‌توانید با توافق طرفین سفارش را تکمیل یا لغو کنید. طرف مقابل مطلع می‌شود."
+                    : "قبل از پرداخت اولیه می‌توانید سفارش را لغو کنید. طرف مقابل مطلع می‌شود."}
                 </p>
                 <div
                   className={`grid gap-2 ${canComplete && canCancel ? "grid-cols-2" : "grid-cols-1"}`}
@@ -391,7 +391,7 @@ export const SupplyOrderContractPageView = ({
                       disabled={updateStatus.isPending}
                       onClick={() => setConfirmKind("complete")}
                     >
-                      تکمیل قرارداد
+                      تکمیل سفارش
                     </Button>
                   ) : null}
                   {canCancel ? (
@@ -402,7 +402,7 @@ export const SupplyOrderContractPageView = ({
                       disabled={updateStatus.isPending}
                       onClick={() => setConfirmKind("cancel")}
                     >
-                      لغو قرارداد
+                      لغو سفارش
                     </Button>
                   ) : null}
                 </div>
@@ -428,16 +428,16 @@ export const SupplyOrderContractPageView = ({
         <DialogContent className="max-w-sm rounded-2xl" dir="rtl">
           <DialogHeader className="text-right">
             <DialogTitle className="text-base">
-              {confirmKind === "cancel" ? "لغو قرارداد؟" : "تکمیل قرارداد؟"}
+              {confirmKind === "cancel" ? "لغو سفارش؟" : "تکمیل سفارش؟"}
             </DialogTitle>
             <DialogDescription className="text-xs leading-6">
               {confirmKind === "cancel"
                 ? mode === "ESCROW"
-                  ? "قبل از پرداخت، قرارداد لغو می‌شود و طرف مقابل از طریق اعلان مطلع می‌شود."
+                  ? "قبل از پرداخت، سفارش لغو می‌شود و طرف مقابل از طریق اعلان مطلع می‌شود."
                   : isSupplier
                     ? "با لغو، صاحب درخواست از طریق اعلان مطلع می‌شود. این عمل قابل بازگشت نیست."
                     : "با لغو، تأمین‌کننده از طریق اعلان مطلع می‌شود. این عمل قابل بازگشت نیست."
-                : "با تأیید، قرارداد به‌عنوان تکمیل‌شده ثبت می‌شود و طرف مقابل مطلع می‌گردد."}
+                : "با تأیید، سفارش به‌عنوان تکمیل‌شده ثبت می‌شود و طرف مقابل مطلع می‌گردد."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-row justify-end gap-2 sm:justify-end">

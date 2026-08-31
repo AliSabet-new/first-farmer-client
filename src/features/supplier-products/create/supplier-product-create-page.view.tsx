@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsInteger, parseAsStringLiteral, useQueryState } from "nuqs";
@@ -55,6 +55,7 @@ import {
 import { InputsListingSpecFields } from "@/features/supplier-products/create/components/inputs-listing-spec-fields.view";
 import { useCreateSupplierProduct } from "@/features/supplier-products/create/api/use-create-supplier-product.api";
 import { useUpdateSupplierProduct } from "@/features/supplier-products/create/api/use-update-supplier-product.api";
+import { navigateReplaceTo } from "@/lib/navigation-history";
 import { cn } from "@/lib/utils";
 
 export type SupplierProductCreatePageViewProps = {
@@ -108,6 +109,17 @@ export const SupplierProductCreatePageView = ({
     useUpdateSupplierProduct(editProductId ?? 0);
   const isPending = isCreating || isUpdating;
 
+  const manageHref = useMemo(() => {
+    const target = businessId ?? editData?.businessId;
+    return target ? buildBusinessManageHref(target, kind) : "/profile/business";
+  }, [businessId, editData?.businessId, kind]);
+
+  const exitToManage = useCallback(() => {
+    navigateReplaceTo(router, manageHref, {
+      dropPathPattern: /^\/supplier-products\//,
+    });
+  }, [manageHref, router]);
+
   const {
     stepIndex,
     setStepIndex,
@@ -116,13 +128,7 @@ export const SupplierProductCreatePageView = ({
     stepAdvanceLockRef,
     currentStep,
   } = useListingFormWizardStep(CREATE_SUPPLIER_PRODUCT_STEPS, {
-    onExit: () => {
-      const target =
-        businessId ?? editData?.businessId;
-      router.push(
-        target ? buildBusinessManageHref(target, kind) : "/profile/business",
-      );
-    },
+    onExit: exitToManage,
   });
 
   const [galleryItems, setGalleryItems] = useState<ListingImageGalleryItem[]>(
@@ -132,12 +138,6 @@ export const SupplierProductCreatePageView = ({
   const [categoryLabel, setCategoryLabel] = useState<string | null>(null);
   const [categorySheetOpen, setCategorySheetOpen] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
-
-  const manageHref = businessId
-    ? buildBusinessManageHref(businessId, kind)
-    : editData?.businessId
-      ? buildBusinessManageHref(editData.businessId, kind)
-      : "/profile/business";
 
   const form = useForm<CreateSupplierProductFormValues>({
     resolver: zodResolver(
@@ -311,7 +311,7 @@ export const SupplierProductCreatePageView = ({
         },
         {
           onSuccess: () => {
-            router.push(manageHref);
+            exitToManage();
           },
         },
       );
@@ -332,13 +332,7 @@ export const SupplierProductCreatePageView = ({
       {
         onSuccess: (data) => {
           if (data.status !== "success") return;
-          const targetBusinessId =
-            resolvedBusinessId ?? data.data?.businessId;
-          router.push(
-            targetBusinessId
-              ? buildBusinessManageHref(targetBusinessId, kind)
-              : "/profile/business",
-          );
+          exitToManage();
         },
       },
     );

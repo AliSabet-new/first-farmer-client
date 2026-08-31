@@ -124,7 +124,7 @@ export const ProfileOrdersPageView = () => {
           >
             <ChevronRight className="size-5" />
           </button>
-          <h1 className="min-w-0 truncate text-center text-[15px] font-bold">قراردادهای من</h1>
+          <h1 className="min-w-0 truncate text-center text-[15px] font-bold">سفارش‌های من</h1>
           <div className="size-9 shrink-0" aria-hidden />
         </div>
 
@@ -168,12 +168,12 @@ export const ProfileOrdersPageView = () => {
               <Package className="size-7" />
             </span>
             <h2 className="mt-4 text-[15px] font-bold text-foreground">
-              {items.length === 0 ? "قراردادی ندارید" : "قراردادی در این وضعیت نیست"}
+              {items.length === 0 ? "سفارشی ندارید" : "سفارشی در این وضعیت نیست"}
             </h2>
             <p className="mx-auto mt-2 max-w-xs text-[12px] leading-6 text-muted-foreground">
               {items.length === 0
-                ? "بعد از پذیرش پیشنهاد روی درخواست شما، قرارداد اینجا دیده می‌شود."
-                : "فیلتر دیگری را انتخاب کنید یا همه قراردادها را ببینید."}
+                ? "بعد از پذیرش پیشنهاد روی درخواست شما، سفارش اینجا دیده می‌شود."
+                : "فیلتر دیگری را انتخاب کنید یا همه سفارشها را ببینید."}
             </p>
             {items.length === 0 ? (
               <Button asChild className="mt-5 rounded-2xl px-6" variant="outline">
@@ -218,7 +218,7 @@ const primaryAction = (order: MarketplaceOrder, stack: "PRODUCT" | "INPUTS") => 
   if (order.mode === "ESCROW" && order.status === "AWAITING_FINAL_PAYMENT") {
     return { href: detailHref, label: "پرداخت نهایی", icon: Wallet };
   }
-  return { href: detailHref, label: "مشاهده قرارداد", icon: ChevronLeft };
+  return { href: detailHref, label: "مشاهده سفارش", icon: ChevronLeft };
 };
 
 const OrderCard = ({ order }: { order: MarketplaceOrder }) => {
@@ -246,7 +246,7 @@ const OrderCard = ({ order }: { order: MarketplaceOrder }) => {
         <StatusPill label={stack === "INPUTS" ? "نهاده" : "محصول"} tone="neutral" />
       </div>
       <h3 className="mt-2 line-clamp-2 text-[14px] font-semibold leading-6 text-foreground">
-        {order.requestTitle || order.contractRef || `قرارداد #${order.id.toLocaleString("fa-IR")}`}
+        {order.requestTitle || order.contractRef || `سفارش #${order.id.toLocaleString("fa-IR")}`}
       </h3>
 
       <div className="mt-3 space-y-1.5 rounded-xl bg-muted/40 px-3 py-2.5">
@@ -267,7 +267,7 @@ const OrderCard = ({ order }: { order: MarketplaceOrder }) => {
         ) : null}
         <MetaRow
           icon={<ShieldCheck className="size-3.5" />}
-          label="شناسه قرارداد"
+          label="شناسه سفارش"
           value={order.contractRef || `#${order.id.toLocaleString("fa-IR")}`}
         />
       </div>

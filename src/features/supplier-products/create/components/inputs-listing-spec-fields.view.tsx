@@ -17,10 +17,10 @@ import {
   INPUTS_ACTIVITY_CATEGORY_LABELS,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import {
-  INPUTS_CONDITION_OPTIONS,
   INPUTS_ORIGIN_TYPE_OPTIONS,
   INPUTS_SPEC_FIELD_META,
   INPUTS_SPEC_KEYS,
+  LEGACY_INPUTS_SPEC_KEYS,
   type CreateSupplierProductFormValues,
 } from "@/features/supplier-products/create/api/create-supplier-product.schema";
 import { cn } from "@/lib/utils";
@@ -41,7 +41,12 @@ export const InputsListingSpecFields = ({
   disabled,
   onActivityChange,
 }: InputsListingSpecFieldsProps) => {
-  const specKeys = activityCategory ? INPUTS_SPEC_KEYS[activityCategory] : [];
+  const specKeys =
+    activityCategory && activityCategory in INPUTS_SPEC_KEYS
+      ? INPUTS_SPEC_KEYS[activityCategory as keyof typeof INPUTS_SPEC_KEYS]
+      : activityCategory
+        ? (LEGACY_INPUTS_SPEC_KEYS[activityCategory] ?? [])
+        : [];
 
   return (
     <div className="space-y-4">
@@ -50,7 +55,7 @@ export const InputsListingSpecFields = ({
           دسته نهاده
           <RequiredMark />
         </FormLabel>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {INPUTS_ACTIVITY_CATEGORIES.map((id) => {
             const selected = activityCategory === id;
             return (
@@ -60,7 +65,7 @@ export const InputsListingSpecFields = ({
                 disabled={disabled}
                 onClick={() => onActivityChange(id)}
                 className={cn(
-                  "rounded-xl border px-1 py-2.5 text-[11px] font-semibold leading-4 transition",
+                  "rounded-xl border px-3 py-2.5 text-right text-[12px] font-semibold leading-5 transition",
                   selected
                     ? "border-primary bg-primary/8 text-primary"
                     : "border-border bg-background text-muted-foreground",
@@ -139,34 +144,6 @@ export const InputsListingSpecFields = ({
           )}
         />
       </div>
-
-      {activityCategory === "MACHINERY" ? (
-        <FormField
-          control={control}
-          name="itemCondition"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>وضعیت</FormLabel>
-              <FormControl>
-                <select
-                  {...field}
-                  value={field.value ?? ""}
-                  disabled={disabled}
-                  className={selectClassName}
-                >
-                  <option value="">انتخاب کنید</option>
-                  {INPUTS_CONDITION_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      ) : null}
 
       {specKeys.map((key) => {
         const meta = INPUTS_SPEC_FIELD_META[key];

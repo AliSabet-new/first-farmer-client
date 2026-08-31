@@ -15,6 +15,9 @@ export type BusinessesFeedFilters = {
   search?: string;
   provinceId?: number | null;
   cityId?: number | null;
+  role?: string | null;
+  verifiedOnly?: boolean;
+  hasProductsOnly?: boolean;
   sort?: SupplierFeedSort;
 };
 
@@ -34,6 +37,10 @@ export const useBusinessesFeed = (
           search: filters.search || undefined,
           provinceId: filters.provinceId || undefined,
           cityId: filters.cityId || undefined,
+          role: filters.role && filters.role !== "ALL" ? filters.role : undefined,
+          verifiedOnly: filters.verifiedOnly ? true : undefined,
+          hasProductsOnly: filters.hasProductsOnly ? true : undefined,
+          sort: filters.sort && filters.sort !== "default" ? filters.sort : undefined,
         },
       });
 

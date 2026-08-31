@@ -20,13 +20,19 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { adminApi } from "@/features/admin/api/admin.api";
-import { AdminSelectField, AdminTextField } from "@/features/admin/components/admin-form-fields.view";
+import {
+  AdminSelectField,
+  AdminTextField,
+} from "@/features/admin/components/admin-form-fields.view";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
 import {
   appendBusinessApplicationFields,
   appendSupplierMediaFiles,
 } from "@/features/businesses/api/use-create-supplier-application.api";
-import { BUSINESS_KIND_LABELS, type BusinessKind } from "@/features/businesses/business-kind";
+import {
+  BUSINESS_KIND_LABELS,
+  type BusinessKind,
+} from "@/features/businesses/business-kind";
 import {
   galleryNewFiles,
   ImageGalleryPicker,
@@ -60,9 +66,15 @@ import {
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import { apiForm } from "@/lib/api-client";
-import { isValidIranPhone, normalizeIranPhone, sanitizePhoneInput } from "@/lib/phone";
+import {
+  isValidIranPhone,
+  normalizeIranPhone,
+  sanitizePhoneInput,
+} from "@/lib/phone";
 
-const collectLeafCategories = (nodes: ProductCategoryNode[]): ProductCategoryNode[] => {
+const collectLeafCategories = (
+  nodes: ProductCategoryNode[],
+): ProductCategoryNode[] => {
   const leaves: ProductCategoryNode[] = [];
   const walk = (list: ProductCategoryNode[]) => {
     for (const node of list) {
@@ -96,11 +108,23 @@ type AdminProvisionSupplierFormProps = {
   onSuccess: () => void;
 };
 
-const Section = ({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) => (
+const Section = ({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  children: ReactNode;
+}) => (
   <section className="space-y-3 rounded-xl border border-border/70 bg-muted/20 p-4">
     <div>
       <h3 className="text-sm font-semibold">{title}</h3>
-      {hint ? <p className="mt-1 text-[12px] leading-5 text-muted-foreground">{hint}</p> : null}
+      {hint ? (
+        <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
+          {hint}
+        </p>
+      ) : null}
     </div>
     {children}
   </section>
@@ -122,8 +146,10 @@ export const AdminProvisionSupplierForm = ({
   const [videoBusy, setVideoBusy] = useState(false);
 
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
-  const { data: productCategoryTree = [], isLoading: productCategoriesLoading } =
-    useProductCategories("OWNER_PRODUCT", { enabled: kind === "PRODUCT" });
+  const {
+    data: productCategoryTree = [],
+    isLoading: productCategoriesLoading,
+  } = useProductCategories("OWNER_PRODUCT", { enabled: kind === "PRODUCT" });
 
   const productRootCategories = productCategoryTree;
   const productLeafCategories = useMemo(
@@ -182,7 +208,9 @@ export const AdminProvisionSupplierForm = ({
   const coverageNationwide = form.watch("coverageNationwide");
   const coverageExport = form.watch("coverageExport");
   const coverageProvinceIds = form.watch("coverageProvinceIds");
-  const { data: cities = [], isLoading: citiesLoading } = useCities(provinceId || null);
+  const { data: cities = [], isLoading: citiesLoading } = useCities(
+    provinceId || null,
+  );
 
   const kindLabel = BUSINESS_KIND_LABELS[kind];
   const alreadyActive = Boolean(lookup?.child);
@@ -199,8 +227,14 @@ export const AdminProvisionSupplierForm = ({
   );
 
   const roleGroups = useMemo(() => {
-    const groups = kind === "INPUTS" ? INPUTS_SUPPLIER_ROLE_GROUPS : PRODUCT_SUPPLIER_ROLE_GROUPS;
-    const labels = kind === "INPUTS" ? INPUTS_SUPPLIER_ROLE_LABELS : PRODUCT_SUPPLIER_ROLE_LABELS;
+    const groups =
+      kind === "INPUTS"
+        ? INPUTS_SUPPLIER_ROLE_GROUPS
+        : PRODUCT_SUPPLIER_ROLE_GROUPS;
+    const labels =
+      kind === "INPUTS"
+        ? INPUTS_SUPPLIER_ROLE_LABELS
+        : PRODUCT_SUPPLIER_ROLE_LABELS;
     return groups.map((group) => ({
       title: group.title,
       options: group.roles.map((role) => ({
@@ -276,8 +310,14 @@ export const AdminProvisionSupplierForm = ({
   }, [coverageNationwide, coverageExport, coverageProvinceIds]);
 
   const setCoverageValue = (selected: string[]) => {
-    form.setValue("coverageNationwide", selected.includes(COVERAGE_NATIONWIDE), { shouldValidate: true });
-    form.setValue("coverageExport", selected.includes(COVERAGE_EXPORT), { shouldValidate: true });
+    form.setValue(
+      "coverageNationwide",
+      selected.includes(COVERAGE_NATIONWIDE),
+      { shouldValidate: true },
+    );
+    form.setValue("coverageExport", selected.includes(COVERAGE_EXPORT), {
+      shouldValidate: true,
+    });
     form.setValue(
       "coverageProvinceIds",
       selected
@@ -296,16 +336,23 @@ export const AdminProvisionSupplierForm = ({
     }
     setLookupPending(true);
     try {
-      const response = await adminApi.get<PhoneLookup>("business-applications/by-phone", {
-        phone,
-        kind,
-      });
+      const response = await adminApi.get<PhoneLookup>(
+        "business-applications/by-phone",
+        {
+          phone,
+          kind,
+        },
+      );
       const data = response.data ?? { user: null, business: null, child: null };
       setLookup(data);
       form.setValue("contactPhone", phone, { shouldValidate: true });
       if (!form.getValues("displayName").trim()) {
-        const fromUser = [data.user?.firstName, data.user?.lastName].filter(Boolean).join(" ").trim();
-        if (fromUser) form.setValue("displayName", fromUser, { shouldValidate: true });
+        const fromUser = [data.user?.firstName, data.user?.lastName]
+          .filter(Boolean)
+          .join(" ")
+          .trim();
+        if (fromUser)
+          form.setValue("displayName", fromUser, { shouldValidate: true });
       }
       if (data.user?.firstName) setOwnerFirstName(data.user.firstName);
       if (data.user?.lastName) setOwnerLastName(data.user.lastName);
@@ -336,8 +383,10 @@ export const AdminProvisionSupplierForm = ({
       const formData = new FormData();
       formData.append("ownerPhone", phone);
       if (!lookup?.user) {
-        if (ownerFirstName.trim()) formData.append("ownerFirstName", ownerFirstName.trim());
-        if (ownerLastName.trim()) formData.append("ownerLastName", ownerLastName.trim());
+        if (ownerFirstName.trim())
+          formData.append("ownerFirstName", ownerFirstName.trim());
+        if (ownerLastName.trim())
+          formData.append("ownerLastName", ownerLastName.trim());
       }
       appendBusinessApplicationFields(formData, {
         kind,
@@ -361,7 +410,9 @@ export const AdminProvisionSupplierForm = ({
           coverageProvinceIds: values.coverageProvinceIds,
           coverageNationwide: values.coverageNationwide,
           coverageExport: values.coverageExport,
-          yearsOfExperience: values.yearsOfExperience ? Number(values.yearsOfExperience) : null,
+          yearsOfExperience: values.yearsOfExperience
+            ? Number(values.yearsOfExperience)
+            : null,
           interestTags:
             kind === "INPUTS"
               ? values.specialtyProduct?.trim()
@@ -375,7 +426,9 @@ export const AdminProvisionSupplierForm = ({
         logo: logoFile,
         gallery: galleryNewFiles(galleryItems),
       });
-      await apiForm.post("/admin/business-applications/provision", { body: formData });
+      await apiForm.post("/admin/business-applications/provision", {
+        body: formData,
+      });
       toast.success(`${kindLabel} برای این شماره فعال شد`);
       onSuccess();
     } catch (error) {
@@ -388,8 +441,8 @@ export const AdminProvisionSupplierForm = ({
   return (
     <div className="space-y-4" dir="rtl">
       <p className="text-sm text-muted-foreground">
-        همه جزئیات درخواست کاربر را اینجا پر کنید. با شماره موبایل، کاربر پیدا یا ساخته می‌شود و{" "}
-        {kindLabel} بلافاصله تأیید می‌شود.
+        همه جزئیات درخواست کاربر را اینجا پر کنید. با شماره موبایل، کاربر پیدا
+        یا ساخته می‌شود و {kindLabel} بلافاصله تأیید می‌شود.
       </p>
 
       <div className="flex items-end gap-2">
@@ -440,13 +493,23 @@ export const AdminProvisionSupplierForm = ({
           </span>
         </div>
       ) : (
-        <p className="text-xs text-amber-700">برای فعال شدن فرم، ابتدا شماره را جستجو کنید</p>
+        <p className="text-xs text-amber-700">
+          برای فعال شدن فرم، ابتدا شماره را جستجو کنید
+        </p>
       )}
 
       {searched && !lookup?.user && !alreadyActive ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          <AdminTextField label="نام صاحب حساب" value={ownerFirstName} onChange={setOwnerFirstName} />
-          <AdminTextField label="نام خانوادگی" value={ownerLastName} onChange={setOwnerLastName} />
+          <AdminTextField
+            label="نام صاحب حساب"
+            value={ownerFirstName}
+            onChange={setOwnerFirstName}
+          />
+          <AdminTextField
+            label="نام خانوادگی"
+            value={ownerLastName}
+            onChange={setOwnerLastName}
+          />
         </div>
       ) : null}
 
@@ -473,7 +536,11 @@ export const AdminProvisionSupplierForm = ({
                 <FormItem>
                   <FormLabel>معرفی کوتاه</FormLabel>
                   <FormControl>
-                    <Textarea rows={3} placeholder="توانمندی‌ها و مزیت‌های رقابتی" {...field} />
+                    <Textarea
+                      rows={3}
+                      placeholder="توانمندی‌ها و مزیت‌های رقابتی"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -483,7 +550,9 @@ export const AdminProvisionSupplierForm = ({
               label="استان *"
               value={provinceId ? String(provinceId) : null}
               onChange={(value) => {
-                form.setValue("provinceId", Number(value) || 0, { shouldValidate: true });
+                form.setValue("provinceId", Number(value) || 0, {
+                  shouldValidate: true,
+                });
                 form.setValue("cityId", 0, { shouldValidate: true });
               }}
               options={provinces.map((province) => ({
@@ -495,7 +564,11 @@ export const AdminProvisionSupplierForm = ({
             <AdminSelectField
               label="شهر *"
               value={cityId ? String(cityId) : null}
-              onChange={(value) => form.setValue("cityId", Number(value) || 0, { shouldValidate: true })}
+              onChange={(value) =>
+                form.setValue("cityId", Number(value) || 0, {
+                  shouldValidate: true,
+                })
+              }
               options={cities.map((city) => ({
                 value: String(city.id),
                 label: city.name,
@@ -531,8 +604,12 @@ export const AdminProvisionSupplierForm = ({
                       disabled={formLocked}
                       onChange={(coords) => {
                         if (!coords) return;
-                        form.setValue("latitude", coords.latitude, { shouldDirty: true });
-                        form.setValue("longitude", coords.longitude, { shouldDirty: true });
+                        form.setValue("latitude", coords.latitude, {
+                          shouldDirty: true,
+                        });
+                        form.setValue("longitude", coords.longitude, {
+                          shouldDirty: true,
+                        });
                       }}
                     />
                   </FormControl>
@@ -665,28 +742,30 @@ export const AdminProvisionSupplierForm = ({
                   </FormItem>
                 )}
               />
-            ) : null}
-            {kind === "INPUTS" ? (
+            ) : (
               <FormField
                 control={form.control}
                 name="specialtyProduct"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>محصول تخصصی — اختیاری</FormLabel>
+                    <FormLabel>برند تخصصی</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="مثلاً کود NPK، بذر گوجه"
-                        className="rounded-xl"
                         {...field}
                         value={field.value ?? ""}
                         disabled={formLocked}
+                        placeholder="مثلاً بایرن، سینجنتا"
+                        maxLength={80}
                       />
                     </FormControl>
+                    <p className="text-[11px] text-muted-foreground">
+                      اختیاری — برند یا نوع نهاده‌ای که تأمین می‌کنید
+                    </p>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            ) : null}
+            )}
             <FormField
               control={form.control}
               name="coverageProvinceIds"
@@ -780,10 +859,7 @@ export const AdminProvisionSupplierForm = ({
             />
           </Section>
 
-          <Section
-            title="تصاویر و ویدیو"
-          
-          >
+          <Section title="تصاویر و ویدیو">
             <LogoImagePicker
               value={logoFile}
               existingUrl={null}
@@ -791,7 +867,6 @@ export const AdminProvisionSupplierForm = ({
               onClearExisting={() => undefined}
               disabled={formLocked}
               label="لوگو کسب‌وکار"
-          
             />
             <ImageGalleryPicker
               title="گالری تصاویر"

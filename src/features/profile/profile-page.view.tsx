@@ -453,7 +453,7 @@ export const ProfilePageView = () => {
           </MenuSection>
         ) : null}
 
-        <MenuSection title="درخواست و قرارداد">
+        <MenuSection title="درخواست و سفارش">
           <MenuItem
             icon={<ClipboardList size={18} />}
             title="درخواست‌های من"
@@ -462,8 +462,8 @@ export const ProfilePageView = () => {
           />
           <MenuItem
             icon={<Receipt size={18} />}
-            title="قراردادهای من"
-            subtitle="قراردادهای تأمین پذیرفته‌شده"
+            title="سفارش‌های من"
+            subtitle="سفارش‌های تأمین پذیرفته‌شده"
             href="/profile/orders"
           />
         </MenuSection>

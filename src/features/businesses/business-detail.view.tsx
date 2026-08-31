@@ -1,25 +1,29 @@
 "use client";
 
-import { useState, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Image } from "@/components/app-image";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
+  Boxes,
   CalendarDays,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock3,
   Heart,
+  Globe2,
   Instagram,
   Loader2,
-  Mail,
   MapPin,
   MessageCircle,
   Package,
   Phone,
+  Scale,
+  Send,
+  Sparkles,
   Star,
   Truck,
   Users,
@@ -27,11 +31,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
-import {
-  BUSINESS_KIND_LABELS,
-  buildBusinessManageHref,
-  type BusinessKind,
-} from "@/features/businesses/business-kind";
+import { buildBusinessManageHref, buildSupplierListingDetailHref } from "@/features/businesses/business-kind";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useStartConversation } from "@/features/chat/api/use-chat-actions.api";
@@ -46,6 +46,7 @@ import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
 import { BusinessMediaHero } from "@/features/businesses/components/business-media-hero.view";
 import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
 import type { BusinessCoworker } from "@/features/businesses/api/use-business-coworkers.api";
+import { useBusinessCoworkers } from "@/features/businesses/api/use-business-coworkers.api";
 import { ListingOwnerCard } from "@/features/follows/components/listing-owner-card.view";
 import { resolveBusinessDisplayName } from "@/features/businesses/utils/business-display-name";
 import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
@@ -57,7 +58,6 @@ import {
   normalizeBusinessProductToCardItem,
   type BusinessProductCardItem,
 } from "@/features/businesses/utils/business-product-card.utils";
-import { formatCatalogSpecLine } from "@/features/supplier-products/utils/listing-display.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import {
   profileDisplayName,
@@ -69,10 +69,10 @@ import {
   ALL_SUPPLIER_TRANSACTION_TYPE_LABELS,
   parseActivityScopes,
   splitActivityScopes,
-  labelSupplierRole,
   labelSupplierRoles,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import { formatCatalogSlugLabels } from "@/features/businesses/utils/catalog-slug-label.utils";
+import { encodeExternalHref } from "@/features/businesses/utils/contact-link.utils";
 import { TRUST_LEVEL_SHORT } from "@/features/trust/trust.types";
 import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 import { cn } from "@/lib/utils";
@@ -87,31 +87,36 @@ export type BusinessDetailViewProps = {
 
 type TabId = "products" | "farmers" | "about" | "reviews" | "contact";
 
-const SURFACE = "#f5fbf2";
+const SURFACE = "#f3f7f2";
 const CARD =
-  "rounded-2xl border border-[#bdcabd]/35 bg-white shadow-[0_4px_20px_rgba(93,87,81,0.04)]";
+  "rounded-3xl border border-emerald-950/8 bg-white shadow-[0_10px_32px_rgba(26,61,39,0.055)]";
 
 const faNumber = (value: number) => value.toLocaleString("fa-IR");
 
 const SectionHeading = ({
   title,
+  subtitle,
   action,
 }: {
   title: string;
+  subtitle?: string;
   action?: ReactNode;
 }) => (
-  <div className="mb-4 flex items-center justify-between gap-3">
-    <h3 className="text-[17px] font-bold tracking-tight text-[#171d18]">
-      {title}
-    </h3>
+  <div className="mb-4 flex items-end justify-between gap-3">
+    <div>
+      <h3 className="text-[17px] font-extrabold tracking-tight text-[#152219]">
+        {title}
+      </h3>
+      {subtitle ? (
+        <p className="mt-1 text-[11px] leading-5 text-[#718076]">{subtitle}</p>
+      ) : null}
+    </div>
     {action}
   </div>
 );
 
 const MetaDot = () => (
-  <span className="mx-0.5 text-[#c5cbc5]" aria-hidden>
-    ·
-  </span>
+  <span aria-hidden className="mx-1.5 size-1 rounded-full bg-[#c2cdc5]" />
 );
 
 const formatMemberSince = (value?: string | null) => {
@@ -153,7 +158,7 @@ const StarRow = ({
   </div>
 );
 
-const resolveRoleLine = (roles: unknown, _kind: "PRODUCT" | "INPUTS" = "PRODUCT") => {
+const resolveRoleLine = (roles: unknown) => {
   const line = labelSupplierRoles(asStringList(roles));
   if (!line) return null;
   return line
@@ -196,6 +201,18 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
   const [reviewBody, setReviewBody] = useState("");
   const [reviewHover, setReviewHover] = useState(0);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
+  const [titleNode, setTitleNode] = useState<HTMLHeadingElement | null>(null);
+  const [isTitleHidden, setIsTitleHidden] = useState(false);
+
+  useEffect(() => {
+    if (!titleNode) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsTitleHidden(!entry.isIntersecting),
+      { rootMargin: "-56px 0px 0px 0px", threshold: 1 },
+    );
+    observer.observe(titleNode);
+    return () => observer.disconnect();
+  }, [titleNode]);
 
   const businessKind =
     business?.kind === "DRONE" ||
@@ -221,13 +238,17 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
     business?.id,
     Boolean(business?.id) && reviewsTabActive,
   );
+  const coworkersQuery = useBusinessCoworkers(
+    business?.id ?? 0,
+    kind === "PRODUCT" && Boolean(business?.id),
+  );
   const createReviewMutation = useCreateBusinessReview(business?.id ?? 0);
   const {
     isFollowing,
     isPending: isFollowPending,
     toggle: toggleFollow,
   } = useFollowBusiness(business?.id ?? 0, {
-    backlink: kind === "INPUTS" ? `/inputs/${slug}` : `/businesses/${slug}`,
+    backlink: kind === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`,
     ownerUserId: business?.ownerUserId ?? business?.owner?.id ?? null,
     initialFollowing: business?.isFollowing,
   });
@@ -245,11 +266,7 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
     () =>
       (business?.products ?? []).map((product) =>
         normalizeBusinessProductToCardItem(
-          {
-            ...product,
-            kind: "SUPPLIER_CATALOG",
-            specLine: formatCatalogSpecLine(product),
-          },
+          { ...product, kind: "SUPPLIER_CATALOG" },
           {
             cityName: business?.cityName,
             provinceName: business?.provinceName,
@@ -292,19 +309,32 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
   }
 
   const owner = mergedBusiness.owner;
-  const coworkers = (mergedBusiness.coworkers ?? []) as BusinessCoworker[];
+  const coworkers = (
+    coworkersQuery.data?.length
+      ? coworkersQuery.data
+      : (mergedBusiness.coworkers ?? [])
+  ) as BusinessCoworker[];
   const businessName = resolveBusinessDisplayName(mergedBusiness);
   const location = [mergedBusiness.cityName, mergedBusiness.provinceName]
     .filter(Boolean)
     .join("، ");
+  const logoUrl = resolveStorageUrl(
+    mergedBusiness.media?.logoUrl ||
+      mergedBusiness.media?.displayLogoUrl ||
+      mergedBusiness.logoUrl ||
+      mergedBusiness.logoPath,
+  );
   const coverUrl = resolveStorageUrl(
     mergedBusiness.media?.coverUrl || mergedBusiness.coverPath,
   );
-  const galleryUrls =
+  const galleryUrls = (
     mergedBusiness.media?.galleryUrls ??
     mergedBusiness.media?.gallery?.map((item) => item.url) ??
     mergedBusiness.galleryPaths ??
-    [];
+    []
+  )
+    .map((url) => resolveStorageUrl(url) || url)
+    .filter(Boolean) as string[];
   const introVideo =
     mergedBusiness.media?.video ?? mergedBusiness.video ?? null;
   const productsCount = mergedBusiness.productsCount ?? products.length;
@@ -334,7 +364,7 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
       mergedBusiness.updatedAt ??
       mergedBusiness.createdAt,
   );
-  const roleLine = resolveRoleLine(mergedBusiness.supplierRoles, kind);
+  const roleLine = resolveRoleLine(mergedBusiness.supplierRoles);
   const scopeGroups = splitActivityScopes(
     parseActivityScopes([
       ...asStringList(mergedBusiness.transactionTypes),
@@ -355,19 +385,17 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
     .map((term) => SUPPLIER_PAYMENT_TERM_LABELS[term] ?? term)
     .filter(Boolean)
     .join("، ");
-  const offeredServices = asStringList(mergedBusiness.offeredServices);
   const interestTags = formatCatalogSlugLabels(mergedBusiness.interestTags);
   const activityCategories = formatCatalogSlugLabels(mergedBusiness.activityCategories);
   const isOwnBusiness =
     Boolean(profile?.id) &&
     (mergedBusiness.ownerUserId === profile?.id || owner?.id === profile?.id);
 
-  const contactPhone =
-    mergedBusiness.contactPhone?.trim() ||
-    mergedBusiness.whatsappPhone?.trim() ||
-    null;
-  const contactEmail = mergedBusiness.contactEmail?.trim() || null;
+  const contactPhone = mergedBusiness.contactPhone?.trim() || null;
+  const whatsappPhone = mergedBusiness.whatsappPhone?.trim() || null;
   const instagramUrl = mergedBusiness.instagramUrl?.trim() || null;
+  const websiteUrl = mergedBusiness.websiteUrl?.trim() || null;
+  const telegramUrl = mergedBusiness.telegramUrl?.trim() || null;
   const addressLine = mergedBusiness.addressLine?.trim() || null;
   const hasMap =
     mergedBusiness.latitude != null &&
@@ -375,14 +403,147 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
     Number.isFinite(Number(mergedBusiness.latitude)) &&
     Number.isFinite(Number(mergedBusiness.longitude));
 
+  const contactLinkClass =
+    "flex min-w-0 items-center gap-3 rounded-xl bg-[#f5fbf2] px-3 py-3 text-sm font-medium transition hover:bg-[#eaf0e7]";
+  const contactIconClass =
+    "flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary";
+
+  const instagramHref = instagramUrl
+    ? encodeExternalHref(
+        instagramUrl.startsWith("http")
+          ? instagramUrl
+          : `https://instagram.com/${instagramUrl.replace(/^@/, "")}`,
+      )
+    : null;
+  const instagramLabel = instagramUrl
+    ? instagramUrl.startsWith("http")
+      ? "صفحه اینستاگرام"
+      : instagramUrl.startsWith("@")
+        ? instagramUrl
+        : `@${instagramUrl}`
+    : null;
+  const websiteHref = websiteUrl
+    ? encodeExternalHref(
+        websiteUrl.startsWith("http") ? websiteUrl : `https://${websiteUrl}`,
+      )
+    : null;
+  const telegramHref = telegramUrl
+    ? encodeExternalHref(
+        telegramUrl.startsWith("http")
+          ? telegramUrl
+          : `https://t.me/${telegramUrl.replace(/^@/, "")}`,
+      )
+    : null;
+  const telegramLabel = telegramUrl
+    ? telegramUrl.startsWith("http")
+      ? "تلگرام"
+      : telegramUrl.startsWith("@")
+        ? telegramUrl
+        : `@${telegramUrl}`
+    : null;
+
+  const hasContactLinks = Boolean(
+    contactPhone || whatsappPhone || instagramUrl || websiteUrl || telegramUrl,
+  );
+
+  const contactLinks = (
+    <div className="grid grid-cols-1 gap-2.5">
+      {contactPhone ? (
+        <a href={`tel:${contactPhone}`} className={contactLinkClass}>
+          <span className={contactIconClass}>
+            <Phone className="size-4" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[10px] font-semibold text-[#6e7a6f]">
+              تلفن تماس
+            </span>
+            <span dir="ltr">{contactPhone}</span>
+          </span>
+        </a>
+      ) : null}
+      {whatsappPhone ? (
+        <a
+          href={`https://wa.me/${whatsappPhone.replace(/\D/g, "").replace(/^0/, "98")}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={contactLinkClass}
+        >
+          <span className={contactIconClass}>
+            <MessageCircle className="size-4" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[10px] font-semibold text-[#6e7a6f]">
+              واتساپ
+            </span>
+            <span dir="ltr">{whatsappPhone}</span>
+          </span>
+        </a>
+      ) : null}
+      {instagramHref && instagramLabel ? (
+        <a
+          href={instagramHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={contactLinkClass}
+        >
+          <span className={contactIconClass}>
+            <Instagram className="size-4" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[10px] font-semibold text-[#6e7a6f]">
+              اینستاگرام
+            </span>
+            <span>{instagramLabel}</span>
+          </span>
+        </a>
+      ) : null}
+      {websiteHref ? (
+        <a
+          href={websiteHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={contactLinkClass}
+        >
+          <span className={contactIconClass}>
+            <Globe2 className="size-4" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[10px] font-semibold text-[#6e7a6f]">
+              وب‌سایت
+            </span>
+            <span className="truncate" dir="ltr">
+              {websiteUrl}
+            </span>
+          </span>
+        </a>
+      ) : null}
+      {telegramHref && telegramLabel ? (
+        <a
+          href={telegramHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={contactLinkClass}
+        >
+          <span className={contactIconClass}>
+            <Send className="size-4" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[10px] font-semibold text-[#6e7a6f]">
+              تلگرام
+            </span>
+            <span>{telegramLabel}</span>
+          </span>
+        </a>
+      ) : null}
+    </div>
+  );
+
   const servicesLine =
-    offeredServices.length > 0
-      ? offeredServices.join("، ")
-      : interestTags.length > 0
-        ? interestTags.join("، ")
-        : activityCategories.length > 0
-          ? activityCategories.join("، ")
-          : roleLine;
+    interestTags.length > 0
+      ? interestTags.join("، ")
+      : activityCategories.length > 0
+        ? activityCategories.join("، ")
+        : roleLine;
 
   const capabilityCards = (
     [
@@ -425,10 +586,18 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
     ] as const
   ).filter((card) => card.show);
 
+  const headlineStats = capabilityCards
+    .filter((card) => !("isText" in card && card.isText))
+    .slice(0, 3);
+
   const openTab = (id: TabId) => setActiveTab(id);
 
   const openInquiry = (product: BusinessProductCardItem) => {
     setInquiryProduct(product);
+  };
+
+  const openListingDetail = (product: BusinessProductCardItem) => {
+    router.push(buildSupplierListingDetailHref(slug, product.id, kind));
   };
 
   const ownerUserId = mergedBusiness.ownerUserId ?? owner?.id ?? null;
@@ -437,7 +606,9 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
     if (!ownerUserId) return;
     if (!profile?.id) {
       router.push(
-        `/auth/signin?backlink=${encodeURIComponent(`/businesses/${slug}`)}`,
+        `/auth/signin?backlink=${encodeURIComponent(
+          kind === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`,
+        )}`,
       );
       return;
     }
@@ -460,7 +631,9 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
       ]
     : [
         { id: "products", label: kind === "INPUTS" ? "نهاده‌ها" : "محصولات" },
-        { id: "farmers", label: "کشاورزان همکار" },
+        ...(kind === "PRODUCT"
+          ? [{ id: "farmers" as const, label: "کشاورزان همکار" }]
+          : []),
         { id: "about", label: "درباره ما" },
         { id: "reviews", label: "نظرات" },
         { id: "contact", label: "ارتباط" },
@@ -472,188 +645,168 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
       style={{ backgroundColor: SURFACE }}
       dir="rtl"
     >
-      <header className="sticky top-0 z-40 border-b border-[#bdcabd]/25 bg-white/95 backdrop-blur-xl">
-        <div className="flex items-center gap-2 px-4 py-2.5">
+      <header className="sticky top-0 z-40 border-b border-emerald-950/5 bg-white/90 backdrop-blur-xl">
+        <div className="flex items-center gap-2 px-3 py-2">
           <button
             type="button"
             onClick={goBack}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full text-[#3e4a40] transition hover:bg-[#f0f5ed] active:scale-95"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full text-[#3e4a40] transition hover:bg-[#f0f5ed] active:scale-95"
             aria-label="بازگشت"
           >
             <ChevronRight className="size-5" />
           </button>
-          <p className="min-w-0 flex-1 truncate text-sm font-bold text-[#171d18]">
+          <p
+            className={cn(
+              "min-w-0 flex-1 truncate text-sm font-bold text-[#171d18] transition-opacity duration-200",
+              isTitleHidden ? "opacity-100" : "opacity-0",
+            )}
+            aria-hidden={!isTitleHidden}
+          >
             {businessName}
           </p>
         </div>
       </header>
 
       <main>
-        <section className="space-y-3.5 px-4 pt-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1 space-y-1.5">
-              {isVerified ? (
-                <div
-                  className={
-                    isGold
-                      ? "inline-flex w-max items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-1"
-                      : "inline-flex w-max items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1"
-                  }
-                >
-                  <BadgeCheck
-                    className={
-                      isGold ? "size-3.5 text-amber-600" : "size-3.5 text-primary"
-                    }
-                  />
-                  <span
-                    className={
-                      isGold
-                        ? "text-[10px] font-bold tracking-wide text-amber-800"
-                        : "text-[10px] font-bold tracking-wide text-primary"
-                    }
-                  >
-                    {trustLabel ?? (isGold ? "منتخب" : "تأمین‌کننده تأیید شده")}
-                  </span>
+        <section className="bg-white px-4 pb-4 pt-4">
+          <div className="flex items-start gap-3.5">
+            <div className="relative size-[3.75rem] shrink-0 overflow-hidden rounded-2xl bg-[#eef3ec] ring-1 ring-emerald-950/8">
+              {logoUrl ? (
+                <Image
+                  src={logoUrl}
+                  alt={businessName}
+                  fill
+                  unoptimized
+                  aboveFold
+                  sizes="60px"
+                  className="object-cover"
+                />
+              ) : (
+                <div className="flex size-full items-center justify-center text-xl font-black text-emerald-800/70">
+                  {businessName.trim().charAt(0)}
                 </div>
-              ) : null}
+              )}
+            </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-[1.45rem] font-bold leading-8 tracking-tight text-[#171d18]">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <h1
+                  ref={setTitleNode}
+                  className="truncate text-[1.12rem] font-extrabold leading-7 tracking-tight text-[#152219]"
+                >
                   {businessName}
                 </h1>
-                {mergedBusiness.status && mergedBusiness.status !== "ACTIVE" ? (
-                  <BusinessStatusBadge
-                    status={mergedBusiness.status}
-                    size="sm"
+                {isVerified ? (
+                  <BadgeCheck
+                    className={cn(
+                      "size-4 shrink-0",
+                      isGold ? "text-amber-500" : "text-primary",
+                    )}
+                    aria-label={trustLabel ?? "تأیید شده"}
                   />
+                ) : null}
+                {mergedBusiness.status && mergedBusiness.status !== "ACTIVE" ? (
+                  <BusinessStatusBadge status={mergedBusiness.status} size="sm" />
                 ) : null}
               </div>
 
               {roleLine ? (
-                <p className="text-[13px] font-medium leading-6 text-[#3e4a40]">
+                <p className="mt-1 line-clamp-1 text-[12px] text-[#66756b]">
                   {roleLine}
                 </p>
               ) : null}
-              {transactionLine ? (
-                <p className="text-[12px] leading-6 text-[#5d6b5f]">
-                  <span className="font-semibold text-[#3e4a40]">نوع معامله:</span>{" "}
-                  {transactionLine}
-                </p>
-              ) : null}
-              {cooperationLine ? (
-                <p className="text-[12px] leading-6 text-[#5d6b5f]">
-                  <span className="font-semibold text-[#3e4a40]">نوع همکاری:</span>{" "}
-                  {cooperationLine}
-                </p>
-              ) : null}
-              {paymentLine ? (
-                <p className="text-[12px] leading-6 text-[#5d6b5f]">
-                  <span className="font-semibold text-[#3e4a40]">شرایط پرداخت:</span>{" "}
-                  {paymentLine}
-                </p>
-              ) : null}
-              {activityCategories.length > 0 ? (
-                <p className="text-[12px] leading-6 text-[#5d6b5f]">
-                  <span className="font-semibold text-[#3e4a40]">حوزه فعالیت:</span>{" "}
-                  {activityCategories.join("، ")}
-                </p>
-              ) : null}
+
+              <div className="mt-1.5 flex flex-wrap items-center text-[11px] text-[#7d8b81]">
+                {location ? (
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="size-3 opacity-70" />
+                    {location}
+                  </span>
+                ) : null}
+                {location && averageScore != null && averageScore > 0 ? (
+                  <MetaDot />
+                ) : null}
+                {averageScore != null && averageScore > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => openTab("reviews")}
+                    className="inline-flex items-center gap-1 transition hover:text-primary"
+                  >
+                    <Star className="size-3 fill-amber-400 text-amber-400" />
+                    <span className="font-bold tabular-nums text-[#3f4d44]">
+                      {formatScore(averageScore)}
+                    </span>
+                    {reviewsCount > 0 ? (
+                      <span className="tabular-nums">({faNumber(reviewsCount)})</span>
+                    ) : null}
+                  </button>
+                ) : null}
+                {(location || (averageScore != null && averageScore > 0)) &&
+                memberSince ? (
+                  <MetaDot />
+                ) : null}
+                {memberSince ? <span>عضو از {memberSince}</span> : null}
+              </div>
             </div>
 
             {!isOwnBusiness ? (
-              <div className="flex shrink-0 items-start gap-2 pt-0.5">
-                <button
-                  type="button"
-                  disabled={isFollowPending}
-                  onClick={toggleFollow}
-                  className={cn(
-                    "flex size-10 items-center justify-center rounded-full border transition active:scale-95",
-                    isFollowing
-                      ? "border-primary/30 bg-primary/10 text-primary"
-                      : "border-[#bdcabd]/50 bg-white text-[#3e4a40] shadow-sm hover:bg-[#f0f5ed]",
-                  )}
-                  aria-label={isFollowing ? "لغو دنبال" : "دنبال کردن"}
-                >
-                  <Heart
-                    className={cn(
-                      "size-4 transition",
-                      isFollowing && "fill-primary text-primary",
-                    )}
-                  />
-                </button>
-                <button
-                  type="button"
-                  disabled={!ownerUserId || startDirect.isPending}
-                  onClick={openChat}
-                  className="flex size-10 items-center justify-center rounded-full border border-primary/25 bg-primary text-white shadow-[0_6px_16px_rgba(0,106,55,0.22)] transition hover:bg-primary/90 active:scale-95 disabled:opacity-50"
-                  aria-label="گفتگو"
-                >
-                  {startDirect.isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <MessageCircle className="size-4" />
-                  )}
-                </button>
-              </div>
-            ) : null}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-y-1.5 text-[12px] leading-5 text-[#3e4a40]">
-            {location ? (
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="size-3.5 opacity-70" />
-                {location}
-              </span>
-            ) : null}
-            {location && averageScore != null && averageScore > 0 ? (
-              <MetaDot />
-            ) : null}
-            {averageScore != null && averageScore > 0 ? (
               <button
                 type="button"
-                onClick={() => openTab("reviews")}
-                className="inline-flex items-center gap-1 transition hover:text-primary"
+                disabled={isFollowPending}
+                onClick={toggleFollow}
+                className={cn(
+                  "flex size-9 shrink-0 items-center justify-center rounded-full transition active:scale-95",
+                  isFollowing
+                    ? "bg-rose-50 text-rose-600"
+                    : "bg-[#f1f5f0] text-[#5c6b61] hover:bg-[#e8efe6]",
+                )}
+                aria-label={isFollowing ? "لغو دنبال" : "دنبال کردن"}
               >
-                <Star className="size-3.5 fill-amber-500 text-amber-500" />
-                <span className="font-bold tabular-nums text-[#171d18]">
-                  {formatScore(averageScore)}
-                </span>
-                {reviewsCount > 0 ? (
-                  <span className="tabular-nums">
-                    ({faNumber(reviewsCount)})
-                  </span>
-                ) : null}
+                <Heart className={cn("size-4", isFollowing && "fill-current")} />
               </button>
             ) : null}
-            {(location || (averageScore != null && averageScore > 0)) &&
-            memberSince ? (
-              <MetaDot />
-            ) : null}
-            {memberSince ? (
-              <span className="inline-flex items-center gap-1">
-                <CalendarDays className="size-3.5 opacity-70" />
-                عضویت از {memberSince}
-              </span>
-            ) : null}
           </div>
+
+          {headlineStats.length > 1 ? (
+            <div className="mt-3.5 flex items-stretch rounded-2xl bg-[#f5f9f4] py-2.5">
+              {headlineStats.map((stat, index) => (
+                <div
+                  key={stat.id}
+                  className={cn(
+                    "flex min-w-0 flex-1 flex-col items-center gap-0.5 px-2",
+                    index > 0 && "border-r border-emerald-950/7",
+                  )}
+                >
+                  <span className="text-[15px] font-extrabold tabular-nums leading-6 text-[#1c3a27]">
+                    {stat.value}
+                  </span>
+                  <span className="truncate text-[10px] text-[#7d8b81]">
+                    {stat.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </section>
 
-        <nav className="sticky top-[53px] z-30 mt-4 flex h-11 items-center gap-5 overflow-x-auto border-b border-[#bdcabd]/40 bg-white/90 px-4 backdrop-blur-xl scrollbar-none">
-          {sectionTabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => openTab(tab.id)}
-              className={cn(
-                "-mb-px flex h-full shrink-0 items-center whitespace-nowrap border-b-2 text-[13px] transition",
-                activeTab === tab.id
-                  ? "border-primary font-bold text-primary"
-                  : "border-transparent font-medium text-[#6e7a6f] hover:text-[#171d18]",
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <nav className="sticky top-[53px] z-30 border-b border-emerald-950/6 bg-white/92 px-3 py-2 backdrop-blur-xl">
+          <div className="flex gap-1 overflow-x-auto rounded-2xl bg-[#edf3eb] p-1 scrollbar-none">
+            {sectionTabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => openTab(tab.id)}
+                className={cn(
+                  "flex h-9 shrink-0 items-center whitespace-nowrap rounded-xl px-3 text-[11px] transition",
+                  activeTab === tab.id
+                    ? "bg-white font-extrabold text-primary shadow-sm ring-1 ring-emerald-950/5"
+                    : "font-semibold text-[#667369] hover:text-[#171d18]",
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </nav>
 
         <div className="px-4 pt-5 pb-6">
@@ -666,6 +819,11 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
                     : kind === "INPUTS"
                       ? "نهاده‌های قابل تأمین"
                       : "محصولات قابل تأمین"
+                }
+                subtitle={
+                  isEquipmentBusiness
+                    ? "ماشین‌آلات و خدمات قابل رزرو"
+                    : "موجودی، ظرفیت و شرایط تأمین این کسب‌وکار"
                 }
                 action={
                   (isEquipmentBusiness ? equipmentTotal : productsCount) > 0 ? (
@@ -739,18 +897,26 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
                   </div>
                 )
               ) : products.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-[#bdcabd] bg-white/70 py-10 text-center text-sm text-[#6e7a6f]">
-                  هنوز {kind === "INPUTS" ? "نهاده‌ای" : "محصولی"} ثبت نشده
-                </p>
+                <div className="rounded-3xl border border-dashed border-emerald-900/15 bg-white/70 px-5 py-10 text-center">
+                  <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+                    <Package className="size-5" />
+                  </span>
+                  <p className="mt-3 text-sm font-bold text-[#33423a]">
+                    هنوز {kind === "INPUTS" ? "نهاده‌ای" : "محصولی"} ثبت نشده
+                  </p>
+                  <p className="mt-1 text-[11px] leading-5 text-[#7a877e]">
+                    برای اطلاع از موجودی، مستقیماً با تأمین‌کننده گفتگو کنید.
+                  </p>
+                </div>
               ) : (
                 <div className="space-y-3">
                   {products.map((product, index) => (
                     <SupplyProductCard
                       key={product.id}
                       product={product}
-                      locationFallback={location}
                       aboveFold={index === 0}
                       onInquire={openInquiry}
+                      onOpenDetail={openListingDetail}
                       canInquire={!isOwnBusiness}
                     />
                   ))}
@@ -759,10 +925,11 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
             </section>
           ) : null}
 
-          {activeTab === "farmers" && !isEquipmentBusiness ? (
+          {activeTab === "farmers" && kind === "PRODUCT" && !isEquipmentBusiness ? (
             <section>
               <SectionHeading
                 title="کشاورزان همکار"
+                subtitle="افراد و تولیدکنندگانی که با این مجموعه همکاری می‌کنند"
                 action={
                   coworkers.length > 0 ? (
                     <span className="rounded-full bg-[#eaf0e7] px-2.5 py-1 text-[10px] font-bold text-[#6e7a6f]">
@@ -771,14 +938,21 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
                   ) : null
                 }
               />
-              {coworkers.length === 0 ? (
+              {coworkersQuery.isLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-20 w-full rounded-2xl" />
+                  <Skeleton className="h-20 w-full rounded-2xl" />
+                </div>
+              ) : coworkers.length === 0 ? (
                 <div className={cn(CARD, "px-4 py-8 text-center")}>
                   <Users className="mx-auto size-8 text-[#bdcabd]" />
                   <p className="mt-3 text-sm font-medium text-[#171d18]">
                     هنوز کشاورز همکاری ثبت نشده
                   </p>
                   <p className="mt-1 text-[11px] leading-5 text-[#6e7a6f]">
-                    شبکه همکاران این تأمین‌کننده به‌زودی تکمیل می‌شود
+                    {isOwnBusiness
+                      ? "از بخش ویرایش پروفایل، کشاورزان همکار خود را اضافه کنید"
+                      : "شبکه همکاران این تأمین‌کننده به‌زودی تکمیل می‌شود"}
                   </p>
                 </div>
               ) : (
@@ -787,13 +961,14 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
                     const avatarUrl = resolveStorageUrl(
                       coworker.avatarUrl ?? coworker.avatarPath,
                     );
+                    const phone = coworker.phone?.trim() || null;
                     return (
                       <div
                         key={coworker.id}
                         className={cn(CARD, "overflow-hidden")}
                       >
-                        <div className="flex items-center gap-3 p-4">
-                          <div className="relative size-11 shrink-0 overflow-hidden rounded-full bg-[#e7ded6]">
+                        <div className="flex items-start gap-3 p-4">
+                          <div className="relative size-12 shrink-0 overflow-hidden rounded-2xl bg-[#eef4ec] ring-1 ring-emerald-950/6">
                             {avatarUrl ? (
                               <Image
                                 src={avatarUrl}
@@ -803,26 +978,35 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
                                 className="object-cover"
                               />
                             ) : (
-                              <div className="flex size-full items-center justify-center text-sm font-bold text-[#68625b]">
+                              <div className="flex size-full items-center justify-center text-sm font-bold text-emerald-800/70">
                                 <CoworkerInitials name={coworker.name} />
                               </div>
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm font-bold text-[#171d18]">
+                            <p className="text-sm font-extrabold text-[#171d18]">
                               {coworker.name}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-[#6e7a6f]">
-                              {[coworker.specialty, coworker.phone]
-                                .filter(Boolean)
-                                .join(" · ") || "کشاورز همکار"}
-                            </p>
+                            {coworker.specialty ? (
+                              <p className="mt-0.5 text-[11px] font-semibold text-primary">
+                                {coworker.specialty}
+                              </p>
+                            ) : null}
                             {coworker.description ? (
-                              <p className="mt-1 line-clamp-2 whitespace-pre-line text-[11px] leading-5 text-[#6e7a6f]">
+                              <p className="mt-1 line-clamp-3 whitespace-pre-line text-[11px] leading-5 text-[#6e7a6f]">
                                 {coworker.description}
                               </p>
                             ) : null}
                           </div>
+                          {phone ? (
+                            <a
+                              href={`tel:${phone}`}
+                              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-primary transition hover:bg-emerald-100"
+                              aria-label={`تماس با ${coworker.name}`}
+                            >
+                              <Phone className="size-4" />
+                            </a>
+                          ) : null}
                         </div>
                       </div>
                     );
@@ -834,16 +1018,68 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
 
           {activeTab === "about" ? (
             <section className="space-y-4">
-              <BusinessMediaHero
-                coverUrl={coverUrl}
-                galleryUrls={galleryUrls}
-                video={introVideo}
-                className="h-56!"
-              />
+              {coverUrl || galleryUrls.length > 0 || introVideo ? (
+                <BusinessMediaHero
+                  coverUrl={coverUrl}
+                  galleryUrls={galleryUrls}
+                  video={introVideo}
+                  className="h-52! rounded-3xl!"
+                />
+              ) : null}
+
+              {activityCategories.length > 0 ||
+              transactionLine ||
+              cooperationLine ||
+              paymentLine ? (
+                <div className={cn(CARD, "divide-y divide-emerald-950/6 px-4")}>
+                  {[
+                    {
+                      id: "activity",
+                      icon: Sparkles,
+                      label: "حوزه تأمین",
+                      value:
+                        activityCategories.length > 0
+                          ? activityCategories.join("، ")
+                          : null,
+                    },
+                    {
+                      id: "transaction",
+                      icon: Truck,
+                      label: "نوع معامله",
+                      value: transactionLine,
+                    },
+                    {
+                      id: "cooperation",
+                      icon: CheckCircle2,
+                      label: "همکاری",
+                      value: cooperationLine,
+                    },
+                    {
+                      id: "payment",
+                      icon: Clock3,
+                      label: "پرداخت",
+                      value: paymentLine,
+                    },
+                  ]
+                    .filter((row) => Boolean(row.value))
+                    .map((row) => (
+                      <div
+                        key={row.id}
+                        className="flex items-start gap-2.5 py-3 text-[12px] leading-6"
+                      >
+                        <row.icon className="mt-1 size-3.5 shrink-0 text-primary" />
+                        <span className="shrink-0 font-bold text-[#405047]">
+                          {row.label}
+                        </span>
+                        <span className="min-w-0 text-[#68766d]">{row.value}</span>
+                      </div>
+                    ))}
+                </div>
+              ) : null}
 
               {servicesLine ? (
-                <p className="rounded-xl bg-[#eaf0e7]/80 px-3.5 py-3 text-[13px] leading-6 text-[#171d18]">
-                  <span className="font-bold text-primary">
+                <p className="rounded-2xl border border-emerald-100 bg-linear-to-l from-emerald-50 to-lime-50/50 px-4 py-3.5 text-[12px] leading-6 text-[#33423a]">
+                  <span className="font-extrabold text-primary">
                     {interestTags.length > 0 || activityCategories.length > 0
                       ? "محصولات و حوزه‌ها: "
                       : "خدمات ما: "}
@@ -853,7 +1089,7 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
               ) : null}
 
               {mergedBusiness.status === "ACTIVE" ? (
-                <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-linear-to-l from-primary/5 to-primary/12 px-4 py-3">
+                <div className="flex items-center gap-3 rounded-2xl border border-primary/15 bg-white px-4 py-3.5 shadow-[0_8px_24px_rgba(26,61,39,0.04)]">
                   <span className="relative flex size-2.5 shrink-0">
                     <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary/40" />
                     <span className="relative inline-flex size-2.5 rounded-full bg-primary" />
@@ -911,7 +1147,10 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
 
               {capabilityCards.length > 0 ? (
                 <div>
-                  <SectionHeading title="قابلیت‌های تأمین" />
+                <SectionHeading
+                  title="در یک نگاه"
+                  subtitle="اطلاعات کلیدی برای تصمیم‌گیری سریع"
+                />
                   <div className="grid grid-cols-3 gap-2.5">
                     {capabilityCards.map((card) => (
                       <div
@@ -952,13 +1191,16 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
                       isVerified: owner.isVerified ?? false,
                       responseStatus: null,
                     }}
-                    backlink={`/businesses/${slug}`}
+                    backlink={kind === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`}
                     label="مدیر و رابط کسب‌وکار"
                     className="mx-0 mt-0 rounded-2xl border border-[#bdcabd]/35 bg-white px-1 shadow-[0_4px_20px_rgba(93,87,81,0.04)]"
                   />
                 ) : null}
 
-                <SectionHeading title="درباره ما" />
+                <SectionHeading
+                  title="درباره کسب‌وکار"
+                  subtitle="معرفی، تجربه و توانایی‌های تأمین"
+                />
                 {mergedBusiness.description ? (
                   <p
                     className={cn(
@@ -971,6 +1213,16 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
                 ) : (
                   <p className="text-sm text-[#6e7a6f]">توضیحی ثبت نشده است.</p>
                 )}
+
+                {hasContactLinks ? (
+                  <div className="space-y-3">
+                    <SectionHeading
+                      title="راه‌های ارتباطی"
+                      subtitle="تلفن، شبکه‌های اجتماعی و وب‌سایت"
+                    />
+                    <div className={cn(CARD, "p-4")}>{contactLinks}</div>
+                  </div>
+                ) : null}
                 {mergedBusiness.coverageNotes ? (
                   <div className={cn(CARD, "p-4")}>
                     <div className="flex items-center gap-2">
@@ -990,7 +1242,10 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
 
           {activeTab === "reviews" ? (
             <section className="space-y-3">
-              <SectionHeading title="نظرات" />
+              <SectionHeading
+                title="نظر مشتریان"
+                subtitle="تجربه همکاری خریداران با این تأمین‌کننده"
+              />
 
               {profile?.id && !isOwnBusiness ? (
                 reviewSubmitted ? (
@@ -1100,7 +1355,10 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
 
           {activeTab === "contact" ? (
             <section>
-              <SectionHeading title="ارتباط با ما" />
+              <SectionHeading
+                title="راه‌های ارتباطی"
+                subtitle="برای هماهنگی، استعلام موجودی یا همکاری مستقیم"
+              />
               <div className={cn(CARD, "space-y-4 p-4")}>
                 {hasMap ? (
                   <ProductDetailMap
@@ -1111,53 +1369,7 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
                   />
                 ) : null}
 
-                <div className="grid grid-cols-1 gap-2.5">
-                  {contactPhone ? (
-                    <a
-                      href={`tel:${contactPhone}`}
-                      className="flex items-center gap-3 rounded-xl bg-[#f5fbf2] px-3 py-3 text-sm font-medium transition hover:bg-[#eaf0e7]"
-                    >
-                      <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                        <Phone className="size-4" />
-                      </span>
-                      <span dir="ltr">{contactPhone}</span>
-                    </a>
-                  ) : null}
-                  {contactEmail ? (
-                    <a
-                      href={`mailto:${contactEmail}`}
-                      className="flex min-w-0 items-center gap-3 rounded-xl bg-[#f5fbf2] px-3 py-3 text-sm font-medium transition hover:bg-[#eaf0e7]"
-                    >
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                        <Mail className="size-4" />
-                      </span>
-                      <span className="truncate">{contactEmail}</span>
-                    </a>
-                  ) : null}
-                  {instagramUrl ? (
-                    <a
-                      href={
-                        instagramUrl.startsWith("http")
-                          ? instagramUrl
-                          : `https://instagram.com/${instagramUrl.replace(/^@/, "")}`
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3 rounded-xl bg-[#f5fbf2] px-3 py-3 text-sm font-medium transition hover:bg-[#eaf0e7]"
-                    >
-                      <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                        <Instagram className="size-4" />
-                      </span>
-                      <span>
-                        {instagramUrl.startsWith("http")
-                          ? "صفحه اینستاگرام"
-                          : instagramUrl.startsWith("@")
-                            ? instagramUrl
-                            : `@${instagramUrl}`}
-                      </span>
-                    </a>
-                  ) : null}
-                </div>
+                {contactLinks}
 
                 {addressLine || location ? (
                   <div className="flex items-start gap-3 border-t border-[#bdcabd]/40 pt-4">
@@ -1168,10 +1380,7 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
                       {addressLine || location}
                     </span>
                   </div>
-                ) : !hasMap &&
-                  !contactPhone &&
-                  !contactEmail &&
-                  !instagramUrl ? (
+                ) : !hasMap && !hasContactLinks ? (
                   <p className="text-sm text-[#6e7a6f]">
                     اطلاعات تماسی ثبت نشده است.
                   </p>
@@ -1183,15 +1392,15 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
       </main>
 
       {isOwnBusiness ? (
-        <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-[#bdcabd]/30 bg-white/95 px-4 py-3 backdrop-blur-xl">
+        <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-[#bdcabd]/30 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
           <Button asChild variant="outline" className="h-11 w-full rounded-xl">
             <Link href={buildBusinessManageHref(business.id, kind)}>
-              مدیریت {BUSINESS_KIND_LABELS[kind]}
+              مدیریت کسب‌وکار
             </Link>
           </Button>
         </footer>
       ) : isEquipmentBusiness ? (
-        <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-[#bdcabd]/25 bg-white/95 px-4 py-3 backdrop-blur-xl">
+        <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-[#bdcabd]/25 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
           <Button
             className="h-12 w-full rounded-xl bg-primary text-sm font-bold shadow-[0_8px_20px_rgba(0,106,55,0.22)] transition active:scale-[0.99]"
             onClick={() => setRequestOpen(true)}
@@ -1200,17 +1409,33 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
           </Button>
         </footer>
       ) : (
-        <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-[#bdcabd]/25 bg-white/95 px-4 py-3 backdrop-blur-xl">
-          <Button
-            className="h-12 w-full rounded-xl bg-primary text-sm font-bold shadow-[0_8px_20px_rgba(0,106,55,0.22)] transition active:scale-[0.99]"
-            onClick={() =>
-              navigateToProtectedRoute(
-                buildDirectSupplyRequestHref(slug, undefined, kind),
-              )
-            }
-          >
-            {supplyRequestCopy(kind).bannerCta}
-          </Button>
+        <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-emerald-950/7 bg-white/92 px-3 py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(18,53,31,0.06)] backdrop-blur-xl">
+          <div className="grid grid-cols-[1fr_auto] gap-2">
+            <Button
+              className="h-12 rounded-2xl bg-primary text-[13px] font-extrabold shadow-[0_8px_20px_rgba(0,106,55,0.2)] transition active:scale-[0.99]"
+              onClick={() =>
+                navigateToProtectedRoute(
+                  buildDirectSupplyRequestHref(slug, undefined, kind),
+                )
+              }
+            >
+              {supplyRequestCopy(kind).bannerCta}
+              <ChevronLeft className="mr-1 size-4" />
+            </Button>
+            <Button
+              variant="outline"
+              disabled={!ownerUserId || startDirect.isPending}
+              onClick={openChat}
+              className="size-12 rounded-2xl border-emerald-200 bg-emerald-50 px-0 text-primary"
+              aria-label="گفتگو با تأمین‌کننده"
+            >
+              {startDirect.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <MessageCircle className="size-5" />
+              )}
+            </Button>
+          </div>
         </footer>
       )}
 
@@ -1244,85 +1469,78 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
 
 const SupplyProductCard = ({
   product,
-  locationFallback,
   aboveFold,
   onInquire,
+  onOpenDetail,
   canInquire,
 }: {
   product: BusinessProductCardItem;
-  locationFallback: string;
   aboveFold?: boolean;
   onInquire: (product: BusinessProductCardItem) => void;
+  onOpenDetail: (product: BusinessProductCardItem) => void;
   canInquire: boolean;
 }) => {
-  const origin =
-    product.originLabel ||
-    [product.cityName, product.provinceName].filter(Boolean).join("، ") ||
-    locationFallback;
-
   return (
     <div
       className={cn(
         CARD,
-        "group flex h-[9.25rem] flex-row-reverse overflow-hidden transition active:scale-[0.995]",
+        "group overflow-hidden transition hover:border-emerald-900/15 hover:shadow-[0_14px_36px_rgba(26,61,39,0.08)]",
       )}
     >
-      <div className="relative w-[38%] overflow-hidden bg-[#f0f5ed]">
-        {product.coverImageUrl ? (
-          <Image
-            src={product.coverImageUrl}
-            alt=""
-            fill
-            unoptimized
-            aboveFold={aboveFold}
-            className="object-cover transition duration-500 group-hover:scale-[1.04]"
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center text-[#bdcabd]">
-            <Package className="size-6" />
-          </div>
-        )}
-      </div>
+      <button
+        type="button"
+        onClick={() => onOpenDetail(product)}
+        className="flex w-full gap-3 p-2.5 text-right transition active:bg-[#fafcf9]"
+        aria-label={`جزئیات ${product.title}`}
+      >
+        <div className="relative size-[6.75rem] shrink-0 overflow-hidden rounded-2xl bg-[#eef4ec]">
+          {product.coverImageUrl ? (
+            <Image
+              src={product.coverImageUrl}
+              alt={product.title}
+              fill
+              unoptimized
+              aboveFold={aboveFold}
+              sizes="108px"
+              className="object-cover transition duration-500 group-hover:scale-[1.04]"
+            />
+          ) : (
+            <div className="flex size-full items-center justify-center text-emerald-700/25">
+              <Package className="size-6" />
+            </div>
+          )}
+        </div>
 
-      <div className="flex w-[62%] flex-col justify-between p-3.5">
-        <div>
-          <h4 className="line-clamp-1 text-[14px] font-bold leading-6 text-[#171d18]">
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+          <h4 className="line-clamp-2 break-words text-[13.5px] font-bold leading-6 text-[#17251c]">
             {product.title}
           </h4>
-          <div className="mt-1.5 flex flex-col gap-1">
-            {product.specLine ? (
-              <p className="line-clamp-2 text-[10px] leading-4 text-[#6e7a6f]">
-                {product.specLine}
-              </p>
-            ) : origin ? (
-              <div className="flex items-center gap-1 text-[10px] text-[#6e7a6f]">
-                <MapPin className="size-3 shrink-0 opacity-80" />
-                <span className="truncate">مبدأ: {origin}</span>
-              </div>
-            ) : null}
-            {product.weightLabel ? (
-              <div className="flex items-center gap-1 text-[10px] text-[#6e7a6f]">
-                <Package className="size-3 shrink-0 opacity-80" />
-                <span className="truncate">{product.weightLabel}</span>
-              </div>
-            ) : null}
-            {product.priceLabel ? (
-              <p className="truncate text-[11px] font-bold text-[#171d18]">
-                {product.priceLabel}
-              </p>
-            ) : null}
-          </div>
+
+          {product.priceLabel ? (
+            <p className="truncate text-[13px] font-extrabold text-[#14361f]">
+              {product.priceLabel}
+            </p>
+          ) : (
+            <p className="text-[12px] font-bold text-[#8b968f]">قیمت توافقی</p>
+          )}
+
+          {product.minOrderValue ? (
+            <p className="truncate text-[11px] text-[#6c7a71]">
+              حداقل سفارش: {product.minOrderValue}
+            </p>
+          ) : null}
         </div>
-        {canInquire ? (
-          <button
-            type="button"
-            onClick={() => onInquire(product)}
-            className="w-full rounded-lg border border-primary/80 py-1.5 text-[11px] font-bold text-primary transition hover:bg-primary/5 active:scale-[0.98]"
-          >
-            استعلام قیمت
-          </button>
-        ) : null}
-      </div>
+      </button>
+
+      {canInquire ? (
+        <button
+          type="button"
+          onClick={() => onInquire(product)}
+          className="flex h-10 w-full items-center justify-center gap-1 border-t border-emerald-950/6 bg-[#f7faf6] text-[11.5px] font-bold text-primary transition hover:bg-emerald-50 active:bg-emerald-100"
+        >
+          استعلام قیمت و موجودی
+        </button>
+      ) : null}
     </div>
   );
 };

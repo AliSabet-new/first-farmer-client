@@ -246,10 +246,22 @@ export type BusinessProduct = {
   packSize?: string | null;
 };
 
-export type SupplierCatalogProduct = {
+export type SupplierCatalogListingCard = {
   id: number;
   businessId: number;
   title: string;
+  unit?: PriceUnit | string | null;
+  priceUnit?: PriceUnit | string | null;
+  basePrice?: string | number | null;
+  minOrderQty?: string | number | null;
+  minOrderUnit?: PriceUnit | string | null;
+  coverImage?: string | null;
+  priceOnRequest?: boolean;
+  kind: "SUPPLIER_CATALOG";
+};
+
+/** Full owner/manage shape; public profile embeds {@link SupplierCatalogListingCard} only. */
+export type SupplierCatalogProduct = SupplierCatalogListingCard & {
   description?: string | null;
   unit?: PriceUnit | string | null;
   priceUnit?: PriceUnit | string | null;
@@ -259,8 +271,6 @@ export type SupplierCatalogProduct = {
   capacityAmount?: string | number | null;
   capacityUnit?: SupplierCapacityUnit | string | null;
   capacityPeriod?: SupplierCapacityPeriod | string | null;
-  coverImage?: string | null;
-  priceOnRequest?: boolean;
   kind?: "SUPPLIER_CATALOG";
   status?: string;
   publishedAt?: string | null;
@@ -454,6 +464,7 @@ export type BusinessChildProfile = {
   coverageProvinceIds?: number[];
   coverageNationwide?: boolean;
   coverageExport?: boolean;
+  coverageNotes?: string | null;
   yearsOfExperience?: number | null;
   interestTags?: string[];
 };

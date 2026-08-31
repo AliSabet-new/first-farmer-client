@@ -53,7 +53,7 @@ export const DirectSupplyRequestPageView = ({
   const copy = supplyRequestCopy(stack);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const hubBase = stack === "INPUTS" ? `/inputs/${slug}` : `/businesses/${slug}`;
+  const hubBase = stack === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`;
   const requestPath = useMemo(() => {
     const query = searchParams.toString();
     return query ? `${hubBase}/request?${query}` : `${hubBase}/request`;
@@ -80,7 +80,7 @@ export const DirectSupplyRequestPageView = ({
   const redirectedToSignInRef = useRef(false);
 
   const backToProfile = () => {
-    router.replace(stack === "INPUTS" ? `/inputs/${slug}` : `/businesses/${slug}`);
+    router.replace(stack === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`);
   };
 
   const selectedProduct = useMemo(() => {
@@ -187,7 +187,7 @@ export const DirectSupplyRequestPageView = ({
   useEffect(() => {
     if (!business || businessLoading) return;
     if (isEquipmentBusiness) {
-      router.replace(`/businesses/${slug}`);
+      router.replace(stack === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`);
     }
   }, [business, businessLoading, isEquipmentBusiness, router, slug]);
 

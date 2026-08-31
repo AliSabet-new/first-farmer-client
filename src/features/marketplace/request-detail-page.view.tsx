@@ -545,7 +545,7 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
                           }
                         >
                           {isAccepting ? <Loader2 className="size-4 animate-spin" /> : null}
-                          پذیرش و ایجاد قرارداد
+                          پذیرش و ایجاد سفارش
                         </Button>
                       ) : null}
                     </li>
@@ -646,7 +646,7 @@ export const RequestDetailPageView = ({ requestId }: RequestDetailPageViewProps)
             ) : null}
             {fulfilled && isOwner && !isPriceInquiry ? (
               <Button asChild variant="outline" className="w-full">
-                <Link href={buildBuyerContractsHref()}>مشاهده قراردادها</Link>
+                <Link href={buildBuyerContractsHref()}>مشاهده سفارشها</Link>
               </Button>
             ) : null}
 

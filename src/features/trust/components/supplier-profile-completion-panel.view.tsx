@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { BadgeCheck, ChevronLeft, Loader2 } from "lucide-react";
 
-import type { BusinessProfile } from "@/features/businesses/types";
+import type { BusinessKind, BusinessProfile } from "@/features/businesses/types";
 import { useSupplierTrustSummary } from "@/features/trust/api/use-supplier-trust.api";
 import {
   buildPrefillByRole,
@@ -17,16 +17,20 @@ import { cn } from "@/lib/utils";
 type SupplierProfileCompletionPanelProps = {
   businessId: number;
   business: BusinessProfile;
+  kind?: BusinessKind;
   compact?: boolean;
 };
 
 export const SupplierProfileCompletionPanel = ({
   businessId,
   business,
+  kind,
   compact = false,
 }: SupplierProfileCompletionPanelProps) => {
-  const { data: trust, isLoading } = useSupplierTrustSummary(businessId);
-  const completeHref = `/profile/business/${businessId}/complete`;
+  const { data: trust, isLoading } = useSupplierTrustSummary(businessId, { kind });
+  const completeHref = kind
+    ? `/profile/business/${businessId}/complete?kind=${kind}`
+    : `/profile/business/${businessId}/complete`;
 
   const roleSteps = useMemo(
     () => (trust?.specialtyForm?.steps ?? []).filter((step) => step.kind === "role"),

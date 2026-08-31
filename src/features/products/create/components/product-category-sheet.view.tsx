@@ -41,6 +41,24 @@ const findCategoryPath = (
   return null;
 };
 
+const collectLeafCategoriesWithPath = (
+  nodes: ProductCategoryNode[],
+  trail: ProductCategoryNode[] = [],
+): Array<{ node: ProductCategoryNode; path: ProductCategoryNode[] }> => {
+  const results: Array<{ node: ProductCategoryNode; path: ProductCategoryNode[] }> = [];
+
+  for (const node of nodes) {
+    const nextTrail = [...trail, node];
+    if (node.children.length === 0) {
+      results.push({ node, path: nextTrail });
+      continue;
+    }
+    results.push(...collectLeafCategoriesWithPath(node.children, nextTrail));
+  }
+
+  return results;
+};
+
 export const ProductCategorySheet = ({
   open,
   onOpenChange,
@@ -52,11 +70,13 @@ export const ProductCategorySheet = ({
 }: ProductCategorySheetProps) => {
   const [step, setStep] = useState<CategoryStep>("home");
   const [stack, setStack] = useState<ProductCategoryNode[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     if (!open) {
       setStep("home");
       setStack([]);
+      setSearchQuery("");
       return;
     }
 
@@ -66,6 +86,12 @@ export const ProductCategorySheet = ({
   }, [open, openToBrowse]);
 
   const currentNodes = stack.length > 0 ? stack[stack.length - 1].children : categories;
+  const isSearching = searchQuery.trim().length > 0;
+
+  const leafCategories = useMemo(
+    () => collectLeafCategoriesWithPath(categories),
+    [categories],
+  );
 
   const selectedPath = useMemo(() => {
     if (!value) return null;
@@ -74,12 +100,29 @@ export const ProductCategorySheet = ({
 
   const selectedLabel = selectedPath?.map((node) => node.name).join(" / ") ?? null;
 
-  const options = currentNodes.map((node) => ({
-    id: node.id,
-    label: node.children.length > 0 ? `${node.name} ›` : node.name,
-  }));
+  const options = isSearching
+    ? leafCategories.map(({ node, path }) => ({
+        id: node.id,
+        label: path.map((item) => item.name).join(" / "),
+      }))
+    : currentNodes.map((node) => ({
+        id: node.id,
+        label: node.children.length > 0 ? `${node.name} ›` : node.name,
+      }));
 
   const handleSelect = (option: { id: number | string; label: string }) => {
+    if (isSearching) {
+      const match = leafCategories.find(({ node }) => node.id === Number(option.id));
+      if (!match) return;
+
+      onChange(
+        match.node.id,
+        match.path.map((item) => item.name).join(" / "),
+      );
+      onOpenChange(false);
+      return;
+    }
+
     const node = currentNodes.find((item) => item.id === Number(option.id));
     if (!node) return;
 
@@ -146,6 +189,7 @@ export const ProductCategorySheet = ({
             emptyText="دسته‌ای یافت نشد"
             isLoading={loading}
             loadingText="در حال بارگذاری دسته‌ها..."
+            onSearchChange={setSearchQuery}
             onSelect={handleSelect}
           />
         ) : null}

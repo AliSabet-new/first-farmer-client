@@ -39,7 +39,7 @@ export const buildDirectSupplyRequestHref = (
   },
   stack: "PRODUCT" | "INPUTS" = "PRODUCT",
 ) => {
-  const base = stack === "INPUTS" ? `/inputs/${slug}/request` : `/businesses/${slug}/request`;
+  const base = stack === "INPUTS" ? `/inputs/${slug}/request` : `/suppliers/${slug}/request`;
   if (!product) return base;
 
   const params = new URLSearchParams({

@@ -55,6 +55,7 @@ export const PriceInquirySheet = ({
   const { data: profile } = useProfile();
   const createInquiry = useCreatePriceInquiry(stack);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
 
   const [quantity, setQuantity] = useState("");
   const [description, setDescription] = useState("");
@@ -85,6 +86,18 @@ export const PriceInquirySheet = ({
     setImageError(null);
     setFollowSupplier(false);
   }, [open, product, stack]);
+
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => {
+      const el = descriptionRef.current;
+      if (!el) return;
+      el.focus();
+      const end = el.value.length;
+      el.setSelectionRange(end, end);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [open, product?.id]);
 
   useEffect(() => {
     if (!attachment) {
@@ -214,6 +227,7 @@ export const PriceInquirySheet = ({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
           <Textarea
+            ref={descriptionRef}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             rows={5}

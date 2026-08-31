@@ -52,9 +52,17 @@ export const EMPTY_INPUTS_SPECS = {
 export type InputsListingSpecs = typeof EMPTY_INPUTS_SPECS;
 
 export const INPUTS_SPEC_KEYS: Record<InputsActivityCategory, Array<keyof InputsListingSpecs>> = {
+  CROP_PROTECTION: ["activeIngredient", "formulation", "usageNotes"],
   FERTILIZER: ["npk", "type"],
   SEED: ["crop", "variety", "seedClass"],
-  CROP_PROTECTION: ["activeIngredient", "formulation", "usageNotes"],
+  SEEDLING: ["crop", "variety"],
+  SUBSTRATE: ["type", "spec"],
+  GROWTH_REGULATOR: ["type", "usageNotes"],
+  SPECIALTY: ["type", "spec"],
+};
+
+/** Legacy categories — display only for existing listings */
+export const LEGACY_INPUTS_SPEC_KEYS: Record<string, Array<keyof InputsListingSpecs>> = {
   IRRIGATION: ["systemType", "spec"],
   GREENHOUSE: ["structureType", "coverType", "size"],
   MACHINERY: ["model", "year", "hours"],
@@ -95,7 +103,7 @@ export const pickInputsSpecs = (
   specs: Partial<InputsListingSpecs> | null | undefined,
 ) => {
   if (!activity) return {};
-  const keys = INPUTS_SPEC_KEYS[activity];
+  const keys = INPUTS_SPEC_KEYS[activity] ?? LEGACY_INPUTS_SPEC_KEYS[activity] ?? [];
   const out: Record<string, string> = {};
   for (const key of keys) {
     const value = specs?.[key]?.trim();
@@ -136,10 +144,10 @@ export const createSupplierProductSchema = (kind: BusinessKind) =>
       description: z.string().trim().max(5000, "توضیحات نباید بیشتر از ۵۰۰۰ کاراکتر باشد").optional(),
       categoryId: z.number().int().optional(),
       catalogProductId: z.number().int().positive().optional(),
-      priceUnit: z.enum(PRICE_UNITS).default(kind === "INPUTS" ? "KG" : "TON"),
+      priceUnit: z.enum(PRICE_UNITS).default("KG"),
       basePrice: optionalPositive,
       minOrderQty: optionalNonNeg,
-      minOrderUnit: z.enum(PRICE_UNITS).default(kind === "INPUTS" ? "KG" : "TON"),
+      minOrderUnit: z.enum(PRICE_UNITS).default("KG"),
       capacityAmount: optionalPositive,
       capacityUnit: z.enum(PRICE_UNITS).optional(),
       capacityPeriod: z.enum(CAPACITY_PERIODS).optional(),
@@ -288,14 +296,14 @@ export const SUPPLIER_LISTING_COPY: Record<
     pageTitle: "افزودن محصول",
     editTitle: "ویرایش محصول",
     titleLabel: "عنوان محصول",
-    titlePlaceholder: "مثلاً: گندم نانوایی درجه یک",
+    titlePlaceholder: "مثلا: سیب‌زمینی سورت روسیه",
     imagesTitle: "تصاویر محصول",
     imagesHint: "حداقل ۱ تصویر — تصویر اول کاور است",
     mediaError: "حداقل یک تصویر برای محصول الزامی است.",
     submit: "ثبت محصول",
     descriptionPlaceholder: "کیفیت، شرایط تامین، بسته‌بندی...",
     categoryDomain: "OWNER_PRODUCT",
-    defaultUnit: "TON",
+    defaultUnit: "KG",
     showcaseLabel: "نمایش در ویترین محصول",
     seasonalityLabel: "فصل / پنجره برداشت",
     seasonalityPlaceholder: "مثلاً از مهر تا اسفند",

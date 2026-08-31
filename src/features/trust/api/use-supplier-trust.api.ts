@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { api, apiForm } from "@/lib/api-client";
+import type { BusinessKind } from "@/features/businesses/types";
 import type {
   SupplierTrustSummary,
   SupplierTrustVerification,
@@ -11,21 +12,40 @@ import type {
 
 type ApiSuccess<T> = { success: true; data: T; message?: string };
 
+type TrustQueryOptions = {
+  enabled?: boolean;
+  kind?: BusinessKind;
+};
+
 const trustBase = (businessId: number) => `/me/business/${businessId}`;
 
-export const useSupplierTrustSummary = (businessId: number, enabled = true) =>
-  useQuery({
-    queryKey: ["businesses", "me", businessId, "trust"],
-    enabled: enabled && businessId > 0,
+const trustQuerySuffix = (kind?: BusinessKind) => (kind ? `?kind=${kind}` : "");
+
+export const useSupplierTrustSummary = (
+  businessId: number,
+  enabledOrOptions: boolean | TrustQueryOptions = true,
+) => {
+  const options =
+    typeof enabledOrOptions === "boolean"
+      ? { enabled: enabledOrOptions }
+      : enabledOrOptions;
+
+  return useQuery({
+    queryKey: ["businesses", "me", businessId, "trust", options.kind ?? "default"],
+    enabled: (options.enabled ?? true) && businessId > 0,
     queryFn: async () => {
       const res = await api.get<ApiSuccess<SupplierTrustSummary>>(
-        `${trustBase(businessId)}/trust`,
+        `${trustBase(businessId)}/trust${trustQuerySuffix(options.kind)}`,
       );
       return res.data;
     },
   });
+};
 
-export const useCreateSpecialtyVerification = (businessId: number) => {
+export const useCreateSpecialtyVerification = (
+  businessId: number,
+  kind?: BusinessKind,
+) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: {
@@ -50,7 +70,7 @@ export const useCreateSpecialtyVerification = (businessId: number) => {
       }
       for (const file of input.documents) form.append("documents", file);
       const res = await apiForm.post<ApiSuccess<SupplierTrustVerification>>(
-        `${trustBase(businessId)}/specialty-verification`,
+        `${trustBase(businessId)}/specialty-verification${trustQuerySuffix(kind)}`,
         { body: form },
       );
       return res.data;

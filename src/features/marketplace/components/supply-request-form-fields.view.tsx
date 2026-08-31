@@ -148,7 +148,7 @@ export const SupplyRequestFormFields = ({
               <FormLabel className={labelClass}>
                 <RequiredFieldLabel>دسته نهاده</RequiredFieldLabel>
               </FormLabel>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {INPUTS_ACTIVITY_CATEGORIES.map((id) => {
                   const selected = field.value === id;
                   return (
@@ -160,7 +160,7 @@ export const SupplyRequestFormFields = ({
                         field.onChange(selected ? "" : id)
                       }
                       className={cn(
-                        "rounded-xl border px-1 py-2.5 text-[11px] font-semibold leading-4 transition",
+                        "rounded-xl border px-3 py-2.5 text-right text-[12px] font-semibold leading-5 transition",
                         selected
                           ? "border-primary bg-primary/8 text-primary"
                           : "border-border bg-background text-muted-foreground",

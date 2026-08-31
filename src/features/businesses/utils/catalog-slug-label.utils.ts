@@ -1,5 +1,6 @@
 import {
   INPUTS_ACTIVITY_CATEGORY_LABELS,
+  LEGACY_INPUTS_ACTIVITY_CATEGORY_LABELS,
   PRODUCT_ACTIVITY_CATEGORY_LABELS,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 
@@ -15,7 +16,8 @@ export const formatCatalogSlugLabel = (raw?: string | null): string | null => {
     ] ??
     INPUTS_ACTIVITY_CATEGORY_LABELS[
       trimmed as keyof typeof INPUTS_ACTIVITY_CATEGORY_LABELS
-    ];
+    ] ??
+    LEGACY_INPUTS_ACTIVITY_CATEGORY_LABELS[trimmed];
   if (known) return known;
 
   // e.g. owner_product-سیر → سیر ; owner_product-محصولات-زراعی → محصولات زراعی

@@ -71,23 +71,23 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     href: "/suppliers/apply-intro",
     iconKey: "applySupplier",
     action: "apply-kind",
-    disable: true,
+    badgeLabel: "جدید",
   },
   {
     id: "product-suppliers",
-    title: "تأمین‌کننده محصولات کشاورزی ",
+    title: "تأمین‌کننده محصول   ",
     href: "/suppliers",
     iconKey: "productSuppliers",
     disable: true,
-    badgeLabel: "به‌زودی",
+    badgeLabel: "به زودی",
   },
   {
     id: "inputs-suppliers",
-    title: "تأمین‌کننده نهاده و تجهیزات",
+    title: "تأمین‌کننده نهاده",
     href: "/inputs",
     iconKey: "inputsSuppliers",
     disable: true,
-    badgeLabel: "به‌زودی",
+    badgeLabel: "به زودی",
   },
 
   // {

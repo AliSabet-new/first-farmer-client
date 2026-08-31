@@ -109,14 +109,13 @@ export const INPUTS_SUPPLIER_ROLE_GROUPS: Array<{
 ];
 
 export const INPUTS_ACTIVITY_CATEGORIES = [
+  "CROP_PROTECTION",
   "FERTILIZER",
   "SEED",
-  "CROP_PROTECTION",
-  "IRRIGATION",
-  "GREENHOUSE",
-  "MACHINERY",
-  "TOOLS",
-  "SPARE_PARTS",
+  "SEEDLING",
+  "SUBSTRATE",
+  "GROWTH_REGULATOR",
+  "SPECIALTY",
 ] as const;
 
 export type InputsActivityCategory =
@@ -126,14 +125,23 @@ export const INPUTS_ACTIVITY_CATEGORY_LABELS: Record<
   InputsActivityCategory,
   string
 > = {
-  FERTILIZER: "کود",
-  SEED: "بذر",
-  CROP_PROTECTION: "سم و گیاه‌پزشکی",
+  CROP_PROTECTION: "سموم و محصولات حفاظت گیاه",
+  FERTILIZER: "کود و محصولات تغذیه گیاه",
+  SEED: "بذر و مواد تکثیر",
+  SEEDLING: "نهال و نشا",
+  SUBSTRATE: "بسترهای کشت و اصلاح‌کننده‌های خاک",
+  GROWTH_REGULATOR: "تنظیم‌کننده‌ها و محرک‌های رشد گیاه",
+  SPECIALTY: "مواد و محصولات تخصصی کشاورزی",
+};
+
+/** Legacy inputs categories — display only for existing applications/listings. */
+export const LEGACY_INPUTS_ACTIVITY_CATEGORY_LABELS: Record<string, string> = {
   IRRIGATION: "آبیاری",
   GREENHOUSE: "گلخانه",
   MACHINERY: "ماشین‌آلات",
-  TOOLS: "ابزار",
-  SPARE_PARTS: "قطعات یدکی",
+  TOOLS: "ابزار کشاورزی",
+  SPARE_PARTS: "قطعات و لوازم",
+  ANIMAL_FEED: "خوراک دام",
 };
 
 /** PRODUCT apply «حوزه فعالیت» — fixed list from product owner. */
@@ -288,7 +296,7 @@ export const SUPPLIER_COOPERATION_TYPE_LABELS: Record<string, string> = {
   CONTINUOUS_SUPPLY: "تأمین مستمر",
   LONG_TERM_COOPERATION: "همکاری بلندمدت",
   CUSTOM_SUPPLY: "تأمین سفارشی",
-  SUPPLY_CONTRACT: "قرارداد تأمین",
+  SUPPLY_CONTRACT: "سفارش تأمین",
   // legacy stored values
   SPOT_TRANSACTION: "فروش موردی",
   LONG_TERM_CONTRACT: "همکاری بلندمدت",

@@ -104,14 +104,6 @@ const resolveRoleLine = (roles: unknown, _kind: BusinessKind) => {
     .join(" و ");
 };
 
-const getBusinessScore = (business: BusinessProfile) => {
-  const score = business.stats?.averageScore;
-  return score != null && Number.isFinite(Number(score)) ? Number(score) : 0;
-};
-
-const getBusinessProductsCount = (business: BusinessProfile) =>
-  business.productsCount ?? business.products?.length ?? 0;
-
 export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind }) => {
   const router = useRouter();
   const goBack = useNavigateBack("/");
@@ -139,7 +131,10 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
   } = useBusinessesFeed(
     {
       search: debouncedSearch.trim() || undefined,
+      role: roleFilter !== "ALL" ? roleFilter : undefined,
       sort: sortBy,
+      verifiedOnly: verifiedOnly || undefined,
+      hasProductsOnly: hasProductsOnly || undefined,
     },
     kind,
   );
@@ -182,6 +177,7 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
   };
 
   const clearFilters = () => {
+    setSearch("");
     setDraftSortBy("default");
     setDraftVerifiedOnly(false);
     setDraftHasProductsOnly(false);
@@ -282,7 +278,7 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
             <Search className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-[#8a928a]" />
             <Input
               className="h-11 rounded-2xl border-0 bg-white pr-10 pl-10 text-[13px] text-[#1a1c1a] shadow-[0_1px_2px_rgba(26,28,26,0.04)] ring-1 ring-[#e5eae6] transition placeholder:text-[#9aa19a] focus-visible:ring-2 focus-visible:ring-primary/25"
-              placeholder="جستجوی نام تأمین‌کننده یا محصول..."
+              placeholder="جستجوی نام تأمین‌کننده..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -819,8 +815,8 @@ const SupplierCard = ({
                 : null;
 
             return (
-              <div key={product.id} className="flex min-w-0 flex-col">
-                <p className="line-clamp-2 min-h-8 pt-3 text-center text-[11px] font-semibold leading-4 text-[#1a1c1a]">
+              <div key={product.id} className="flex min-w-0 flex-col overflow-hidden">
+                <p className="line-clamp-1 overflow-hidden break-words pt-3 text-center text-[11px] font-semibold leading-4 text-[#1a1c1a] [overflow-wrap:anywhere]">
                   {card.title}
                 </p>
 
@@ -848,26 +844,26 @@ const SupplierCard = ({
                   ) : null}
                 </div>
 
-                <div className="mt-auto space-y-1 pt-1.5">
+                <div className="mt-auto min-w-0 space-y-1 overflow-hidden pt-1.5">
                   {card.priceFromValue ? (
-                    <p className="line-clamp-2 text-center text-[10px] leading-4">
+                    <p className="truncate text-center text-[10px] leading-4 tabular-nums">
                       <span className="text-[#8a928a]">قیمت از: </span>
                       <span className="font-bold text-[#006a37]">
                         {card.priceFromValue}
                       </span>
                     </p>
                   ) : isCatalog ? (
-                    <p className="text-center text-[10px] leading-4 text-[#8a928a]">
+                    <p className="truncate text-center text-[10px] leading-4 text-[#8a928a]">
                       قیمت با درخواست
                     </p>
                   ) : ownerPriceLabel ? (
-                    <p className="line-clamp-2 text-center text-[10px] leading-4 font-bold text-[#006a37]">
+                    <p className="truncate text-center text-[10px] font-bold leading-4 tabular-nums text-[#006a37]">
                       {ownerPriceLabel}
                     </p>
                   ) : null}
 
                   {card.minOrderValue ? (
-                    <p className="line-clamp-2 text-center text-[10px] leading-4">
+                    <p className="truncate text-center text-[10px] leading-4">
                       <span className="text-[#8a928a]">حداقل سفارش: </span>
                       <span className="font-semibold text-[#1a1c1a]">
                         {card.minOrderValue}

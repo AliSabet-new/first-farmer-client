@@ -13,6 +13,8 @@ const HIDE_TAB_BAR_PATTERNS = [
   /^\/suppliers\/apply-intro$/,
   /^\/suppliers\/request$/,
   /^\/suppliers\/[^/]+$/,
+  /^\/suppliers\/[^/]+\/items\/\d+$/,
+  /^\/suppliers\/[^/]+\/request$/,
   /^\/businesses\/[^/]+$/,
 ];
 

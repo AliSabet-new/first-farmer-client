@@ -187,7 +187,10 @@ export const BusinessCoworkersManager = ({
                   size="icon"
                   className="size-8 shrink-0 text-destructive hover:text-destructive"
                   disabled={isPending}
-                  onClick={() => deleteCoworker(coworker.id)}
+                  onClick={() => {
+                    if (!window.confirm(`«${coworker.name}» از لیست همکاران حذف شود؟`)) return;
+                    deleteCoworker(coworker.id);
+                  }}
                 >
                   <Trash2 className="size-4" />
                 </Button>

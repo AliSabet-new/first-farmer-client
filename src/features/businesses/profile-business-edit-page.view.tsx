@@ -25,6 +25,7 @@ import {
   type GalleryItem,
 } from "@/features/businesses/components/image-gallery-picker.view";
 import { LogoImagePicker } from "@/features/businesses/components/logo-image-picker.view";
+import { BusinessCoworkersManager } from "@/features/businesses/components/business-coworkers-manager.view";
 import type { BusinessProfile } from "@/features/businesses/types";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
@@ -32,6 +33,7 @@ import type { ListingVideo } from "@/features/video/api/video.types";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { buildBusinessManageHref, resolveKindTradeName, type BusinessKind } from "@/features/businesses/business-kind";
+import { resolveStorageUrl } from "@/features/profile/profile.utils";
 
 export type ProfileBusinessEditPageViewProps = {
   businessId: number;
@@ -78,6 +80,10 @@ export const ProfileBusinessEditPageView = ({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [contactPhone, setContactPhone] = useState("");
+  const [instagramUrl, setInstagramUrl] = useState("");
+  const [telegramUrl, setTelegramUrl] = useState("");
+  const [whatsappPhone, setWhatsappPhone] = useState("");
+  const [websiteUrl, setWebsiteUrl] = useState("");
   const [addressLine, setAddressLine] = useState("");
   const [latitude, setLatitude] = useState<number | undefined>();
   const [longitude, setLongitude] = useState<number | undefined>();
@@ -109,6 +115,10 @@ export const ProfileBusinessEditPageView = ({
     setName(resolveKindTradeName(business.name, child));
     setDescription(child?.description ?? business.description ?? "");
     setContactPhone(business.contactPhone ?? "");
+    setInstagramUrl(business.instagramUrl ?? "");
+    setTelegramUrl(business.telegramUrl ?? "");
+    setWhatsappPhone(business.whatsappPhone ?? "");
+    setWebsiteUrl(business.websiteUrl ?? "");
     setAddressLine(business.addressLine ?? business.address ?? "");
     setLatitude(
       business.latitude != null ? Number(business.latitude) : undefined,
@@ -116,29 +126,35 @@ export const ProfileBusinessEditPageView = ({
     setLongitude(
       business.longitude != null ? Number(business.longitude) : undefined,
     );
-    setExistingLogoUrl(business.logoUrl || business.logoPath || null);
+    setExistingLogoUrl(
+      resolveStorageUrl(business.logoUrl || business.logoPath) ||
+        business.logoUrl ||
+        business.logoPath ||
+        null,
+    );
     setLogoFile(null);
     setProvinceId(business.provinceId ?? 0);
     setCityId(business.cityId ?? 0);
     setCoverageProvinceIds(
-      provinceIdsFromCoverageNotes(business.coverageNotes ?? "", provinces),
+      child?.coverageProvinceIds?.length
+        ? child.coverageProvinceIds
+        : provinceIdsFromCoverageNotes(child?.coverageNotes ?? "", provinces),
     );
     const gallery =
       business.media?.gallery ??
       (business.galleryPaths ?? []).map((path) => ({
         path,
-        url: path.startsWith("/") ? path : path.startsWith("public/") ? `/${path}` : `/public/${path}`,
+        url: resolveStorageUrl(path) ?? path,
       }));
     setGalleryItems(
-      gallery.map((item) => ({
-        source: "existing" as const,
-        path: item.path.replace(/^\//, ""),
-        url: item.url?.startsWith("/")
-          ? item.url
-          : item.path.startsWith("public/")
-            ? `/${item.path.replace(/^\//, "")}`
-            : `/public/${item.path.replace(/^\//, "")}`,
-      })),
+      gallery.map((item) => {
+        const stored = (item.path || "").replace(/^\/+/, "");
+        return {
+          source: "existing" as const,
+          path: stored,
+          url: resolveStorageUrl(item.url || stored) ?? `/${stored}`,
+        };
+      }),
     );
     const nextVideoPublicId =
       business.media?.videoPublicId ?? business.videoPublicId ?? null;
@@ -151,14 +167,16 @@ export const ProfileBusinessEditPageView = ({
   }, [business, child, prefilled, provinces]);
 
   useEffect(() => {
-    if (!prefilled || !business || provinces.length === 0) return;
+    if (!prefilled || !business || !child || provinces.length === 0) return;
     if (coverageProvinceIds.length > 0) return;
-    const fromNotes = provinceIdsFromCoverageNotes(
-      business.coverageNotes ?? "",
-      provinces,
-    );
+    const fromChildIds = child.coverageProvinceIds ?? [];
+    if (fromChildIds.length > 0) {
+      setCoverageProvinceIds(fromChildIds);
+      return;
+    }
+    const fromNotes = provinceIdsFromCoverageNotes(child.coverageNotes ?? "", provinces);
     if (fromNotes.length > 0) setCoverageProvinceIds(fromNotes);
-  }, [business, coverageProvinceIds.length, prefilled, provinces]);
+  }, [business, child, coverageProvinceIds.length, prefilled, provinces]);
 
   const provinceLabel = useMemo(
     () => provinces.find((p) => p.id === provinceId)?.name ?? null,
@@ -192,11 +210,16 @@ export const ProfileBusinessEditPageView = ({
         name: name.trim(),
         description: description || null,
         contactPhone: contactPhone || undefined,
+        instagramUrl: instagramUrl.trim() || null,
+        telegramUrl: telegramUrl.trim() || null,
+        whatsappPhone: whatsappPhone.trim() || null,
+        websiteUrl: websiteUrl.trim() || null,
         addressLine: addressLine || null,
         latitude,
         longitude,
         provinceId: provinceId || undefined,
         cityId: cityId || undefined,
+        coverageProvinceIds,
         coverageNotes:
           coverageNotesFromProvinceIds(coverageProvinceIds, provinces) || null,
         logo: logoFile,
@@ -302,6 +325,57 @@ export const ProfileBusinessEditPageView = ({
               disabled={isPending}
             />
           </div>
+        </section>
+
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
+          <div>
+            <p className="text-[13px] font-medium">شبکه‌های اجتماعی و وب‌سایت</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">همه موارد اختیاری هستند.</p>
+          </div>
+          <div>
+            <label className="text-[13px] font-medium">اینستاگرام</label>
+            <Input
+              className="mt-1 rounded-xl"
+              dir="ltr"
+              placeholder="@business"
+              value={instagramUrl}
+              onChange={(e) => setInstagramUrl(e.target.value)}
+              disabled={isPending}
+            />
+          </div>
+          <div>
+            <label className="text-[13px] font-medium">تلگرام</label>
+            <Input
+              className="mt-1 rounded-xl"
+              dir="ltr"
+              placeholder="@business"
+              value={telegramUrl}
+              onChange={(e) => setTelegramUrl(e.target.value)}
+              disabled={isPending}
+            />
+          </div>
+          <div>
+            <label className="text-[13px] font-medium">واتساپ (اگر متفاوت است)</label>
+            <Input
+              className="mt-1 rounded-xl"
+              dir="ltr"
+              placeholder="09..."
+              value={whatsappPhone}
+              onChange={(e) => setWhatsappPhone(e.target.value)}
+              disabled={isPending}
+            />
+          </div>
+          <div>
+            <label className="text-[13px] font-medium">وب‌سایت</label>
+            <Input
+              className="mt-1 rounded-xl"
+              dir="ltr"
+              placeholder="https://"
+              value={websiteUrl}
+              onChange={(e) => setWebsiteUrl(e.target.value)}
+              disabled={isPending}
+            />
+          </div>
           <LogoImagePicker
             value={logoFile}
             existingUrl={existingLogoUrl}
@@ -360,6 +434,12 @@ export const ProfileBusinessEditPageView = ({
             disabled={isPending || provincesLoading}
           />
         </section>
+
+        {kind === "PRODUCT" ? (
+          <section className="rounded-2xl border border-border bg-card p-4">
+            <BusinessCoworkersManager businessId={businessId} />
+          </section>
+        ) : null}
 
         <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
           <ImageGalleryPicker

@@ -7,6 +7,11 @@ import { api, apiForm } from "@/lib/api-client";
 
 import { supplierApplicationKeys } from "@/features/businesses/api/use-my-supplier-application.api";
 import type { BusinessKind } from "@/features/businesses/business-kind";
+import {
+  toInstagramUrl,
+  toTelegramUrl,
+  toWebsiteUrl,
+} from "@/features/businesses/utils/contact-link.utils";
 import type { ApiResponse, SupplierApplication } from "@/features/businesses/types";
 
 export type CreateSupplierApplicationPayload = {
@@ -43,18 +48,12 @@ export type CreateSupplierApplicationPayload = {
   keptGalleryPaths?: string[];
 };
 
-const toOptionalUrl = (value?: string | null) => {
-  const trimmed = value?.trim();
-  if (!trimmed) return undefined;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (trimmed.startsWith("@")) return `https://instagram.com/${trimmed.slice(1)}`;
-  return `https://${trimmed}`;
-};
-
 const toOptionalPhone = (value?: string | null) => {
   const trimmed = value?.trim();
   return trimmed ? trimmed : undefined;
 };
+
+export { toInstagramUrl, toTelegramUrl, toWebsiteUrl } from "@/features/businesses/utils/contact-link.utils";
 
 export const appendBusinessApplicationFields = (
   formData: FormData,
@@ -64,9 +63,9 @@ export const appendBusinessApplicationFields = (
   formData.append("displayName", payload.displayName);
   if (payload.description) formData.append("description", payload.description);
   formData.append("contactPhone", payload.contactPhone);
-  const websiteUrl = toOptionalUrl(payload.websiteUrl);
-  const instagramUrl = toOptionalUrl(payload.instagramUrl);
-  const telegramUrl = toOptionalUrl(payload.telegramUrl);
+  const websiteUrl = toWebsiteUrl(payload.websiteUrl);
+  const instagramUrl = toInstagramUrl(payload.instagramUrl);
+  const telegramUrl = toTelegramUrl(payload.telegramUrl);
   const whatsappPhone = toOptionalPhone(payload.whatsappPhone);
   if (websiteUrl) formData.append("websiteUrl", websiteUrl);
   if (instagramUrl) formData.append("instagramUrl", instagramUrl);

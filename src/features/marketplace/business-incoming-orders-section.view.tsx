@@ -49,9 +49,9 @@ export const BusinessIncomingOrdersSection = ({
         <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
           <Package className="size-7" />
         </span>
-        <h2 className="mt-4 text-[15px] font-bold text-foreground">قراردادی ندارید</h2>
+        <h2 className="mt-4 text-[15px] font-bold text-foreground">سفارشی ندارید</h2>
         <p className="mx-auto mt-2 max-w-xs text-[12px] leading-6 text-muted-foreground">
-          وقتی پیشنهاد شما پذیرفته شود، قرارداد اینجا دیده می‌شود.
+          وقتی پیشنهاد شما پذیرفته شود، سفارش اینجا دیده می‌شود.
         </p>
       </section>
     );
@@ -102,7 +102,7 @@ const SupplierOrderCard = ({
       </div>
 
       <h3 className="mt-2 line-clamp-2 text-[14px] font-semibold leading-6 text-foreground">
-        {order.requestTitle || order.contractRef || `قرارداد #${order.id.toLocaleString("fa-IR")}`}
+        {order.requestTitle || order.contractRef || `سفارش #${order.id.toLocaleString("fa-IR")}`}
       </h3>
 
       <div className="mt-3 space-y-1.5 rounded-xl bg-muted/40 px-3 py-2.5">
@@ -116,7 +116,7 @@ const SupplierOrderCard = ({
         ) : null}
         <MetaRow
           icon={<ShieldCheck className="size-3.5" />}
-          label="شناسه قرارداد"
+          label="شناسه سفارش"
           value={order.contractRef || `#${order.id.toLocaleString("fa-IR")}`}
         />
       </div>
@@ -127,7 +127,7 @@ const SupplierOrderCard = ({
         </Button>
         <Button asChild className="h-10 rounded-xl text-[12px] font-bold">
           <Link href={detailHref} className="inline-flex items-center justify-center gap-1">
-            {needsDeliver ? "ثبت تحویل" : "مشاهده قرارداد"}
+            {needsDeliver ? "ثبت تحویل" : "مشاهده سفارش"}
             <ChevronLeft className="size-3.5 opacity-80" />
           </Link>
         </Button>

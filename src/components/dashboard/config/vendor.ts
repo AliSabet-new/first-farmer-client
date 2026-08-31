@@ -17,7 +17,7 @@ export const vendorSidebarConfig: AppSidebarProps = {
     //   icon: "BarChart3",
     // },
     {
-      title: "قراردادهای دریافتی",
+      title: "سفارش‌های دریافتی",
       url: "/profile/business",
       icon: "ShoppingBag",
     },

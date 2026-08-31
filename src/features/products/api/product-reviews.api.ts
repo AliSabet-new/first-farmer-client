@@ -7,7 +7,11 @@ import type {
   ProductReviewsResponse,
 } from "@/features/products/api/product-reviews.types";
 
-export type ListingReviewsResource = "owner-products" | "classified-listings";
+export type ListingReviewsResource =
+  | "owner-products"
+  | "classified-listings"
+  | "product-supply/listings"
+  | "inputs-supply/listings";
 
 const reviewsPath = (resource: ListingReviewsResource, listingId: number) =>
   `/${resource}/${listingId}/reviews`;

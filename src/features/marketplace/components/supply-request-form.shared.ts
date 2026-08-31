@@ -59,7 +59,7 @@ export const supplyRequestCopy = (stack: SupplyStack) =>
     ? {
         pageTitle: "درخواست نهاده",
         pageSubtitle:
-          "کود، بذر، سم یا تجهیزات را ثبت کنید تا تأمین‌کنندگان نهاده پیشنهاد بفرستند.",
+          "کود، بذر یا سم را ثبت کنید تا تأمین‌کنندگان نهاده پیشنهاد بفرستند.",
         submitLabel: "ثبت درخواست نهاده",
         successItemLabel: "نهاده",
         hubPath: "/inputs",
@@ -85,7 +85,7 @@ export const supplyRequestCopy = (stack: SupplyStack) =>
         inquirySubmit: "ارسال استعلام نهاده",
         inquiryTemplate: (title: string) =>
           `سلام، به «${title}» نیاز دارم. لطفاً قیمت، موجودی، بسته‌بندی و شرایط تأمین را اعلام کنید.`,
-        bannerTitle: "نیاز به کود، بذر یا تجهیزات دارید؟",
+        bannerTitle: "نیاز به کود، بذر یا سم دارید؟",
         bannerBody:
           "درخواست نهاده ثبت کنید تا تأمین‌کنندگان معتبر، متناسب با دسته و مشخصات شما پیشنهاد بفرستند.",
         bannerCta: "درخواست نهاده",

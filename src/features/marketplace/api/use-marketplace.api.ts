@@ -156,14 +156,22 @@ export const usePriceInquiryUnreadCount = (enabled = true) => {
     queryKey: marketplaceKeys.inquiryUnread(),
     enabled,
     queryFn: async () => {
-      const response = await api.get<
-        ApiResponse<{ buyerUnread: number; supplierUnread: number; unread: number }>
-      >("/product-supply/price-inquiries/unread-count");
-      return {
-        buyerUnread: Number(response.data?.buyerUnread ?? 0),
-        supplierUnread: Number(response.data?.supplierUnread ?? 0),
-        unread: Number(response.data?.unread ?? 0),
-      };
+      const stacks: SupplyStack[] = ["PRODUCT", "INPUTS"];
+      const responses = await Promise.all(
+        stacks.map((stack) =>
+          api.get<
+            ApiResponse<{ buyerUnread: number; supplierUnread: number; unread: number }>
+          >(`${stackPath(stack)}/price-inquiries/unread-count`),
+        ),
+      );
+      return responses.reduce(
+        (acc, response) => ({
+          buyerUnread: acc.buyerUnread + Number(response.data?.buyerUnread ?? 0),
+          supplierUnread: acc.supplierUnread + Number(response.data?.supplierUnread ?? 0),
+          unread: acc.unread + Number(response.data?.unread ?? 0),
+        }),
+        { buyerUnread: 0, supplierUnread: 0, unread: 0 },
+      );
     },
     staleTime: 30_000,
     refetchInterval: 60_000,
@@ -406,15 +414,15 @@ export const useAcceptProposal = (requestId: number, stack: SupplyStack = "PRODU
     },
     onSuccess: (data) => {
       if (data?.paymentRequired) {
-        toast.success("قرارداد ایجاد شد — پرداخت اولیه لازم است");
+        toast.success("سفارش ایجاد شد — پرداخت اولیه لازم است");
       } else {
         toast.success(
           data?.fulfilled
             ? "پیشنهاد پذیرفته شد و درخواست تکمیل شد"
             : data?.contractRef
-              ? `قرارداد ${data.contractRef} ایجاد شد`
+              ? `سفارش ${data.contractRef} ایجاد شد`
               : data?.orderId
-                ? `قرارداد #${data.orderId} ایجاد شد`
+                ? `سفارش #${data.orderId} ایجاد شد`
               : "پیشنهاد پذیرفته شد",
         );
       }
@@ -568,7 +576,7 @@ export const useUpdateMarketplaceOrderStatus = () => {
     },
     onSuccess: (_data, variables) => {
       toast.success(
-        variables.status === "CANCELLED" ? "قرارداد لغو شد" : "قرارداد تکمیل شد",
+        variables.status === "CANCELLED" ? "سفارش لغو شد" : "سفارش تکمیل شد",
       );
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.myOrders() });
       queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
@@ -576,7 +584,7 @@ export const useUpdateMarketplaceOrderStatus = () => {
         queryKey: marketplaceKeys.paymentQuote(variables.orderId, variables.stack ?? "PRODUCT"),
       });
     },
-    onError: (error: Error) => toast.error(error.message || "به‌روزرسانی قرارداد ناموفق بود"),
+    onError: (error: Error) => toast.error(error.message || "به‌روزرسانی سفارش ناموفق بود"),
   });
 };
 

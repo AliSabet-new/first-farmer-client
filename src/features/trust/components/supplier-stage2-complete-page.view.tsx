@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 import {
   ArrowLeft,
   ArrowRight,
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { useMyBusinessById } from "@/features/businesses/api/use-my-business.api";
+import type { BusinessKind } from "@/features/businesses/types";
 import {
   DocumentUploader,
   type DocumentItem,
@@ -85,11 +87,16 @@ type SupplierStage2CompletePageViewProps = {
 export const SupplierStage2CompletePageView = ({
   businessId,
 }: SupplierStage2CompletePageViewProps) => {
-  const manageHref = `/profile/business/${businessId}`;
+  const [kindParam] = useQueryState(
+    "kind",
+    parseAsStringLiteral(["PRODUCT", "INPUTS"]),
+  );
+  const kind = (kindParam ?? "PRODUCT") as BusinessKind;
+  const manageHref = `/profile/business/${businessId}?kind=${kind}`;
   const exit = useNavigateBack(manageHref);
   const { data: business, isLoading: businessLoading } = useMyBusinessById(businessId);
-  const { data: trust, isLoading: trustLoading } = useSupplierTrustSummary(businessId);
-  const { mutate: submit, isPending } = useCreateSpecialtyVerification(businessId);
+  const { data: trust, isLoading: trustLoading } = useSupplierTrustSummary(businessId, { kind });
+  const { mutate: submit, isPending } = useCreateSpecialtyVerification(businessId, kind);
 
   const {
     stepIndex,

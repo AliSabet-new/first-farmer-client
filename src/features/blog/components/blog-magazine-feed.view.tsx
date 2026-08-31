@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { Shimmer } from "@/components/ui/shimmer";
 
 import { useBlogLatestByTags } from "@/features/blog/api/use-blog-latest-by-tags.api";
+import { useBlogNewsLatest } from "@/features/blog/api/use-blog-news-latest.api";
 import { useBlogSpotlight } from "@/features/blog/api/use-blog-spotlight.api";
 import type { BlogTagApiItem } from "@/features/blog/api/blog.types";
 import {
@@ -17,8 +18,8 @@ import {
 } from "@/features/blog/blog-tag.helpers";
 import { BlogMagazineGridCard } from "@/features/blog/components/blog-magazine-grid-card.view";
 import { BlogMagazineHeader } from "@/features/blog/components/blog-magazine-header.view";
-import { BlogMagazineHero } from "@/features/blog/components/blog-magazine-hero.view";
 import { BlogMagazineWideCard } from "@/features/blog/components/blog-magazine-wide-card.view";
+import { BlogNewsSwiper } from "@/features/blog/components/blog-news-swiper.view";
 import { BlogPodcastRow } from "@/features/blog/components/blog-podcast-row.view";
 import { BlogTagFilterStrip } from "@/features/blog/components/blog-tag-filter-strip.view";
 
@@ -44,12 +45,20 @@ export const BlogMagazineFeed = ({ tags, onSelectTag }: BlogMagazineFeedProps) =
   }, [tags, experienceTag, newsTag]);
 
   const { spotlight, isLoading: spotlightLoading } = useBlogSpotlight();
+  const { items: newsPosts, isLoading: newsLoading } = useBlogNewsLatest(
+    newsTag?.slug,
+    6,
+    { enabled: Boolean(newsTag?.slug) },
+  );
   const { latestByTagSlug, podcastPosts, podcastTag, isLoading } =
     useBlogLatestByTags(tags);
 
-  const heroPost =
-    spotlight ??
-    (newsTag ? latestByTagSlug.get(newsTag.slug) ?? null : null);
+  const newsSlides = useMemo(() => {
+    if (!spotlight) return newsPosts.slice(0, 6);
+
+    const withoutSpotlight = newsPosts.filter((post) => post.id !== spotlight.id);
+    return [spotlight, ...withoutSpotlight].slice(0, 6);
+  }, [newsPosts, spotlight]);
 
   const experiencePost = wideTag
     ? latestByTagSlug.get(wideTag.slug) ?? null
@@ -68,8 +77,9 @@ export const BlogMagazineFeed = ({ tags, onSelectTag }: BlogMagazineFeedProps) =
     })
     .filter(Boolean) as Array<{ tag: BlogTagApiItem; post: NonNullable<ReturnType<typeof latestByTagSlug.get>> }>;
 
-  const loading = isLoading || spotlightLoading;
-  const showBelowFold = !loading || Boolean(heroPost);
+  const newsSectionLoading = newsLoading || spotlightLoading;
+  const loading = isLoading || newsSectionLoading;
+  const showBelowFold = !loading || newsSlides.length > 0;
 
   return (
     <>
@@ -77,14 +87,12 @@ export const BlogMagazineFeed = ({ tags, onSelectTag }: BlogMagazineFeedProps) =
       <BlogTagFilterStrip tags={tags} onSelectTag={onSelectTag} />
 
       <main className="flex flex-col gap-4 px-4 pt-3">
-        {loading && !heroPost ? (
-          <Shimmer className="h-[320px] w-full rounded-xl" />
-        ) : heroPost ? (
-          <BlogMagazineHero
-            post={heroPost}
-            tagLabel={newsTag?.name ?? "خبر امروز"}
-          />
-        ) : null}
+        <BlogNewsSwiper
+          posts={newsSlides}
+          tagLabel={newsTag?.name ?? "خبر امروز"}
+          spotlightPostId={spotlight?.id ?? null}
+          isLoading={newsSectionLoading}
+        />
 
         {showBelowFold && loading && !experiencePost ? (
           <Shimmer className="h-[180px] w-full rounded-xl" />
@@ -122,7 +130,7 @@ export const BlogMagazineFeed = ({ tags, onSelectTag }: BlogMagazineFeedProps) =
                 key={tag.id}
                 tag={tag}
                 post={post}
-                aboveFold={!heroPost && index === 0}
+                aboveFold={newsSlides.length === 0 && index === 0}
               />
             ))}
           </div>

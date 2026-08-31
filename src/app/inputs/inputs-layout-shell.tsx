@@ -11,6 +11,7 @@ import {
 const HIDE_TAB_BAR_PATTERNS = [
   /^\/inputs\/request$/,
   /^\/inputs\/[^/]+$/,
+  /^\/inputs\/[^/]+\/items\/\d+$/,
   /^\/inputs\/[^/]+\/request$/,
 ];
 
@@ -18,7 +19,7 @@ const INPUTS_HUB_ACTIONS: HubAction[] = [
   {
     id: "supply-request",
     title: "ثبت درخواست نهاده",
-    description: "خرید کود، بذر و تجهیزات؛ تأمین‌کنندگان پیشنهاد می‌دهند",
+    description: "خرید کود، بذر و سم؛ تأمین‌کنندگان پیشنهاد می‌دهند",
     href: "/inputs/request",
     requiresAuth: true,
   },

@@ -11,11 +11,15 @@ import { formatRelativeItemTime } from "@/lib/format-relative-time";
 type BlogMagazineHeroProps = {
   post: BlogPostItem;
   tagLabel?: string | null;
+  aboveFold?: boolean;
+  featured?: boolean;
 };
 
 export const BlogMagazineHero = ({
   post,
   tagLabel,
+  aboveFold = false,
+  featured = true,
 }: BlogMagazineHeroProps) => {
   const timeLabel = formatRelativeItemTime(post.displayTime);
 
@@ -27,7 +31,7 @@ export const BlogMagazineHero = ({
             src={post.coverImageUrl}
             alt={post.title}
             fill
-            aboveFold
+            aboveFold={aboveFold}
             sizes="(max-width: 28rem) 100vw"
             className="object-cover transition-transform duration-700 group-hover:scale-105"
           />
@@ -44,10 +48,12 @@ export const BlogMagazineHero = ({
           <span className="rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-gray-900 backdrop-blur-sm">
             {tagLabel?.trim() || "خبر امروز"}
           </span>
-          <span className="flex items-center gap-1 rounded-full bg-emerald-700/90 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
-            <Star className="size-3.5 fill-white" />
-            خبر ویژه
-          </span>
+          {featured ? (
+            <span className="flex items-center gap-1 rounded-full bg-emerald-700/90 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+              <Star className="size-3.5 fill-white" />
+              خبر ویژه
+            </span>
+          ) : null}
         </div>
 
         <div className="absolute inset-x-3 bottom-4 text-white">

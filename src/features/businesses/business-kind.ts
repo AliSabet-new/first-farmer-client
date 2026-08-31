@@ -3,17 +3,17 @@ export type BusinessKind = (typeof BUSINESS_KINDS)[number];
 
 export const BUSINESS_KIND_LABELS: Record<BusinessKind, string> = {
   PRODUCT: "تأمین‌کننده محصولات کشاورزی",
-  INPUTS: "تأمین‌کننده نهاده و تجهیزات",
+  INPUTS: "تأمین‌کننده نهاده",
 };
 
 export const BUSINESS_KIND_SHORT_LABELS: Record<BusinessKind, string> = {
   PRODUCT: "محصولات کشاورزی",
-  INPUTS: "نهاده و تجهیزات",
+  INPUTS: "نهاده",
 };
 
 export const BUSINESS_KIND_SUBTITLES: Record<BusinessKind, string> = {
   PRODUCT: "فروش و تأمین محصولات کشاورزی",
-  INPUTS: "کود، بذر، سم، آبیاری و ماشین‌آلات",
+  INPUTS: "کود، بذر، سم، نهال و تغذیه گیاه",
 };
 
 export const buildApplyKindHref = (kind: BusinessKind) => `/suppliers/apply?kind=${kind}`;
@@ -31,6 +31,18 @@ export const buildBusinessManageHref = (
 
 export const buildBusinessPublicHref = (slug: string, kind: BusinessKind) =>
   kind === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`;
+
+export const supplierListingReviewsResource = (kind: BusinessKind) =>
+  kind === "INPUTS" ? "inputs-supply/listings" : "product-supply/listings";
+
+export const buildSupplierListingDetailHref = (
+  slug: string,
+  listingId: number,
+  kind: BusinessKind,
+) => {
+  const base = kind === "INPUTS" ? `/inputs/${slug}/items` : `/suppliers/${slug}/items`;
+  return `${base}/${listingId}`;
+};
 
 export const isBusinessKind = (value: string | null | undefined): value is BusinessKind =>
   value === "PRODUCT" || value === "INPUTS";

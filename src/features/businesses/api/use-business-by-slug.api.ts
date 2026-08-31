@@ -17,6 +17,7 @@ import type {
   BusinessProductReview,
   BusinessTrustStats,
   SupplierCatalogProduct,
+  SupplierCatalogListingCard,
 } from "@/features/businesses/types";
 import {
   normalizeSupplierCatalogProductToCardItem,
@@ -82,24 +83,26 @@ export const useBusinessBySlug = (slug: string, kind: "PRODUCT" | "INPUTS" = "PR
     enabled: Boolean(slug),
     queryFn: async () => {
       const path = kind === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`;
-      const response = await api.get<ApiResponse<BusinessDetail & { listings?: SupplierCatalogProduct[] }>>(
-        path,
-      );
+      const response = await api.get<
+        ApiResponse<BusinessDetail & { listings?: SupplierCatalogListingCard[] }>
+      >(path);
       const data = response.data;
       if (!data) return data;
       const listings = data.products ?? data.listings ?? [];
-      const products: BusinessProduct[] = listings.map((item) => {
-        const listingPrice = "price" in item ? item.price : null;
-        const basePrice = item.basePrice ?? null;
-        return {
-          ...item,
-          title: item.title ?? null,
-          kind: "SUPPLIER_CATALOG",
-          basePrice,
-          price: listingPrice ?? basePrice,
-          priceOnRequest: basePrice == null && listingPrice == null,
-        } as BusinessProduct;
-      });
+      const products: BusinessProduct[] = listings.map((item) => ({
+        id: item.id,
+        businessId: item.businessId,
+        title: item.title,
+        kind: "SUPPLIER_CATALOG",
+        basePrice: item.basePrice ?? null,
+        price: item.basePrice ?? null,
+        priceUnit: item.priceUnit ?? item.unit ?? null,
+        unit: item.unit ?? null,
+        minOrderQty: item.minOrderQty ?? null,
+        minOrderUnit: item.minOrderUnit ?? null,
+        coverImage: item.coverImage ?? null,
+        priceOnRequest: item.priceOnRequest ?? item.basePrice == null,
+      }));
       return {
         ...data,
         products,
