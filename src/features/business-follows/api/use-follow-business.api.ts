@@ -1,10 +1,10 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import {
-  checkBusinessFollowing,
   followBusiness,
   unfollowBusiness,
 } from "@/features/business-follows/api/business-follows.api";
@@ -36,17 +36,11 @@ export const useFollowBusiness = (
     profile?.id && options?.ownerUserId != null && profile.id === options.ownerUserId,
   );
   const backlink = options?.backlink ?? "/suppliers";
+  const [isFollowing, setIsFollowing] = useState(options?.initialFollowing ?? false);
 
-  const query = useQuery({
-    queryKey,
-    queryFn: async () => {
-      const response = await checkBusinessFollowing([businessId]);
-      return response.data.followingByBusinessId[String(businessId)] ?? false;
-    },
-    enabled: isAuthenticated && !isOwner && businessId > 0,
-    initialData: options?.initialFollowing,
-    staleTime: 30_000,
-  });
+  useEffect(() => {
+    setIsFollowing(options?.initialFollowing ?? false);
+  }, [options?.initialFollowing, businessId]);
 
   const mutation = useMutation({
     mutationFn: async (shouldFollow: boolean) => {
@@ -58,13 +52,14 @@ export const useFollowBusiness = (
       return false;
     },
     onMutate: async (shouldFollow) => {
-      await queryClient.cancelQueries({ queryKey });
-      const previous = queryClient.getQueryData<boolean>(queryKey);
+      const previous = isFollowing;
+      setIsFollowing(shouldFollow);
       queryClient.setQueryData(queryKey, shouldFollow);
       return { previous };
     },
     onError: (error, _vars, context) => {
       if (context?.previous !== undefined) {
+        setIsFollowing(context.previous);
         queryClient.setQueryData(queryKey, context.previous);
       }
       if (error instanceof ApiError && error.status === 401) {
@@ -75,15 +70,14 @@ export const useFollowBusiness = (
       toast.error("انجام نشد، دوباره تلاش کنید");
     },
     onSuccess: (following) => {
+      setIsFollowing(following);
+      queryClient.setQueryData(queryKey, following);
       toast.success(following ? "کسب و کار دنبال شد" : "دیگر دنبال نمی‌شود");
       void queryClient.invalidateQueries({ queryKey: ["business-follows"] });
       void queryClient.invalidateQueries({ queryKey: ["business"] });
       void queryClient.invalidateQueries({ queryKey: ["businesses"] });
       void queryClient.invalidateQueries({ queryKey: ["profile"] });
       void queryClient.invalidateQueries({ queryKey: ["users", "public"] });
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey });
     },
   });
 
@@ -93,14 +87,12 @@ export const useFollowBusiness = (
       redirectToSignIn(backlink);
       return;
     }
-    const currentlyFollowing =
-      queryClient.getQueryData<boolean>(queryKey) ?? query.data ?? false;
-    mutation.mutate(!currentlyFollowing);
+    mutation.mutate(!isFollowing);
   };
 
   return {
-    isFollowing: query.data ?? options?.initialFollowing ?? false,
-    isLoading: query.isLoading,
+    isFollowing,
+    isLoading: false,
     isPending: mutation.isPending,
     isOwner,
     isAuthenticated,

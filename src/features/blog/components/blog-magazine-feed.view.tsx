@@ -99,6 +99,7 @@ export const BlogMagazineFeed = ({ tags, onSelectTag }: BlogMagazineFeedProps) =
         ) : showBelowFold && experiencePost && wideTag ? (
           <BlogMagazineWideCard
             post={experiencePost}
+            tagSlug={wideTag.slug}
             tagLabel={wideTag.name}
             ctaLabel={experienceTag ? "مشاهده تجربه" : "ادامه مطلب"}
           />

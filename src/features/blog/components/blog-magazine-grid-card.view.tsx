@@ -4,11 +4,8 @@ import Link from "next/link";
 import { Bookmark, Clock } from "lucide-react";
 import { Image } from "@/components/app-image";
 
-import {
-  blogPostDetailPath,
-  blogTagPath,
-} from "@/features/blog/api/blog.utils";
 import type { BlogPostItem, BlogTagApiItem } from "@/features/blog/api/blog.types";
+import { blogMagazinePostClickPath } from "@/features/blog/blog-tag.helpers";
 
 type BlogMagazineGridCardProps = {
   post: BlogPostItem;
@@ -24,10 +21,12 @@ export const BlogMagazineGridCard = ({
   tag,
   aboveFold = false,
 }: BlogMagazineGridCardProps) => {
+  const href = blogMagazinePostClickPath(post, tag);
+
   return (
     <article className="group relative h-[180px] overflow-hidden rounded-xl shadow-sm">
       <Link
-        href={blogPostDetailPath(post.id)}
+        href={href}
         className="absolute inset-0 z-0 block"
         aria-label={post.title}
       >
@@ -50,12 +49,9 @@ export const BlogMagazineGridCard = ({
         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 to-black/10"
       />
 
-      <Link
-        href={blogTagPath(tag.slug)}
-        className="absolute right-3 top-3 z-10 rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-gray-900 backdrop-blur-sm"
-      >
+      <span className="absolute right-3 top-3 z-10 rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-gray-900 backdrop-blur-sm">
         {tag.name}
-      </Link>
+      </span>
 
       <div className="pointer-events-none absolute inset-x-2 bottom-2 z-[1] text-white">
         <h3 className="mb-1 line-clamp-2 text-[12px] font-bold leading-tight">

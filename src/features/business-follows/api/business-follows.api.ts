@@ -1,7 +1,6 @@
 import { api } from "@/lib/api-client";
 
 import type {
-  BusinessFollowCheckApiResponse,
   BusinessFollowListApiResponse,
   BusinessFollowToggleApiResponse,
   BusinessFollowingListApiResponse,
@@ -15,11 +14,6 @@ export const followBusiness = (businessId: number) =>
 export const unfollowBusiness = (businessId: number) =>
   api.delete<BusinessFollowToggleApiResponse, { businessId: number }>("/business-follows", {
     body: { businessId },
-  });
-
-export const checkBusinessFollowing = (businessIds: number[]) =>
-  api.get<BusinessFollowCheckApiResponse>("/business-follows/check", {
-    params: { businessIds: businessIds.join(",") },
   });
 
 export const listFollowingBusinesses = (params?: {

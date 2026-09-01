@@ -1,4 +1,5 @@
-import type { BlogTagApiItem } from "@/features/blog/api/blog.types";
+import type { BlogPostItem, BlogTagApiItem } from "@/features/blog/api/blog.types";
+import { blogPostDetailPath, blogTagPath } from "@/features/blog/api/blog.utils";
 
 const slugOf = (tag: BlogTagApiItem) => tag.slug?.toLowerCase() ?? "";
 const nameOf = (tag: BlogTagApiItem) => tag.name?.toLowerCase() ?? "";
@@ -48,4 +49,16 @@ export const gridMagazineTags = (
   return sortMagazineTags(tags).filter(
     (tag) => !reservedIds.has(tag.id) && !isPodcastTag(tag) && (tag.postCount ?? 0) > 0,
   );
+};
+
+/** Magazine home cards: news/podcast → article detail; other tags → tag list. */
+export const blogMagazinePostClickPath = (
+  post: BlogPostItem,
+  tag: Pick<BlogTagApiItem, "slug" | "name">,
+) => {
+  const tagLike = { ...tag, id: 0, postCount: 0 } as BlogTagApiItem;
+  if (isNewsTag(tagLike) || isPodcastTag(tagLike)) {
+    return blogPostDetailPath(post.id);
+  }
+  return blogTagPath(tag.slug);
 };

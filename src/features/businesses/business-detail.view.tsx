@@ -31,7 +31,14 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
-import { buildBusinessManageHref, buildSupplierListingDetailHref } from "@/features/businesses/business-kind";
+import {
+  MOBILE_FIXED_HEADER_PT,
+  MobileFixedPageHeader,
+} from "@/components/mobile-fixed-page-header.view";
+import {
+  buildBusinessManageHref,
+  buildSupplierListingDetailHref,
+} from "@/features/businesses/business-kind";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useStartConversation } from "@/features/chat/api/use-chat-actions.api";
@@ -161,10 +168,7 @@ const StarRow = ({
 const resolveRoleLine = (roles: unknown) => {
   const line = labelSupplierRoles(asStringList(roles));
   if (!line) return null;
-  return line
-    .split("، ")
-    .slice(0, 3)
-    .join("، ");
+  return line.split("، ").slice(0, 3).join("، ");
 };
 
 const CoworkerInitials = ({ name }: { name: string }) =>
@@ -188,14 +192,18 @@ const ProductDetailMap = dynamic(
   },
 );
 
-export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailViewProps) => {
+export const BusinessDetailView = ({
+  slug,
+  kind = "PRODUCT",
+}: BusinessDetailViewProps) => {
   const router = useRouter();
   const goBack = useNavigateBack(kind === "INPUTS" ? "/inputs" : "/suppliers");
   const { data: profile } = useProfile();
   const { data: business, isLoading, isError } = useBusinessBySlug(slug, kind);
   const { data: myBusinesses = [] } = useMyBusinesses(Boolean(profile?.id));
   const [requestOpen, setRequestOpen] = useState(false);
-  const [inquiryProduct, setInquiryProduct] = useState<BusinessProductCardItem | null>(null);
+  const [inquiryProduct, setInquiryProduct] =
+    useState<BusinessProductCardItem | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>("products");
   const [reviewScore, setReviewScore] = useState(0);
   const [reviewBody, setReviewBody] = useState("");
@@ -208,7 +216,7 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
     if (!titleNode) return;
     const observer = new IntersectionObserver(
       ([entry]) => setIsTitleHidden(!entry.isIntersecting),
-      { rootMargin: "-56px 0px 0px 0px", threshold: 1 },
+      { rootMargin: "-52px 0px 0px 0px", threshold: 1 },
     );
     observer.observe(titleNode);
     return () => observer.disconnect();
@@ -386,7 +394,9 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
     .filter(Boolean)
     .join("، ");
   const interestTags = formatCatalogSlugLabels(mergedBusiness.interestTags);
-  const activityCategories = formatCatalogSlugLabels(mergedBusiness.activityCategories);
+  const activityCategories = formatCatalogSlugLabels(
+    mergedBusiness.activityCategories,
+  );
   const isOwnBusiness =
     Boolean(profile?.id) &&
     (mergedBusiness.ownerUserId === profile?.id || owner?.id === profile?.id);
@@ -551,7 +561,11 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
         id: "products",
         icon: Package,
         value: faNumber(isEquipmentBusiness ? equipmentTotal : productsCount),
-        label: isEquipmentBusiness ? "ماشین" : kind === "INPUTS" ? "نهاده" : "محصول",
+        label: isEquipmentBusiness
+          ? "ماشین"
+          : kind === "INPUTS"
+            ? "نهاده"
+            : "محصول",
         show: isEquipmentBusiness ? equipmentTotal > 0 : true,
       },
       {
@@ -645,29 +659,15 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
       style={{ backgroundColor: SURFACE }}
       dir="rtl"
     >
-      <header className="sticky top-0 z-40 border-b border-emerald-950/5 bg-white/90 backdrop-blur-xl">
-        <div className="flex items-center gap-2 px-3 py-2">
-          <button
-            type="button"
-            onClick={goBack}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full text-[#3e4a40] transition hover:bg-[#f0f5ed] active:scale-95"
-            aria-label="بازگشت"
-          >
-            <ChevronRight className="size-5" />
-          </button>
-          <p
-            className={cn(
-              "min-w-0 flex-1 truncate text-sm font-bold text-[#171d18] transition-opacity duration-200",
-              isTitleHidden ? "opacity-100" : "opacity-0",
-            )}
-            aria-hidden={!isTitleHidden}
-          >
-            {businessName}
-          </p>
-        </div>
-      </header>
+      <MobileFixedPageHeader
+        title={isTitleHidden ? businessName : undefined}
+        onBack={goBack}
+        centerTitle
+        borderClassName="border-emerald-950/5"
+        className="bg-white/90"
+      />
 
-      <main>
+      <main className={MOBILE_FIXED_HEADER_PT}>
         <section className="bg-white px-4 pb-4 pt-4">
           <div className="flex items-start gap-3.5">
             <div className="relative size-[3.75rem] shrink-0 overflow-hidden rounded-2xl bg-[#eef3ec] ring-1 ring-emerald-950/8">
@@ -706,7 +706,10 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
                   />
                 ) : null}
                 {mergedBusiness.status && mergedBusiness.status !== "ACTIVE" ? (
-                  <BusinessStatusBadge status={mergedBusiness.status} size="sm" />
+                  <BusinessStatusBadge
+                    status={mergedBusiness.status}
+                    size="sm"
+                  />
                 ) : null}
               </div>
 
@@ -737,7 +740,9 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
                       {formatScore(averageScore)}
                     </span>
                     {reviewsCount > 0 ? (
-                      <span className="tabular-nums">({faNumber(reviewsCount)})</span>
+                      <span className="tabular-nums">
+                        ({faNumber(reviewsCount)})
+                      </span>
                     ) : null}
                   </button>
                 ) : null}
@@ -762,7 +767,9 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
                 )}
                 aria-label={isFollowing ? "لغو دنبال" : "دنبال کردن"}
               >
-                <Heart className={cn("size-4", isFollowing && "fill-current")} />
+                <Heart
+                  className={cn("size-4", isFollowing && "fill-current")}
+                />
               </button>
             ) : null}
           </div>
@@ -925,7 +932,9 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
             </section>
           ) : null}
 
-          {activeTab === "farmers" && kind === "PRODUCT" && !isEquipmentBusiness ? (
+          {activeTab === "farmers" &&
+          kind === "PRODUCT" &&
+          !isEquipmentBusiness ? (
             <section>
               <SectionHeading
                 title="کشاورزان همکار"
@@ -1071,7 +1080,9 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
                         <span className="shrink-0 font-bold text-[#405047]">
                           {row.label}
                         </span>
-                        <span className="min-w-0 text-[#68766d]">{row.value}</span>
+                        <span className="min-w-0 text-[#68766d]">
+                          {row.value}
+                        </span>
                       </div>
                     ))}
                 </div>
@@ -1147,10 +1158,10 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
 
               {capabilityCards.length > 0 ? (
                 <div>
-                <SectionHeading
-                  title="در یک نگاه"
-                  subtitle="اطلاعات کلیدی برای تصمیم‌گیری سریع"
-                />
+                  <SectionHeading
+                    title="در یک نگاه"
+                    subtitle="اطلاعات کلیدی برای تصمیم‌گیری سریع"
+                  />
                   <div className="grid grid-cols-3 gap-2.5">
                     {capabilityCards.map((card) => (
                       <div
@@ -1191,7 +1202,11 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
                       isVerified: owner.isVerified ?? false,
                       responseStatus: null,
                     }}
-                    backlink={kind === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`}
+                    backlink={
+                      kind === "INPUTS"
+                        ? `/inputs/${slug}`
+                        : `/suppliers/${slug}`
+                    }
                     label="مدیر و رابط کسب‌وکار"
                     className="mx-0 mt-0 rounded-2xl border border-[#bdcabd]/35 bg-white px-1 shadow-[0_4px_20px_rgba(93,87,81,0.04)]"
                   />
@@ -1440,15 +1455,15 @@ export const BusinessDetailView = ({ slug, kind = "PRODUCT" }: BusinessDetailVie
       )}
 
       {!isOwnBusiness && isEquipmentBusiness ? (
-          <EquipmentRequestSheet
-            open={requestOpen}
-            onOpenChange={setRequestOpen}
-            equipmentKind={businessKind}
-            targetBusinessId={business.id}
-            visibility="DIRECT"
-            defaultTitle={`درخواست از ${businessName}`}
-          />
-        ) : null}
+        <EquipmentRequestSheet
+          open={requestOpen}
+          onOpenChange={setRequestOpen}
+          equipmentKind={businessKind}
+          targetBusinessId={business.id}
+          visibility="DIRECT"
+          defaultTitle={`درخواست از ${businessName}`}
+        />
+      ) : null}
 
       {!isOwnBusiness && !isEquipmentBusiness ? (
         <PriceInquirySheet

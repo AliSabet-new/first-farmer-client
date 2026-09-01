@@ -15,10 +15,17 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  MOBILE_FIXED_HEADER_PT,
+  MobileFixedPageHeader,
+} from "@/components/mobile-fixed-page-header.view";
 import { Input } from "@/components/ui/input";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
-import { resolveKindTradeName, type BusinessKind } from "@/features/businesses/business-kind";
+import {
+  resolveKindTradeName,
+  type BusinessKind,
+} from "@/features/businesses/business-kind";
 import {
   DocumentUploader,
   type DocumentItem,
@@ -71,7 +78,9 @@ const SectionCard = ({
         <div className="min-w-0">
           <h2 className="text-[15px] font-bold text-emerald-950">{title}</h2>
           {description ? (
-            <p className="mt-1 text-[12px] leading-6 text-muted-foreground">{description}</p>
+            <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
+              {description}
+            </p>
           ) : null}
         </div>
       </div>
@@ -94,22 +103,29 @@ export const SupplierStage2CompletePageView = ({
   const kind = (kindParam ?? "PRODUCT") as BusinessKind;
   const manageHref = `/profile/business/${businessId}?kind=${kind}`;
   const exit = useNavigateBack(manageHref);
-  const { data: hub, isLoading: businessLoading } = useMyBusinessHub(businessId > 0);
+  const { data: hub, isLoading: businessLoading } = useMyBusinessHub(
+    businessId > 0,
+  );
   const shell = hub?.business?.id === businessId ? hub.business : null;
   const child = kind === "INPUTS" ? hub?.inputs : hub?.product;
   const tradeName = resolveKindTradeName(child);
-  const { data: trust, isLoading: trustLoading } = useSupplierTrustSummary(businessId, { kind });
-  const { mutate: submit, isPending } = useCreateSpecialtyVerification(businessId, kind);
+  const { data: trust, isLoading: trustLoading } = useSupplierTrustSummary(
+    businessId,
+    { kind },
+  );
+  const { mutate: submit, isPending } = useCreateSpecialtyVerification(
+    businessId,
+    kind,
+  );
 
-  const {
-    stepIndex,
-    currentStep,
-    goToPreviousStep,
-    goToNextStep,
-  } = useListingFormWizardStep(STAGE2_STEPS, { onExit: exit });
+  const { stepIndex, currentStep, goToPreviousStep, goToNextStep } =
+    useListingFormWizardStep(STAGE2_STEPS, { onExit: exit });
 
   const roleSteps = useMemo(
-    () => (trust?.specialtyForm?.steps ?? []).filter((step) => step.kind === "role"),
+    () =>
+      (trust?.specialtyForm?.steps ?? []).filter(
+        (step) => step.kind === "role",
+      ),
     [trust?.specialtyForm?.steps],
   );
 
@@ -138,8 +154,11 @@ export const SupplierStage2CompletePageView = ({
 
   const nationalIdError = nationalIdLiveMessage(nationalId);
   const fatherNameOk = fatherName.trim().length >= 2;
-  const identityReady = !nationalIdError && nationalId.trim().length === 10 && fatherNameOk;
-  const hasDocuments = documents.some((item) => item.source === "new" || item.source === "existing");
+  const identityReady =
+    !nationalIdError && nationalId.trim().length === 10 && fatherNameOk;
+  const hasDocuments = documents.some(
+    (item) => item.source === "new" || item.source === "existing",
+  );
 
   const canProceed =
     currentStep.id === "specialty"
@@ -180,7 +199,10 @@ export const SupplierStage2CompletePageView = ({
   const handleSubmit = () => {
     if (!identityReady || !hasDocuments || isPending) return;
     const newDocs = documents
-      .filter((item): item is Extract<DocumentItem, { source: "new" }> => item.source === "new")
+      .filter(
+        (item): item is Extract<DocumentItem, { source: "new" }> =>
+          item.source === "new",
+      )
       .map((item) => item.file);
 
     submit(
@@ -225,7 +247,8 @@ export const SupplierStage2CompletePageView = ({
         <BadgeCheck className="size-12 text-emerald-600" />
         <h1 className="text-lg font-bold">نشان تأییدشده فعال است</h1>
         <p className="text-sm text-muted-foreground">
-          کسب‌وکار «{tradeName}» هم‌اکنون در سطح {TRUST_LEVEL_LABELS[TRUST_LEVEL.VERIFIED]} است.
+          کسب‌وکار «{tradeName}» هم‌اکنون در سطح{" "}
+          {TRUST_LEVEL_LABELS[TRUST_LEVEL.VERIFIED]} است.
         </p>
         <Button asChild className="w-full">
           <Link href={`/profile/business/${businessId}`}>مدیریت کسب‌وکار</Link>
@@ -236,7 +259,10 @@ export const SupplierStage2CompletePageView = ({
 
   if (trust?.specialtyReviewStatus === "PENDING" || submitted) {
     return (
-      <div className="mx-auto min-h-dvh w-full max-w-md bg-background px-4 pb-10 pt-6" dir="rtl">
+      <div
+        className="mx-auto min-h-dvh w-full max-w-md bg-background px-4 pb-10 pt-6"
+        dir="rtl"
+      >
         <button
           type="button"
           onClick={exit}
@@ -247,18 +273,25 @@ export const SupplierStage2CompletePageView = ({
         </button>
         <div className="rounded-3xl border border-amber-200 bg-linear-to-b from-amber-50 to-white p-6 text-center shadow-sm">
           <CheckCircle2 className="mx-auto size-12 text-amber-600" />
-          <h1 className="mt-4 text-lg font-bold text-amber-950">درخواست ارسال شد</h1>
+          <h1 className="mt-4 text-lg font-bold text-amber-950">
+            درخواست ارسال شد
+          </h1>
           <p className="mt-2 text-sm leading-7 text-amber-900/80">
-            اطلاعات تخصصی، احراز هویت و مدارک برای بررسی نهایی به ادمین ارسال شد. پس از تأیید، نشان
-            «تأمین‌کننده تأییدشده» به پروفایل کسب‌وکار اختصاص داده می‌شود.
+            اطلاعات تخصصی، احراز هویت و مدارک برای بررسی نهایی به ادمین ارسال
+            شد. پس از تأیید، نشان «تأمین‌کننده تأییدشده» به پروفایل کسب‌وکار
+            اختصاص داده می‌شود.
           </p>
           <ol className="mt-5 space-y-2 text-right text-[12px] leading-6 text-amber-900/80">
             <li>۱. ادمین اطلاعات تخصصی، هویتی و مدارک را بررسی می‌کند.</li>
             <li>۲. در صورت تأیید، نشان سبز به پروفایل اختصاص می‌یابد.</li>
-            <li>۳. شانس نمایش بهتر در جستجو و دریافت درخواست تأمین افزایش می‌یابد.</li>
+            <li>
+              ۳. شانس نمایش بهتر در جستجو و دریافت درخواست تأمین افزایش می‌یابد.
+            </li>
           </ol>
           <Button asChild className="mt-6 w-full rounded-2xl">
-            <Link href={`/profile/business/${businessId}`}>بازگشت به مدیریت کسب‌وکار</Link>
+            <Link href={`/profile/business/${businessId}`}>
+              بازگشت به مدیریت کسب‌وکار
+            </Link>
           </Button>
         </div>
       </div>
@@ -266,28 +299,19 @@ export const SupplierStage2CompletePageView = ({
   }
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md bg-[#f7faf8] pb-28" dir="rtl">
-      <header
-        className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-md border-b border-emerald-100/80 bg-white/95 backdrop-blur"
-        style={{ zIndex: Z_INDEX.appHeader }}
-      >
-        <div className="flex items-center gap-3 px-4 py-3">
-          <button
-            type="button"
-            onClick={() => void goToPreviousStep()}
-            className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
-            aria-label="بازگشت"
-          >
-            <ChevronRight className="size-5" />
-          </button>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-[15px] font-bold text-emerald-950">تکمیل اطلاعات تأمین‌کننده</h1>
-            <p className="text-[11px] text-muted-foreground">
-              مرحله {(stepIndex + 1).toLocaleString("fa-IR")} از{" "}
-              {STAGE2_STEPS.length.toLocaleString("fa-IR")} · {currentStep.label}
-            </p>
-          </div>
-        </div>
+    <div
+      className="mx-auto min-h-dvh w-full max-w-md bg-[#f7faf8] pb-28"
+      dir="rtl"
+    >
+      <MobileFixedPageHeader
+        title="تکمیل اطلاعات تأمین‌کننده"
+        subtitle={`مرحله ${(stepIndex + 1).toLocaleString("fa-IR")} از ${STAGE2_STEPS.length.toLocaleString("fa-IR")} · ${currentStep.label}`}
+        onBack={() => void goToPreviousStep()}
+        borderClassName="border-emerald-100/80"
+        className="bg-white/95"
+      />
+
+      <div className={MOBILE_FIXED_HEADER_PT}>
         <div className="flex gap-1 px-4 pb-3">
           {STAGE2_STEPS.map((step, index) => (
             <div
@@ -299,8 +323,6 @@ export const SupplierStage2CompletePageView = ({
             />
           ))}
         </div>
-      </header>
-      <div className="h-21" aria-hidden />
 
       <div className="space-y-4 px-4 pt-3">
         {trust?.specialtyRejectReason ? (
@@ -315,14 +337,18 @@ export const SupplierStage2CompletePageView = ({
               <div className="flex items-start gap-2.5">
                 <BadgeCheck className="mt-0.5 size-5 text-emerald-600" />
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-[15px] font-bold">ارتقای پروفایل تأمین‌کننده</h2>
+                  <h2 className="text-[15px] font-bold">
+                    ارتقای پروفایل تأمین‌کننده
+                  </h2>
                   <p className="mt-1.5 text-[12px] leading-6 text-muted-foreground">
-                    با تکمیل اطلاعات تخصصی، نشان «تأمین‌کننده تأییدشده» دریافت کنید و در نتایج جستجو
-                    بالاتر دیده شوید.
+                    با تکمیل اطلاعات تخصصی، نشان «تأمین‌کننده تأییدشده» دریافت
+                    کنید و در نتایج جستجو بالاتر دیده شوید.
                   </p>
                   <div className="mt-3">
                     <div className="mb-1.5 flex items-center justify-between text-[11px]">
-                      <span className="font-medium text-emerald-800">پیشرفت تکمیل</span>
+                      <span className="font-medium text-emerald-800">
+                        پیشرفت تکمیل
+                      </span>
                       <span className="font-bold tabular-nums text-emerald-700">
                         {specialtyCompletion.toLocaleString("fa-IR")}٪
                       </span>
@@ -361,12 +387,18 @@ export const SupplierStage2CompletePageView = ({
                         ) : null}
                       </label>
                       {field.helperText ? (
-                        <p className="mt-1 text-[11px] text-muted-foreground">{field.helperText}</p>
+                        <p className="mt-1 text-[11px] text-muted-foreground">
+                          {field.helperText}
+                        </p>
                       ) : null}
                       <SpecialtyFieldControl
                         field={field}
-                        value={step.role ? byRole[step.role]?.[field.key] : undefined}
-                        onChange={(next) => step.role && setRoleField(step.role, field.key, next)}
+                        value={
+                          step.role ? byRole[step.role]?.[field.key] : undefined
+                        }
+                        onChange={(next) =>
+                          step.role && setRoleField(step.role, field.key, next)
+                        }
                         disabled={isPending}
                       />
                     </div>
@@ -398,12 +430,20 @@ export const SupplierStage2CompletePageView = ({
                 placeholder="##########"
                 value={nationalId}
                 disabled={isPending}
-                onChange={(event) => setNationalId(event.target.value.replace(/\D/g, "").slice(0, 10))}
+                onChange={(event) =>
+                  setNationalId(
+                    event.target.value.replace(/\D/g, "").slice(0, 10),
+                  )
+                }
               />
               {nationalIdError ? (
-                <p className="mt-1.5 text-[12px] text-destructive">{nationalIdError}</p>
+                <p className="mt-1.5 text-[12px] text-destructive">
+                  {nationalIdError}
+                </p>
               ) : nationalId.length === 10 ? (
-                <p className="mt-1.5 text-[12px] text-emerald-700">کد ملی معتبر است</p>
+                <p className="mt-1.5 text-[12px] text-emerald-700">
+                  کد ملی معتبر است
+                </p>
               ) : null}
             </div>
 
@@ -425,11 +465,14 @@ export const SupplierStage2CompletePageView = ({
 
             <div>
               <label className="text-sm font-medium">
-                کد معرف <span className="text-[11px] font-normal text-muted-foreground">(اختیاری)</span>
+                کد معرف{" "}
+                <span className="text-[11px] font-normal text-muted-foreground">
+                  (اختیاری)
+                </span>
               </label>
               <p className="mt-1 text-[11px] text-muted-foreground">
-                اگر توسط شخص یا مجموعه‌ای به اول کشاورز معرفی شده‌اید، کد معرف را وارد کنید. در غیر این صورت
-                این بخش را خالی بگذارید.
+                اگر توسط شخص یا مجموعه‌ای به اول کشاورز معرفی شده‌اید، کد معرف
+                را وارد کنید. در غیر این صورت این بخش را خالی بگذارید.
               </p>
               <Input
                 className="mt-1.5 h-12 rounded-2xl"
@@ -442,7 +485,8 @@ export const SupplierStage2CompletePageView = ({
             </div>
 
             <div className="rounded-2xl bg-emerald-50/70 px-3.5 py-3 text-[11px] leading-6 text-emerald-900/80">
-              اطلاعات این صفحه صرفاً برای بررسی هویت استفاده می‌شود و برای سایر کاربران نمایش داده نمی‌شود.
+              اطلاعات این صفحه صرفاً برای بررسی هویت استفاده می‌شود و برای سایر
+              کاربران نمایش داده نمی‌شود.
             </div>
           </SectionCard>
         ) : null}
@@ -461,8 +505,8 @@ export const SupplierStage2CompletePageView = ({
               description="جواز کسب، کارت بازرگانی، پروانه بهره‌برداری، گواهی‌ها و سایر مدارک — فرمت‌های JPG، PNG و PDF · چند فایل"
             />
             <div className="rounded-2xl bg-muted/40 px-3.5 py-3 text-[11px] leading-6 text-muted-foreground">
-              این مدارک فقط برای بررسی توسط ادمین استفاده شده و بدون تأیید شما در پروفایل عمومی نمایش داده
-              نخواهند شد.
+              این مدارک فقط برای بررسی توسط ادمین استفاده شده و بدون تأیید شما
+              در پروفایل عمومی نمایش داده نخواهند شد.
             </div>
           </SectionCard>
         ) : null}
@@ -483,19 +527,27 @@ export const SupplierStage2CompletePageView = ({
               <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
                 <span className="text-muted-foreground">زمینه فعالیت</span>
                 <span className="text-left font-semibold">
-                  {roleSteps.map((step) => step.title.replace("اطلاعات تخصصی ", "")).join("، ") || "—"}
+                  {roleSteps
+                    .map((step) => step.title.replace("اطلاعات تخصصی ", ""))
+                    .join("، ") || "—"}
                 </span>
               </li>
               {shared.about.trim() ? (
                 <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
                   <span className="shrink-0 text-muted-foreground">معرفی</span>
-                  <span className="line-clamp-2 text-left font-medium">{shared.about}</span>
+                  <span className="line-clamp-2 text-left font-medium">
+                    {shared.about}
+                  </span>
                 </li>
               ) : null}
               {shared.mainProducts.length > 0 ? (
                 <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
-                  <span className="shrink-0 text-muted-foreground">محصولات</span>
-                  <span className="text-left font-semibold">{shared.mainProducts.join("، ")}</span>
+                  <span className="shrink-0 text-muted-foreground">
+                    محصولات
+                  </span>
+                  <span className="text-left font-semibold">
+                    {shared.mainProducts.join("، ")}
+                  </span>
                 </li>
               ) : null}
               <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
@@ -526,10 +578,12 @@ export const SupplierStage2CompletePageView = ({
               </li>
             </ul>
             <div className="rounded-2xl bg-emerald-50/70 px-3.5 py-3 text-[11px] leading-6 text-emerald-900/80">
-              با ارسال فرم، اطلاعات تخصصی، هویتی و مدارک برای بررسی نهایی تیم اول کشاورز ارسال می‌شود.
+              با ارسال فرم، اطلاعات تخصصی، هویتی و مدارک برای بررسی نهایی تیم
+              اول کشاورز ارسال می‌شود.
             </div>
           </SectionCard>
         ) : null}
+      </div>
       </div>
 
       <div

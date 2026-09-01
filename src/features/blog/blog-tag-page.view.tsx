@@ -87,6 +87,10 @@ export const BlogTagPageView = ({ slug }: BlogTagPageViewProps) => {
   } = useBlogFeed({ tag: slug });
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [slug]);
+
+  useEffect(() => {
     const node = loadMoreRef.current;
     if (!node || !canLoadMore) return;
     const observer = new IntersectionObserver(

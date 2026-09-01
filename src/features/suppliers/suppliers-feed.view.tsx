@@ -19,15 +19,13 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { BottomActionSheet } from "@/components/bottom-action-sheet";
+import {
+  MOBILE_FIXED_HEADER_PT,
+  MobileFixedPageHeader,
+} from "@/components/mobile-fixed-page-header.view";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { Input } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBusinessesFeed } from "@/features/businesses/api/use-businesses-feed.api";
 import type { SupplierFeedSort } from "@/features/businesses/api/use-businesses-feed.api";
@@ -51,13 +49,25 @@ import {
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { cn } from "@/lib/utils";
 import { asStringList } from "@/lib/as-string-list";
-import { Z_INDEX } from "@/constants";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { supplyRequestCopy } from "@/features/marketplace/components/supply-request-form.shared";
 
 const PRODUCT_PREVIEW_COUNT = 3;
 const SUPPLY_REQUEST_BUTTON_LABEL = "ثبت درخواست تأمین";
+
+const filterSheetCopy = (kind: BusinessKind) =>
+  kind === "INPUTS"
+    ? {
+        title: "فیلتر تأمین‌کنندگان نهاده",
+        description: "مرتب‌سازی و محدود کردن نتایج جستجو",
+        catalogLabel: "فقط دارای نهاده در کاتالوگ",
+      }
+    : {
+        title: "فیلتر تأمین‌کنندگان محصول",
+        description: "مرتب‌سازی و محدود کردن نتایج جستجو",
+        catalogLabel: "فقط دارای محصول در کاتالوگ",
+      };
 
 const roleFiltersFor = (kind: BusinessKind) => {
   if (kind === "INPUTS") {
@@ -141,8 +151,6 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
     fetchNextPage,
   } = useBusinessesFeed(feedFilters, kind);
   const loadMoreRef = useRef<HTMLDivElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
-  const [headerHeight, setHeaderHeight] = useState(0);
 
   const selectRoleFilter = (role: "ALL" | string) => {
     setRoleFilter(role);
@@ -202,16 +210,6 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
     (hasProductsOnly ? 1 : 0);
 
   useEffect(() => {
-    const el = headerRef.current;
-    if (!el) return;
-    const update = () => setHeaderHeight(el.offsetHeight);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [hasSecondaryFilters, isInitialLoading]);
-
-  useEffect(() => {
     const el = loadMoreRef.current;
     if (!el || !canLoadMore) return;
     const observer = new IntersectionObserver(
@@ -231,35 +229,25 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
     verifiedOnly ||
     hasProductsOnly;
 
+  const filterCopy = filterSheetCopy(kind);
+
   return (
     <div
       className="mx-auto min-h-dvh w-full max-w-md bg-[#f7f8f6] pb-28 text-[#1a1c1a]"
       dir="rtl"
     >
-      <div
-        ref={headerRef}
-        className="fixed inset-x-0 top-0 mx-auto w-full max-w-md border-b border-[#e5eae6] bg-[#f7f8f6] shadow-sm"
-        style={{ zIndex: Z_INDEX.appHeader }}
-      >
-        <header className="flex items-center justify-between px-2 py-1.5">
-          <button
-            type="button"
-            onClick={goBack}
-            className="flex size-10 items-center justify-center rounded-full transition hover:bg-black/4 active:scale-95"
-            aria-label="بازگشت"
-          >
-            <ChevronLeft className="size-5 rotate-180 text-[#1a1c1a]" />
-          </button>
-
-          <h1 className="text-[15px] font-bold tracking-tight text-[#1a1c1a]">
-            {kind === "INPUTS" ? "تأمین‌کنندگان نهاده" : "تأمین‌کنندگان محصول"}
-          </h1>
-
+      <MobileFixedPageHeader
+        title={kind === "INPUTS" ? "تأمین‌کنندگان نهاده" : "تأمین‌کنندگان محصول"}
+        onBack={goBack}
+        centerTitle
+        borderClassName="border-[#e5eae6]"
+        className="bg-[#f7f8f6] shadow-sm"
+        right={
           <button
             type="button"
             onClick={openFilterSheet}
             className={cn(
-              "relative flex size-10 items-center justify-center rounded-full transition active:scale-95",
+              "relative flex size-9 items-center justify-center rounded-full transition active:scale-95",
               hasActiveFilter
                 ? "bg-primary/10 text-primary hover:bg-primary/15"
                 : "text-[#1a1c1a] hover:bg-black/4",
@@ -268,14 +256,16 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
           >
             <SlidersHorizontal className="size-4.5" />
             {hasActiveFilter ? (
-              <span className="absolute left-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground ring-2 ring-[#f7f8f6]">
+              <span className="absolute left-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground ring-2 ring-[#f7f8f6]">
                 {fa(activeFilterCount)}
               </span>
             ) : null}
           </button>
-        </header>
+        }
+      />
 
-        <div className="px-4 pb-2.5">
+      <div className={MOBILE_FIXED_HEADER_PT}>
+        <div className="border-b border-[#e5eae6] bg-[#f7f8f6] px-4 pb-2.5">
           <div className="relative">
             <Search className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-[#8a928a]" />
             <Input
@@ -297,7 +287,7 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
           </div>
         </div>
 
-        <div className="flex items-center gap-0.5 overflow-x-auto px-2 scrollbar-none">
+        <div className="flex items-center gap-0.5 overflow-x-auto border-b border-[#e5eae6] bg-[#f7f8f6] px-2 scrollbar-none">
           {ROLE_FILTERS.map((filter) => {
             const active = roleFilter === filter.id;
             return (
@@ -319,7 +309,7 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
         </div>
 
         {hasActiveFilter && !isInitialLoading ? (
-          <div className="flex items-center gap-2 overflow-x-auto border-t border-[#e5eae6]/70 bg-white/80 px-4 py-2 scrollbar-none">
+          <div className="flex items-center gap-2 overflow-x-auto border-b border-[#e5eae6]/70 bg-white/80 px-4 py-2 scrollbar-none">
             {roleFilter !== "ALL" ? (
               <button
                 type="button"
@@ -357,15 +347,8 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
             </button>
           </div>
         ) : null}
-      </div>
 
-      <div
-        aria-hidden
-        className="shrink-0"
-        style={{ height: headerHeight > 0 ? headerHeight : 132 }}
-      />
-
-      <main className="pt-0">
+        <main>
         {isInitialLoading ? (
           <div className="divide-y divide-[#e5eae6] bg-white">
             {Array.from({ length: 3 }).map((_, i) => (
@@ -460,170 +443,140 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
           </div>
         ) : null}
       </main>
+      </div>
 
-      <Sheet open={filterOpen} onOpenChange={handleFilterOpenChange}>
-        <SheetContent
-          side="bottom"
-          hideCloseButton
-          overlayClassName="z-[300]"
-          className="z-310 mx-auto max-h-[85vh] max-w-md gap-0 overflow-hidden rounded-t-2xl px-4"
-        >
-          <div className="mx-auto mt-2 mb-1 h-1 w-10 shrink-0 rounded-full bg-muted" />
+      <BottomActionSheet
+        open={filterOpen}
+        onOpenChange={handleFilterOpenChange}
+        title={filterCopy.title}
+        description={filterCopy.description}
+        showCloseButton
+      >
+        {roleFilter !== "ALL" ? (
+          <div className="rounded-2xl border border-primary/15 bg-primary/5 px-3.5 py-3 text-right text-xs text-muted-foreground">
+            <span className="font-semibold text-foreground">نوع فعالیت: </span>
+            {ROLE_FILTERS.find((filter) => filter.id === roleFilter)?.label}
+          </div>
+        ) : null}
 
-          <div className="relative shrink-0 px-4 pt-1">
-            <button
-              type="button"
-              onClick={() => handleFilterOpenChange(false)}
-              className="absolute left-4 top-1 z-10 flex size-9 items-center justify-center rounded-full bg-muted/80 transition-colors hover:bg-muted"
-              aria-label="بستن"
+        <div className="space-y-2.5 text-right">
+          <p className="text-[13px] font-semibold text-foreground">مرتب‌سازی</p>
+          <div className="flex flex-wrap justify-start gap-2">
+            {SORT_OPTIONS.map((option) => {
+              const active = draftSortBy === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setDraftSortBy(option.id)}
+                  className={cn(
+                    "rounded-full border px-3.5 py-2 text-xs font-medium transition active:scale-[0.98]",
+                    active
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-background text-muted-foreground hover:border-primary/30 hover:text-foreground",
+                  )}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2.5 text-right">
+          <p className="text-[13px] font-semibold text-foreground">گزینه‌ها</p>
+          <button
+            type="button"
+            onClick={() => setDraftVerifiedOnly((value) => !value)}
+            className={cn(
+              "flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-3.5 text-sm font-medium transition active:scale-[0.99]",
+              draftVerifiedOnly
+                ? "border-primary/35 bg-primary/5 text-foreground"
+                : "border-border bg-background text-muted-foreground",
+            )}
+          >
+            <span className="inline-flex items-center gap-2.5">
+              <span
+                className={cn(
+                  "flex size-8 shrink-0 items-center justify-center rounded-xl",
+                  draftVerifiedOnly ? "bg-primary/10" : "bg-muted",
+                )}
+              >
+                <BadgeCheck className="size-4 text-primary" />
+              </span>
+              <span className="text-right">فقط تأمین‌کنندگان تأییدشده</span>
+            </span>
+            <span
+              dir="ltr"
+              className={cn(
+                "relative h-5 w-9 shrink-0 rounded-full transition",
+                draftVerifiedOnly ? "bg-primary" : "bg-muted",
+              )}
             >
-              <X className="size-4 text-muted-foreground" />
-            </button>
-
-            <SheetHeader className="space-y-1 text-right">
-              <SheetTitle className="text-[15px]">
-                فیلتر تأمین‌کنندگان
-              </SheetTitle>
-              <SheetDescription className="text-xs">
-                مرتب‌سازی، تأیید هویت و نمایش محصول
-              </SheetDescription>
-            </SheetHeader>
-          </div>
-
-          <div className="mt-4 space-y-5 overflow-y-auto px-4 pb-1 scrollbar-none">
-            {roleFilter !== "ALL" ? (
-              <div className="rounded-2xl border border-primary/15 bg-primary/5 px-3.5 py-3 text-xs text-muted-foreground">
-                <span className="font-semibold text-foreground">
-                  نوع انتخاب‌شده:{" "}
-                </span>
-                {ROLE_FILTERS.find((filter) => filter.id === roleFilter)?.label}
-              </div>
-            ) : null}
-
-            <div className="space-y-2.5">
-              <p className="text-[13px] font-semibold text-foreground">
-                مرتب‌سازی
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {SORT_OPTIONS.map((option) => {
-                  const active = draftSortBy === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => setDraftSortBy(option.id)}
-                      className={cn(
-                        "rounded-full border px-3.5 py-2 text-xs font-medium transition active:scale-[0.98]",
-                        active
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-background text-muted-foreground hover:border-primary/30 hover:text-foreground",
-                      )}
-                    >
-                      {option.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-2.5">
-              <p className="text-[13px] font-semibold text-foreground">
-                گزینه‌ها
-              </p>
-              <button
-                type="button"
-                onClick={() => setDraftVerifiedOnly((value) => !value)}
+              <span
                 className={cn(
-                  "flex w-full items-center justify-between rounded-2xl border px-3.5 py-3.5 text-sm font-medium transition active:scale-[0.99]",
-                  draftVerifiedOnly
-                    ? "border-primary/35 bg-primary/5 text-foreground"
-                    : "border-border bg-background text-muted-foreground",
+                  "absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition",
+                  draftVerifiedOnly && "translate-x-4",
+                )}
+              />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDraftHasProductsOnly((value) => !value)}
+            className={cn(
+              "flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-3.5 text-sm font-medium transition active:scale-[0.99]",
+              draftHasProductsOnly
+                ? "border-primary/35 bg-primary/5 text-foreground"
+                : "border-border bg-background text-muted-foreground",
+            )}
+          >
+            <span className="inline-flex items-center gap-2.5">
+              <span
+                className={cn(
+                  "flex size-8 shrink-0 items-center justify-center rounded-xl",
+                  draftHasProductsOnly ? "bg-primary/10" : "bg-muted",
                 )}
               >
-                <span className="inline-flex items-center gap-2.5">
-                  <span
-                    className={cn(
-                      "flex size-8 items-center justify-center rounded-xl",
-                      draftVerifiedOnly ? "bg-primary/10" : "bg-muted",
-                    )}
-                  >
-                    <BadgeCheck className="size-4 text-primary" />
-                  </span>
-                  فقط تأمین‌کنندگان تأییدشده
-                </span>
-                <span
-                  dir="ltr"
-                  className={cn(
-                    "relative h-5 w-9 rounded-full transition",
-                    draftVerifiedOnly ? "bg-primary" : "bg-muted",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition",
-                      draftVerifiedOnly && "translate-x-4",
-                    )}
-                  />
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDraftHasProductsOnly((value) => !value)}
+                <Package className="size-4 text-primary" />
+              </span>
+              <span className="text-right">{filterCopy.catalogLabel}</span>
+            </span>
+            <span
+              dir="ltr"
+              className={cn(
+                "relative h-5 w-9 shrink-0 rounded-full transition",
+                draftHasProductsOnly ? "bg-primary" : "bg-muted",
+              )}
+            >
+              <span
                 className={cn(
-                  "flex w-full items-center justify-between rounded-2xl border px-3.5 py-3.5 text-sm font-medium transition active:scale-[0.99]",
-                  draftHasProductsOnly
-                    ? "border-primary/35 bg-primary/5 text-foreground"
-                    : "border-border bg-background text-muted-foreground",
+                  "absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition",
+                  draftHasProductsOnly && "translate-x-4",
                 )}
-              >
-                <span className="inline-flex items-center gap-2.5">
-                  <span
-                    className={cn(
-                      "flex size-8 items-center justify-center rounded-xl",
-                      draftHasProductsOnly ? "bg-primary/10" : "bg-muted",
-                    )}
-                  >
-                    <Package className="size-4 text-primary" />
-                  </span>
-                  فقط دارای محصول
-                </span>
-                <span
-                  dir="ltr"
-                  className={cn(
-                    "relative h-5 w-9 rounded-full transition",
-                    draftHasProductsOnly ? "bg-primary" : "bg-muted",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition",
-                      draftHasProductsOnly && "translate-x-4",
-                    )}
-                  />
-                </span>
-              </button>
-            </div>
+              />
+            </span>
+          </button>
+        </div>
 
-            <div className="flex gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="flex-1 rounded-xl border border-border py-3 text-sm font-semibold text-muted-foreground transition hover:bg-muted/50 active:scale-[0.99]"
-              >
-                پاک کردن
-              </button>
-              <button
-                type="button"
-                onClick={applyFilters}
-                className="flex-[1.4] rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.99]"
-              >
-                اعمال فیلتر
-              </button>
-            </div>
-          </div>
-        </SheetContent>
-      </Sheet>
+        <div className="flex gap-2.5 pt-1" dir="rtl">
+          <button
+            type="button"
+            onClick={applyFilters}
+            className="flex-[1.4] rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.99]"
+          >
+            اعمال فیلتر
+          </button>
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="flex-1 rounded-xl border border-border py-3 text-sm font-semibold text-muted-foreground transition hover:bg-muted/50 active:scale-[0.99]"
+          >
+            پاک کردن
+          </button>
+        </div>
+      </BottomActionSheet>
     </div>
   );
 };

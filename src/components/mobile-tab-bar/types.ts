@@ -20,6 +20,7 @@ export interface HubAction {
   authRedirectHref?: string;
   badgeLabel?: string;
   disable?: boolean;
+  icon?: React.ReactNode;
 }
 
 export interface MobileTabBarProps {

@@ -97,7 +97,10 @@ import {
   normalizeSupplierRole,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import { parseSupplierCorrectionReason } from "@/features/suppliers/apply/supplier-correction.utils";
-import { Z_INDEX } from "@/constants";
+import {
+  MOBILE_FIXED_HEADER_PT,
+  MobileFixedPageHeader,
+} from "@/components/mobile-fixed-page-header.view";
 import { cn } from "@/lib/utils";
 
 const collectLeafCategories = (
@@ -415,7 +418,9 @@ export const SupplierApplyPageView = () => {
     if (profile?.phone) {
       form.setValue("contactPhone", profile.phone, { shouldValidate: true });
     } else if (parent.contactPhone) {
-      form.setValue("contactPhone", parent.contactPhone, { shouldValidate: true });
+      form.setValue("contactPhone", parent.contactPhone, {
+        shouldValidate: true,
+      });
     }
     if (parent.provinceId) form.setValue("provinceId", parent.provinceId);
     if (parent.cityId) form.setValue("cityId", parent.cityId);
@@ -433,7 +438,8 @@ export const SupplierApplyPageView = () => {
     if (parent.websiteUrl) form.setValue("websiteUrl", parent.websiteUrl);
     if (parent.instagramUrl) form.setValue("instagramUrl", parent.instagramUrl);
     if (parent.telegramUrl) form.setValue("telegramUrl", parent.telegramUrl);
-    if (parent.whatsappPhone) form.setValue("whatsappPhone", parent.whatsappPhone);
+    if (parent.whatsappPhone)
+      form.setValue("whatsappPhone", parent.whatsappPhone);
     setShellPrefilled(true);
   }, [
     applicationId,
@@ -504,7 +510,8 @@ export const SupplierApplyPageView = () => {
       ),
       specialtyProduct:
         applicationKind === "INPUTS"
-          ? (asStringList(payload?.interestTags ?? existing.interestTags)[0] ?? "")
+          ? (asStringList(payload?.interestTags ?? existing.interestTags)[0] ??
+            "")
           : "",
       coverageProvinceIds: asNumberList(
         payload?.coverageProvinceIds ?? existing.coverageProvinceIds,
@@ -761,30 +768,13 @@ export const SupplierApplyPageView = () => {
       className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28"
       dir="rtl"
     >
-      <header
-        className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-md border-b border-border bg-background/95 backdrop-blur"
-        style={{ zIndex: Z_INDEX.appHeader }}
-      >
-        <div className="flex items-center gap-3 px-4 py-3">
-          <button
-            type="button"
-            onClick={goBack}
-            className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
-            aria-label="بازگشت"
-          >
-            <ChevronRight className="size-5" />
-          </button>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-[15px] font-bold">
-              ثبت‌نام {BUSINESS_KIND_LABELS[applicationKind]}
-            </h1>
-            <p className="text-[11px] text-muted-foreground">
-              مرحله {(stepIndex + 1).toLocaleString("fa-IR")} از{" "}
-              {SUPPLIER_APPLY_STEPS.length.toLocaleString("fa-IR")} ·{" "}
-              {currentStep.label}
-            </p>
-          </div>
-        </div>
+      <MobileFixedPageHeader
+        title={`ثبت‌نام ${BUSINESS_KIND_LABELS[applicationKind]}`}
+        subtitle={`مرحله ${(stepIndex + 1).toLocaleString("fa-IR")} از ${SUPPLIER_APPLY_STEPS.length.toLocaleString("fa-IR")} · ${currentStep.label}`}
+        onBack={goBack}
+      />
+
+      <div className={MOBILE_FIXED_HEADER_PT}>
         <div className="flex gap-1 px-4 pb-3">
           {SUPPLIER_APPLY_STEPS.map((step, index) => (
             <div
@@ -796,8 +786,6 @@ export const SupplierApplyPageView = () => {
             />
           ))}
         </div>
-      </header>
-      <div className="h-21" aria-hidden />
 
       {existing?.status === "REJECTED" ||
       existing?.status === "CHANGES_REQUESTED" ? (
@@ -1466,6 +1454,7 @@ export const SupplierApplyPageView = () => {
           </footer>
         </form>
       </Form>
+      </div>
 
       <ProductLocationSheet
         open={locationSheetOpen}
@@ -1500,22 +1489,8 @@ const StatusScreen = ({
   children: ReactNode;
 }) => (
   <div className="mx-auto min-h-dvh w-full max-w-md bg-background" dir="rtl">
-    <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
-      <div className="flex items-center gap-3 px-4 py-3">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
-        >
-          <ChevronRight className="size-5" />
-        </button>
-        <div>
-          <h1 className="text-[15px] font-bold">{title}</h1>
-          <p className="text-[11px] text-muted-foreground">{subtitle}</p>
-        </div>
-      </div>
-    </header>
-    <div className="pb-10">{children}</div>
+    <MobileFixedPageHeader title={title} subtitle={subtitle} onBack={onBack} />
+    <div className={cn("pb-10", MOBILE_FIXED_HEADER_PT)}>{children}</div>
   </div>
 );
 

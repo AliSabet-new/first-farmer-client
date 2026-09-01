@@ -6,7 +6,13 @@ import { Check, ChevronRight, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+import { useNavigateBack } from "@/hooks/use-navigate-back";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import {
+  MOBILE_FIXED_HEADER_PT,
+  MobileFixedPageHeader,
+} from "@/components/mobile-fixed-page-header.view";
 import { Form } from "@/components/ui/form";
 import type { MarketplaceRequest } from "@/features/businesses/types";
 import { PRICE_UNIT_LABELS } from "@/features/businesses/utils/marketplace-labels.utils";
@@ -25,7 +31,6 @@ import {
 } from "@/features/marketplace/components/supply-request-form.shared";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
-import { cn } from "@/lib/utils";
 
 export const SupplyRequestPageView = ({
   stack = "PRODUCT",
@@ -51,9 +56,7 @@ export const SupplyRequestPageView = ({
     useState<MarketplaceRequest | null>(null);
   const redirectedToSignInRef = useRef(false);
 
-  const backToHub = () => {
-    router.replace(copy.hubPath);
-  };
+  const backToHub = useNavigateBack(copy.hubPath);
 
   const form = useForm<SupplyRequestFormValues>({
     defaultValues: createSupplyRequestDefaultValues(stack),
@@ -175,7 +178,9 @@ export const SupplyRequestPageView = ({
 
           <div className="mt-10 space-y-3 border-t border-border pt-6 text-sm">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-muted-foreground">{copy.successItemLabel}</span>
+              <span className="text-muted-foreground">
+                {copy.successItemLabel}
+              </span>
               <span className="font-medium">{submittedRequest.title}</span>
             </div>
             {submittedRequest.quantity ? (
@@ -243,27 +248,17 @@ export const SupplyRequestPageView = ({
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md bg-background" dir="rtl">
-      <header className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-md border-b border-border bg-background/95 backdrop-blur">
-        <div className="flex items-center gap-2 px-4 py-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="shrink-0"
-            onClick={backToHub}
-            aria-label="بازگشت"
-          >
-            <ChevronRight className="size-5" />
-          </Button>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-base font-bold">{copy.pageTitle}</h1>
-            <p className="text-xs text-muted-foreground">{copy.pageSubtitle}</p>
-          </div>
-        </div>
-      </header>
+      <MobileFixedPageHeader
+        title={copy.pageTitle}
+        subtitle={copy.pageSubtitle}
+        onBack={backToHub}
+      />
 
       <Form {...form}>
-        <form onSubmit={onSubmit} className="space-y-5 px-4 pb-28 pt-24">
+        <form
+          onSubmit={onSubmit}
+          className={cn("space-y-5 px-4 pb-28", MOBILE_FIXED_HEADER_PT)}
+        >
           <SupplyRequestFormFields
             form={form}
             stack={stack}

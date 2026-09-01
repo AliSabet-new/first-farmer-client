@@ -22,7 +22,11 @@ export const useMyListings = (kind: BusinessKind, enabled = true) => {
         listingOwnerPath(kind),
         { params: { page: 0, limit: 50 } },
       );
-      return response.data?.data ?? [];
+      const items = response.data?.data ?? [];
+      return {
+        items,
+        total: response.data?.pagination?.total ?? items.length,
+      };
     },
   });
 };

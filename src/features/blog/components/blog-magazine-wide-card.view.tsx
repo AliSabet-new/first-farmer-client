@@ -4,11 +4,12 @@ import Link from "next/link";
 import { ChevronLeft, Clock } from "lucide-react";
 import { Image } from "@/components/app-image";
 
-import { blogPostDetailPath } from "@/features/blog/api/blog.utils";
+import { blogTagPath } from "@/features/blog/api/blog.utils";
 import type { BlogPostItem } from "@/features/blog/api/blog.types";
 
 type BlogMagazineWideCardProps = {
   post: BlogPostItem;
+  tagSlug: string;
   tagLabel: string;
   ctaLabel?: string;
 };
@@ -18,6 +19,7 @@ const toFaDigits = (value: number) =>
 
 export const BlogMagazineWideCard = ({
   post,
+  tagSlug,
   tagLabel,
   ctaLabel = "مشاهده تجربه",
 }: BlogMagazineWideCardProps) => {
@@ -25,7 +27,7 @@ export const BlogMagazineWideCard = ({
 
   return (
     <article className="group relative h-[180px] overflow-hidden rounded-xl shadow-sm">
-      <Link href={blogPostDetailPath(post.id)} className="absolute inset-0 block">
+      <Link href={blogTagPath(tagSlug)} className="absolute inset-0 block">
         {post.coverImageUrl ? (
           <Image
             src={post.coverImageUrl}

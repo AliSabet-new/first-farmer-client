@@ -71,15 +71,6 @@ export type BusinessFollowingListApiResponse = {
   };
 };
 
-export type BusinessFollowCheckApiResponse = {
-  status: string;
-  message: string;
-  data: {
-    followingBusinessIds: number[];
-    followingByBusinessId: Record<string, boolean>;
-  };
-};
-
 export type BusinessFollowToggleApiResponse = {
   status: string;
   message: string;

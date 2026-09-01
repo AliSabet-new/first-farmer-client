@@ -39,7 +39,7 @@ export const BusinessIncomingInquiriesSection = ({
         </span>
         <p className="mt-3 text-[13px] text-muted-foreground">استعلام دریافتی ندارید</p>
         <p className="mx-auto mt-1 max-w-xs text-[11px] leading-5 text-muted-foreground/80">
-          وقتی خریداران روی محصولات این کسب‌وکار استعلام قیمت بزنند، اینجا دیده می‌شود.
+          وقتی خریداران روی {kind === "INPUTS" ? "نهاده‌های" : "محصولات"} این کسب‌وکار استعلام قیمت بزنند، اینجا دیده می‌شود.
         </p>
       </div>
     );

@@ -9,6 +9,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ChevronRight, Loader2, Tag, Trash2 } from "lucide-react";
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
+import {
+  MOBILE_FIXED_HEADER_PT,
+  MobileFixedPageHeader,
+} from "@/components/mobile-fixed-page-header.view";
 import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,6 +62,7 @@ import { useCreateSupplierProduct } from "@/features/supplier-products/create/ap
 import { useUpdateSupplierProduct } from "@/features/supplier-products/create/api/use-update-supplier-product.api";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import { SupplierListingDeleteDialog } from "@/features/supplier-products/components/supplier-listing-delete-dialog.view";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { navigateReplaceTo } from "@/lib/navigation-history";
 import { cn } from "@/lib/utils";
 
@@ -70,15 +75,19 @@ export type SupplierProductCreatePageViewProps = {
 const selectClassName =
   "flex h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-const SUPPLIER_UNIT_SELECT_OPTIONS = SUPPLIER_PRODUCT_UNIT_OPTIONS.map((option) => ({
-  id: option.value,
-  label: option.label,
-}));
+const SUPPLIER_UNIT_SELECT_OPTIONS = SUPPLIER_PRODUCT_UNIT_OPTIONS.map(
+  (option) => ({
+    id: option.value,
+    label: option.label,
+  }),
+);
 
-const INPUTS_UNIT_SELECT_OPTIONS = INPUTS_SUPPLIER_UNIT_OPTIONS.map((option) => ({
-  id: option.value,
-  label: option.label,
-}));
+const INPUTS_UNIT_SELECT_OPTIONS = INPUTS_SUPPLIER_UNIT_OPTIONS.map(
+  (option) => ({
+    id: option.value,
+    label: option.label,
+  }),
+);
 
 export const SupplierProductCreatePageView = ({
   editProductId,
@@ -94,9 +103,13 @@ export const SupplierProductCreatePageView = ({
   const kind: BusinessKind = kindProp ?? kindParam;
   const copy = SUPPLIER_LISTING_COPY[kind];
   const unitSelectOptions =
-    kind === "INPUTS" ? INPUTS_UNIT_SELECT_OPTIONS : SUPPLIER_UNIT_SELECT_OPTIONS;
+    kind === "INPUTS"
+      ? INPUTS_UNIT_SELECT_OPTIONS
+      : SUPPLIER_UNIT_SELECT_OPTIONS;
   const unitPickerOptions =
-    kind === "INPUTS" ? INPUTS_SUPPLIER_UNIT_OPTIONS : SUPPLIER_PRODUCT_UNIT_OPTIONS;
+    kind === "INPUTS"
+      ? INPUTS_SUPPLIER_UNIT_OPTIONS
+      : SUPPLIER_PRODUCT_UNIT_OPTIONS;
   const businessId =
     businessIdProp && businessIdProp > 0
       ? businessIdProp
@@ -111,10 +124,15 @@ export const SupplierProductCreatePageView = ({
   );
   const { data: categories = [], isLoading: categoriesLoading } =
     useProductCategories(copy.categoryDomain, { enabled: kind === "PRODUCT" });
-  const { data: editData, isLoading: editLoading, isError: editLoadError } = useMySupplierProduct(
-    editProductId ?? 0,
-    { businessId, kind, enabled: isEditMode },
-  );
+  const {
+    data: editData,
+    isLoading: editLoading,
+    isError: editLoadError,
+  } = useMySupplierProduct(editProductId ?? 0, {
+    businessId,
+    kind,
+    enabled: isEditMode,
+  });
   const { mutate: createProduct, isPending: isCreating } =
     useCreateSupplierProduct();
   const { mutate: updateProduct, isPending: isUpdating } =
@@ -123,16 +141,14 @@ export const SupplierProductCreatePageView = ({
 
   const manageHref = useMemo(() => {
     const target = businessId ?? editData?.businessId;
-    return target ? buildBusinessManageHref(target, kind) : "/profile/business";
+    return target
+      ? buildBusinessManageHref(target, kind, "catalog")
+      : "/profile/business";
   }, [businessId, editData?.businessId, kind]);
 
   const resolvedBusinessId = businessId ?? editData?.businessId ?? 0;
 
-  const exitToManage = useCallback(() => {
-    navigateReplaceTo(router, manageHref, {
-      dropPathPattern: /^\/supplier-products\//,
-    });
-  }, [manageHref, router]);
+  const exitToManage = useNavigateBack(manageHref);
 
   const {
     stepIndex,
@@ -193,7 +209,10 @@ export const SupplierProductCreatePageView = ({
 
   const watchedValues = form.watch();
   const priceUnit = useWatch({ control: form.control, name: "priceUnit" });
-  const minOrderUnit = useWatch({ control: form.control, name: "minOrderUnit" });
+  const minOrderUnit = useWatch({
+    control: form.control,
+    name: "minOrderUnit",
+  });
   const canProceed =
     !videoUploadBusy &&
     isSupplierProductStepReady(
@@ -213,7 +232,9 @@ export const SupplierProductCreatePageView = ({
     const minOrderQty = editData.minOrderQty
       ? Number(editData.minOrderQty)
       : undefined;
-    const basePrice = editData.basePrice ? Number(editData.basePrice) : undefined;
+    const basePrice = editData.basePrice
+      ? Number(editData.basePrice)
+      : undefined;
 
     form.reset({
       title: editData.title ?? "",
@@ -246,15 +267,19 @@ export const SupplierProductCreatePageView = ({
       grade: editData.grade ?? "",
       originRegion: editData.originRegion ?? "",
       moistureNotes: editData.moistureNotes ?? "",
-      activityCategory: (editData.activityCategory as CreateSupplierProductFormValues["activityCategory"]) ?? "",
+      activityCategory:
+        (editData.activityCategory as CreateSupplierProductFormValues["activityCategory"]) ??
+        "",
       brand: editData.brand ?? "",
-      originType: (editData.originType as CreateSupplierProductFormValues["originType"]) ?? "",
+      originType:
+        (editData.originType as CreateSupplierProductFormValues["originType"]) ??
+        "",
       itemCondition:
-        (editData.itemCondition as CreateSupplierProductFormValues["itemCondition"]) ?? "",
+        (editData.itemCondition as CreateSupplierProductFormValues["itemCondition"]) ??
+        "",
       packSize: editData.packSize ?? "",
       specs: { ...EMPTY_INPUTS_SPECS, ...(editData.specs ?? {}) },
-      status:
-        editData.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
+      status: editData.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
     });
 
     const category = findCategoryInTree(categories, editData.categoryId ?? 0);
@@ -807,7 +832,9 @@ export const SupplierProductCreatePageView = ({
                 render={({ field }) => (
                   <FormItem>
                     <div className="flex items-center justify-between rounded-2xl border border-border bg-background px-4 py-3">
-                      <p className="text-sm font-medium">{copy.showcaseLabel}</p>
+                      <p className="text-sm font-medium">
+                        {copy.showcaseLabel}
+                      </p>
                       <FormControl>
                         <Switch
                           checked={field.value === "ACTIVE"}
@@ -864,31 +891,20 @@ export const SupplierProductCreatePageView = ({
       className="relative mx-auto min-h-dvh w-full max-w-md bg-muted/30 pb-28"
       dir="rtl"
     >
-      <header className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-md border-b border-border bg-background/95 backdrop-blur">
-        <div className="flex items-center gap-2 px-4 py-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="shrink-0"
-            onClick={goBack}
-          >
-            <ChevronRight className="size-5" />
-          </Button>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-base font-bold">
-              {isEditMode ? copy.editTitle : copy.pageTitle}
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              مرحله {stepIndex + 1} از {CREATE_SUPPLIER_PRODUCT_STEPS.length} —{" "}
-              {currentStep.label}
-            </p>
-          </div>
+      <MobileFixedPageHeader
+        title={isEditMode ? copy.editTitle : copy.pageTitle}
+        onBack={goBack}
+        right={
           <Button type="button" variant="ghost" size="sm" asChild>
             <Link href={manageHref}>انصراف</Link>
           </Button>
-        </div>
+        }
+      />
 
+      <div className={MOBILE_FIXED_HEADER_PT}>
+        <p className="px-4 text-xs text-muted-foreground">
+          مرحله {stepIndex + 1} از {CREATE_SUPPLIER_PRODUCT_STEPS.length} — {currentStep.label}
+        </p>
         <div className="flex gap-1.5 px-4 pb-3">
           {CREATE_SUPPLIER_PRODUCT_STEPS.map((step, index) => (
             <div
@@ -900,15 +916,12 @@ export const SupplierProductCreatePageView = ({
             />
           ))}
         </div>
-      </header>
 
       <Form {...form}>
         <form
           onSubmit={onFormSubmit}
-          className="space-y-4 px-4 pb-5 pt-[5.75rem]"
+          className="space-y-4 px-4 pb-5"
         >
-         
-
           {renderStepContent(currentStep.id)}
 
           <div className="sticky bottom-0 -mx-4 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
@@ -988,7 +1001,11 @@ export const SupplierProductCreatePageView = ({
           open={categorySheetOpen}
           onOpenChange={setCategorySheetOpen}
           categories={categories}
-          value={form.watch("categoryId") && form.watch("categoryId")! > 0 ? form.watch("categoryId")! : null}
+          value={
+            form.watch("categoryId") && form.watch("categoryId")! > 0
+              ? form.watch("categoryId")!
+              : null
+          }
           loading={categoriesLoading}
           openToBrowse
           onChange={(categoryId, label) => {
@@ -997,6 +1014,7 @@ export const SupplierProductCreatePageView = ({
           }}
         />
       ) : null}
+      </div>
     </div>
   );
 };

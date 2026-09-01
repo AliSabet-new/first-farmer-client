@@ -14,6 +14,10 @@ import {
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import {
+  MOBILE_FIXED_HEADER_PT,
+  MobileFixedPageHeader,
+} from "@/components/mobile-fixed-page-header.view";
 import { Form } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBusinessBySlug } from "@/features/businesses/api/use-business-by-slug.api";
@@ -23,6 +27,7 @@ import type {
 } from "@/features/businesses/types";
 import { resolveBusinessDisplayName } from "@/features/businesses/utils/business-display-name";
 import { useCreateMarketplaceRequest } from "@/features/marketplace/api/use-marketplace.api";
+import { useNavigateBack } from "@/hooks/use-navigate-back";
 import type { SupplyStack } from "@/features/marketplace/api/use-marketplace.api";
 import {
   SupplyRequestFormFields,
@@ -81,9 +86,9 @@ export const DirectSupplyRequestPageView = ({
     useState<MarketplaceRequest | null>(null);
   const redirectedToSignInRef = useRef(false);
 
-  const backToProfile = () => {
-    router.replace(stack === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`);
-  };
+  const profileHref =
+    stack === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`;
+  const backToProfile = useNavigateBack(profileHref);
 
   const selectedProduct = useMemo(() => {
     const title = searchParams.get("title")?.trim() || "";
@@ -183,7 +188,9 @@ export const DirectSupplyRequestPageView = ({
   useEffect(() => {
     if (!business || businessLoading) return;
     if (isEquipmentBusiness) {
-      router.replace(stack === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`);
+      router.replace(
+        stack === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`,
+      );
     }
   }, [business, businessLoading, isEquipmentBusiness, router, slug]);
 
@@ -197,7 +204,10 @@ export const DirectSupplyRequestPageView = ({
         customActiveDaysInput,
         visibility: "DIRECT",
         targetBusinessId: business.id,
-        listingId: selectedProduct?.id && selectedProduct.id > 0 ? selectedProduct.id : undefined,
+        listingId:
+          selectedProduct?.id && selectedProduct.id > 0
+            ? selectedProduct.id
+            : undefined,
         stack,
         referenceImage,
       });
@@ -259,7 +269,9 @@ export const DirectSupplyRequestPageView = ({
         <Button
           variant="outline"
           className="mt-4"
-          onClick={() => router.push(stack === "INPUTS" ? "/inputs" : "/suppliers")}
+          onClick={() =>
+            router.push(stack === "INPUTS" ? "/inputs" : "/suppliers")
+          }
         >
           بازگشت به فهرست
         </Button>
@@ -321,31 +333,17 @@ export const DirectSupplyRequestPageView = ({
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md bg-background" dir="rtl">
-      <header className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-md border-b border-border bg-background/95 backdrop-blur">
-        <div className="flex items-center gap-2 px-4 py-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="shrink-0"
-            onClick={backToProfile}
-            aria-label="بازگشت"
-          >
-            <ChevronRight className="size-5" />
-          </Button>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-base font-bold">
-              درخواست از {businessName}
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              {copy.directSubtitle}
-            </p>
-          </div>
-        </div>
-      </header>
+      <MobileFixedPageHeader
+        title={`درخواست از ${businessName}`}
+        subtitle={copy.directSubtitle}
+        onBack={backToProfile}
+      />
 
       <Form {...form}>
-        <form onSubmit={onSubmit} className="space-y-5 px-4 pb-28 pt-[4.75rem]">
+        <form
+          onSubmit={onSubmit}
+          className={cn("space-y-5 px-4 pb-28", MOBILE_FIXED_HEADER_PT)}
+        >
           <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
             <div className="flex items-center gap-3">
               <div className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-primary/15">

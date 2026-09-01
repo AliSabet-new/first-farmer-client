@@ -13,10 +13,7 @@ import { useIncomingMarketplaceRequests } from "@/features/marketplace/api/use-m
 import { MarketplaceRequestCard } from "@/features/marketplace/components/marketplace-request-card.view";
 import { SupplierRfpCreditsCard } from "@/features/marketplace/supplier-rfp-credits-card.view";
 import { buildRequestDetailHref } from "@/features/marketplace/marketplace-urls.utils";
-import {
-  isMarketplaceRequestExpired,
-  toQuantityNumber,
-} from "@/features/marketplace/marketplace-request.utils";
+import { filterIncomingSupplierRfpItems } from "@/features/marketplace/marketplace-request.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { buildBusinessManageHref } from "@/features/businesses/business-kind";
 
@@ -51,20 +48,8 @@ export const BusinessIncomingRequestsSection = ({
   } | null>(null);
 
   const items = useMemo(() => {
-    const myUserId = profile?.id;
     const rows = incomingQuery.data?.items ?? [];
-    return [...rows]
-      .filter((row) => {
-        if (row.kind === "PRICE_INQUIRY" || row.requestKind === "PRICE_INQUIRY") return false;
-        if (myUserId != null && row.requesterUserId === myUserId) return false;
-        // Only actionable open RFPs — hide expired / fulfilled / closed.
-        if (row.status !== "OPEN") return false;
-        if (isMarketplaceRequestExpired(row.expiresAt)) return false;
-        const requested = toQuantityNumber(row.quantity);
-        const remaining = toQuantityNumber(row.remainingQuantity);
-        if (requested > 0 && remaining <= 0) return false;
-        return true;
-      })
+    return [...filterIncomingSupplierRfpItems(rows, profile?.id)]
       .sort((a, b) => {
         const boost =
           promoScore(b.promotionTier, b.pinUntil, b.quickUntil) -

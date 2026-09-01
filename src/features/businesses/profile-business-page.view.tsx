@@ -4,8 +4,6 @@ import Link from "next/link";
 import { useMemo } from "react";
 import {
   Building2,
-  ChevronLeft,
-  ChevronRight,
   ClipboardList,
   ExternalLink,
   Receipt,
@@ -14,6 +12,10 @@ import {
 
 import { Image } from "@/components/app-image";
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
+import {
+  MOBILE_FIXED_HEADER_PT,
+  MobileFixedPageHeader,
+} from "@/components/mobile-fixed-page-header.view";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
@@ -36,7 +38,6 @@ import type {
 } from "@/features/businesses/types";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { cn } from "@/lib/utils";
-import { Z_INDEX } from "@/constants";
 
 const CATEGORY_APPLY_OPTIONS = APPLY_KIND_OPTIONS.map((option) => ({
   category: option.kind as BusinessKind,
@@ -115,8 +116,8 @@ export const ProfileBusinessPageView = () => {
         className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28"
         dir="rtl"
       >
-        <PageHeader title="کسب‌وکارهای من" onBack={goBack} />
-        <div className="space-y-4 px-4 pb-6 pt-[calc(4.25rem+1.5rem)]">
+        <MobileFixedPageHeader title="کسب‌وکارهای من" onBack={goBack} centerTitle />
+        <div className={cn(MOBILE_FIXED_HEADER_PT, "space-y-4 px-4 pb-6")}>
           <div className="rounded-2xl border border-dashed border-border/70 bg-card px-5 py-8 text-center shadow-sm">
             <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Building2 className="size-6" />
@@ -148,23 +149,23 @@ export const ProfileBusinessPageView = () => {
       className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28"
       dir="rtl"
     >
-      <PageHeader title="کسب‌وکارهای من" onBack={goBack} />
+      <MobileFixedPageHeader title="کسب‌وکارهای من" onBack={goBack} centerTitle />
 
-      <div className="space-y-6 px-4 pb-5 pt-[calc(4.25rem+1rem)]">
+      <div className={cn(MOBILE_FIXED_HEADER_PT, "space-y-6 px-4 pb-5")}>
         {kindRows.length > 0 && shell ? (
           <MenuSection title="کسب‌وکارهای من">
             {kindRows.map((row) => {
               const child = row.kind === "PRODUCT" ? hub?.product : hub?.inputs;
               return (
-              <BusinessKindRow
-                key={row.kind}
-                kind={row.kind}
-                status={row.status}
-                shell={shell}
-                child={child}
-                tradeName={resolveKindTradeName(child)}
-              />
-            );
+                <BusinessKindRow
+                  key={row.kind}
+                  kind={row.kind}
+                  status={row.status}
+                  shell={shell}
+                  child={child}
+                  tradeName={resolveKindTradeName(child)}
+                />
+              );
             })}
           </MenuSection>
         ) : null}
@@ -185,34 +186,6 @@ export const ProfileBusinessPageView = () => {
     </div>
   );
 };
-
-const PageHeader = ({
-  title,
-  onBack,
-}: {
-  title: string;
-  onBack: () => void;
-}) => (
-  <header
-    className="fixed inset-x-0 top-0 z-20 mx-auto w-full max-w-md border-b border-border/70 bg-background/95 backdrop-blur"
-    style={{ zIndex: Z_INDEX.appHeader }}
-  >
-    <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-      <button
-        type="button"
-        onClick={onBack}
-        className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
-        aria-label="بازگشت"
-      >
-        <ChevronRight className="size-5" />
-      </button>
-      <h1 className="min-w-0 truncate text-center text-[15px] font-bold">
-        {title}
-      </h1>
-      <span className="size-9 shrink-0" aria-hidden />
-    </div>
-  </header>
-);
 
 const MenuSection = ({
   title,
@@ -308,8 +281,7 @@ const BusinessKindRow = ({
             <BusinessStatusBadge status={status} />
           </div>
           <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
-            {BUSINESS_KIND_LABELS[kind]}
-            {location ? ` · ${location}` : ""}
+            {location || "مدیریت کسب‌وکار"}
           </span>
         </div>
         <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
@@ -362,7 +334,7 @@ const ApplicationRow = ({
       <div className="min-w-0 flex-1 text-right">
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           <span className="text-[13px] font-semibold">
-            {BUSINESS_KIND_LABELS[kind]}
+            {application.displayName?.trim() || "درخواست کسب‌وکار"}
           </span>
           <AdminApprovalBadge status={application.status} />
         </div>

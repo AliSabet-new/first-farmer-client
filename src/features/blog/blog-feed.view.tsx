@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
 import { Loader2, Search } from "lucide-react";
 
@@ -15,6 +16,7 @@ import { BlogSearchHeader } from "@/features/blog/components/blog-search-header.
 import { BlogTagPageView } from "@/features/blog/blog-tag-page.view";
 
 export const BlogFeedView = () => {
+  const searchParams = useSearchParams();
   const [searchParam, setSearchParam] = useQueryState(
     "q",
     parseAsString.withDefault(""),
@@ -36,7 +38,8 @@ export const BlogFeedView = () => {
   const [headerHeight, setHeaderHeight] = useState(56);
 
   const { data: tags = [], isLoading: tagsLoading } = useBlogTags();
-  const selectedTagSlug = tagParam?.trim() || null;
+  // URL is source of truth — nuqs can lag behind Next.js Link navigations on /blog.
+  const selectedTagSlug = searchParams.get("tag")?.trim() || tagParam?.trim() || null;
 
   const activeSearch = searchParam.trim();
   const isSearchMode = searchFocused || Boolean(activeSearch);
@@ -130,7 +133,7 @@ export const BlogFeedView = () => {
   }
 
   if (selectedTagSlug) {
-    return <BlogTagPageView slug={selectedTagSlug} />;
+    return <BlogTagPageView key={selectedTagSlug} slug={selectedTagSlug} />;
   }
 
   return (

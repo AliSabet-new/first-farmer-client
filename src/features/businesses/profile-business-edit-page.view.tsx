@@ -7,6 +7,10 @@ import { ChevronRight, Loader2, MapPin } from "lucide-react";
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
 import {
+  MOBILE_FIXED_HEADER_PT,
+  MobileFixedPageHeader,
+} from "@/components/mobile-fixed-page-header.view";
+import {
   coverageNotesFromProvinceIds,
   provinceIdsFromCoverageNotes,
 } from "@/components/province-multi-select";
@@ -32,8 +36,16 @@ import { ProductMapPicker } from "@/features/products/create/components/product-
 import type { ListingVideo } from "@/features/video/api/video.types";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
-import { buildBusinessManageHref, resolveKindGallery, resolveKindLogoSource, resolveKindTradeName, resolveKindVideo, type BusinessKind } from "@/features/businesses/business-kind";
+import {
+  buildBusinessManageHref,
+  resolveKindGallery,
+  resolveKindLogoSource,
+  resolveKindTradeName,
+  resolveKindVideo,
+  type BusinessKind,
+} from "@/features/businesses/business-kind";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import { cn } from "@/lib/utils";
 
 export type ProfileBusinessEditPageViewProps = {
   businessId: number;
@@ -95,9 +107,9 @@ export const ProfileBusinessEditPageView = ({
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
   const [videoPublicId, setVideoPublicId] = useState<string | null>(null);
   const [initialVideo, setInitialVideo] = useState<ListingVideo | null>(null);
-  const [initialVideoPublicId, setInitialVideoPublicId] = useState<string | null>(
-    null,
-  );
+  const [initialVideoPublicId, setInitialVideoPublicId] = useState<
+    string | null
+  >(null);
   const [videoBusy, setVideoBusy] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
 
@@ -120,12 +132,8 @@ export const ProfileBusinessEditPageView = ({
     setWhatsappPhone(shell.whatsappPhone ?? "");
     setWebsiteUrl(shell.websiteUrl ?? "");
     setAddressLine(shell.addressLine ?? shell.address ?? "");
-    setLatitude(
-      shell.latitude != null ? Number(shell.latitude) : undefined,
-    );
-    setLongitude(
-      shell.longitude != null ? Number(shell.longitude) : undefined,
-    );
+    setLatitude(shell.latitude != null ? Number(shell.latitude) : undefined);
+    setLongitude(shell.longitude != null ? Number(shell.longitude) : undefined);
     setExistingLogoUrl(
       resolveStorageUrl(resolveKindLogoSource(child)) ||
         resolveKindLogoSource(child) ||
@@ -166,7 +174,10 @@ export const ProfileBusinessEditPageView = ({
       setCoverageProvinceIds(fromChildIds);
       return;
     }
-    const fromNotes = provinceIdsFromCoverageNotes(child.coverageNotes ?? "", provinces);
+    const fromNotes = provinceIdsFromCoverageNotes(
+      child.coverageNotes ?? "",
+      provinces,
+    );
     if (fromNotes.length > 0) setCoverageProvinceIds(fromNotes);
   }, [shell, child, coverageProvinceIds.length, prefilled, provinces]);
 
@@ -258,33 +269,18 @@ export const ProfileBusinessEditPageView = ({
       className="relative mx-auto min-h-dvh w-full max-w-md bg-muted/30 pb-28"
       dir="rtl"
     >
-      <header className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-md border-b border-border bg-background/95 backdrop-blur">
-        <div className="flex items-center gap-2 px-4 py-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="shrink-0"
-            onClick={goBack}
-          >
-            <ChevronRight className="size-5" />
-          </Button>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-base font-bold">ویرایش کسب‌وکار</h1>
-            <p className="truncate text-xs text-muted-foreground">
-              {name || resolveKindTradeName(child)}
-            </p>
-          </div>
+      <MobileFixedPageHeader
+        title="ویرایش کسب‌وکار"
+        subtitle={name || resolveKindTradeName(child)}
+        onBack={goBack}
+        right={
           <Button type="button" variant="ghost" size="sm" onClick={goBack}>
             انصراف
           </Button>
-        </div>
-      </header>
+        }
+      />
 
-      <form
-        onSubmit={onSubmit}
-        className="space-y-4 px-4 pb-5 pt-[4.5rem]"
-      >
+      <form onSubmit={onSubmit} className={cn("space-y-4 px-4 pb-5", MOBILE_FIXED_HEADER_PT)}>
         <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
           <div>
             <label className="text-[13px] font-medium">نام کسب‌وکار</label>
@@ -321,8 +317,12 @@ export const ProfileBusinessEditPageView = ({
 
         <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
           <div>
-            <p className="text-[13px] font-medium">شبکه‌های اجتماعی و وب‌سایت</p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">همه موارد اختیاری هستند.</p>
+            <p className="text-[13px] font-medium">
+              شبکه‌های اجتماعی و وب‌سایت
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              همه موارد اختیاری هستند.
+            </p>
           </div>
           <div>
             <label className="text-[13px] font-medium">اینستاگرام</label>
@@ -347,7 +347,9 @@ export const ProfileBusinessEditPageView = ({
             />
           </div>
           <div>
-            <label className="text-[13px] font-medium">واتساپ (اگر متفاوت است)</label>
+            <label className="text-[13px] font-medium">
+              واتساپ (اگر متفاوت است)
+            </label>
             <Input
               className="mt-1 rounded-xl"
               dir="ltr"

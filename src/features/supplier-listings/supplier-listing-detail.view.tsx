@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ChevronLeft,
-  ChevronRight,
   HelpCircle,
   MapPin,
   Scale,
@@ -15,6 +14,10 @@ import {
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import {
+  MOBILE_FIXED_HEADER_PT,
+  MobileFixedPageHeader,
+} from "@/components/mobile-fixed-page-header.view";
 import { Image } from "@/components/app-image";
 import {
   buildBusinessPublicHref,
@@ -65,7 +68,11 @@ export const SupplierListingDetailView = ({
   const businessHref = buildBusinessPublicHref(slug, kind);
   const detailPath = buildSupplierListingDetailHref(slug, listingId, kind);
   const goBack = useNavigateBack(businessHref);
-  const { data: listing, isLoading, isError } = useSupplierListingDetail(kind, listingId, slug);
+  const {
+    data: listing,
+    isLoading,
+    isError,
+  } = useSupplierListingDetail(kind, listingId, slug);
   const reviewsResource = supplierListingReviewsResource(kind);
   const [inquiryOpen, setInquiryOpen] = useState(false);
 
@@ -106,12 +113,16 @@ export const SupplierListingDetailView = ({
   }, [listing]);
 
   const specLine = listing ? buildSupplierListingSpecLine(listing) : "";
-  const parsedSpecs = useMemo(() => parseSupplierListingSpecLine(specLine), [specLine]);
+  const parsedSpecs = useMemo(
+    () => parseSupplierListingSpecLine(specLine),
+    [specLine],
+  );
   const tiles = listing ? buildSupplierListingTiles(listing) : [];
   const priceLabel = listing ? buildSupplierListingPriceLabel(listing) : null;
   const copy = supplyRequestCopy(kind);
 
-  const minOrderValue = tiles.find((tile) => tile.id === "minOrder")?.value ?? null;
+  const minOrderValue =
+    tiles.find((tile) => tile.id === "minOrder")?.value ?? null;
 
   const specEntries = useMemo(
     () => [
@@ -125,7 +136,10 @@ export const SupplierListingDetailView = ({
 
   const locationLabel = useMemo(() => {
     if (!listing) return null;
-    const parts = [listing.business.cityName, listing.business.provinceName].filter(Boolean);
+    const parts = [
+      listing.business.cityName,
+      listing.business.provinceName,
+    ].filter(Boolean);
     return parts.length > 0 ? parts.join("، ") : null;
   }, [listing]);
 
@@ -164,7 +178,8 @@ export const SupplierListingDetailView = ({
     );
   }
 
-  const businessLogo = resolveStorageUrl(listing.business.logoUrl) ?? listing.business.logoUrl;
+  const businessLogo =
+    resolveStorageUrl(listing.business.logoUrl) ?? listing.business.logoUrl;
   const stackLabel = kind === "INPUTS" ? "نهاده کشاورزی" : "محصول کشاورزی";
 
   return (
@@ -172,29 +187,21 @@ export const SupplierListingDetailView = ({
       className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-background pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] select-none"
       dir="rtl"
     >
-      <header className="fixed inset-x-0 top-0 z-50 mx-auto w-full max-w-md border-b border-border/50 bg-background p-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={goBack}
-            className="rounded-full p-1 transition active:bg-muted/60"
-            aria-label="بازگشت"
-          >
-            <ChevronRight className="size-6" />
-          </button>
-
+      <MobileFixedPageHeader
+        onBack={goBack}
+        right={
           <button
             type="button"
             onClick={() => void handleShare()}
-            className="rounded-full p-2 transition active:bg-muted/60"
+            className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
             aria-label="اشتراک‌گذاری"
           >
-            <Share2 className="size-[1.15rem]" />
+            <Share2 className="size-5" />
           </button>
-        </div>
-      </header>
+        }
+      />
 
-      <div className="pt-[calc(3rem+env(safe-area-inset-top,0px))]">
+      <div className={MOBILE_FIXED_HEADER_PT}>
         <SupplierListingGallery listing={listing} />
       </div>
 
@@ -231,7 +238,10 @@ export const SupplierListingDetailView = ({
       <section className="px-4 py-4">
         <div className="overflow-hidden rounded-2xl border border-border/60 bg-background shadow-[0_1px_2px_rgba(16,40,26,0.04)]">
           <div className="relative bg-gradient-to-bl from-primary/[0.07] via-primary/[0.03] to-transparent px-4 pb-4 pt-4">
-            <span className="absolute inset-y-4 right-0 w-[3px] rounded-l-full bg-primary" aria-hidden />
+            <span
+              className="absolute inset-y-4 right-0 w-[3px] rounded-l-full bg-primary"
+              aria-hidden
+            />
 
             <div className="flex items-start justify-between gap-3">
               <p className="text-[11px] font-medium text-muted-foreground">
@@ -265,7 +275,9 @@ export const SupplierListingDetailView = ({
                 <Scale className="size-3.5 shrink-0 text-primary/60" />
                 حداقل سفارش
               </span>
-              <span className="text-[12.5px] font-bold text-foreground">{minOrderValue}</span>
+              <span className="text-[12.5px] font-bold text-foreground">
+                {minOrderValue}
+              </span>
             </div>
           ) : null}
 
@@ -303,7 +315,13 @@ export const SupplierListingDetailView = ({
         >
           <span className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-muted">
             {businessLogo ? (
-              <Image src={businessLogo} alt="" fill unoptimized className="object-cover" />
+              <Image
+                src={businessLogo}
+                alt=""
+                fill
+                unoptimized
+                className="object-cover"
+              />
             ) : (
               <span className="flex size-full items-center justify-center text-muted-foreground">
                 <Store className="size-5" />
@@ -312,7 +330,9 @@ export const SupplierListingDetailView = ({
           </span>
 
           <span className="min-w-0 flex-1">
-            <span className="block text-[10.5px] text-muted-foreground">عرضه‌کننده</span>
+            <span className="block text-[10.5px] text-muted-foreground">
+              عرضه‌کننده
+            </span>
             <span className="mt-0.5 block truncate text-[13.5px] font-bold text-foreground">
               {listing.business.name}
             </span>
@@ -329,14 +349,18 @@ export const SupplierListingDetailView = ({
         <>
           <Divider />
           <section className="px-4 py-4">
-            <h2 className="mb-1 text-[13.5px] font-bold text-foreground">مشخصات</h2>
+            <h2 className="mb-1 text-[13.5px] font-bold text-foreground">
+              مشخصات
+            </h2>
             <dl>
               {specEntries.map((entry) => (
                 <div
                   key={`${entry.label}-${entry.value}`}
                   className="flex items-center justify-between gap-4 border-b border-border/40 py-3 last:border-0"
                 >
-                  <dt className="shrink-0 text-[12px] text-muted-foreground">{entry.label}</dt>
+                  <dt className="shrink-0 text-[12px] text-muted-foreground">
+                    {entry.label}
+                  </dt>
                   <dd className="max-w-[62%] break-words text-left text-[12.5px] font-bold text-foreground">
                     {entry.value}
                   </dd>
@@ -351,7 +375,9 @@ export const SupplierListingDetailView = ({
         <>
           <Divider />
           <section className="px-4 py-4">
-            <h2 className="mb-2 text-[13.5px] font-bold text-foreground">توضیحات</h2>
+            <h2 className="mb-2 text-[13.5px] font-bold text-foreground">
+              توضیحات
+            </h2>
             <p className="whitespace-pre-line text-justify text-[13px] leading-8 text-muted-foreground">
               {listing.description.trim()}
             </p>
@@ -371,7 +397,9 @@ export const SupplierListingDetailView = ({
         <Button
           className="h-12 w-full rounded-xl text-[14px] font-bold"
           onClick={() =>
-            navigateToProtectedRoute(buildDirectSupplyRequestHref(slug, cardItem, kind))
+            navigateToProtectedRoute(
+              buildDirectSupplyRequestHref(slug, cardItem, kind),
+            )
           }
         >
           {copy.bannerCta}

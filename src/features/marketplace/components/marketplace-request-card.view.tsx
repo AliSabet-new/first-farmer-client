@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Pin, Zap } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type {
@@ -12,26 +12,18 @@ import type {
 } from "@/features/businesses/types";
 import {
   MARKETPLACE_ORDER_STATUS_LABELS,
-  MARKETPLACE_REQUEST_STATUS_LABELS,
   PRICE_UNIT_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { marketplaceOrderStatusTone } from "@/features/marketplace/marketplace-order-status.utils";
 import {
   formatMarketplaceDate,
-  isMarketplaceRequestExpired,
+  getActiveRequestPromoLabel,
+  marketplaceRequestCardStatusLabel,
+  marketplaceRequestCardStatusTone,
+  type MarketplaceRequestStatusTone,
 } from "@/features/marketplace/marketplace-request.utils";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { cn } from "@/lib/utils";
-
-const isPromotionActive = (
-  request: MarketplaceRequest,
-  tier: "QUICK" | "PINNED",
-) => {
-  if (request.promotionTier !== tier) return false;
-  const until = tier === "PINNED" ? request.pinUntil : request.quickUntil;
-  if (!until) return false;
-  return new Date(until).getTime() > Date.now();
-};
 
 export const formatRequestQuantity = (request: MarketplaceRequest) => {
   if (request.quantity == null || request.quantity === "") return null;
@@ -43,7 +35,38 @@ export const formatRequestQuantity = (request: MarketplaceRequest) => {
 export const requestKindLabel = (request: MarketplaceRequest) =>
   request.businessKind === "INPUTS" ? "نهاده" : "محصول";
 
-type StatusTone = "neutral" | "success" | "warning" | "danger" | "info";
+type StatusTone = MarketplaceRequestStatusTone;
+
+const STATUS_TONE_STYLES: Record<
+  StatusTone,
+  { shell: string; dot: string; glow: string }
+> = {
+  success: {
+    shell: "border-emerald-200/90 bg-gradient-to-l from-emerald-50/95 via-white to-emerald-50/40 text-emerald-800",
+    dot: "bg-emerald-500",
+    glow: "shadow-[0_0_0_3px_rgba(16,185,129,0.14)]",
+  },
+  warning: {
+    shell: "border-amber-200/90 bg-gradient-to-l from-amber-50/95 via-white to-amber-50/40 text-amber-900",
+    dot: "bg-amber-500",
+    glow: "shadow-[0_0_0_3px_rgba(245,158,11,0.14)]",
+  },
+  danger: {
+    shell: "border-rose-200/90 bg-gradient-to-l from-rose-50/95 via-white to-rose-50/40 text-rose-700",
+    dot: "bg-rose-500",
+    glow: "shadow-[0_0_0_3px_rgba(244,63,94,0.12)]",
+  },
+  info: {
+    shell: "border-sky-200/90 bg-gradient-to-l from-sky-50/95 via-white to-sky-50/40 text-sky-800",
+    dot: "bg-sky-500",
+    glow: "shadow-[0_0_0_3px_rgba(14,165,233,0.12)]",
+  },
+  neutral: {
+    shell: "border-border/80 bg-gradient-to-l from-muted/70 via-card to-muted/30 text-muted-foreground",
+    dot: "bg-muted-foreground/50",
+    glow: "shadow-[0_1px_2px_rgba(15,23,42,0.05)]",
+  },
+};
 
 export const StatusPill = ({
   label,
@@ -65,6 +88,61 @@ export const StatusPill = ({
     {label}
   </span>
 );
+
+export const RequestStatusBadge = ({
+  label,
+  tone = "neutral",
+  unread = false,
+}: {
+  label: string;
+  tone?: StatusTone;
+  unread?: boolean;
+}) => {
+  const styles = STATUS_TONE_STYLES[tone];
+
+  return (
+    <span
+      className={cn(
+        "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold leading-none backdrop-blur-sm",
+        styles.shell,
+        styles.glow,
+        unread && "ring-2 ring-primary/20",
+      )}
+    >
+      <span
+        className={cn(
+          "size-1.5 shrink-0 rounded-full",
+          styles.dot,
+          unread && "animate-pulse shadow-[0_0_8px_currentColor]",
+        )}
+        aria-hidden
+      />
+      <span className="truncate">{label}</span>
+    </span>
+  );
+};
+
+const RequestPromoBadge = ({
+  label,
+}: {
+  label: string;
+}) => {
+  const isPinned = label === "پین شده";
+
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[9px] font-bold leading-none",
+        isPinned
+          ? "border-violet-200/90 bg-gradient-to-l from-violet-50 to-white text-violet-700 shadow-[0_0_0_3px_rgba(139,92,246,0.1)]"
+          : "border-orange-200/90 bg-gradient-to-l from-orange-50 to-white text-orange-700 shadow-[0_0_0_3px_rgba(249,115,22,0.1)]",
+      )}
+    >
+      {isPinned ? <Pin className="size-2.5" /> : <Zap className="size-2.5" />}
+      {label}
+    </span>
+  );
+};
 
 /** Order cards: status + escrow only (no contact-mode or stack/kind chips). */
 export const OrderContractBadges = ({
@@ -103,51 +181,6 @@ export const MetaRow = ({
   </div>
 );
 
-const requestStatusTone = (
-  request: MarketplaceRequest,
-  expired: boolean,
-): StatusTone => {
-  if (expired && request.status === "OPEN") return "danger";
-  if (request.kind === "PRICE_INQUIRY") {
-    if (
-      request.status === "CLOSED" ||
-      (request.proposals?.length ?? 0) > 0 ||
-      (request.proposalsCount ?? 0) > 0
-    ) {
-      return "success";
-    }
-    if (request.status === "OPEN") return "warning";
-    if (request.status === "CANCELLED") return "danger";
-  }
-  if (request.status === "CLOSED" || request.status === "FULFILLED" || request.status === "ORDERED") {
-    return "success";
-  }
-  if (request.status === "CANCELLED" || request.status === "EXPIRED") return "danger";
-  if (request.approvalStatus === "PENDING" || request.status === "PENDING_ADMIN") return "warning";
-  if (request.approvalStatus === "REJECTED") return "danger";
-  return "info";
-};
-
-const requestStatusLabel = (request: MarketplaceRequest, expired: boolean) => {
-  if (expired || request.status === "EXPIRED") return "منقضی";
-  if (request.status === "ORDERED" || request.status === "FULFILLED") return "تکمیل شده";
-  if (request.kind === "PRICE_INQUIRY") {
-    if (
-      request.status === "CLOSED" ||
-      (request.proposals?.length ?? 0) > 0 ||
-      (request.proposalsCount ?? 0) > 0
-    ) {
-      return "پاسخ‌داده‌شده";
-    }
-    if (request.status === "CANCELLED") return "حذف‌شده";
-    if (request.status === "OPEN") return "منتظر پاسخ";
-  }
-  return (
-    MARKETPLACE_REQUEST_STATUS_LABELS[request.status] ??
-    (request.status === "PENDING_ADMIN" ? "در حال بررسی" : "نامشخص")
-  );
-};
-
 type MarketplaceRequestCardProps = {
   request: MarketplaceRequest;
   href: string;
@@ -166,9 +199,6 @@ export const MarketplaceRequestCard = ({
   onOpenDetails,
   onPropose,
 }: MarketplaceRequestCardProps) => {
-  const expired =
-    request.status === "EXPIRED" ||
-    isMarketplaceRequestExpired(request.expiresAt ?? request.deadlineAt);
   const quantity = formatRequestQuantity(request);
   const title = request.supplierProduct?.title ?? request.title;
   const imageUrl =
@@ -184,17 +214,11 @@ export const MarketplaceRequestCard = ({
     mode === "outgoing" && (request.proposalsCount ?? 0) > 0
       ? `${(request.proposalsCount ?? 0).toLocaleString("fa-IR")} پیشنهاد`
       : null;
-  const promoLabel = isPromotionActive(request, "PINNED")
-    ? "پین"
-    : isPromotionActive(request, "QUICK")
-      ? "فوری"
-      : null;
 
-  // Inbox is OPEN-only — status/kind badges add noise. Outgoing/inquiry keep one status.
-  const showStatus = mode !== "incoming";
   const showKindChip = mode === "outgoing" && request.businessKind === "INPUTS";
-  const statusLabel = showStatus ? requestStatusLabel(request, expired) : null;
-  const statusTone = showStatus ? requestStatusTone(request, expired) : "neutral";
+  const statusLabel = marketplaceRequestCardStatusLabel(request);
+  const statusTone = marketplaceRequestCardStatusTone(request);
+  const promoLabel = mode === "incoming" ? getActiveRequestPromoLabel(request) : null;
 
   const metaBits = [
     quantity,
@@ -208,30 +232,24 @@ export const MarketplaceRequestCard = ({
   const body = (
     <div className="flex items-start gap-3">
       {imageUrl ? (
-        <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-muted">
+        <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-black/5">
           <Image src={imageUrl} alt="" fill className="object-cover" sizes="56px" unoptimized />
         </div>
       ) : (
-        <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-muted/80 text-[11px] font-semibold text-muted-foreground">
+        <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-muted/80 text-[11px] font-semibold text-muted-foreground ring-1 ring-black/5">
           {request.businessKind === "INPUTS" ? "نهاده" : "محصول"}
         </div>
       )}
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
-          {unread ? (
-            <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-label="خوانده‌نشده" />
-          ) : null}
-          {statusLabel ? <StatusPill label={statusLabel} tone={statusTone} /> : null}
-          {promoLabel ? (
-            <StatusPill label={promoLabel} tone={promoLabel === "پین" ? "warning" : "info"} />
-          ) : null}
+          <RequestStatusBadge label={statusLabel} tone={statusTone} unread={unread} />
+          {promoLabel ? <RequestPromoBadge label={promoLabel} /> : null}
         </div>
 
         <h3
           className={cn(
-            "line-clamp-2 text-[14px] leading-6 text-foreground",
-            statusLabel || promoLabel || unread ? "mt-1.5" : "mt-0.5",
+            "mt-2 line-clamp-2 text-[14px] leading-6 text-foreground",
             unread ? "font-bold" : "font-semibold",
           )}
         >

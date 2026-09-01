@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ChevronRight,
   Loader2,
   MessageCircle,
   Package,
@@ -15,6 +14,10 @@ import {
 } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
+import {
+  MOBILE_FIXED_HEADER_PT,
+  MobileFixedPageHeader,
+} from "@/components/mobile-fixed-page-header.view";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -52,7 +55,7 @@ import {
 import { useWallet } from "@/features/profile/wallet/api/use-wallet.api";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { formatCurrency } from "@/lib/format-currency";
-import { Z_INDEX } from "@/constants";
+import { cn } from "@/lib/utils";
 
 type SupplyOrderContractPageViewProps = {
   orderId: number;
@@ -169,28 +172,14 @@ export const SupplyOrderContractPageView = ({
 
   return (
     <div className="relative mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-background pb-28" dir="rtl">
-      <header
-        className="fixed inset-x-0 top-0 z-20 mx-auto w-full max-w-md border-b border-border bg-background/95 backdrop-blur"
-        style={{ zIndex: Z_INDEX.appHeader }}
-      >
-        <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-          <button
-            type="button"
-            onClick={goBack}
-            className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
-            aria-label="بازگشت"
-          >
-            <ChevronRight className="size-5" />
-          </button>
-          <div className="min-w-0 text-center">
-            <h1 className="truncate text-[15px] font-bold text-foreground">{pageTitle}</h1>
-            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{pageSubtitle}</p>
-          </div>
-          <div className="size-9 shrink-0" aria-hidden />
-        </div>
-      </header>
+      <MobileFixedPageHeader
+        title={pageTitle}
+        subtitle={pageSubtitle}
+        onBack={goBack}
+        centerTitle
+      />
 
-      <main className="min-w-0 space-y-4 px-4 py-4 pt-[calc(5.25rem+env(safe-area-inset-top))]">
+      <main className={cn("min-w-0 space-y-4 px-4 py-4", MOBILE_FIXED_HEADER_PT)}>
         {isInitialLoading ? (
           <div className="space-y-3">
             <Skeleton className="h-40 w-full rounded-2xl" />

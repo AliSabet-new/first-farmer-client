@@ -134,15 +134,16 @@ export const useIncomingMarketplaceRequests = (
       const response = await api.get<
         ApiResponse<PaginatedPayload<MarketplaceRequest> & { quota?: SupplyRfpQuota }>
       >(ownerInboxPath(stack), {
-        params: { page: 0, limit: 50 },
+        params: {
+          page: 0,
+          limit: 50,
+          requestKind: kind === "PRICE_INQUIRY" ? "PRICE_INQUIRY" : "RFP",
+        },
       });
       const rows = (response.data?.data ?? []).map((row) => mapRequest(row, stack));
-      const filtered =
-        kind === "PRICE_INQUIRY"
-          ? rows.filter((row) => row.kind === "PRICE_INQUIRY")
-          : rows.filter((row) => row.kind !== "PRICE_INQUIRY");
       return {
-        items: filtered,
+        items: rows,
+        total: response.data?.pagination?.total ?? rows.length,
         quota: response.data?.quota ?? null,
       };
     },
@@ -505,25 +506,32 @@ export const useMyMarketplaceOrders = (
             `${stackPath(s)}/orders/mine`,
             { params: { page: 0, limit: 50, role } },
           );
-          return (response.data?.data ?? []).map((row) => ({
-            ...row,
-            businessKind: row.businessKind ?? s,
-            role: row.role ?? (role === "supplier" ? "SUPPLIER" : "BUYER"),
-          }));
+          return {
+            items: (response.data?.data ?? []).map((row) => ({
+              ...row,
+              businessKind: row.businessKind ?? s,
+              role: row.role ?? (role === "supplier" ? "SUPPLIER" : "BUYER"),
+            })),
+            total: response.data?.pagination?.total ?? response.data?.data?.length ?? 0,
+          };
         }),
       );
-      return pages
-        .flat()
+      const items = pages
+        .flatMap((page) => page.items)
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      const total = pages.reduce((sum, page) => sum + page.total, 0);
+      return { items, total };
     },
     staleTime: 30_000,
   });
 
-  const items = query.data ?? [];
+  const items = query.data?.items ?? [];
+  const total = query.data?.total ?? items.length;
 
   return {
     ...query,
     items,
+    total,
     isInitialLoading: query.isLoading && !query.data,
     isEmpty: !query.isLoading && items.length === 0,
   };

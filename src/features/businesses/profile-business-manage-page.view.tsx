@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Image } from "@/components/app-image";
 import { useRouter } from "next/navigation";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import {
   ChevronLeft,
-  ChevronRight,
   ExternalLink,
   Loader2,
   Package,
@@ -19,6 +18,10 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  MOBILE_FIXED_HEADER_PT,
+  MobileFixedPageHeader,
+} from "@/components/mobile-fixed-page-header.view";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
 import { useMyListings } from "@/features/businesses/api/use-my-listings.api";
@@ -31,7 +34,12 @@ import {
   type BusinessKind,
   type BusinessManageTab,
 } from "@/features/businesses/business-kind";
-import type { BusinessChildProfile, BusinessProduct, BusinessShell, SupplierCatalogProduct } from "@/features/businesses/types";
+import type {
+  BusinessChildProfile,
+  BusinessProduct,
+  BusinessShell,
+  SupplierCatalogProduct,
+} from "@/features/businesses/types";
 import {
   formatSupplierBasePrice,
   formatSupplierCapacity,
@@ -45,6 +53,12 @@ import { SupplierProfileCompletionPanel } from "@/features/trust/components/supp
 import { BusinessIncomingRequestsSection } from "@/features/marketplace/business-incoming-requests-section.view";
 import { BusinessIncomingInquiriesSection } from "@/features/marketplace/business-incoming-inquiries-section.view";
 import { BusinessIncomingOrdersSection } from "@/features/marketplace/business-incoming-orders-section.view";
+import {
+  useIncomingMarketplaceRequests,
+  useMyMarketplaceOrders,
+} from "@/features/marketplace/api/use-marketplace.api";
+import { filterIncomingSupplierRfpItems } from "@/features/marketplace/marketplace-request.utils";
+import { useProfile } from "@/features/profile/api/use-profile.api";
 import { cn } from "@/lib/utils";
 
 export type ProfileBusinessManagePageViewProps = {
@@ -52,13 +66,19 @@ export type ProfileBusinessManagePageViewProps = {
 };
 
 type ManageTab = BusinessManageTab;
+type ManageSection = "activity" | "catalog";
 
-const MANAGE_TABS: Array<{ id: ManageTab; label: string }> = [
+const ACTIVITY_TABS: Array<{
+  id: Exclude<ManageTab, "catalog">;
+  label: string;
+}> = [
   { id: "requests", label: "درخواست‌ها" },
   { id: "inquiries", label: "استعلام‌ها" },
   { id: "contracts", label: "سفارش‌ها" },
-  { id: "catalog", label: "کاتالوگ" },
 ];
+
+const manageSectionFromTab = (tab: ManageTab): ManageSection =>
+  tab === "catalog" ? "catalog" : "activity";
 
 const listingToProduct = (row: SupplierCatalogProduct): BusinessProduct => ({
   id: row.id,
@@ -90,6 +110,7 @@ export const ProfileBusinessManagePageView = ({
 }: ProfileBusinessManagePageViewProps) => {
   const router = useRouter();
   const goBack = useNavigateBack("/profile/business");
+  const { data: profile } = useProfile();
   const [kindParam] = useQueryState(
     "kind",
     parseAsStringLiteral(["PRODUCT", "INPUTS"]),
@@ -98,26 +119,69 @@ export const ProfileBusinessManagePageView = ({
     "tab",
     parseAsStringLiteral(["requests", "inquiries", "contracts", "catalog"])
       .withDefault("requests")
-      .withOptions({ clearOnDefault: false, history: "replace", shallow: true }),
+      .withOptions({
+        clearOnDefault: false,
+        history: "replace",
+        shallow: true,
+      }),
   );
   const { data: hub, isLoading, isError } = useMyBusinessHub();
   const shell = hub?.business?.id === businessId ? hub.business : null;
   const hasProduct = hub?.product?.status === "ACTIVE";
   const hasInputs = hub?.inputs?.status === "ACTIVE";
   const kind: BusinessKind | null =
-    kindParam ?? (hasProduct && !hasInputs ? "PRODUCT" : hasInputs && !hasProduct ? "INPUTS" : null);
+    kindParam ??
+    (hasProduct && !hasInputs
+      ? "PRODUCT"
+      : hasInputs && !hasProduct
+        ? "INPUTS"
+        : null);
   const kindReady =
     Boolean(shell) &&
     Boolean(kind) &&
     (kind === "PRODUCT" ? hasProduct : hasInputs);
   const isActiveKind =
-    Boolean(shell) &&
-    shell?.status === "ACTIVE" &&
-    kindReady;
-  // Tab bodies fetch their own data; only load catalog listings on that tab.
-  const listingsQuery = useMyListings(
+    Boolean(shell) && shell?.status === "ACTIVE" && kindReady;
+  // Tab bodies fetch their own data; prefetch counts + catalog listings for tab badges.
+  const listingsQuery = useMyListings(kind ?? "PRODUCT", kindReady);
+  const incomingRfpQuery = useIncomingMarketplaceRequests(
+    kindReady,
+    "PRODUCT",
     kind ?? "PRODUCT",
-    kindReady && tab === "catalog",
+  );
+  const incomingInquiriesQuery = useIncomingMarketplaceRequests(
+    kindReady,
+    "PRICE_INQUIRY",
+    kind ?? "PRODUCT",
+  );
+  const supplierOrdersQuery = useMyMarketplaceOrders(
+    "supplier",
+    kind ?? "PRODUCT",
+    kindReady,
+  );
+  const catalogCount =
+    listingsQuery.data?.total ?? listingsQuery.data?.items?.length ?? 0;
+  const tabCounts = useMemo(
+    () => ({
+      requests: filterIncomingSupplierRfpItems(
+        incomingRfpQuery.data?.items ?? [],
+        profile?.id,
+      ).length,
+      inquiries:
+        incomingInquiriesQuery.data?.total ??
+        incomingInquiriesQuery.data?.items?.length ??
+        0,
+      contracts: supplierOrdersQuery.total,
+      catalog: catalogCount,
+    }),
+    [
+      catalogCount,
+      incomingInquiriesQuery.data?.items?.length,
+      incomingInquiriesQuery.data?.total,
+      incomingRfpQuery.data?.items,
+      profile?.id,
+      supplierOrdersQuery.total,
+    ],
   );
 
   useEffect(() => {
@@ -131,10 +195,23 @@ export const ProfileBusinessManagePageView = ({
       return;
     }
     // Keep tab in the URL (default: requests).
-    if (typeof window !== "undefined" && !new URLSearchParams(window.location.search).has("tab")) {
+    if (
+      typeof window !== "undefined" &&
+      !new URLSearchParams(window.location.search).has("tab")
+    ) {
       void setTab(tab);
     }
-  }, [isLoading, shell, kindParam, hasProduct, hasInputs, kind, tab, router, setTab]);
+  }, [
+    isLoading,
+    shell,
+    kindParam,
+    hasProduct,
+    hasInputs,
+    kind,
+    tab,
+    router,
+    setTab,
+  ]);
 
   if (isLoading || (!kindParam && hasProduct && hasInputs)) {
     return (
@@ -150,7 +227,13 @@ export const ProfileBusinessManagePageView = ({
     );
   }
 
-  if (isError || !shell || !kind || (kind === "PRODUCT" && !hasProduct) || (kind === "INPUTS" && !hasInputs)) {
+  if (
+    isError ||
+    !shell ||
+    !kind ||
+    (kind === "PRODUCT" && !hasProduct) ||
+    (kind === "INPUTS" && !hasInputs)
+  ) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center" dir="rtl">
         <p className="text-sm text-muted-foreground">کسب‌وکار یافت نشد</p>
@@ -168,54 +251,74 @@ export const ProfileBusinessManagePageView = ({
   const location = [shell.cityName, shell.provinceName]
     .filter(Boolean)
     .join("، ");
-  const items = (listingsQuery.data ?? []).map(listingToProduct);
-  const activeCatalogCount = items.filter((p) => (p.status ?? "ACTIVE") === "ACTIVE").length;
-  const inactiveCatalogCount = items.filter((p) => p.status === "INACTIVE").length;
+  const items = (listingsQuery.data?.items ?? []).map(listingToProduct);
+  const activeCatalogCount = items.filter(
+    (p) => (p.status ?? "ACTIVE") === "ACTIVE",
+  ).length;
+  const inactiveCatalogCount = items.filter(
+    (p) => p.status === "INACTIVE",
+  ).length;
   const isActive = Boolean(isActiveKind);
   const kindChild = kind === "PRODUCT" ? hub?.product : hub?.inputs;
   const tradeName = resolveKindTradeName(kindChild);
   const kindDescription = resolveKindDescription(kindChild);
   const logo = resolveStorageUrl(resolveKindLogoSource(kindChild));
   const catalogTabLabel = kind === "INPUTS" ? "نهاده‌ها" : "محصولات";
+  const manageSection = manageSectionFromTab(tab);
+  const activityCount =
+    tabCounts.requests + tabCounts.inquiries + tabCounts.contracts;
+
+  const selectSection = (section: ManageSection) => {
+    if (section === "catalog") {
+      void setTab("catalog");
+      return;
+    }
+    if (tab === "catalog") {
+      void setTab("requests");
+    }
+  };
 
   return (
     <div
       className="mx-auto min-h-dvh w-full max-w-md bg-[#f6f8f6] pb-28 text-foreground"
       dir="rtl"
     >
-      <header className="sticky top-0 z-20 border-b border-black/[0.04] bg-[#f6f8f6]/95 backdrop-blur-md">
-        <div className="px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-          <div className="mb-4 flex items-center gap-1">
+      <MobileFixedPageHeader
+        title="مدیریت کسب‌وکار"
+        onBack={goBack}
+        centerTitle
+        borderClassName="border-black/[0.04]"
+        className="bg-[#f6f8f6]/95"
+        right={
+          isActive ? (
             <button
               type="button"
-              onClick={goBack}
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-foreground transition hover:bg-black/[0.07]"
-              aria-label="بازگشت"
+              onClick={() =>
+                router.push(`/profile/business/${shell.id}/edit?kind=${kind}`)
+              }
+              className="flex size-9 items-center justify-center rounded-full bg-black/[0.04] text-foreground transition hover:bg-black/[0.07]"
+              aria-label="ویرایش"
             >
-              <ChevronRight className="size-5" />
+              <Settings2 className="size-4" />
             </button>
-            <p className="min-w-0 flex-1 truncate text-center text-[13px] font-bold">
-              مدیریت کسب‌وکار
-            </p>
-            {isActive ? (
-              <button
-                type="button"
-                onClick={() => router.push(`/profile/business/${shell.id}/edit?kind=${kind}`)}
-                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-foreground transition hover:bg-black/[0.07]"
-                aria-label="ویرایش"
-              >
-                <Settings2 className="size-4" />
-              </button>
-            ) : (
-              <span className="size-9 shrink-0" aria-hidden />
-            )}
-          </div>
+          ) : (
+            <span className="size-9 shrink-0" aria-hidden />
+          )
+        }
+      />
 
-          <section className="rounded-2xl bg-white/80 p-3.5 shadow-[0_1px_0_rgba(15,40,20,0.04)] ring-1 ring-black/[0.04]">
+      <div className={cn(MOBILE_FIXED_HEADER_PT, "space-y-4 px-4 pb-5")}>
+        <section className="rounded-2xl bg-white/80 p-3.5 shadow-[0_1px_0_rgba(15,40,20,0.04)] ring-1 ring-black/[0.04]">
             <div className="flex items-center gap-3">
               <div className="relative size-14 shrink-0 overflow-hidden rounded-full bg-emerald-100 shadow-[0_8px_20px_rgba(15,40,20,0.1)] ring-[3px] ring-white">
                 {logo ? (
-                  <Image src={logo} alt="" fill unoptimized className="object-cover" />
+                  <Image
+                    src={logo}
+                    alt=""
+                    fill
+                    unoptimized
+                    className="object-cover"
+                  />
                 ) : (
                   <div className="flex size-full items-center justify-center text-base font-bold text-emerald-800">
                     {tradeName?.charAt(0) || "ک"}
@@ -227,9 +330,6 @@ export const ProfileBusinessManagePageView = ({
                   <h1 className="truncate text-[1.05rem] font-bold tracking-tight">
                     {tradeName}
                   </h1>
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                    {kind === "INPUTS" ? "تأمین نهاده" : "تأمین محصول"}
-                  </span>
                   {shell.status && shell.status !== "ACTIVE" ? (
                     <BusinessStatusBadge status={shell.status} />
                   ) : null}
@@ -239,10 +339,15 @@ export const ProfileBusinessManagePageView = ({
                     {kindDescription}
                   </p>
                 ) : location ? (
-                  <p className="mt-1 truncate text-[12px] text-muted-foreground">{location}</p>
+                  <p className="mt-1 truncate text-[12px] text-muted-foreground">
+                    {location}
+                  </p>
                 ) : null}
                 {shell.contactPhone ? (
-                  <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-emerald-800" dir="ltr">
+                  <p
+                    className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-emerald-800"
+                    dir="ltr"
+                  >
                     <Phone className="size-3.5 shrink-0" />
                     {shell.contactPhone}
                   </p>
@@ -251,47 +356,68 @@ export const ProfileBusinessManagePageView = ({
             </div>
           </section>
 
-          {isActive ? (
-            <div className="mb-3 space-y-2 mt-2">
-              <SupplierProfileCompletionPanel
-                businessId={shell.id}
-                shell={shell}
-                child={kindChild}
-                kind={kind}
-                compact
-              />
+        {isActive ? (
+          <SupplierProfileCompletionPanel
+            businessId={shell.id}
+            shell={shell}
+            child={kindChild}
+            kind={kind}
+            compact
+          />
+        ) : null}
+
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-black/[0.04] p-1">
+            <ManageSectionButton
+              active={manageSection === "activity"}
+              label="فعالیت‌ها"
+              count={activityCount}
+              onClick={() => selectSection("activity")}
+            />
+            <ManageSectionButton
+              active={manageSection === "catalog"}
+              label={catalogTabLabel}
+              count={tabCounts.catalog}
+              onClick={() => selectSection("catalog")}
+            />
+          </div>
+
+          {manageSection === "activity" ? (
+            <div className="flex items-center gap-1 border-t border-black/[0.04] pt-2">
+              {ACTIVITY_TABS.map((option) => {
+                const active = tab === option.id;
+                const count = tabCounts[option.id];
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => void setTab(option.id)}
+                    className={cn(
+                      "relative min-w-0 flex-1 px-1 py-2 transition",
+                      active ? "text-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    <TabCountLabel
+                      label={option.label}
+                      count={count}
+                      active={active}
+                    />
+                    {active ? (
+                      <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-foreground" />
+                    ) : null}
+                  </button>
+                );
+              })}
             </div>
           ) : null}
         </div>
-
-        <div className="flex items-center gap-1 px-2">
-          {MANAGE_TABS.map((option) => {
-            const active = tab === option.id;
-            const label = option.id === "catalog" ? catalogTabLabel : option.label;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => void setTab(option.id)}
-                className={cn(
-                  "relative min-w-0 flex-1 px-1 py-2.5 text-[12px] font-semibold transition",
-                  active ? "text-foreground" : "text-muted-foreground",
-                )}
-              >
-                {label}
-                {active ? (
-                  <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-foreground" />
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-      </header>
-
-      <div className="space-y-4 px-4 py-5">
-        {tab === "requests" ? (
+        {manageSection === "activity" && tab === "requests" ? (
           isActive ? (
-            <BusinessIncomingRequestsSection kind={kind} enabled={isActive} hideHeading />
+            <BusinessIncomingRequestsSection
+              kind={kind}
+              enabled={isActive}
+              hideHeading
+            />
           ) : (
             <div className="rounded-2xl bg-white/80 px-4 py-10 text-center ring-1 ring-black/[0.04]">
               <p className="text-[13px] text-muted-foreground">
@@ -299,7 +425,7 @@ export const ProfileBusinessManagePageView = ({
               </p>
             </div>
           )
-        ) : tab === "inquiries" ? (
+        ) : manageSection === "activity" && tab === "inquiries" ? (
           isActive ? (
             <BusinessIncomingInquiriesSection kind={kind} enabled={isActive} />
           ) : (
@@ -309,7 +435,7 @@ export const ProfileBusinessManagePageView = ({
               </p>
             </div>
           )
-        ) : tab === "contracts" ? (
+        ) : manageSection === "activity" && tab === "contracts" ? (
           isActive ? (
             <BusinessIncomingOrdersSection kind={kind} enabled={isActive} />
           ) : (
@@ -347,7 +473,11 @@ export const ProfileBusinessManagePageView = ({
                 {shell.slug ? (
                   <PublicLink
                     href={buildBusinessPublicHref(shell.slug, kind)}
-                    label={kind === "INPUTS" ? "صفحه عمومی نهاده" : "صفحه عمومی محصول"}
+                    label={
+                      kind === "INPUTS"
+                        ? "صفحه عمومی نهاده"
+                        : "صفحه عمومی محصول"
+                    }
                   />
                 ) : null}
               </div>
@@ -367,6 +497,57 @@ export const ProfileBusinessManagePageView = ({
     </div>
   );
 };
+
+const TabCountLabel = ({
+  label,
+  count,
+  active,
+}: {
+  label: string;
+  count: number;
+  active: boolean;
+}) => (
+  <span className="flex items-center justify-center gap-1 text-[12px] font-semibold">
+    <span className="truncate">{label}</span>
+    <span
+      className={cn(
+        "shrink-0 tabular-nums text-[11px] font-bold leading-none",
+        count > 0
+          ? active
+            ? "text-foreground"
+            : "text-foreground/70"
+          : "text-muted-foreground/45",
+      )}
+    >
+      ({count.toLocaleString("fa-IR")})
+    </span>
+  </span>
+);
+
+const ManageSectionButton = ({
+  active,
+  label,
+  count,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  count: number;
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={cn(
+      "rounded-xl px-2 py-2.5 transition",
+      active
+        ? "bg-white text-foreground shadow-sm ring-1 ring-black/[0.04]"
+        : "text-muted-foreground hover:text-foreground",
+    )}
+  >
+    <TabCountLabel label={label} count={count} active={active} />
+  </button>
+);
 
 const PublicLink = ({ href, label }: { href: string; label: string }) => (
   <Link
@@ -419,7 +600,9 @@ const CatalogSection = ({
             <button
               type="button"
               onClick={() =>
-                router.push(`/supplier-products/new?businessId=${businessId}&kind=${kind}`)
+                router.push(
+                  `/supplier-products/new?businessId=${businessId}&kind=${kind}`,
+                )
               }
               className="mt-2 text-[12px] font-bold text-emerald-700"
             >
@@ -461,7 +644,9 @@ const StatCell = ({
     <span className="text-[15px] font-bold tabular-nums tracking-tight">
       {value.toLocaleString("fa-IR")}
     </span>
-    <span className="text-[10px] font-medium text-muted-foreground">{label}</span>
+    <span className="text-[10px] font-medium text-muted-foreground">
+      {label}
+    </span>
   </div>
 );
 
@@ -475,7 +660,9 @@ const CatalogStatusBadge = ({
   <span
     className={cn(
       "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
-      active ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground",
+      active
+        ? "bg-emerald-50 text-emerald-700"
+        : "bg-muted text-muted-foreground",
       className,
     )}
   >
@@ -519,7 +706,10 @@ const OwnedProductRow = ({
 
   return (
     <div className="flex items-center gap-2.5 rounded-2xl bg-white/80 p-3 ring-1 ring-black/[0.04]">
-      <Link href={href} className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-muted">
+      <Link
+        href={href}
+        className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-muted"
+      >
         {cover ? (
           <Image src={cover} alt="" fill unoptimized className="object-cover" />
         ) : (
@@ -529,9 +719,13 @@ const OwnedProductRow = ({
         )}
       </Link>
       <Link href={href} className="min-w-0 flex-1 text-right">
-        <p className="truncate text-[13px] font-semibold">{product.title || "بدون عنوان"}</p>
+        <p className="truncate text-[13px] font-semibold">
+          {product.title || "بدون عنوان"}
+        </p>
         {product.specLine ? (
-          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{product.specLine}</p>
+          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+            {product.specLine}
+          </p>
         ) : null}
         <p className="mt-0.5 text-[11px] font-medium text-emerald-800">
           {priceLabel}
@@ -540,7 +734,9 @@ const OwnedProductRow = ({
       </Link>
       <button
         type="button"
-        onClick={() => visibilityMutation.mutate(isActive ? "INACTIVE" : "ACTIVE")}
+        onClick={() =>
+          visibilityMutation.mutate(isActive ? "INACTIVE" : "ACTIVE")
+        }
         disabled={visibilityMutation.isPending}
         className="shrink-0"
         aria-label={isActive ? "غیرفعال کردن" : "فعال کردن"}
