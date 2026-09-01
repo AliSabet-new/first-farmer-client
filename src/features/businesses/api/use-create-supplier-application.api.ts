@@ -14,6 +14,8 @@ import {
 } from "@/features/businesses/utils/contact-link.utils";
 import type { ApiResponse, SupplierApplication } from "@/features/businesses/types";
 
+import { normalizeIranPhone } from "@/lib/phone";
+
 export type CreateSupplierApplicationPayload = {
   kind: BusinessKind;
   displayName: string;
@@ -48,12 +50,25 @@ export type CreateSupplierApplicationPayload = {
   keptGalleryPaths?: string[];
 };
 
+export { toInstagramUrl, toTelegramUrl, toWebsiteUrl } from "@/features/businesses/utils/contact-link.utils";
+
 const toOptionalPhone = (value?: string | null) => {
   const trimmed = value?.trim();
-  return trimmed ? trimmed : undefined;
+  if (!trimmed) return undefined;
+  try {
+    return normalizeIranPhone(trimmed);
+  } catch {
+    return trimmed;
+  }
 };
 
-export { toInstagramUrl, toTelegramUrl, toWebsiteUrl } from "@/features/businesses/utils/contact-link.utils";
+/** API requires latitude and longitude together — omit when only one is set. */
+export const pairedGeoFields = (latitude?: number, longitude?: number) => {
+  const hasLat = latitude != null && Number.isFinite(latitude);
+  const hasLng = longitude != null && Number.isFinite(longitude);
+  if (hasLat && hasLng) return { latitude, longitude };
+  return {};
+};
 
 export const appendBusinessApplicationFields = (
   formData: FormData,
@@ -62,7 +77,7 @@ export const appendBusinessApplicationFields = (
   formData.append("kind", payload.kind);
   formData.append("displayName", payload.displayName);
   if (payload.description) formData.append("description", payload.description);
-  formData.append("contactPhone", payload.contactPhone);
+  formData.append("contactPhone", normalizeIranPhone(payload.contactPhone));
   const websiteUrl = toWebsiteUrl(payload.websiteUrl);
   const instagramUrl = toInstagramUrl(payload.instagramUrl);
   const telegramUrl = toTelegramUrl(payload.telegramUrl);
@@ -73,9 +88,16 @@ export const appendBusinessApplicationFields = (
   if (whatsappPhone) formData.append("whatsappPhone", whatsappPhone);
   if (payload.address) formData.append("address", payload.address);
   formData.append("cityId", String(payload.cityId));
-  if (payload.latitude != null) formData.append("latitude", String(payload.latitude));
-  if (payload.longitude != null) formData.append("longitude", String(payload.longitude));
-  formData.append("kindPayload", JSON.stringify(payload.kindPayload));
+  const geo = pairedGeoFields(payload.latitude, payload.longitude);
+  if (geo.latitude != null) formData.append("latitude", String(geo.latitude));
+  if (geo.longitude != null) formData.append("longitude", String(geo.longitude));
+  formData.append(
+    "kindPayload",
+    JSON.stringify({
+      ...payload.kindPayload,
+      transactionTypes: payload.kindPayload.transactionTypes ?? [],
+    }),
+  );
   if (payload.videoPublicId) formData.append("videoPublicId", payload.videoPublicId);
   if (payload.keptGalleryPaths) {
     formData.append("galleryPaths", JSON.stringify(payload.keptGalleryPaths));

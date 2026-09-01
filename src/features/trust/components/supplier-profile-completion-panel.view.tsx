@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { BadgeCheck, ChevronLeft, Loader2 } from "lucide-react";
 
-import type { BusinessKind, BusinessProfile } from "@/features/businesses/types";
+import type { BusinessChildProfile, BusinessKind, BusinessShell } from "@/features/businesses/types";
 import { useSupplierTrustSummary } from "@/features/trust/api/use-supplier-trust.api";
 import {
   buildPrefillByRole,
@@ -16,14 +16,16 @@ import { cn } from "@/lib/utils";
 
 type SupplierProfileCompletionPanelProps = {
   businessId: number;
-  business: BusinessProfile;
+  shell: BusinessShell;
+  child?: BusinessChildProfile | null;
   kind?: BusinessKind;
   compact?: boolean;
 };
 
 export const SupplierProfileCompletionPanel = ({
   businessId,
-  business,
+  shell: _shell,
+  child,
   kind,
   compact = false,
 }: SupplierProfileCompletionPanelProps) => {
@@ -38,8 +40,8 @@ export const SupplierProfileCompletionPanel = ({
   );
 
   const shared = useMemo(
-    () => buildPrefillShared(trust, business),
-    [trust, business],
+    () => buildPrefillShared(trust, child),
+    [trust, child],
   );
 
   const byRole = useMemo(

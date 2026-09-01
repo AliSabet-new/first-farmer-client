@@ -1,4 +1,4 @@
-import type { BusinessProfile } from "@/features/businesses/types";
+import type { BusinessChildProfile } from "@/features/businesses/types";
 import type { SpecialtyFieldDef, SpecialtyFormStep } from "@/features/trust/trust.types";
 import type { SupplierTrustSummary } from "@/features/trust/trust.types";
 
@@ -98,7 +98,7 @@ export const clearSpecialtyDraft = (businessId: number) => {
 
 export const buildPrefillShared = (
   trust: SupplierTrustSummary | undefined,
-  business: BusinessProfile | null | undefined,
+  child?: BusinessChildProfile | null,
   draft?: SharedSpecialtyState | null,
 ): SharedSpecialtyState => {
   const profile = trust?.prefill?.specialtyProfile;
@@ -106,12 +106,12 @@ export const buildPrefillShared = (
     about:
       typeof profile?.shared?.about === "string"
         ? profile.shared.about
-        : (business?.description ?? ""),
-    mainProducts: asStringArray(profile?.shared?.mainProducts ?? business?.interestTags),
+        : (child?.description?.trim() || ""),
+    mainProducts: asStringArray(profile?.shared?.mainProducts ?? child?.interestTags),
     yearsOfExperience:
       typeof profile?.shared?.yearsOfExperience === "number"
         ? profile.shared.yearsOfExperience
-        : (business?.yearsOfExperience ?? undefined),
+        : (child?.yearsOfExperience ?? undefined),
     facilityNotes:
       typeof profile?.shared?.facilityNotes === "string"
         ? profile.shared.facilityNotes

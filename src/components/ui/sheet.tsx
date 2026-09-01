@@ -50,6 +50,7 @@ function SheetOverlay({
 function SheetContent({
   className,
   overlayClassName,
+  overlayStyle,
   children,
   side = "right",
   hideCloseButton = false,
@@ -58,6 +59,7 @@ function SheetContent({
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
   overlayClassName?: string
+  overlayStyle?: React.CSSProperties
   hideCloseButton?: boolean
 }) {
   const closeButton = !hideCloseButton ? (
@@ -69,7 +71,7 @@ function SheetContent({
 
   return (
     <SheetPortal>
-      <SheetOverlay className={overlayClassName} />
+      <SheetOverlay className={overlayClassName} style={overlayStyle} />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(

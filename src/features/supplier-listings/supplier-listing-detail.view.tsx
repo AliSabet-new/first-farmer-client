@@ -75,6 +75,7 @@ export const SupplierListingDetailView = ({
       {
         id: listing.id,
         businessId: listing.businessId,
+        kind: "SUPPLIER_CATALOG",
         title: listing.title,
         description: listing.description,
         unit: listing.unit,

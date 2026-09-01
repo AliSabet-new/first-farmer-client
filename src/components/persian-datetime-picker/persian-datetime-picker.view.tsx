@@ -5,6 +5,7 @@ import { CalendarClock, ChevronLeft, RotateCcw, X } from "lucide-react";
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Z_INDEX } from "@/constants";
 import {
   PERSIAN_MONTHS,
   getJalaliToday,
@@ -158,8 +159,9 @@ export const PersianDateTimePicker = ({
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
           side="bottom"
-          overlayClassName="z-[300]"
-          className="z-[310] mx-auto max-h-[88vh] max-w-md rounded-t-2xl"
+          overlayStyle={{ zIndex: Z_INDEX.pickerOverlay }}
+          style={{ zIndex: Z_INDEX.pickerDrawer }}
+          className="mx-auto max-h-[88vh] max-w-md rounded-t-2xl"
         >
           <SheetHeader className="text-center">
             <SheetTitle className="text-base font-bold">{label}</SheetTitle>

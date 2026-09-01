@@ -10,4 +10,7 @@ export const Z_INDEX = {
   drawer: 310,
   dialog: 400,
   dialogContent: 410,
+  /** Date/time picker sheet opened from inside a dialog */
+  pickerOverlay: 420,
+  pickerDrawer: 430,
 } as const;

@@ -37,7 +37,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
-import { useCreateSupplierApplication } from "@/features/businesses/api/use-create-supplier-application.api";
+import {
+  pairedGeoFields,
+  useCreateSupplierApplication,
+} from "@/features/businesses/api/use-create-supplier-application.api";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
 import { useMySupplierApplication } from "@/features/businesses/api/use-my-supplier-application.api";
 import { useUpdateSupplierApplication } from "@/features/businesses/api/use-update-supplier-application.api";
@@ -190,6 +193,7 @@ export const SupplierApplyPageView = () => {
   const [locationSheetOpen, setLocationSheetOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
+  const [shellPrefilled, setShellPrefilled] = useState(false);
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [existingLogoUrl, setExistingLogoUrl] = useState<string | null>(null);
@@ -404,10 +408,48 @@ export const SupplierApplyPageView = () => {
   };
 
   useEffect(() => {
+    if (existing || prefilled || shellPrefilled || applicationId) return;
+    const parent = hub?.business;
+    if (!parent) return;
+
+    if (profile?.phone) {
+      form.setValue("contactPhone", profile.phone, { shouldValidate: true });
+    } else if (parent.contactPhone) {
+      form.setValue("contactPhone", parent.contactPhone, { shouldValidate: true });
+    }
+    if (parent.provinceId) form.setValue("provinceId", parent.provinceId);
+    if (parent.cityId) form.setValue("cityId", parent.cityId);
+    if (parent.addressLine || parent.address) {
+      form.setValue("addressLine", parent.addressLine ?? parent.address ?? "");
+    }
+    const geo = pairedGeoFields(
+      parent.latitude != null ? Number(parent.latitude) : undefined,
+      parent.longitude != null ? Number(parent.longitude) : undefined,
+    );
+    if (geo.latitude != null && geo.longitude != null) {
+      form.setValue("latitude", geo.latitude);
+      form.setValue("longitude", geo.longitude);
+    }
+    if (parent.websiteUrl) form.setValue("websiteUrl", parent.websiteUrl);
+    if (parent.instagramUrl) form.setValue("instagramUrl", parent.instagramUrl);
+    if (parent.telegramUrl) form.setValue("telegramUrl", parent.telegramUrl);
+    if (parent.whatsappPhone) form.setValue("whatsappPhone", parent.whatsappPhone);
+    setShellPrefilled(true);
+  }, [
+    applicationId,
+    existing,
+    form,
+    hub?.business,
+    prefilled,
+    profile?.phone,
+    shellPrefilled,
+  ]);
+
+  useEffect(() => {
     if (existing || prefilled) return;
-    if (!profile?.phone) return;
+    if (!profile?.phone || shellPrefilled) return;
     form.setValue("contactPhone", profile.phone, { shouldValidate: true });
-  }, [existing, form, prefilled, profile]);
+  }, [existing, form, prefilled, profile, shellPrefilled]);
 
   useEffect(() => {
     if (!existing || prefilled) return;
@@ -565,44 +607,47 @@ export const SupplierApplyPageView = () => {
     goToPreviousStep();
   };
 
-  const buildPayload = (values: SupplierApplyFormValues) => ({
-    kind: applicationKind,
-    displayName: values.displayName,
-    description: values.description || undefined,
-    contactPhone: values.contactPhone,
-    websiteUrl: values.websiteUrl || undefined,
-    instagramUrl: values.instagramUrl || undefined,
-    telegramUrl: values.telegramUrl || undefined,
-    whatsappPhone: values.whatsappPhone || undefined,
-    cityId: values.cityId,
-    address: values.addressLine || undefined,
-    latitude: values.latitude,
-    longitude: values.longitude,
-    kindPayload: {
-      schemaVersion: 1 as const,
-      roles: values.supplierRoles,
-      activityCategories: values.activityCategories,
-      cooperationTypes: values.cooperationTypes,
-      paymentTerms: values.paymentTerms,
-      coverageProvinceIds: values.coverageProvinceIds,
-      coverageNationwide: values.coverageNationwide,
-      coverageExport: values.coverageExport,
-      yearsOfExperience: values.yearsOfExperience
-        ? Number(values.yearsOfExperience)
-        : null,
-      interestTags:
-        applicationKind === "INPUTS"
-          ? values.specialtyProduct?.trim()
-            ? [values.specialtyProduct.trim()]
-            : []
-          : values.interestTags,
-    },
-    termsAccepted: values.termsAccepted,
-    logo: logoFile,
-    gallery: galleryNewFiles(galleryItems),
-    videoPublicId: videoPublicId || undefined,
-    keptGalleryPaths: galleryKeptPaths(galleryItems),
-  });
+  const buildPayload = (values: SupplierApplyFormValues) => {
+    const geo = pairedGeoFields(values.latitude, values.longitude);
+    return {
+      kind: applicationKind,
+      displayName: values.displayName,
+      description: values.description || undefined,
+      contactPhone: values.contactPhone,
+      websiteUrl: values.websiteUrl || undefined,
+      instagramUrl: values.instagramUrl || undefined,
+      telegramUrl: values.telegramUrl || undefined,
+      whatsappPhone: values.whatsappPhone || undefined,
+      cityId: values.cityId,
+      address: values.addressLine || undefined,
+      ...geo,
+      kindPayload: {
+        schemaVersion: 1 as const,
+        roles: values.supplierRoles,
+        activityCategories: values.activityCategories,
+        transactionTypes: values.transactionTypes ?? [],
+        cooperationTypes: values.cooperationTypes,
+        paymentTerms: values.paymentTerms,
+        coverageProvinceIds: values.coverageProvinceIds,
+        coverageNationwide: values.coverageNationwide,
+        coverageExport: values.coverageExport,
+        yearsOfExperience: values.yearsOfExperience
+          ? Number(values.yearsOfExperience)
+          : null,
+        interestTags:
+          applicationKind === "INPUTS"
+            ? values.specialtyProduct?.trim()
+              ? [values.specialtyProduct.trim()]
+              : []
+            : values.interestTags,
+      },
+      termsAccepted: values.termsAccepted,
+      logo: logoFile,
+      gallery: galleryNewFiles(galleryItems),
+      videoPublicId: videoPublicId || undefined,
+      keptGalleryPaths: galleryKeptPaths(galleryItems),
+    };
+  };
 
   const submitValues = (values: SupplierApplyFormValues) => {
     const base = buildPayload(values);

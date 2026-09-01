@@ -26,13 +26,13 @@ import {
 } from "@/features/businesses/components/image-gallery-picker.view";
 import { LogoImagePicker } from "@/features/businesses/components/logo-image-picker.view";
 import { BusinessCoworkersManager } from "@/features/businesses/components/business-coworkers-manager.view";
-import type { BusinessProfile } from "@/features/businesses/types";
+import type { BusinessChildProfile } from "@/features/businesses/types";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import type { ListingVideo } from "@/features/video/api/video.types";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
-import { buildBusinessManageHref, resolveKindTradeName, type BusinessKind } from "@/features/businesses/business-kind";
+import { buildBusinessManageHref, resolveKindGallery, resolveKindLogoSource, resolveKindTradeName, resolveKindVideo, type BusinessKind } from "@/features/businesses/business-kind";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 
 export type ProfileBusinessEditPageViewProps = {
@@ -40,7 +40,7 @@ export type ProfileBusinessEditPageViewProps = {
 };
 
 const toListingVideo = (
-  video: BusinessProfile["media"] extends infer M
+  video: BusinessChildProfile["media"] extends infer M
     ? M extends { video?: infer V }
       ? V
       : null
@@ -71,7 +71,7 @@ export const ProfileBusinessEditPageView = ({
   const manageHref = buildBusinessManageHref(businessId, kind);
   const goBack = useNavigateBack(manageHref);
   const { data: hub, isLoading, isError } = useMyBusinessHub();
-  const business = hub?.business?.id === businessId ? hub.business : null;
+  const shell = hub?.business?.id === businessId ? hub.business : null;
   const child = kind === "INPUTS" ? hub?.inputs : hub?.product;
   const { mutate: updateBusiness, isPending } = useUpdateBusiness(businessId);
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
@@ -110,42 +110,36 @@ export const ProfileBusinessEditPageView = ({
   }, [kind]);
 
   useEffect(() => {
-    if (!business || prefilled) return;
+    if (!shell || !child || prefilled) return;
 
-    setName(resolveKindTradeName(business.name, child));
-    setDescription(child?.description ?? business.description ?? "");
-    setContactPhone(business.contactPhone ?? "");
-    setInstagramUrl(business.instagramUrl ?? "");
-    setTelegramUrl(business.telegramUrl ?? "");
-    setWhatsappPhone(business.whatsappPhone ?? "");
-    setWebsiteUrl(business.websiteUrl ?? "");
-    setAddressLine(business.addressLine ?? business.address ?? "");
+    setName(child.name?.trim() ?? "");
+    setDescription(child.description ?? "");
+    setContactPhone(shell.contactPhone ?? "");
+    setInstagramUrl(shell.instagramUrl ?? "");
+    setTelegramUrl(shell.telegramUrl ?? "");
+    setWhatsappPhone(shell.whatsappPhone ?? "");
+    setWebsiteUrl(shell.websiteUrl ?? "");
+    setAddressLine(shell.addressLine ?? shell.address ?? "");
     setLatitude(
-      business.latitude != null ? Number(business.latitude) : undefined,
+      shell.latitude != null ? Number(shell.latitude) : undefined,
     );
     setLongitude(
-      business.longitude != null ? Number(business.longitude) : undefined,
+      shell.longitude != null ? Number(shell.longitude) : undefined,
     );
     setExistingLogoUrl(
-      resolveStorageUrl(business.logoUrl || business.logoPath) ||
-        business.logoUrl ||
-        business.logoPath ||
+      resolveStorageUrl(resolveKindLogoSource(child)) ||
+        resolveKindLogoSource(child) ||
         null,
     );
     setLogoFile(null);
-    setProvinceId(business.provinceId ?? 0);
-    setCityId(business.cityId ?? 0);
+    setProvinceId(shell.provinceId ?? 0);
+    setCityId(shell.cityId ?? 0);
     setCoverageProvinceIds(
       child?.coverageProvinceIds?.length
         ? child.coverageProvinceIds
         : provinceIdsFromCoverageNotes(child?.coverageNotes ?? "", provinces),
     );
-    const gallery =
-      business.media?.gallery ??
-      (business.galleryPaths ?? []).map((path) => ({
-        path,
-        url: resolveStorageUrl(path) ?? path,
-      }));
+    const gallery = resolveKindGallery(child);
     setGalleryItems(
       gallery.map((item) => {
         const stored = (item.path || "").replace(/^\/+/, "");
@@ -156,18 +150,16 @@ export const ProfileBusinessEditPageView = ({
         };
       }),
     );
-    const nextVideoPublicId =
-      business.media?.videoPublicId ?? business.videoPublicId ?? null;
+    const kindVideo = resolveKindVideo(child);
+    const nextVideoPublicId = kindVideo.videoPublicId;
     setVideoPublicId(nextVideoPublicId);
     setInitialVideoPublicId(nextVideoPublicId);
-    setInitialVideo(
-      toListingVideo(business.media?.video ?? business.video ?? null),
-    );
+    setInitialVideo(toListingVideo(kindVideo.video ?? null));
     setPrefilled(true);
-  }, [business, child, prefilled, provinces]);
+  }, [shell, child, prefilled, provinces]);
 
   useEffect(() => {
-    if (!prefilled || !business || !child || provinces.length === 0) return;
+    if (!prefilled || !shell || !child || provinces.length === 0) return;
     if (coverageProvinceIds.length > 0) return;
     const fromChildIds = child.coverageProvinceIds ?? [];
     if (fromChildIds.length > 0) {
@@ -176,7 +168,7 @@ export const ProfileBusinessEditPageView = ({
     }
     const fromNotes = provinceIdsFromCoverageNotes(child.coverageNotes ?? "", provinces);
     if (fromNotes.length > 0) setCoverageProvinceIds(fromNotes);
-  }, [business, child, coverageProvinceIds.length, prefilled, provinces]);
+  }, [shell, child, coverageProvinceIds.length, prefilled, provinces]);
 
   const provinceLabel = useMemo(
     () => provinces.find((p) => p.id === provinceId)?.name ?? null,
@@ -233,7 +225,7 @@ export const ProfileBusinessEditPageView = ({
     );
   };
 
-  if (isLoading || (!prefilled && business)) {
+  if (isLoading || (!prefilled && shell)) {
     return (
       <div
         className="mx-auto min-h-dvh max-w-md space-y-4 bg-muted/30 px-5 py-5"
@@ -246,7 +238,7 @@ export const ProfileBusinessEditPageView = ({
     );
   }
 
-  if (isError || !business) {
+  if (isError || !shell || !child) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center" dir="rtl">
         <p className="text-sm text-muted-foreground">کسب‌وکار یافت نشد</p>
@@ -280,7 +272,7 @@ export const ProfileBusinessEditPageView = ({
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-base font-bold">ویرایش کسب‌وکار</h1>
             <p className="truncate text-xs text-muted-foreground">
-              {name || resolveKindTradeName(business.name, child)}
+              {name || resolveKindTradeName(child)}
             </p>
           </div>
           <Button type="button" variant="ghost" size="sm" onClick={goBack}>

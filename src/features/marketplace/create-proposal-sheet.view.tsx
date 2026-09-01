@@ -13,7 +13,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import type { BusinessProfile, PriceUnit } from "@/features/businesses/types";
+import type { PriceUnit } from "@/features/businesses/types";
 import {
   PRICE_UNIT_LABELS,
   SUPPLIER_APPLICATION_CATEGORY_LABELS,
@@ -35,12 +35,18 @@ import { toast } from "sonner";
 
 const MAX_IMAGES = 5;
 
+type CreateProposalBusiness = Parameters<typeof resolveBusinessServiceCategory>[0] & {
+  id: number;
+  name?: string | null;
+  status?: string;
+};
+
 type CreateProposalSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   requestId: number;
   requestTitle: string;
-  businesses: BusinessProfile[];
+  businesses: CreateProposalBusiness[];
   remainingQuantity?: number | string | null;
   unit?: PriceUnit | null;
   supplierProductId?: number | null;
@@ -212,7 +218,7 @@ export const CreateProposalSheet = ({
                 >
                   {businesses.map((b) => (
                     <option key={b.id} value={b.id}>
-                      {b.name} ·{" "}
+                      {b.name?.trim() || `کسب‌وکار ${b.id.toLocaleString("fa-IR")}`} ·{" "}
                       {SUPPLIER_APPLICATION_CATEGORY_LABELS[resolveBusinessServiceCategory(b)]}
                     </option>
                   ))}

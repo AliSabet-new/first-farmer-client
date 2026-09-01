@@ -88,14 +88,21 @@ export const ChipSearchMultiSelect = ({
       onChange(value.filter((item) => item !== id));
       return;
     }
-    if (atMax) return;
+    if (atMax) {
+      if (maxItems === 1) {
+        onChange([id]);
+      }
+      return;
+    }
     onChange([...value, id]);
   };
 
   const pickHint =
-    maxItems != null
-      ? `حداکثر ${maxItems.toLocaleString("fa-IR")} مورد قابل انتخاب است`
-      : MULTI_PICK_HINT;
+    maxItems === 1
+      ? "یک مورد را انتخاب کنید"
+      : maxItems != null
+        ? `حداکثر ${maxItems.toLocaleString("fa-IR")} مورد قابل انتخاب است`
+        : MULTI_PICK_HINT;
 
   return (
     <div className="space-y-2" dir="rtl">
@@ -173,7 +180,7 @@ export const ChipSearchMultiSelect = ({
                   <ul className="space-y-1">
                     {group.options.map((option) => {
                       const selected = value.includes(option.id);
-                      const blocked = atMax && !selected;
+                      const blocked = maxItems !== 1 && atMax && !selected;
                       return (
                         <li key={option.id}>
                           <button

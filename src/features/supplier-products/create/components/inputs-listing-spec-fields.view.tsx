@@ -1,8 +1,9 @@
 "use client";
 
+import { useMemo } from "react";
 import type { Control } from "react-hook-form";
 
-import { RequiredMark } from "@/components/required-mark";
+import { ChipSearchMultiSelect } from "@/components/chip-search-multi-select/chip-search-multi-select.view";
 import {
   FormControl,
   FormField,
@@ -15,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   INPUTS_ACTIVITY_CATEGORIES,
   INPUTS_ACTIVITY_CATEGORY_LABELS,
+  LEGACY_INPUTS_ACTIVITY_CATEGORY_LABELS,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import {
   INPUTS_ORIGIN_TYPE_OPTIONS,
@@ -23,7 +25,6 @@ import {
   LEGACY_INPUTS_SPEC_KEYS,
   type CreateSupplierProductFormValues,
 } from "@/features/supplier-products/create/api/create-supplier-product.schema";
-import { cn } from "@/lib/utils";
 
 const selectClassName =
   "flex h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -41,6 +42,15 @@ export const InputsListingSpecFields = ({
   disabled,
   onActivityChange,
 }: InputsListingSpecFieldsProps) => {
+  const activityCategoryOptions = useMemo(
+    () =>
+      INPUTS_ACTIVITY_CATEGORIES.map((id) => ({
+        id,
+        label: INPUTS_ACTIVITY_CATEGORY_LABELS[id],
+      })),
+    [],
+  );
+
   const specKeys =
     activityCategory && activityCategory in INPUTS_SPEC_KEYS
       ? INPUTS_SPEC_KEYS[activityCategory as keyof typeof INPUTS_SPEC_KEYS]
@@ -50,33 +60,21 @@ export const InputsListingSpecFields = ({
 
   return (
     <div className="space-y-4">
-      <FormItem>
-        <FormLabel>
-          دسته نهاده
-          <RequiredMark />
-        </FormLabel>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {INPUTS_ACTIVITY_CATEGORIES.map((id) => {
-            const selected = activityCategory === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                disabled={disabled}
-                onClick={() => onActivityChange(id)}
-                className={cn(
-                  "rounded-xl border px-3 py-2.5 text-right text-[12px] font-semibold leading-5 transition",
-                  selected
-                    ? "border-primary bg-primary/8 text-primary"
-                    : "border-border bg-background text-muted-foreground",
-                )}
-              >
-                {INPUTS_ACTIVITY_CATEGORY_LABELS[id]}
-              </button>
-            );
-          })}
-        </div>
-      </FormItem>
+      <ChipSearchMultiSelect
+        label="دسته نهاده"
+        required
+        placeholder="انتخاب دسته نهاده"
+        options={activityCategoryOptions}
+        value={activityCategory ? [activityCategory] : []}
+        onChange={(next) =>
+          onActivityChange(
+            (next[0] ?? "") as CreateSupplierProductFormValues["activityCategory"],
+          )
+        }
+        disabled={disabled}
+        maxItems={1}
+        resolveLabel={(id) => LEGACY_INPUTS_ACTIVITY_CATEGORY_LABELS[id]}
+      />
 
       <FormField
         control={control}

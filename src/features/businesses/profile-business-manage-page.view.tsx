@@ -25,11 +25,13 @@ import { useMyListings } from "@/features/businesses/api/use-my-listings.api";
 import {
   buildBusinessManageHref,
   buildBusinessPublicHref,
+  resolveKindDescription,
+  resolveKindLogoSource,
   resolveKindTradeName,
   type BusinessKind,
   type BusinessManageTab,
 } from "@/features/businesses/business-kind";
-import type { BusinessProduct, SupplierCatalogProduct } from "@/features/businesses/types";
+import type { BusinessChildProfile, BusinessProduct, BusinessShell, SupplierCatalogProduct } from "@/features/businesses/types";
 import {
   formatSupplierBasePrice,
   formatSupplierCapacity,
@@ -99,18 +101,18 @@ export const ProfileBusinessManagePageView = ({
       .withOptions({ clearOnDefault: false, history: "replace", shallow: true }),
   );
   const { data: hub, isLoading, isError } = useMyBusinessHub();
-  const business = hub?.business?.id === businessId ? hub.business : null;
+  const shell = hub?.business?.id === businessId ? hub.business : null;
   const hasProduct = hub?.product?.status === "ACTIVE";
   const hasInputs = hub?.inputs?.status === "ACTIVE";
   const kind: BusinessKind | null =
     kindParam ?? (hasProduct && !hasInputs ? "PRODUCT" : hasInputs && !hasProduct ? "INPUTS" : null);
   const kindReady =
-    Boolean(business) &&
+    Boolean(shell) &&
     Boolean(kind) &&
     (kind === "PRODUCT" ? hasProduct : hasInputs);
   const isActiveKind =
-    Boolean(business) &&
-    business?.status === "ACTIVE" &&
+    Boolean(shell) &&
+    shell?.status === "ACTIVE" &&
     kindReady;
   // Tab bodies fetch their own data; only load catalog listings on that tab.
   const listingsQuery = useMyListings(
@@ -119,20 +121,20 @@ export const ProfileBusinessManagePageView = ({
   );
 
   useEffect(() => {
-    if (isLoading || !business || !kind) return;
+    if (isLoading || !shell || !kind) return;
     if (hasProduct && hasInputs && !kindParam) {
       router.replace("/profile/business");
       return;
     }
     if (!kindParam) {
-      router.replace(buildBusinessManageHref(business.id, kind, tab));
+      router.replace(buildBusinessManageHref(shell.id, kind, tab));
       return;
     }
     // Keep tab in the URL (default: requests).
     if (typeof window !== "undefined" && !new URLSearchParams(window.location.search).has("tab")) {
       void setTab(tab);
     }
-  }, [isLoading, business, kindParam, hasProduct, hasInputs, kind, tab, router, setTab]);
+  }, [isLoading, shell, kindParam, hasProduct, hasInputs, kind, tab, router, setTab]);
 
   if (isLoading || (!kindParam && hasProduct && hasInputs)) {
     return (
@@ -148,7 +150,7 @@ export const ProfileBusinessManagePageView = ({
     );
   }
 
-  if (isError || !business || !kind || (kind === "PRODUCT" && !hasProduct) || (kind === "INPUTS" && !hasInputs)) {
+  if (isError || !shell || !kind || (kind === "PRODUCT" && !hasProduct) || (kind === "INPUTS" && !hasInputs)) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center" dir="rtl">
         <p className="text-sm text-muted-foreground">کسب‌وکار یافت نشد</p>
@@ -163,18 +165,17 @@ export const ProfileBusinessManagePageView = ({
     );
   }
 
-  const location = [business.cityName, business.provinceName]
+  const location = [shell.cityName, shell.provinceName]
     .filter(Boolean)
     .join("، ");
   const items = (listingsQuery.data ?? []).map(listingToProduct);
   const activeCatalogCount = items.filter((p) => (p.status ?? "ACTIVE") === "ACTIVE").length;
   const inactiveCatalogCount = items.filter((p) => p.status === "INACTIVE").length;
   const isActive = Boolean(isActiveKind);
-  const tradeName = resolveKindTradeName(
-    business.name,
-    kind === "PRODUCT" ? hub?.product : hub?.inputs,
-  );
-  const logo = resolveStorageUrl(business.logoUrl || business.logoPath);
+  const kindChild = kind === "PRODUCT" ? hub?.product : hub?.inputs;
+  const tradeName = resolveKindTradeName(kindChild);
+  const kindDescription = resolveKindDescription(kindChild);
+  const logo = resolveStorageUrl(resolveKindLogoSource(kindChild));
   const catalogTabLabel = kind === "INPUTS" ? "نهاده‌ها" : "محصولات";
 
   return (
@@ -199,7 +200,7 @@ export const ProfileBusinessManagePageView = ({
             {isActive ? (
               <button
                 type="button"
-                onClick={() => router.push(`/profile/business/${business.id}/edit?kind=${kind}`)}
+                onClick={() => router.push(`/profile/business/${shell.id}/edit?kind=${kind}`)}
                 className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-foreground transition hover:bg-black/[0.07]"
                 aria-label="ویرایش"
               >
@@ -229,21 +230,21 @@ export const ProfileBusinessManagePageView = ({
                   <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
                     {kind === "INPUTS" ? "تأمین نهاده" : "تأمین محصول"}
                   </span>
-                  {business.status && business.status !== "ACTIVE" ? (
-                    <BusinessStatusBadge status={business.status} />
+                  {shell.status && shell.status !== "ACTIVE" ? (
+                    <BusinessStatusBadge status={shell.status} />
                   ) : null}
                 </div>
-                {business.description ? (
+                {kindDescription ? (
                   <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-muted-foreground">
-                    {business.description}
+                    {kindDescription}
                   </p>
                 ) : location ? (
                   <p className="mt-1 truncate text-[12px] text-muted-foreground">{location}</p>
                 ) : null}
-                {business.contactPhone ? (
+                {shell.contactPhone ? (
                   <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-emerald-800" dir="ltr">
                     <Phone className="size-3.5 shrink-0" />
-                    {business.contactPhone}
+                    {shell.contactPhone}
                   </p>
                 ) : null}
               </div>
@@ -253,8 +254,9 @@ export const ProfileBusinessManagePageView = ({
           {isActive ? (
             <div className="mb-3 space-y-2 mt-2">
               <SupplierProfileCompletionPanel
-                businessId={business.id}
-                business={business}
+                businessId={shell.id}
+                shell={shell}
+                child={kindChild}
                 kind={kind}
                 compact
               />
@@ -334,7 +336,7 @@ export const ProfileBusinessManagePageView = ({
                   type="button"
                   onClick={() =>
                     router.push(
-                      `/supplier-products/new?businessId=${business.id}&kind=${kind}`,
+                      `/supplier-products/new?businessId=${shell.id}&kind=${kind}`,
                     )
                   }
                   className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-3 py-3 text-[13px] font-bold text-white transition hover:bg-emerald-800 active:scale-[0.98]"
@@ -342,9 +344,9 @@ export const ProfileBusinessManagePageView = ({
                   <Plus className="size-4" strokeWidth={2.5} />
                   {kind === "INPUTS" ? "ثبت نهاده" : "ثبت محصول"}
                 </button>
-                {business.slug ? (
+                {shell.slug ? (
                   <PublicLink
-                    href={buildBusinessPublicHref(business.slug, kind)}
+                    href={buildBusinessPublicHref(shell.slug, kind)}
                     label={kind === "INPUTS" ? "صفحه عمومی نهاده" : "صفحه عمومی محصول"}
                   />
                 ) : null}
@@ -354,7 +356,7 @@ export const ProfileBusinessManagePageView = ({
             <CatalogSection
               title={kind === "INPUTS" ? "نهاده‌های من" : "محصولات من"}
               items={items}
-              businessId={business.id}
+              businessId={shell.id}
               kind={kind}
               isActive={isActive}
               isLoading={listingsQuery.isLoading}

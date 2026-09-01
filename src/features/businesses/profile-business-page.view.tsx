@@ -23,13 +23,15 @@ import {
   BUSINESS_KIND_LABELS,
   buildBusinessManageHref,
   buildBusinessPublicHref,
+  resolveKindLogoSource,
   resolveKindTradeName,
   type BusinessKind,
 } from "@/features/businesses/business-kind";
 import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
 import { AdminApprovalBadge } from "@/features/admin/components/admin-status-badges";
 import type {
-  BusinessProfile,
+  BusinessChildProfile,
+  BusinessShell,
   SupplierApplication,
 } from "@/features/businesses/types";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
@@ -49,13 +51,13 @@ export const ProfileBusinessPageView = () => {
   const { data: applications = [], isLoading: appsLoading } =
     useMySupplierApplicationsList();
   const { data: hub, isLoading: bizLoading } = useMyBusinessHub();
-  const parent = hub?.business ?? null;
+  const shell = hub?.business ?? null;
   const productActive = hub?.product?.status === "ACTIVE";
   const inputsActive = hub?.inputs?.status === "ACTIVE";
   const kindRows: Array<{ kind: BusinessKind; status: string }> = [];
-  if (parent && hub?.product)
+  if (shell && hub?.product)
     kindRows.push({ kind: "PRODUCT", status: hub.product.status });
-  if (parent && hub?.inputs)
+  if (shell && hub?.inputs)
     kindRows.push({ kind: "INPUTS", status: hub.inputs.status });
   const visibleApplications = applications;
   const hasProductChild = productActive;
@@ -149,20 +151,21 @@ export const ProfileBusinessPageView = () => {
       <PageHeader title="کسب‌وکارهای من" onBack={goBack} />
 
       <div className="space-y-6 px-4 pb-5 pt-[calc(4.25rem+1rem)]">
-        {kindRows.length > 0 && parent ? (
+        {kindRows.length > 0 && shell ? (
           <MenuSection title="کسب‌وکارهای من">
-            {kindRows.map((row) => (
+            {kindRows.map((row) => {
+              const child = row.kind === "PRODUCT" ? hub?.product : hub?.inputs;
+              return (
               <BusinessKindRow
                 key={row.kind}
                 kind={row.kind}
                 status={row.status}
-                business={parent}
-                tradeName={resolveKindTradeName(
-                  parent.name,
-                  row.kind === "PRODUCT" ? hub?.product : hub?.inputs,
-                )}
+                shell={shell}
+                child={child}
+                tradeName={resolveKindTradeName(child)}
               />
-            ))}
+            );
+            })}
           </MenuSection>
         ) : null}
 
@@ -263,25 +266,25 @@ const MenuRow = ({
 const BusinessKindRow = ({
   kind,
   status,
-  business,
+  shell,
+  child,
   tradeName,
 }: {
   kind: BusinessKind;
   status: string;
-  business: BusinessProfile;
+  shell: BusinessShell;
+  child?: BusinessChildProfile | null;
   tradeName: string;
 }) => {
-  const location = [business.cityName, business.provinceName]
+  const location = [shell.cityName, shell.provinceName]
     .filter(Boolean)
     .join("، ");
-  const logo = resolveStorageUrl(
-    business.logoUrl || business.logoPath || business.media?.logoUrl,
-  );
+  const logo = resolveStorageUrl(resolveKindLogoSource(child));
 
   return (
     <div className="flex items-center gap-1 rounded-xl px-1 py-1">
       <Link
-        href={buildBusinessManageHref(business.id, kind)}
+        href={buildBusinessManageHref(shell.id, kind)}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
       >
         <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary/10 text-primary">
@@ -311,9 +314,9 @@ const BusinessKindRow = ({
         </div>
         <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
       </Link>
-      {business.slug ? (
+      {shell.slug ? (
         <Link
-          href={buildBusinessPublicHref(business.slug, kind)}
+          href={buildBusinessPublicHref(shell.slug, kind)}
           className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
           aria-label="صفحه عمومی"
           title="صفحه عمومی"

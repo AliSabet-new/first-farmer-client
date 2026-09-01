@@ -245,6 +245,7 @@ export type BusinessProduct = {
   activityCategory?: string | null;
   brand?: string | null;
   packSize?: string | null;
+  averageScore?: number | null;
 };
 
 export type SupplierCatalogListingCard = {
@@ -461,6 +462,23 @@ export type BusinessChildProfile = {
   status: "ACTIVE" | "INACTIVE";
   name?: string | null;
   description?: string | null;
+  logoPath?: string | null;
+  logoUrl?: string | null;
+  coverPath?: string | null;
+  galleryPaths?: string[];
+  videoPublicId?: string | null;
+  media?: {
+    logoUrl?: string | null;
+    coverUrl?: string | null;
+    gallery?: Array<{ path: string; url: string }>;
+    galleryUrls?: string[];
+    video?: BusinessProfile["media"] extends infer M
+      ? M extends { video?: infer V }
+        ? V
+        : null
+      : null;
+    videoPublicId?: string | null;
+  };
   roles?: string[];
   activityCategories?: string[];
   coverageProvinceIds?: number[];
@@ -475,8 +493,36 @@ export type MyBusinessesResponse = {
   businesses: BusinessProfile[];
 };
 
+export type BusinessShell = {
+  id: number;
+  ownerUserId: number;
+  slug: string;
+  status: BusinessProfileStatus;
+  contactPhone?: string | null;
+  whatsappPhone?: string | null;
+  websiteUrl?: string | null;
+  instagramUrl?: string | null;
+  telegramUrl?: string | null;
+  provinceId?: number | null;
+  cityId?: number | null;
+  provinceName?: string | null;
+  cityName?: string | null;
+  locationLabel?: string | null;
+  address?: string | null;
+  addressLine?: string | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
+  trustLevel?: number | null;
+  trustScore?: number | null;
+  equipmentCapabilities?: Array<"DRONE" | "COMBINE">;
+  applicationCategory?: SupplierApplicationCategory;
+  publishedAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
 export type MyBusinessHub = {
-  business: BusinessProfile | null;
+  business: BusinessShell | null;
   product: BusinessChildProfile | null;
   inputs: BusinessChildProfile | null;
 };

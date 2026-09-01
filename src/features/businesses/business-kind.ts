@@ -1,3 +1,5 @@
+import type { BusinessProfile } from "@/features/businesses/types";
+
 export const BUSINESS_KINDS = ["PRODUCT", "INPUTS"] as const;
 export type BusinessKind = (typeof BUSINESS_KINDS)[number];
 
@@ -47,13 +49,50 @@ export const buildSupplierListingDetailHref = (
 export const isBusinessKind = (value: string | null | undefined): value is BusinessKind =>
   value === "PRODUCT" || value === "INPUTS";
 
-export const resolveKindTradeName = (
-  parentName: string | null | undefined,
-  child?: { name?: string | null } | null,
-) => {
+export const resolveKindTradeName = (child?: { name?: string | null } | null) => {
   const fromChild = child?.name?.trim();
   if (fromChild) return fromChild;
-  const fromParent = parentName?.trim();
-  if (fromParent) return fromParent;
   return "کسب‌وکار";
 };
+
+export const resolveKindDescription = (child?: { description?: string | null } | null) =>
+  child?.description?.trim() || null;
+
+export const resolveKindLogoSource = (
+  child?: {
+    logoUrl?: string | null;
+    logoPath?: string | null;
+    media?: { logoUrl?: string | null };
+  } | null,
+) => child?.logoUrl || child?.media?.logoUrl || child?.logoPath || null;
+
+export const resolveKindGallery = (
+  child?: {
+    galleryPaths?: string[];
+    media?: {
+      gallery?: Array<{ path: string; url: string }>;
+    };
+  } | null,
+) =>
+  child?.media?.gallery ??
+  (child?.galleryPaths ?? []).map((path) => ({
+    path,
+    url: path,
+  }));
+
+export const resolveKindVideo = (
+  child?: {
+    videoPublicId?: string | null;
+    media?: {
+      videoPublicId?: string | null;
+      video?: BusinessProfile["media"] extends infer M
+        ? M extends { video?: infer V }
+          ? V
+          : null
+        : null;
+    };
+  } | null,
+) => ({
+  videoPublicId: child?.media?.videoPublicId ?? child?.videoPublicId ?? null,
+  video: child?.media?.video ?? null,
+});

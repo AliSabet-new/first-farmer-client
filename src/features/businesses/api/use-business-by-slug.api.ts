@@ -88,10 +88,9 @@ export const useBusinessBySlug = (slug: string, kind: "PRODUCT" | "INPUTS" = "PR
       >(path);
       const data = response.data;
       if (!data) return data;
-      const listings = data.products ?? data.listings ?? [];
+      const listings = data.listings ?? [];
       const products: BusinessProduct[] = listings.map((item) => ({
         id: item.id,
-        businessId: item.businessId,
         title: item.title,
         kind: "SUPPLIER_CATALOG",
         basePrice: item.basePrice ?? null,

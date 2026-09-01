@@ -17,8 +17,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
-import { useMyBusinessById } from "@/features/businesses/api/use-my-business.api";
-import type { BusinessKind } from "@/features/businesses/types";
+import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
+import { resolveKindTradeName, type BusinessKind } from "@/features/businesses/business-kind";
 import {
   DocumentUploader,
   type DocumentItem,
@@ -94,7 +94,10 @@ export const SupplierStage2CompletePageView = ({
   const kind = (kindParam ?? "PRODUCT") as BusinessKind;
   const manageHref = `/profile/business/${businessId}?kind=${kind}`;
   const exit = useNavigateBack(manageHref);
-  const { data: business, isLoading: businessLoading } = useMyBusinessById(businessId);
+  const { data: hub, isLoading: businessLoading } = useMyBusinessHub(businessId > 0);
+  const shell = hub?.business?.id === businessId ? hub.business : null;
+  const child = kind === "INPUTS" ? hub?.inputs : hub?.product;
+  const tradeName = resolveKindTradeName(child);
   const { data: trust, isLoading: trustLoading } = useSupplierTrustSummary(businessId, { kind });
   const { mutate: submit, isPending } = useCreateSpecialtyVerification(businessId, kind);
 
@@ -112,8 +115,8 @@ export const SupplierStage2CompletePageView = ({
 
   const prefillShared = useMemo((): SharedSpecialtyState => {
     const draft = readSpecialtyDraft(businessId);
-    return buildPrefillShared(trust, business, draft?.shared);
-  }, [trust, business, businessId]);
+    return buildPrefillShared(trust, child, draft?.shared);
+  }, [trust, child, businessId]);
 
   const shared = prefillShared;
 
@@ -205,7 +208,7 @@ export const SupplierStage2CompletePageView = ({
     );
   }
 
-  if (!business || businessId <= 0) {
+  if (!shell || businessId <= 0) {
     return (
       <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-3 px-6 text-center">
         <p className="text-sm text-muted-foreground">کسب‌وکار یافت نشد.</p>
@@ -222,7 +225,7 @@ export const SupplierStage2CompletePageView = ({
         <BadgeCheck className="size-12 text-emerald-600" />
         <h1 className="text-lg font-bold">نشان تأییدشده فعال است</h1>
         <p className="text-sm text-muted-foreground">
-          کسب‌وکار «{business.name}» هم‌اکنون در سطح {TRUST_LEVEL_LABELS[TRUST_LEVEL.VERIFIED]} است.
+          کسب‌وکار «{tradeName}» هم‌اکنون در سطح {TRUST_LEVEL_LABELS[TRUST_LEVEL.VERIFIED]} است.
         </p>
         <Button asChild className="w-full">
           <Link href={`/profile/business/${businessId}`}>مدیریت کسب‌وکار</Link>
