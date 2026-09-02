@@ -1,20 +1,25 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { Building2, Sprout } from "lucide-react";
-
+import { BottomActionSheet } from "@/components/bottom-action-sheet";
+import { HubActionTile } from "@/components/bottom-action-sheet/hub-action-tile.view";
 import {
-  BottomActionSheet,
-  BottomActionSheetRow,
-} from "@/components/bottom-action-sheet";
+  HUB_KIND_OPTIONS,
+  HUB_KIND_STEP_META,
+} from "@/components/mobile-tab-bar/hub-kind-options.config";
 import {
   BUSINESS_KIND_SHORT_LABELS,
   BUSINESS_KIND_SUBTITLES,
   buildApplyKindHref,
   type BusinessKind,
 } from "@/features/businesses/business-kind";
-import { ShortcutIcon } from "@/features/home/components/landing-shortcut/utils/shortcut-icons";
+import { isComingSoonService } from "@/features/services/services.config";
+import { useComingSoonServiceDisabled } from "@/features/services/hooks/use-coming-soon-service-disabled";
 import type { LandingShortcutIconKey } from "@/features/home/components/landing-shortcut/types";
+import { useAuthStatus } from "@/hooks/use-auth-status";
+import { navigateToProtectedRoute } from "@/lib/auth-navigation";
+import { withReturnQuery } from "@/lib/auth-intent.utils";
+
+import type { HubActionStep } from "@/components/mobile-tab-bar/types";
 
 export type ApplyKindOption = {
   kind?: BusinessKind;
@@ -23,6 +28,7 @@ export type ApplyKindOption = {
   subtitle: string;
   href: string;
   iconKey?: LandingShortcutIconKey;
+  iconSrc?: string;
 };
 
 export const buildApplyHref = (category: "SUPPLIER" | "DRONE" | "COMBINE") => {
@@ -30,48 +36,69 @@ export const buildApplyHref = (category: "SUPPLIER" | "DRONE" | "COMBINE") => {
   return `/suppliers/apply?category=${category}&equipment=${category}`;
 };
 
-const KIND_ICON: Record<BusinessKind, ReactNode> = {
-  PRODUCT: <Building2 className="size-5" />,
-  INPUTS: <Sprout className="size-5" />,
-};
-
+/** @deprecated Use `step="apply-kind"` on ApplyCategorySheet for the hub-aligned drawer. */
 export const APPLY_KIND_OPTIONS: ApplyKindOption[] = [
   {
     kind: "PRODUCT",
-    title: BUSINESS_KIND_SHORT_LABELS.PRODUCT,
+    title: "محصول",
     subtitle: BUSINESS_KIND_SUBTITLES.PRODUCT,
     href: buildApplyKindHref("PRODUCT"),
     iconKey: "applyProductSupplier",
+    iconSrc: "/icons/apply-product-supplier.webp",
   },
   {
     kind: "INPUTS",
-    title: BUSINESS_KIND_SHORT_LABELS.INPUTS,
+    title: "نهاده",
     subtitle: BUSINESS_KIND_SUBTITLES.INPUTS,
     href: buildApplyKindHref("INPUTS"),
     iconKey: "applyInputsSupplier",
+    iconSrc: "/icons/apply-inputs-supplier.webp",
+  },
+];
+
+export const REQUEST_KIND_OPTIONS: ApplyKindOption[] = [
+  {
+    kind: "PRODUCT",
+    title: "محصول",
+    subtitle: "محصول مورد نیازتان",
+    href: "/suppliers/request",
+    iconKey: "productSuppliers",
+    iconSrc: "/icons/product-suppliers.webp",
+  },
+  {
+    kind: "INPUTS",
+    title: "نهاده",
+    subtitle: "نهاده مورد نیازتان",
+    href: "/inputs/request",
+    iconKey: "inputsSuppliers",
+    iconSrc: "/icons/inputs-suppliers.webp",
   },
 ];
 
 export const BROWSE_KIND_OPTIONS: ApplyKindOption[] = [
   {
     kind: "PRODUCT",
-    title: BUSINESS_KIND_SHORT_LABELS.PRODUCT,
-    subtitle: "مشاهده و جستجوی تأمین‌کنندگان محصولات کشاورزی",
+    title: "محصول",
+    subtitle: "تأمین‌کنندگان محصولات",
     href: "/suppliers",
     iconKey: "productSuppliers",
+    iconSrc: "/icons/product-suppliers.webp",
   },
   {
     kind: "INPUTS",
-    title: BUSINESS_KIND_SHORT_LABELS.INPUTS,
-    subtitle: "مشاهده و جستجوی تأمین‌کنندگان نهاده",
+    title: "نهاده",
+    subtitle: "تأمین‌کنندگان نهاده",
     href: "/inputs",
     iconKey: "inputsSuppliers",
+    iconSrc: "/icons/inputs-suppliers.webp",
   },
 ];
 
 type ApplyCategorySheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Matches the plus-drawer sub-step (apply / request kind picker). */
+  step?: HubActionStep;
   options?: ApplyKindOption[];
   title?: string;
   description?: string;
@@ -80,49 +107,75 @@ type ApplyCategorySheetProps = {
 export const ApplyCategorySheet = ({
   open,
   onOpenChange,
+  step,
   options = APPLY_KIND_OPTIONS,
-  title = "ثبت‌نام تأمین‌کننده",
-  description = "نوع فعالیت خود را انتخاب کنید",
-}: ApplyCategorySheetProps) => (
-  <BottomActionSheet
-    open={open}
-    onOpenChange={onOpenChange}
-    title={title}
-    description={description}
-  >
-    {options.length === 0 ? (
-      <p className="py-6 text-center text-[13px] leading-6 text-muted-foreground">
-        درخواستی برای ثبت باقی نمانده است.
-      </p>
-    ) : (
-      options.map((option) => {
-        const label =
-          option.title ??
-          (option.kind ? BUSINESS_KIND_SHORT_LABELS[option.kind] : option.category);
+  title,
+  description,
+}: ApplyCategorySheetProps) => {
+  const { resolveDisabled } = useComingSoonServiceDisabled();
+  const authStatus = useAuthStatus();
 
-        const icon = option.iconKey ? (
-          <ShortcutIcon
-            iconKey={option.iconKey}
-            alt={label ?? ""}
-            className="size-7 object-contain"
-          />
-        ) : option.kind ? (
-          KIND_ICON[option.kind]
-        ) : (
-          <Building2 className="size-5" />
-        );
+  const hubMeta = step ? HUB_KIND_STEP_META[step] : null;
+  const hubOptions = step ? HUB_KIND_OPTIONS[step] : null;
+  const sheetTitle = hubMeta?.title ?? title ?? "تأمین";
+  const sheetDescription = hubMeta?.description ?? description;
 
-        return (
-          <BottomActionSheetRow
-            key={option.kind ?? option.href}
-            title={label ?? ""}
-            description={option.subtitle}
-            icon={icon}
-            href={option.href}
-            onNavigate={() => onOpenChange(false)}
-          />
-        );
-      })
-    )}
-  </BottomActionSheet>
-);
+  const closeAndGo = (href: string, requiresAuth = true) => {
+    onOpenChange(false);
+    if (requiresAuth && authStatus === "unauthenticated") {
+      window.location.assign(withReturnQuery("/auth/signin", href));
+      return;
+    }
+    navigateToProtectedRoute(href);
+  };
+
+  return (
+    <BottomActionSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={sheetTitle}
+      description={sheetDescription}
+    >
+      {hubOptions ? (
+        <div className="grid grid-cols-2 gap-3">
+          {hubOptions.map((option) => (
+            <HubActionTile
+              key={option.id}
+              title={option.title}
+              description={option.description}
+              iconSrc={option.iconSrc}
+              disabled={resolveDisabled(isComingSoonService(option.href))}
+              onClick={() => {
+                if (resolveDisabled(isComingSoonService(option.href))) return;
+                closeAndGo(option.href, option.requiresAuth);
+              }}
+            />
+          ))}
+        </div>
+      ) : options.length === 0 ? (
+        <p className="py-6 text-center text-[13px] text-muted-foreground">
+          درخواستی برای ثبت باقی نمانده است.
+        </p>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          {options.map((option) => {
+            const label =
+              option.title ??
+              (option.kind ? BUSINESS_KIND_SHORT_LABELS[option.kind] : option.category);
+
+            return (
+              <HubActionTile
+                key={option.kind ?? option.href}
+                title={label ?? ""}
+                description={option.subtitle}
+                iconSrc={option.iconSrc ?? "/icons/apply-suppliers.webp"}
+                href={option.href}
+                onNavigate={() => onOpenChange(false)}
+              />
+            );
+          })}
+        </div>
+      )}
+    </BottomActionSheet>
+  );
+};

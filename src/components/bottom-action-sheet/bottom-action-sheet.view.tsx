@@ -14,7 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const SHELL_CLASS =
-  "z-[310] mx-auto w-full max-w-md gap-0 overflow-hidden rounded-t-[28px] border-0 px-0 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 bg-gradient-to-b from-background to-muted/25 shadow-[0_-8px_40px_rgba(0,0,0,0.12)] [&>button]:hidden";
+  "z-[310] mx-auto w-full max-w-md gap-0 overflow-hidden rounded-t-[28px] border-0 border-t border-border/40 px-0 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 bg-white shadow-[0_-8px_40px_rgba(0,0,0,0.12)] [&>button]:hidden";
 
 type BottomActionSheetProps = {
   open: boolean;

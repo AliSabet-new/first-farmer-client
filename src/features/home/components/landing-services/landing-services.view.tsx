@@ -2,10 +2,7 @@
 
 import { useState } from "react";
 
-import {
-  ApplyCategorySheet,
-  APPLY_KIND_OPTIONS,
-} from "@/features/businesses/components/apply-category-sheet.view";
+import { ApplyCategorySheet } from "@/features/businesses/components/apply-category-sheet.view";
 import { ShortcutItem } from "@/features/home/components/landing-shortcut/components/shortcut-item";
 import { resolveLandingServiceItems } from "@/features/home/components/landing-shortcut/landing-services-items";
 
@@ -32,8 +29,7 @@ export const LandingServices = () => {
       <ApplyCategorySheet
         open={sheet === "apply"}
         onOpenChange={(open) => setSheet(open ? "apply" : null)}
-        options={APPLY_KIND_OPTIONS}
-        title="ثبت‌نام تأمین‌کننده"
+        step="apply-kind"
       />
     </section>
   );

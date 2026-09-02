@@ -11,16 +11,23 @@ export interface TabItem {
   requiresAuth?: boolean;
 }
 
+export type HubActionTone = "emerald" | "amber" | "sky" | "primary";
+
+export type HubActionStep = "apply-kind" | "request-kind";
+
 export interface HubAction {
   id: string;
   title: string;
-  description: string;
-  href: string;
+  description?: string;
+  href?: string;
   requiresAuth?: boolean;
   authRedirectHref?: string;
   badgeLabel?: string;
   disable?: boolean;
   icon?: React.ReactNode;
+  iconSrc?: string;
+  tone?: HubActionTone;
+  step?: HubActionStep;
 }
 
 export interface MobileTabBarProps {

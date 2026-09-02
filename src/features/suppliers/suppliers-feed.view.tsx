@@ -109,17 +109,21 @@ const formatScore = (score: number) =>
 const resolveRoleLine = (roles: unknown, _kind: BusinessKind) => {
   const line = labelSupplierRoles(asStringList(roles));
   if (!line) return null;
-  return line
-    .split("، ")
-    .slice(0, 2)
-    .join(" و ");
+  return line.split("، ").slice(0, 2).join(" و ");
 };
 
-export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind }) => {
+export const SuppliersFeedView = ({
+  kind = "PRODUCT",
+}: {
+  kind?: BusinessKind;
+}) => {
   const router = useRouter();
   const goBack = useNavigateBack("/");
-  const requestCopy = supplyRequestCopy(kind === "INPUTS" ? "INPUTS" : "PRODUCT");
-  const requestHref = kind === "INPUTS" ? "/inputs/request" : "/suppliers/request";
+  const requestCopy = supplyRequestCopy(
+    kind === "INPUTS" ? "INPUTS" : "PRODUCT",
+  );
+  const requestHref =
+    kind === "INPUTS" ? "/inputs/request" : "/suppliers/request";
   const { isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
   const [search, setSearch] = useState("");
@@ -237,7 +241,9 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
       dir="rtl"
     >
       <MobileFixedPageHeader
-        title={kind === "INPUTS" ? "تأمین‌کنندگان نهاده" : "تأمین‌کنندگان محصول"}
+        title={
+          kind === "INPUTS" ? "تأمین‌کنندگان نهاده" : "تأمین‌کنندگان محصول"
+        }
         onBack={goBack}
         centerTitle
         borderClassName="border-[#e5eae6]"
@@ -349,100 +355,107 @@ export const SuppliersFeedView = ({ kind = "PRODUCT" }: { kind?: BusinessKind })
         ) : null}
 
         <main>
-        {isInitialLoading ? (
-          <div className="divide-y divide-[#e5eae6] bg-white">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="px-4 py-4">
-                <div className="mb-3.5 flex gap-3">
-                  <Skeleton className="size-14 shrink-0 rounded-2xl" />
-                  <div className="min-w-0 flex-1 space-y-2 pt-1">
-                    <Skeleton className="h-4 w-36 rounded-md" />
-                    <Skeleton className="h-3 w-24 rounded-md" />
-                    <Skeleton className="h-3 w-32 rounded-md" />
+          {isInitialLoading ? (
+            <div className="divide-y divide-[#e5eae6] bg-white">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="px-4 py-4">
+                  <div className="mb-3.5 flex gap-3">
+                    <Skeleton className="size-14 shrink-0 rounded-2xl" />
+                    <div className="min-w-0 flex-1 space-y-2 pt-1">
+                      <Skeleton className="h-4 w-36 rounded-md" />
+                      <Skeleton className="h-3 w-24 rounded-md" />
+                      <Skeleton className="h-3 w-32 rounded-md" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {Array.from({ length: 3 }).map((__, j) => (
+                      <div key={j} className="min-w-0 space-y-1.5">
+                        <Skeleton className="aspect-4/3 rounded-xl" />
+                        <Skeleton className="mx-auto h-3 w-16 rounded" />
+                        <Skeleton className="mx-auto h-2.5 w-20 rounded" />
+                        <Skeleton className="mx-auto h-2.5 w-16 rounded" />
+                      </div>
+                    ))}
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {Array.from({ length: 3 }).map((__, j) => (
-                    <div key={j} className="min-w-0 space-y-1.5">
-                      <Skeleton className="aspect-4/3 rounded-xl" />
-                      <Skeleton className="mx-auto h-3 w-16 rounded" />
-                      <Skeleton className="mx-auto h-2.5 w-20 rounded" />
-                      <Skeleton className="mx-auto h-2.5 w-16 rounded" />
-                    </div>
-                  ))}
-                </div>
+              ))}
+            </div>
+          ) : null}
+
+          {!isInitialLoading && items.length === 0 ? (
+            <div className="mx-4 mt-8 rounded-2xl bg-white px-6 py-12 text-center shadow-[0_1px_2px_rgba(26,28,26,0.04)] ring-1 ring-[#e5eae6]">
+              <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#f4f4f0]">
+                <UserRound className="size-7 text-[#bdcabc]" />
+              </div>
+              <p className="mt-4 text-sm font-bold">
+                {hasQueryOrFilter
+                  ? "نتیجه‌ای پیدا نشد"
+                  : "هنوز تأمین‌کننده‌ای ثبت نشده"}
+              </p>
+              <p className="mt-1.5 text-xs leading-5 text-[#6e7a6f]">
+                {hasQueryOrFilter
+                  ? "فیلتر یا عبارت دیگری را امتحان کنید"
+                  : kind === "INPUTS"
+                    ? "می‌توانید درخواست نهاده ثبت کنید تا تأمین‌کنندگان به شما پیشنهاد دهند"
+                    : "می‌توانید درخواست تأمین ثبت کنید تا تأمین‌کنندگان به شما پیشنهاد دهند"}
+              </p>
+              {hasQueryOrFilter ? (
+                <Button
+                  variant="outline"
+                  className="mt-5 rounded-xl"
+                  onClick={clearFilters}
+                >
+                  پاک کردن فیلترها
+                </Button>
+              ) : (
+                <Button
+                  className="mt-5 rounded-xl bg-[#006a37] hover:bg-[#005229]"
+                  onClick={openSupplyRequest}
+                >
+                  {SUPPLY_REQUEST_BUTTON_LABEL}
+                </Button>
+              )}
+            </div>
+          ) : null}
+
+          {!isInitialLoading && items.length > 0 ? (
+            <p className="px-4 py-2.5 pt-6 text-[11px] font-medium text-[#6e7a6f]">
+              {fa(total)} تأمین‌کننده
+              {canLoadMore ? "+" : ""}
+            </p>
+          ) : null}
+
+          <div className="divide-y divide-[#e5eae6] bg-white pb-2">
+            {items.map((business, index) => (
+              <div key={business.id}>
+                <SupplierCard
+                  kind={kind}
+                  business={business}
+                  aboveFold={index === 0}
+                />
+                {index === 0 ? (
+                  <SupplyRequestBanner
+                    onRequest={openSupplyRequest}
+                    title={requestCopy.bannerTitle}
+                    body={requestCopy.bannerBody}
+                    cta={SUPPLY_REQUEST_BUTTON_LABEL}
+                  />
+                ) : null}
               </div>
             ))}
           </div>
-        ) : null}
 
-        {!isInitialLoading && items.length === 0 ? (
-          <div className="mx-4 mt-8 rounded-2xl bg-white px-6 py-12 text-center shadow-[0_1px_2px_rgba(26,28,26,0.04)] ring-1 ring-[#e5eae6]">
-            <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#f4f4f0]">
-              <UserRound className="size-7 text-[#bdcabc]" />
-            </div>
-            <p className="mt-4 text-sm font-bold">
-              {hasQueryOrFilter
-                ? "نتیجه‌ای پیدا نشد"
-                : "هنوز تأمین‌کننده‌ای ثبت نشده"}
-            </p>
-            <p className="mt-1.5 text-xs leading-5 text-[#6e7a6f]">
-              {hasQueryOrFilter
-                ? "فیلتر یا عبارت دیگری را امتحان کنید"
-                : kind === "INPUTS"
-                  ? "می‌توانید درخواست نهاده ثبت کنید تا تأمین‌کنندگان به شما پیشنهاد دهند"
-                  : "می‌توانید درخواست تأمین ثبت کنید تا تأمین‌کنندگان به شما پیشنهاد دهند"}
-            </p>
-            {hasQueryOrFilter ? (
-              <Button
-                variant="outline"
-                className="mt-5 rounded-xl"
-                onClick={clearFilters}
-              >
-                پاک کردن فیلترها
-              </Button>
-            ) : (
-              <Button
-                className="mt-5 rounded-xl bg-[#006a37] hover:bg-[#005229]"
-                onClick={openSupplyRequest}
-              >
-                {SUPPLY_REQUEST_BUTTON_LABEL}
-              </Button>
-            )}
-          </div>
-        ) : null}
-
-        {!isInitialLoading && items.length > 0 ? (
-          <p className="px-4 py-2.5 pt-6 text-[11px] font-medium text-[#6e7a6f]">
-            {fa(total)} تأمین‌کننده
-            {canLoadMore ? "+" : ""}
-          </p>
-        ) : null}
-
-        <div className="divide-y divide-[#e5eae6] bg-white pb-2">
-          {items.map((business, index) => (
-            <div key={business.id}>
-              <SupplierCard kind={kind} business={business} aboveFold={index === 0} />
-              {index === 0 ? (
-                <SupplyRequestBanner
-                  onRequest={openSupplyRequest}
-                  title={requestCopy.bannerTitle}
-                  body={requestCopy.bannerBody}
-                  cta={SUPPLY_REQUEST_BUTTON_LABEL}
-                />
+          {canLoadMore ? (
+            <div
+              ref={loadMoreRef}
+              className="flex justify-center bg-white py-5"
+            >
+              {isFetchingNextPage ? (
+                <Loader2 className="size-5 animate-spin text-primary" />
               ) : null}
             </div>
-          ))}
-        </div>
-
-        {canLoadMore ? (
-          <div ref={loadMoreRef} className="flex justify-center bg-white py-5">
-            {isFetchingNextPage ? (
-              <Loader2 className="size-5 animate-spin text-primary" />
-            ) : null}
-          </div>
-        ) : null}
-      </main>
+          ) : null}
+        </main>
       </div>
 
       <BottomActionSheet
@@ -653,7 +666,11 @@ const SupplierCard = ({
 
   return (
     <Link
-      href={kind === "INPUTS" ? `/inputs/${business.slug}` : `/suppliers/${business.slug}`}
+      href={
+        kind === "INPUTS"
+          ? `/inputs/${business.slug}`
+          : `/suppliers/${business.slug}`
+      }
       className="group block bg-white px-4 py-4 transition active:bg-[#f7f8f6]"
     >
       <div className="mb-3.5 flex items-start gap-3">
@@ -770,7 +787,10 @@ const SupplierCard = ({
                 : null;
 
             return (
-              <div key={product.id} className="flex min-w-0 flex-col overflow-hidden">
+              <div
+                key={product.id}
+                className="flex min-w-0 flex-col overflow-hidden"
+              >
                 <p className="line-clamp-1 overflow-hidden break-words pt-3 text-center text-[11px] font-semibold leading-4 text-[#1a1c1a] [overflow-wrap:anywhere]">
                   {card.title}
                 </p>

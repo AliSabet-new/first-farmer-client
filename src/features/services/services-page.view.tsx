@@ -6,7 +6,6 @@ import { Link } from "@/components/link";
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import {
   ApplyCategorySheet,
-  APPLY_KIND_OPTIONS,
 } from "@/features/businesses/components/apply-category-sheet.view";
 import { useComingSoonServiceDisabled } from "@/features/services/hooks/use-coming-soon-service-disabled";
 import { useServicesPageData } from "@/features/services/api/use-services-page-data.api";
@@ -136,8 +135,7 @@ export const ServicesPageView = () => {
       <ApplyCategorySheet
         open={sheet === "apply"}
         onOpenChange={(open) => setSheet(open ? "apply" : null)}
-        options={APPLY_KIND_OPTIONS}
-        title="ثبت‌نام تأمین‌کننده"
+        step="apply-kind"
       />
 
       <MobileTabBarWithSuspense />

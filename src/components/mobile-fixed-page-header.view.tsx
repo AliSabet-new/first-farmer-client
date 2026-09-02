@@ -8,11 +8,11 @@ import { cn } from "@/lib/utils";
 
 /** Padding-top for a single-row fixed mobile header (title row only). */
 export const MOBILE_FIXED_HEADER_PT =
-  "pt-[calc(3.25rem+env(safe-area-inset-top))]";
+  "pt-[calc(3.5rem+max(0.625rem,env(safe-area-inset-top)))]";
 
 /** Padding-top when a second row (tabs) sits under the title row. */
 export const MOBILE_FIXED_HEADER_WITH_SUBROW_PT =
-  "pt-[calc(5.75rem+env(safe-area-inset-top))]";
+  "pt-[calc(6rem+max(0.625rem,env(safe-area-inset-top)))]";
 
 type MobileFixedPageHeaderProps = {
   title?: string;

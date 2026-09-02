@@ -15,7 +15,7 @@ export const BUSINESS_KIND_SHORT_LABELS: Record<BusinessKind, string> = {
 
 export const BUSINESS_KIND_SUBTITLES: Record<BusinessKind, string> = {
   PRODUCT: "فروش و تأمین محصولات کشاورزی",
-  INPUTS: "کود، بذر، سم، نهال و تغذیه گیاه",
+  INPUTS: "فروش و تأمین نهاده‌های کشاورزی",
 };
 
 export const buildApplyKindHref = (kind: BusinessKind) => `/suppliers/apply?kind=${kind}`;

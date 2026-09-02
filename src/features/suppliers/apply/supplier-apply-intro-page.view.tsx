@@ -78,7 +78,7 @@ export const SupplierApplyIntroPageView = () => {
       <ApplyCategorySheet
         open={applyOpen}
         onOpenChange={setApplyOpen}
-        title="ثبت‌نام تأمین‌کننده"
+        step="apply-kind"
       />
     </div>
   );

@@ -58,23 +58,25 @@ export const ServicesRowCard = ({ item, onClick, disable = false }: ServicesRowC
       </span>
 
       <div className="min-w-0 flex-1 text-right">
-        <div className="flex items-center justify-end gap-1.5">
-          {badge ? (
-            <span className="shrink-0 rounded-[5px] bg-[#ff5722] px-1.5 py-0.5 text-[9px] font-bold leading-none text-white">
-              {badge}
-            </span>
-          ) : null}
+        <div className="flex items-center justify-start gap-1.5">
           <p
             className={cn(
-              "truncate text-[13px] font-semibold",
+              "min-w-0 flex-1 truncate text-right text-[13px] font-semibold",
               isDisabled ? "text-muted-foreground" : "text-foreground",
             )}
           >
             {item.title}
           </p>
+          {badge ? (
+            <span className="shrink-0 rounded-[5px] bg-[#ff5722] px-1.5 py-0.5 text-[9px] font-bold leading-none text-white">
+              {badge}
+            </span>
+          ) : null}
         </div>
         {item.subtitle ? (
-          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{item.subtitle}</p>
+          <p className="mt-0.5 truncate text-right text-[11px] text-muted-foreground">
+            {item.subtitle}
+          </p>
         ) : null}
       </div>
 
@@ -89,13 +91,13 @@ export const ServicesRowCard = ({ item, onClick, disable = false }: ServicesRowC
   );
 
   const className = cn(
-    "flex w-full items-center gap-3 rounded-xl border border-border/70 bg-card px-3 py-3 transition active:scale-[0.99]",
+    "flex w-full items-center gap-3 rounded-xl border border-border/70 bg-card px-3 py-3 text-right transition active:scale-[0.99]",
     isDisabled && shortcutDisabledClasses,
   );
 
   if (isDisabled) {
     return (
-      <div aria-disabled="true" className={className}>
+      <div aria-disabled="true" dir="rtl" className={className}>
         {content}
       </div>
     );
@@ -103,14 +105,14 @@ export const ServicesRowCard = ({ item, onClick, disable = false }: ServicesRowC
 
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={className}>
+      <button type="button" dir="rtl" onClick={onClick} className={className}>
         {content}
       </button>
     );
   }
 
   return (
-    <Link href={item.href} className={className}>
+    <Link href={item.href} dir="rtl" className={className}>
       {content}
     </Link>
   );

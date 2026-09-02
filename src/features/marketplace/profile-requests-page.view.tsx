@@ -16,7 +16,13 @@ import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { Z_INDEX } from "@/constants";
 import { cn } from "@/lib/utils";
 
-type StatusFilter = "all" | "OPEN" | "ORDERED" | "CLOSED" | "CANCELLED" | "EXPIRED";
+type StatusFilter =
+  | "all"
+  | "OPEN"
+  | "ORDERED"
+  | "CLOSED"
+  | "CANCELLED"
+  | "EXPIRED";
 
 const STATUS_OPTIONS: Array<{ id: StatusFilter; label: string }> = [
   { id: "all", label: "همه" },
@@ -51,7 +57,8 @@ export const ProfileRequestsPageView = () => {
 
   const items = useMemo(() => {
     return [...outgoingProduct.items, ...outgoingInputs.items].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     );
   }, [outgoingProduct.items, outgoingInputs.items]);
 
@@ -62,7 +69,9 @@ export const ProfileRequestsPageView = () => {
 
   const counts = useMemo(() => {
     const byStatus = (s: StatusFilter) =>
-      s === "all" ? items.length : items.filter((item) => item.status === s).length;
+      s === "all"
+        ? items.length
+        : items.filter((item) => item.status === s).length;
     return {
       all: items.length,
       OPEN: byStatus("OPEN"),
@@ -73,7 +82,8 @@ export const ProfileRequestsPageView = () => {
     };
   }, [items]);
 
-  const isLoading = outgoingProduct.isInitialLoading || outgoingInputs.isInitialLoading;
+  const isLoading =
+    outgoingProduct.isInitialLoading || outgoingInputs.isInitialLoading;
   const isEmpty = !isLoading && filteredItems.length === 0;
 
   const setStatus = (next: StatusFilter) => {
@@ -82,7 +92,9 @@ export const ProfileRequestsPageView = () => {
     if (next === "all") params.delete("status");
     else params.set("status", next);
     const qs = params.toString();
-    router.replace(qs ? `/profile/requests?${qs}` : "/profile/requests", { scroll: false });
+    router.replace(qs ? `/profile/requests?${qs}` : "/profile/requests", {
+      scroll: false,
+    });
   };
 
   const requestHref = (request: MarketplaceRequest) =>
@@ -108,13 +120,18 @@ export const ProfileRequestsPageView = () => {
           >
             <ChevronRight className="size-5" />
           </button>
-          <h1 className="min-w-0 truncate text-center text-[15px] font-bold">درخواست‌های من</h1>
+          <h1 className="min-w-0 truncate text-center text-[15px] font-bold">
+            درخواست‌های من
+          </h1>
           <div className="size-9 shrink-0" aria-hidden />
         </div>
 
         <div className="flex gap-1 overflow-x-auto px-3 pb-2.5 pt-1 scrollbar-none">
           {STATUS_OPTIONS.filter(
-            (option) => option.id === "all" || counts[option.id] > 0 || status === option.id,
+            (option) =>
+              option.id === "all" ||
+              counts[option.id] > 0 ||
+              status === option.id,
           ).map((option) => {
             const active = status === option.id;
             const count = counts[option.id];
@@ -154,7 +171,9 @@ export const ProfileRequestsPageView = () => {
             <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
               <ClipboardList className="size-7" />
             </span>
-            <h2 className="mt-4 text-[15px] font-bold text-foreground">درخواستی ندارید</h2>
+            <h2 className="mt-4 text-[15px] font-bold text-foreground">
+              درخواستی ندارید
+            </h2>
             <p className="mx-auto mt-2 max-w-xs text-[12px] leading-6 text-muted-foreground">
               نیاز خود را ثبت کنید تا تأمین‌کنندگان پیشنهاد قیمت بفرستند.
             </p>

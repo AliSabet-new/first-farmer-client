@@ -829,6 +829,7 @@ export const AdminListingForm = ({
                 onChange={setPublishedAt}
                 onClear={() => setPublishedAt("")}
                 disabled={formLocked}
+                minuteStep={1}
               />
               <p className="text-xs text-muted-foreground">
                 خالی = انتشار فوری. با زمان آینده، آگهی/محصول تا آن لحظه در سایت دیده نمی‌شود.
@@ -1430,6 +1431,7 @@ export const AdminListingForm = ({
               value={publishedAt || null}
               onChange={setPublishedAt}
               onClear={() => setPublishedAt("")}
+              minuteStep={1}
             />
             <p className="text-xs text-muted-foreground">
               با زمان آینده، حتی پس از تأیید تا آن لحظه در سایت دیده نمی‌شود.

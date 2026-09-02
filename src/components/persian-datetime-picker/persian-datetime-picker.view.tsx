@@ -4,8 +4,7 @@ import { useMemo, useState } from "react";
 import { CalendarClock, ChevronLeft, RotateCcw, X } from "lucide-react";
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Z_INDEX } from "@/constants";
+import { PortalBottomSheet } from "@/components/ui/portal-bottom-sheet";
 import {
   PERSIAN_MONTHS,
   getJalaliToday,
@@ -76,7 +75,7 @@ export const PersianDateTimePicker = ({
   disabled = false,
   minYearOffset = -2,
   maxYearOffset = 2,
-  minuteStep = 5,
+  minuteStep = 1,
 }: PersianDateTimePickerProps) => {
   const [open, setOpen] = useState(false);
   const today = getJalaliToday();
@@ -156,135 +155,136 @@ export const PersianDateTimePicker = ({
         ) : null}
       </div>
 
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent
-          side="bottom"
-          overlayStyle={{ zIndex: Z_INDEX.pickerOverlay }}
-          style={{ zIndex: Z_INDEX.pickerDrawer }}
-          className="mx-auto max-h-[88vh] max-w-md rounded-t-2xl"
-        >
-          <SheetHeader className="text-center">
-            <SheetTitle className="text-base font-bold">{label}</SheetTitle>
-            <SheetDescription className="text-xs">تاریخ و ساعت را با تقویم شمسی انتخاب کنید</SheetDescription>
-          </SheetHeader>
+      <PortalBottomSheet
+        open={open}
+        onOpenChange={setOpen}
+        className="max-h-[88vh] overflow-y-auto scrollbar-none"
+      >
+        <div className="flex flex-col gap-1.5 p-0 text-center">
+          <h2 className="text-base font-bold">{label}</h2>
+          <p className="text-xs text-muted-foreground">تاریخ و ساعت را با تقویم شمسی انتخاب کنید</p>
+        </div>
 
-          <div className="space-y-4 px-1 py-2">
-            <div className="rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-center">
-              <p className="text-xs text-muted-foreground">انتخاب فعلی</p>
-              <p className="mt-1 text-base font-bold text-primary">
-                {draft.day.toLocaleString("fa-IR")} {PERSIAN_MONTHS[draft.month - 1]}{" "}
-                {draft.year.toLocaleString("fa-IR")}
-              </p>
-              <p className="mt-0.5 text-sm font-semibold text-primary">
-                {draft.hour.toLocaleString("fa-IR", { minimumIntegerDigits: 2 })}:
-                {draft.minute.toLocaleString("fa-IR", { minimumIntegerDigits: 2 })}
-              </p>
-            </div>
+        <div className="space-y-4 px-1 py-2">
+                <div className="rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-center">
+                  <p className="text-xs text-muted-foreground">انتخاب فعلی</p>
+                  <p className="mt-1 text-base font-bold text-primary">
+                    {draft.day.toLocaleString("fa-IR")} {PERSIAN_MONTHS[draft.month - 1]}{" "}
+                    {draft.year.toLocaleString("fa-IR")}
+                  </p>
+                  <p className="mt-0.5 text-sm font-semibold text-primary">
+                    {draft.hour.toLocaleString("fa-IR", { minimumIntegerDigits: 2 })}:
+                    {draft.minute.toLocaleString("fa-IR", { minimumIntegerDigits: 2 })}
+                  </p>
+                </div>
 
-            <div className="grid grid-cols-3 gap-2">
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">روز</label>
-                <select
-                  value={draft.day}
-                  onChange={(event) => updateDraft({ day: Number(event.target.value) })}
-                  className="h-11 w-full rounded-xl border border-input bg-background px-2 text-center text-sm font-semibold outline-none focus:border-primary"
-                >
-                  {Array.from({ length: maxDay }, (_, index) => index + 1).map((optionDay) => (
-                    <option key={optionDay} value={optionDay}>
-                      {optionDay.toLocaleString("fa-IR")}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-muted-foreground">روز</label>
+                    <select
+                      value={draft.day}
+                      onChange={(event) => updateDraft({ day: Number(event.target.value) })}
+                      className="h-11 w-full rounded-xl border border-input bg-background px-2 text-center text-sm font-semibold outline-none focus:border-primary"
+                    >
+                      {Array.from({ length: maxDay }, (_, index) => index + 1).map((optionDay) => (
+                        <option key={optionDay} value={optionDay}>
+                          {optionDay.toLocaleString("fa-IR")}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">ماه</label>
-                <select
-                  value={draft.month}
-                  onChange={(event) => updateDraft({ month: Number(event.target.value) })}
-                  className="h-11 w-full rounded-xl border border-input bg-background px-2 text-center text-sm font-semibold outline-none focus:border-primary"
-                >
-                  {PERSIAN_MONTHS.map((monthName, index) => (
-                    <option key={monthName} value={index + 1}>
-                      {monthName}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-muted-foreground">ماه</label>
+                    <select
+                      value={draft.month}
+                      onChange={(event) => updateDraft({ month: Number(event.target.value) })}
+                      className="h-11 w-full rounded-xl border border-input bg-background px-2 text-center text-sm font-semibold outline-none focus:border-primary"
+                    >
+                      {PERSIAN_MONTHS.map((monthName, index) => (
+                        <option key={monthName} value={index + 1}>
+                          {monthName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">سال</label>
-                <select
-                  value={draft.year}
-                  onChange={(event) => updateDraft({ year: Number(event.target.value) })}
-                  className="h-11 w-full rounded-xl border border-input bg-background px-2 text-center text-sm font-semibold outline-none focus:border-primary"
-                >
-                  {(yearOptions.length > 0 ? yearOptions : getJalaliYearOptions(2)).map((optionYear) => (
-                    <option key={optionYear} value={optionYear}>
-                      {optionYear.toLocaleString("fa-IR")}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-muted-foreground">سال</label>
+                    <select
+                      value={draft.year}
+                      onChange={(event) => updateDraft({ year: Number(event.target.value) })}
+                      className="h-11 w-full rounded-xl border border-input bg-background px-2 text-center text-sm font-semibold outline-none focus:border-primary"
+                    >
+                      {(yearOptions.length > 0 ? yearOptions : getJalaliYearOptions(2)).map((optionYear) => (
+                        <option key={optionYear} value={optionYear}>
+                          {optionYear.toLocaleString("fa-IR")}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">ساعت</label>
-                <select
-                  value={draft.hour}
-                  onChange={(event) => updateDraft({ hour: Number(event.target.value) })}
-                  className="h-11 w-full rounded-xl border border-input bg-background px-2 text-center text-sm font-semibold outline-none focus:border-primary"
-                >
-                  {Array.from({ length: 24 }, (_, hour) => hour).map((hour) => (
-                    <option key={hour} value={hour}>
-                      {hour.toLocaleString("fa-IR", { minimumIntegerDigits: 2 })}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-muted-foreground">ساعت</label>
+                    <select
+                      value={draft.hour}
+                      onChange={(event) => updateDraft({ hour: Number(event.target.value) })}
+                      className="h-11 w-full rounded-xl border border-input bg-background px-2 text-center text-sm font-semibold outline-none focus:border-primary"
+                    >
+                      {Array.from({ length: 24 }, (_, hour) => hour).map((hour) => (
+                        <option key={hour} value={hour}>
+                          {hour.toLocaleString("fa-IR", { minimumIntegerDigits: 2 })}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">دقیقه</label>
-                <select
-                  value={draft.minute - (draft.minute % minuteStep)}
-                  onChange={(event) => updateDraft({ minute: Number(event.target.value) })}
-                  className="h-11 w-full rounded-xl border border-input bg-background px-2 text-center text-sm font-semibold outline-none focus:border-primary"
-                >
-                  {minuteOptions.map((minute) => (
-                    <option key={minute} value={minute}>
-                      {minute.toLocaleString("fa-IR", { minimumIntegerDigits: 2 })}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-muted-foreground">دقیقه</label>
+                    <select
+                      value={
+                        minuteStep === 1
+                          ? draft.minute
+                          : draft.minute - (draft.minute % minuteStep)
+                      }
+                      onChange={(event) => updateDraft({ minute: Number(event.target.value) })}
+                      className="h-11 w-full rounded-xl border border-input bg-background px-2 text-center text-sm font-semibold outline-none focus:border-primary"
+                    >
+                      {minuteOptions.map((minute) => (
+                        <option key={minute} value={minute}>
+                          {minute.toLocaleString("fa-IR", { minimumIntegerDigits: 2 })}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
 
-            <div className="flex gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-border py-3 text-sm font-semibold"
-              >
-                <X className="size-4" />
-                انصراف
-              </button>
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={handleConfirm}
-                className={cn(
-                  "inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-newreezGreen py-3 text-sm font-bold text-white",
-                  disabled && "opacity-60",
-                )}
-              >
-                تایید
-                <ChevronLeft className="size-4" />
-              </button>
+                <div className="flex gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-border py-3 text-sm font-semibold"
+                  >
+                    <X className="size-4" />
+                    انصراف
+                  </button>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={handleConfirm}
+                    className={cn(
+                      "inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-newreezGreen py-3 text-sm font-bold text-white",
+                      disabled && "opacity-60",
+                    )}
+                  >
+                    تایید
+                    <ChevronLeft className="size-4" />
+                  </button>
             </div>
           </div>
-        </SheetContent>
-      </Sheet>
+      </PortalBottomSheet>
     </>
   );
 };

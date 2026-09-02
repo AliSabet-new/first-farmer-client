@@ -1,21 +1,37 @@
 "use client";
 
+import { useCallback, useState } from "react";
+import { ChevronRight } from "lucide-react";
+
+import { BottomActionSheet } from "@/components/bottom-action-sheet";
+import { HubActionTile } from "@/components/bottom-action-sheet/hub-action-tile.view";
 import {
-  BottomActionSheet,
-  BottomActionSheetRow,
-} from "@/components/bottom-action-sheet";
-import { shortcutDisabledClasses } from "@/features/home/components/landing-shortcut/components/shortcut-disabled-link.view";
+  HUB_KIND_OPTIONS,
+  HUB_KIND_STEP_META,
+} from "@/components/mobile-tab-bar/hub-kind-options.config";
 import { isComingSoonService } from "@/features/services/services.config";
 import { useComingSoonServiceDisabled } from "@/features/services/hooks/use-coming-soon-service-disabled";
 import { useAuthStatus } from "@/hooks/use-auth-status";
 import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 import { withReturnQuery } from "@/lib/auth-intent.utils";
-import { cn } from "@/lib/utils";
 
-import type { CreateHubSheetProps, HubAction } from "@/components/mobile-tab-bar/types";
+import type {
+  CreateHubSheetProps,
+  HubAction,
+  HubActionStep,
+} from "@/components/mobile-tab-bar/types";
 
-const isHubActionDisabled = (action: HubAction) =>
-  Boolean(action.disable || isComingSoonService(action.href));
+const isComingSoonHref = (href?: string) => Boolean(href && isComingSoonService(href));
+
+const isActionDisabled = (
+  action: HubAction,
+  resolveDisabled: (disabled?: boolean) => boolean,
+) => {
+  if (action.disable) return true;
+  return resolveDisabled(isComingSoonHref(action.href));
+};
+
+type HubStep = "grid" | HubActionStep;
 
 export const CreateHubSheet = ({
   open,
@@ -26,45 +42,85 @@ export const CreateHubSheet = ({
 }: CreateHubSheetProps) => {
   const { resolveDisabled } = useComingSoonServiceDisabled();
   const authStatus = useAuthStatus();
+  const [step, setStep] = useState<HubStep>("grid");
 
-  const handleActionClick = (action: HubAction) => {
-    if (resolveDisabled(isHubActionDisabled(action))) return;
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen) setStep("grid");
+      onOpenChange(nextOpen);
+    },
+    [onOpenChange],
+  );
 
-    onOpenChange(false);
-
-    if (action.requiresAuth && authStatus === "unauthenticated") {
-      window.location.assign(withReturnQuery("/auth/signin", action.href));
+  const closeAndGo = (href: string, requiresAuth?: boolean) => {
+    handleOpenChange(false);
+    if (requiresAuth && authStatus === "unauthenticated") {
+      window.location.assign(withReturnQuery("/auth/signin", href));
       return;
     }
-
-    navigateToProtectedRoute(action.href);
+    navigateToProtectedRoute(href);
   };
+
+  const onAction = (action: HubAction) => {
+    if (isActionDisabled(action, resolveDisabled)) return;
+    if (action.step) {
+      setStep(action.step);
+      return;
+    }
+    if (!action.href) return;
+    closeAndGo(action.href, action.requiresAuth);
+  };
+
+  const stepMeta = step !== "grid" ? HUB_KIND_STEP_META[step] : null;
+  const sheetTitle = step === "grid" ? title : stepMeta!.title;
+  const sheetDescription =
+    step === "grid" ? description : stepMeta!.description;
+  const kindOptions = step !== "grid" ? HUB_KIND_OPTIONS[step] : [];
 
   return (
     <BottomActionSheet
       open={open}
-      onOpenChange={onOpenChange}
-      title={title}
-      description={description}
+      onOpenChange={handleOpenChange}
+      title={sheetTitle}
+      description={sheetDescription}
     >
-      {actions.map((action) => {
-        const isDisabled = resolveDisabled(isHubActionDisabled(action));
-        return (
-          <div
-            key={action.id}
-            className={cn(isDisabled && shortcutDisabledClasses)}
-          >
-            <BottomActionSheetRow
-              title={action.title}
-              description={action.description}
-              icon={action.icon}
-              badge={action.badgeLabel}
-              disabled={isDisabled}
-              onClick={() => handleActionClick(action)}
-            />
-          </div>
-        );
-      })}
+      {step !== "grid" ? (
+        <button
+          type="button"
+          onClick={() => setStep("grid")}
+          className="-mt-1 mb-1 flex items-center gap-1 self-start text-[12px] font-medium text-muted-foreground transition hover:text-primary"
+        >
+          <ChevronRight className="size-4" aria-hidden />
+          بازگشت
+        </button>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-3">
+        {step === "grid"
+          ? actions.map((action) => (
+              <HubActionTile
+                key={action.id}
+                title={action.title}
+                description={action.description}
+                iconSrc={action.iconSrc ?? "/icons/products.webp"}
+                disabled={isActionDisabled(action, resolveDisabled)}
+                onClick={() => onAction(action)}
+              />
+            ))
+          : kindOptions.map((option) => (
+              <HubActionTile
+                key={option.id}
+                title={option.title}
+                description={option.description}
+                iconSrc={option.iconSrc}
+                disabled={resolveDisabled(isComingSoonService(option.href))}
+                onClick={() => {
+                  if (resolveDisabled(isComingSoonService(option.href))) return;
+                  closeAndGo(option.href, option.requiresAuth);
+                }}
+              />
+            ))}
+      </div>
     </BottomActionSheet>
   );
 };

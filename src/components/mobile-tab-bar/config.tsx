@@ -3,7 +3,6 @@ import { FaUser } from "react-icons/fa6";
 import { RiApps2AiFill } from "react-icons/ri";
 import { IoIosChatbubbles } from "react-icons/io";
 
-
 import type { HubAction, TabItem } from "@/components/mobile-tab-bar/types";
 
 const INACTIVE_ICON_COLOR = "#64748b";
@@ -44,8 +43,8 @@ export const DEFAULT_TAB_ITEMS: TabItem[] = [
     id: "chats",
     label: "پیام‌ها",
     href: "/chats",
-    icon: <IoIosChatbubbles   size={ICON_SIZE} fill={INACTIVE_ICON_COLOR} />,
-    activeIcon: <IoIosChatbubbles   size={ICON_SIZE} fill={ACTIVE_ICON_COLOR} />,
+    icon: <IoIosChatbubbles size={ICON_SIZE} fill={INACTIVE_ICON_COLOR} />,
+    activeIcon: <IoIosChatbubbles size={ICON_SIZE} fill={ACTIVE_ICON_COLOR} />,
     badgeKey: "unseen-messages",
     requiresAuth: true,
   },
@@ -69,25 +68,50 @@ export const DEFAULT_HUB_ACTIONS: HubAction[] = [
   {
     id: "product",
     title: "محصول جدید",
-    description: "محصولات زراعی، باغی و ...",
+    description: "زراعی، باغی و دامی",
     href: "/products/new",
     requiresAuth: true,
+    iconSrc: "/icons/products.webp",
+    tone: "emerald",
   },
   {
     id: "ad",
     title: "آگهی جدید",
-    description: "نهاده، ماشین‌آلات و ...",
+    description: "نهاده و ماشین‌آلات",
     href: "/ads/new",
     requiresAuth: true,
+    iconSrc: "/icons/ads.webp",
+    tone: "amber",
+  },
+  {
+    id: "supply-request",
+    title: "درخواست تأمین",
+    description: "نیاز محصول یا نهاده",
+    requiresAuth: true,
+    iconSrc: "/icons/product-suppliers.webp",
+    tone: "sky",
+    step: "request-kind",
+    disable: true,
+  },
+  {
+    id: "apply-supplier",
+    title: "ثبت‌نام",
+    description: "تأمین‌کننده شوید",
+    requiresAuth: true,
+    iconSrc: "/icons/apply-suppliers.webp",
+    tone: "primary",
+    step: "apply-kind",
   },
 ];
 
 export const MOBILE_TAB_BAR_DEFAULTS = {
   fabLabel: "ثبت",
   fabIconSrc: "/icons/192.png",
-  fabAriaLabel: "منوی ثبت محصول و آگهی",
-  hubTitle: "ثبت در اول‌کشاورز",
-  hubDescription: "محصول یا آگهی خود را ثبت کنید",
+  fabAriaLabel: "ثبت محصول، آگهی، درخواست تأمین یا عضویت تأمین‌کننده",
+  hubTitle: "فروش و تأمین",
+  hubDescription:
+    "محصول یا آگهی عرضه کنید، درخواست تأمین بدهید یا تأمین‌کننده شوید",
   hubQueryKey: "hub",
   maxWidth: "max-w-md",
+
 } as const;

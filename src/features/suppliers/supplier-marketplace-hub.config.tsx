@@ -35,13 +35,19 @@ export const getSupplierMarketplaceHubActions = (
     },
     {
       id: "apply-supplier",
-      title: isInputs ? "ثبت‌نام تأمین‌کننده نهاده" : "ثبت‌نام تأمین‌کننده محصول",
+      title: isInputs
+        ? "ثبت‌نام تأمین‌کننده نهاده"
+        : "ثبت‌نام تأمین‌کننده محصول",
       description: isInputs
         ? "کود، بذر، سم و سایر نهاده‌ها را در پلتفرم عرضه کنید"
         : "محصولات کشاورزی خود را در پلتفرم عرضه کنید",
       href: `/suppliers/apply?kind=${kind}`,
       requiresAuth: true,
-      icon: isInputs ? <Sprout className="size-5" /> : <Building2 className="size-5" />,
+      icon: isInputs ? (
+        <Sprout className="size-5" />
+      ) : (
+        <Building2 className="size-5" />
+      ),
     },
   ];
 };

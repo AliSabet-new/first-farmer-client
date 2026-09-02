@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import {
   Building2,
+  ChevronLeft,
   ClipboardList,
   ExternalLink,
   Receipt,
@@ -224,10 +225,10 @@ const MenuRow = ({
     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/80 text-foreground/70">
       {icon}
     </span>
-    <div className="min-w-0 flex-1 text-right">
-      <span className="block text-[13px] font-semibold">{title}</span>
+    <div className="min-w-0 flex-1 overflow-hidden text-right">
+      <span className="block truncate text-[13px] font-semibold">{title}</span>
       {subtitle ? (
-        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+        <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
           {subtitle}
         </span>
       ) : null}

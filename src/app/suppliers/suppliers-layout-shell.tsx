@@ -3,10 +3,6 @@
 import { usePathname } from "next/navigation";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
-import {
-  getSupplierMarketplaceHubActions,
-  getSupplierMarketplaceHubMeta,
-} from "@/features/suppliers/supplier-marketplace-hub.config";
 
 const HIDE_TAB_BAR_PATTERNS = [
   /^\/suppliers\/apply$/,
@@ -17,8 +13,6 @@ const HIDE_TAB_BAR_PATTERNS = [
   /^\/suppliers\/[^/]+\/request$/,
   /^\/businesses\/[^/]+$/,
 ];
-
-const hubMeta = getSupplierMarketplaceHubMeta("PRODUCT");
 
 export const SuppliersLayoutShell = ({
   children,
@@ -33,15 +27,7 @@ export const SuppliersLayoutShell = ({
   return (
     <>
       <div className="mx-auto min-h-screen w-full max-w-md">{children}</div>
-      {!hideTabBar ? (
-        <MobileTabBarWithSuspense
-          hubActions={getSupplierMarketplaceHubActions("PRODUCT")}
-          hubTitle={hubMeta.hubTitle}
-          hubDescription={hubMeta.hubDescription}
-          fabLabel={hubMeta.fabLabel}
-          fabAriaLabel={hubMeta.fabAriaLabel}
-        />
-      ) : null}
+      {!hideTabBar ? <MobileTabBarWithSuspense /> : null}
     </>
   );
 };
