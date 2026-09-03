@@ -95,8 +95,8 @@ export const DEFAULT_HUB_ACTIONS: HubAction[] = [
   },
   {
     id: "apply-supplier",
-    title: "ثبت‌نام",
-    description: "تأمین‌کننده شوید",
+    title: "ثبت‌نام تأمین‌کننده",
+    description: "محصول، نهاده یا تجهیزات",
     requiresAuth: true,
     iconSrc: "/icons/apply-suppliers.webp",
     tone: "primary",

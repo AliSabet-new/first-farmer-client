@@ -312,7 +312,11 @@ export type BusinessProductReview = {
   createdAt?: string;
   productId?: number;
   productTitle?: string | null;
-  user?: { firstName?: string | null; lastName?: string | null };
+  user?: {
+    firstName?: string | null;
+    lastName?: string | null;
+    phone?: string | null;
+  };
 };
 
 export type PromotionListingFields = {

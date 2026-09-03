@@ -23,20 +23,24 @@ export const organizeProductReviews = (reviews: ProductReview[]): ProductReview[
     .sort((a, b) => b.id - a.id);
 };
 
-export const formatReviewUserName = (user: ProductReview["user"]) => {
-  const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
-  if (fullName) return fullName;
-
-  const digits = user.phone?.replace(/\D/g, "") ?? "";
+export const formatReviewUserName = (user: {
+  phone?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+} | null | undefined) => {
+  const digits = user?.phone?.replace(/\D/g, "") ?? "";
   if (digits.length >= 4) return `کاربر ${digits.slice(-4)}`;
   return "کاربر";
 };
 
-export const getReviewUserInitials = (user: ProductReview["user"]) => {
-  const name = formatReviewUserName(user);
-  const parts = name.split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  return name.slice(0, 2).toUpperCase();
+export const getReviewUserInitials = (user: {
+  phone?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+} | null | undefined) => {
+  const digits = user?.phone?.replace(/\D/g, "") ?? "";
+  if (digits.length >= 2) return digits.slice(-2);
+  return "ک";
 };
 
 export const RATING_LABELS = ["خیلی بد", "بد", "متوسط", "خوب", "عالی"] as const;

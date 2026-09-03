@@ -71,10 +71,8 @@ import {
   type BusinessProductCardItem,
 } from "@/features/businesses/utils/business-product-card.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
-import {
-  profileDisplayName,
-  resolveStorageUrl,
-} from "@/features/profile/profile.utils";
+import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import { formatReviewUserName } from "@/features/products/api/product-reviews.utils";
 import {
   SUPPLIER_COOPERATION_TYPE_LABELS,
   SUPPLIER_PAYMENT_TERM_LABELS,
@@ -1354,7 +1352,7 @@ export const BusinessDetailView = ({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <p className="truncate text-[13px] font-bold">
-                          {profileDisplayName(review.user)}
+                          {formatReviewUserName(review.user)}
                         </p>
                         {review.score != null && review.score > 0 ? (
                           <StarRow score={review.score} size="size-3" />
