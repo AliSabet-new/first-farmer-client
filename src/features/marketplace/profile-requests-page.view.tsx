@@ -179,10 +179,10 @@ export const ProfileRequestsPageView = () => {
             </p>
             <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
               <Button asChild className="rounded-2xl px-6">
-                <Link href="/suppliers/request">درخواست محصول</Link>
+                <Link href="/product-suppliers/request">درخواست محصول</Link>
               </Button>
               <Button asChild variant="outline" className="rounded-2xl px-6">
-                <Link href="/inputs/request">درخواست نهاده</Link>
+                <Link href="/inputs-suppliers/request">درخواست نهاده</Link>
               </Button>
             </div>
           </section>

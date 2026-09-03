@@ -19,8 +19,9 @@ import {
   SUPPLIER_APPLICATION_CATEGORY_LABELS,
   resolveBusinessServiceCategory,
 } from "@/features/businesses/utils/marketplace-labels.utils";
-import { useCreateProposal } from "@/features/marketplace/api/use-marketplace.api";
+import { useCreateProposal, type SupplyStack } from "@/features/marketplace/api/use-marketplace.api";
 import {
+  EQUIPMENT_QUANTITY_UNITS,
   INPUTS_QUANTITY_UNITS,
   QUANTITY_UNITS,
 } from "@/features/marketplace/components/supply-request-form.shared";
@@ -51,7 +52,7 @@ type CreateProposalSheetProps = {
   unit?: PriceUnit | null;
   supplierProductId?: number | null;
   isPriceInquiry?: boolean;
-  stack?: "PRODUCT" | "INPUTS";
+  stack?: SupplyStack;
 };
 
 export const CreateProposalSheet = ({
@@ -67,7 +68,12 @@ export const CreateProposalSheet = ({
   stack = "PRODUCT",
 }: CreateProposalSheetProps) => {
   const { mutate: createProposal, isPending } = useCreateProposal(stack);
-  const unitOptions = stack === "INPUTS" ? INPUTS_QUANTITY_UNITS : QUANTITY_UNITS;
+  const unitOptions =
+    stack === "INPUTS"
+      ? INPUTS_QUANTITY_UNITS
+      : stack === "EQUIPMENT"
+        ? EQUIPMENT_QUANTITY_UNITS
+        : QUANTITY_UNITS;
   const defaultUnit =
     unit && unitOptions.some((option) => option.id === unit)
       ? unit

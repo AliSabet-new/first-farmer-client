@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Archive, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 
@@ -21,6 +21,11 @@ const toIsoStringOrEmpty = (value?: unknown) => {
   return date.toISOString();
 };
 
+const isFutureIso = (iso: string) => {
+  const date = new Date(iso);
+  return !Number.isNaN(date.getTime()) && date.getTime() > Date.now();
+};
+
 type AdminVideoMetadataFormProps = {
   publicId: string;
   video?: ListingVideo | null;
@@ -39,22 +44,42 @@ export const AdminVideoMetadataForm = ({
   const [tagIds, setTagIds] = useState<number[]>([]);
   const [publishedAt, setPublishedAt] = useState(toIsoStringOrEmpty(video?.publishedAt));
   const [isPending, setIsPending] = useState(false);
+  /** Keep latest value for save — avoids stale empty publish after datetime confirm click-through. */
+  const publishedAtRef = useRef(publishedAt);
+  /** Ignore accidental publish clicks for a short window after confirming the datetime drawer. */
+  const blockPublishUntilRef = useRef(0);
 
   const isScheduled = isAdminListingScheduled(video?.publishedAt);
   const hasPublishTime = Boolean(video?.publishedAt);
+  const draftHasFuturePublish = isFutureIso(publishedAt);
 
   useEffect(() => {
+    const nextPublishedAt = toIsoStringOrEmpty(video?.publishedAt);
     setTitle(initialTitle ?? video?.title ?? "");
     setDescription(video?.description ?? "");
     setTagIds((video?.tags ?? []).map((tag) => Number(tag.id)).filter((id) => id > 0));
-    setPublishedAt(toIsoStringOrEmpty(video?.publishedAt));
+    setPublishedAt(nextPublishedAt);
+    publishedAtRef.current = nextPublishedAt;
   }, [video, initialTitle, publicId]);
+
+  const updatePublishedAt = (iso: string) => {
+    publishedAtRef.current = iso;
+    setPublishedAt(iso);
+    // Confirming the nested datetime sheet can click-through onto "انتشار ویدیو".
+    blockPublishUntilRef.current = Date.now() + 400;
+  };
 
   const save = async (options: { publish?: boolean; unpublish?: boolean }) => {
     if (!title.trim()) {
       toast.error("عنوان ویدیو الزامی است.");
       return;
     }
+
+    if (options.publish && Date.now() < blockPublishUntilRef.current) {
+      return;
+    }
+
+    const selectedPublishedAt = publishedAtRef.current.trim();
 
     setIsPending(true);
     try {
@@ -69,11 +94,16 @@ export const AdminVideoMetadataForm = ({
         body.publishedAt = null;
       } else if (options.publish) {
         body.published = true;
-        // Empty picker = publish immediately; future = scheduled go-live.
-        body.publishedAt = publishedAt.trim() || new Date().toISOString();
+        // Future picker value = schedule; empty = publish immediately.
+        // Never fall back to "now" when a future time was just chosen (ref is sync).
+        body.publishedAt = selectedPublishedAt || new Date().toISOString();
       } else if (hasPublishTime) {
         // Editing an already published/scheduled video — keep or update go-live time.
-        body.publishedAt = publishedAt.trim() || video?.publishedAt || new Date().toISOString();
+        if (selectedPublishedAt) {
+          body.publishedAt = selectedPublishedAt;
+        } else if (video?.publishedAt) {
+          body.publishedAt = video.publishedAt;
+        }
       }
 
       const response = await adminApi.update<ListingVideo, Record<string, unknown>>("videos", publicId, body);
@@ -82,7 +112,7 @@ export const AdminVideoMetadataForm = ({
         if (options.unpublish) {
           toast.success("ویدیو به کتابخانه برگشت.");
         } else if (options.publish) {
-          const goLive = publishedAt.trim() ? new Date(publishedAt) : new Date();
+          const goLive = selectedPublishedAt ? new Date(selectedPublishedAt) : new Date();
           const scheduled = goLive.getTime() > Date.now();
           toast.success(scheduled ? "ویدیو زمان‌بندی شد و در زمان مشخص منتشر می‌شود." : "ویدیو منتشر شد.");
         } else {
@@ -115,11 +145,12 @@ export const AdminVideoMetadataForm = ({
         <PersianDateTimePicker
           label="زمان انتشار در سایت"
           value={publishedAt || null}
-          onChange={setPublishedAt}
-          onClear={() => setPublishedAt("")}
+          onChange={updatePublishedAt}
+          onClear={() => updatePublishedAt("")}
         />
         <p className="text-xs text-muted-foreground">
-          خالی = انتشار فوری. با زمان آینده، ویدیو تا آن لحظه در صفحه ویدیوها دیده نمی‌شود.
+          خالی = انتشار فوری با دکمه انتشار. با زمان آینده، ویدیو فقط زمان‌بندی می‌شود و تا آن لحظه در
+          صفحه ویدیوها دیده نمی‌شود.
         </p>
       </div>
 
@@ -127,7 +158,7 @@ export const AdminVideoMetadataForm = ({
         <div className="flex flex-col gap-2">
           <Button type="button" className="w-full gap-2" disabled={isPending} onClick={() => void save({})}>
             {isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-            {isScheduled ? "ذخیره زمان‌بندی" : "ذخیره تغییرات"}
+            {isScheduled || draftHasFuturePublish ? "ذخیره زمان‌بندی" : "ذخیره تغییرات"}
           </Button>
           <Button
             type="button"
@@ -144,9 +175,7 @@ export const AdminVideoMetadataForm = ({
         <div className="flex flex-col gap-2">
           <Button type="button" className="w-full gap-2" disabled={isPending} onClick={() => void save({ publish: true })}>
             {isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-            {publishedAt.trim() && new Date(publishedAt).getTime() > Date.now()
-              ? "زمان‌بندی انتشار"
-              : "انتشار ویدیو"}
+            {draftHasFuturePublish ? "زمان‌بندی انتشار" : "انتشار ویدیو"}
           </Button>
           <Button
             type="button"

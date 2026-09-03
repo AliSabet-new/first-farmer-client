@@ -33,6 +33,7 @@ import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api"
 import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
 import {
   BUSINESS_KIND_SHORT_LABELS,
+  buildApplyKindHref,
   type BusinessKind,
 } from "@/features/businesses/business-kind";
 import type { SupplierApplication } from "@/features/businesses/types";
@@ -532,7 +533,7 @@ const SupplierApplicationStatusItem = ({
     application.status === "CHANGES_REQUESTED" ||
     application.status === "DRAFT";
   const href = canResubmit
-    ? `/suppliers/apply?kind=${kind}&applicationId=${application.id}`
+    ? buildApplyKindHref(kind, application.id)
     : "/profile/business";
 
   return (

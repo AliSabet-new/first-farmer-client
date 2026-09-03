@@ -1,4 +1,5 @@
 import { SupplyRequestPromotePageView } from "@/features/marketplace/supply-request-promote-page.view";
+import { parseSupplyStack } from "@/features/marketplace/marketplace-urls.utils";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -11,7 +12,7 @@ export default async function ProfileRequestPromotePage({ params, searchParams }
   return (
     <SupplyRequestPromotePageView
       requestId={Number(id)}
-      stack={stack === "INPUTS" ? "INPUTS" : "PRODUCT"}
+      stack={parseSupplyStack(stack)}
     />
   );
 }

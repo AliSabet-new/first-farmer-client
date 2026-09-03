@@ -28,6 +28,9 @@ import { useMyListings } from "@/features/businesses/api/use-my-listings.api";
 import {
   buildBusinessManageHref,
   buildBusinessPublicHref,
+  businessKindCatalogPluralLabel,
+  businessKindCatalogSingularLabel,
+  businessKindChildFromHub,
   resolveKindDescription,
   resolveKindLogoSource,
   resolveKindTradeName,
@@ -113,7 +116,7 @@ export const ProfileBusinessManagePageView = ({
   const { data: profile } = useProfile();
   const [kindParam] = useQueryState(
     "kind",
-    parseAsStringLiteral(["PRODUCT", "INPUTS"]),
+    parseAsStringLiteral(["PRODUCT", "INPUTS", "EQUIPMENT"]),
   );
   const [tab, setTab] = useQueryState(
     "tab",
@@ -129,17 +132,21 @@ export const ProfileBusinessManagePageView = ({
   const shell = hub?.business?.id === businessId ? hub.business : null;
   const hasProduct = hub?.product?.status === "ACTIVE";
   const hasInputs = hub?.inputs?.status === "ACTIVE";
+  const hasEquipment = hub?.equipment?.status === "ACTIVE";
+  const activeKinds = [
+    hasProduct ? "PRODUCT" : null,
+    hasInputs ? "INPUTS" : null,
+    hasEquipment ? "EQUIPMENT" : null,
+  ].filter(Boolean) as BusinessKind[];
   const kind: BusinessKind | null =
     kindParam ??
-    (hasProduct && !hasInputs
-      ? "PRODUCT"
-      : hasInputs && !hasProduct
-        ? "INPUTS"
-        : null);
+    (activeKinds.length === 1 ? activeKinds[0]! : null);
   const kindReady =
     Boolean(shell) &&
     Boolean(kind) &&
-    (kind === "PRODUCT" ? hasProduct : hasInputs);
+    ((kind === "PRODUCT" && hasProduct) ||
+      (kind === "INPUTS" && hasInputs) ||
+      (kind === "EQUIPMENT" && hasEquipment));
   const isActiveKind =
     Boolean(shell) && shell?.status === "ACTIVE" && kindReady;
   // Tab bodies fetch their own data; prefetch counts + catalog listings for tab badges.
@@ -186,7 +193,7 @@ export const ProfileBusinessManagePageView = ({
 
   useEffect(() => {
     if (isLoading || !shell || !kind) return;
-    if (hasProduct && hasInputs && !kindParam) {
+    if (activeKinds.length > 1 && !kindParam) {
       router.replace("/profile/business");
       return;
     }
@@ -207,13 +214,15 @@ export const ProfileBusinessManagePageView = ({
     kindParam,
     hasProduct,
     hasInputs,
+    hasEquipment,
+    activeKinds.length,
     kind,
     tab,
     router,
     setTab,
   ]);
 
-  if (isLoading || (!kindParam && hasProduct && hasInputs)) {
+  if (isLoading || (!kindParam && activeKinds.length > 1)) {
     return (
       <div
         className="mx-auto min-h-dvh max-w-md space-y-4 bg-[#f6f8f6] px-5 py-5"
@@ -232,7 +241,8 @@ export const ProfileBusinessManagePageView = ({
     !shell ||
     !kind ||
     (kind === "PRODUCT" && !hasProduct) ||
-    (kind === "INPUTS" && !hasInputs)
+    (kind === "INPUTS" && !hasInputs) ||
+    (kind === "EQUIPMENT" && !hasEquipment)
   ) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center" dir="rtl">
@@ -259,11 +269,14 @@ export const ProfileBusinessManagePageView = ({
     (p) => p.status === "INACTIVE",
   ).length;
   const isActive = Boolean(isActiveKind);
-  const kindChild = kind === "PRODUCT" ? hub?.product : hub?.inputs;
+  const kindChild = businessKindChildFromHub(hub, kind) as
+    | BusinessChildProfile
+    | null
+    | undefined;
   const tradeName = resolveKindTradeName(kindChild);
   const kindDescription = resolveKindDescription(kindChild);
   const logo = resolveStorageUrl(resolveKindLogoSource(kindChild));
-  const catalogTabLabel = kind === "INPUTS" ? "نهاده‌ها" : "محصولات";
+  const catalogTabLabel = businessKindCatalogPluralLabel(kind);
   const manageSection = manageSectionFromTab(tab);
   const activityCount =
     tabCounts.requests + tabCounts.inquiries + tabCounts.contracts;
@@ -309,52 +322,52 @@ export const ProfileBusinessManagePageView = ({
 
       <div className={cn(MOBILE_FIXED_HEADER_PT, "space-y-4 px-4 pb-5")}>
         <section className="rounded-2xl bg-white/80 p-3.5 shadow-[0_1px_0_rgba(15,40,20,0.04)] ring-1 ring-black/[0.04]">
-            <div className="flex items-center gap-3">
-              <div className="relative size-14 shrink-0 overflow-hidden rounded-full bg-emerald-100 shadow-[0_8px_20px_rgba(15,40,20,0.1)] ring-[3px] ring-white">
-                {logo ? (
-                  <Image
-                    src={logo}
-                    alt=""
-                    fill
-                    unoptimized
-                    className="object-cover"
-                  />
-                ) : (
-                  <div className="flex size-full items-center justify-center text-base font-bold text-emerald-800">
-                    {tradeName?.charAt(0) || "ک"}
-                  </div>
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                  <h1 className="truncate text-[1.05rem] font-bold tracking-tight">
-                    {tradeName}
-                  </h1>
-                  {shell.status && shell.status !== "ACTIVE" ? (
-                    <BusinessStatusBadge status={shell.status} />
-                  ) : null}
+          <div className="flex items-center gap-3">
+            <div className="relative size-14 shrink-0 overflow-hidden rounded-full bg-emerald-100 shadow-[0_8px_20px_rgba(15,40,20,0.1)] ring-[3px] ring-white">
+              {logo ? (
+                <Image
+                  src={logo}
+                  alt=""
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
+              ) : (
+                <div className="flex size-full items-center justify-center text-base font-bold text-emerald-800">
+                  {tradeName?.charAt(0) || "ک"}
                 </div>
-                {kindDescription ? (
-                  <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-muted-foreground">
-                    {kindDescription}
-                  </p>
-                ) : location ? (
-                  <p className="mt-1 truncate text-[12px] text-muted-foreground">
-                    {location}
-                  </p>
-                ) : null}
-                {shell.contactPhone ? (
-                  <p
-                    className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-emerald-800"
-                    dir="ltr"
-                  >
-                    <Phone className="size-3.5 shrink-0" />
-                    {shell.contactPhone}
-                  </p>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <h1 className="truncate text-[1.05rem] font-bold tracking-tight">
+                  {tradeName}
+                </h1>
+                {shell.status && shell.status !== "ACTIVE" ? (
+                  <BusinessStatusBadge status={shell.status} />
                 ) : null}
               </div>
+              {kindDescription ? (
+                <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-muted-foreground">
+                  {kindDescription}
+                </p>
+              ) : location ? (
+                <p className="mt-1 truncate text-[12px] text-muted-foreground">
+                  {location}
+                </p>
+              ) : null}
+              {shell.contactPhone ? (
+                <p
+                  className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-emerald-800"
+                  dir="ltr"
+                >
+                  <Phone className="size-3.5 shrink-0" />
+                  {shell.contactPhone}
+                </p>
+              ) : null}
             </div>
-          </section>
+          </div>
+        </section>
 
         {isActive ? (
           <SupplierProfileCompletionPanel
@@ -449,7 +462,7 @@ export const ProfileBusinessManagePageView = ({
           <>
             <div className="grid grid-cols-3 overflow-hidden rounded-2xl bg-white/80 shadow-[0_1px_0_rgba(15,40,20,0.04)] ring-1 ring-black/[0.04]">
               <StatCell
-                label={kind === "INPUTS" ? "نهاده‌ها" : "محصولات"}
+                label={catalogTabLabel}
                 value={items.length}
               />
               <StatCell label="فعال" value={activeCatalogCount} bordered />
@@ -468,23 +481,19 @@ export const ProfileBusinessManagePageView = ({
                   className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-3 py-3 text-[13px] font-bold text-white transition hover:bg-emerald-800 active:scale-[0.98]"
                 >
                   <Plus className="size-4" strokeWidth={2.5} />
-                  {kind === "INPUTS" ? "ثبت نهاده" : "ثبت محصول"}
+                  ثبت {businessKindCatalogSingularLabel(kind)}
                 </button>
                 {shell.slug ? (
                   <PublicLink
                     href={buildBusinessPublicHref(shell.slug, kind)}
-                    label={
-                      kind === "INPUTS"
-                        ? "صفحه عمومی نهاده"
-                        : "صفحه عمومی محصول"
-                    }
+                    label={`صفحه عمومی ${businessKindCatalogSingularLabel(kind)}`}
                   />
                 ) : null}
               </div>
             ) : null}
 
             <CatalogSection
-              title={kind === "INPUTS" ? "نهاده‌های من" : "محصولات من"}
+              title={`${catalogTabLabel} من`}
               items={items}
               businessId={shell.id}
               kind={kind}
@@ -577,7 +586,7 @@ const CatalogSection = ({
   isActive: boolean;
   isLoading: boolean;
 }) => {
-  const unitLabel = kind === "INPUTS" ? "نهاده" : "محصول";
+  const unitLabel = businessKindCatalogSingularLabel(kind);
   const router = useRouter();
   return (
     <section>
@@ -594,7 +603,7 @@ const CatalogSection = ({
       ) : items.length === 0 ? (
         <div className="rounded-2xl bg-white/80 px-4 py-10 text-center ring-1 ring-black/[0.04]">
           <p className="text-[13px] text-muted-foreground">
-            {kind === "INPUTS" ? "نهاده‌ای ثبت نشده" : "محصولی ثبت نشده"}
+            {businessKindCatalogSingularLabel(kind)} ثبت نشده
           </p>
           {isActive ? (
             <button
@@ -606,7 +615,7 @@ const CatalogSection = ({
               }
               className="mt-2 text-[12px] font-bold text-emerald-700"
             >
-              {kind === "INPUTS" ? "ثبت اولین نهاده" : "ثبت اولین محصول"}
+              ثبت اولین {businessKindCatalogSingularLabel(kind)}
             </button>
           ) : null}
         </div>

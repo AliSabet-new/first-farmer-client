@@ -1,12 +1,17 @@
 import {
+  EQUIPMENT_ACTIVITY_CATEGORY_LABELS,
+  type EquipmentActivityCategory,
   INPUTS_ACTIVITY_CATEGORY_LABELS,
   LEGACY_INPUTS_ACTIVITY_CATEGORY_LABELS,
   type InputsActivityCategory,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import {
+  EQUIPMENT_SPEC_FIELD_META,
+  EQUIPMENT_SPEC_KEYS,
   INPUTS_SPEC_FIELD_META,
   INPUTS_SPEC_KEYS,
   LEGACY_INPUTS_SPEC_KEYS,
+  type EquipmentListingSpecs,
   type InputsListingSpecs,
 } from "@/features/supplier-products/create/api/create-supplier-product.schema";
 
@@ -32,7 +37,11 @@ export type CatalogListingExtras = {
   originType?: "DOMESTIC" | "IMPORT" | string | null;
   itemCondition?: "NEW" | "USED" | string | null;
   packSize?: string | null;
-  specs?: Partial<InputsListingSpecs> | Record<string, string> | null;
+  specs?:
+    | Partial<InputsListingSpecs>
+    | Partial<EquipmentListingSpecs>
+    | Record<string, string>
+    | null;
 };
 
 export const formatInputsActivityLabel = (value?: string | null) => {
@@ -44,10 +53,20 @@ export const formatInputsActivityLabel = (value?: string | null) => {
   );
 };
 
+export const formatEquipmentActivityLabel = (value?: string | null) => {
+  if (!value) return null;
+  return (
+    EQUIPMENT_ACTIVITY_CATEGORY_LABELS[value as EquipmentActivityCategory] ??
+    value
+  );
+};
+
 export const formatCatalogSpecLine = (row: CatalogListingExtras): string | null => {
   if (row.activityCategory) {
     const parts: string[] = [];
-    const activity = formatInputsActivityLabel(row.activityCategory);
+    const activity =
+      formatEquipmentActivityLabel(row.activityCategory) ??
+      formatInputsActivityLabel(row.activityCategory);
     if (activity) parts.push(activity);
     if (row.brand?.trim()) parts.push(row.brand.trim());
     if (row.packSize?.trim()) parts.push(row.packSize.trim());
@@ -59,14 +78,22 @@ export const formatCatalogSpecLine = (row: CatalogListingExtras): string | null 
     if (row.itemCondition && row.itemCondition in INPUTS_CONDITION_LABELS) {
       parts.push(INPUTS_CONDITION_LABELS[row.itemCondition as keyof typeof INPUTS_CONDITION_LABELS]);
     }
+    const equipmentKeys =
+      EQUIPMENT_SPEC_KEYS[row.activityCategory as EquipmentActivityCategory];
     const keys =
+      equipmentKeys ??
       INPUTS_SPEC_KEYS[row.activityCategory as InputsActivityCategory] ??
       LEGACY_INPUTS_SPEC_KEYS[row.activityCategory] ??
       [];
+    const specMeta = equipmentKeys
+      ? EQUIPMENT_SPEC_FIELD_META
+      : INPUTS_SPEC_FIELD_META;
     for (const key of keys.slice(0, 2)) {
-      const value = row.specs?.[key]?.trim();
+      const value = (row.specs as Record<string, string | undefined> | null | undefined)?.[
+        key
+      ]?.trim();
       if (!value) continue;
-      const label = INPUTS_SPEC_FIELD_META[key]?.label;
+      const label = specMeta[key as keyof typeof specMeta]?.label;
       parts.push(label ? `${label}: ${value}` : value);
     }
     return parts.length > 0 ? parts.join(" · ") : null;

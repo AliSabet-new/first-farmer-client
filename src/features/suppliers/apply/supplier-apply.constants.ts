@@ -62,7 +62,13 @@ export const PRODUCT_SUPPLIER_ROLE_GROUPS: Array<{
   },
   {
     title: "خدمات و زیرساخت",
-    roles: ["COLD_STORAGE", "SORTING", "MARKET_STALL", "AGRICULTURAL_COOPERATIVE","OTHER", ],
+    roles: [
+      "COLD_STORAGE",
+      "SORTING",
+      "MARKET_STALL",
+      "AGRICULTURAL_COOPERATIVE",
+      "OTHER",
+    ],
   },
 ];
 
@@ -133,6 +139,161 @@ export const INPUTS_ACTIVITY_CATEGORY_LABELS: Record<
   GROWTH_REGULATOR: "تنظیم‌کننده‌ها و محرک‌های رشد گیاه",
   SPECIALTY: "مواد و محصولات تخصصی کشاورزی",
 };
+
+export const EQUIPMENT_SUPPLIER_ROLES = [
+  "MANUFACTURER",
+  "IMPORTER",
+  "DISTRIBUTOR",
+  "WHOLESALER",
+  "RETAILER",
+  "AGENT",
+  "COOPERATIVE",
+  "INSTALLER",
+  "RENTAL_PROVIDER",
+  "MAINTENANCE",
+  "OTHER",
+] as const;
+
+export type EquipmentSupplierRole = (typeof EQUIPMENT_SUPPLIER_ROLES)[number];
+
+export const EQUIPMENT_SUPPLIER_ROLE_LABELS: Record<
+  EquipmentSupplierRole,
+  string
+> = {
+  MANUFACTURER: "تولیدکننده",
+  IMPORTER: "واردکننده",
+  DISTRIBUTOR: "توزیع‌کننده",
+  WHOLESALER: "عمده‌فروش",
+  RETAILER: "خرده‌فروش",
+  AGENT: "نماینده",
+  COOPERATIVE: "تعاونی کشاورزی",
+  INSTALLER: "نصب و راه‌اندازی",
+  RENTAL_PROVIDER: "اجاره‌دهنده",
+  MAINTENANCE: "تعمیر و نگهداری",
+  OTHER: "سایر",
+};
+
+export const EQUIPMENT_SUPPLIER_ROLE_GROUPS: Array<{
+  title: string;
+  roles: EquipmentSupplierRole[];
+}> = [
+  {
+    title: "تولید و واردات",
+    roles: ["MANUFACTURER", "IMPORTER"],
+  },
+  {
+    title: "توزیع و فروش",
+    roles: ["DISTRIBUTOR", "WHOLESALER", "RETAILER", "AGENT"],
+  },
+  {
+    title: "خدمات تخصصی",
+    roles: ["INSTALLER", "RENTAL_PROVIDER", "MAINTENANCE", "COOPERATIVE", "OTHER"],
+  },
+];
+
+export const EQUIPMENT_ACTIVITY_CATEGORIES = [
+  "PLASTIC_PIPES",
+  "IRRIGATION_PUMPS",
+  "VALVES_FITTINGS",
+  "DRIP_SPRINKLER",
+  "IRRIGATION_CONTROL",
+  "TRACTOR",
+  "TRACTOR_IMPLEMENTS",
+  "SPRAYER",
+  "HARVESTER",
+  "PROCESSING_LINE",
+  "GREENHOUSE_STRUCTURE",
+  "GREENHOUSE_EQUIPMENT",
+  "NET_SHADE",
+  "HAND_TOOLS",
+  "SPARE_PARTS",
+  "TIRES_TRACKS",
+  "STORAGE_SILO",
+  "SPECIALTY",
+] as const;
+
+export type EquipmentActivityCategory =
+  (typeof EQUIPMENT_ACTIVITY_CATEGORIES)[number];
+
+export const EQUIPMENT_ACTIVITY_CATEGORY_LABELS: Record<
+  EquipmentActivityCategory,
+  string
+> = {
+  PLASTIC_PIPES: "لوله و اتصالات پلاستیکی",
+  IRRIGATION_PUMPS: "پمپ و موتور پمپ آبیاری",
+  VALVES_FITTINGS: "شیرآلات و اتصالات",
+  DRIP_SPRINKLER: "قطره‌ای و بارانی",
+  IRRIGATION_CONTROL: "کنترل و اتوماسیون آبیاری",
+  TRACTOR: "تراکتور و کشنده",
+  TRACTOR_IMPLEMENTS: "ادوات و اتصالات تراکتور",
+  SPRAYER: "سم‌پاش و پاشش",
+  HARVESTER: "ماشین برداشت",
+  PROCESSING_LINE: "خط فرآوری و پس از برداشت",
+  GREENHOUSE_STRUCTURE: "سازه گلخانه",
+  GREENHOUSE_EQUIPMENT: "تجهیزات گلخانه",
+  NET_SHADE: "شبکه و سایبان",
+  HAND_TOOLS: "ابزار و دستگاه کوچک",
+  SPARE_PARTS: "قطعات یدکی",
+  TIRES_TRACKS: "لاستیک و زنجیر",
+  STORAGE_SILO: "انبار و سیلو",
+  SPECIALTY: "تجهیزات تخصصی",
+};
+
+export const EQUIPMENT_ACTIVITY_CATEGORY_GROUPS: Array<{
+  title: string;
+  categories: EquipmentActivityCategory[];
+}> = [
+  {
+    title: "آبیاری و لوله",
+    categories: [
+      "PLASTIC_PIPES",
+      "IRRIGATION_PUMPS",
+      "VALVES_FITTINGS",
+      "DRIP_SPRINKLER",
+      "IRRIGATION_CONTROL",
+    ],
+  },
+  {
+    title: "ماشین‌آلات",
+    categories: [
+      "TRACTOR",
+      "TRACTOR_IMPLEMENTS",
+      "SPRAYER",
+      "HARVESTER",
+      "PROCESSING_LINE",
+    ],
+  },
+  {
+    title: "گلخانه و سایبان",
+    categories: ["GREENHOUSE_STRUCTURE", "GREENHOUSE_EQUIPMENT", "NET_SHADE"],
+  },
+  {
+    title: "ابزار و قطعات",
+    categories: [
+      "HAND_TOOLS",
+      "SPARE_PARTS",
+      "TIRES_TRACKS",
+      "STORAGE_SILO",
+      "SPECIALTY",
+    ],
+  },
+];
+
+/** Optional specialty brand on apply step (stored as `interestTags` on the server). */
+export const SUPPLIER_APPLY_SPECIALTY_BRAND_COPY = {
+  INPUTS: {
+    label: "برند تخصصی",
+    placeholder: "مثلاً بایرن، سینجنتا",
+    hint: "اختیاری — برند یا نوع نهاده‌ای که تأمین می‌کنید",
+    reviewLabel: "برند تخصصی",
+  },
+  EQUIPMENT: {
+    label: "برند تخصصی تجهیزات",
+    placeholder: "مثلاً جان دیر، کوبوتا، مسیو فرگوسن",
+    hint: "اختیاری — برند یا سازنده ماشین‌آلات و تجهیزاتی که عرضه یا خدمات می‌دهید",
+    reviewLabel: "برند تخصصی تجهیزات",
+  },
+} as const;
 
 /** Legacy inputs categories — display only for existing applications/listings. */
 export const LEGACY_INPUTS_ACTIVITY_CATEGORY_LABELS: Record<string, string> = {
@@ -224,10 +385,15 @@ export const normalizeSupplierRoles = (roles: readonly string[]): string[] => {
 
 export const labelSupplierRole = (role: string): string => {
   const normalized = normalizeSupplierRole(role);
-  return SUPPLIER_ROLE_LABELS[normalized] ?? SUPPLIER_ROLE_LABELS[role] ?? "سایر";
+  return (
+    SUPPLIER_ROLE_LABELS[normalized] ?? SUPPLIER_ROLE_LABELS[role] ?? "سایر"
+  );
 };
 
-export const labelSupplierRoles = (roles: readonly string[], separator = "، ") => {
+export const labelSupplierRoles = (
+  roles: readonly string[],
+  separator = "، ",
+) => {
   const seen = new Set<string>();
   const labels: string[] = [];
   for (const role of roles) {

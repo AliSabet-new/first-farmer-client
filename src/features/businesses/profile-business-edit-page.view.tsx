@@ -38,6 +38,7 @@ import { ListingVideoUploader } from "@/features/video/components/listing-video-
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import {
   buildBusinessManageHref,
+  businessKindChildFromHub,
   resolveKindGallery,
   resolveKindLogoSource,
   resolveKindTradeName,
@@ -77,14 +78,17 @@ export const ProfileBusinessEditPageView = ({
   const router = useRouter();
   const [kindParam] = useQueryState(
     "kind",
-    parseAsStringLiteral(["PRODUCT", "INPUTS"]),
+    parseAsStringLiteral(["PRODUCT", "INPUTS", "EQUIPMENT"]),
   );
   const kind = (kindParam ?? "PRODUCT") as BusinessKind;
   const manageHref = buildBusinessManageHref(businessId, kind);
   const goBack = useNavigateBack(manageHref);
   const { data: hub, isLoading, isError } = useMyBusinessHub();
   const shell = hub?.business?.id === businessId ? hub.business : null;
-  const child = kind === "INPUTS" ? hub?.inputs : hub?.product;
+  const child = businessKindChildFromHub(hub, kind) as
+    | BusinessChildProfile
+    | null
+    | undefined;
   const { mutate: updateBusiness, isPending } = useUpdateBusiness(businessId);
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
 
@@ -280,7 +284,10 @@ export const ProfileBusinessEditPageView = ({
         }
       />
 
-      <form onSubmit={onSubmit} className={cn("space-y-4 px-4 pb-5", MOBILE_FIXED_HEADER_PT)}>
+      <form
+        onSubmit={onSubmit}
+        className={cn("space-y-4 px-4 pb-5", MOBILE_FIXED_HEADER_PT)}
+      >
         <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
           <div>
             <label className="text-[13px] font-medium">نام کسب‌وکار</label>

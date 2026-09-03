@@ -65,6 +65,12 @@ const STACK_COPY: Record<BusinessKind, { title: string; description: string; emp
     empty: "پیش‌درخواست نهاده‌ای با این فیلتر نیست.",
     resource: "inputs-supply/requests",
   },
+  EQUIPMENT: {
+    title: "پیش‌درخواست‌های تجهیزات",
+    description: "تأیید پیش‌درخواست کشاورز قبل از نمایش به تأمین‌کنندگان تجهیزات",
+    empty: "پیش‌درخواست تجهیزاتی با این فیلتر نیست.",
+    resource: "equipment-supply/requests",
+  },
 };
 
 export const AdminMarketplaceRequestsPage = ({ stack = "PRODUCT" }: { stack?: BusinessKind }) => {

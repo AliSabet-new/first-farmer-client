@@ -120,6 +120,11 @@ const PAGE_COPY: Record<BusinessKind, { title: string; description: string; empt
     description: "بررسی و تأیید درخواست عضویت تأمین نهاده",
     empty: "درخواست عضویت نهاده‌ای با این فیلتر نیست.",
   },
+  EQUIPMENT: {
+    title: "عضویت تأمین‌کننده تجهیزات",
+    description: "بررسی و تأیید درخواست عضویت تأمین تجهیزات و ماشین‌آلات",
+    empty: "درخواست عضویت تجهیزاتی با این فیلتر نیست.",
+  },
 };
 
 type AdminSupplierApplicationsPageProps = {

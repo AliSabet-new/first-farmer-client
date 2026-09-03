@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 
 import type { BusinessKind } from "@/features/businesses/business-kind";
+import { isBusinessKind } from "@/features/businesses/business-kind";
 import type {
   ApiResponse,
   PaginatedPayload,
@@ -51,17 +52,20 @@ const pickApplication = (
   return [...rows].sort((a, b) => rank(a.status) - rank(b.status))[0] ?? null;
 };
 
+const resolveApplicationKind = (
+  categoryOrKind?: SupplierApplicationCategory | BusinessKind,
+): BusinessKind | undefined => {
+  if (categoryOrKind === "SUPPLIER") return "PRODUCT";
+  if (isBusinessKind(categoryOrKind)) return categoryOrKind;
+  return undefined;
+};
+
 export const useMySupplierApplication = (
   enabled = true,
   categoryOrKind?: SupplierApplicationCategory | BusinessKind,
   applicationId?: number | null,
 ) => {
-  const kind: BusinessKind | undefined =
-    categoryOrKind === "INPUTS" || categoryOrKind === "PRODUCT"
-      ? categoryOrKind
-      : categoryOrKind === "SUPPLIER"
-        ? "PRODUCT"
-        : undefined;
+  const kind = resolveApplicationKind(categoryOrKind);
 
   return useQuery({
     queryKey: supplierApplicationKeys.mine(kind, applicationId),

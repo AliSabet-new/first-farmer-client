@@ -41,6 +41,7 @@ import {
   usePayOrderInitial,
   useStartOrderConversation,
   useUpdateMarketplaceOrderStatus,
+  type SupplyStack,
 } from "@/features/marketplace/api/use-marketplace.api";
 import {
   MetaRow,
@@ -60,7 +61,7 @@ import { cn } from "@/lib/utils";
 type SupplyOrderContractPageViewProps = {
   orderId: number;
   role?: "buyer" | "supplier";
-  stack?: "PRODUCT" | "INPUTS";
+  stack?: SupplyStack;
 };
 
 type ConfirmKind = "cancel" | "complete" | null;
@@ -75,7 +76,12 @@ export const SupplyOrderContractPageView = ({
   const { items, isInitialLoading } = useMyMarketplaceOrders(role);
   const order = items.find((row) => row.id === orderId) ?? null;
   const stack =
-    stackProp ?? (order?.businessKind === "INPUTS" ? "INPUTS" : "PRODUCT");
+    stackProp ??
+    (order?.businessKind === "INPUTS"
+      ? "INPUTS"
+      : order?.businessKind === "EQUIPMENT"
+        ? "EQUIPMENT"
+        : "PRODUCT");
 
   const backHref = useMemo(() => {
     if (isSupplier) {

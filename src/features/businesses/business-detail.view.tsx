@@ -37,7 +37,12 @@ import {
 } from "@/components/mobile-fixed-page-header.view";
 import {
   buildBusinessManageHref,
+  buildBusinessPublicHref,
   buildSupplierListingDetailHref,
+  businessKindCatalogPluralLabel,
+  businessKindCatalogSingularLabel,
+  businessKindFeedPath,
+  type BusinessKind,
 } from "@/features/businesses/business-kind";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -89,7 +94,7 @@ import { toast } from "sonner";
 
 export type BusinessDetailViewProps = {
   slug: string;
-  kind?: "PRODUCT" | "INPUTS";
+  kind?: BusinessKind;
 };
 
 type TabId = "products" | "farmers" | "about" | "reviews" | "contact";
@@ -197,7 +202,7 @@ export const BusinessDetailView = ({
   kind = "PRODUCT",
 }: BusinessDetailViewProps) => {
   const router = useRouter();
-  const goBack = useNavigateBack(kind === "INPUTS" ? "/inputs" : "/suppliers");
+  const goBack = useNavigateBack(businessKindFeedPath(kind));
   const { data: profile } = useProfile();
   const { data: business, isLoading, isError } = useBusinessBySlug(slug, kind);
   const { data: myBusinesses = [] } = useMyBusinesses(Boolean(profile?.id));
@@ -233,7 +238,10 @@ export const BusinessDetailView = ({
         ? business.applicationCategory
         : "SUPPLIER";
   const isEquipmentBusiness =
-    businessKind === "DRONE" || businessKind === "COMBINE";
+    kind !== "EQUIPMENT" &&
+    (businessKind === "DRONE" || businessKind === "COMBINE");
+  const catalogSingular = businessKindCatalogSingularLabel(kind);
+  const catalogPlural = businessKindCatalogPluralLabel(kind);
 
   const productsTabActive = activeTab === "products";
   const reviewsTabActive = activeTab === "reviews";
@@ -256,7 +264,7 @@ export const BusinessDetailView = ({
     isPending: isFollowPending,
     toggle: toggleFollow,
   } = useFollowBusiness(business?.id ?? 0, {
-    backlink: kind === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`,
+    backlink: buildBusinessPublicHref(slug, kind),
     ownerUserId: business?.ownerUserId ?? business?.owner?.id ?? null,
     initialFollowing: business?.isFollowing,
   });
@@ -308,7 +316,7 @@ export const BusinessDetailView = ({
         <Button
           variant="outline"
           className="mt-4"
-          onClick={() => router.push("/suppliers")}
+          onClick={() => router.push(businessKindFeedPath(kind))}
         >
           بازگشت
         </Button>
@@ -621,7 +629,7 @@ export const BusinessDetailView = ({
     if (!profile?.id) {
       router.push(
         `/auth/signin?backlink=${encodeURIComponent(
-          kind === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`,
+          buildBusinessPublicHref(slug, kind),
         )}`,
       );
       return;
@@ -644,7 +652,7 @@ export const BusinessDetailView = ({
         { id: "contact", label: "ارتباط" },
       ]
     : [
-        { id: "products", label: kind === "INPUTS" ? "نهاده‌ها" : "محصولات" },
+        { id: "products", label: catalogPlural },
         ...(kind === "PRODUCT"
           ? [{ id: "farmers" as const, label: "کشاورزان همکار" }]
           : []),
@@ -909,7 +917,7 @@ export const BusinessDetailView = ({
                     <Package className="size-5" />
                   </span>
                   <p className="mt-3 text-sm font-bold text-[#33423a]">
-                    هنوز {kind === "INPUTS" ? "نهاده‌ای" : "محصولی"} ثبت نشده
+                    هنوز {catalogSingular} ثبت نشده
                   </p>
                   <p className="mt-1 text-[11px] leading-5 text-[#7a877e]">
                     برای اطلاع از موجودی، مستقیماً با تأمین‌کننده گفتگو کنید.
@@ -1202,11 +1210,7 @@ export const BusinessDetailView = ({
                       isVerified: owner.isVerified ?? false,
                       responseStatus: null,
                     }}
-                    backlink={
-                      kind === "INPUTS"
-                        ? `/inputs/${slug}`
-                        : `/suppliers/${slug}`
-                    }
+                    backlink={buildBusinessPublicHref(slug, kind)}
                     label="مدیر و رابط کسب‌وکار"
                     className="mx-0 mt-0 rounded-2xl border border-[#bdcabd]/35 bg-white px-1 shadow-[0_4px_20px_rgba(93,87,81,0.04)]"
                   />

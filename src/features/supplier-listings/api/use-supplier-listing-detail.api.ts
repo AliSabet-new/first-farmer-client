@@ -12,8 +12,17 @@ export const supplierListingKeys = {
     [...supplierListingKeys.all, "detail", kind, listingId, slug] as const,
 };
 
-const listingApiPath = (kind: BusinessKind, listingId: number, slug: string) => {
-  const base = kind === "INPUTS" ? "/inputs-supply" : "/product-supply";
+const listingApiPath = (
+  kind: BusinessKind,
+  listingId: number,
+  slug: string,
+) => {
+  const base =
+    kind === "INPUTS"
+      ? "/inputs-supply"
+      : kind === "EQUIPMENT"
+        ? "/equipment-supply"
+        : "/product-supply";
   const params = new URLSearchParams({ slug });
   return `${base}/listings/${listingId}?${params.toString()}`;
 };

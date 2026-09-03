@@ -15,7 +15,7 @@ import {
 import { followBusiness } from "@/features/business-follows/api/business-follows.api";
 import { PRICE_UNIT_LABELS } from "@/features/businesses/utils/marketplace-labels.utils";
 import type { PriceUnit } from "@/features/businesses/types";
-import { useCreatePriceInquiry } from "@/features/marketplace/api/use-marketplace.api";
+import { useCreatePriceInquiry, type SupplyStack } from "@/features/marketplace/api/use-marketplace.api";
 import { supplyRequestCopy } from "@/features/marketplace/components/supply-request-form.shared";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { cn } from "@/lib/utils";
@@ -33,12 +33,12 @@ type PriceInquirySheetProps = {
   businessSlug: string;
   businessName: string;
   businessId: number;
-  stack?: "PRODUCT" | "INPUTS";
+  stack?: SupplyStack;
 };
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
-const buildTemplate = (productTitle: string, stack: "PRODUCT" | "INPUTS") =>
+const buildTemplate = (productTitle: string, stack: SupplyStack) =>
   supplyRequestCopy(stack).inquiryTemplate(productTitle);
 
 export const PriceInquirySheet = ({

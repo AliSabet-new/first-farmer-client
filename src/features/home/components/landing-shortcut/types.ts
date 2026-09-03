@@ -16,6 +16,8 @@ export type LandingShortcutIconKey =
   | "suppliers"
   | "productSuppliers"
   | "inputsSuppliers"
+  | "applyEquipmentSupplier"
+  | "equipmentSuppliers"
   | "equipmentDrone"
   | "equipmentCombine";
 
@@ -76,7 +78,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   {
     id: "product-suppliers",
     title: "تأمین‌کننده محصول   ",
-    href: "/suppliers",
+    href: "/product-suppliers",
     iconKey: "productSuppliers",
     disable: true,
     badgeLabel: "به زودی",
@@ -84,26 +86,17 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   {
     id: "inputs-suppliers",
     title: "تأمین‌کننده نهاده",
-    href: "/inputs",
+    href: "/inputs-suppliers",
     iconKey: "inputsSuppliers",
     disable: true,
     badgeLabel: "به زودی",
   },
-
-  // {
-  //   id: "equipment-drone",
-  //   title: "پهپاد",
-  //   href: "/equipment/drone",
-  //   iconKey: "equipmentDrone",
-  //   badgeLabel: "به‌زودی",
-  //   disable: true,
-  // },
-  // {
-  //   id: "equipment-combine",
-  //   title: "کمباین",
-  //   href: "/equipment/combine",
-  //   iconKey: "equipmentCombine",
-  //   badgeLabel: "به‌زودی",
-  //   disable: true,
-  // },
+  {
+    id: "equipment-suppliers",
+    title: "تأمین‌کنندگان تجهیزات",
+    href: "/equipment-suppliers",
+    iconKey: "equipmentSuppliers",
+    badgeLabel: "به زودی",
+    disable: true,
+  },
 ];

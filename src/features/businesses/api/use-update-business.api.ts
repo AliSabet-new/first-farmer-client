@@ -7,7 +7,11 @@ import { api, apiForm } from "@/lib/api-client";
 
 import { businessKeys } from "@/features/businesses/api/use-my-business.api";
 import { pairedGeoFields } from "@/features/businesses/api/use-create-supplier-application.api";
-import type { ApiResponse, BusinessKind, MyBusinessHub } from "@/features/businesses/types";
+import type {
+  ApiResponse,
+  BusinessKind,
+  MyBusinessHub,
+} from "@/features/businesses/types";
 import {
   toInstagramUrl,
   toTelegramUrl,
@@ -49,25 +53,28 @@ const normalizeContactPayload = (payload: UpdateBusinessPayload) => ({
     payload.websiteUrl === null
       ? null
       : payload.websiteUrl !== undefined
-        ? toWebsiteUrl(payload.websiteUrl) ?? null
+        ? (toWebsiteUrl(payload.websiteUrl) ?? null)
         : undefined,
   instagramUrl:
     payload.instagramUrl === null
       ? null
       : payload.instagramUrl !== undefined
-        ? toInstagramUrl(payload.instagramUrl) ?? null
+        ? (toInstagramUrl(payload.instagramUrl) ?? null)
         : undefined,
   telegramUrl:
     payload.telegramUrl === null
       ? null
       : payload.telegramUrl !== undefined
-        ? toTelegramUrl(payload.telegramUrl) ?? null
+        ? (toTelegramUrl(payload.telegramUrl) ?? null)
         : undefined,
   whatsappPhone: payload.whatsappPhone,
 });
 
-const childEndpoint = (kind: BusinessKind) =>
-  kind === "INPUTS" ? "/me/business/inputs" : "/me/business/product";
+const childEndpoint = (kind: BusinessKind) => {
+  if (kind === "INPUTS") return "/me/business/inputs";
+  if (kind === "EQUIPMENT") return "/me/business/equipment";
+  return "/me/business/product";
+};
 
 export const useUpdateBusiness = (_businessId?: number) => {
   const queryClient = useQueryClient();
@@ -87,13 +94,15 @@ export const useUpdateBusiness = (_businessId?: number) => {
       if (payload.kind) {
         const childBody: Record<string, unknown> = {};
         if (payload.name !== undefined) childBody.name = payload.name;
-        if (payload.description !== undefined) childBody.description = payload.description;
+        if (payload.description !== undefined)
+          childBody.description = payload.description;
         if (payload.coverageProvinceIds !== undefined) {
           childBody.coverageProvinceIds = payload.coverageProvinceIds;
           childBody.coverageNotes = payload.coverageNotes ?? null;
         }
         if (payload.clearVideo) childBody.videoPublicId = null;
-        else if (payload.videoPublicId) childBody.videoPublicId = payload.videoPublicId;
+        else if (payload.videoPublicId)
+          childBody.videoPublicId = payload.videoPublicId;
 
         if (Object.keys(childBody).length > 0) {
           await api.patch<ApiResponse<MyBusinessHub>, Record<string, unknown>>(
@@ -106,14 +115,21 @@ export const useUpdateBusiness = (_businessId?: number) => {
           const formData = new FormData();
           if (payload.clearLogo) formData.append("logoPath", "");
           if (shouldTouchGallery) {
-            formData.append("galleryPaths", JSON.stringify(keptGalleryPaths ?? []));
+            formData.append(
+              "galleryPaths",
+              JSON.stringify(keptGalleryPaths ?? []),
+            );
           }
           if (payload.logo) formData.append("logo", payload.logo);
-          for (const file of payload.gallery ?? []) formData.append("gallery", file);
+          for (const file of payload.gallery ?? [])
+            formData.append("gallery", file);
 
-          await apiForm.patch<ApiResponse<MyBusinessHub>>(childEndpoint(payload.kind), {
-            body: formData,
-          });
+          await apiForm.patch<ApiResponse<MyBusinessHub>>(
+            childEndpoint(payload.kind),
+            {
+              body: formData,
+            },
+          );
         }
       }
 
@@ -133,29 +149,31 @@ export const useUpdateBusiness = (_businessId?: number) => {
 
       if (hasContactOrLocation) {
         const geo = pairedGeoFields(payload.latitude, payload.longitude);
-        const response = await api.patch<ApiResponse<MyBusinessHub>, Record<string, unknown>>(
-          "/me/business",
-          {
-            body: {
-              ...contact,
-              address: payload.address ?? payload.addressLine,
-              ...geo,
-              cityId: payload.cityId,
-              provinceId: payload.provinceId,
-              status: payload.status,
-            },
+        const response = await api.patch<
+          ApiResponse<MyBusinessHub>,
+          Record<string, unknown>
+        >("/me/business", {
+          body: {
+            ...contact,
+            address: payload.address ?? payload.addressLine,
+            ...geo,
+            cityId: payload.cityId,
+            provinceId: payload.provinceId,
+            status: payload.status,
           },
-        );
+        });
         return response.data ?? null;
       }
 
-      const response = await api.get<ApiResponse<MyBusinessHub>>("/me/business");
+      const response =
+        await api.get<ApiResponse<MyBusinessHub>>("/me/business");
       return response.data ?? null;
     },
     onSuccess: () => {
       toast.success("اطلاعات کسب‌وکار به‌روزرسانی شد");
       queryClient.invalidateQueries({ queryKey: businessKeys.all });
     },
-    onError: (error: Error) => toast.error(error.message || "به‌روزرسانی ناموفق بود"),
+    onError: (error: Error) =>
+      toast.error(error.message || "به‌روزرسانی ناموفق بود"),
   });
 };

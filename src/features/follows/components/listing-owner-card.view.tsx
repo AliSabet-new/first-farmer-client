@@ -19,6 +19,7 @@ import {
   profileInitials,
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
+import { buildBusinessPublicHref } from "@/features/businesses/business-kind";
 import { cn } from "@/lib/utils";
 
 type ListingOwnerCardProps = {
@@ -54,10 +55,12 @@ export const ListingOwnerCard = ({
   if (business) {
     const businessName = business.name?.trim() || "تأمین‌کننده";
     const businessVerified = (business.trustLevel ?? 0) >= 2;
-    const businessHref =
-      business.kind === "INPUTS"
-        ? `/inputs/${business.slug}`
-        : `/suppliers/${business.slug}`;
+    const businessHref = buildBusinessPublicHref(
+      business.slug,
+      business.kind === "INPUTS" || business.kind === "EQUIPMENT"
+        ? business.kind
+        : "PRODUCT",
+    );
     return (
       <section className={cn("mx-3 mt-5 border-y border-border", className)}>
         <Link

@@ -21,6 +21,10 @@ import {
 import { Form } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBusinessBySlug } from "@/features/businesses/api/use-business-by-slug.api";
+import {
+  buildBusinessPublicHref,
+  businessKindFeedPath,
+} from "@/features/businesses/business-kind";
 import type {
   MarketplaceRequest,
   PriceUnit,
@@ -60,7 +64,7 @@ export const DirectSupplyRequestPageView = ({
   const copy = supplyRequestCopy(stack);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const hubBase = stack === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`;
+  const hubBase = buildBusinessPublicHref(slug, stack);
   const requestPath = useMemo(() => {
     const query = searchParams.toString();
     return query ? `${hubBase}/request?${query}` : `${hubBase}/request`;
@@ -86,8 +90,7 @@ export const DirectSupplyRequestPageView = ({
     useState<MarketplaceRequest | null>(null);
   const redirectedToSignInRef = useRef(false);
 
-  const profileHref =
-    stack === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`;
+  const profileHref = buildBusinessPublicHref(slug, stack);
   const backToProfile = useNavigateBack(profileHref);
 
   const selectedProduct = useMemo(() => {
@@ -188,11 +191,9 @@ export const DirectSupplyRequestPageView = ({
   useEffect(() => {
     if (!business || businessLoading) return;
     if (isEquipmentBusiness) {
-      router.replace(
-        stack === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`,
-      );
+      router.replace(buildBusinessPublicHref(slug, stack));
     }
-  }, [business, businessLoading, isEquipmentBusiness, router, slug]);
+  }, [business, businessLoading, isEquipmentBusiness, router, slug, stack]);
 
   const onSubmit = form.handleSubmit(
     (values) => {
@@ -269,9 +270,7 @@ export const DirectSupplyRequestPageView = ({
         <Button
           variant="outline"
           className="mt-4"
-          onClick={() =>
-            router.push(stack === "INPUTS" ? "/inputs" : "/suppliers")
-          }
+          onClick={() => router.push(businessKindFeedPath(stack))}
         >
           بازگشت به فهرست
         </Button>

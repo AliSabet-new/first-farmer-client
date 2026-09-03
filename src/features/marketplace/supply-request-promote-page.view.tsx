@@ -12,6 +12,7 @@ import {
   usePromoteSupplyRequest,
   usePurchaseBidSlots,
   useSupplyPromotionFees,
+  type SupplyStack,
 } from "@/features/marketplace/api/use-marketplace.api";
 import { useWallet } from "@/features/profile/wallet/api/use-wallet.api";
 import { buildRequestDetailHref } from "@/features/marketplace/marketplace-urls.utils";
@@ -21,7 +22,7 @@ import { cn } from "@/lib/utils";
 
 type SupplyRequestPromotePageViewProps = {
   requestId: number;
-  stack?: "PRODUCT" | "INPUTS";
+  stack?: SupplyStack;
 };
 
 type PromoChoice = "QUICK" | "PINNED" | "PLUS_5" | "UNLIMITED";

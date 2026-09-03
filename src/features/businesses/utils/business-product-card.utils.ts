@@ -11,6 +11,7 @@ import type {
 } from "@/features/businesses/types";
 import { formatCatalogSpecLine } from "@/features/supplier-products/utils/listing-display.utils";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import type { BusinessKind } from "@/features/businesses/business-kind";
 
 export type BusinessProductCardItem = {
   id: number;
@@ -38,9 +39,14 @@ export const buildDirectSupplyRequestHref = (
     weightLabel?: string | null;
     quantity?: string | number | null;
   },
-  stack: "PRODUCT" | "INPUTS" = "PRODUCT",
+  stack: BusinessKind = "PRODUCT",
 ) => {
-  const base = stack === "INPUTS" ? `/inputs/${slug}/request` : `/suppliers/${slug}/request`;
+  const base =
+    stack === "INPUTS"
+      ? `/inputs-suppliers/${slug}/request`
+      : stack === "EQUIPMENT"
+        ? `/equipment-suppliers/${slug}/request`
+        : `/product-suppliers/${slug}/request`;
   if (!product) return base;
 
   const params = new URLSearchParams({

@@ -81,6 +81,11 @@ import {
   type SupplierApplyFormValues,
 } from "@/features/suppliers/apply/api/create-supplier-application.schema";
 import {
+  EQUIPMENT_ACTIVITY_CATEGORIES,
+  EQUIPMENT_ACTIVITY_CATEGORY_GROUPS,
+  EQUIPMENT_ACTIVITY_CATEGORY_LABELS,
+  EQUIPMENT_SUPPLIER_ROLE_GROUPS,
+  EQUIPMENT_SUPPLIER_ROLE_LABELS,
   INPUTS_ACTIVITY_CATEGORIES,
   INPUTS_ACTIVITY_CATEGORY_LABELS,
   INPUTS_SUPPLIER_ROLE_GROUPS,
@@ -89,6 +94,7 @@ import {
   PRODUCT_ACTIVITY_CATEGORY_LABELS,
   PRODUCT_SUPPLIER_ROLE_GROUPS,
   PRODUCT_SUPPLIER_ROLE_LABELS,
+  SUPPLIER_APPLY_SPECIALTY_BRAND_COPY,
   SUPPLIER_COOPERATION_TYPE_LABELS,
   SUPPLIER_COOPERATION_TYPES,
   SUPPLIER_PAYMENT_TERM_LABELS,
@@ -135,7 +141,7 @@ const normalizeCategorySelections = (
   });
 };
 
-const KIND_VALUES = ["PRODUCT", "INPUTS"] as const;
+const KIND_VALUES = ["PRODUCT", "INPUTS", "EQUIPMENT"] as const;
 
 const COVERAGE_NATIONWIDE = "__nationwide__";
 const COVERAGE_EXPORT = "__export__";
@@ -153,7 +159,11 @@ const RequiredFieldLabel = ({ children }: { children: ReactNode }) => (
   </span>
 );
 
-export const SupplierApplyPageView = () => {
+export const SupplierApplyPageView = ({
+  kind: kindProp,
+}: {
+  kind?: BusinessKind;
+} = {}) => {
   const router = useRouter();
   const [kindParam] = useQueryState(
     "kind",
@@ -163,11 +173,13 @@ export const SupplierApplyPageView = () => {
     "category",
     parseAsStringEnum(["SUPPLIER", "DRONE", "COMBINE"]),
   );
-  const applicationKind: BusinessKind = isBusinessKind(kindParam)
-    ? kindParam
-    : legacyCategory === "SUPPLIER"
-      ? "PRODUCT"
-      : "PRODUCT";
+  const applicationKind: BusinessKind = kindProp
+    ? kindProp
+    : isBusinessKind(kindParam)
+      ? kindParam
+      : legacyCategory === "SUPPLIER"
+        ? "PRODUCT"
+        : "PRODUCT";
   const [applicationIdParam] = useQueryState("applicationId", parseAsInteger);
   const applicationId =
     applicationIdParam && applicationIdParam > 0 ? applicationIdParam : null;
@@ -182,7 +194,17 @@ export const SupplierApplyPageView = () => {
     useUpdateSupplierApplication();
   const isPending = isCreating || isUpdating;
   const approvedChild =
-    applicationKind === "INPUTS" ? hub?.inputs : hub?.product;
+    applicationKind === "INPUTS"
+      ? hub?.inputs?.status === "ACTIVE"
+        ? hub.inputs
+        : null
+      : applicationKind === "EQUIPMENT"
+        ? hub?.equipment?.status === "ACTIVE"
+          ? hub.equipment
+          : null
+        : hub?.product?.status === "ACTIVE"
+          ? hub.product
+          : null;
 
   const exitApply = useCallback(() => {
     navigateReplaceTo(router, "/profile");
@@ -296,11 +318,15 @@ export const SupplierApplyPageView = () => {
     const groups =
       applicationKind === "INPUTS"
         ? INPUTS_SUPPLIER_ROLE_GROUPS
-        : PRODUCT_SUPPLIER_ROLE_GROUPS;
+        : applicationKind === "EQUIPMENT"
+          ? EQUIPMENT_SUPPLIER_ROLE_GROUPS
+          : PRODUCT_SUPPLIER_ROLE_GROUPS;
     const labels =
       applicationKind === "INPUTS"
         ? INPUTS_SUPPLIER_ROLE_LABELS
-        : PRODUCT_SUPPLIER_ROLE_LABELS;
+        : applicationKind === "EQUIPMENT"
+          ? EQUIPMENT_SUPPLIER_ROLE_LABELS
+          : PRODUCT_SUPPLIER_ROLE_LABELS;
     return groups.map((group) => ({
       title: group.title,
       options: group.roles.map((role) => ({
@@ -316,6 +342,16 @@ export const SupplierApplyPageView = () => {
         id,
         label: INPUTS_ACTIVITY_CATEGORY_LABELS[id],
       }));
+    }
+
+    if (applicationKind === "EQUIPMENT") {
+      return EQUIPMENT_ACTIVITY_CATEGORY_GROUPS.flatMap((group) =>
+        group.categories.map((id) => ({
+          id,
+          label: EQUIPMENT_ACTIVITY_CATEGORY_LABELS[id],
+          group: group.title,
+        })),
+      );
     }
 
     const fixed = PRODUCT_ACTIVITY_CATEGORIES.map((id) => ({
@@ -422,19 +458,6 @@ export const SupplierApplyPageView = () => {
         shouldValidate: true,
       });
     }
-    if (parent.provinceId) form.setValue("provinceId", parent.provinceId);
-    if (parent.cityId) form.setValue("cityId", parent.cityId);
-    if (parent.addressLine || parent.address) {
-      form.setValue("addressLine", parent.addressLine ?? parent.address ?? "");
-    }
-    const geo = pairedGeoFields(
-      parent.latitude != null ? Number(parent.latitude) : undefined,
-      parent.longitude != null ? Number(parent.longitude) : undefined,
-    );
-    if (geo.latitude != null && geo.longitude != null) {
-      form.setValue("latitude", geo.latitude);
-      form.setValue("longitude", geo.longitude);
-    }
     if (parent.websiteUrl) form.setValue("websiteUrl", parent.websiteUrl);
     if (parent.instagramUrl) form.setValue("instagramUrl", parent.instagramUrl);
     if (parent.telegramUrl) form.setValue("telegramUrl", parent.telegramUrl);
@@ -473,7 +496,9 @@ export const SupplierApplyPageView = () => {
     const roleLabels =
       applicationKind === "INPUTS"
         ? INPUTS_SUPPLIER_ROLE_LABELS
-        : PRODUCT_SUPPLIER_ROLE_LABELS;
+        : applicationKind === "EQUIPMENT"
+          ? EQUIPMENT_SUPPLIER_ROLE_LABELS
+          : PRODUCT_SUPPLIER_ROLE_LABELS;
     const roleSet = new Set(Object.keys(roleLabels));
     const supplierRoles = Array.from(
       new Set(
@@ -509,7 +534,7 @@ export const SupplierApplyPageView = () => {
         payload?.interestTags ?? existing.interestTags,
       ),
       specialtyProduct:
-        applicationKind === "INPUTS"
+        applicationKind === "INPUTS" || applicationKind === "EQUIPMENT"
           ? (asStringList(payload?.interestTags ?? existing.interestTags)[0] ??
             "")
           : "",
@@ -642,11 +667,11 @@ export const SupplierApplyPageView = () => {
           ? Number(values.yearsOfExperience)
           : null,
         interestTags:
-          applicationKind === "INPUTS"
-            ? values.specialtyProduct?.trim()
+          applicationKind === "PRODUCT"
+            ? values.interestTags
+            : values.specialtyProduct?.trim()
               ? [values.specialtyProduct.trim()]
-              : []
-            : values.interestTags,
+              : [],
       },
       termsAccepted: values.termsAccepted,
       logo: logoFile,
@@ -787,673 +812,691 @@ export const SupplierApplyPageView = () => {
           ))}
         </div>
 
-      {existing?.status === "REJECTED" ||
-      existing?.status === "CHANGES_REQUESTED" ? (
-        <div
-          className={cn(
-            "mx-4 mt-3 rounded-2xl border px-3.5 py-3 text-[12px] leading-6",
-            existing.status === "CHANGES_REQUESTED"
-              ? "border-amber-200 bg-amber-50 text-amber-950"
-              : "border-red-200 bg-red-50 text-red-900",
-          )}
-        >
-          <div className="flex items-start gap-2">
-            <XCircle className="mt-0.5 size-4 shrink-0" />
-            <div className="min-w-0 flex-1">
-              <p className="font-bold">
-                {existing.status === "CHANGES_REQUESTED"
-                  ? "نیاز به اصلاح — اطلاعات قبلی پر شده است"
-                  : "درخواست رد شده — می‌توانید اصلاح و دوباره ارسال کنید"}
-              </p>
-              {correctionNote?.sections.length ? (
-                <p className="mt-1.5">
-                  <span className="font-semibold">بخش‌های نیازمند اصلاح: </span>
-                  {correctionNote.sections.join("، ")}
+        {existing?.status === "REJECTED" ||
+        existing?.status === "CHANGES_REQUESTED" ? (
+          <div
+            className={cn(
+              "mx-4 mt-3 rounded-2xl border px-3.5 py-3 text-[12px] leading-6",
+              existing.status === "CHANGES_REQUESTED"
+                ? "border-amber-200 bg-amber-50 text-amber-950"
+                : "border-red-200 bg-red-50 text-red-900",
+            )}
+          >
+            <div className="flex items-start gap-2">
+              <XCircle className="mt-0.5 size-4 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="font-bold">
+                  {existing.status === "CHANGES_REQUESTED"
+                    ? "نیاز به اصلاح — اطلاعات قبلی پر شده است"
+                    : "درخواست رد شده — می‌توانید اصلاح و دوباره ارسال کنید"}
                 </p>
-              ) : null}
-              {correctionNote?.note ? (
-                <p className="mt-1 whitespace-pre-wrap opacity-90">
-                  {correctionNote.note}
-                </p>
-              ) : existing.rejectReason && !correctionNote?.sections.length ? (
-                <p className="mt-1 whitespace-pre-wrap opacity-90">
-                  {existing.rejectReason}
-                </p>
-              ) : null}
+                {correctionNote?.sections.length ? (
+                  <p className="mt-1.5">
+                    <span className="font-semibold">
+                      بخش‌های نیازمند اصلاح:{" "}
+                    </span>
+                    {correctionNote.sections.join("، ")}
+                  </p>
+                ) : null}
+                {correctionNote?.note ? (
+                  <p className="mt-1 whitespace-pre-wrap opacity-90">
+                    {correctionNote.note}
+                  </p>
+                ) : existing.rejectReason &&
+                  !correctionNote?.sections.length ? (
+                  <p className="mt-1 whitespace-pre-wrap opacity-90">
+                    {existing.rejectReason}
+                  </p>
+                ) : null}
+              </div>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      <Form {...form}>
-        <form onSubmit={onFormSubmit} className="px-4 pt-4">
-          {currentStep.id === "intro" ? (
-            <div className="space-y-4">
-              <p className="text-[12px] leading-6 text-muted-foreground">
-                شما در حال ثبت درخواست فعالیت به‌عنوان{" "}
-                {BUSINESS_KIND_LABELS[applicationKind]} در اول کشاورز هستید. پس
-                از بررسی کارشناسان، درخواست تأیید یا رد می‌شود.
-              </p>
-              <FormField
-                control={form.control}
-                name="displayName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      <RequiredFieldLabel>نام کسب‌وکار</RequiredFieldLabel>
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder={
-                          applicationKind === "PRODUCT"
-                            ? "نام شخص، شرکت یا مجموعه‌ای که با آن فعالیت می‌کنید"
-                            : "نام فروشگاه، شرکت یا نامی که با آن فعالیت می‌کنید"
-                        }
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>معرفی کوتاه (اختیاری)</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        rows={3}
-                        placeholder="معرفی کسب‌و‌کار ( توانمندی‌ها و مزیت‌های رقابتی )"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <MobileSearchPickerRow
-                label="محل فعالیت"
-                required
-                value={locationLabel}
-                placeholder="انتخاب استان و شهر"
-                icon={<MapPin className="h-5 w-5" />}
-                isLoading={provincesLoading}
-                onClick={() => setLocationSheetOpen(true)}
-              />
-              <FormField
-                control={form.control}
-                name="addressLine"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>آدرس دقیق (اختیاری)</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="خیابان، کوچه، پلاک..."
-                        className="rounded-xl"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="latitude"
-                render={() => (
-                  <FormItem>
-                    <FormLabel>موقعیت روی نقشه (اختیاری)</FormLabel>
-                    <FormControl>
-                      <ProductMapPicker
-                        latitude={latitude}
-                        longitude={longitude}
-                        markerLabel="کسب‌وکار"
-                        hideHeader
-                        onChange={(coords) => {
-                          if (!coords) return;
-                          form.setValue("latitude", coords.latitude, {
-                            shouldDirty: true,
-                          });
-                          form.setValue("longitude", coords.longitude, {
-                            shouldDirty: true,
-                          });
-                        }}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              {form.formState.errors.provinceId ||
-              form.formState.errors.cityId ? (
-                <p className="text-[12px] text-destructive">
-                  {form.formState.errors.cityId?.message ||
-                    form.formState.errors.provinceId?.message}
+        <Form {...form}>
+          <form onSubmit={onFormSubmit} className="px-4 pt-4">
+            {currentStep.id === "intro" ? (
+              <div className="space-y-4">
+                <p className="text-[12px] leading-6 text-muted-foreground">
+                  شما در حال ثبت درخواست فعالیت به‌عنوان{" "}
+                  {BUSINESS_KIND_LABELS[applicationKind]} در اول کشاورز هستید.
+                  پس از بررسی کارشناسان، درخواست تأیید یا رد می‌شود.
                 </p>
-              ) : null}
-              <FormField
-                control={form.control}
-                name="contactPhone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      <RequiredFieldLabel>شماره تماس متقاضی</RequiredFieldLabel>
-                    </FormLabel>
-                    <FormControl>
-                      <Input dir="ltr" {...field} />
-                    </FormControl>
-                    <p className="text-[11px] text-muted-foreground">
-                      از اطلاعات حساب کاربری قابل ویرایش است
-                    </p>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          ) : null}
-
-          {currentStep.id === "activity" ? (
-            <div className="space-y-5">
-              <FormField
-                control={form.control}
-                name="supplierRoles"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <ChipSearchMultiSelect
-                        label="نوع فعالیت"
-                        required
-                        placeholder="انتخاب نوع فعالیت"
-                        hint="حداکثر ۲ مورد"
-                        groups={roleGroups}
-                        value={field.value}
-                        onChange={field.onChange}
-                        disabled={isPending}
-                        maxItems={2}
-                        resolveLabel={labelSupplierRole}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="activityCategories"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <ChipSearchMultiSelect
-                        label="حوزه فعالیت"
-                        required
-                        placeholder="انتخاب حوزه فعالیت"
-                        options={activityCategoryOptions}
-                        value={field.value}
-                        onChange={field.onChange}
-                        disabled={
-                          isPending ||
-                          (applicationKind === "PRODUCT" &&
-                            productCategoriesLoading)
-                        }
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="cooperationTypes"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <ChipSearchMultiSelect
-                        label="نوع همکاری با خریداران"
-                        required
-                        placeholder="انتخاب نوع همکاری"
-                        options={cooperationTypeOptions}
-                        value={field.value}
-                        onChange={field.onChange}
-                        disabled={isPending}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="paymentTerms"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <ChipSearchMultiSelect
-                        label="شرایط پرداخت"
-                        required
-                        placeholder="انتخاب شرایط پرداخت"
-                        options={paymentTermOptions}
-                        value={field.value}
-                        onChange={field.onChange}
-                        disabled={isPending}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {applicationKind === "PRODUCT" ? (
                 <FormField
                   control={form.control}
-                  name="interestTags"
+                  name="displayName"
                   render={({ field }) => (
                     <FormItem>
+                      <FormLabel>
+                        <RequiredFieldLabel>نام کسب‌وکار</RequiredFieldLabel>
+                      </FormLabel>
                       <FormControl>
-                        <SearchMultiSelect
-                          label="محصولات تخصصی قابل تامین"
-                          hint="اختیاری — فقط دسته‌های نهایی محصولات"
-                          placeholder="انتخاب محصولات"
-                          searchPlaceholder="جستجوی محصول..."
-                          options={productOptions}
-                          value={field.value}
-                          onChange={field.onChange}
-                          allowCustom={false}
-                          disabled={isPending || productCategoriesLoading}
+                        <Input
+                          placeholder={
+                            applicationKind === "PRODUCT"
+                              ? "نام شخص، شرکت یا مجموعه‌ای که با آن فعالیت می‌کنید"
+                              : "نام فروشگاه، شرکت یا نامی که با آن فعالیت می‌کنید"
+                          }
+                          {...field}
                         />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-              ) : (
                 <FormField
                   control={form.control}
-                  name="specialtyProduct"
+                  name="description"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>برند تخصصی</FormLabel>
+                      <FormLabel>معرفی کوتاه (اختیاری)</FormLabel>
                       <FormControl>
-                        <Input
+                        <Textarea
+                          rows={3}
+                          placeholder="معرفی کسب‌و‌کار ( توانمندی‌ها و مزیت‌های رقابتی )"
                           {...field}
-                          value={field.value ?? ""}
-                          disabled={isPending}
-                          placeholder="مثلاً بایرن، سینجنتا"
-                          maxLength={80}
                         />
                       </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <MobileSearchPickerRow
+                  label="محل فعالیت"
+                  required
+                  value={locationLabel}
+                  placeholder="انتخاب استان و شهر"
+                  icon={<MapPin className="h-5 w-5" />}
+                  isLoading={provincesLoading}
+                  onClick={() => setLocationSheetOpen(true)}
+                />
+                <FormField
+                  control={form.control}
+                  name="addressLine"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>آدرس دقیق (اختیاری)</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="خیابان، کوچه، پلاک..."
+                          className="rounded-xl"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="latitude"
+                  render={() => (
+                    <FormItem>
+                      <FormLabel>موقعیت روی نقشه (اختیاری)</FormLabel>
+                      <FormControl>
+                        <ProductMapPicker
+                          latitude={latitude}
+                          longitude={longitude}
+                          markerLabel="کسب‌وکار"
+                          hideHeader
+                          onChange={(coords) => {
+                            if (!coords) return;
+                            form.setValue("latitude", coords.latitude, {
+                              shouldDirty: true,
+                            });
+                            form.setValue("longitude", coords.longitude, {
+                              shouldDirty: true,
+                            });
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                {form.formState.errors.provinceId ||
+                form.formState.errors.cityId ? (
+                  <p className="text-[12px] text-destructive">
+                    {form.formState.errors.cityId?.message ||
+                      form.formState.errors.provinceId?.message}
+                  </p>
+                ) : null}
+                <FormField
+                  control={form.control}
+                  name="contactPhone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        <RequiredFieldLabel>
+                          شماره تماس متقاضی
+                        </RequiredFieldLabel>
+                      </FormLabel>
+                      <FormControl>
+                        <Input dir="ltr" {...field} />
+                      </FormControl>
                       <p className="text-[11px] text-muted-foreground">
-                        اختیاری — برند یا نوع نهاده‌ای که تأمین می‌کنید
+                        از اطلاعات حساب کاربری قابل ویرایش است
                       </p>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-              )}
+              </div>
+            ) : null}
 
-              <FormField
-                control={form.control}
-                name="coverageProvinceIds"
-                render={() => (
-                  <FormItem>
-                    <FormControl>
-                      <SearchMultiSelect
-                        label="محدوده فعالیت"
-                        required
-                        placeholder="انتخاب محدوده فعالیت"
-                        searchPlaceholder="جستجوی استان..."
-                        options={coverageOptions}
-                        value={coverageValue}
-                        onChange={setCoverageValue}
-                        allowCustom={false}
-                        maxItems={40}
-                        disabled={isPending}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            {currentStep.id === "activity" ? (
+              <div className="space-y-5">
+                <FormField
+                  control={form.control}
+                  name="supplierRoles"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <ChipSearchMultiSelect
+                          label="نوع فعالیت"
+                          required
+                          placeholder="انتخاب نوع فعالیت"
+                          hint="حداکثر ۲ مورد"
+                          groups={roleGroups}
+                          value={field.value}
+                          onChange={field.onChange}
+                          disabled={isPending}
+                          maxItems={2}
+                          resolveLabel={labelSupplierRole}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-              <FormField
-                control={form.control}
-                name="yearsOfExperience"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>سابقه فعالیت (سال) — اختیاری</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        placeholder="۵"
-                        className="rounded-xl"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          ) : null}
+                <FormField
+                  control={form.control}
+                  name="activityCategories"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <ChipSearchMultiSelect
+                          label="حوزه فعالیت"
+                          required
+                          placeholder="انتخاب حوزه فعالیت"
+                          options={activityCategoryOptions}
+                          value={field.value}
+                          onChange={field.onChange}
+                          disabled={
+                            isPending ||
+                            (applicationKind === "PRODUCT" &&
+                              productCategoriesLoading)
+                          }
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-          {currentStep.id === "contacts" ? (
-            <div className="space-y-4">
-              <p className="text-[12px] text-muted-foreground">
-                همه موارد این مرحله اختیاری هستند.
-              </p>
-              <FormField
-                control={form.control}
-                name="instagramUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>اینستاگرام</FormLabel>
-                    <FormControl>
-                      <Input
-                        dir="ltr"
-                        placeholder="@business"
-                        className="rounded-xl"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="telegramUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>تلگرام</FormLabel>
-                    <FormControl>
-                      <Input
-                        dir="ltr"
-                        placeholder="@business"
-                        className="rounded-xl"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="whatsappPhone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>واتساپ (اگر متفاوت است)</FormLabel>
-                    <FormControl>
-                      <Input
-                        dir="ltr"
-                        placeholder="09..."
-                        className="rounded-xl"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="websiteUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>وب‌سایت</FormLabel>
-                    <FormControl>
-                      <Input
-                        dir="ltr"
-                        placeholder="https://"
-                        className="rounded-xl"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          ) : null}
+                <FormField
+                  control={form.control}
+                  name="cooperationTypes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <ChipSearchMultiSelect
+                          label="نوع همکاری با خریداران"
+                          required
+                          placeholder="انتخاب نوع همکاری"
+                          options={cooperationTypeOptions}
+                          value={field.value}
+                          onChange={field.onChange}
+                          disabled={isPending}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-          {currentStep.id === "media" ? (
-            <div className="space-y-5 pb-4">
-              <p className="text-[12px] leading-6 text-muted-foreground">
-                تصویر پروفایل همان عکسی است که مخاطب در صفحه شما می‌بیند — مثل
-                عکس پروفایل در شبکه‌های اجتماعی. لوگو، عکس فروشگاه یا تصویر
-                خودتان قابل قبول است. گالری و ویدیو هم اختیاری‌اند.
-              </p>
-              <LogoImagePicker
-                value={logoFile}
-                existingUrl={existingLogoUrl}
-                onChange={setLogoFile}
-                onClearExisting={() => setExistingLogoUrl(null)}
-                disabled={isPending}
-                label="تصویر پروفایل کسب‌وکار"
-                hint="در لیست تأمین‌کنندگان، صفحه پروفایل و گفتگو نمایش داده می‌شود. مربع و واضح باشد؛ حداکثر ۸ مگابایت."
-              />
-              <ImageGalleryPicker
-                title="گالری تصاویر"
-                description="عکس از انبار، محصول یا محل فعالیت — حداکثر ۱۲ تصویر"
-                items={galleryItems}
-                onChange={setGalleryItems}
-                maxCount={12}
-                disabled={isPending}
-              />
-              <div className="space-y-2">
-                <p className="text-[13px] font-medium">ویدیوی معرفی</p>
-                <ListingVideoUploader
-                  channel="general"
-                  title={form.getValues("displayName") || "معرفی تأمین‌کننده"}
-                  size="compact"
-                  disabled={isPending}
-                  initialVideo={initialVideo}
-                  onPublicIdChange={setVideoPublicId}
-                  onBusyChange={setVideoBusy}
+                <FormField
+                  control={form.control}
+                  name="paymentTerms"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <ChipSearchMultiSelect
+                          label="شرایط پرداخت"
+                          required
+                          placeholder="انتخاب شرایط پرداخت"
+                          options={paymentTermOptions}
+                          value={field.value}
+                          onChange={field.onChange}
+                          disabled={isPending}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {applicationKind === "PRODUCT" ? (
+                  <FormField
+                    control={form.control}
+                    name="interestTags"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <SearchMultiSelect
+                            label="محصولات تخصصی قابل تامین"
+                            hint="اختیاری — فقط دسته‌های نهایی محصولات"
+                            placeholder="انتخاب محصولات"
+                            searchPlaceholder="جستجوی محصول..."
+                            options={productOptions}
+                            value={field.value}
+                            onChange={field.onChange}
+                            allowCustom={false}
+                            disabled={isPending || productCategoriesLoading}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                ) : applicationKind === "INPUTS" || applicationKind === "EQUIPMENT" ? (
+                  <FormField
+                    control={form.control}
+                    name="specialtyProduct"
+                    render={({ field }) => {
+                      const copy =
+                        SUPPLIER_APPLY_SPECIALTY_BRAND_COPY[applicationKind];
+                      return (
+                        <FormItem>
+                          <FormLabel>{copy.label}</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              value={field.value ?? ""}
+                              disabled={isPending}
+                              placeholder={copy.placeholder}
+                              maxLength={80}
+                            />
+                          </FormControl>
+                          <p className="text-[11px] text-muted-foreground">
+                            {copy.hint}
+                          </p>
+                          <FormMessage />
+                        </FormItem>
+                      );
+                    }}
+                  />
+                ) : null}
+
+                <FormField
+                  control={form.control}
+                  name="coverageProvinceIds"
+                  render={() => (
+                    <FormItem>
+                      <FormControl>
+                        <SearchMultiSelect
+                          label="محدوده فعالیت"
+                          required
+                          placeholder="انتخاب محدوده فعالیت"
+                          searchPlaceholder="جستجوی استان..."
+                          options={coverageOptions}
+                          value={coverageValue}
+                          onChange={setCoverageValue}
+                          allowCustom={false}
+                          maxItems={40}
+                          disabled={isPending}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="yearsOfExperience"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>سابقه فعالیت (سال) — اختیاری</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          placeholder="۵"
+                          className="rounded-xl"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
               </div>
-            </div>
-          ) : null}
+            ) : null}
 
-          {currentStep.id === "review" ? (
-            <div className="space-y-5">
-              <div>
-                <h2 className="text-[15px] font-bold">بازبینی و ارسال</h2>
-                <p className="mt-1 text-[12px] text-muted-foreground">
-                  خلاصه اطلاعات را بررسی کنید و ارسال کنید
+            {currentStep.id === "contacts" ? (
+              <div className="space-y-4">
+                <p className="text-[12px] text-muted-foreground">
+                  همه موارد این مرحله اختیاری هستند.
                 </p>
-              </div>
-
-              <div className="space-y-3.5 text-sm">
-                <ReviewRow
-                  label="نام کسب‌وکار"
-                  value={form.getValues("displayName")}
+                <FormField
+                  control={form.control}
+                  name="instagramUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>اینستاگرام</FormLabel>
+                      <FormControl>
+                        <Input
+                          dir="ltr"
+                          placeholder="@business"
+                          className="rounded-xl"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-                <ReviewRow label="محل فعالیت" value={locationLabel ?? "—"} />
-                <ReviewRow
-                  label="موقعیت نقشه"
-                  value={
-                    latitude != null && longitude != null
-                      ? "ثبت شده"
-                      : "ثبت نشده"
-                  }
+                <FormField
+                  control={form.control}
+                  name="telegramUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>تلگرام</FormLabel>
+                      <FormControl>
+                        <Input
+                          dir="ltr"
+                          placeholder="@business"
+                          className="rounded-xl"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-                <ReviewRow
-                  label="زمینه فعالیت"
-                  value={
-                    form
-                      .getValues("supplierRoles")
-                      .map(labelSupplierRole)
-                      .filter(Boolean)
-                      .join("، ") || "—"
-                  }
+                <FormField
+                  control={form.control}
+                  name="whatsappPhone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>واتساپ (اگر متفاوت است)</FormLabel>
+                      <FormControl>
+                        <Input
+                          dir="ltr"
+                          placeholder="09..."
+                          className="rounded-xl"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-                <ReviewRow
-                  label="حوزه فعالیت"
-                  value={
-                    form
-                      .getValues("activityCategories")
-                      .map((item) =>
-                        applicationKind === "INPUTS"
-                          ? (INPUTS_ACTIVITY_CATEGORY_LABELS[
-                              item as keyof typeof INPUTS_ACTIVITY_CATEGORY_LABELS
-                            ] ?? item)
-                          : (PRODUCT_ACTIVITY_CATEGORY_LABELS[
-                              item as keyof typeof PRODUCT_ACTIVITY_CATEGORY_LABELS
-                            ] ??
-                            activityCategoryLabelById.get(item) ??
-                            item),
-                      )
-                      .join("، ") || "—"
-                  }
-                />
-                <ReviewRow
-                  label="نوع همکاری با خریداران"
-                  value={
-                    form
-                      .getValues("cooperationTypes")
-                      .map(
-                        (item) =>
-                          SUPPLIER_COOPERATION_TYPE_LABELS[item] ?? item,
-                      )
-                      .join("، ") || "—"
-                  }
-                />
-                <ReviewRow
-                  label="شرایط پرداخت"
-                  value={
-                    form
-                      .getValues("paymentTerms")
-                      .map((item) => SUPPLIER_PAYMENT_TERM_LABELS[item] ?? item)
-                      .join("، ") || "—"
-                  }
-                />
-                <ReviewRow
-                  label={
-                    applicationKind === "PRODUCT"
-                      ? "محصولات تخصصی قابل تامین"
-                      : "برند تخصصی"
-                  }
-                  value={
-                    applicationKind === "INPUTS"
-                      ? form.getValues("specialtyProduct")?.trim() || "—"
-                      : form
-                          .getValues("interestTags")
-                          .map((item) => interestTagLabelById.get(item) ?? item)
-                          .join("، ") || "—"
-                  }
-                />
-                <ReviewRow
-                  label="رسانه"
-                  value={
-                    [
-                      logoFile || existingLogoUrl ? "تصویر پروفایل" : null,
-                      galleryItems.length
-                        ? `${galleryItems.length} تصویر گالری`
-                        : null,
-                      videoPublicId ? "ویدیو" : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || "بدون رسانه"
-                  }
-                />
-                <ReviewRow
-                  label="پوشش"
-                  value={
-                    [
-                      form.getValues("coverageNationwide")
-                        ? "سراسر ایران"
-                        : null,
-                      form.getValues("coverageExport") ? "صادرات" : null,
-                      ...form
-                        .getValues("coverageProvinceIds")
-                        .map((id) => provinces.find((p) => p.id === id)?.name)
-                        .filter(Boolean),
-                    ]
-                      .filter(Boolean)
-                      .join("، ") || "—"
-                  }
-                />
-                <ReviewRow
-                  label="سابقه"
-                  value={
-                    form.getValues("yearsOfExperience")
-                      ? `${form.getValues("yearsOfExperience")} سال`
-                      : "—"
-                  }
+                <FormField
+                  control={form.control}
+                  name="websiteUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>وب‌سایت</FormLabel>
+                      <FormControl>
+                        <Input
+                          dir="ltr"
+                          placeholder="https://"
+                          className="rounded-xl"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
               </div>
+            ) : null}
 
-              <FormField
-                control={form.control}
-                name="termsAccepted"
-                render={({ field }) => (
-                  <FormItem>
-                    <label className="flex items-start gap-2.5 text-[12px] leading-6">
-                      <input
-                        type="checkbox"
-                        className="mt-1 size-4 shrink-0 accent-emerald-600"
-                        checked={field.value}
-                        onChange={(event) =>
-                          field.onChange(event.target.checked)
-                        }
-                      />
-                      <span className="inline-flex items-start gap-1">
-                        <RequiredMark />
-                        <span>
-                          اطلاعات وارد شده صحیح است و قوانین اول کشاورز را
-                          می‌پذیرم.
+            {currentStep.id === "media" ? (
+              <div className="space-y-5 pb-4">
+                <p className="text-[12px] leading-6 text-muted-foreground">
+                  تصویر پروفایل همان عکسی است که مخاطب در صفحه شما می‌بیند — مثل
+                  عکس پروفایل در شبکه‌های اجتماعی. لوگو، عکس فروشگاه یا تصویر
+                  خودتان قابل قبول است. گالری و ویدیو هم اختیاری‌اند.
+                </p>
+                <LogoImagePicker
+                  value={logoFile}
+                  existingUrl={existingLogoUrl}
+                  onChange={setLogoFile}
+                  onClearExisting={() => setExistingLogoUrl(null)}
+                  disabled={isPending}
+                  label="تصویر پروفایل کسب‌وکار"
+                  hint="در لیست تأمین‌کنندگان، صفحه پروفایل و گفتگو نمایش داده می‌شود. مربع و واضح باشد؛ حداکثر ۸ مگابایت."
+                />
+                <ImageGalleryPicker
+                  title="گالری تصاویر"
+                  description="عکس از انبار، محصول یا محل فعالیت — حداکثر ۱۲ تصویر"
+                  items={galleryItems}
+                  onChange={setGalleryItems}
+                  maxCount={12}
+                  disabled={isPending}
+                />
+                <div className="space-y-2">
+                  <p className="text-[13px] font-medium">ویدیوی معرفی</p>
+                  <ListingVideoUploader
+                    channel="general"
+                    title={form.getValues("displayName") || "معرفی تأمین‌کننده"}
+                    size="compact"
+                    disabled={isPending}
+                    initialVideo={initialVideo}
+                    onPublicIdChange={setVideoPublicId}
+                    onBusyChange={setVideoBusy}
+                  />
+                </div>
+              </div>
+            ) : null}
+
+            {currentStep.id === "review" ? (
+              <div className="space-y-5">
+                <div>
+                  <h2 className="text-[15px] font-bold">بازبینی و ارسال</h2>
+                  <p className="mt-1 text-[12px] text-muted-foreground">
+                    خلاصه اطلاعات را بررسی کنید و ارسال کنید
+                  </p>
+                </div>
+
+                <div className="space-y-3.5 text-sm">
+                  <ReviewRow
+                    label="نام کسب‌وکار"
+                    value={form.getValues("displayName")}
+                  />
+                  <ReviewRow label="محل فعالیت" value={locationLabel ?? "—"} />
+                  <ReviewRow
+                    label="موقعیت نقشه"
+                    value={
+                      latitude != null && longitude != null
+                        ? "ثبت شده"
+                        : "ثبت نشده"
+                    }
+                  />
+                  <ReviewRow
+                    label="زمینه فعالیت"
+                    value={
+                      form
+                        .getValues("supplierRoles")
+                        .map(labelSupplierRole)
+                        .filter(Boolean)
+                        .join("، ") || "—"
+                    }
+                  />
+                  <ReviewRow
+                    label="حوزه فعالیت"
+                    value={
+                      form
+                        .getValues("activityCategories")
+                        .map((item) =>
+                          applicationKind === "INPUTS"
+                            ? (INPUTS_ACTIVITY_CATEGORY_LABELS[
+                                item as keyof typeof INPUTS_ACTIVITY_CATEGORY_LABELS
+                              ] ?? item)
+                            : applicationKind === "EQUIPMENT"
+                              ? (EQUIPMENT_ACTIVITY_CATEGORY_LABELS[
+                                  item as keyof typeof EQUIPMENT_ACTIVITY_CATEGORY_LABELS
+                                ] ?? item)
+                              : (PRODUCT_ACTIVITY_CATEGORY_LABELS[
+                                  item as keyof typeof PRODUCT_ACTIVITY_CATEGORY_LABELS
+                                ] ??
+                                activityCategoryLabelById.get(item) ??
+                                item),
+                        )
+                        .join("، ") || "—"
+                    }
+                  />
+                  <ReviewRow
+                    label="نوع همکاری با خریداران"
+                    value={
+                      form
+                        .getValues("cooperationTypes")
+                        .map(
+                          (item) =>
+                            SUPPLIER_COOPERATION_TYPE_LABELS[item] ?? item,
+                        )
+                        .join("، ") || "—"
+                    }
+                  />
+                  <ReviewRow
+                    label="شرایط پرداخت"
+                    value={
+                      form
+                        .getValues("paymentTerms")
+                        .map(
+                          (item) => SUPPLIER_PAYMENT_TERM_LABELS[item] ?? item,
+                        )
+                        .join("، ") || "—"
+                    }
+                  />
+                  <ReviewRow
+                    label={
+                      applicationKind === "PRODUCT"
+                        ? "محصولات تخصصی قابل تامین"
+                        : SUPPLIER_APPLY_SPECIALTY_BRAND_COPY[applicationKind]
+                            .reviewLabel
+                    }
+                    value={
+                      applicationKind === "PRODUCT"
+                        ? form
+                            .getValues("interestTags")
+                            .map(
+                              (item) => interestTagLabelById.get(item) ?? item,
+                            )
+                            .join("، ") || "—"
+                        : form.getValues("specialtyProduct")?.trim() || "—"
+                    }
+                  />
+                  <ReviewRow
+                    label="رسانه"
+                    value={
+                      [
+                        logoFile || existingLogoUrl ? "تصویر پروفایل" : null,
+                        galleryItems.length
+                          ? `${galleryItems.length} تصویر گالری`
+                          : null,
+                        videoPublicId ? "ویدیو" : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || "بدون رسانه"
+                    }
+                  />
+                  <ReviewRow
+                    label="پوشش"
+                    value={
+                      [
+                        form.getValues("coverageNationwide")
+                          ? "سراسر ایران"
+                          : null,
+                        form.getValues("coverageExport") ? "صادرات" : null,
+                        ...form
+                          .getValues("coverageProvinceIds")
+                          .map((id) => provinces.find((p) => p.id === id)?.name)
+                          .filter(Boolean),
+                      ]
+                        .filter(Boolean)
+                        .join("، ") || "—"
+                    }
+                  />
+                  <ReviewRow
+                    label="سابقه"
+                    value={
+                      form.getValues("yearsOfExperience")
+                        ? `${form.getValues("yearsOfExperience")} سال`
+                        : "—"
+                    }
+                  />
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name="termsAccepted"
+                  render={({ field }) => (
+                    <FormItem>
+                      <label className="flex items-start gap-2.5 text-[12px] leading-6">
+                        <input
+                          type="checkbox"
+                          className="mt-1 size-4 shrink-0 accent-emerald-600"
+                          checked={field.value}
+                          onChange={(event) =>
+                            field.onChange(event.target.checked)
+                          }
+                        />
+                        <span className="inline-flex items-start gap-1">
+                          <RequiredMark />
+                          <span>
+                            اطلاعات وارد شده صحیح است و قوانین اول کشاورز را
+                            می‌پذیرم.
+                          </span>
                         </span>
-                      </span>
-                    </label>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          ) : null}
+                      </label>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            ) : null}
 
-          <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
-            <div className="mx-auto max-w-md">
-              {stepIndex < SUPPLIER_APPLY_STEPS.length - 1 ? (
-                <Button
-                  type="button"
-                  className={cn(
-                    "w-full",
-                    !canProceed &&
-                      "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
-                  )}
-                  disabled={!canProceed}
-                  onClick={() => void goNext()}
-                >
-                  ادامه
-                  <ArrowLeft className="size-4" />
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  className={cn(
-                    "w-full",
-                    !canProceed &&
-                      "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
-                  )}
-                  disabled={!canProceed || isPending}
-                  onClick={() => void form.handleSubmit(submitValues)()}
-                >
-                  {isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : null}
-                  {editMode ? "ارسال مجدد" : "ارسال درخواست"}
-                </Button>
-              )}
-            </div>
-          </footer>
-        </form>
-      </Form>
+            <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
+              <div className="mx-auto max-w-md">
+                {stepIndex < SUPPLIER_APPLY_STEPS.length - 1 ? (
+                  <Button
+                    type="button"
+                    className={cn(
+                      "w-full",
+                      !canProceed &&
+                        "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
+                    )}
+                    disabled={!canProceed}
+                    onClick={() => void goNext()}
+                  >
+                    ادامه
+                    <ArrowLeft className="size-4" />
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    className={cn(
+                      "w-full",
+                      !canProceed &&
+                        "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
+                    )}
+                    disabled={!canProceed || isPending}
+                    onClick={() => void form.handleSubmit(submitValues)()}
+                  >
+                    {isPending ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : null}
+                    {editMode ? "ارسال مجدد" : "ارسال درخواست"}
+                  </Button>
+                )}
+              </div>
+            </footer>
+          </form>
+        </Form>
       </div>
 
       <ProductLocationSheet

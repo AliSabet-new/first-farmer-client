@@ -2,28 +2,65 @@ import * as z from "zod";
 
 import type { CategoryDomain } from "@/features/ads/api/use-classified-categories.api";
 import type { BusinessKind } from "@/features/businesses/business-kind";
-import type { PriceUnit, SupplierCapacityPeriod } from "@/features/businesses/types";
+import type {
+  PriceUnit,
+  SupplierCapacityPeriod,
+} from "@/features/businesses/types";
 import {
+  EQUIPMENT_ACTIVITY_CATEGORIES,
+  type EquipmentActivityCategory,
   INPUTS_ACTIVITY_CATEGORIES,
   type InputsActivityCategory,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 
-const PRODUCT_PRICE_UNITS = ["KG", "TON", "UNIT", "BOX", "BUNCH", "BASKET", "CARTON"] as const;
-export const INPUTS_PRICE_UNITS = ["KG", "LITER", "UNIT", "BOX", "CARTON"] as const;
+const PRODUCT_PRICE_UNITS = [
+  "KG",
+  "TON",
+  "UNIT",
+  "BOX",
+  "BUNCH",
+  "BASKET",
+  "CARTON",
+] as const;
+export const INPUTS_PRICE_UNITS = [
+  "KG",
+  "LITER",
+  "UNIT",
+  "BOX",
+  "CARTON",
+] as const;
+export const EQUIPMENT_PRICE_UNITS = [
+  "UNIT",
+  "KG",
+  "TON",
+  "BOX",
+  "CARTON",
+] as const;
 const CAPACITY_PERIODS = ["DAY", "WEEK", "MONTH", "YEAR"] as const;
 const PRODUCT_STATUSES = ["ACTIVE", "INACTIVE"] as const;
 const ORIGIN_TYPES = ["DOMESTIC", "IMPORT"] as const;
 const ITEM_CONDITIONS = ["NEW", "USED"] as const;
+const EQUIPMENT_ITEM_CONDITIONS = ["NEW"] as const;
 
 const optionalPositive = z.preprocess((value) => {
-  if (value === "" || value === null || value === undefined || Number.isNaN(value)) {
+  if (
+    value === "" ||
+    value === null ||
+    value === undefined ||
+    Number.isNaN(value)
+  ) {
     return undefined;
   }
   return value;
 }, z.coerce.number().positive("مقدار باید بیشتر از صفر باشد").optional());
 
 const optionalNonNeg = z.preprocess((value) => {
-  if (value === "" || value === null || value === undefined || Number.isNaN(value)) {
+  if (
+    value === "" ||
+    value === null ||
+    value === undefined ||
+    Number.isNaN(value)
+  ) {
     return undefined;
   }
   return value;
@@ -52,7 +89,10 @@ export const EMPTY_INPUTS_SPECS = {
 
 export type InputsListingSpecs = typeof EMPTY_INPUTS_SPECS;
 
-export const INPUTS_SPEC_KEYS: Record<InputsActivityCategory, Array<keyof InputsListingSpecs>> = {
+export const INPUTS_SPEC_KEYS: Record<
+  InputsActivityCategory,
+  Array<keyof InputsListingSpecs>
+> = {
   CROP_PROTECTION: ["activeIngredient", "formulation", "usageNotes"],
   FERTILIZER: ["npk", "type"],
   SEED: ["crop", "variety", "seedClass"],
@@ -63,7 +103,10 @@ export const INPUTS_SPEC_KEYS: Record<InputsActivityCategory, Array<keyof Inputs
 };
 
 /** Legacy categories — display only for existing listings */
-export const LEGACY_INPUTS_SPEC_KEYS: Record<string, Array<keyof InputsListingSpecs>> = {
+export const LEGACY_INPUTS_SPEC_KEYS: Record<
+  string,
+  Array<keyof InputsListingSpecs>
+> = {
   IRRIGATION: ["systemType", "spec"],
   GREENHOUSE: ["structureType", "coverType", "size"],
   MACHINERY: ["model", "year", "hours"],
@@ -104,7 +147,8 @@ export const pickInputsSpecs = (
   specs: Partial<InputsListingSpecs> | null | undefined,
 ) => {
   if (!activity) return {};
-  const keys = INPUTS_SPEC_KEYS[activity] ?? LEGACY_INPUTS_SPEC_KEYS[activity] ?? [];
+  const keys =
+    INPUTS_SPEC_KEYS[activity] ?? LEGACY_INPUTS_SPEC_KEYS[activity] ?? [];
   const out: Record<string, string> = {};
   for (const key of keys) {
     const value = specs?.[key]?.trim();
@@ -112,6 +156,167 @@ export const pickInputsSpecs = (
   }
   return out;
 };
+
+export const EMPTY_EQUIPMENT_SPECS = {
+  diameterMm: "",
+  pressureClass: "",
+  material: "",
+  lengthM: "",
+  flowRate: "",
+  headM: "",
+  powerHp: "",
+  phase: "",
+  type: "",
+  size: "",
+  connectionType: "",
+  emitterType: "",
+  flowLph: "",
+  spacing: "",
+  lineDiameter: "",
+  controlType: "",
+  zones: "",
+  automationLevel: "",
+  model: "",
+  horsepower: "",
+  driveType: "",
+  year: "",
+  implementType: "",
+  workingWidth: "",
+  compatibility: "",
+  spec: "",
+  tankCapacity: "",
+  boomWidth: "",
+  nozzleType: "",
+  powerSource: "",
+  cropType: "",
+  capacity: "",
+  lineType: "",
+  powerRequirement: "",
+  structureType: "",
+  spanWidth: "",
+  bayLength: "",
+  coverType: "",
+  equipmentType: "",
+  shadePercent: "",
+  widthM: "",
+  uvRating: "",
+  toolType: "",
+  partNumber: "",
+  oemCompatible: "",
+  modelFit: "",
+  plyRating: "",
+  treadType: "",
+  loadIndex: "",
+  capacityTon: "",
+  diameterM: "",
+  heightM: "",
+};
+
+export type EquipmentListingSpecs = typeof EMPTY_EQUIPMENT_SPECS;
+
+export const EQUIPMENT_SPEC_KEYS: Record<
+  EquipmentActivityCategory,
+  Array<keyof EquipmentListingSpecs>
+> = {
+  PLASTIC_PIPES: ["diameterMm", "pressureClass", "material", "lengthM"],
+  IRRIGATION_PUMPS: ["flowRate", "headM", "powerHp", "phase"],
+  VALVES_FITTINGS: ["type", "size", "material", "connectionType"],
+  DRIP_SPRINKLER: ["emitterType", "flowLph", "spacing", "lineDiameter"],
+  IRRIGATION_CONTROL: ["controlType", "zones", "automationLevel"],
+  TRACTOR: ["model", "horsepower", "driveType", "year"],
+  TRACTOR_IMPLEMENTS: ["implementType", "workingWidth", "compatibility", "spec"],
+  SPRAYER: ["tankCapacity", "boomWidth", "nozzleType", "powerSource"],
+  HARVESTER: ["model", "cropType", "capacity", "year"],
+  PROCESSING_LINE: ["lineType", "capacity", "powerRequirement"],
+  GREENHOUSE_STRUCTURE: ["structureType", "spanWidth", "bayLength", "coverType"],
+  GREENHOUSE_EQUIPMENT: ["equipmentType", "capacity", "spec"],
+  NET_SHADE: ["shadePercent", "widthM", "material", "uvRating"],
+  HAND_TOOLS: ["toolType", "material", "spec"],
+  SPARE_PARTS: ["partNumber", "oemCompatible", "modelFit"],
+  TIRES_TRACKS: ["size", "plyRating", "treadType", "loadIndex"],
+  STORAGE_SILO: ["capacityTon", "material", "diameterM", "heightM"],
+  SPECIALTY: ["type", "spec"],
+};
+
+export const EQUIPMENT_SPEC_FIELD_META: Record<
+  keyof EquipmentListingSpecs,
+  { label: string; placeholder: string; textarea?: boolean }
+> = {
+  diameterMm: { label: "قطر (میلی‌متر)", placeholder: "مثلاً ۱۱۰" },
+  pressureClass: { label: "کلاس فشار", placeholder: "مثلاً ۱۰ بار" },
+  material: { label: "جنس", placeholder: "مثلاً PE، PVC" },
+  lengthM: { label: "طول (متر)", placeholder: "مثلاً ۶" },
+  flowRate: { label: "دبی", placeholder: "مثلاً ۵۰ متر مکعب/ساعت" },
+  headM: { label: "هد (متر)", placeholder: "مثلاً ۳۲" },
+  powerHp: { label: "قدرت (اسب)", placeholder: "مثلاً ۵" },
+  phase: { label: "فاز", placeholder: "تک‌فاز / سه‌فاز" },
+  type: { label: "نوع", placeholder: "نوع محصول" },
+  size: { label: "سایز", placeholder: "سایز یا ابعاد" },
+  connectionType: { label: "نوع اتصال", placeholder: "رزوه، فلنج..." },
+  emitterType: { label: "نوع قطره‌چkan", placeholder: "قطره‌ای، میکرو..." },
+  flowLph: { label: "دبی (لیتر/ساعت)", placeholder: "مثلاً ۴" },
+  spacing: { label: "فاصله", placeholder: "فاصله قطره‌چkan یا خط" },
+  lineDiameter: { label: "قطر لوله", placeholder: "مثلاً ۱۶ میلی‌متر" },
+  controlType: { label: "نوع کنترل", placeholder: "دستی، اتومات..." },
+  zones: { label: "تعداد زون", placeholder: "مثلاً ۴" },
+  automationLevel: { label: "سطح اتوماسیون", placeholder: "ساده / پیشرفته" },
+  model: { label: "مدل", placeholder: "مدل دستگاه" },
+  horsepower: { label: "قدرت (اسب)", placeholder: "مثلاً ۹۰" },
+  driveType: { label: "نوع محرک", placeholder: "۲WD / ۴WD" },
+  year: { label: "سال ساخت", placeholder: "مثلاً ۱۴۰۲" },
+  implementType: { label: "نوع ادوات", placeholder: "گاوت، دیس..." },
+  workingWidth: { label: "عرض کار", placeholder: "مثلاً ۳ متر" },
+  compatibility: { label: "سازگاری", placeholder: "با چه تراکتوری" },
+  spec: { label: "مشخصات فنی", placeholder: "جزئیات فنی", textarea: true },
+  tankCapacity: { label: "حجم مخزن", placeholder: "مثلاً ۶۰۰ لیتر" },
+  boomWidth: { label: "عرض بوم", placeholder: "مثلاً ۱۸ متر" },
+  nozzleType: { label: "نوع نازل", placeholder: "هوایی، هیدرولیک..." },
+  powerSource: { label: "منبع نیرو", placeholder: "PTO، موتور..." },
+  cropType: { label: "محصول هدف", placeholder: "گندم، برنج..." },
+  capacity: { label: "ظرفیت", placeholder: "ظرفیت عملیاتی" },
+  lineType: { label: "نوع خط", placeholder: "فرآوری، بسته‌بندی..." },
+  powerRequirement: { label: "توان مورد نیاز", placeholder: "مثلاً ۱۵ کیلووات" },
+  structureType: { label: "نوع سازه", placeholder: "تونلی، اسپن..." },
+  spanWidth: { label: "دهانه", placeholder: "مثلاً ۸ متر" },
+  bayLength: { label: "طول دهانه", placeholder: "مثلاً ۳۰ متر" },
+  coverType: { label: "پوشش", placeholder: "پلاستیک UV، پلی‌کربنات" },
+  equipmentType: { label: "نوع تجهیز", placeholder: "فن، کویل..." },
+  shadePercent: { label: "درصد سایه", placeholder: "مثلاً ۵۰٪" },
+  widthM: { label: "عرض (متر)", placeholder: "مثلاً ۴" },
+  uvRating: { label: "UV", placeholder: "مثلاً UV5" },
+  toolType: { label: "نوع ابزار", placeholder: "بیل، داس..." },
+  partNumber: { label: "شماره قطعه", placeholder: "OEM یا کد" },
+  oemCompatible: { label: "سازگاری", placeholder: "اصلی / طرح" },
+  modelFit: { label: "مدل سازگار", placeholder: "با چه مدلی" },
+  plyRating: { label: "پلای", placeholder: "مثلاً ۱۲" },
+  treadType: { label: "آج", placeholder: "R1، R4..." },
+  loadIndex: { label: "شاخص بار", placeholder: "مثلاً ۱۲۴" },
+  capacityTon: { label: "ظرفیت (تن)", placeholder: "مثلاً ۵۰" },
+  diameterM: { label: "قطر (متر)", placeholder: "مثلاً ۴" },
+  heightM: { label: "ارتفاع (متر)", placeholder: "مثلاً ۱۲" },
+};
+
+export const pickEquipmentSpecs = (
+  activity: EquipmentActivityCategory | "" | undefined,
+  specs: Partial<EquipmentListingSpecs> | null | undefined,
+) => {
+  if (!activity) return {};
+  const keys = EQUIPMENT_SPEC_KEYS[activity] ?? [];
+  const out: Record<string, string> = {};
+  for (const key of keys) {
+    const value = specs?.[key]?.trim();
+    if (value) out[key] = value;
+  }
+  return out;
+};
+
+const equipmentSpecsSchema = z.object(
+  Object.fromEntries(
+    (Object.keys(EMPTY_EQUIPMENT_SPECS) as Array<keyof EquipmentListingSpecs>).map(
+      (key) => [key, z.string().optional()],
+    ),
+  ) as Record<keyof EquipmentListingSpecs, z.ZodOptional<z.ZodString>>,
+);
 
 const specsSchema = z.object({
   npk: z.string().optional(),
@@ -135,8 +340,26 @@ const specsSchema = z.object({
 });
 
 export const createSupplierProductSchema = (kind: BusinessKind) => {
-  const allowedUnits = kind === "INPUTS" ? INPUTS_PRICE_UNITS : PRODUCT_PRICE_UNITS;
-  const defaultUnit = kind === "INPUTS" ? "KG" : "KG";
+  const allowedUnits =
+    kind === "INPUTS"
+      ? INPUTS_PRICE_UNITS
+      : kind === "EQUIPMENT"
+        ? EQUIPMENT_PRICE_UNITS
+        : PRODUCT_PRICE_UNITS;
+  const defaultUnit =
+    kind === "INPUTS" ? "KG" : kind === "EQUIPMENT" ? "UNIT" : "KG";
+  const activityCategorySchema =
+    kind === "EQUIPMENT"
+      ? z.enum(EQUIPMENT_ACTIVITY_CATEGORIES).or(z.literal("")).optional()
+      : z.enum(INPUTS_ACTIVITY_CATEGORIES).or(z.literal("")).optional();
+  const itemConditionSchema =
+    kind === "EQUIPMENT"
+      ? z.enum(EQUIPMENT_ITEM_CONDITIONS).or(z.literal("")).optional()
+      : z.enum(ITEM_CONDITIONS).or(z.literal("")).optional();
+  const specsWithDefault =
+    kind === "EQUIPMENT"
+      ? equipmentSpecsSchema.default(EMPTY_EQUIPMENT_SPECS)
+      : specsSchema.default(EMPTY_INPUTS_SPECS);
 
   return z
     .object({
@@ -145,7 +368,11 @@ export const createSupplierProductSchema = (kind: BusinessKind) => {
         .trim()
         .min(3, "عنوان باید حداقل ۳ کاراکتر باشد")
         .max(255, "عنوان نباید بیشتر از ۲۵۵ کاراکتر باشد"),
-      description: z.string().trim().max(5000, "توضیحات نباید بیشتر از ۵۰۰۰ کاراکتر باشد").optional(),
+      description: z
+        .string()
+        .trim()
+        .max(5000, "توضیحات نباید بیشتر از ۵۰۰۰ کاراکتر باشد")
+        .optional(),
       categoryId: z.number().int().optional(),
       catalogProductId: z.number().int().positive().optional(),
       priceUnit: z.enum(allowedUnits).default(defaultUnit),
@@ -162,12 +389,12 @@ export const createSupplierProductSchema = (kind: BusinessKind) => {
       grade: z.string().trim().max(80).optional(),
       originRegion: z.string().trim().max(160).optional(),
       moistureNotes: z.string().trim().max(2000).optional(),
-      activityCategory: z.enum(INPUTS_ACTIVITY_CATEGORIES).or(z.literal("")).optional(),
+      activityCategory: activityCategorySchema,
       brand: z.string().trim().max(120).optional(),
       originType: z.enum(ORIGIN_TYPES).or(z.literal("")).optional(),
-      itemCondition: z.enum(ITEM_CONDITIONS).or(z.literal("")).optional(),
+      itemCondition: itemConditionSchema,
       packSize: z.string().trim().max(80).optional(),
-      specs: specsSchema.default(EMPTY_INPUTS_SPECS),
+      specs: specsWithDefault,
       status: z.enum(PRODUCT_STATUSES).default("ACTIVE"),
     })
     .superRefine((data, ctx) => {
@@ -185,7 +412,17 @@ export const createSupplierProductSchema = (kind: BusinessKind) => {
           message: "انتخاب دسته نهاده الزامی است",
         });
       }
-      if (data.capacityAmount != null && (!data.capacityUnit || !data.capacityPeriod)) {
+      if (kind === "EQUIPMENT" && !data.activityCategory) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["activityCategory"],
+          message: "انتخاب دسته تجهیزات الزامی است",
+        });
+      }
+      if (
+        data.capacityAmount != null &&
+        (!data.capacityUnit || !data.capacityPeriod)
+      ) {
         ctx.addIssue({
           code: "custom",
           path: ["capacityUnit"],
@@ -343,6 +580,26 @@ export const SUPPLIER_LISTING_COPY: Record<
     categoryDomain: "CLASSIFIED",
     defaultUnit: "KG",
     showcaseLabel: "نمایش در ویترین نهاده",
+    seasonalityLabel: "زمان تأمین",
+    seasonalityPlaceholder: "",
+    packagingPlaceholder: "",
+    moistureLabel: "",
+    moisturePlaceholder: "",
+  },
+  EQUIPMENT: {
+    pageTitle: "افزودن تجهیزات",
+    editTitle: "ویرایش تجهیزات",
+    titleLabel: "عنوان تجهیزات",
+    titlePlaceholder: "مثلاً: پمپ ۵ اینچ ۱۰ اسب",
+    imagesTitle: "تصاویر تجهیزات",
+    imagesHint: "حداقل ۱ تصویر — تصویر اول کاور است",
+    videoTitle: "ویدیو تجهیزات (اختیاری)",
+    mediaError: "حداقل یک تصویر برای تجهیزات الزامی است.",
+    submit: "ثبت تجهیزات",
+    descriptionPlaceholder: "مدل، برند، مشخصات فنی، گارانتی، شرایط تحویل...",
+    categoryDomain: "CLASSIFIED",
+    defaultUnit: "UNIT",
+    showcaseLabel: "نمایش در ویترین تجهیزات",
     seasonalityLabel: "زمان تأمین",
     seasonalityPlaceholder: "",
     packagingPlaceholder: "",

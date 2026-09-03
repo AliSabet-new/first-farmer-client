@@ -11,6 +11,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import type { BusinessProductCardItem } from "@/features/businesses/utils/business-product-card.utils";
+import type { SupplyStack } from "@/features/marketplace/api/use-marketplace.api";
 import { cn } from "@/lib/utils";
 
 type SupplyProductSheetProps = {
@@ -22,7 +23,7 @@ type SupplyProductSheetProps = {
   locationFallback?: string;
   canInquire: boolean;
   onInquire: (product: BusinessProductCardItem) => void;
-  stack?: "PRODUCT" | "INPUTS";
+  stack?: SupplyStack;
 };
 
 type SpecItem = { label: string | null; value: string };
@@ -260,7 +261,12 @@ export const SupplyProductSheet = ({
                 {canInquire ? (
                   <p className="mt-4 rounded-2xl bg-[#fbfaf5] px-4 py-3 text-[11px] leading-6 text-[#8b8578] ring-1 ring-amber-100/70">
                     قیمت و موجودی این{" "}
-                    {stack === "INPUTS" ? "نهاده" : "محصول"} با استعلام
+                    {stack === "INPUTS"
+                      ? "نهاده"
+                      : stack === "EQUIPMENT"
+                        ? "تجهیزات"
+                        : "محصول"}{" "}
+                    با استعلام
                     به‌روزرسانی می‌شود. پاسخ تأمین‌کننده در بخش گفتگوها برای شما
                     ارسال می‌شود.
                   </p>

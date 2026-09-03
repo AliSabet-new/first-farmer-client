@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
 import {
+  businessKindChildFromHub,
   resolveKindTradeName,
   type BusinessKind,
 } from "@/features/businesses/business-kind";
@@ -98,7 +99,7 @@ export const SupplierStage2CompletePageView = ({
 }: SupplierStage2CompletePageViewProps) => {
   const [kindParam] = useQueryState(
     "kind",
-    parseAsStringLiteral(["PRODUCT", "INPUTS"]),
+    parseAsStringLiteral(["PRODUCT", "INPUTS", "EQUIPMENT"]),
   );
   const kind = (kindParam ?? "PRODUCT") as BusinessKind;
   const manageHref = `/profile/business/${businessId}?kind=${kind}`;
@@ -107,7 +108,7 @@ export const SupplierStage2CompletePageView = ({
     businessId > 0,
   );
   const shell = hub?.business?.id === businessId ? hub.business : null;
-  const child = kind === "INPUTS" ? hub?.inputs : hub?.product;
+  const child = businessKindChildFromHub(hub, kind ?? "PRODUCT");
   const tradeName = resolveKindTradeName(child);
   const { data: trust, isLoading: trustLoading } = useSupplierTrustSummary(
     businessId,
@@ -324,266 +325,272 @@ export const SupplierStage2CompletePageView = ({
           ))}
         </div>
 
-      <div className="space-y-4 px-4 pt-3">
-        {trust?.specialtyRejectReason ? (
-          <div className="rounded-2xl border border-orange-200 bg-orange-50 px-3.5 py-3 text-[12px] leading-6 text-orange-900">
-            {trust.specialtyRejectReason}
-          </div>
-        ) : null}
+        <div className="space-y-4 px-4 pt-3">
+          {trust?.specialtyRejectReason ? (
+            <div className="rounded-2xl border border-orange-200 bg-orange-50 px-3.5 py-3 text-[12px] leading-6 text-orange-900">
+              {trust.specialtyRejectReason}
+            </div>
+          ) : null}
 
-        {currentStep.id === "specialty" ? (
-          <>
-            <div className="rounded-3xl border border-emerald-100 bg-white px-4 py-4 shadow-sm">
-              <div className="flex items-start gap-2.5">
-                <BadgeCheck className="mt-0.5 size-5 text-emerald-600" />
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-[15px] font-bold">
-                    ارتقای پروفایل تأمین‌کننده
-                  </h2>
-                  <p className="mt-1.5 text-[12px] leading-6 text-muted-foreground">
-                    با تکمیل اطلاعات تخصصی، نشان «تأمین‌کننده تأییدشده» دریافت
-                    کنید و در نتایج جستجو بالاتر دیده شوید.
-                  </p>
-                  <div className="mt-3">
-                    <div className="mb-1.5 flex items-center justify-between text-[11px]">
-                      <span className="font-medium text-emerald-800">
-                        پیشرفت تکمیل
-                      </span>
-                      <span className="font-bold tabular-nums text-emerald-700">
-                        {specialtyCompletion.toLocaleString("fa-IR")}٪
-                      </span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-emerald-100">
-                      <div
-                        className="h-full rounded-full bg-linear-to-l from-emerald-500 to-emerald-600 transition-all duration-500"
-                        style={{ width: `${specialtyCompletion}%` }}
-                      />
+          {currentStep.id === "specialty" ? (
+            <>
+              <div className="rounded-3xl border border-emerald-100 bg-white px-4 py-4 shadow-sm">
+                <div className="flex items-start gap-2.5">
+                  <BadgeCheck className="mt-0.5 size-5 text-emerald-600" />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-[15px] font-bold">
+                      ارتقای پروفایل تأمین‌کننده
+                    </h2>
+                    <p className="mt-1.5 text-[12px] leading-6 text-muted-foreground">
+                      با تکمیل اطلاعات تخصصی، نشان «تأمین‌کننده تأییدشده» دریافت
+                      کنید و در نتایج جستجو بالاتر دیده شوید.
+                    </p>
+                    <div className="mt-3">
+                      <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                        <span className="font-medium text-emerald-800">
+                          پیشرفت تکمیل
+                        </span>
+                        <span className="font-bold tabular-nums text-emerald-700">
+                          {specialtyCompletion.toLocaleString("fa-IR")}٪
+                        </span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-emerald-100">
+                        <div
+                          className="h-full rounded-full bg-linear-to-l from-emerald-500 to-emerald-600 transition-all duration-500"
+                          style={{ width: `${specialtyCompletion}%` }}
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {roleSteps.length === 0 ? (
-              <div className="rounded-2xl border bg-white p-4 text-sm text-muted-foreground">
-                زمینه فعالیتی برای این کسب‌وکار ثبت نشده است.
-              </div>
-            ) : (
-              roleSteps.map((step: SpecialtyFormStep) => (
-                <SectionCard
-                  key={step.id}
-                  title={step.title}
-                  description={step.description}
-                  icon={<FileText className="size-4" />}
-                >
-                  {step.fields.map((field) => (
-                    <div key={field.key}>
-                      <label className="text-sm font-medium">
-                        {field.required ? <RequiredMark /> : null} {field.label}
-                        {field.unit ? (
-                          <span className="mr-1 text-[11px] font-normal text-muted-foreground">
-                            ({field.unit})
-                          </span>
+              {roleSteps.length === 0 ? (
+                <div className="rounded-2xl border bg-white p-4 text-sm text-muted-foreground">
+                  زمینه فعالیتی برای این کسب‌وکار ثبت نشده است.
+                </div>
+              ) : (
+                roleSteps.map((step: SpecialtyFormStep) => (
+                  <SectionCard
+                    key={step.id}
+                    title={step.title}
+                    description={step.description}
+                    icon={<FileText className="size-4" />}
+                  >
+                    {step.fields.map((field) => (
+                      <div key={field.key}>
+                        <label className="text-sm font-medium">
+                          {field.required ? <RequiredMark /> : null}{" "}
+                          {field.label}
+                          {field.unit ? (
+                            <span className="mr-1 text-[11px] font-normal text-muted-foreground">
+                              ({field.unit})
+                            </span>
+                          ) : null}
+                        </label>
+                        {field.helperText ? (
+                          <p className="mt-1 text-[11px] text-muted-foreground">
+                            {field.helperText}
+                          </p>
                         ) : null}
-                      </label>
-                      {field.helperText ? (
-                        <p className="mt-1 text-[11px] text-muted-foreground">
-                          {field.helperText}
-                        </p>
-                      ) : null}
-                      <SpecialtyFieldControl
-                        field={field}
-                        value={
-                          step.role ? byRole[step.role]?.[field.key] : undefined
-                        }
-                        onChange={(next) =>
-                          step.role && setRoleField(step.role, field.key, next)
-                        }
-                        disabled={isPending}
-                      />
-                    </div>
-                  ))}
-                </SectionCard>
-              ))
-            )}
-          </>
-        ) : null}
+                        <SpecialtyFieldControl
+                          field={field}
+                          value={
+                            step.role
+                              ? byRole[step.role]?.[field.key]
+                              : undefined
+                          }
+                          onChange={(next) =>
+                            step.role &&
+                            setRoleField(step.role, field.key, next)
+                          }
+                          disabled={isPending}
+                        />
+                      </div>
+                    ))}
+                  </SectionCard>
+                ))
+              )}
+            </>
+          ) : null}
 
-        {currentStep.id === "identity" ? (
-          <SectionCard
-            title="احراز هویت"
-            description="برای دریافت نشان «تأمین‌کننده تأییدشده»، لطفاً اطلاعات هویتی خود را تکمیل کنید. این اطلاعات فقط برای بررسی تیم اول کشاورز استفاده می‌شود."
-            icon={<ShieldCheck className="size-4" />}
-          >
-            <div>
-              <label className="text-sm font-medium">
-                <RequiredMark /> کد ملی
-              </label>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                کد ملی خود را مطابق با اطلاعات هویتی وارد کنید.
-              </p>
-              <Input
-                className="mt-1.5 h-12 rounded-2xl"
-                dir="ltr"
-                inputMode="numeric"
-                maxLength={10}
-                placeholder="##########"
-                value={nationalId}
-                disabled={isPending}
-                onChange={(event) =>
-                  setNationalId(
-                    event.target.value.replace(/\D/g, "").slice(0, 10),
-                  )
-                }
-              />
-              {nationalIdError ? (
-                <p className="mt-1.5 text-[12px] text-destructive">
-                  {nationalIdError}
+          {currentStep.id === "identity" ? (
+            <SectionCard
+              title="احراز هویت"
+              description="برای دریافت نشان «تأمین‌کننده تأییدشده»، لطفاً اطلاعات هویتی خود را تکمیل کنید. این اطلاعات فقط برای بررسی تیم اول کشاورز استفاده می‌شود."
+              icon={<ShieldCheck className="size-4" />}
+            >
+              <div>
+                <label className="text-sm font-medium">
+                  <RequiredMark /> کد ملی
+                </label>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  کد ملی خود را مطابق با اطلاعات هویتی وارد کنید.
                 </p>
-              ) : nationalId.length === 10 ? (
-                <p className="mt-1.5 text-[12px] text-emerald-700">
-                  کد ملی معتبر است
+                <Input
+                  className="mt-1.5 h-12 rounded-2xl"
+                  dir="ltr"
+                  inputMode="numeric"
+                  maxLength={10}
+                  placeholder="##########"
+                  value={nationalId}
+                  disabled={isPending}
+                  onChange={(event) =>
+                    setNationalId(
+                      event.target.value.replace(/\D/g, "").slice(0, 10),
+                    )
+                  }
+                />
+                {nationalIdError ? (
+                  <p className="mt-1.5 text-[12px] text-destructive">
+                    {nationalIdError}
+                  </p>
+                ) : nationalId.length === 10 ? (
+                  <p className="mt-1.5 text-[12px] text-emerald-700">
+                    کد ملی معتبر است
+                  </p>
+                ) : null}
+              </div>
+
+              <div>
+                <label className="text-sm font-medium">
+                  <RequiredMark /> نام پدر
+                </label>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  نام پدر خود را مطابق با مدارک هویتی وارد کنید.
                 </p>
-              ) : null}
-            </div>
+                <Input
+                  className="mt-1.5 h-12 rounded-2xl"
+                  value={fatherName}
+                  disabled={isPending}
+                  onChange={(event) => setFatherName(event.target.value)}
+                  placeholder="نام پدر"
+                />
+              </div>
 
-            <div>
-              <label className="text-sm font-medium">
-                <RequiredMark /> نام پدر
-              </label>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                نام پدر خود را مطابق با مدارک هویتی وارد کنید.
-              </p>
-              <Input
-                className="mt-1.5 h-12 rounded-2xl"
-                value={fatherName}
+              <div>
+                <label className="text-sm font-medium">
+                  کد معرف{" "}
+                  <span className="text-[11px] font-normal text-muted-foreground">
+                    (اختیاری)
+                  </span>
+                </label>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  اگر توسط شخص یا مجموعه‌ای به اول کشاورز معرفی شده‌اید، کد معرف
+                  را وارد کنید. در غیر این صورت این بخش را خالی بگذارید.
+                </p>
+                <Input
+                  className="mt-1.5 h-12 rounded-2xl"
+                  dir="ltr"
+                  value={referralCode}
+                  disabled={isPending}
+                  onChange={(event) => setReferralCode(event.target.value)}
+                  placeholder="کد معرف"
+                />
+              </div>
+
+              <div className="rounded-2xl bg-emerald-50/70 px-3.5 py-3 text-[11px] leading-6 text-emerald-900/80">
+                اطلاعات این صفحه صرفاً برای بررسی هویت استفاده می‌شود و برای
+                سایر کاربران نمایش داده نمی‌شود.
+              </div>
+            </SectionCard>
+          ) : null}
+
+          {currentStep.id === "documents" ? (
+            <SectionCard
+              title="مدارک و مستندات"
+              description="در صورت تمایل، مدارک، مجوزها یا گواهی‌های مرتبط با فعالیت خود را بارگذاری کنید. هیچ مدرکی اجباری نیست."
+              icon={<FileText className="size-4" />}
+            >
+              <DocumentUploader
+                items={documents}
+                onChange={setDocuments}
                 disabled={isPending}
-                onChange={(event) => setFatherName(event.target.value)}
-                placeholder="نام پدر"
+                title="بارگذاری مدارک"
+                description="جواز کسب، کارت بازرگانی، پروانه بهره‌برداری، گواهی‌ها و سایر مدارک — فرمت‌های JPG، PNG و PDF · چند فایل"
               />
-            </div>
+              <div className="rounded-2xl bg-muted/40 px-3.5 py-3 text-[11px] leading-6 text-muted-foreground">
+                این مدارک فقط برای بررسی توسط ادمین استفاده شده و بدون تأیید شما
+                در پروفایل عمومی نمایش داده نخواهند شد.
+              </div>
+            </SectionCard>
+          ) : null}
 
-            <div>
-              <label className="text-sm font-medium">
-                کد معرف{" "}
-                <span className="text-[11px] font-normal text-muted-foreground">
-                  (اختیاری)
-                </span>
-              </label>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                اگر توسط شخص یا مجموعه‌ای به اول کشاورز معرفی شده‌اید، کد معرف
-                را وارد کنید. در غیر این صورت این بخش را خالی بگذارید.
-              </p>
-              <Input
-                className="mt-1.5 h-12 rounded-2xl"
-                dir="ltr"
-                value={referralCode}
-                disabled={isPending}
-                onChange={(event) => setReferralCode(event.target.value)}
-                placeholder="کد معرف"
-              />
-            </div>
-
-            <div className="rounded-2xl bg-emerald-50/70 px-3.5 py-3 text-[11px] leading-6 text-emerald-900/80">
-              اطلاعات این صفحه صرفاً برای بررسی هویت استفاده می‌شود و برای سایر
-              کاربران نمایش داده نمی‌شود.
-            </div>
-          </SectionCard>
-        ) : null}
-
-        {currentStep.id === "documents" ? (
-          <SectionCard
-            title="مدارک و مستندات"
-            description="در صورت تمایل، مدارک، مجوزها یا گواهی‌های مرتبط با فعالیت خود را بارگذاری کنید. هیچ مدرکی اجباری نیست."
-            icon={<FileText className="size-4" />}
-          >
-            <DocumentUploader
-              items={documents}
-              onChange={setDocuments}
-              disabled={isPending}
-              title="بارگذاری مدارک"
-              description="جواز کسب، کارت بازرگانی، پروانه بهره‌برداری، گواهی‌ها و سایر مدارک — فرمت‌های JPG، PNG و PDF · چند فایل"
-            />
-            <div className="rounded-2xl bg-muted/40 px-3.5 py-3 text-[11px] leading-6 text-muted-foreground">
-              این مدارک فقط برای بررسی توسط ادمین استفاده شده و بدون تأیید شما
-              در پروفایل عمومی نمایش داده نخواهند شد.
-            </div>
-          </SectionCard>
-        ) : null}
-
-        {currentStep.id === "review" ? (
-          <SectionCard
-            title="بازبینی و ارسال"
-            description="خلاصه اطلاعات را بررسی کنید. پس از ارسال، درخواست برای بررسی نهایی به ادمین می‌رود و در صورت تأیید، نشان تأمین‌کننده تأییدشده اختصاص داده می‌شود."
-            icon={<CheckCircle2 className="size-4" />}
-          >
-            <ul className="space-y-3 text-[13px] leading-6">
-              <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
-                <span className="text-muted-foreground">پیشرفت تخصصی</span>
-                <span className="font-semibold tabular-nums">
-                  {specialtyCompletion.toLocaleString("fa-IR")}٪
-                </span>
-              </li>
-              <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
-                <span className="text-muted-foreground">زمینه فعالیت</span>
-                <span className="text-left font-semibold">
-                  {roleSteps
-                    .map((step) => step.title.replace("اطلاعات تخصصی ", ""))
-                    .join("، ") || "—"}
-                </span>
-              </li>
-              {shared.about.trim() ? (
+          {currentStep.id === "review" ? (
+            <SectionCard
+              title="بازبینی و ارسال"
+              description="خلاصه اطلاعات را بررسی کنید. پس از ارسال، درخواست برای بررسی نهایی به ادمین می‌رود و در صورت تأیید، نشان تأمین‌کننده تأییدشده اختصاص داده می‌شود."
+              icon={<CheckCircle2 className="size-4" />}
+            >
+              <ul className="space-y-3 text-[13px] leading-6">
                 <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
-                  <span className="shrink-0 text-muted-foreground">معرفی</span>
-                  <span className="line-clamp-2 text-left font-medium">
-                    {shared.about}
+                  <span className="text-muted-foreground">پیشرفت تخصصی</span>
+                  <span className="font-semibold tabular-nums">
+                    {specialtyCompletion.toLocaleString("fa-IR")}٪
                   </span>
                 </li>
-              ) : null}
-              {shared.mainProducts.length > 0 ? (
                 <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
-                  <span className="shrink-0 text-muted-foreground">
-                    محصولات
-                  </span>
+                  <span className="text-muted-foreground">زمینه فعالیت</span>
                   <span className="text-left font-semibold">
-                    {shared.mainProducts.join("، ")}
+                    {roleSteps
+                      .map((step) => step.title.replace("اطلاعات تخصصی ", ""))
+                      .join("، ") || "—"}
                   </span>
                 </li>
-              ) : null}
-              <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
-                <span className="text-muted-foreground">کد ملی</span>
-                <span className="font-semibold" dir="ltr">
-                  {nationalId || "—"}
-                </span>
-              </li>
-              <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
-                <span className="text-muted-foreground">نام پدر</span>
-                <span className="font-semibold">{fatherName || "—"}</span>
-              </li>
-              {referralCode.trim() ? (
+                {shared.about.trim() ? (
+                  <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
+                    <span className="shrink-0 text-muted-foreground">
+                      معرفی
+                    </span>
+                    <span className="line-clamp-2 text-left font-medium">
+                      {shared.about}
+                    </span>
+                  </li>
+                ) : null}
+                {shared.mainProducts.length > 0 ? (
+                  <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
+                    <span className="shrink-0 text-muted-foreground">
+                      محصولات
+                    </span>
+                    <span className="text-left font-semibold">
+                      {shared.mainProducts.join("، ")}
+                    </span>
+                  </li>
+                ) : null}
                 <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
-                  <span className="text-muted-foreground">کد معرف</span>
+                  <span className="text-muted-foreground">کد ملی</span>
                   <span className="font-semibold" dir="ltr">
-                    {referralCode}
+                    {nationalId || "—"}
                   </span>
                 </li>
-              ) : null}
-              <li className="flex items-start justify-between gap-3">
-                <span className="text-muted-foreground">مدارک</span>
-                <span className="font-semibold">
-                  {documents.length
-                    ? `${documents.length.toLocaleString("fa-IR")} فایل`
-                    : "بدون مدرک"}
-                </span>
-              </li>
-            </ul>
-            <div className="rounded-2xl bg-emerald-50/70 px-3.5 py-3 text-[11px] leading-6 text-emerald-900/80">
-              با ارسال فرم، اطلاعات تخصصی، هویتی و مدارک برای بررسی نهایی تیم
-              اول کشاورز ارسال می‌شود.
-            </div>
-          </SectionCard>
-        ) : null}
-      </div>
+                <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
+                  <span className="text-muted-foreground">نام پدر</span>
+                  <span className="font-semibold">{fatherName || "—"}</span>
+                </li>
+                {referralCode.trim() ? (
+                  <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
+                    <span className="text-muted-foreground">کد معرف</span>
+                    <span className="font-semibold" dir="ltr">
+                      {referralCode}
+                    </span>
+                  </li>
+                ) : null}
+                <li className="flex items-start justify-between gap-3">
+                  <span className="text-muted-foreground">مدارک</span>
+                  <span className="font-semibold">
+                    {documents.length
+                      ? `${documents.length.toLocaleString("fa-IR")} فایل`
+                      : "بدون مدرک"}
+                  </span>
+                </li>
+              </ul>
+              <div className="rounded-2xl bg-emerald-50/70 px-3.5 py-3 text-[11px] leading-6 text-emerald-900/80">
+                با ارسال فرم، اطلاعات تخصصی، هویتی و مدارک برای بررسی نهایی تیم
+                اول کشاورز ارسال می‌شود.
+              </div>
+            </SectionCard>
+          ) : null}
+        </div>
       </div>
 
       <div

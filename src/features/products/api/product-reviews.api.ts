@@ -11,7 +11,8 @@ export type ListingReviewsResource =
   | "owner-products"
   | "classified-listings"
   | "product-supply/listings"
-  | "inputs-supply/listings";
+  | "inputs-supply/listings"
+  | "equipment-supply/listings";
 
 const reviewsPath = (resource: ListingReviewsResource, listingId: number) =>
   `/${resource}/${listingId}/reviews`;

@@ -5,6 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { XIcon } from "lucide-react"
 
 import { Z_INDEX } from "@/constants"
+import { preventDismissWhenNestedPickerOpen } from "@/components/ui/nested-picker-dismiss.utils"
 import { cn } from "@/lib/utils"
 
 function Dialog({
@@ -54,6 +55,9 @@ function DialogContent({
   children,
   showCloseButton = true,
   style,
+  onPointerDownOutside,
+  onFocusOutside,
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
@@ -69,6 +73,18 @@ function DialogContent({
         )}
         style={{ zIndex: Z_INDEX.dialogContent, ...style }}
         {...props}
+        onPointerDownOutside={(event) => {
+          preventDismissWhenNestedPickerOpen(event)
+          onPointerDownOutside?.(event)
+        }}
+        onFocusOutside={(event) => {
+          preventDismissWhenNestedPickerOpen(event)
+          onFocusOutside?.(event)
+        }}
+        onInteractOutside={(event) => {
+          preventDismissWhenNestedPickerOpen(event)
+          onInteractOutside?.(event)
+        }}
       >
         {children}
         {showCloseButton && (

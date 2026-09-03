@@ -13,7 +13,13 @@ const appendParams = (path: string, params: URLSearchParams) => {
   return qs ? `${path}?${qs}` : path;
 };
 
-/** PRODUCT is default — only serialize INPUTS (and other flags). */
+const serializeStack = (stack?: SupplyStack) => {
+  if (stack === "INPUTS") return "INPUTS";
+  if (stack === "EQUIPMENT") return "EQUIPMENT";
+  return null;
+};
+
+/** PRODUCT is default — serialize INPUTS / EQUIPMENT when needed. */
 export const buildRequestDetailHref = (
   requestId: number,
   opts?: {
@@ -27,13 +33,15 @@ export const buildRequestDetailHref = (
   if (opts?.from === "business") params.set("from", "business");
   if (opts?.fromTab && opts.fromTab !== "requests") params.set("fromTab", opts.fromTab);
   if (opts?.source === "inquiry") params.set("source", "inquiry");
-  if (opts?.stack === "INPUTS") params.set("stack", "INPUTS");
+  const stack = serializeStack(opts?.stack);
+  if (stack) params.set("stack", stack);
   return appendParams(`/profile/requests/${requestId}`, params);
 };
 
 export const buildRequestPromoteHref = (requestId: number, stack?: SupplyStack) => {
   const params = new URLSearchParams();
-  if (stack === "INPUTS") params.set("stack", "INPUTS");
+  const serialized = serializeStack(stack);
+  if (serialized) params.set("stack", serialized);
   return appendParams(`/profile/requests/${requestId}/promote`, params);
 };
 
@@ -47,7 +55,8 @@ export const buildContractDetailHref = (
 ) => {
   const params = new URLSearchParams();
   if (opts?.role === "supplier") params.set("role", "supplier");
-  if (opts?.stack === "INPUTS") params.set("stack", "INPUTS");
+  const serialized = serializeStack(opts?.stack);
+  if (serialized) params.set("stack", serialized);
   return appendParams(`/profile/orders/${orderId}`, params);
 };
 
@@ -61,8 +70,11 @@ export const buildSupplierContractsHref = (
     ? buildBusinessManageHref(businessId, stack, "contracts")
     : "/profile/business";
 
-export const parseSupplyStack = (value: string | null | undefined): SupplyStack =>
-  value === "INPUTS" ? "INPUTS" : "PRODUCT";
+export const parseSupplyStack = (value: string | null | undefined): SupplyStack => {
+  if (value === "INPUTS") return "INPUTS";
+  if (value === "EQUIPMENT") return "EQUIPMENT";
+  return "PRODUCT";
+};
 
 export const parseBusinessManageTab = (value: string | null | undefined): BusinessManageTab => {
   if (value === "contracts" || value === "catalog" || value === "inquiries") return value;

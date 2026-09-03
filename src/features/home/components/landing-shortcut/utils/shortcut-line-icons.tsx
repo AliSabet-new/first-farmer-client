@@ -17,6 +17,7 @@ import {
   UserPlus,
   Video,
   Wheat,
+  Wrench,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -34,6 +35,8 @@ const LINE_ICONS: Record<LandingShortcutIconKey, LucideIcon> = {
   applySupplier: UserPlus,
   applyProductSupplier: Building2,
   applyInputsSupplier: Sprout,
+  applyEquipmentSupplier: Wrench,
+  equipmentSuppliers: Wrench,
   specials: Sparkles,
   productsMap: Map,
   analytics: BarChart3,

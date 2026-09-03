@@ -3,6 +3,8 @@ import { z } from "zod";
 import { normalizeIranPhone } from "@/lib/phone";
 import type { BusinessKind } from "@/features/businesses/business-kind";
 import {
+  EQUIPMENT_ACTIVITY_CATEGORIES,
+  EQUIPMENT_SUPPLIER_ROLES,
   INPUTS_ACTIVITY_CATEGORIES,
   INPUTS_SUPPLIER_ROLES,
   normalizeSupplierRoles,
@@ -24,14 +26,20 @@ export type SupplierApplyStepId = (typeof SUPPLIER_APPLY_STEPS)[number]["id"];
 
 const PRODUCT_ROLE_SET = new Set<string>(PRODUCT_SUPPLIER_ROLES);
 const INPUTS_ROLE_SET = new Set<string>(INPUTS_SUPPLIER_ROLES);
+const EQUIPMENT_ROLE_SET = new Set<string>(EQUIPMENT_SUPPLIER_ROLES);
 const INPUTS_CATEGORY_SET = new Set<string>(INPUTS_ACTIVITY_CATEGORIES);
+const EQUIPMENT_CATEGORY_SET = new Set<string>(EQUIPMENT_ACTIVITY_CATEGORIES);
 const PRODUCT_CATEGORY_SET = new Set<string>(PRODUCT_ACTIVITY_CATEGORIES);
 const PAYMENT_TERM_SET = new Set<string>(SUPPLIER_PAYMENT_TERMS);
 const COOPERATION_TYPE_SET = new Set<string>(SUPPLIER_COOPERATION_TYPES);
 
 export const supplierApplySchema = z
   .object({
-    displayName: z.string().trim().min(3, "نام کسب‌وکار باید حداقل ۳ کاراکتر باشد").max(200),
+    displayName: z
+      .string()
+      .trim()
+      .min(3, "نام کسب‌وکار باید حداقل ۳ کاراکتر باشد")
+      .max(200),
     description: z.string().max(2000).optional(),
     contactPhone: z
       .string()
@@ -56,7 +64,8 @@ export const supplierApplySchema = z
     longitude: z.number().min(-180).max(180).optional(),
     supplierRoles: z
       .preprocess(
-        (value) => normalizeSupplierRoles(Array.isArray(value) ? value.map(String) : []),
+        (value) =>
+          normalizeSupplierRoles(Array.isArray(value) ? value.map(String) : []),
         z.array(z.string()),
       )
       .pipe(
@@ -90,7 +99,11 @@ export const supplierApplySchema = z
       });
     }
 
-    if (!data.coverageNationwide && !data.coverageExport && data.coverageProvinceIds.length === 0) {
+    if (
+      !data.coverageNationwide &&
+      !data.coverageExport &&
+      data.coverageProvinceIds.length === 0
+    ) {
       ctx.addIssue({
         code: "custom",
         message: "حداقل یک منطقه تحت پوشش را انتخاب کنید",
@@ -113,7 +126,12 @@ export const createSupplierApplySchema = (
   options?: { productCategorySlugs?: ReadonlySet<string> },
 ) =>
   supplierApplySchema.superRefine((data, ctx) => {
-    const roleSet = kind === "INPUTS" ? INPUTS_ROLE_SET : PRODUCT_ROLE_SET;
+    const roleSet =
+      kind === "INPUTS"
+        ? INPUTS_ROLE_SET
+        : kind === "EQUIPMENT"
+          ? EQUIPMENT_ROLE_SET
+          : PRODUCT_ROLE_SET;
     if (data.supplierRoles.some((role) => !roleSet.has(role))) {
       ctx.addIssue({
         code: "custom",
@@ -121,7 +139,20 @@ export const createSupplierApplySchema = (
         path: ["supplierRoles"],
       });
     }
-    if (kind === "INPUTS" && data.activityCategories.some((item) => !INPUTS_CATEGORY_SET.has(item))) {
+    if (
+      kind === "INPUTS" &&
+      data.activityCategories.some((item) => !INPUTS_CATEGORY_SET.has(item))
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: "دسته فعالیت انتخاب‌شده معتبر نیست",
+        path: ["activityCategories"],
+      });
+    }
+    if (
+      kind === "EQUIPMENT" &&
+      data.activityCategories.some((item) => !EQUIPMENT_CATEGORY_SET.has(item))
+    ) {
       ctx.addIssue({
         code: "custom",
         message: "دسته فعالیت انتخاب‌شده معتبر نیست",
@@ -150,7 +181,9 @@ export const createSupplierApplySchema = (
         message: "حداقل یک نوع همکاری را انتخاب کنید",
         path: ["cooperationTypes"],
       });
-    } else if (data.cooperationTypes.some((item) => !COOPERATION_TYPE_SET.has(item))) {
+    } else if (
+      data.cooperationTypes.some((item) => !COOPERATION_TYPE_SET.has(item))
+    ) {
       ctx.addIssue({
         code: "custom",
         message: "نوع همکاری انتخاب‌شده معتبر نیست",

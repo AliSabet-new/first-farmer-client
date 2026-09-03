@@ -22,6 +22,7 @@ import { Image } from "@/components/app-image";
 import {
   buildBusinessPublicHref,
   buildSupplierListingDetailHref,
+  BUSINESS_KIND_SHORT_LABELS,
   supplierListingReviewsResource,
   type BusinessKind,
 } from "@/features/businesses/business-kind";
@@ -180,7 +181,7 @@ export const SupplierListingDetailView = ({
 
   const businessLogo =
     resolveStorageUrl(listing.business.logoUrl) ?? listing.business.logoUrl;
-  const stackLabel = kind === "INPUTS" ? "نهاده کشاورزی" : "محصول کشاورزی";
+  const stackLabel = `${BUSINESS_KIND_SHORT_LABELS[kind]} کشاورزی`;
 
   return (
     <div

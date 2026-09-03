@@ -9,7 +9,16 @@ import { listingOwnerPath } from "@/features/businesses/api/listing-owner-path";
 import { listingKeys } from "@/features/businesses/api/use-my-listings.api";
 import type { BusinessKind } from "@/features/businesses/business-kind";
 import type { CreateSupplierProductFormValues } from "@/features/supplier-products/create/api/create-supplier-product.schema";
-import { pickInputsSpecs } from "@/features/supplier-products/create/api/create-supplier-product.schema";
+import {
+  pickEquipmentSpecs,
+  pickInputsSpecs,
+  type EquipmentListingSpecs,
+  type InputsListingSpecs,
+} from "@/features/supplier-products/create/api/create-supplier-product.schema";
+import type {
+  EquipmentActivityCategory,
+  InputsActivityCategory,
+} from "@/features/suppliers/apply/supplier-apply.constants";
 import { supplierProductKeys } from "@/features/supplier-products/api/supplier-product.keys";
 
 export type UpdateSupplierProductPayload = CreateSupplierProductFormValues & {
@@ -55,7 +64,26 @@ export const useUpdateSupplierProduct = (productId: number) => {
         appendIfPresent(formData, "packSize", payload.packSize);
         formData.append(
           "specs",
-          JSON.stringify(pickInputsSpecs(payload.activityCategory, payload.specs)),
+          JSON.stringify(
+            pickInputsSpecs(
+              payload.activityCategory as InputsActivityCategory | "" | undefined,
+              payload.specs as Partial<InputsListingSpecs>,
+            ),
+          ),
+        );
+      } else if (payload.kind === "EQUIPMENT") {
+        appendIfPresent(formData, "activityCategory", payload.activityCategory);
+        appendIfPresent(formData, "brand", payload.brand);
+        appendIfPresent(formData, "packSize", payload.packSize);
+        formData.append("itemCondition", "NEW");
+        formData.append(
+          "specs",
+          JSON.stringify(
+            pickEquipmentSpecs(
+              payload.activityCategory as EquipmentActivityCategory | "" | undefined,
+              payload.specs as Partial<EquipmentListingSpecs>,
+            ),
+          ),
         );
       } else {
         appendIfPresent(formData, "categoryId", payload.categoryId);
@@ -63,7 +91,10 @@ export const useUpdateSupplierProduct = (productId: number) => {
         appendIfPresent(formData, "grade", payload.grade);
         appendIfPresent(formData, "originRegion", payload.originRegion);
         formData.append("moistureNotes", payload.moistureNotes?.trim() ?? "");
-        formData.append("seasonalityNotes", payload.seasonalityNotes?.trim() ?? "");
+        formData.append(
+          "seasonalityNotes",
+          payload.seasonalityNotes?.trim() ?? "",
+        );
         formData.append("packagingNotes", payload.packagingNotes?.trim() ?? "");
       }
       appendIfPresent(formData, "minOrderQty", payload.minOrderQty);
@@ -96,10 +127,18 @@ export const useUpdateSupplierProduct = (productId: number) => {
       }
 
       const kind = payload.kind ?? "PRODUCT";
-      return apiForm.patch(`${listingOwnerPath(kind)}/${productId}`, { body: formData });
+      return apiForm.patch(`${listingOwnerPath(kind)}/${productId}`, {
+        body: formData,
+      });
     },
     onSuccess: (_data, payload) => {
-      toast.success(payload.kind === "INPUTS" ? "نهاده به‌روزرسانی شد" : "محصول به‌روزرسانی شد");
+      toast.success(
+        payload.kind === "INPUTS"
+          ? "نهاده به‌روزرسانی شد"
+          : payload.kind === "EQUIPMENT"
+            ? "تجهیزات به‌روزرسانی شد"
+            : "محصول به‌روزرسانی شد",
+      );
       void queryClient.invalidateQueries({ queryKey: businessKeys.all });
       void queryClient.invalidateQueries({ queryKey: listingKeys.all });
       void queryClient.invalidateQueries({ queryKey: supplierProductKeys.all });

@@ -71,5 +71,12 @@ export const config = {
     "/chat/:path*",
     "/suppliers/apply",
     "/suppliers/apply/:path*",
+    "/suppliers/apply-intro",
+    "/product-suppliers/apply",
+    "/product-suppliers/apply/:path*",
+    "/inputs-suppliers/apply",
+    "/inputs-suppliers/apply/:path*",
+    "/equipment-suppliers/apply",
+    "/equipment-suppliers/apply/:path*",
   ],
 };

@@ -29,13 +29,22 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBusinessesFeed } from "@/features/businesses/api/use-businesses-feed.api";
 import type { SupplierFeedSort } from "@/features/businesses/api/use-businesses-feed.api";
-import type { BusinessKind } from "@/features/businesses/business-kind";
-import { BUSINESS_KIND_LABELS } from "@/features/businesses/business-kind";
+import {
+  buildBusinessPublicHref,
+  businessKindCatalogPluralLabel,
+  businessKindCatalogSingularLabel,
+  businessKindFeedPath,
+  businessKindRequestPath,
+  businessKindSuppliersFeedTitle,
+  type BusinessKind,
+} from "@/features/businesses/business-kind";
 import type { BusinessProfile } from "@/features/businesses/types";
 import { resolveBusinessDisplayName } from "@/features/businesses/utils/business-display-name";
 import { normalizeBusinessProductToCardItem } from "@/features/businesses/utils/business-product-card.utils";
 import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
 import {
+  EQUIPMENT_SUPPLIER_ROLE_LABELS,
+  EQUIPMENT_SUPPLIER_ROLES,
   INPUTS_SUPPLIER_ROLE_LABELS,
   INPUTS_SUPPLIER_ROLES,
   PRODUCT_SUPPLIER_ROLE_LABELS,
@@ -56,18 +65,28 @@ import { supplyRequestCopy } from "@/features/marketplace/components/supply-requ
 const PRODUCT_PREVIEW_COUNT = 3;
 const SUPPLY_REQUEST_BUTTON_LABEL = "ثبت درخواست تأمین";
 
-const filterSheetCopy = (kind: BusinessKind) =>
-  kind === "INPUTS"
-    ? {
-        title: "فیلتر تأمین‌کنندگان نهاده",
-        description: "مرتب‌سازی و محدود کردن نتایج جستجو",
-        catalogLabel: "فقط دارای نهاده در کاتالوگ",
-      }
-    : {
-        title: "فیلتر تأمین‌کنندگان محصول",
-        description: "مرتب‌سازی و محدود کردن نتایج جستجو",
-        catalogLabel: "فقط دارای محصول در کاتالوگ",
-      };
+const filterSheetCopy = (kind: BusinessKind) => {
+  const catalog = businessKindCatalogSingularLabel(kind);
+  if (kind === "INPUTS") {
+    return {
+      title: "فیلتر تأمین‌کنندگان نهاده",
+      description: "مرتب‌سازی و محدود کردن نتایج جستجو",
+      catalogLabel: "فقط دارای نهاده در کاتالوگ",
+    };
+  }
+  if (kind === "EQUIPMENT") {
+    return {
+      title: "فیلتر تأمین‌کنندگان تجهیزات",
+      description: "مرتب‌سازی و محدود کردن نتایج جستجو",
+      catalogLabel: "فقط دارای تجهیزات در کاتالوگ",
+    };
+  }
+  return {
+    title: "فیلتر تأمین‌کنندگان محصول",
+    description: "مرتب‌سازی و محدود کردن نتایج جستجو",
+    catalogLabel: "فقط دارای محصول در کاتالوگ",
+  };
+};
 
 const roleFiltersFor = (kind: BusinessKind) => {
   if (kind === "INPUTS") {
@@ -76,6 +95,15 @@ const roleFiltersFor = (kind: BusinessKind) => {
       ...INPUTS_SUPPLIER_ROLES.map((role) => ({
         id: role,
         label: INPUTS_SUPPLIER_ROLE_LABELS[role],
+      })),
+    ];
+  }
+  if (kind === "EQUIPMENT") {
+    return [
+      { id: "ALL" as const, label: "همه" },
+      ...EQUIPMENT_SUPPLIER_ROLES.map((role) => ({
+        id: role,
+        label: EQUIPMENT_SUPPLIER_ROLE_LABELS[role],
       })),
     ];
   }
@@ -94,7 +122,7 @@ const SORT_OPTIONS: Array<{ id: SupplierSort; label: string }> = [
   { id: "default", label: "پیش‌فرض" },
   { id: "newest", label: "جدیدترین" },
   { id: "rating", label: "بالاترین امتیاز" },
-  { id: "products", label: "بیشترین محصول" },
+  { id: "products", label: "بیشترین کاتالوگ" },
   { id: "experience", label: "بیشترین سابقه" },
 ];
 
@@ -119,11 +147,8 @@ export const SuppliersFeedView = ({
 }) => {
   const router = useRouter();
   const goBack = useNavigateBack("/");
-  const requestCopy = supplyRequestCopy(
-    kind === "INPUTS" ? "INPUTS" : "PRODUCT",
-  );
-  const requestHref =
-    kind === "INPUTS" ? "/inputs/request" : "/suppliers/request";
+  const requestCopy = supplyRequestCopy(kind);
+  const requestHref = businessKindRequestPath(kind);
   const { isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
   const [search, setSearch] = useState("");
@@ -233,6 +258,7 @@ export const SuppliersFeedView = ({
     verifiedOnly ||
     hasProductsOnly;
 
+  const catalogItemLabel = businessKindCatalogSingularLabel(kind);
   const filterCopy = filterSheetCopy(kind);
 
   return (
@@ -241,9 +267,7 @@ export const SuppliersFeedView = ({
       dir="rtl"
     >
       <MobileFixedPageHeader
-        title={
-          kind === "INPUTS" ? "تأمین‌کنندگان نهاده" : "تأمین‌کنندگان محصول"
-        }
+        title={businessKindSuppliersFeedTitle(kind)}
         onBack={goBack}
         centerTitle
         borderClassName="border-[#e5eae6]"
@@ -341,7 +365,7 @@ export const SuppliersFeedView = ({
             {hasProductsOnly ? (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
                 <Package className="size-3" />
-                دارای محصول
+                دارای {catalogItemLabel}
               </span>
             ) : null}
             <button
@@ -395,9 +419,7 @@ export const SuppliersFeedView = ({
               <p className="mt-1.5 text-xs leading-5 text-[#6e7a6f]">
                 {hasQueryOrFilter
                   ? "فیلتر یا عبارت دیگری را امتحان کنید"
-                  : kind === "INPUTS"
-                    ? "می‌توانید درخواست نهاده ثبت کنید تا تأمین‌کنندگان به شما پیشنهاد دهند"
-                    : "می‌توانید درخواست تأمین ثبت کنید تا تأمین‌کنندگان به شما پیشنهاد دهند"}
+                  : `می‌توانید درخواست ${businessKindCatalogSingularLabel(kind)} ثبت کنید تا تأمین‌کنندگان به شما پیشنهاد دهند`}
               </p>
               {hasQueryOrFilter ? (
                 <Button
@@ -659,6 +681,7 @@ const SupplierCard = ({
   const showRating =
     averageScore != null && averageScore > 0 && reviewsCount > 0;
 
+  const catalogSingular = businessKindCatalogSingularLabel(kind ?? "PRODUCT");
   const preview = products.slice(0, PRODUCT_PREVIEW_COUNT);
   const remaining = Math.max(0, productsCount - preview.length);
   const isPremium = trustLevel >= 3;
@@ -666,11 +689,7 @@ const SupplierCard = ({
 
   return (
     <Link
-      href={
-        kind === "INPUTS"
-          ? `/inputs/${business.slug}`
-          : `/suppliers/${business.slug}`
-      }
+      href={buildBusinessPublicHref(business.slug ?? "", kind ?? "PRODUCT")}
       className="group block bg-white px-4 py-4 transition active:bg-[#f7f8f6]"
     >
       <div className="mb-3.5 flex items-start gap-3">
@@ -756,7 +775,7 @@ const SupplierCard = ({
                     )}
                     <span className="inline-flex items-center gap-0.5 tabular-nums">
                       <Package className="size-3.5 shrink-0 opacity-70" />
-                      {fa(productsCount)} محصول
+                      {fa(productsCount)} {catalogSingular}
                     </span>
                   </>
                 ) : null}
@@ -854,7 +873,7 @@ const SupplierCard = ({
         <div className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#e5eae6] bg-[#fafbfa] py-5">
           <Package className="size-4 text-[#bdcabc]" />
           <span className="text-[11px] font-medium text-[#6e7a6f]">
-            بدون محصول
+            بدون {catalogSingular}
           </span>
         </div>
       )}

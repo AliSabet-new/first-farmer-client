@@ -2,6 +2,10 @@ import { DRONE_ICON_SRC } from "@/components/drone-icon";
 import { COMBINE_ICON_SRC } from "@/components/combine-icon";
 import { Image } from "@/components/app-image";
 
+import {
+  DEFAULT_APPLY_SUPPLIER_ICON,
+  DEFAULT_SUPPLIER_DIRECTORY_ICON,
+} from "@/features/suppliers/supplier-marketplace-icons";
 import { cn } from "@/lib/utils";
 import type { LandingShortcutIconKey } from "@/features/home/components/landing-shortcut/types";
 
@@ -17,12 +21,14 @@ const ICONS: Record<LandingShortcutIconKey, string> = {
   applySupplier: "/icons/apply-suppliers.webp",
   applyProductSupplier: "/icons/apply-product-supplier.webp",
   applyInputsSupplier: "/icons/apply-inputs-supplier.webp",
+  applyEquipmentSupplier: DEFAULT_APPLY_SUPPLIER_ICON,
   specials: "/icons/specials.png",
   productsMap: "/icons/products-map.png",
   analytics: "/icons/analytics.png",
   suppliers: "/icons/product-suppliers.webp",
   productSuppliers: "/icons/product-suppliers.webp",
   inputsSuppliers: "/icons/inputs-suppliers.webp",
+  equipmentSuppliers: DEFAULT_SUPPLIER_DIRECTORY_ICON,
   equipmentDrone: DRONE_ICON_SRC,
   equipmentCombine: COMBINE_ICON_SRC,
 };
@@ -32,9 +38,11 @@ const PADDED_LINE_ICON_KEYS = new Set<LandingShortcutIconKey>([
   "applySupplier",
   "applyProductSupplier",
   "applyInputsSupplier",
+  "applyEquipmentSupplier",
   "suppliers",
   "productSuppliers",
   "inputsSuppliers",
+  "equipmentSuppliers",
 ]);
 
 type ShortcutIconProps = {

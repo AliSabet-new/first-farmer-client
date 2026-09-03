@@ -98,18 +98,22 @@ export const SupplierProductCreatePageView = ({
   const [businessIdParam] = useQueryState("businessId", parseAsInteger);
   const [kindParam] = useQueryState(
     "kind",
-    parseAsStringLiteral(["PRODUCT", "INPUTS"]).withDefault("PRODUCT"),
+    parseAsStringLiteral(["PRODUCT", "INPUTS", "EQUIPMENT"]).withDefault("PRODUCT"),
   );
   const kind: BusinessKind = kindProp ?? kindParam;
   const copy = SUPPLIER_LISTING_COPY[kind];
   const unitSelectOptions =
     kind === "INPUTS"
       ? INPUTS_UNIT_SELECT_OPTIONS
-      : SUPPLIER_UNIT_SELECT_OPTIONS;
+      : kind === "EQUIPMENT"
+        ? SUPPLIER_UNIT_SELECT_OPTIONS
+        : SUPPLIER_UNIT_SELECT_OPTIONS;
   const unitPickerOptions =
     kind === "INPUTS"
       ? INPUTS_SUPPLIER_UNIT_OPTIONS
-      : SUPPLIER_PRODUCT_UNIT_OPTIONS;
+      : kind === "EQUIPMENT"
+        ? SUPPLIER_PRODUCT_UNIT_OPTIONS
+        : SUPPLIER_PRODUCT_UNIT_OPTIONS;
   const businessId =
     businessIdProp && businessIdProp > 0
       ? businessIdProp
@@ -903,7 +907,8 @@ export const SupplierProductCreatePageView = ({
 
       <div className={MOBILE_FIXED_HEADER_PT}>
         <p className="px-4 text-xs text-muted-foreground">
-          مرحله {stepIndex + 1} از {CREATE_SUPPLIER_PRODUCT_STEPS.length} — {currentStep.label}
+          مرحله {stepIndex + 1} از {CREATE_SUPPLIER_PRODUCT_STEPS.length} —{" "}
+          {currentStep.label}
         </p>
         <div className="flex gap-1.5 px-4 pb-3">
           {CREATE_SUPPLIER_PRODUCT_STEPS.map((step, index) => (
@@ -917,103 +922,104 @@ export const SupplierProductCreatePageView = ({
           ))}
         </div>
 
-      <Form {...form}>
-        <form
-          onSubmit={onFormSubmit}
-          className="space-y-4 px-4 pb-5"
-        >
-          {renderStepContent(currentStep.id)}
+        <Form {...form}>
+          <form onSubmit={onFormSubmit} className="space-y-4 px-4 pb-5">
+            {renderStepContent(currentStep.id)}
 
-          <div className="sticky bottom-0 -mx-4 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
-            {stepIndex < CREATE_SUPPLIER_PRODUCT_STEPS.length - 1 ? (
-              <Button
-                type="button"
-                className={cn(
-                  "w-full rounded-xl py-5",
-                  !canProceed &&
-                    "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
-                )}
-                disabled={!canProceed}
-                onClick={() => void goNext()}
-              >
-                مرحله بعد
-                <ArrowLeft className="size-4" />
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                className={cn(
-                  "w-full rounded-xl py-5",
-                  !canProceed &&
-                    "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
-                )}
-                disabled={!canProceed || isPending}
-                onClick={() => void form.handleSubmit(submitValues)()}
-              >
-                {isPending ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" />
-                    در حال ثبت...
-                  </>
-                ) : (
-                  <>
-                    {isEditMode ? "ذخیره تغییرات" : copy.submit}
-                    <ArrowLeft className="size-4" />
-                  </>
-                )}
-              </Button>
-            )}
-          </div>
-        </form>
-      </Form>
+            <div className="sticky bottom-0 -mx-4 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
+              {stepIndex < CREATE_SUPPLIER_PRODUCT_STEPS.length - 1 ? (
+                <Button
+                  type="button"
+                  className={cn(
+                    "w-full rounded-xl py-5",
+                    !canProceed &&
+                      "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
+                  )}
+                  disabled={!canProceed}
+                  onClick={() => void goNext()}
+                >
+                  مرحله بعد
+                  <ArrowLeft className="size-4" />
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  className={cn(
+                    "w-full rounded-xl py-5",
+                    !canProceed &&
+                      "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
+                  )}
+                  disabled={!canProceed || isPending}
+                  onClick={() => void form.handleSubmit(submitValues)()}
+                >
+                  {isPending ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      در حال ثبت...
+                    </>
+                  ) : (
+                    <>
+                      {isEditMode ? "ذخیره تغییرات" : copy.submit}
+                      <ArrowLeft className="size-4" />
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+          </form>
+        </Form>
 
-      {isEditMode && editProductId && resolvedBusinessId > 0 ? (
-        <section className="px-4 pb-6">
-          <button
-            type="button"
-            onClick={() => setDeleteOpen(true)}
-            disabled={isPending}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3.5 text-sm font-medium text-destructive transition hover:border-destructive/35 hover:bg-destructive/10 active:scale-[0.99] disabled:opacity-60"
-          >
-            <Trash2 className="size-4" strokeWidth={1.75} />
-            {kind === "INPUTS" ? "حذف نهاده" : "حذف محصول"}
-          </button>
-          <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">
-            این عمل دائمی است و قابل بازگشت نیست.
-          </p>
-        </section>
-      ) : null}
+        {isEditMode && editProductId && resolvedBusinessId > 0 ? (
+          <section className="px-4 pb-6">
+            <button
+              type="button"
+              onClick={() => setDeleteOpen(true)}
+              disabled={isPending}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3.5 text-sm font-medium text-destructive transition hover:border-destructive/35 hover:bg-destructive/10 active:scale-[0.99] disabled:opacity-60"
+            >
+              <Trash2 className="size-4" strokeWidth={1.75} />
+              {kind === "INPUTS"
+                ? "حذف نهاده"
+                : kind === "EQUIPMENT"
+                  ? "حذف تجهیزات"
+                  : "حذف محصول"}
+            </button>
+            <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">
+              این عمل دائمی است و قابل بازگشت نیست.
+            </p>
+          </section>
+        ) : null}
 
-      {isEditMode && editProductId && resolvedBusinessId > 0 ? (
-        <SupplierListingDeleteDialog
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
-          listingId={editProductId}
-          listingTitle={editData?.title ?? form.watch("title")}
-          businessId={resolvedBusinessId}
-          kind={kind}
-          redirectOnSuccess
-        />
-      ) : null}
+        {isEditMode && editProductId && resolvedBusinessId > 0 ? (
+          <SupplierListingDeleteDialog
+            open={deleteOpen}
+            onOpenChange={setDeleteOpen}
+            listingId={editProductId}
+            listingTitle={editData?.title ?? form.watch("title")}
+            businessId={resolvedBusinessId}
+            kind={kind}
+            redirectOnSuccess
+          />
+        ) : null}
 
-      {kind === "PRODUCT" ? (
-        <ProductCategorySheet
-          open={categorySheetOpen}
-          onOpenChange={setCategorySheetOpen}
-          categories={categories}
-          value={
-            form.watch("categoryId") && form.watch("categoryId")! > 0
-              ? form.watch("categoryId")!
-              : null
-          }
-          loading={categoriesLoading}
-          openToBrowse
-          onChange={(categoryId, label) => {
-            form.setValue("categoryId", categoryId, { shouldValidate: true });
-            setCategoryLabel(label);
-          }}
-        />
-      ) : null}
+        {kind === "PRODUCT" ? (
+          <ProductCategorySheet
+            open={categorySheetOpen}
+            onOpenChange={setCategorySheetOpen}
+            categories={categories}
+            value={
+              form.watch("categoryId") && form.watch("categoryId")! > 0
+                ? form.watch("categoryId")!
+                : null
+            }
+            loading={categoriesLoading}
+            openToBrowse
+            onChange={(categoryId, label) => {
+              form.setValue("categoryId", categoryId, { shouldValidate: true });
+              setCategoryLabel(label);
+            }}
+          />
+        ) : null}
       </div>
     </div>
   );

@@ -94,6 +94,48 @@ const nextConfig: NextConfig = {
       { source: "/video/new", destination: "/user/fun", permanent: true },
       { source: "/fun/user", destination: "/user/fun", permanent: true },
       { source: "/videos/new", destination: "/user/fun", permanent: true },
+      // Old browse / apply paths → *-suppliers
+      {
+        source: "/tajhizat",
+        destination: "/equipment-suppliers",
+        permanent: true,
+      },
+      {
+        source: "/tajhizat/:path*",
+        destination: "/equipment-suppliers/:path*",
+        permanent: true,
+      },
+      {
+        source: "/inputs",
+        destination: "/inputs-suppliers",
+        permanent: true,
+      },
+      {
+        source: "/inputs/:path*",
+        destination: "/inputs-suppliers/:path*",
+        permanent: true,
+      },
+      {
+        source: "/suppliers/request",
+        destination: "/product-suppliers/request",
+        permanent: true,
+      },
+      {
+        source: "/suppliers/:slug/request",
+        destination: "/product-suppliers/:slug/request",
+        permanent: true,
+      },
+      {
+        source: "/suppliers/:slug/items/:listingId",
+        destination: "/product-suppliers/:slug/items/:listingId",
+        permanent: true,
+      },
+      // Exact feed only — do not catch /suppliers/apply or /suppliers/apply-intro
+      {
+        source: "/suppliers",
+        destination: "/product-suppliers",
+        permanent: true,
+      },
     ];
   },
   images: {

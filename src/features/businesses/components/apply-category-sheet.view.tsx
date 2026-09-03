@@ -12,6 +12,10 @@ import {
   buildApplyKindHref,
   type BusinessKind,
 } from "@/features/businesses/business-kind";
+import {
+  DEFAULT_APPLY_SUPPLIER_ICON,
+  DEFAULT_SUPPLIER_DIRECTORY_ICON,
+} from "@/features/suppliers/supplier-marketplace-icons";
 import { isComingSoonService } from "@/features/services/services.config";
 import { useComingSoonServiceDisabled } from "@/features/services/hooks/use-coming-soon-service-disabled";
 import type { LandingShortcutIconKey } from "@/features/home/components/landing-shortcut/types";
@@ -54,6 +58,14 @@ export const APPLY_KIND_OPTIONS: ApplyKindOption[] = [
     iconKey: "applyInputsSupplier",
     iconSrc: "/icons/apply-inputs-supplier.webp",
   },
+  {
+    kind: "EQUIPMENT",
+    title: "تجهیزات",
+    subtitle: BUSINESS_KIND_SUBTITLES.EQUIPMENT,
+    href: buildApplyKindHref("EQUIPMENT"),
+    iconKey: "applyEquipmentSupplier",
+    iconSrc: DEFAULT_APPLY_SUPPLIER_ICON,
+  },
 ];
 
 export const REQUEST_KIND_OPTIONS: ApplyKindOption[] = [
@@ -61,7 +73,7 @@ export const REQUEST_KIND_OPTIONS: ApplyKindOption[] = [
     kind: "PRODUCT",
     title: "محصول",
     subtitle: "محصول مورد نیازتان",
-    href: "/suppliers/request",
+    href: "/product-suppliers/request",
     iconKey: "productSuppliers",
     iconSrc: "/icons/product-suppliers.webp",
   },
@@ -69,9 +81,17 @@ export const REQUEST_KIND_OPTIONS: ApplyKindOption[] = [
     kind: "INPUTS",
     title: "نهاده",
     subtitle: "نهاده مورد نیازتان",
-    href: "/inputs/request",
+    href: "/inputs-suppliers/request",
     iconKey: "inputsSuppliers",
     iconSrc: "/icons/inputs-suppliers.webp",
+  },
+  {
+    kind: "EQUIPMENT",
+    title: "تجهیزات",
+    subtitle: "تجهیزات مورد نیازتان",
+    href: "/equipment-suppliers/request",
+    iconKey: "equipmentSuppliers",
+    iconSrc: DEFAULT_SUPPLIER_DIRECTORY_ICON,
   },
 ];
 
@@ -80,7 +100,7 @@ export const BROWSE_KIND_OPTIONS: ApplyKindOption[] = [
     kind: "PRODUCT",
     title: "محصول",
     subtitle: "تأمین‌کنندگان محصولات",
-    href: "/suppliers",
+    href: "/product-suppliers",
     iconKey: "productSuppliers",
     iconSrc: "/icons/product-suppliers.webp",
   },
@@ -88,9 +108,17 @@ export const BROWSE_KIND_OPTIONS: ApplyKindOption[] = [
     kind: "INPUTS",
     title: "نهاده",
     subtitle: "تأمین‌کنندگان نهاده",
-    href: "/inputs",
+    href: "/inputs-suppliers",
     iconKey: "inputsSuppliers",
     iconSrc: "/icons/inputs-suppliers.webp",
+  },
+  {
+    kind: "EQUIPMENT",
+    title: "تجهیزات",
+    subtitle: "تأمین‌کنندگان تجهیزات",
+    href: "/equipment-suppliers",
+    iconKey: "equipmentSuppliers",
+    iconSrc: DEFAULT_SUPPLIER_DIRECTORY_ICON,
   },
 ];
 
@@ -161,7 +189,9 @@ export const ApplyCategorySheet = ({
           {options.map((option) => {
             const label =
               option.title ??
-              (option.kind ? BUSINESS_KIND_SHORT_LABELS[option.kind] : option.category);
+              (option.kind
+                ? BUSINESS_KIND_SHORT_LABELS[option.kind]
+                : option.category);
 
             return (
               <HubActionTile

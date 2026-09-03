@@ -1,9 +1,13 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 
 import { Z_INDEX } from "@/constants";
+import {
+  markNestedPickerClosed,
+  markNestedPickerOpen,
+} from "@/components/ui/nested-picker-dismiss.utils";
 import { cn } from "@/lib/utils";
 
 type PortalBottomSheetProps = {
@@ -28,6 +32,14 @@ export const PortalBottomSheet = ({
     setMounted(true);
   }, []);
 
+  useLayoutEffect(() => {
+    if (open) {
+      markNestedPickerOpen();
+      return () => markNestedPickerClosed();
+    }
+    markNestedPickerClosed();
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
 
@@ -49,18 +61,25 @@ export const PortalBottomSheet = ({
       <div
         className="fixed inset-0 bg-black/50"
         style={{ zIndex: overlayZ }}
-        onClick={() => onOpenChange(false)}
+        onPointerDown={(event) => {
+          if (event.target === event.currentTarget) {
+            onOpenChange(false);
+          }
+        }}
         aria-hidden
       />
       <div
         role="dialog"
         aria-modal="true"
+        data-portal-bottom-sheet
         className={cn(
           "fixed bottom-0 left-1/2 flex w-full max-w-md -translate-x-1/2 flex-col gap-4 rounded-t-2xl border-t bg-background p-4 shadow-lg",
           className,
         )}
         style={{ zIndex: contentZ }}
-        onClick={(event) => event.stopPropagation()}
+        onPointerDown={(event) => event.stopPropagation()}
+        onMouseDown={(event) => event.stopPropagation()}
+        onTouchStart={(event) => event.stopPropagation()}
       >
         {children}
       </div>

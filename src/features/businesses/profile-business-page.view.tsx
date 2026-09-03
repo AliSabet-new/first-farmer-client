@@ -8,7 +8,9 @@ import {
   ClipboardList,
   ExternalLink,
   Receipt,
+  Sprout,
   Store,
+  Wrench,
 } from "lucide-react";
 
 import { Image } from "@/components/app-image";
@@ -24,8 +26,10 @@ import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-
 import { APPLY_KIND_OPTIONS } from "@/features/businesses/components/apply-category-sheet.view";
 import {
   BUSINESS_KIND_LABELS,
+  buildApplyKindHref,
   buildBusinessManageHref,
   buildBusinessPublicHref,
+  businessKindChildFromHub,
   resolveKindLogoSource,
   resolveKindTradeName,
   type BusinessKind,
@@ -45,7 +49,14 @@ const CATEGORY_APPLY_OPTIONS = APPLY_KIND_OPTIONS.map((option) => ({
   title: option.title ?? BUSINESS_KIND_LABELS[option.kind!],
   subtitle: option.subtitle,
   href: option.href,
-  icon: option.kind === "INPUTS" ? <Store size={18} /> : <Store size={18} />,
+  icon:
+    option.kind === "INPUTS" ? (
+      <Sprout size={18} />
+    ) : option.kind === "EQUIPMENT" ? (
+      <Wrench size={18} />
+    ) : (
+      <Building2 size={18} />
+    ),
 }));
 
 export const ProfileBusinessPageView = () => {
@@ -56,14 +67,18 @@ export const ProfileBusinessPageView = () => {
   const shell = hub?.business ?? null;
   const productActive = hub?.product?.status === "ACTIVE";
   const inputsActive = hub?.inputs?.status === "ACTIVE";
+  const equipmentActive = hub?.equipment?.status === "ACTIVE";
   const kindRows: Array<{ kind: BusinessKind; status: string }> = [];
   if (shell && hub?.product)
     kindRows.push({ kind: "PRODUCT", status: hub.product.status });
   if (shell && hub?.inputs)
     kindRows.push({ kind: "INPUTS", status: hub.inputs.status });
+  if (shell && hub?.equipment)
+    kindRows.push({ kind: "EQUIPMENT", status: hub.equipment.status });
   const visibleApplications = applications;
   const hasProductChild = productActive;
   const hasInputsChild = inputsActive;
+  const hasEquipmentChild = equipmentActive;
 
   const isLoading = appsLoading || bizLoading;
   // Hidden for now — drone / combine equipment count
@@ -83,6 +98,7 @@ export const ProfileBusinessPageView = () => {
     }
     if (hub?.product) blocked.add("PRODUCT");
     if (hub?.inputs) blocked.add("INPUTS");
+    if (hub?.equipment) blocked.add("EQUIPMENT");
     return blocked;
   }, [applications, hub]);
 
@@ -117,7 +133,11 @@ export const ProfileBusinessPageView = () => {
         className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28"
         dir="rtl"
       >
-        <MobileFixedPageHeader title="کسب‌وکارهای من" onBack={goBack} centerTitle />
+        <MobileFixedPageHeader
+          title="کسب‌وکارهای من"
+          onBack={goBack}
+          centerTitle
+        />
         <div className={cn(MOBILE_FIXED_HEADER_PT, "space-y-4 px-4 pb-6")}>
           <div className="rounded-2xl border border-dashed border-border/70 bg-card px-5 py-8 text-center shadow-sm">
             <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -150,13 +170,17 @@ export const ProfileBusinessPageView = () => {
       className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28"
       dir="rtl"
     >
-      <MobileFixedPageHeader title="کسب‌وکارهای من" onBack={goBack} centerTitle />
+      <MobileFixedPageHeader
+        title="کسب‌وکارهای من"
+        onBack={goBack}
+        centerTitle
+      />
 
       <div className={cn(MOBILE_FIXED_HEADER_PT, "space-y-6 px-4 pb-5")}>
         {kindRows.length > 0 && shell ? (
           <MenuSection title="کسب‌وکارهای من">
             {kindRows.map((row) => {
-              const child = row.kind === "PRODUCT" ? hub?.product : hub?.inputs;
+              const child = businessKindChildFromHub(hub, row.kind);
               return (
                 <BusinessKindRow
                   key={row.kind}
@@ -306,13 +330,13 @@ const ApplicationRow = ({
 }: {
   application: SupplierApplication;
 }) => {
-  const kind = (application.kind ?? "PRODUCT") as "PRODUCT" | "INPUTS";
+  const kind = (application.kind ?? "PRODUCT") as BusinessKind;
   const canResubmit =
     application.status === "REJECTED" ||
     application.status === "CHANGES_REQUESTED" ||
     application.status === "DRAFT";
   const href = canResubmit
-    ? `/suppliers/apply?kind=${kind}&applicationId=${application.id}`
+    ? buildApplyKindHref(kind, application.id)
     : application.status === "APPROVED"
       ? "/profile/business"
       : undefined;

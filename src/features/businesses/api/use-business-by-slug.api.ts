@@ -77,15 +77,28 @@ const fetchOwnerProductsForBusiness = async (input: {
   return { items, total };
 };
 
-export const useBusinessBySlug = (slug: string, kind: "PRODUCT" | "INPUTS" = "PRODUCT") => {
+import type { BusinessKind } from "@/features/businesses/business-kind";
+
+export const useBusinessBySlug = (
+  slug: string,
+  kind: BusinessKind = "PRODUCT",
+) => {
   return useQuery({
     queryKey: ["business", kind, slug],
     enabled: Boolean(slug),
     queryFn: async () => {
-      const path = kind === "INPUTS" ? `/inputs/${slug}` : `/suppliers/${slug}`;
-      const response = await api.get<
-        ApiResponse<BusinessDetail & { listings?: SupplierCatalogListingCard[] }>
-      >(path);
+      const path =
+        kind === "INPUTS"
+          ? `/inputs-suppliers/${slug}`
+          : kind === "EQUIPMENT"
+            ? `/equipment-suppliers/${slug}`
+            : `/product-suppliers/${slug}`;
+      const response =
+        await api.get<
+          ApiResponse<
+            BusinessDetail & { listings?: SupplierCatalogListingCard[] }
+          >
+        >(path);
       const data = response.data;
       if (!data) return data;
       const listings = data.listings ?? [];
@@ -131,7 +144,8 @@ export const useBusinessSupplierProducts = (
       location?.provinceName ?? null,
     ],
     enabled: enabled && (businessId ?? 0) > 0,
-    queryFn: async () => fetchSupplierProductsForBusiness(businessId!, location),
+    queryFn: async () =>
+      fetchSupplierProductsForBusiness(businessId!, location),
     staleTime: 60_000,
   });
 };
@@ -190,7 +204,11 @@ export const useBusinessEquipmentByBusiness = (
 
 type BusinessReviewsResponse = ApiResponse<{
   reviews: BusinessProductReview[];
-  summary: { total: number; averageScore: number | null; distribution: Record<number, number> };
+  summary: {
+    total: number;
+    averageScore: number | null;
+    distribution: Record<number, number>;
+  };
 }>;
 
 export const fetchBusinessReviews = (businessId: number) =>
@@ -200,10 +218,10 @@ export const createBusinessReview = (
   businessId: number,
   payload: { score?: number; body?: string },
 ) =>
-  api.post<ApiResponse<BusinessProductReview>, { score?: number; body?: string }>(
-    `/businesses/${businessId}/reviews`,
-    { body: payload },
-  );
+  api.post<
+    ApiResponse<BusinessProductReview>,
+    { score?: number; body?: string }
+  >(`/businesses/${businessId}/reviews`, { body: payload });
 
 export const useBusinessReviewsByOwner = (
   businessId: number | undefined,
@@ -234,7 +252,9 @@ export const useCreateBusinessReview = (businessId: number) => {
     mutationFn: (payload: { score?: number; body?: string }) =>
       createBusinessReview(businessId, payload),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["business", "reviews", businessId] });
+      await queryClient.invalidateQueries({
+        queryKey: ["business", "reviews", businessId],
+      });
     },
   });
 };

@@ -1,10 +1,20 @@
-import { BusinessDetailView } from "@/features/businesses";
+import { redirect } from "next/navigation";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export default async function SupplierDetailPage({ params }: PageProps) {
+/** Legacy /suppliers/:slug business profiles → /product-suppliers/:slug */
+export default async function LegacySupplierSlugRedirect({ params }: PageProps) {
   const { slug } = await params;
-  return <BusinessDetailView slug={slug} kind="PRODUCT" />;
+  if (slug === "apply" || slug === "apply-intro" || slug === "request") {
+    redirect(
+      slug === "apply"
+        ? "/product-suppliers/apply"
+        : slug === "request"
+          ? "/product-suppliers/request"
+          : "/suppliers/apply-intro",
+    );
+  }
+  redirect(`/product-suppliers/${slug}`);
 }

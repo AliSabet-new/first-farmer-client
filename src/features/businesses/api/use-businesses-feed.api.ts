@@ -5,11 +5,19 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 
 import type { BusinessKind } from "@/features/businesses/business-kind";
-import type { BusinessProfile, PaginatedResponse } from "@/features/businesses/types";
+import type {
+  BusinessProfile,
+  PaginatedResponse,
+} from "@/features/businesses/types";
 
 const FEED_LIMIT = 20;
 
-export type SupplierFeedSort = "default" | "newest" | "rating" | "products" | "experience";
+export type SupplierFeedSort =
+  | "default"
+  | "newest"
+  | "rating"
+  | "products"
+  | "experience";
 
 export type BusinessesFeedFilters = {
   search?: string;
@@ -21,7 +29,11 @@ export type BusinessesFeedFilters = {
   sort?: SupplierFeedSort;
 };
 
-const feedPath = (kind: BusinessKind) => (kind === "INPUTS" ? "/inputs" : "/suppliers");
+const feedPath = (kind: BusinessKind) => {
+  if (kind === "INPUTS") return "/inputs-suppliers";
+  if (kind === "EQUIPMENT") return "/equipment-suppliers";
+  return "/product-suppliers";
+};
 
 export const useBusinessesFeed = (
   filters: BusinessesFeedFilters = {},
@@ -30,19 +42,26 @@ export const useBusinessesFeed = (
   const query = useInfiniteQuery({
     queryKey: ["businesses-feed", kind, filters],
     queryFn: async ({ pageParam = 0 }) => {
-      const response = await api.get<PaginatedResponse<BusinessProfile>>(feedPath(kind), {
-        params: {
-          page: pageParam,
-          limit: FEED_LIMIT,
-          search: filters.search || undefined,
-          provinceId: filters.provinceId || undefined,
-          cityId: filters.cityId || undefined,
-          role: filters.role && filters.role !== "ALL" ? filters.role : undefined,
-          verifiedOnly: filters.verifiedOnly ? true : undefined,
-          hasProductsOnly: filters.hasProductsOnly ? true : undefined,
-          sort: filters.sort && filters.sort !== "default" ? filters.sort : undefined,
+      const response = await api.get<PaginatedResponse<BusinessProfile>>(
+        feedPath(kind),
+        {
+          params: {
+            page: pageParam,
+            limit: FEED_LIMIT,
+            search: filters.search || undefined,
+            provinceId: filters.provinceId || undefined,
+            cityId: filters.cityId || undefined,
+            role:
+              filters.role && filters.role !== "ALL" ? filters.role : undefined,
+            verifiedOnly: filters.verifiedOnly ? true : undefined,
+            hasProductsOnly: filters.hasProductsOnly ? true : undefined,
+            sort:
+              filters.sort && filters.sort !== "default"
+                ? filters.sort
+                : undefined,
+          },
         },
-      });
+      );
 
       const items = response.data?.data ?? [];
       const pagination = response.data?.pagination;

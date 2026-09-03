@@ -7,6 +7,8 @@ import type {
   SupplyStack,
 } from "@/features/marketplace/api/use-marketplace.api";
 import {
+  EQUIPMENT_ACTIVITY_CATEGORIES,
+  EQUIPMENT_ACTIVITY_CATEGORY_LABELS,
   INPUTS_ACTIVITY_CATEGORIES,
   INPUTS_ACTIVITY_CATEGORY_LABELS,
 } from "@/features/suppliers/apply/supplier-apply.constants";
@@ -23,6 +25,14 @@ export const INPUTS_QUANTITY_UNITS: Array<{ id: PriceUnit; label: string }> = [
   { id: "KG", label: PRICE_UNIT_LABELS.KG },
   { id: "LITER", label: PRICE_UNIT_LABELS.LITER },
   { id: "UNIT", label: PRICE_UNIT_LABELS.UNIT },
+  { id: "BOX", label: PRICE_UNIT_LABELS.BOX },
+  { id: "CARTON", label: PRICE_UNIT_LABELS.CARTON },
+];
+
+export const EQUIPMENT_QUANTITY_UNITS: Array<{ id: PriceUnit; label: string }> = [
+  { id: "UNIT", label: PRICE_UNIT_LABELS.UNIT },
+  { id: "KG", label: PRICE_UNIT_LABELS.KG },
+  { id: "TON", label: PRICE_UNIT_LABELS.TON },
   { id: "BOX", label: PRICE_UNIT_LABELS.BOX },
   { id: "CARTON", label: PRICE_UNIT_LABELS.CARTON },
 ];
@@ -50,26 +60,26 @@ export const createSupplyRequestDefaultValues = (
   brand: "",
   packSize: "",
   quantity: undefined,
-  unit: stack === "INPUTS" ? "KG" : "TON",
+  unit: stack === "INPUTS" ? "KG" : stack === "EQUIPMENT" ? "UNIT" : "TON",
   description: "",
   activeDays: 7,
 });
 
-export const supplyRequestCopy = (stack: SupplyStack) =>
-  stack === "INPUTS"
-    ? {
+export const supplyRequestCopy = (stack: SupplyStack) => {
+  if (stack === "INPUTS") {
+    return {
         pageTitle: "درخواست تامین",
         pageSubtitle:
           "درخواست خود را ثبت کنید تا تأمین‌کنندگان نهاده پیشنهاد ارسال کنند.",
         submitLabel: "ثبت درخواست تامین",
         successItemLabel: "نهاده",
-        hubPath: "/inputs",
-        signinBacklink: "/inputs/request",
+        hubPath: "/inputs-suppliers",
+        signinBacklink: "/inputs-suppliers/request",
         titleLabel: "نهاده مورد نیاز",
         titlePlaceholder: "مثلاً کود اوره، بذر گندم",
         titleRequired: "نهاده مورد نیاز الزامی است",
-        varietyLabel: "رقم/نوع محصول",
-        varietyPlaceholder: "",
+        varietyLabel: "دسته نهاده",
+        varietyPlaceholder: "انتخاب دسته نهاده",
         quantityLabel: "مقدار / تعداد",
         quantityHint: "مقدار مورد نیاز برای تأمین نهاده",
         descriptionPlaceholder:
@@ -94,15 +104,56 @@ export const supplyRequestCopy = (stack: SupplyStack) =>
           "این درخواست فقط برای این تأمین‌کننده نهاده ارسال می‌شود",
         directLock: "فقط این تأمین‌کننده می‌تواند پیشنهاد ارسال کند",
         directTo: "درخواست مستقیم نهاده به",
-      }
-    : {
+      };
+  }
+  if (stack === "EQUIPMENT") {
+    return {
+        pageTitle: "درخواست تأمین تجهیزات",
+        pageSubtitle:
+          "درخواست خود را ثبت کنید تا تأمین‌کنندگان تجهیزات پیشنهاد ارسال کنند.",
+        submitLabel: "ثبت درخواست تأمین",
+        successItemLabel: "تجهیزات",
+        hubPath: "/equipment-suppliers",
+        signinBacklink: "/equipment-suppliers/request",
+        titleLabel: "تجهیزات مورد نیاز",
+        titlePlaceholder: "مثلاً تراکتور ۹۰ اسب، پمپ ۵ اینچ",
+        titleRequired: "تجهیزات مورد نیاز الزامی است",
+        varietyLabel: "دسته تجهیزات",
+        varietyPlaceholder: "انتخاب دسته تجهیزات",
+        quantityLabel: "تعداد / مقدار",
+        quantityHint: "تعداد یا مقدار مورد نیاز",
+        descriptionPlaceholder:
+          "مدل، برند ترجیحی، مشخصات فنی، زمان نیاز، محل تحویل یا نصب و شرایط پرداخت...",
+        imageHint: "عکس نمونه تجهیزات یا برگه فنی — اختیاری",
+        activeDaysHint:
+          "درخواست شما تا پایان این مدت برای تأمین‌کنندگان تجهیزات قابل مشاهده خواهد بود",
+        selectedItemLabel: "تجهیزات انتخاب‌شده",
+        followLabel:
+          "این تأمین‌کننده تجهیزات را دنبال کن تا از موجودی و پیشنهادهای جدیدش باخبر شوم.",
+        inquiryTitle: "ارسال استعلام تجهیزات",
+        inquirySubtitle: "استعلام قیمت این تجهیزات",
+        inquirySubmit: "ارسال استعلام",
+        inquiryTemplate: (title: string) =>
+          `سلام، به «${title}» نیاز دارم. لطفاً قیمت، موجودی، مشخصات فنی و شرایط تحویل یا نصب را اعلام کنید.`,
+        bannerTitle: "نیاز به تجهیزات یا ماشین‌آلات دارید؟",
+        bannerBody:
+          "درخواست تأمین ثبت کنید تا تأمین‌کنندگان معتبر، متناسب با نیاز شما پیشنهاد بفرستند.",
+        bannerCta: "ثبت درخواست تأمین",
+        emptyCta: "ثبت درخواست تأمین",
+        directSubtitle:
+          "این درخواست فقط برای این تأمین‌کننده تجهیزات ارسال می‌شود",
+        directLock: "فقط این تأمین‌کننده می‌تواند پیشنهاد ارسال کند",
+        directTo: "درخواست مستقیم تجهیزات به",
+      };
+  }
+  return {
         pageTitle: " درخواست تامین",
         pageSubtitle:
           "درخواست خود را ثبت کنید تا تأمین‌کنندگان محصول پیشنهاد ارسال کنند.",
         submitLabel: "ثبت درخواست تأمین",
         successItemLabel: "محصول",
-        hubPath: "/suppliers",
-        signinBacklink: "/suppliers/request",
+        hubPath: "/product-suppliers",
+        signinBacklink: "/product-suppliers/request",
         titleLabel: "محصول مورد نیاز",
         titlePlaceholder: "مثلاً گوجه فرنگی درجه یک",
         titleRequired: "محصول مورد نیاز الزامی است",
@@ -132,6 +183,7 @@ export const supplyRequestCopy = (stack: SupplyStack) =>
         directLock: "فقط این تأمین‌کننده می‌تواند پیشنهاد ارسال کند",
         directTo: "درخواست مستقیم به",
       };
+};
 
 export const formatSupplyRequestType = (
   stack: SupplyStack | undefined,
@@ -142,6 +194,13 @@ export const formatSupplyRequestType = (
     return (
       INPUTS_ACTIVITY_CATEGORY_LABELS[
         productType as (typeof INPUTS_ACTIVITY_CATEGORIES)[number]
+      ] ?? productType
+    );
+  }
+  if (stack === "EQUIPMENT") {
+    return (
+      EQUIPMENT_ACTIVITY_CATEGORY_LABELS[
+        productType as (typeof EQUIPMENT_ACTIVITY_CATEGORIES)[number]
       ] ?? productType
     );
   }
@@ -204,11 +263,13 @@ export const buildSupplyRequestPayload = ({
   }
 
   const extras =
-    stack === "INPUTS"
+    stack === "INPUTS" || stack === "EQUIPMENT"
       ? [
           values.brand.trim() ? `برند: ${values.brand.trim()}` : null,
           values.packSize.trim()
-            ? `بسته‌بندی: ${values.packSize.trim()}`
+            ? stack === "EQUIPMENT"
+              ? `مشخصات: ${values.packSize.trim()}`
+              : `بسته‌بندی: ${values.packSize.trim()}`
             : null,
         ].filter(Boolean)
       : [];
@@ -220,8 +281,7 @@ export const buildSupplyRequestPayload = ({
     ok: true,
     payload: {
       title: values.title.trim(),
-      productType:
-        stack === "INPUTS" ? undefined : values.productType.trim() || undefined,
+      productType: values.productType.trim() || undefined,
       description,
       quantity,
       unit: values.unit,

@@ -101,6 +101,10 @@ export const ROUTES = {
     "/chats",
     "/chat",
     "/suppliers/apply",
+    "/suppliers/apply-intro",
+    "/product-suppliers/apply",
+    "/inputs-suppliers/apply",
+    "/equipment-suppliers/apply",
   ],
 } as const;
 

@@ -5,6 +5,7 @@ import * as SheetPrimitive from "@radix-ui/react-dialog"
 import { XIcon } from "lucide-react"
 
 import { Z_INDEX } from "@/constants"
+import { preventDismissWhenNestedPickerOpen } from "@/components/ui/nested-picker-dismiss.utils"
 import { cn } from "@/lib/utils"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -55,6 +56,9 @@ function SheetContent({
   side = "right",
   hideCloseButton = false,
   style,
+  onPointerDownOutside,
+  onFocusOutside,
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
@@ -88,6 +92,18 @@ function SheetContent({
         )}
         style={{ zIndex: Z_INDEX.drawer, ...style }}
         {...props}
+        onPointerDownOutside={(event) => {
+          preventDismissWhenNestedPickerOpen(event)
+          onPointerDownOutside?.(event)
+        }}
+        onFocusOutside={(event) => {
+          preventDismissWhenNestedPickerOpen(event)
+          onFocusOutside?.(event)
+        }}
+        onInteractOutside={(event) => {
+          preventDismissWhenNestedPickerOpen(event)
+          onInteractOutside?.(event)
+        }}
       >
         {children}
         {closeButton}

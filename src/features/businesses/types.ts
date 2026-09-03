@@ -5,7 +5,7 @@ export type SupplierApplicationStatus =
   | "REJECTED"
   | "CHANGES_REQUESTED";
 export type SupplierApplicationCategory = "SUPPLIER" | "DRONE" | "COMBINE";
-export type BusinessKind = "PRODUCT" | "INPUTS";
+export type BusinessKind = "PRODUCT" | "INPUTS" | "EQUIPMENT";
 export type SupplierRole =
   | "FARMER"
   | "TRADER"
@@ -525,6 +525,7 @@ export type MyBusinessHub = {
   business: BusinessShell | null;
   product: BusinessChildProfile | null;
   inputs: BusinessChildProfile | null;
+  equipment: BusinessChildProfile | null;
 };
 
 export type MarketplaceRequest = {

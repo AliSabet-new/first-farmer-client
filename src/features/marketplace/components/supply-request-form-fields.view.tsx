@@ -23,11 +23,18 @@ import {
   ACTIVE_DAY_PRESETS,
   CUSTOM_ACTIVE_DAYS_ID,
   INPUTS_QUANTITY_UNITS,
+  EQUIPMENT_QUANTITY_UNITS,
   MAX_IMAGE_BYTES,
   QUANTITY_UNITS,
   supplyRequestCopy,
   type SupplyRequestFormValues,
 } from "@/features/marketplace/components/supply-request-form.shared";
+import {
+  EQUIPMENT_ACTIVITY_CATEGORIES,
+  EQUIPMENT_ACTIVITY_CATEGORY_GROUPS,
+  EQUIPMENT_ACTIVITY_CATEGORY_LABELS,
+} from "@/features/suppliers/apply/supplier-apply.constants";
+import { ChipSearchMultiSelect } from "@/components/chip-search-multi-select/chip-search-multi-select.view";
 import { cn } from "@/lib/utils";
 
 type SelectOption = { id: string; label: string };
@@ -77,7 +84,23 @@ export const SupplyRequestFormFields = ({
   onCustomActiveDaysInputChange,
 }: SupplyRequestFormFieldsProps) => {
   const copy = supplyRequestCopy(stack);
-  const quantityUnits = stack === "INPUTS" ? INPUTS_QUANTITY_UNITS : QUANTITY_UNITS;
+  const quantityUnits =
+    stack === "INPUTS"
+      ? INPUTS_QUANTITY_UNITS
+      : stack === "EQUIPMENT"
+        ? EQUIPMENT_QUANTITY_UNITS
+        : QUANTITY_UNITS;
+  const equipmentCategoryGroups = useMemo(
+    () =>
+      EQUIPMENT_ACTIVITY_CATEGORY_GROUPS.map((group) => ({
+        title: group.title,
+        options: group.categories.map((id) => ({
+          id,
+          label: EQUIPMENT_ACTIVITY_CATEGORY_LABELS[id],
+        })),
+      })),
+    [],
+  );
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const [draggingImage, setDraggingImage] = useState(false);
@@ -203,6 +226,81 @@ export const SupplyRequestFormFields = ({
             )}
           />
         </div>
+      ) : stack === "EQUIPMENT" ? (
+        <>
+          <FormField
+            control={form.control}
+            name="productType"
+            rules={{ required: "انتخاب دسته تجهیزات الزامی است" }}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className={labelClass}>
+                  <RequiredFieldLabel>{copy.varietyLabel}</RequiredFieldLabel>
+                </FormLabel>
+                <FormControl>
+                  <ChipSearchMultiSelect
+                    placeholder={copy.varietyPlaceholder}
+                    groups={equipmentCategoryGroups}
+                    value={field.value ? [field.value] : []}
+                    onChange={(next) => field.onChange(next[0] ?? "")}
+                    disabled={isPending}
+                    maxItems={1}
+                    resolveLabel={(id) =>
+                      EQUIPMENT_ACTIVITY_CATEGORY_LABELS[
+                        id as (typeof EQUIPMENT_ACTIVITY_CATEGORIES)[number]
+                      ] ?? id
+                    }
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <FormField
+              control={form.control}
+              name="brand"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className={labelClass}>
+                    برند{" "}
+                    <span className="font-normal text-muted-foreground">
+                      — اختیاری
+                    </span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      disabled={isPending}
+                      placeholder="مثلاً جان دیر"
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="packSize"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className={labelClass}>
+                    مدل / مشخصات{" "}
+                    <span className="font-normal text-muted-foreground">
+                      — اختیاری
+                    </span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      disabled={isPending}
+                      placeholder="مثلاً ۵ اینچ، ۹۰ اسب"
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+          </div>
+        </>
       ) : (
         <FormField
           control={form.control}
@@ -400,7 +498,9 @@ export const SupplyRequestFormFields = ({
             form.clearErrors("activeDays");
           }}
         />
-        <div className="text-xs text-muted-foreground">{copy.activeDaysHint}</div>
+        <div className="text-xs text-muted-foreground">
+          {copy.activeDaysHint}
+        </div>
         {!customActiveDays && form.formState.errors.activeDays?.message ? (
           <p className="text-sm font-medium text-destructive">
             {form.formState.errors.activeDays.message}

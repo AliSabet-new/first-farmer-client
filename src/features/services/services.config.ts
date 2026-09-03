@@ -48,7 +48,7 @@ export const SERVICES_QUICK_ACTIONS: ServicesQuickAction[] = [
   {
     id: "apply-supplier",
     title: "ثبت‌نام تأمین‌کننده",
-    subtitle: "محصول یا نهاده — درخواست عضویت",
+    subtitle: "محصول، نهاده یا تجهیزات — درخواست عضویت",
     href: "/suppliers/apply-intro",
     iconSrc: "/icons/apply-suppliers.webp",
     requiresAuth: true,

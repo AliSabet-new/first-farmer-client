@@ -35,7 +35,7 @@ export const useFollowBusiness = (
   const isOwner = Boolean(
     profile?.id && options?.ownerUserId != null && profile.id === options.ownerUserId,
   );
-  const backlink = options?.backlink ?? "/suppliers";
+  const backlink = options?.backlink ?? "/product-suppliers";
   const [isFollowing, setIsFollowing] = useState(options?.initialFollowing ?? false);
 
   useEffect(() => {
