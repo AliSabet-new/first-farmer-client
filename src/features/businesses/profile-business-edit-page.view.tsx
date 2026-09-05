@@ -135,17 +135,17 @@ export const ProfileBusinessEditPageView = ({
     setTelegramUrl(shell.telegramUrl ?? "");
     setWhatsappPhone(shell.whatsappPhone ?? "");
     setWebsiteUrl(shell.websiteUrl ?? "");
-    setAddressLine(shell.addressLine ?? shell.address ?? "");
-    setLatitude(shell.latitude != null ? Number(shell.latitude) : undefined);
-    setLongitude(shell.longitude != null ? Number(shell.longitude) : undefined);
+    setAddressLine(child.addressLine ?? child.address ?? "");
+    setLatitude(child.latitude != null ? Number(child.latitude) : undefined);
+    setLongitude(child.longitude != null ? Number(child.longitude) : undefined);
     setExistingLogoUrl(
       resolveStorageUrl(resolveKindLogoSource(child)) ||
         resolveKindLogoSource(child) ||
         null,
     );
     setLogoFile(null);
-    setProvinceId(shell.provinceId ?? 0);
-    setCityId(shell.cityId ?? 0);
+    setProvinceId(child.provinceId ?? shell.provinceId ?? 0);
+    setCityId(child.cityId ?? shell.cityId ?? 0);
     setCoverageProvinceIds(
       child?.coverageProvinceIds?.length
         ? child.coverageProvinceIds

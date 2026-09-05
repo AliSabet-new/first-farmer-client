@@ -37,6 +37,8 @@ export type CatalogListingExtras = {
   originType?: "DOMESTIC" | "IMPORT" | string | null;
   itemCondition?: "NEW" | "USED" | string | null;
   packSize?: string | null;
+  /** When set, skips inputs-only fields (origin / used condition) for equipment. */
+  stackKind?: "PRODUCT" | "INPUTS" | "EQUIPMENT" | string | null;
   specs?:
     | Partial<InputsListingSpecs>
     | Partial<EquipmentListingSpecs>
@@ -63,6 +65,9 @@ export const formatEquipmentActivityLabel = (value?: string | null) => {
 
 export const formatCatalogSpecLine = (row: CatalogListingExtras): string | null => {
   if (row.activityCategory) {
+    const isEquipment =
+      row.stackKind === "EQUIPMENT" ||
+      Boolean(EQUIPMENT_SPEC_KEYS[row.activityCategory as EquipmentActivityCategory]);
     const parts: string[] = [];
     const activity =
       formatEquipmentActivityLabel(row.activityCategory) ??
@@ -70,13 +75,17 @@ export const formatCatalogSpecLine = (row: CatalogListingExtras): string | null 
     if (activity) parts.push(activity);
     if (row.brand?.trim()) parts.push(row.brand.trim());
     if (row.packSize?.trim()) parts.push(row.packSize.trim());
-    const origin =
-      row.originType && row.originType in INPUTS_ORIGIN_TYPE_LABELS
-        ? INPUTS_ORIGIN_TYPE_LABELS[row.originType as keyof typeof INPUTS_ORIGIN_TYPE_LABELS]
-        : null;
-    if (origin) parts.push(origin);
-    if (row.itemCondition && row.itemCondition in INPUTS_CONDITION_LABELS) {
-      parts.push(INPUTS_CONDITION_LABELS[row.itemCondition as keyof typeof INPUTS_CONDITION_LABELS]);
+    if (!isEquipment) {
+      const origin =
+        row.originType && row.originType in INPUTS_ORIGIN_TYPE_LABELS
+          ? INPUTS_ORIGIN_TYPE_LABELS[row.originType as keyof typeof INPUTS_ORIGIN_TYPE_LABELS]
+          : null;
+      if (origin) parts.push(origin);
+      if (row.itemCondition && row.itemCondition in INPUTS_CONDITION_LABELS) {
+        parts.push(
+          INPUTS_CONDITION_LABELS[row.itemCondition as keyof typeof INPUTS_CONDITION_LABELS],
+        );
+      }
     }
     const equipmentKeys =
       EQUIPMENT_SPEC_KEYS[row.activityCategory as EquipmentActivityCategory];

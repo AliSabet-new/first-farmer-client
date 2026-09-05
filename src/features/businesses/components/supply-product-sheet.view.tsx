@@ -20,7 +20,6 @@ type SupplyProductSheetProps = {
   product: BusinessProductCardItem | null;
   businessName: string;
   businessLogoUrl?: string | null;
-  locationFallback?: string;
   canInquire: boolean;
   onInquire: (product: BusinessProductCardItem) => void;
   stack?: SupplyStack;
@@ -51,15 +50,15 @@ export const SupplyProductSheet = ({
   product,
   businessName,
   businessLogoUrl,
-  locationFallback = "",
   canInquire,
   onInquire,
   stack = "PRODUCT",
 }: SupplyProductSheetProps) => {
+  // مبدأ/منشأ only for produce (region) and inputs (domestic/import) — never seller city.
   const origin =
-    product?.originLabel ||
-    [product?.cityName, product?.provinceName].filter(Boolean).join("، ") ||
-    locationFallback;
+    stack === "PRODUCT" || stack === "INPUTS"
+      ? product?.originLabel?.trim() || null
+      : null;
 
   const tiles = product
     ? (
@@ -76,12 +75,16 @@ export const SupplyProductSheet = ({
             label: "ظرفیت تأمین",
             value: product.weightLabel,
           },
-          {
-            id: "origin",
-            icon: MapPin,
-            label: "مبدأ",
-            value: origin || null,
-          },
+          ...(origin
+            ? ([
+                {
+                  id: "origin",
+                  icon: MapPin,
+                  label: stack === "INPUTS" ? "منشأ" : "مبدأ",
+                  value: origin,
+                },
+              ] as const)
+            : []),
         ] as const
       ).filter((tile) => Boolean(tile.value))
     : [];

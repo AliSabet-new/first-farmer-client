@@ -490,6 +490,15 @@ export type BusinessChildProfile = {
   coverageNationwide?: boolean;
   coverageExport?: boolean;
   coverageNotes?: string | null;
+  provinceId?: number | null;
+  cityId?: number | null;
+  provinceName?: string | null;
+  cityName?: string | null;
+  locationLabel?: string | null;
+  address?: string | null;
+  addressLine?: string | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
   yearsOfExperience?: number | null;
   interestTags?: string[];
 };

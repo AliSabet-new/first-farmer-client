@@ -100,6 +100,12 @@ export const useUpdateBusiness = (_businessId?: number) => {
           childBody.coverageProvinceIds = payload.coverageProvinceIds;
           childBody.coverageNotes = payload.coverageNotes ?? null;
         }
+        if (payload.cityId !== undefined) childBody.cityId = payload.cityId;
+        if (payload.address !== undefined || payload.addressLine !== undefined) {
+          childBody.address = payload.address ?? payload.addressLine;
+        }
+        const childGeo = pairedGeoFields(payload.latitude, payload.longitude);
+        Object.assign(childBody, childGeo);
         if (payload.clearVideo) childBody.videoPublicId = null;
         else if (payload.videoPublicId)
           childBody.videoPublicId = payload.videoPublicId;
@@ -133,32 +139,21 @@ export const useUpdateBusiness = (_businessId?: number) => {
         }
       }
 
-      const hasContactOrLocation =
+      const hasContactOrStatus =
         contact.contactPhone !== undefined ||
         contact.websiteUrl !== undefined ||
         contact.instagramUrl !== undefined ||
         contact.telegramUrl !== undefined ||
         contact.whatsappPhone !== undefined ||
-        payload.address !== undefined ||
-        payload.addressLine !== undefined ||
-        payload.latitude !== undefined ||
-        payload.longitude !== undefined ||
-        payload.cityId !== undefined ||
-        payload.provinceId !== undefined ||
         payload.status !== undefined;
 
-      if (hasContactOrLocation) {
-        const geo = pairedGeoFields(payload.latitude, payload.longitude);
+      if (hasContactOrStatus) {
         const response = await api.patch<
           ApiResponse<MyBusinessHub>,
           Record<string, unknown>
         >("/me/business", {
           body: {
             ...contact,
-            address: payload.address ?? payload.addressLine,
-            ...geo,
-            cityId: payload.cityId,
-            provinceId: payload.provinceId,
             status: payload.status,
           },
         });

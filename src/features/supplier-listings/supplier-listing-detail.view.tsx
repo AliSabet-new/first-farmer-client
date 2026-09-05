@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   ChevronLeft,
   HelpCircle,
-  MapPin,
   Scale,
   Share2,
   Star,
@@ -31,9 +30,8 @@ import { useSupplierListingDetail } from "@/features/supplier-listings/api/use-s
 import { SupplierListingGallery } from "@/features/supplier-listings/components/supplier-listing-gallery.view";
 import {
   buildSupplierListingPriceLabel,
-  buildSupplierListingSpecLine,
+  buildSupplierListingSpecRows,
   buildSupplierListingTiles,
-  parseSupplierListingSpecLine,
 } from "@/features/supplier-listings/utils/supplier-listing-detail.utils";
 import {
   buildDirectSupplyRequestHref,
@@ -114,19 +112,14 @@ export const SupplierListingDetailView = ({
         itemCondition: listing.itemCondition,
         specs: listing.specs,
       },
-      {
-        cityName: listing.business.cityName,
-        provinceName: listing.business.provinceName,
-      },
     );
   }, [listing]);
 
-  const specLine = listing ? buildSupplierListingSpecLine(listing) : "";
-  const parsedSpecs = useMemo(
-    () => parseSupplierListingSpecLine(specLine),
-    [specLine],
-  );
   const tiles = listing ? buildSupplierListingTiles(listing) : [];
+  const parsedSpecs = useMemo(
+    () => (listing ? buildSupplierListingSpecRows(listing) : []),
+    [listing],
+  );
   const priceLabel = listing ? buildSupplierListingPriceLabel(listing) : null;
   const copy = supplyRequestCopy(kind);
 
@@ -142,15 +135,6 @@ export const SupplierListingDetailView = ({
     ],
     [tiles, parsedSpecs],
   );
-
-  const locationLabel = useMemo(() => {
-    if (!listing) return null;
-    const parts = [
-      listing.business.cityName,
-      listing.business.provinceName,
-    ].filter(Boolean);
-    return parts.length > 0 ? parts.join("، ") : null;
-  }, [listing]);
 
   const handleShare = async () => {
     const url = window.location.href.split("?")[0];
@@ -215,17 +199,9 @@ export const SupplierListingDetailView = ({
       </div>
 
       <section className="px-4 pb-4 pt-4">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded-md bg-primary/10 px-2 py-1 text-[10.5px] font-bold text-primary">
-            {stackLabel}
-          </span>
-          {locationLabel ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-2 py-1 text-[10.5px] font-medium text-muted-foreground">
-              <MapPin className="size-3" />
-              {locationLabel}
-            </span>
-          ) : null}
-        </div>
+        <span className="rounded-md bg-primary/10 px-2 py-1 text-[10.5px] font-bold text-primary">
+          {stackLabel}
+        </span>
 
         <h1 className="mt-3 break-words text-[18px] font-bold leading-8 text-foreground">
           {listing.title}
