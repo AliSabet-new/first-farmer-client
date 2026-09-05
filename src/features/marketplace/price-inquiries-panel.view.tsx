@@ -5,16 +5,24 @@ import { Send } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMyMarketplaceRequests } from "@/features/marketplace/api/use-marketplace.api";
 import { MarketplaceRequestCard } from "@/features/marketplace/components/marketplace-request-card.view";
-import { buildRequestDetailHref } from "@/features/marketplace/marketplace-urls.utils";
+import { buildRequestDetailHref, parseSupplyStack } from "@/features/marketplace/marketplace-urls.utils";
 
 export const PriceInquiriesPanel = () => {
   const sentProduct = useMyMarketplaceRequests("PRICE_INQUIRY", "PRODUCT");
   const sentInputs = useMyMarketplaceRequests("PRICE_INQUIRY", "INPUTS");
+  const sentEquipment = useMyMarketplaceRequests("PRICE_INQUIRY", "EQUIPMENT");
 
-  const items = [...sentProduct.items, ...sentInputs.items].sort(
+  const items = [
+    ...sentProduct.items,
+    ...sentInputs.items,
+    ...sentEquipment.items,
+  ].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
-  const isLoading = sentProduct.isInitialLoading || sentInputs.isInitialLoading;
+  const isLoading =
+    sentProduct.isInitialLoading ||
+    sentInputs.isInitialLoading ||
+    sentEquipment.isInitialLoading;
   const isEmpty = !isLoading && items.length === 0;
 
   return (
@@ -40,7 +48,7 @@ export const PriceInquiriesPanel = () => {
               key={`${item.businessKind ?? "PRODUCT"}-${item.id}`}
               request={item}
               href={buildRequestDetailHref(item.id, {
-                stack: item.businessKind === "INPUTS" ? "INPUTS" : "PRODUCT",
+                stack: parseSupplyStack(item.businessKind),
                 source: "inquiry",
               })}
               mode="inquiry-sent"

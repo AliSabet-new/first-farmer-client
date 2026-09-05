@@ -110,7 +110,17 @@ export const CatalogListingSpecFields = ({
         }
         disabled={disabled}
         maxItems={1}
-        resolveLabel={(id) => LEGACY_INPUTS_ACTIVITY_CATEGORY_LABELS[id]}
+        resolveLabel={(id) =>
+          isEquipment
+            ? EQUIPMENT_ACTIVITY_CATEGORY_LABELS[
+                id as (typeof EQUIPMENT_ACTIVITY_CATEGORIES)[number]
+              ] ?? id
+            : LEGACY_INPUTS_ACTIVITY_CATEGORY_LABELS[id] ??
+              INPUTS_ACTIVITY_CATEGORY_LABELS[
+                id as (typeof INPUTS_ACTIVITY_CATEGORIES)[number]
+              ] ??
+              id
+        }
       />
 
       <FormField
@@ -120,7 +130,17 @@ export const CatalogListingSpecFields = ({
           <FormItem>
             <FormLabel>برند</FormLabel>
             <FormControl>
-              <Input placeholder="مثلاً جان دیر، محصولات آب" {...field} />
+              <Input
+                {...field}
+                value={field.value ?? ""}
+                disabled={disabled}
+                placeholder={
+                  isEquipment
+                    ? "مثلاً جان دیر، کوبوتا"
+                    : "مثلاً شرکت سازنده"
+                }
+                maxLength={120}
+              />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -182,7 +202,30 @@ export const CatalogListingSpecFields = ({
             </FormItem>
           )}
         />
-      ) : null}
+      ) : (
+        <FormField
+          control={control}
+          name="itemCondition"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>وضعیت</FormLabel>
+              <FormControl>
+                <select
+                  className={selectClassName}
+                  value={field.value ?? "NEW"}
+                  onChange={(event) =>
+                    field.onChange(event.target.value || "NEW")
+                  }
+                  disabled={disabled}
+                >
+                  <option value="NEW">نو</option>
+                </select>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      )}
 
       {specKeys.map((key) => {
         const meta = specFieldMeta[key as keyof typeof specFieldMeta];

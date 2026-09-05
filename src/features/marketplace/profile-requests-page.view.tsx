@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { MarketplaceRequest } from "@/features/businesses/types";
 import { useMyMarketplaceRequests } from "@/features/marketplace/api/use-marketplace.api";
 import { MarketplaceRequestCard } from "@/features/marketplace/components/marketplace-request-card.view";
-import { buildRequestDetailHref } from "@/features/marketplace/marketplace-urls.utils";
+import { buildRequestDetailHref, parseSupplyStack } from "@/features/marketplace/marketplace-urls.utils";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { Z_INDEX } from "@/constants";
 import { cn } from "@/lib/utils";
@@ -99,7 +99,7 @@ export const ProfileRequestsPageView = () => {
 
   const requestHref = (request: MarketplaceRequest) =>
     buildRequestDetailHref(request.id, {
-      stack: request.businessKind === "INPUTS" ? "INPUTS" : "PRODUCT",
+      stack: parseSupplyStack(request.businessKind),
     });
 
   return (

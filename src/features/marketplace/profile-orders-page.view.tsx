@@ -21,6 +21,7 @@ import {
 import {
   buildContractDetailHref,
   buildRequestDetailHref,
+  parseSupplyStack,
 } from "@/features/marketplace/marketplace-urls.utils";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { Z_INDEX } from "@/constants";
@@ -220,7 +221,7 @@ const primaryAction = (order: MarketplaceOrder, stack: "PRODUCT" | "INPUTS") => 
 };
 
 const OrderCard = ({ order }: { order: MarketplaceOrder }) => {
-  const stack = order.businessKind === "INPUTS" ? "INPUTS" : "PRODUCT";
+  const stack = parseSupplyStack(order.businessKind);
   const requestHref = buildRequestDetailHref(order.requestId, { stack });
   const qtyLabel = order.quantity
     ? `${Number(order.quantity).toLocaleString("fa-IR")}${

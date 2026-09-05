@@ -1049,6 +1049,7 @@ const PRICE_UNIT_OPTIONS = [
   { value: "TON", label: "تن" },
   { value: "LITER", label: "لیتر" },
   { value: "UNIT", label: "عدد" },
+  { value: "METER", label: "متر" },
   { value: "BOX", label: "جعبه" },
   { value: "BUNCH", label: "دسته" },
 ] as const;

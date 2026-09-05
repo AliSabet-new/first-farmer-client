@@ -63,6 +63,7 @@ import {
   buildContractDetailHref,
   buildRequestPromoteHref,
   parseBusinessManageTab,
+  parseSupplyStack,
 } from "@/features/marketplace/marketplace-urls.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
@@ -84,7 +85,7 @@ export const RequestDetailPageView = ({
     searchParams.get("fromTab") ??
       (fromBusiness && fromInquiry ? "inquiries" : null),
   );
-  const stack = searchParams.get("stack") === "INPUTS" ? "INPUTS" : "PRODUCT";
+  const stack = parseSupplyStack(searchParams.get("stack"));
 
   const { data: profile } = useProfile();
   const { data: businesses = [] } = useMyBusinesses();
@@ -394,7 +395,7 @@ export const RequestDetailPageView = ({
             {productMetaValue ? (
               <MetaRow
                 icon={<Package className="size-3.5" />}
-                label={stack === "INPUTS" ? "دسته" : "نوع"}
+                label={stack === "PRODUCT" ? "نوع" : "دسته"}
                 value={productMetaValue}
               />
             ) : null}
@@ -809,11 +810,9 @@ export const RequestDetailPageView = ({
                       onClick={() =>
                         deleteInquiry(
                           {
-                            stack:
-                              request.businessKind === "INPUTS" ||
-                              stack === "INPUTS"
-                                ? "INPUTS"
-                                : "PRODUCT",
+                            stack: parseSupplyStack(
+                              request.businessKind ?? stack,
+                            ),
                           },
                           {
                             onSuccess: () =>

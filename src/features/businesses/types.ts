@@ -61,7 +61,8 @@ export type PriceUnit =
   | "BOX"
   | "BUNCH"
   | "BASKET"
-  | "CARTON";
+  | "CARTON"
+  | "METER";
 export type SupplierCapacityUnit = "KG" | "TON";
 export type SupplierCapacityPeriod = "DAY" | "WEEK" | "MONTH" | "YEAR";
 

@@ -31,6 +31,7 @@ export const INPUTS_PRICE_UNITS = [
 ] as const;
 export const EQUIPMENT_PRICE_UNITS = [
   "UNIT",
+  "METER",
   "KG",
   "TON",
   "BOX",
@@ -499,6 +500,18 @@ export const INPUTS_SUPPLIER_UNIT_OPTIONS: Array<{
   { value: "KG", label: "کیلوگرم" },
   { value: "LITER", label: "لیتر" },
   { value: "UNIT", label: "عدد" },
+  { value: "BOX", label: "جعبه" },
+  { value: "CARTON", label: "کارتن" },
+];
+
+export const EQUIPMENT_SUPPLIER_UNIT_OPTIONS: Array<{
+  value: (typeof EQUIPMENT_PRICE_UNITS)[number];
+  label: string;
+}> = [
+  { value: "UNIT", label: "عدد" },
+  { value: "METER", label: "متر" },
+  { value: "KG", label: "کیلوگرم" },
+  { value: "TON", label: "تن" },
   { value: "BOX", label: "جعبه" },
   { value: "CARTON", label: "کارتن" },
 ];

@@ -47,6 +47,7 @@ import { useMySupplierProduct } from "@/features/supplier-products/api/use-my-su
 import {
   CREATE_SUPPLIER_PRODUCT_STEP_FIELDS,
   CREATE_SUPPLIER_PRODUCT_STEPS,
+  EMPTY_EQUIPMENT_SPECS,
   EMPTY_INPUTS_SPECS,
   SUPPLIER_LISTING_COPY,
   createSupplierProductSchema,
@@ -54,10 +55,11 @@ import {
   SUPPLIER_PRODUCT_PERIOD_OPTIONS,
   SUPPLIER_PRODUCT_UNIT_OPTIONS,
   INPUTS_SUPPLIER_UNIT_OPTIONS,
+  EQUIPMENT_SUPPLIER_UNIT_OPTIONS,
   type CreateSupplierProductFormValues,
   type CreateSupplierProductStepId,
 } from "@/features/supplier-products/create/api/create-supplier-product.schema";
-import { InputsListingSpecFields } from "@/features/supplier-products/create/components/inputs-listing-spec-fields.view";
+import { CatalogListingSpecFields } from "@/features/supplier-products/create/components/catalog-listing-spec-fields.view";
 import { useCreateSupplierProduct } from "@/features/supplier-products/create/api/use-create-supplier-product.api";
 import { useUpdateSupplierProduct } from "@/features/supplier-products/create/api/use-update-supplier-product.api";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
@@ -89,6 +91,13 @@ const INPUTS_UNIT_SELECT_OPTIONS = INPUTS_SUPPLIER_UNIT_OPTIONS.map(
   }),
 );
 
+const EQUIPMENT_UNIT_SELECT_OPTIONS = EQUIPMENT_SUPPLIER_UNIT_OPTIONS.map(
+  (option) => ({
+    id: option.value,
+    label: option.label,
+  }),
+);
+
 export const SupplierProductCreatePageView = ({
   editProductId,
   businessId: businessIdProp,
@@ -106,14 +115,16 @@ export const SupplierProductCreatePageView = ({
     kind === "INPUTS"
       ? INPUTS_UNIT_SELECT_OPTIONS
       : kind === "EQUIPMENT"
-        ? SUPPLIER_UNIT_SELECT_OPTIONS
+        ? EQUIPMENT_UNIT_SELECT_OPTIONS
         : SUPPLIER_UNIT_SELECT_OPTIONS;
   const unitPickerOptions =
     kind === "INPUTS"
       ? INPUTS_SUPPLIER_UNIT_OPTIONS
       : kind === "EQUIPMENT"
-        ? SUPPLIER_PRODUCT_UNIT_OPTIONS
+        ? EQUIPMENT_SUPPLIER_UNIT_OPTIONS
         : SUPPLIER_PRODUCT_UNIT_OPTIONS;
+  const emptySpecs =
+    kind === "EQUIPMENT" ? EMPTY_EQUIPMENT_SPECS : EMPTY_INPUTS_SPECS;
   const businessId =
     businessIdProp && businessIdProp > 0
       ? businessIdProp
@@ -205,7 +216,7 @@ export const SupplierProductCreatePageView = ({
       originType: "",
       itemCondition: "",
       packSize: "",
-      specs: { ...EMPTY_INPUTS_SPECS },
+      specs: { ...emptySpecs },
       status: "ACTIVE",
     },
     mode: "onChange",
@@ -282,7 +293,7 @@ export const SupplierProductCreatePageView = ({
         (editData.itemCondition as CreateSupplierProductFormValues["itemCondition"]) ??
         "",
       packSize: editData.packSize ?? "",
-      specs: { ...EMPTY_INPUTS_SPECS, ...(editData.specs ?? {}) },
+      specs: { ...emptySpecs, ...(editData.specs ?? {}) },
       status: editData.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
     });
 
@@ -304,7 +315,7 @@ export const SupplierProductCreatePageView = ({
     initialVideoPublicIdRef.current = editData.video?.publicId ?? null;
     setVideoPublicId(editData.video?.publicId ?? null);
     setPrefilled(true);
-  }, [isEditMode, editData, prefilled, categories, form]);
+  }, [isEditMode, editData, prefilled, categories, form, emptySpecs, copy.defaultUnit]);
 
   useEffect(() => {
     if (!isEditMode || !editData?.categoryId || categories.length === 0) return;
@@ -492,8 +503,9 @@ export const SupplierProductCreatePageView = ({
                 </>
               ) : (
                 <>
-                  <InputsListingSpecFields
+                  <CatalogListingSpecFields
                     control={form.control}
+                    kind={kind}
                     activityCategory={form.watch("activityCategory")}
                     disabled={isPending}
                     onActivityChange={(value) =>

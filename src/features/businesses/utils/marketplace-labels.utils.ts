@@ -162,6 +162,7 @@ export const PRICE_UNIT_LABELS: Record<PriceUnit, string> = {
   BUNCH: "دسته",
   BASKET: "سبد",
   CARTON: "کارتن",
+  METER: "متر",
 };
 
 export const SUPPLIER_ROLE_LABELS: Record<string, string> = {

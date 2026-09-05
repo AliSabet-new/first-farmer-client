@@ -31,6 +31,7 @@ export const INPUTS_QUANTITY_UNITS: Array<{ id: PriceUnit; label: string }> = [
 
 export const EQUIPMENT_QUANTITY_UNITS: Array<{ id: PriceUnit; label: string }> = [
   { id: "UNIT", label: PRICE_UNIT_LABELS.UNIT },
+  { id: "METER", label: PRICE_UNIT_LABELS.METER },
   { id: "KG", label: PRICE_UNIT_LABELS.KG },
   { id: "TON", label: PRICE_UNIT_LABELS.TON },
   { id: "BOX", label: PRICE_UNIT_LABELS.BOX },
