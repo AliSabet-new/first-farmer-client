@@ -93,7 +93,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   },
   {
     id: "equipment-suppliers",
-    title: "تأمین‌کنندگان تجهیزات",
+    title: "تأمین‌کننده تجهیزات",
     href: "/equipment-suppliers",
     iconKey: "equipmentSuppliers",
     badgeLabel: "به زودی",

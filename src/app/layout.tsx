@@ -1,10 +1,12 @@
 import { Toaster } from "sonner";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 
+import { NetworkStatusBanner } from "@/components/network-status-banner";
 import { QueryProvider } from "@/providers/query-provider";
 import { SessionProvider } from "@/providers/session-provider";
 import { AuthSessionKeepAlive } from "@/providers/auth-session-keep-alive";
 import { AuthSessionBootstrap } from "@/providers/auth-session-bootstrap";
+import { AuthNetworkRecovery } from "@/providers/auth-network-recovery";
 import { AuthProfileWarmup } from "@/providers/auth-profile-warmup";
 import { SocketProvider } from "@/providers/socket-provider";
 import { NavigationHistoryRoot } from "@/providers/navigation-history-root";
@@ -34,7 +36,9 @@ export default async function RootLayout({
           <NuqsAdapter>
             <QueryProvider>
               <NavigationHistoryRoot>
+                <NetworkStatusBanner />
                 <AuthSessionBootstrap />
+                <AuthNetworkRecovery />
                 <AuthProfileWarmup />
                 <AuthSessionKeepAlive />
                 <SocketProvider>

@@ -3,14 +3,15 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { ApiError } from "@/lib/api-client";
+import { ApiError, NetworkError, refreshAccessToken } from "@/lib/api-client";
+import { isBrowserOffline } from "@/hooks/use-network-status";
 import { profileQueryOptions } from "@/features/profile/api/profile-query";
 import { useSession } from "@/providers/session-provider";
 
 /**
  * When cookies suggest a session but access may be expired, validate via profile
  * (api-client refreshes on 401). Only mark logged-out on definitive auth failure —
- * never on transient 5xx/network (502 must not force re-login).
+ * never on transient 5xx/network (502 / offline must not force re-login).
  */
 export const AuthSessionBootstrap = () => {
   const { hasSession, setHasSession } = useSession();
@@ -25,12 +26,17 @@ export const AuthSessionBootstrap = () => {
 
     const recover = async () => {
       try {
+        if (isBrowserOffline()) return;
+
         await queryClient.fetchQuery(profileQueryOptions);
         if (cancelled) return;
         setHasSession(true);
         window.dispatchEvent(new Event("auth:success"));
       } catch (error) {
         if (cancelled) return;
+
+        // Offline / network blips must never clear the session cookie state.
+        if (error instanceof NetworkError || isBrowserOffline()) return;
 
         const isAuthDeath =
           error instanceof ApiError &&

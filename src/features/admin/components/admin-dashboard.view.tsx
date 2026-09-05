@@ -72,11 +72,21 @@ const sections: DashboardSection[] = [
         href: "/admin/inputs-marketplace-requests",
         pending: true,
       },
+      {
+        key: "equipment-requests",
+        title: "پیش‌درخواست تجهیزات",
+        hint: "در انتظار تأیید ادمین",
+        icon: ClipboardList,
+        resource: "equipment-supply/requests",
+        countParams: { approvalStatus: "PENDING" },
+        href: "/admin/equipment-marketplace-requests",
+        pending: true,
+      },
     ],
   },
   {
     title: "تأمین‌کنندگان",
-    description: "عضویت محصول و نهاده",
+    description: "عضویت محصول، نهاده و تجهیزات",
     cards: [
       {
         key: "product-applications",
@@ -96,6 +106,16 @@ const sections: DashboardSection[] = [
         resource: "business-applications",
         countParams: { kind: "INPUTS", status: "PENDING" },
         href: "/admin/inputs-applications",
+        pending: true,
+      },
+      {
+        key: "equipment-applications",
+        title: "عضویت تجهیزات",
+        hint: "بررسی درخواست یا ثبت با شماره",
+        icon: Package,
+        resource: "business-applications",
+        countParams: { kind: "EQUIPMENT", status: "PENDING" },
+        href: "/admin/equipment-applications",
         pending: true,
       },
       {

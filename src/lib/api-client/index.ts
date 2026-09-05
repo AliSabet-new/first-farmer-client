@@ -5,12 +5,13 @@ import type {
   JsonRequestOptions,
   RequestOptions,
 } from "@/lib/api-client/api-client.types";
+import { ApiError, NetworkError } from "@/lib/api-client/api-client.types";
 
 export type FormDataRequestOptions = RequestOptions & {
   body: FormData;
 };
 
-export { ApiError } from "@/lib/api-client/api-client.types";
+export { ApiError, NetworkError, isNetworkFailure } from "@/lib/api-client/api-client.types";
 
 let refreshPromise: Promise<boolean> | null = null;
 let suppressAuthRefresh = false;
@@ -44,6 +45,9 @@ const isTransientStatus = (status: number) =>
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const isBrowserOffline = () =>
+  typeof navigator !== "undefined" && !navigator.onLine;
+
 const postRefresh = (apiBase: string, signal?: AbortSignal) =>
   fetch(`${apiBase}/auth/refresh`, {
     method: "POST",
@@ -68,6 +72,8 @@ export const refreshAccessToken = async (): Promise<boolean> => {
 
   refreshPromise = (async () => {
     try {
+      if (isBrowserOffline()) return false;
+
       let res = await postRefresh(apiBase).catch(() => null);
 
       // One retry for gateway/transient failures (matches Meydan resilience needs).
@@ -87,6 +93,7 @@ export const refreshAccessToken = async (): Promise<boolean> => {
       }
 
       // Invalid/expired refresh — cookies are cleared by the API Set-Cookie.
+      // Never treat offline blips as logout (network already returned null above).
       if (res.status === 401 || res.status === 403) {
         if (typeof window !== "undefined") {
           window.dispatchEvent(new Event("auth:logout"));
@@ -131,17 +138,22 @@ const request = async <T>(
 ): Promise<T> => {
   const url = buildUrl(path, opts.params);
 
-  const execute = (): Promise<Response> =>
-    fetch(url, {
-      ...init,
-      method,
-      credentials: "include",
-      signal: opts.signal,
-      headers: {
-        ...init.headers,
-        ...(opts.headers as Record<string, string> | undefined),
-      },
-    });
+  const execute = async (): Promise<Response> => {
+    try {
+      return await fetch(url, {
+        ...init,
+        method,
+        credentials: "include",
+        signal: opts.signal,
+        headers: {
+          ...init.headers,
+          ...(opts.headers as Record<string, string> | undefined),
+        },
+      });
+    } catch {
+      throw new NetworkError();
+    }
+  };
 
   let res = await execute();
 
@@ -150,13 +162,15 @@ const request = async <T>(
     const refreshed = await refreshAccessToken();
     if (refreshed) {
       res = await execute();
+    } else if (isBrowserOffline()) {
+      // Refresh failed because we're offline — do not surface a fake auth death.
+      throw new NetworkError();
     }
   }
 
   const body = await res.json().catch(() => null);
 
   if (!res.ok) {
-    const { ApiError } = await import("@/lib/api-client/api-client.types");
     throw new ApiError(res.status, body?.message || res.statusText, body);
   }
 

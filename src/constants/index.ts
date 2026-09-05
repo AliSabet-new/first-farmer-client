@@ -13,4 +13,6 @@ export const Z_INDEX = {
   /** Date/time picker sheet opened from inside a dialog */
   pickerOverlay: 420,
   pickerDrawer: 430,
+  /** Offline / reconnect status strip — above all overlays */
+  networkBanner: 1000,
 } as const;

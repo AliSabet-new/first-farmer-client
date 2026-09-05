@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { api } from "@/lib/api-client";
+import { api, NetworkError } from "@/lib/api-client";
 
 import type { ProfileApiResponse, UserProfile } from "@/features/profile/api/profile.types";
 
@@ -15,7 +15,11 @@ export const profileQueryOptions = {
   queryKey: PROFILE_QUERY_KEY,
   queryFn: fetchUserProfile,
   staleTime: 60_000,
-  retry: 2,
+  retry: (failureCount: number, error: unknown) => {
+    if (error instanceof NetworkError) return failureCount < 2;
+    if (typeof navigator !== "undefined" && !navigator.onLine) return false;
+    return failureCount < 2;
+  },
   retryDelay: (attempt: number) => 250 * (attempt + 1),
 } as const;
 

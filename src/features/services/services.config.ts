@@ -10,6 +10,8 @@ import {
   Phone,
 } from "lucide-react";
 
+import { APPLY_SUPPLIER_ICON } from "@/features/suppliers/supplier-marketplace-icons";
+
 export const COMING_SOON_SERVICE_HREFS = new Set([
   "/equipment/new",
   "/equipment/drone",
@@ -50,7 +52,7 @@ export const SERVICES_QUICK_ACTIONS: ServicesQuickAction[] = [
     title: "ثبت‌نام تأمین‌کننده",
     subtitle: "محصول، نهاده یا تجهیزات — درخواست عضویت",
     href: "/suppliers/apply-intro",
-    iconSrc: "/icons/apply-suppliers.webp",
+    iconSrc: APPLY_SUPPLIER_ICON,
     requiresAuth: true,
   },
   {

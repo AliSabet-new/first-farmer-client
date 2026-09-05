@@ -3,8 +3,13 @@ import { COMBINE_ICON_SRC } from "@/components/combine-icon";
 import { Image } from "@/components/app-image";
 
 import {
-  DEFAULT_APPLY_SUPPLIER_ICON,
-  DEFAULT_SUPPLIER_DIRECTORY_ICON,
+  APPLY_EQUIPMENT_SUPPLIER_ICON,
+  APPLY_INPUTS_SUPPLIER_ICON,
+  APPLY_PRODUCT_SUPPLIER_ICON,
+  APPLY_SUPPLIER_ICON,
+  EQUIPMENT_SUPPLIERS_ICON,
+  INPUTS_SUPPLIERS_ICON,
+  PRODUCT_SUPPLIERS_ICON,
 } from "@/features/suppliers/supplier-marketplace-icons";
 import { cn } from "@/lib/utils";
 import type { LandingShortcutIconKey } from "@/features/home/components/landing-shortcut/types";
@@ -18,17 +23,17 @@ const ICONS: Record<LandingShortcutIconKey, string> = {
   videos: "/icons/videos.png",
   articles: "/icons/articles.png",
   events: "/icons/events.png",
-  applySupplier: "/icons/apply-suppliers.webp",
-  applyProductSupplier: "/icons/apply-product-supplier.webp",
-  applyInputsSupplier: "/icons/apply-inputs-supplier.webp",
-  applyEquipmentSupplier: DEFAULT_APPLY_SUPPLIER_ICON,
+  applySupplier: APPLY_SUPPLIER_ICON,
+  applyProductSupplier: APPLY_PRODUCT_SUPPLIER_ICON,
+  applyInputsSupplier: APPLY_INPUTS_SUPPLIER_ICON,
+  applyEquipmentSupplier: APPLY_EQUIPMENT_SUPPLIER_ICON,
   specials: "/icons/specials.png",
   productsMap: "/icons/products-map.png",
   analytics: "/icons/analytics.png",
-  suppliers: "/icons/product-suppliers.webp",
-  productSuppliers: "/icons/product-suppliers.webp",
-  inputsSuppliers: "/icons/inputs-suppliers.webp",
-  equipmentSuppliers: DEFAULT_SUPPLIER_DIRECTORY_ICON,
+  suppliers: PRODUCT_SUPPLIERS_ICON,
+  productSuppliers: PRODUCT_SUPPLIERS_ICON,
+  inputsSuppliers: INPUTS_SUPPLIERS_ICON,
+  equipmentSuppliers: EQUIPMENT_SUPPLIERS_ICON,
   equipmentDrone: DRONE_ICON_SRC,
   equipmentCombine: COMBINE_ICON_SRC,
 };

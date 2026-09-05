@@ -40,7 +40,7 @@ export const pickExperienceTag = (tags: BlogTagApiItem[]) =>
 export const pickPodcastTag = (tags: BlogTagApiItem[]) =>
   tags.find(isPodcastTag) ?? null;
 
-/** Tags shown in the 2-col grid — excludes news, experience, podcast hero slots. */
+/** Tags shown in the 2-col grid — excludes experience/wide + podcast hero slots (news stays). */
 export const gridMagazineTags = (
   tags: BlogTagApiItem[],
   reserved: BlogTagApiItem[],
@@ -51,13 +51,13 @@ export const gridMagazineTags = (
   );
 };
 
-/** Magazine home cards: news/podcast → article detail; other tags → tag list. */
+/** Magazine home cards: podcast → article detail; all other tags (incl. news) → tag list. */
 export const blogMagazinePostClickPath = (
   post: BlogPostItem,
   tag: Pick<BlogTagApiItem, "slug" | "name">,
 ) => {
   const tagLike = { ...tag, id: 0, postCount: 0 } as BlogTagApiItem;
-  if (isNewsTag(tagLike) || isPodcastTag(tagLike)) {
+  if (isPodcastTag(tagLike)) {
     return blogPostDetailPath(post.id);
   }
   return blogTagPath(tag.slug);

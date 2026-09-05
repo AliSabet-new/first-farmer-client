@@ -50,6 +50,10 @@ import {
   type SupplierApplyFormValues,
 } from "@/features/suppliers/apply/api/create-supplier-application.schema";
 import {
+  EQUIPMENT_ACTIVITY_CATEGORIES,
+  EQUIPMENT_ACTIVITY_CATEGORY_LABELS,
+  EQUIPMENT_SUPPLIER_ROLE_GROUPS,
+  EQUIPMENT_SUPPLIER_ROLE_LABELS,
   INPUTS_ACTIVITY_CATEGORIES,
   INPUTS_ACTIVITY_CATEGORY_LABELS,
   INPUTS_SUPPLIER_ROLE_GROUPS,
@@ -58,6 +62,7 @@ import {
   PRODUCT_ACTIVITY_CATEGORY_LABELS,
   PRODUCT_SUPPLIER_ROLE_GROUPS,
   PRODUCT_SUPPLIER_ROLE_LABELS,
+  SUPPLIER_APPLY_SPECIALTY_BRAND_COPY,
   labelSupplierRole,
   SUPPLIER_COOPERATION_TYPE_LABELS,
   SUPPLIER_COOPERATION_TYPES,
@@ -230,11 +235,15 @@ export const AdminProvisionSupplierForm = ({
     const groups =
       kind === "INPUTS"
         ? INPUTS_SUPPLIER_ROLE_GROUPS
-        : PRODUCT_SUPPLIER_ROLE_GROUPS;
+        : kind === "EQUIPMENT"
+          ? EQUIPMENT_SUPPLIER_ROLE_GROUPS
+          : PRODUCT_SUPPLIER_ROLE_GROUPS;
     const labels =
       kind === "INPUTS"
         ? INPUTS_SUPPLIER_ROLE_LABELS
-        : PRODUCT_SUPPLIER_ROLE_LABELS;
+        : kind === "EQUIPMENT"
+          ? EQUIPMENT_SUPPLIER_ROLE_LABELS
+          : PRODUCT_SUPPLIER_ROLE_LABELS;
     return groups.map((group) => ({
       title: group.title,
       options: group.roles.map((role) => ({
@@ -249,6 +258,12 @@ export const AdminProvisionSupplierForm = ({
       return INPUTS_ACTIVITY_CATEGORIES.map((id) => ({
         id,
         label: INPUTS_ACTIVITY_CATEGORY_LABELS[id],
+      }));
+    }
+    if (kind === "EQUIPMENT") {
+      return EQUIPMENT_ACTIVITY_CATEGORIES.map((id) => ({
+        id,
+        label: EQUIPMENT_ACTIVITY_CATEGORY_LABELS[id],
       }));
     }
 
@@ -414,7 +429,7 @@ export const AdminProvisionSupplierForm = ({
             ? Number(values.yearsOfExperience)
             : null,
           interestTags:
-            kind === "INPUTS"
+            kind === "INPUTS" || kind === "EQUIPMENT"
               ? values.specialtyProduct?.trim()
                 ? [values.specialtyProduct.trim()]
                 : []
@@ -746,24 +761,30 @@ export const AdminProvisionSupplierForm = ({
               <FormField
                 control={form.control}
                 name="specialtyProduct"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>برند تخصصی</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        value={field.value ?? ""}
-                        disabled={formLocked}
-                        placeholder="مثلاً بایرن، سینجنتا"
-                        maxLength={80}
-                      />
-                    </FormControl>
-                    <p className="text-[11px] text-muted-foreground">
-                      اختیاری — برند یا نوع نهاده‌ای که تأمین می‌کنید
-                    </p>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                render={({ field }) => {
+                  const brandCopy =
+                    kind === "EQUIPMENT"
+                      ? SUPPLIER_APPLY_SPECIALTY_BRAND_COPY.EQUIPMENT
+                      : SUPPLIER_APPLY_SPECIALTY_BRAND_COPY.INPUTS;
+                  return (
+                    <FormItem>
+                      <FormLabel>{brandCopy.label}</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          value={field.value ?? ""}
+                          disabled={formLocked}
+                          placeholder={brandCopy.placeholder}
+                          maxLength={80}
+                        />
+                      </FormControl>
+                      <p className="text-[11px] text-muted-foreground">
+                        {brandCopy.hint}
+                      </p>
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
               />
             )}
             <FormField

@@ -20,3 +20,15 @@ export class ApiError extends Error {
     this.name = "ApiError";
   }
 }
+
+/** Thrown when fetch fails (offline / DNS / abort) — never treat as logout. */
+export class NetworkError extends Error {
+  constructor(message = "اتصال اینترنت برقرار نیست") {
+    super(message);
+    this.name = "NetworkError";
+  }
+}
+
+export const isNetworkFailure = (error: unknown) =>
+  error instanceof NetworkError ||
+  (typeof navigator !== "undefined" && !navigator.onLine);

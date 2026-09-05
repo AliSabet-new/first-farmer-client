@@ -49,7 +49,7 @@ export const ShortcutItem = ({
         {tileBadge ? (
           <ShortcutTileRingBadge label={tileBadge}>{icon}</ShortcutTileRingBadge>
         ) : (
-          <div className="relative size-9  shrink-0 overflow-hidden rounded-lg">
+          <div className="relative size-9  shrink-0 overflow-hidden rounded-sm">
             <ShortcutIcon iconKey={item.iconKey} alt={item.title} className="object-contain" priority={priority} />
           </div>
         )}

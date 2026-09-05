@@ -4,6 +4,10 @@ import { RiApps2AiFill } from "react-icons/ri";
 import { IoIosChatbubbles } from "react-icons/io";
 
 import type { HubAction, TabItem } from "@/components/mobile-tab-bar/types";
+import {
+  APPLY_SUPPLIER_ICON,
+  PRODUCT_SUPPLIERS_ICON,
+} from "@/features/suppliers/supplier-marketplace-icons";
 
 const INACTIVE_ICON_COLOR = "#64748b";
 const ACTIVE_ICON_COLOR = "#15803d";
@@ -88,7 +92,7 @@ export const DEFAULT_HUB_ACTIONS: HubAction[] = [
     title: "درخواست تأمین",
     description: "نیاز محصول یا نهاده",
     requiresAuth: true,
-    iconSrc: "/icons/product-suppliers.webp",
+    iconSrc: PRODUCT_SUPPLIERS_ICON,
     tone: "sky",
     step: "request-kind",
     disable: true,
@@ -98,7 +102,7 @@ export const DEFAULT_HUB_ACTIONS: HubAction[] = [
     title: "ثبت‌نام تأمین‌کننده",
     description: "محصول، نهاده یا تجهیزات",
     requiresAuth: true,
-    iconSrc: "/icons/apply-suppliers.webp",
+    iconSrc: APPLY_SUPPLIER_ICON,
     tone: "primary",
     step: "apply-kind",
   },

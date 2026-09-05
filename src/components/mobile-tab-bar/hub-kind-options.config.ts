@@ -4,8 +4,12 @@ import {
 } from "@/features/businesses/business-kind";
 
 import {
-  DEFAULT_APPLY_SUPPLIER_ICON,
-  DEFAULT_SUPPLIER_DIRECTORY_ICON,
+  APPLY_EQUIPMENT_SUPPLIER_ICON,
+  APPLY_INPUTS_SUPPLIER_ICON,
+  APPLY_PRODUCT_SUPPLIER_ICON,
+  EQUIPMENT_SUPPLIERS_ICON,
+  INPUTS_SUPPLIERS_ICON,
+  PRODUCT_SUPPLIERS_ICON,
 } from "@/features/suppliers/supplier-marketplace-icons";
 
 import type { HubActionStep } from "@/components/mobile-tab-bar/types";
@@ -26,7 +30,7 @@ export const HUB_KIND_OPTIONS: Record<HubActionStep, HubKindOption[]> = {
       title: "محصول",
       description: "محصول مورد نیازتان",
       href: "/product-suppliers/request",
-      iconSrc: "/icons/product-suppliers.webp",
+      iconSrc: PRODUCT_SUPPLIERS_ICON,
       requiresAuth: true,
     },
     {
@@ -34,7 +38,7 @@ export const HUB_KIND_OPTIONS: Record<HubActionStep, HubKindOption[]> = {
       title: "نهاده",
       description: "نهاده مورد نیازتان",
       href: "/inputs-suppliers/request",
-      iconSrc: "/icons/inputs-suppliers.webp",
+      iconSrc: INPUTS_SUPPLIERS_ICON,
       requiresAuth: true,
     },
     {
@@ -42,7 +46,7 @@ export const HUB_KIND_OPTIONS: Record<HubActionStep, HubKindOption[]> = {
       title: "تجهیزات",
       description: "تجهیزات مورد نیازتان",
       href: "/equipment-suppliers/request",
-      iconSrc: DEFAULT_SUPPLIER_DIRECTORY_ICON,
+      iconSrc: EQUIPMENT_SUPPLIERS_ICON,
       requiresAuth: true,
     },
   ],
@@ -52,7 +56,7 @@ export const HUB_KIND_OPTIONS: Record<HubActionStep, HubKindOption[]> = {
       title: "محصول",
       description: BUSINESS_KIND_SUBTITLES.PRODUCT,
       href: buildApplyKindHref("PRODUCT"),
-      iconSrc: "/icons/apply-product-supplier.webp",
+      iconSrc: APPLY_PRODUCT_SUPPLIER_ICON,
       requiresAuth: true,
     },
     {
@@ -60,7 +64,7 @@ export const HUB_KIND_OPTIONS: Record<HubActionStep, HubKindOption[]> = {
       title: "نهاده",
       description: BUSINESS_KIND_SUBTITLES.INPUTS,
       href: buildApplyKindHref("INPUTS"),
-      iconSrc: "/icons/apply-inputs-supplier.webp",
+      iconSrc: APPLY_INPUTS_SUPPLIER_ICON,
       requiresAuth: true,
     },
     {
@@ -68,7 +72,7 @@ export const HUB_KIND_OPTIONS: Record<HubActionStep, HubKindOption[]> = {
       title: "تجهیزات",
       description: BUSINESS_KIND_SUBTITLES.EQUIPMENT,
       href: buildApplyKindHref("EQUIPMENT"),
-      iconSrc: DEFAULT_APPLY_SUPPLIER_ICON,
+      iconSrc: APPLY_EQUIPMENT_SUPPLIER_ICON,
       requiresAuth: true,
     },
   ],

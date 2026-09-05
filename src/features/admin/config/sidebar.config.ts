@@ -30,6 +30,11 @@ export const adminSidebarConfig: AppSidebarProps = {
           url: "/admin/inputs-marketplace-requests",
           icon: "ShoppingBag",
         },
+        {
+          title: "پیش‌درخواست تجهیزات",
+          url: "/admin/equipment-marketplace-requests",
+          icon: "ShoppingBag",
+        },
       ],
     },
     {
@@ -43,6 +48,11 @@ export const adminSidebarConfig: AppSidebarProps = {
         {
           title: "عضویت نهاده",
           url: "/admin/inputs-applications",
+          icon: "FileText",
+        },
+        {
+          title: "عضویت تجهیزات",
+          url: "/admin/equipment-applications",
           icon: "FileText",
         },
         {

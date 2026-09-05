@@ -64,18 +64,30 @@ export const BlogMagazineFeed = ({ tags, onSelectTag }: BlogMagazineFeedProps) =
     ? latestByTagSlug.get(wideTag.slug) ?? null
     : null;
 
-  const gridTags = useMemo(
-    () =>
-      gridMagazineTags(tags, [newsTag, wideTag].filter(Boolean) as BlogTagApiItem[]),
-    [tags, newsTag, wideTag],
-  );
+  const gridTags = useMemo(() => {
+    // Keep news in the 2-col grid with the other magazine cards (swiper stays too).
+    const reserved = [wideTag].filter(Boolean) as BlogTagApiItem[];
+    const tagsForGrid = gridMagazineTags(tags, reserved);
+    if (!newsTag || reserved.some((tag) => tag.id === newsTag.id)) return tagsForGrid;
+    if (tagsForGrid.some((tag) => tag.id === newsTag.id)) {
+      return [newsTag, ...tagsForGrid.filter((tag) => tag.id !== newsTag.id)];
+    }
+    if ((newsTag.postCount ?? 0) > 0) return [newsTag, ...tagsForGrid];
+    return tagsForGrid;
+  }, [tags, newsTag, wideTag]);
 
   const gridItems = gridTags
     .map((tag) => {
-      const post = latestByTagSlug.get(tag.slug);
+      const fromLatest = latestByTagSlug.get(tag.slug);
+      const post =
+        fromLatest ??
+        (newsTag && tag.id === newsTag.id ? newsPosts[0] ?? null : null);
       return post ? { tag, post } : null;
     })
-    .filter(Boolean) as Array<{ tag: BlogTagApiItem; post: NonNullable<ReturnType<typeof latestByTagSlug.get>> }>;
+    .filter(Boolean) as Array<{
+    tag: BlogTagApiItem;
+    post: NonNullable<ReturnType<typeof latestByTagSlug.get>>;
+  }>;
 
   const newsSectionLoading = newsLoading || spotlightLoading;
   const loading = isLoading || newsSectionLoading;

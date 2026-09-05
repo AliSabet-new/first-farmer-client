@@ -1,5 +1,4 @@
 import type { HubAction } from "@/components/mobile-tab-bar/types";
-import { Building2, ClipboardList, Sprout, Wrench } from "lucide-react";
 
 import type { BusinessKind } from "@/features/businesses/business-kind";
 import {
@@ -8,6 +7,10 @@ import {
   BUSINESS_KIND_SHORT_LABELS,
   BUSINESS_KIND_SUBTITLES,
 } from "@/features/businesses/business-kind";
+import {
+  applySupplierKindIcon,
+  supplierDirectoryIcon,
+} from "@/features/suppliers/supplier-marketplace-icons";
 
 export const getSupplierMarketplaceHubMeta = (kind: BusinessKind) => {
   const short = BUSINESS_KIND_SHORT_LABELS[kind];
@@ -32,7 +35,7 @@ export const getSupplierMarketplaceHubActions = (
       description: `${short} مورد نیازتان را ثبت کنید تا تأمین‌کنندگان پیشنهاد قیمت بدهند`,
       href: businessKindRequestPath(kind),
       requiresAuth: true,
-      icon: <ClipboardList className="size-5" />,
+      iconSrc: supplierDirectoryIcon(kind),
     },
     {
       id: "apply-supplier",
@@ -40,14 +43,7 @@ export const getSupplierMarketplaceHubActions = (
       description: subtitle,
       href: buildApplyKindHref(kind),
       requiresAuth: true,
-      icon:
-        kind === "INPUTS" ? (
-          <Sprout className="size-5" />
-        ) : kind === "EQUIPMENT" ? (
-          <Wrench className="size-5" />
-        ) : (
-          <Building2 className="size-5" />
-        ),
+      iconSrc: applySupplierKindIcon(kind),
     },
   ];
 };
