@@ -523,6 +523,26 @@ export const EQUIPMENT_SUPPLIER_UNIT_OPTIONS: Array<{
   { value: "CARTON", label: "کارتن" },
 ];
 
+/** Pipe, tape, film, and shade products are sold by the meter. */
+export const EQUIPMENT_METER_ACTIVITY_CATEGORIES = new Set<EquipmentActivityCategory>([
+  "PLASTIC_PIPES",
+  "DRIP_SPRINKLER",
+  "NET_SHADE",
+  "GREENHOUSE_NYLON",
+  "COVERING_FILM",
+  "MULCH_FILM",
+]);
+
+export const defaultEquipmentUnitForCategory = (
+  activityCategory?: string | null,
+): PriceUnit =>
+  activityCategory &&
+  EQUIPMENT_METER_ACTIVITY_CATEGORIES.has(
+    activityCategory as EquipmentActivityCategory,
+  )
+    ? "METER"
+    : "UNIT";
+
 export const SUPPLIER_PRODUCT_PERIOD_OPTIONS: Array<{
   value: SupplierCapacityPeriod;
   label: string;

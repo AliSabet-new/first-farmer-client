@@ -20,6 +20,7 @@ import {
 } from "@/components/mobile-fixed-page-header.view";
 import { Image } from "@/components/app-image";
 import {
+  buildBusinessManageHref,
   buildBusinessPublicHref,
   buildSupplierListingDetailHref,
   BUSINESS_KIND_SHORT_LABELS,
@@ -42,6 +43,7 @@ import { ListingDetailShimmer } from "@/features/listing-detail/components/listi
 import { PriceInquirySheet } from "@/features/marketplace/price-inquiry-sheet.view";
 import { supplyRequestCopy } from "@/features/marketplace/components/supply-request-form.shared";
 import { SupplierListingReviews } from "@/features/supplier-listings/components/supplier-listing-reviews.view";
+import { useProfile } from "@/features/profile/api/use-profile.api";
 import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
@@ -74,8 +76,14 @@ export const SupplierListingDetailView = ({
     isLoading,
     isError,
   } = useSupplierListingDetail(kind, listingId, slug);
+  const { data: profile } = useProfile();
   const reviewsResource = supplierListingReviewsResource(kind);
   const [inquiryOpen, setInquiryOpen] = useState(false);
+
+  const isOwnListing =
+    Boolean(profile?.id) &&
+    listing != null &&
+    listing.business.ownerUserId === profile.id;
 
   const cardItem = useMemo(() => {
     if (!listing) return null;
@@ -266,7 +274,9 @@ export const SupplierListingDetailView = ({
             <p className="mt-2 text-[10.5px] leading-5 text-muted-foreground">
               {priceLabel
                 ? "قیمت نهایی بسته به حجم سفارش و شرایط تحویل تعیین می‌شود."
-                : "برای دریافت قیمت روز، از عرضه‌کننده استعلام بگیرید."}
+                : isOwnListing
+                  ? "برای این آگهی قیمت پایه ثبت نشده است."
+                  : "برای دریافت قیمت روز، از عرضه‌کننده استعلام بگیرید."}
             </p>
           </div>
 
@@ -282,28 +292,30 @@ export const SupplierListingDetailView = ({
             </div>
           ) : null}
 
-          <button
-            type="button"
-            onClick={() => setInquiryOpen(true)}
-            className="group flex w-full items-center gap-3 border-t border-border/50 bg-muted/25 px-4 py-3.5 text-right transition active:bg-muted/60"
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <HelpCircle className="size-[1.2rem]" />
-            </span>
-
-            <span className="min-w-0 flex-1">
-              <span className="block text-[12.5px] font-bold text-foreground">
-                استعلام قیمت و موجودی
+          {!isOwnListing ? (
+            <button
+              type="button"
+              onClick={() => setInquiryOpen(true)}
+              className="group flex w-full items-center gap-3 border-t border-border/50 bg-muted/25 px-4 py-3.5 text-right transition active:bg-muted/60"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <HelpCircle className="size-[1.2rem]" />
               </span>
-              <span className="mt-1 block text-[10.5px] leading-4 text-muted-foreground">
-                پرسش مستقیم از عرضه‌کننده، بدون ثبت سفارش
-              </span>
-            </span>
 
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background text-primary ring-1 ring-border/60 transition group-active:bg-primary group-active:text-primary-foreground">
-              <ChevronLeft className="size-3.5" />
-            </span>
-          </button>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[12.5px] font-bold text-foreground">
+                  استعلام قیمت و موجودی
+                </span>
+                <span className="mt-1 block text-[10.5px] leading-4 text-muted-foreground">
+                  پرسش مستقیم از عرضه‌کننده، بدون ثبت سفارش
+                </span>
+              </span>
+
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background text-primary ring-1 ring-border/60 transition group-active:bg-primary group-active:text-primary-foreground">
+                <ChevronLeft className="size-3.5" />
+              </span>
+            </button>
+          ) : null}
         </div>
       </section>
 
@@ -395,27 +407,37 @@ export const SupplierListingDetailView = ({
       />
 
       <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-border/50 bg-background px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <Button
-          className="h-12 w-full rounded-xl text-[14px] font-bold"
-          onClick={() =>
-            navigateToProtectedRoute(
-              buildDirectSupplyRequestHref(slug, cardItem, kind),
-            )
-          }
-        >
-          {copy.bannerCta}
-        </Button>
+        {isOwnListing ? (
+          <Button asChild className="h-12 w-full rounded-xl text-[14px] font-bold">
+            <Link href={buildBusinessManageHref(listing.business.id, kind, "catalog")}>
+              مدیریت در پنل کسب‌وکار
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            className="h-12 w-full rounded-xl text-[14px] font-bold"
+            onClick={() =>
+              navigateToProtectedRoute(
+                buildDirectSupplyRequestHref(slug, cardItem, kind),
+              )
+            }
+          >
+            {copy.bannerCta}
+          </Button>
+        )}
       </footer>
 
-      <PriceInquirySheet
-        open={inquiryOpen}
-        onOpenChange={setInquiryOpen}
-        product={cardItem}
-        businessSlug={slug}
-        businessName={listing.business.name}
-        businessId={listing.business.id}
-        stack={kind}
-      />
+      {!isOwnListing ? (
+        <PriceInquirySheet
+          open={inquiryOpen}
+          onOpenChange={setInquiryOpen}
+          product={cardItem}
+          businessSlug={slug}
+          businessName={listing.business.name}
+          businessId={listing.business.id}
+          stack={kind}
+        />
+      ) : null}
     </div>
   );
 };

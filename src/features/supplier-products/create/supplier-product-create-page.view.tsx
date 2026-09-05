@@ -58,6 +58,7 @@ import {
   EQUIPMENT_SUPPLIER_UNIT_OPTIONS,
   type CreateSupplierProductFormValues,
   type CreateSupplierProductStepId,
+  defaultEquipmentUnitForCategory,
 } from "@/features/supplier-products/create/api/create-supplier-product.schema";
 import { CatalogListingSpecFields } from "@/features/supplier-products/create/components/catalog-listing-spec-fields.view";
 import { useCreateSupplierProduct } from "@/features/supplier-products/create/api/use-create-supplier-product.api";
@@ -508,12 +509,32 @@ export const SupplierProductCreatePageView = ({
                     kind={kind}
                     activityCategory={form.watch("activityCategory")}
                     disabled={isPending}
-                    onActivityChange={(value) =>
+                    onActivityChange={(value) => {
                       form.setValue("activityCategory", value, {
                         shouldValidate: true,
                         shouldDirty: true,
-                      })
-                    }
+                      });
+                      if (kind === "EQUIPMENT") {
+                        const nextUnit = defaultEquipmentUnitForCategory(value);
+                        const currentUnit = form.getValues("priceUnit");
+                        // Only auto-switch when still on the opposite default (UNIT ↔ METER).
+                        if (
+                          currentUnit === "UNIT" ||
+                          currentUnit === "METER" ||
+                          !currentUnit
+                        ) {
+                          form.setValue("priceUnit", nextUnit, {
+                            shouldDirty: true,
+                          });
+                          form.setValue("minOrderUnit", nextUnit, {
+                            shouldDirty: true,
+                          });
+                          form.setValue("capacityUnit", nextUnit, {
+                            shouldDirty: true,
+                          });
+                        }
+                      }
+                    }}
                   />
                   {form.formState.errors.activityCategory ? (
                     <p className="text-sm font-medium text-destructive">
