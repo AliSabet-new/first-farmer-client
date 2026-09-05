@@ -211,6 +211,8 @@ export const EMPTY_EQUIPMENT_SPECS = {
   capacityTon: "",
   diameterM: "",
   heightM: "",
+  thicknessMicron: "",
+  color: "",
 };
 
 export type EquipmentListingSpecs = typeof EMPTY_EQUIPMENT_SPECS;
@@ -232,6 +234,9 @@ export const EQUIPMENT_SPEC_KEYS: Record<
   GREENHOUSE_STRUCTURE: ["structureType", "spanWidth", "bayLength", "coverType"],
   GREENHOUSE_EQUIPMENT: ["equipmentType", "capacity", "spec"],
   NET_SHADE: ["shadePercent", "widthM", "material", "uvRating"],
+  GREENHOUSE_NYLON: ["thicknessMicron", "widthM", "lengthM", "material", "uvRating"],
+  COVERING_FILM: ["thicknessMicron", "widthM", "lengthM", "material", "uvRating"],
+  MULCH_FILM: ["thicknessMicron", "widthM", "lengthM", "material", "color"],
   HAND_TOOLS: ["toolType", "material", "spec"],
   SPARE_PARTS: ["partNumber", "oemCompatible", "modelFit"],
   TIRES_TRACKS: ["size", "plyRating", "treadType", "loadIndex"],
@@ -295,6 +300,8 @@ export const EQUIPMENT_SPEC_FIELD_META: Record<
   capacityTon: { label: "ظرفیت (تن)", placeholder: "مثلاً ۵۰" },
   diameterM: { label: "قطر (متر)", placeholder: "مثلاً ۴" },
   heightM: { label: "ارتفاع (متر)", placeholder: "مثلاً ۱۲" },
+  thicknessMicron: { label: "ضخامت (میکرون)", placeholder: "مثلاً ۲۰۰" },
+  color: { label: "رنگ", placeholder: "مثلاً مشکی، شفاف، سفید" },
 };
 
 export const pickEquipmentSpecs = (

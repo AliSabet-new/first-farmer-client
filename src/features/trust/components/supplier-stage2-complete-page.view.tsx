@@ -131,16 +131,16 @@ export const SupplierStage2CompletePageView = ({
   );
 
   const prefillShared = useMemo((): SharedSpecialtyState => {
-    const draft = readSpecialtyDraft(businessId);
+    const draft = readSpecialtyDraft(businessId, kind);
     return buildPrefillShared(trust, child, draft?.shared);
-  }, [trust, child, businessId]);
+  }, [trust, child, businessId, kind]);
 
   const shared = prefillShared;
 
   const prefillByRole = useMemo(() => {
-    const draft = readSpecialtyDraft(businessId);
+    const draft = readSpecialtyDraft(businessId, kind);
     return buildPrefillByRole(trust, roleSteps, draft?.byRole);
-  }, [trust, roleSteps, businessId]);
+  }, [trust, roleSteps, businessId, kind]);
 
   const [byRoleOverride, setByRoleOverride] = useState<Record<
     string,
@@ -216,7 +216,7 @@ export const SupplierStage2CompletePageView = ({
       },
       {
         onSuccess: () => {
-          clearSpecialtyDraft(businessId);
+          clearSpecialtyDraft(businessId, kind);
           setSubmitted(true);
         },
       },
@@ -252,7 +252,7 @@ export const SupplierStage2CompletePageView = ({
           {TRUST_LEVEL_LABELS[TRUST_LEVEL.VERIFIED]} است.
         </p>
         <Button asChild className="w-full">
-          <Link href={`/profile/business/${businessId}`}>مدیریت کسب‌وکار</Link>
+            <Link href={manageHref}>مدیریت کسب‌وکار</Link>
         </Button>
       </div>
     );
@@ -290,7 +290,7 @@ export const SupplierStage2CompletePageView = ({
             </li>
           </ol>
           <Button asChild className="mt-6 w-full rounded-2xl">
-            <Link href={`/profile/business/${businessId}`}>
+            <Link href={manageHref}>
               بازگشت به مدیریت کسب‌وکار
             </Link>
           </Button>
@@ -305,7 +305,7 @@ export const SupplierStage2CompletePageView = ({
       dir="rtl"
     >
       <MobileFixedPageHeader
-        title="تکمیل اطلاعات تأمین‌کننده"
+        title={trust?.specialtyForm?.title ?? "تکمیل اطلاعات تأمین‌کننده"}
         subtitle={`مرحله ${(stepIndex + 1).toLocaleString("fa-IR")} از ${STAGE2_STEPS.length.toLocaleString("fa-IR")} · ${currentStep.label}`}
         onBack={() => void goToPreviousStep()}
         borderClassName="border-emerald-100/80"
@@ -550,7 +550,11 @@ export const SupplierStage2CompletePageView = ({
                 {shared.mainProducts.length > 0 ? (
                   <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
                     <span className="shrink-0 text-muted-foreground">
-                      محصولات
+                      {kind === "EQUIPMENT"
+                        ? "تجهیزات"
+                        : kind === "INPUTS"
+                          ? "نهاده‌ها"
+                          : "محصولات"}
                     </span>
                     <span className="text-left font-semibold">
                       {shared.mainProducts.join("، ")}

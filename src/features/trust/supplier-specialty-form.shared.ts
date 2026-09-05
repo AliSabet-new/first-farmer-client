@@ -63,18 +63,21 @@ export const isRoleFieldFilled = (
   return value != null && String(value).trim() !== "";
 };
 
-export const specialtyDraftKey = (businessId: number) =>
-  `supplier-specialty-draft-${businessId}`;
+export const specialtyDraftKey = (businessId: number, kind?: string) =>
+  `supplier-specialty-draft-${businessId}${kind ? `-${kind}` : ""}`;
 
 export type SpecialtyDraft = {
   shared?: SharedSpecialtyState;
   byRole?: Record<string, Record<string, unknown>>;
 };
 
-export const readSpecialtyDraft = (businessId: number): SpecialtyDraft | null => {
+export const readSpecialtyDraft = (
+  businessId: number,
+  kind?: string,
+): SpecialtyDraft | null => {
   if (typeof window === "undefined") return null;
   try {
-    const raw = sessionStorage.getItem(specialtyDraftKey(businessId));
+    const raw = sessionStorage.getItem(specialtyDraftKey(businessId, kind));
     if (!raw) return null;
     return JSON.parse(raw) as SpecialtyDraft;
   } catch {
@@ -82,18 +85,25 @@ export const readSpecialtyDraft = (businessId: number): SpecialtyDraft | null =>
   }
 };
 
-export const writeSpecialtyDraft = (businessId: number, draft: SpecialtyDraft) => {
+export const writeSpecialtyDraft = (
+  businessId: number,
+  draft: SpecialtyDraft,
+  kind?: string,
+) => {
   if (typeof window === "undefined") return;
   try {
-    sessionStorage.setItem(specialtyDraftKey(businessId), JSON.stringify(draft));
+    sessionStorage.setItem(
+      specialtyDraftKey(businessId, kind),
+      JSON.stringify(draft),
+    );
   } catch {
     // ignore quota errors
   }
 };
 
-export const clearSpecialtyDraft = (businessId: number) => {
+export const clearSpecialtyDraft = (businessId: number, kind?: string) => {
   if (typeof window === "undefined") return;
-  sessionStorage.removeItem(specialtyDraftKey(businessId));
+  sessionStorage.removeItem(specialtyDraftKey(businessId, kind));
 };
 
 export const buildPrefillShared = (

@@ -205,6 +205,9 @@ export const EQUIPMENT_ACTIVITY_CATEGORIES = [
   "GREENHOUSE_STRUCTURE",
   "GREENHOUSE_EQUIPMENT",
   "NET_SHADE",
+  "GREENHOUSE_NYLON",
+  "COVERING_FILM",
+  "MULCH_FILM",
   "HAND_TOOLS",
   "SPARE_PARTS",
   "TIRES_TRACKS",
@@ -219,7 +222,7 @@ export const EQUIPMENT_ACTIVITY_CATEGORY_LABELS: Record<
   EquipmentActivityCategory,
   string
 > = {
-  PLASTIC_PIPES: "لوله و اتصالات پلاستیکی",
+  PLASTIC_PIPES: "لوله و نوار و اتصالات آبیاری",
   IRRIGATION_PUMPS: "پمپ و موتور پمپ آبیاری",
   VALVES_FITTINGS: "شیرآلات و اتصالات",
   DRIP_SPRINKLER: "قطره‌ای و بارانی",
@@ -232,6 +235,9 @@ export const EQUIPMENT_ACTIVITY_CATEGORY_LABELS: Record<
   GREENHOUSE_STRUCTURE: "سازه گلخانه",
   GREENHOUSE_EQUIPMENT: "تجهیزات گلخانه",
   NET_SHADE: "شبکه و سایبان",
+  GREENHOUSE_NYLON: "نایلون گلخانه",
+  COVERING_FILM: "پلاستیک پوششی",
+  MULCH_FILM: "پلاستیک مالچ",
   HAND_TOOLS: "ابزار و دستگاه کوچک",
   SPARE_PARTS: "قطعات یدکی",
   TIRES_TRACKS: "لاستیک و زنجیر",
@@ -266,6 +272,10 @@ export const EQUIPMENT_ACTIVITY_CATEGORY_GROUPS: Array<{
   {
     title: "گلخانه و سایبان",
     categories: ["GREENHOUSE_STRUCTURE", "GREENHOUSE_EQUIPMENT", "NET_SHADE"],
+  },
+  {
+    title: "پوشش‌های پلاستیکی",
+    categories: ["GREENHOUSE_NYLON", "COVERING_FILM", "MULCH_FILM"],
   },
   {
     title: "ابزار و قطعات",
