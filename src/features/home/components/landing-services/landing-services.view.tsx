@@ -6,9 +6,19 @@ import { ApplyCategorySheet } from "@/features/businesses/components/apply-categ
 import { ShortcutItem } from "@/features/home/components/landing-shortcut/components/shortcut-item";
 import { resolveLandingServiceItems } from "@/features/home/components/landing-shortcut/landing-services-items";
 
+type SheetKind = "apply" | "apply-service";
+
+const sheetForAction = (
+  action?: "apply-kind" | "apply-service-category" | "browse-service-category",
+): SheetKind | null => {
+  if (action === "apply-kind") return "apply";
+  if (action === "apply-service-category") return "apply-service";
+  return null;
+};
+
 export const LandingServices = () => {
   const items = resolveLandingServiceItems();
-  const [sheet, setSheet] = useState<"apply" | null>(null);
+  const [sheet, setSheet] = useState<SheetKind | null>(null);
 
   return (
     <section aria-label="دسترسی سریع" className="mx-auto w-full max-w-md">
@@ -21,7 +31,12 @@ export const LandingServices = () => {
             priority={index === 0}
             disable={item.disable}
             onSelect={
-              item.action === "apply-kind" ? () => setSheet("apply") : undefined
+              item.action
+                ? () => {
+                    const next = sheetForAction(item.action);
+                    if (next) setSheet(next);
+                  }
+                : undefined
             }
           />
         ))}
@@ -30,6 +45,11 @@ export const LandingServices = () => {
         open={sheet === "apply"}
         onOpenChange={(open) => setSheet(open ? "apply" : null)}
         step="apply-kind"
+      />
+      <ApplyCategorySheet
+        open={sheet === "apply-service"}
+        onOpenChange={(open) => setSheet(open ? "apply-service" : null)}
+        step="apply-service-category"
       />
     </section>
   );

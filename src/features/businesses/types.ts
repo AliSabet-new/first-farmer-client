@@ -112,13 +112,18 @@ export type BusinessKindPayload = {
   capacityPeriod?: string | null;
   yearsOfExperience?: number | null;
   interestTags?: string[];
+  /** SERVICE applications */
+  categories?: string[];
+  defaultServiceRadiusKm?: number | null;
+  presenceSharingEnabled?: boolean;
+  specialtyPayload?: Record<string, unknown>;
 };
 
 export type SupplierApplication = {
   id: number;
   userId: number;
   status: SupplierApplicationStatus;
-  kind?: BusinessKind;
+  kind?: BusinessKind | "SERVICE";
   kindPayload?: BusinessKindPayload | null;
   applicationCategory?: SupplierApplicationCategory;
   displayName: string;
@@ -535,11 +540,27 @@ export type BusinessShell = {
   updatedAt?: string;
 };
 
+/** SERVICE stack child on GET /me/business (Phase 0 service providers). */
+export type ServiceBusinessHubProfile = BusinessChildProfile & {
+  categories: Array<"DRONE" | "COMBINE" | "LAB" | string>;
+  presenceSharingEnabled?: boolean;
+  specialtyPayload?: Record<string, unknown>;
+  defaultServiceRadiusKm?: number | null;
+  categoryMeta?: Array<{
+    id: string;
+    slug: string;
+    labelFa: string;
+    locationPolicy?: string;
+    supportsLivePresence?: boolean;
+  }>;
+};
+
 export type MyBusinessHub = {
   business: BusinessShell | null;
   product: BusinessChildProfile | null;
   inputs: BusinessChildProfile | null;
   equipment: BusinessChildProfile | null;
+  service: ServiceBusinessHubProfile | null;
 };
 
 export type MarketplaceRequest = {

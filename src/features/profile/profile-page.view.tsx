@@ -15,6 +15,7 @@ import {
   LogOut,
   Mail,
   MapPin,
+  Megaphone,
   Package,
   Plus,
   Receipt,
@@ -37,6 +38,7 @@ import {
   type BusinessKind,
 } from "@/features/businesses/business-kind";
 import type { SupplierApplication } from "@/features/businesses/types";
+import { serviceJobsPath } from "@/features/service-providers/service-providers.routes";
 import {
   useProfile,
   useProfileBadges,
@@ -460,6 +462,12 @@ export const ProfilePageView = () => {
             title="درخواست‌های من"
             subtitle="درخواست‌های تأمین ارسال‌شده"
             href="/profile/requests"
+          />
+          <MenuItem
+            icon={<Megaphone size={18} />}
+            title="درخواست‌های خدمت"
+            subtitle="پهپاد، کمباین و آزمایشگاه"
+            href={serviceJobsPath("mine")}
           />
           <MenuItem
             icon={<Receipt size={18} />}

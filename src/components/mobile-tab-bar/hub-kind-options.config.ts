@@ -2,6 +2,13 @@ import {
   BUSINESS_KIND_SUBTITLES,
   buildApplyKindHref,
 } from "@/features/businesses/business-kind";
+import { SERVICE_CATEGORY_PHASE0_LIST } from "@/features/service-providers/service-category.registry";
+import { resolveServiceDefaultBrowseHref } from "@/features/service-providers/service-providers.routes";
+import {
+  SERVICE_COMBINE_ICON,
+  SERVICE_DRONE_ICON,
+  SERVICE_LAB_ICON,
+} from "@/features/service-providers/service-providers.icons";
 
 import {
   APPLY_EQUIPMENT_SUPPLIER_ICON,
@@ -22,6 +29,32 @@ export type HubKindOption = {
   iconSrc: string;
   requiresAuth?: boolean;
 };
+
+const SERVICE_CATEGORY_ICON: Record<string, string> = {
+  DRONE: SERVICE_DRONE_ICON,
+  COMBINE: SERVICE_COMBINE_ICON,
+  LAB: SERVICE_LAB_ICON,
+};
+
+const serviceCategoryBrowseOptions = (): HubKindOption[] =>
+  SERVICE_CATEGORY_PHASE0_LIST.map((item) => ({
+    id: `browse-service-${item.slug}`,
+    title: item.shortLabelFa,
+    description: `${item.labelFa} · ${item.mapBadgeFa}`,
+    href: resolveServiceDefaultBrowseHref(item.slug),
+    iconSrc: SERVICE_CATEGORY_ICON[item.id] ?? SERVICE_DRONE_ICON,
+    requiresAuth: false,
+  }));
+
+const serviceCategoryApplyOptions = (): HubKindOption[] =>
+  SERVICE_CATEGORY_PHASE0_LIST.map((item) => ({
+    id: `apply-service-${item.slug}`,
+    title: item.shortLabelFa,
+    description: `${item.labelFa} · ${item.mapBadgeFa}`,
+    href: item.applyHref,
+    iconSrc: SERVICE_CATEGORY_ICON[item.id] ?? SERVICE_DRONE_ICON,
+    requiresAuth: true,
+  }));
 
 export const HUB_KIND_OPTIONS: Record<HubActionStep, HubKindOption[]> = {
   "request-kind": [
@@ -76,6 +109,8 @@ export const HUB_KIND_OPTIONS: Record<HubActionStep, HubKindOption[]> = {
       requiresAuth: true,
     },
   ],
+  "apply-service-category": serviceCategoryApplyOptions(),
+  "browse-service-category": serviceCategoryBrowseOptions(),
 };
 
 export const HUB_KIND_STEP_META: Record<
@@ -88,6 +123,14 @@ export const HUB_KIND_STEP_META: Record<
   },
   "apply-kind": {
     title: "ثبت‌نام تأمین‌کننده",
+    description: "یکی را انتخاب کنید",
+  },
+  "apply-service-category": {
+    title: "ثبت‌نام خدمات‌دهنده",
+    description: "یکی را انتخاب کنید",
+  },
+  "browse-service-category": {
+    title: "خدمات‌دهندگان",
     description: "یکی را انتخاب کنید",
   },
 };

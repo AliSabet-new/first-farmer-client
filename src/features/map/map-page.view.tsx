@@ -42,6 +42,7 @@ import {
   IRAN_MAX_ZOOM,
   IRAN_MIN_ZOOM,
   MAP_ON_PRIMARY,
+  MAP_PAGE_DEFAULT_LAYER_ID,
   MAP_PRIMARY,
   MAP_PRIMARY_DEEP,
   MAP_PRIMARY_SOFT,
@@ -79,9 +80,9 @@ const MAP_LAYER_OPTIONS = [
   "outdoors",
 ] as const satisfies readonly MapBaseStyleId[];
 
-/** Default matches avalkeshavarz-4 main map (`standard` = Mapbox streets). */
+/** Default matches main `/map` (shared with service / equipment maps). */
 const mapLayerParser = parseAsStringEnum<MapBaseStyleId>([...MAP_LAYER_OPTIONS])
-  .withDefault("openstreet")
+  .withDefault(MAP_PAGE_DEFAULT_LAYER_ID)
   .withOptions({ history: "replace", shallow: true });
 
 const markerKey = (item: Pick<MapMarkerItem, "kind" | "id">) =>

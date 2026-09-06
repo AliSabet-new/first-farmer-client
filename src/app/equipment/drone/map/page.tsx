@@ -1,11 +1,5 @@
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import { EquipmentMapPageView } from "@/features/equipment";
-
-export default function EquipmentDroneMapPage() {
-  return (
-    <Suspense fallback={null}>
-      <EquipmentMapPageView kind="DRONE" />
-    </Suspense>
-  );
+export default function LegacyEquipmentDroneMapRedirect() {
+  redirect("/services/drone/map");
 }

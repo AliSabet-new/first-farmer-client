@@ -440,7 +440,13 @@ export const AdminSupplierApplicationsPage = ({
             <InfoRow label="متقاضی" value={detail.displayName} />
             <InfoRow
               label="نوع خدمت"
-              value={BUSINESS_KIND_LABELS[detail.kind ?? kind]}
+              value={
+                detail.kind === "SERVICE"
+                  ? "خدمات‌دهنده"
+                  : BUSINESS_KIND_LABELS[
+                      (detail.kind ?? kind) as BusinessKind
+                    ]
+              }
             />
             <InfoRow label="تماس" value={detail.contactPhone} />
             {detail.contactEmail ? <InfoRow label="ایمیل" value={detail.contactEmail} /> : null}

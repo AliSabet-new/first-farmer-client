@@ -24,6 +24,7 @@ export const useMyBusinessHub = (enabled = true) => {
           product: null,
           inputs: null,
           equipment: null,
+          service: null,
         }
       );
     },

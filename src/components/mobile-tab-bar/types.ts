@@ -13,7 +13,11 @@ export interface TabItem {
 
 export type HubActionTone = "emerald" | "amber" | "sky" | "primary";
 
-export type HubActionStep = "apply-kind" | "request-kind";
+export type HubActionStep =
+  | "apply-kind"
+  | "request-kind"
+  | "apply-service-category"
+  | "browse-service-category";
 
 export interface HubAction {
   id: string;
@@ -59,4 +63,3 @@ export interface CreateHubSheetProps {
   title: string;
   description: string;
 }
-

@@ -1,11 +1,5 @@
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import { EquipmentMapPageView } from "@/features/equipment";
-
-export default function EquipmentCombineMapPage() {
-  return (
-    <Suspense fallback={null}>
-      <EquipmentMapPageView kind="COMBINE" />
-    </Suspense>
-  );
+export default function LegacyEquipmentCombineMapRedirect() {
+  redirect("/services/combine/map");
 }

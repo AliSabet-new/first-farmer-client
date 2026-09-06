@@ -19,7 +19,8 @@ export type LandingShortcutIconKey =
   | "applyEquipmentSupplier"
   | "equipmentSuppliers"
   | "equipmentDrone"
-  | "equipmentCombine";
+  | "equipmentCombine"
+  | "equipmentLab";
 
 export type LandingShortcutItem = {
   id: string;
@@ -32,8 +33,8 @@ export type LandingShortcutItem = {
   badgeLabel?: string | null;
   /** Disable the item */
   disable?: boolean;
-  /** Open a PRODUCT / INPUTS apply drawer instead of navigating. */
-  action?: "apply-kind";
+  /** Open category drawers instead of navigating to a choice page. */
+  action?: "apply-kind" | "apply-service-category" | "browse-service-category";
 };
 
 export type LandingShortcutSection = {
@@ -75,6 +76,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     action: "apply-kind",
     badgeLabel: "جدید",
   },
+ 
   {
     id: "product-suppliers",
     title: "تأمین‌کننده محصول   ",
@@ -98,5 +100,35 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     iconKey: "equipmentSuppliers",
     badgeLabel: "به زودی",
     disable: true,
+  },
+
+  {
+    id: "apply-service-provider",
+    title: "ثبت‌نام خدمات‌دهنده",
+    href: "/service-providers/apply-intro",
+    iconKey: "applySupplier",
+    action: "apply-service-category",
+    badgeLabel: "جدید",
+  },
+  {
+    id: "service-drone",
+    title: "پهپاد",
+    href: "/services/drone/map",
+    iconKey: "equipmentDrone",
+    badgeLabel: "جدید",
+  },
+  {
+    id: "service-combine",
+    title: "کمباین",
+    href: "/services/combine/map",
+    iconKey: "equipmentCombine",
+    badgeLabel: "جدید",
+  },
+  {
+    id: "service-lab",
+    title: "آزمایشگاه",
+    href: "/services/lab",
+    iconKey: "equipmentLab",
+    badgeLabel: "جدید",
   },
 ];

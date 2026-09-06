@@ -34,6 +34,13 @@ import {
   resolveKindTradeName,
   type BusinessKind,
 } from "@/features/businesses/business-kind";
+import {
+  serviceJobsPath,
+  serviceManageOfferingsPath,
+  serviceManagePresencePath,
+} from "@/features/service-providers/service-providers.routes";
+import { SERVICE_CATEGORY_CONFIG } from "@/features/service-providers/service-category.registry";
+import { isServiceCategoryPhase0 } from "@/features/service-providers/service-category.registry";
 import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
 import { AdminApprovalBadge } from "@/features/admin/components/admin-status-badges";
 import type {
@@ -86,12 +93,13 @@ export const ProfileBusinessPageView = () => {
 
   const blockedKinds = useMemo(() => {
     const blocked = new Set<BusinessKind>();
-    for (const app of applications) {
-      const kind = (app.kind ?? "PRODUCT") as BusinessKind;
+    for (const application of applications) {
+      if (application.kind === "SERVICE") continue;
+      const kind = (application.kind ?? "PRODUCT") as BusinessKind;
       if (
-        app.status === "PENDING" ||
-        app.status === "APPROVED" ||
-        app.status === "DRAFT"
+        application.status === "PENDING" ||
+        application.status === "APPROVED" ||
+        application.status === "DRAFT"
       ) {
         blocked.add(kind);
       }
@@ -192,6 +200,42 @@ export const ProfileBusinessPageView = () => {
                 />
               );
             })}
+          </MenuSection>
+        ) : null}
+
+        {hub?.service?.status === "ACTIVE" ? (
+          <MenuSection title="خدمات‌دهنده">
+            <MenuRow
+              icon={<Store size={18} />}
+              title={hub.service.name?.trim() || "پروفایل خدمات"}
+              subtitle={
+                (hub.service.categories ?? [])
+                  .map((id) =>
+                    isServiceCategoryPhase0(id)
+                      ? SERVICE_CATEGORY_CONFIG[id].shortLabelFa
+                      : id,
+                  )
+                  .join(" · ") || "خدمات‌دهنده"
+              }
+              href={serviceManageOfferingsPath(hub.service.businessId)}
+            />
+            {(hub.service.categories ?? []).some((id) => {
+              if (!isServiceCategoryPhase0(id)) return false;
+              return SERVICE_CATEGORY_CONFIG[id].supportsLivePresence;
+            }) ? (
+              <MenuRow
+                icon={<ClipboardList size={18} />}
+                title="حضور روی نقشه"
+                subtitle="اشتراک موقعیت زنده"
+                href={serviceManagePresencePath(hub.service.businessId)}
+              />
+            ) : null}
+            <MenuRow
+              icon={<Receipt size={18} />}
+              title="درخواست‌های ورودی"
+              subtitle="پیشنهاد قیمت برای درخواست‌های خدمت"
+              href={serviceJobsPath("incoming")}
+            />
           </MenuSection>
         ) : null}
 

@@ -42,7 +42,8 @@ export type ApplyKindOption = {
 
 export const buildApplyHref = (category: "SUPPLIER" | "DRONE" | "COMBINE") => {
   if (category === "SUPPLIER") return buildApplyKindHref("PRODUCT");
-  return `/suppliers/apply?category=${category}&equipment=${category}`;
+  if (category === "DRONE") return "/services/drone/apply";
+  return "/services/combine/apply";
 };
 
 /** @deprecated Use `step="apply-kind"` on ApplyCategorySheet for the hub-aligned drawer. */

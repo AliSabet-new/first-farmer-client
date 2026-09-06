@@ -36,6 +36,7 @@ const ICONS: Record<LandingShortcutIconKey, string> = {
   equipmentSuppliers: EQUIPMENT_SUPPLIERS_ICON,
   equipmentDrone: DRONE_ICON_SRC,
   equipmentCombine: COMBINE_ICON_SRC,
+  equipmentLab: "/icons/analytics.png",
 };
 
 /** Line-art icons ship with heavy in-file padding; scale up to match photo tiles. */

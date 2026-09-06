@@ -8,6 +8,8 @@ import {
   APPLY_SUPPLIER_ICON,
   PRODUCT_SUPPLIERS_ICON,
 } from "@/features/suppliers/supplier-marketplace-icons";
+import { APPLY_SERVICE_PROVIDER_ICON } from "@/features/service-providers/service-providers.icons";
+import { SERVICE_PROVIDERS_APPLY_INTRO_PATH } from "@/features/service-providers/service-providers.routes";
 
 const INACTIVE_ICON_COLOR = "#64748b";
 const ACTIVE_ICON_COLOR = "#15803d";
@@ -106,15 +108,26 @@ export const DEFAULT_HUB_ACTIONS: HubAction[] = [
     tone: "primary",
     step: "apply-kind",
   },
+  {
+    id: "apply-service-provider",
+    title: "ثبت‌نام خدمات‌دهنده",
+    description: "پهپاد، کمباین یا آزمایشگاه",
+    requiresAuth: true,
+    iconSrc: APPLY_SERVICE_PROVIDER_ICON,
+    tone: "sky",
+    step: "apply-service-category",
+    authRedirectHref: SERVICE_PROVIDERS_APPLY_INTRO_PATH,
+  },
 ];
 
 export const MOBILE_TAB_BAR_DEFAULTS = {
   fabLabel: "ثبت",
   fabIconSrc: "/icons/192.png",
-  fabAriaLabel: "ثبت محصول، آگهی، درخواست تأمین یا عضویت تأمین‌کننده",
-  hubTitle: "فروش و تأمین",
+  fabAriaLabel:
+    "ثبت محصول، آگهی، درخواست تأمین، عضویت تأمین‌کننده یا خدمات‌دهنده",
+  hubTitle: "فروش، تأمین و خدمات",
   hubDescription:
-    "محصول یا آگهی عرضه کنید، درخواست تأمین بدهید یا تأمین‌کننده شوید",
+    "محصول یا آگهی عرضه کنید، تأمین‌کننده شوید یا خدمات‌دهنده ثبت‌نام کنید",
   hubQueryKey: "hub",
   maxWidth: "max-w-md",
 

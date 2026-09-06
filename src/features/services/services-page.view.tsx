@@ -23,11 +23,16 @@ import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 export const ServicesPageView = () => {
   const { featuredItems, otherItems, isFeaturedLoading } = useServicesPageData();
   const { resolveDisabled } = useComingSoonServiceDisabled();
-  const [sheet, setSheet] = useState<"apply" | null>(null);
+  const [sheet, setSheet] = useState<"apply" | "apply-service" | null>(null);
 
   const handleProtectedNav = (href: string, disabled?: boolean) => {
     if (resolveDisabled(disabled)) return;
     navigateToProtectedRoute(href);
+  };
+
+  const openSheetForAction = (action?: string) => {
+    if (action === "apply-kind") setSheet("apply");
+    else if (action === "apply-service-category") setSheet("apply-service");
   };
 
   return (
@@ -56,8 +61,8 @@ export const ServicesPageView = () => {
                     featured
                     showCount
                     onSelect={
-                      item.action === "apply-kind"
-                        ? () => setSheet("apply")
+                      item.action
+                        ? () => openSheetForAction(item.action)
                         : undefined
                     }
                   />
@@ -77,8 +82,8 @@ export const ServicesPageView = () => {
                     item={item}
                     showCount
                     onSelect={
-                      item.action === "apply-kind"
-                        ? () => setSheet("apply")
+                      item.action
+                        ? () => openSheetForAction(item.action)
                         : undefined
                     }
                   />
@@ -106,7 +111,9 @@ export const ServicesPageView = () => {
                 onClick={() =>
                   action.id === "apply-supplier"
                     ? setSheet("apply")
-                    : handleProtectedNav(action.href, action.disable)
+                    : action.id === "apply-service-provider"
+                      ? setSheet("apply-service")
+                      : handleProtectedNav(action.href, action.disable)
                 }
               />
             ))}
@@ -136,6 +143,11 @@ export const ServicesPageView = () => {
         open={sheet === "apply"}
         onOpenChange={(open) => setSheet(open ? "apply" : null)}
         step="apply-kind"
+      />
+      <ApplyCategorySheet
+        open={sheet === "apply-service"}
+        onOpenChange={(open) => setSheet(open ? "apply-service" : null)}
+        step="apply-service-category"
       />
 
       <MobileTabBarWithSuspense />

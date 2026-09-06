@@ -211,6 +211,22 @@ export const api = {
       opts,
     ),
 
+  put: <T = unknown, TBody = unknown>(
+    path: string,
+    opts: JsonRequestOptions<TBody> = {},
+  ) =>
+    request<T>(
+      "PUT",
+      path,
+      opts.body !== undefined
+        ? {
+            body: JSON.stringify(opts.body),
+            headers: { "Content-Type": "application/json" },
+          }
+        : {},
+      opts,
+    ),
+
   delete: <T = unknown, TBody = unknown>(
     path: string,
     opts: JsonRequestOptions<TBody> = {},

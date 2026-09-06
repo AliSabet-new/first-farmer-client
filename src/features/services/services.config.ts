@@ -11,11 +11,13 @@ import {
 } from "lucide-react";
 
 import { APPLY_SUPPLIER_ICON } from "@/features/suppliers/supplier-marketplace-icons";
+import { APPLY_SERVICE_PROVIDER_ICON } from "@/features/service-providers/service-providers.icons";
+import {
+  SERVICE_PROVIDERS_APPLY_INTRO_PATH,
+} from "@/features/service-providers/service-providers.routes";
 
 export const COMING_SOON_SERVICE_HREFS = new Set([
   "/equipment/new",
-  "/equipment/drone",
-  "/equipment/combine",
 ]);
 
 export const isComingSoonService = (href: string) =>
@@ -54,6 +56,35 @@ export const SERVICES_QUICK_ACTIONS: ServicesQuickAction[] = [
     href: "/suppliers/apply-intro",
     iconSrc: APPLY_SUPPLIER_ICON,
     requiresAuth: true,
+  },
+  {
+    id: "apply-service-provider",
+    title: "ثبت‌نام خدمات‌دهنده",
+    subtitle: "پهپاد، کمباین یا آزمایشگاه — بدون فروش کالا",
+    href: SERVICE_PROVIDERS_APPLY_INTRO_PATH,
+    iconSrc: APPLY_SERVICE_PROVIDER_ICON,
+    requiresAuth: true,
+  },
+  {
+    id: "service-drone",
+    title: "پهپاد / سم‌پاشی",
+    subtitle: "نقشه زنده خدمات‌دهندگان پهپاد",
+    href: "/services/drone/map",
+    icon: MapPinned,
+  },
+  {
+    id: "service-combine",
+    title: "کمباین",
+    subtitle: "نقشه زنده خدمات‌دهندگان کمباین",
+    href: "/services/combine/map",
+    icon: MapPinned,
+  },
+  {
+    id: "service-lab",
+    title: "آزمایشگاه",
+    subtitle: "فهرست مراکز آزمایشگاهی",
+    href: "/services/lab",
+    icon: BarChart3,
   },
   {
     id: "new-product",

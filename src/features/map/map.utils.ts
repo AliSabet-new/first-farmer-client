@@ -112,12 +112,6 @@ const openStreetMap = rasterStyle(
   "© OpenStreetMap contributors",
 );
 
-/**
- * Default basemap — matches avalkeshavarz-4 main map (`standard`).
- * Used by create forms, equipment map, and product maps.
- */
-export const DEFAULT_MAP_STYLE = mapboxStreets;
-
 export const MAP_STYLES: Record<MapBaseStyleId, StyleSpecification> = {
   // Core layers from avalkeshavarz-4 (same IDs + tile sources)
   default: mapIrStreets,
@@ -150,6 +144,18 @@ export const MAP_STYLES: Record<MapBaseStyleId, StyleSpecification> = {
     { saturation: -0.05, contrast: 0.04 },
   ),
 };
+
+/**
+ * Same default layer as main `/map` (`mapLayerParser.withDefault`).
+ * Keep map-page, equipment map, and service maps in sync via this id.
+ */
+export const MAP_PAGE_DEFAULT_LAYER_ID: MapBaseStyleId = "openstreet";
+
+/**
+ * Default basemap for full-screen maps (services, equipment, …).
+ * Matches `/map` page default layer.
+ */
+export const DEFAULT_MAP_STYLE = MAP_STYLES[MAP_PAGE_DEFAULT_LAYER_ID];
 
 /** OpenStreetMap basemap for create/edit location pickers (products, ads, supplier apply, …). */
 export const FORM_MAP_STYLE = MAP_STYLES.openstreet;
