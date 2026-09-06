@@ -4,6 +4,7 @@ import { asStringList } from "@/lib/as-string-list";
 import type {
   MarketplaceRequestDeliveryMode,
   MarketplaceRequestPricePreference,
+  SupplyDeliveryKind,
   MarketplaceOrderStatus,
   MarketplaceProposalStatus,
   MarketplaceRequestStatus,
@@ -129,6 +130,26 @@ export const MARKETPLACE_DELIVERY_MODE_LABELS: Record<MarketplaceRequestDelivery
   WITHIN_WEEK: "تا یک هفته",
   WITHIN_MONTH: "تا یک ماه",
   EXACT_DATE: "تاریخ مشخص",
+};
+
+export const SUPPLY_DELIVERY_KINDS = [
+  "SELLER_DELIVERS",
+  "BUYER_PICKUP",
+  "FREIGHT",
+  "TERMINAL",
+  "WAREHOUSE",
+  "COURIER",
+  "NEGOTIABLE",
+] as const satisfies readonly SupplyDeliveryKind[];
+
+export const SUPPLY_DELIVERY_KIND_LABELS: Record<SupplyDeliveryKind, string> = {
+  SELLER_DELIVERS: "تحویل در محل خریدار",
+  BUYER_PICKUP: "بارگیری از محل تأمین‌کننده",
+  FREIGHT: "ارسال با باربری",
+  TERMINAL: "تحویل در پایانه / میدان",
+  WAREHOUSE: "تحویل در انبار / کارخانه / سردخانه",
+  COURIER: "پست / تیپاکس / پیک",
+  NEGOTIABLE: "توافقی",
 };
 
 export const MARKETPLACE_PRICE_PREFERENCE_LABELS: Record<MarketplaceRequestPricePreference, string> = {

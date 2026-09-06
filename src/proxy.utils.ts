@@ -103,8 +103,11 @@ export const ROUTES = {
     "/suppliers/apply",
     "/suppliers/apply-intro",
     "/product-suppliers/apply",
+    "/product-suppliers/request",
     "/inputs-suppliers/apply",
+    "/inputs-suppliers/request",
     "/equipment-suppliers/apply",
+    "/equipment-suppliers/request",
   ],
 } as const;
 
@@ -117,6 +120,12 @@ export interface AccessPayload {
 }
 
 export const matchesRoute = (pathname: string, routes: readonly string[]) => {
+  if (
+    /^\/(product|inputs|equipment)-suppliers\/[^/]+\/request$/.test(pathname)
+  ) {
+    return routes.some((route) => route.endsWith("/request"));
+  }
+
   return routes.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`),
   );

@@ -13,10 +13,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import type { PriceUnit } from "@/features/businesses/types";
+import type { PriceUnit, SupplyDeliveryKind } from "@/features/businesses/types";
 import {
   PRICE_UNIT_LABELS,
   SUPPLIER_APPLICATION_CATEGORY_LABELS,
+  SUPPLY_DELIVERY_KIND_LABELS,
+  SUPPLY_DELIVERY_KINDS,
   resolveBusinessServiceCategory,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { useCreateProposal, type SupplyStack } from "@/features/marketplace/api/use-marketplace.api";
@@ -89,6 +91,9 @@ export const CreateProposalSheet = ({
   const [qtyUnit, setQtyUnit] = useState<PriceUnit>(defaultUnit);
   const [message, setMessage] = useState("");
   const [deliveryDays, setDeliveryDays] = useState("");
+  const [deliveryKind, setDeliveryKind] = useState<SupplyDeliveryKind | null>(
+    null,
+  );
   const [availableQty, setAvailableQty] = useState<number | undefined>();
   const [images, setImages] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -118,6 +123,7 @@ export const CreateProposalSheet = ({
     setQtyUnit(defaultUnit);
     setPrice(undefined);
     setAvailableQty(maxQty > 0 ? maxQty : undefined);
+    setDeliveryKind(null);
     setImages([]);
   }, [open, businesses, maxQty, defaultUnit]);
 
@@ -139,7 +145,7 @@ export const CreateProposalSheet = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const qtyEntered = availableQty ?? 0;
-    if (!price || !businessId) return;
+    if (!price || !businessId || !deliveryKind) return;
     if (!isPriceInquiry && (!Number.isFinite(qtyEntered) || qtyEntered <= 0)) return;
 
     // Remaining qty is tracked in the request unit; convert when units differ.
@@ -164,6 +170,7 @@ export const CreateProposalSheet = ({
         unit: priceUnit,
         message: message.trim() || undefined,
         deliveryDays: deliveryDays ? Number(deliveryDays) : undefined,
+        deliveryKind,
         availableQty: Number.isFinite(qty) && qty > 0 ? qty : undefined,
         listingId: supplierProductId ?? undefined,
         images,
@@ -175,6 +182,7 @@ export const CreateProposalSheet = ({
           setPrice(undefined);
           setMessage("");
           setDeliveryDays("");
+          setDeliveryKind(null);
           setAvailableQty(undefined);
           setImages([]);
         },
@@ -265,6 +273,26 @@ export const CreateProposalSheet = ({
               </Field>
             )}
 
+            <Field label="نوع تحویل" hint="نحوه ارسال یا تحویل کالا را انتخاب کنید">
+              <select
+                className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm"
+                value={deliveryKind ?? ""}
+                disabled={isPending}
+                required
+                onChange={(e) => {
+                  const next = e.target.value as SupplyDeliveryKind | "";
+                  setDeliveryKind(next || null);
+                }}
+              >
+                <option value="">انتخاب نوع تحویل</option>
+                {SUPPLY_DELIVERY_KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {SUPPLY_DELIVERY_KIND_LABELS[kind]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
             <Field label="زمان تحویل" hint="تعداد روز تا آماده‌سازی / تحویل (اختیاری)">
               <Input
                 className="rounded-xl"
@@ -345,6 +373,7 @@ export const CreateProposalSheet = ({
                 isPending ||
                 !businessId ||
                 !price ||
+                !deliveryKind ||
                 (!isPriceInquiry && !(availableQty && availableQty > 0))
               }
             >

@@ -12,6 +12,7 @@ import type {
   MarketplaceProposal,
   MarketplaceRequest,
   PaginatedPayload,
+  SupplyDeliveryKind,
   SupplyPaymentOutcome,
   SupplyPromotionFees,
   SupplyRfpQuota,
@@ -389,6 +390,7 @@ export type CreateProposalPayload = {
   unit?: string;
   message?: string;
   deliveryDays?: number;
+  deliveryKind: SupplyDeliveryKind;
   availableQty?: number;
   supplierProductId?: number;
   listingId?: number;
@@ -412,6 +414,7 @@ export const useCreateProposal = (stack: SupplyStack = "PRODUCT") => {
         if (body.message) formData.append("message", body.message);
         if (body.deliveryDays != null)
           formData.append("deliveryDays", String(body.deliveryDays));
+        formData.append("deliveryKind", body.deliveryKind);
         if (body.availableQty != null)
           formData.append("availableQty", String(body.availableQty));
         const listingId = body.listingId ?? body.supplierProductId;
@@ -435,6 +438,7 @@ export const useCreateProposal = (stack: SupplyStack = "PRODUCT") => {
           unit: body.unit,
           message: body.message,
           deliveryDays: body.deliveryDays,
+          deliveryKind: body.deliveryKind,
           availableQty: body.availableQty,
           listingId: body.listingId ?? body.supplierProductId,
         },

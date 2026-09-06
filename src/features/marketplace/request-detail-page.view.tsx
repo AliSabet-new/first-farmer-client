@@ -22,6 +22,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
 import type {
+  MarketplaceProposal,
   MarketplaceProposalStatus,
   MarketplaceRequestStatus,
   PriceUnit,
@@ -33,6 +34,7 @@ import {
   MARKETPLACE_PROPOSAL_STATUS_LABELS,
   MARKETPLACE_REQUEST_STATUS_LABELS,
   PRICE_UNIT_LABELS,
+  SUPPLY_DELIVERY_KIND_LABELS,
   categoriesOccupiedByBusiness,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { CreateProposalSheet } from "@/features/marketplace/create-proposal-sheet.view";
@@ -313,7 +315,7 @@ export const RequestDetailPageView = ({
     isOwner && !isPriceInquiry && totalQuantity > 0 && acceptedQuantity > 0;
   const hasMetaRows = Boolean(
     productMetaValue ||
-    (!isPriceInquiry && locationLabel) ||
+    locationLabel ||
     (!isPriceInquiry && deliveryLabel) ||
     (!isPriceInquiry && priceLabel) ||
     (!isPriceInquiry && rolesLabel) ||
@@ -399,7 +401,7 @@ export const RequestDetailPageView = ({
                 value={productMetaValue}
               />
             ) : null}
-            {!isPriceInquiry && locationLabel ? (
+            {locationLabel ? (
               <MetaRow
                 icon={<MapPin className="size-3.5" />}
                 label="محل تحویل"
@@ -532,6 +534,11 @@ export const RequestDetailPageView = ({
                             ) : null}
                           </p>
                           <div className="mt-2 space-y-1">
+                            {proposalDeliveryKindLabel(proposal) ? (
+                              <p className="text-[12px] text-muted-foreground">
+                                {proposalDeliveryKindLabel(proposal)}
+                              </p>
+                            ) : null}
                             {proposal.deliveryDays ? (
                               <p className="text-[12px] text-muted-foreground">
                                 تحویل{" "}
@@ -652,6 +659,11 @@ export const RequestDetailPageView = ({
                         )}
                       </div>
                       <div className="mt-3 space-y-1">
+                        {proposalDeliveryKindLabel(mine) ? (
+                          <p className="text-[12px] text-muted-foreground">
+                            {proposalDeliveryKindLabel(mine)}
+                          </p>
+                        ) : null}
                         {mine.deliveryDays ? (
                           <p className="text-[12px] text-muted-foreground">
                             تحویل {mine.deliveryDays.toLocaleString("fa-IR")}{" "}
@@ -965,6 +977,12 @@ const ProposalMedia = ({ paths }: { paths: string[] }) => {
       })}
     </div>
   );
+};
+
+const proposalDeliveryKindLabel = (proposal: MarketplaceProposal) => {
+  if (proposal.deliveryKindLabel) return proposal.deliveryKindLabel;
+  const kind = proposal.deliveryKind;
+  return kind ? SUPPLY_DELIVERY_KIND_LABELS[kind] : null;
 };
 
 const requestDetailStatusTone = (

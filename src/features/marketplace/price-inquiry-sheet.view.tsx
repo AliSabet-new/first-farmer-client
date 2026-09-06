@@ -16,6 +16,7 @@ import { followBusiness } from "@/features/business-follows/api/business-follows
 import { PRICE_UNIT_LABELS } from "@/features/businesses/utils/marketplace-labels.utils";
 import type { PriceUnit } from "@/features/businesses/types";
 import { useCreatePriceInquiry, type SupplyStack } from "@/features/marketplace/api/use-marketplace.api";
+import { SupplyDeliveryLocationField } from "@/features/marketplace/components/supply-delivery-location-field.view";
 import { supplyRequestCopy } from "@/features/marketplace/components/supply-request-form.shared";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { cn } from "@/lib/utils";
@@ -61,6 +62,8 @@ export const PriceInquirySheet = ({
   const [description, setDescription] = useState("");
   const [brand, setBrand] = useState("");
   const [packSize, setPackSize] = useState("");
+  const [provinceId, setProvinceId] = useState<number | undefined>();
+  const [cityId, setCityId] = useState<number | undefined>();
   const [attachment, setAttachment] = useState<File | null>(null);
   const [attachmentPreview, setAttachmentPreview] = useState<string | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
@@ -81,6 +84,8 @@ export const PriceInquirySheet = ({
     setDescription(buildTemplate(product.title, stack));
     setBrand("");
     setPackSize("");
+    setProvinceId(undefined);
+    setCityId(undefined);
     setAttachment(null);
     setAttachmentPreview(null);
     setImageError(null);
@@ -126,7 +131,13 @@ export const PriceInquirySheet = ({
     setAttachment(file);
   };
 
-  const canSend = Boolean(product && quantity && description.trim() && !createInquiry.isPending);
+  const canSend = Boolean(
+    product &&
+      quantity &&
+      description.trim() &&
+      cityId &&
+      !createInquiry.isPending,
+  );
 
   const handleSubmit = async () => {
     if (!product || !canSend) return;
@@ -155,6 +166,7 @@ export const PriceInquirySheet = ({
         listingId: product.id,
         quantity: qty,
         message: message || undefined,
+        cityId,
         referenceImage: attachment,
         stack,
       },
@@ -254,6 +266,21 @@ export const PriceInquirySheet = ({
                 <span className="shrink-0 text-[12px] text-muted-foreground">{unitLabel}</span>
               ) : null}
             </div>
+          </div>
+
+          <div className="mt-4 space-y-1.5">
+            <label className="text-[13px] font-medium text-foreground">
+              محل تحویل <span className="text-destructive">*</span>
+            </label>
+            <SupplyDeliveryLocationField
+              cityId={cityId}
+              provinceId={provinceId}
+              disabled={createInquiry.isPending}
+              overlayClassName="z-[320]"
+              contentClassName="z-[330]"
+              onProvinceChange={setProvinceId}
+              onCityChange={setCityId}
+            />
           </div>
 
           {stack === "INPUTS" ? (

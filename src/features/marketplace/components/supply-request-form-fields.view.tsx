@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { PriceUnit } from "@/features/businesses/types";
 import type { SupplyStack } from "@/features/marketplace/api/use-marketplace.api";
+import { SupplyDeliveryLocationField } from "@/features/marketplace/components/supply-delivery-location-field.view";
 import { ProductWeightInput } from "@/features/products/create/components/product-weight-input.view";
 import {
   ACTIVE_DAY_PRESETS,
@@ -117,6 +118,8 @@ export const SupplyRequestFormFields = ({
 
   const unit = useWatch({ control: form.control, name: "unit" });
   const activeDays = useWatch({ control: form.control, name: "activeDays" });
+  const cityId = useWatch({ control: form.control, name: "cityId" });
+  const provinceId = useWatch({ control: form.control, name: "provinceId" });
 
   const activeDayOptions = useMemo<SelectOption[]>(
     () => [
@@ -324,6 +327,37 @@ export const SupplyRequestFormFields = ({
           )}
         />
       )}
+
+      <FormField
+        control={form.control}
+        name="cityId"
+        rules={{ required: "انتخاب محل تحویل الزامی است" }}
+        render={() => (
+          <FormItem>
+            <FormLabel className={labelClass}>
+              <RequiredFieldLabel>محل تحویل</RequiredFieldLabel>
+            </FormLabel>
+            <SupplyDeliveryLocationField
+              cityId={cityId}
+              provinceId={provinceId}
+              disabled={isPending}
+              onProvinceChange={(nextProvinceId) => {
+                form.setValue("provinceId", nextProvinceId, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+              }}
+              onCityChange={(nextCityId) => {
+                form.setValue("cityId", nextCityId, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+              }}
+            />
+            <FormMessage />
+          </FormItem>
+        )}
+      />
 
       <FormField
         control={form.control}

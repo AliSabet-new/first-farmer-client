@@ -1,5 +1,11 @@
+import { Suspense } from "react";
+
 import { SupplyRequestPageView } from "@/features/marketplace/supply-request-page.view";
 
 export default function ProductSuppliersRequestPage() {
-  return <SupplyRequestPageView stack="PRODUCT" />;
+  return (
+    <Suspense fallback={null}>
+      <SupplyRequestPageView stack="PRODUCT" />
+    </Suspense>
+  );
 }

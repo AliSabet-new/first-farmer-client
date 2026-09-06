@@ -51,6 +51,8 @@ export type SupplyRequestFormValues = {
   unit: PriceUnit;
   description: string;
   activeDays?: number;
+  provinceId?: number;
+  cityId?: number;
 };
 
 export const createSupplyRequestDefaultValues = (
@@ -64,6 +66,8 @@ export const createSupplyRequestDefaultValues = (
   unit: stack === "INPUTS" ? "KG" : stack === "EQUIPMENT" ? "UNIT" : "TON",
   description: "",
   activeDays: 7,
+  provinceId: undefined,
+  cityId: undefined,
 });
 
 export const supplyRequestCopy = (stack: SupplyStack) => {
@@ -84,7 +88,7 @@ export const supplyRequestCopy = (stack: SupplyStack) => {
         quantityLabel: "مقدار / تعداد",
         quantityHint: "مقدار مورد نیاز برای تأمین نهاده",
         descriptionPlaceholder:
-          "آنالیز یا مشخصات فنی، برند ترجیحی، زمان نیاز، محل تحویل و شرایط پرداخت...",
+          "آنالیز یا مشخصات فنی، برند ترجیحی، زمان نیاز و شرایط پرداخت...",
         imageHint: "عکس نمونه بسته‌بندی، لیبل یا قطعه — اختیاری",
         activeDaysHint:
           "درخواست شما تا پایان این مدت برای تأمین‌کنندگان نهاده قابل مشاهده خواهد بود",
@@ -124,7 +128,7 @@ export const supplyRequestCopy = (stack: SupplyStack) => {
         quantityLabel: "تعداد / مقدار",
         quantityHint: "تعداد یا مقدار مورد نیاز",
         descriptionPlaceholder:
-          "مدل، برند ترجیحی، مشخصات فنی، زمان نیاز، محل تحویل یا نصب و شرایط پرداخت...",
+          "مدل، برند ترجیحی، مشخصات فنی، زمان نیاز، نصب و شرایط پرداخت...",
         imageHint: "عکس نمونه تجهیزات یا برگه فنی — اختیاری",
         activeDaysHint:
           "درخواست شما تا پایان این مدت برای تأمین‌کنندگان تجهیزات قابل مشاهده خواهد بود",
@@ -259,6 +263,10 @@ export const buildSupplyRequestPayload = ({
     fieldErrors.activeDays = "انتخاب مدت فعال بودن درخواست الزامی است";
   }
 
+  if (values.cityId == null || !Number.isInteger(values.cityId) || values.cityId <= 0) {
+    fieldErrors.cityId = "انتخاب محل تحویل الزامی است";
+  }
+
   if (Object.keys(fieldErrors).length > 0) {
     return { ok: false, fieldErrors };
   }
@@ -286,6 +294,7 @@ export const buildSupplyRequestPayload = ({
       description,
       quantity,
       unit: values.unit,
+      cityId: values.cityId,
       visibility,
       targetBusinessId: visibility === "DIRECT" ? targetBusinessId : undefined,
       listingId,
@@ -309,12 +318,15 @@ export const canSubmitSupplyRequest = (
   const quantity = form.watch("quantity");
   const description = form.watch("description") ?? "";
   const activeDays = form.watch("activeDays");
+  const cityId = form.watch("cityId");
   const qty = typeof quantity === "number" ? quantity : Number(quantity);
 
   return (
     title.trim().length >= 3 &&
     Number.isFinite(qty) &&
     qty > 0 &&
+    cityId != null &&
+    cityId > 0 &&
     description.trim().length >= 10 &&
     (options.customActiveDays
       ? Number.isInteger(Number(options.customActiveDaysInput)) &&
@@ -339,12 +351,14 @@ export const getSupplyRequestMissingHints = (
   const quantity = form.getValues("quantity");
   const description = form.getValues("description") ?? "";
   const activeDays = form.getValues("activeDays");
+  const cityId = form.getValues("cityId");
   const qty = typeof quantity === "number" ? quantity : Number(quantity);
   const hints: string[] = [];
 
   if (title.trim().length < 3) hints.push(copy.titleRequired);
   if (!Number.isFinite(qty) || qty <= 0)
     hints.push("مقدار باید بیشتر از صفر باشد");
+  if (cityId == null || cityId <= 0) hints.push("انتخاب محل تحویل الزامی است");
   if (description.trim().length < 10) hints.push("توضیحات حداقل ۱۰ کاراکتر");
   if (options.customActiveDays) {
     const days = Number(options.customActiveDaysInput);

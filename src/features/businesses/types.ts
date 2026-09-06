@@ -49,6 +49,14 @@ export type MarketplaceRequestDeliveryMode =
   | "WITHIN_WEEK"
   | "WITHIN_MONTH"
   | "EXACT_DATE";
+export type SupplyDeliveryKind =
+  | "SELLER_DELIVERS"
+  | "BUYER_PICKUP"
+  | "FREIGHT"
+  | "TERMINAL"
+  | "WAREHOUSE"
+  | "COURIER"
+  | "NEGOTIABLE";
 export type MarketplaceRequestPricePreference =
   | "HAS_PRICE"
   | "NEGOTIABLE"
@@ -685,6 +693,8 @@ export type MarketplaceProposal = {
   unit?: PriceUnit | null;
   message?: string | null;
   deliveryDays?: number | null;
+  deliveryKind?: SupplyDeliveryKind | null;
+  deliveryKindLabel?: string | null;
   availableQty?: string | number | null;
   depositAmount?: string | number | null;
   status: MarketplaceProposalStatus;
