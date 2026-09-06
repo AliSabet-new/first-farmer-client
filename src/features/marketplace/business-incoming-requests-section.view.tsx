@@ -23,10 +23,16 @@ type BusinessIncomingRequestsSectionProps = {
   hideHeading?: boolean;
 };
 
-const promoScore = (tier?: string | null, pinUntil?: string | null, quickUntil?: string | null) => {
+const promoScore = (
+  tier?: string | null,
+  pinUntil?: string | null,
+  quickUntil?: string | null,
+) => {
   const now = Date.now();
-  if (tier === "PINNED" && pinUntil && new Date(pinUntil).getTime() > now) return 2;
-  if (tier === "QUICK" && quickUntil && new Date(quickUntil).getTime() > now) return 1;
+  if (tier === "PINNED" && pinUntil && new Date(pinUntil).getTime() > now)
+    return 2;
+  if (tier === "QUICK" && quickUntil && new Date(quickUntil).getTime() > now)
+    return 1;
   return 0;
 };
 
@@ -38,7 +44,11 @@ export const BusinessIncomingRequestsSection = ({
   const router = useRouter();
   const { data: profile } = useProfile();
   const { data: businesses = [] } = useMyBusinesses();
-  const incomingQuery = useIncomingMarketplaceRequests(enabled, "PRODUCT", kind);
+  const incomingQuery = useIncomingMarketplaceRequests(
+    enabled,
+    "PRODUCT",
+    kind,
+  );
 
   const [proposalSheet, setProposalSheet] = useState<{
     requestId: number;
@@ -49,14 +59,17 @@ export const BusinessIncomingRequestsSection = ({
 
   const items = useMemo(() => {
     const rows = incomingQuery.data?.items ?? [];
-    return [...filterIncomingSupplierRfpItems(rows, profile?.id)]
-      .sort((a, b) => {
+    return [...filterIncomingSupplierRfpItems(rows, profile?.id)].sort(
+      (a, b) => {
         const boost =
           promoScore(b.promotionTier, b.pinUntil, b.quickUntil) -
           promoScore(a.promotionTier, a.pinUntil, a.quickUntil);
         if (boost !== 0) return boost;
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      });
+        return (
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+      },
+    );
   }, [incomingQuery.data?.items, profile?.id]);
 
   const displayItems = items;
@@ -74,7 +87,9 @@ export const BusinessIncomingRequestsSection = ({
     <section>
       {hideHeading ? null : (
         <div className="mb-2.5 flex items-center justify-between px-0.5">
-          <h3 className="text-[12px] font-bold text-emerald-900/70">پیشنهاد تأمین</h3>
+          <h3 className="text-[12px] font-bold text-emerald-900/70">
+            پیشنهاد تأمین
+          </h3>
           {items.length > 0 ? (
             <span className="text-[11px] tabular-nums text-muted-foreground">
               {items.length.toLocaleString("fa-IR")}
@@ -87,7 +102,9 @@ export const BusinessIncomingRequestsSection = ({
         <div className="mb-3">
           <SupplierRfpCreditsCard
             returnPath={
-              businessId != null ? buildBusinessManageHref(businessId, "PRODUCT") : "/profile/business"
+              businessId != null
+                ? buildBusinessManageHref(businessId, "PRODUCT")
+                : "/profile/business"
             }
           />
         </div>
@@ -95,7 +112,8 @@ export const BusinessIncomingRequestsSection = ({
 
       {quota?.enforceQuota && kind === "PRODUCT" ? (
         <p className="mb-2.5 px-0.5 text-[11px] text-muted-foreground">
-          سهمیه باقی‌مانده: {(quota.totalRemaining ?? 0).toLocaleString("fa-IR")}
+          سهمیه باقی‌مانده:{" "}
+          {(quota.totalRemaining ?? 0).toLocaleString("fa-IR")}
         </p>
       ) : null}
 

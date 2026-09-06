@@ -28,7 +28,9 @@ import { cn } from "@/lib/utils";
 export const formatRequestQuantity = (request: MarketplaceRequest) => {
   if (request.quantity == null || request.quantity === "") return null;
   const amount = Number(request.quantity).toLocaleString("fa-IR");
-  const unit = request.unit ? PRICE_UNIT_LABELS[request.unit] ?? request.unit : "";
+  const unit = request.unit
+    ? (PRICE_UNIT_LABELS[request.unit] ?? request.unit)
+    : "";
   return unit ? `${amount} ${unit}` : amount;
 };
 
@@ -42,27 +44,32 @@ const STATUS_TONE_STYLES: Record<
   { shell: string; dot: string; glow: string }
 > = {
   success: {
-    shell: "border-emerald-200/90 bg-gradient-to-l from-emerald-50/95 via-white to-emerald-50/40 text-emerald-800",
+    shell:
+      "border-emerald-200/90 bg-gradient-to-l from-emerald-50/95 via-white to-emerald-50/40 text-emerald-800",
     dot: "bg-emerald-500",
     glow: "shadow-[0_0_0_3px_rgba(16,185,129,0.14)]",
   },
   warning: {
-    shell: "border-amber-200/90 bg-gradient-to-l from-amber-50/95 via-white to-amber-50/40 text-amber-900",
+    shell:
+      "border-amber-200/90 bg-gradient-to-l from-amber-50/95 via-white to-amber-50/40 text-amber-900",
     dot: "bg-amber-500",
     glow: "shadow-[0_0_0_3px_rgba(245,158,11,0.14)]",
   },
   danger: {
-    shell: "border-rose-200/90 bg-gradient-to-l from-rose-50/95 via-white to-rose-50/40 text-rose-700",
+    shell:
+      "border-rose-200/90 bg-gradient-to-l from-rose-50/95 via-white to-rose-50/40 text-rose-700",
     dot: "bg-rose-500",
     glow: "shadow-[0_0_0_3px_rgba(244,63,94,0.12)]",
   },
   info: {
-    shell: "border-sky-200/90 bg-gradient-to-l from-sky-50/95 via-white to-sky-50/40 text-sky-800",
+    shell:
+      "border-sky-200/90 bg-gradient-to-l from-sky-50/95 via-white to-sky-50/40 text-sky-800",
     dot: "bg-sky-500",
     glow: "shadow-[0_0_0_3px_rgba(14,165,233,0.12)]",
   },
   neutral: {
-    shell: "border-border/80 bg-gradient-to-l from-muted/70 via-card to-muted/30 text-muted-foreground",
+    shell:
+      "border-border/80 bg-gradient-to-l from-muted/70 via-card to-muted/30 text-muted-foreground",
     dot: "bg-muted-foreground/50",
     glow: "shadow-[0_1px_2px_rgba(15,23,42,0.05)]",
   },
@@ -122,11 +129,7 @@ export const RequestStatusBadge = ({
   );
 };
 
-const RequestPromoBadge = ({
-  label,
-}: {
-  label: string;
-}) => {
+const RequestPromoBadge = ({ label }: { label: string }) => {
   const isPinned = label === "پین شده";
 
   return (
@@ -155,11 +158,14 @@ export const OrderContractBadges = ({
   <div className="flex flex-wrap items-center gap-1.5">
     <StatusPill
       label={
-        MARKETPLACE_ORDER_STATUS_LABELS[status as MarketplaceOrderStatus] ?? status
+        MARKETPLACE_ORDER_STATUS_LABELS[status as MarketplaceOrderStatus] ??
+        status
       }
       tone={marketplaceOrderStatusTone(status)}
     />
-    {mode === "ESCROW" ? <StatusPill label="پرداخت امن" tone="success" /> : null}
+    {mode === "ESCROW" ? (
+      <StatusPill label="پرداخت امن" tone="success" />
+    ) : null}
   </div>
 );
 
@@ -204,10 +210,14 @@ export const MarketplaceRequestCard = ({
   const imageUrl =
     resolveStorageUrl(request.referenceImagePath) ??
     resolveStorageUrl(request.supplierProduct?.coverImagePath);
-  const location = [request.cityName, request.provinceName].filter(Boolean).join("، ") || null;
-  const expiresLabel = formatMarketplaceDate(request.expiresAt ?? request.deadlineAt);
+  const location =
+    [request.cityName, request.provinceName].filter(Boolean).join("، ") || null;
+  const expiresLabel = formatMarketplaceDate(
+    request.expiresAt ?? request.deadlineAt,
+  );
   const party =
-    mode === "inquiry-sent" || (mode === "outgoing" && request.visibility === "DIRECT")
+    mode === "inquiry-sent" ||
+    (mode === "outgoing" && request.visibility === "DIRECT")
       ? request.targetBusiness?.name
       : null;
   const proposalsLabel =
@@ -218,7 +228,8 @@ export const MarketplaceRequestCard = ({
   const showKindChip = mode === "outgoing" && request.businessKind === "INPUTS";
   const statusLabel = marketplaceRequestCardStatusLabel(request);
   const statusTone = marketplaceRequestCardStatusTone(request);
-  const promoLabel = mode === "incoming" ? getActiveRequestPromoLabel(request) : null;
+  const promoLabel =
+    mode === "incoming" ? getActiveRequestPromoLabel(request) : null;
 
   const metaBits = [
     quantity,
@@ -233,7 +244,14 @@ export const MarketplaceRequestCard = ({
     <div className="flex items-start gap-3">
       {imageUrl ? (
         <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-black/5">
-          <Image src={imageUrl} alt="" fill className="object-cover" sizes="56px" unoptimized />
+          <Image
+            src={imageUrl}
+            alt=""
+            fill
+            className="object-cover"
+            sizes="56px"
+            unoptimized
+          />
         </div>
       ) : (
         <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-muted/80 text-[11px] font-semibold text-muted-foreground ring-1 ring-black/5">
@@ -243,7 +261,11 @@ export const MarketplaceRequestCard = ({
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
-          <RequestStatusBadge label={statusLabel} tone={statusTone} unread={unread} />
+          <RequestStatusBadge
+            label={statusLabel}
+            tone={statusTone}
+            unread={unread}
+          />
           {promoLabel ? <RequestPromoBadge label={promoLabel} /> : null}
         </div>
 
@@ -306,7 +328,10 @@ export const MarketplaceRequestCard = ({
   return (
     <Link
       href={href}
-      className={cn(shellClass, "block transition hover:border-border hover:bg-muted/20 active:scale-[0.99]")}
+      className={cn(
+        shellClass,
+        "block transition hover:border-border hover:bg-muted/20 active:scale-[0.99]",
+      )}
     >
       {body}
     </Link>

@@ -840,7 +840,7 @@ export const RequestDetailPageView = ({
             className="h-11 w-full rounded-xl text-[14px] font-bold"
             onClick={() => setProposeOpen(true)}
           >
-            {isPriceInquiry ? "پاسخ به استعلام" : "ارسال پیشنهاد قیمت"}
+            {isPriceInquiry ? "پاسخ به استعلام" : "پیشنهاد تامین"}
           </Button>
         </div>
       ) : null}
