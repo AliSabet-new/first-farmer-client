@@ -1,9 +1,16 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { ChevronLeft, Pin, Zap } from "lucide-react";
+import {
+  Calendar,
+  Clock,
+  Pin,
+  Plus,
+  Tag,
+  Zap,
+} from "lucide-react";
 
+import { Image } from "@/components/app-image";
 import { Button } from "@/components/ui/button";
 import type {
   MarketplaceOrder,
@@ -14,9 +21,10 @@ import {
   MARKETPLACE_ORDER_STATUS_LABELS,
   PRICE_UNIT_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
+import { formatSupplyRequestType } from "@/features/marketplace/components/supply-request-form.shared";
 import { marketplaceOrderStatusTone } from "@/features/marketplace/marketplace-order-status.utils";
 import {
-  formatMarketplaceDate,
+  formatMarketplaceDateTime,
   getActiveRequestPromoLabel,
   marketplaceRequestCardStatusLabel,
   marketplaceRequestCardStatusTone,
@@ -34,46 +42,13 @@ export const formatRequestQuantity = (request: MarketplaceRequest) => {
   return unit ? `${amount} ${unit}` : amount;
 };
 
-export const requestKindLabel = (request: MarketplaceRequest) =>
-  request.businessKind === "INPUTS" ? "نهاده" : "محصول";
+export const requestKindLabel = (request: MarketplaceRequest) => {
+  if (request.businessKind === "INPUTS") return "نهاده";
+  if (request.businessKind === "EQUIPMENT") return "تجهیزات";
+  return "محصول";
+};
 
 type StatusTone = MarketplaceRequestStatusTone;
-
-const STATUS_TONE_STYLES: Record<
-  StatusTone,
-  { shell: string; dot: string; glow: string }
-> = {
-  success: {
-    shell:
-      "border-emerald-200/90 bg-gradient-to-l from-emerald-50/95 via-white to-emerald-50/40 text-emerald-800",
-    dot: "bg-emerald-500",
-    glow: "shadow-[0_0_0_3px_rgba(16,185,129,0.14)]",
-  },
-  warning: {
-    shell:
-      "border-amber-200/90 bg-gradient-to-l from-amber-50/95 via-white to-amber-50/40 text-amber-900",
-    dot: "bg-amber-500",
-    glow: "shadow-[0_0_0_3px_rgba(245,158,11,0.14)]",
-  },
-  danger: {
-    shell:
-      "border-rose-200/90 bg-gradient-to-l from-rose-50/95 via-white to-rose-50/40 text-rose-700",
-    dot: "bg-rose-500",
-    glow: "shadow-[0_0_0_3px_rgba(244,63,94,0.12)]",
-  },
-  info: {
-    shell:
-      "border-sky-200/90 bg-gradient-to-l from-sky-50/95 via-white to-sky-50/40 text-sky-800",
-    dot: "bg-sky-500",
-    glow: "shadow-[0_0_0_3px_rgba(14,165,233,0.12)]",
-  },
-  neutral: {
-    shell:
-      "border-border/80 bg-gradient-to-l from-muted/70 via-card to-muted/30 text-muted-foreground",
-    dot: "bg-muted-foreground/50",
-    glow: "shadow-[0_1px_2px_rgba(15,23,42,0.05)]",
-  },
-};
 
 export const StatusPill = ({
   label,
@@ -84,12 +59,13 @@ export const StatusPill = ({
 }) => (
   <span
     className={cn(
-      "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-bold",
-      tone === "success" && "bg-emerald-500/12 text-emerald-800",
-      tone === "warning" && "bg-amber-500/15 text-amber-900",
-      tone === "danger" && "bg-destructive/10 text-destructive",
-      tone === "info" && "bg-sky-500/12 text-sky-800",
-      tone === "neutral" && "bg-muted text-muted-foreground",
+      "inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold",
+      tone === "success" &&
+        "border-emerald-500/30 bg-emerald-50 text-emerald-700",
+      tone === "warning" && "border-amber-500/30 bg-amber-50 text-amber-600",
+      tone === "danger" && "border-rose-200 bg-rose-50 text-rose-700",
+      tone === "info" && "border-sky-200 bg-sky-50 text-sky-700",
+      tone === "neutral" && "border-slate-200 bg-slate-50 text-slate-600",
     )}
   >
     {label}
@@ -104,30 +80,34 @@ export const RequestStatusBadge = ({
   label: string;
   tone?: StatusTone;
   unread?: boolean;
-}) => {
-  const styles = STATUS_TONE_STYLES[tone];
-
-  return (
+}) => (
+  <span
+    className={cn(
+      "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold leading-none",
+      tone === "success" &&
+        "border-emerald-500/30 bg-emerald-50 text-emerald-700",
+      tone === "warning" && "border-amber-500/30 bg-amber-50 text-amber-600",
+      tone === "danger" && "border-rose-200 bg-rose-50 text-rose-700",
+      tone === "info" && "border-sky-200 bg-sky-50 text-sky-700",
+      tone === "neutral" && "border-slate-200 bg-slate-50 text-slate-600",
+      unread && "ring-2 ring-primary/20",
+    )}
+  >
     <span
       className={cn(
-        "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold leading-none backdrop-blur-sm",
-        styles.shell,
-        styles.glow,
-        unread && "ring-2 ring-primary/20",
+        "size-1.5 shrink-0 rounded-full",
+        tone === "success" && "bg-emerald-500",
+        tone === "warning" && "bg-amber-500",
+        tone === "danger" && "bg-rose-500",
+        tone === "info" && "bg-sky-500",
+        tone === "neutral" && "bg-slate-400",
+        unread && "animate-pulse",
       )}
-    >
-      <span
-        className={cn(
-          "size-1.5 shrink-0 rounded-full",
-          styles.dot,
-          unread && "animate-pulse shadow-[0_0_8px_currentColor]",
-        )}
-        aria-hidden
-      />
-      <span className="truncate">{label}</span>
-    </span>
-  );
-};
+      aria-hidden
+    />
+    <span className="truncate">{label}</span>
+  </span>
+);
 
 const RequestPromoBadge = ({ label }: { label: string }) => {
   const isPinned = label === "پین شده";
@@ -137,8 +117,8 @@ const RequestPromoBadge = ({ label }: { label: string }) => {
       className={cn(
         "inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[9px] font-bold leading-none",
         isPinned
-          ? "border-violet-200/90 bg-gradient-to-l from-violet-50 to-white text-violet-700 shadow-[0_0_0_3px_rgba(139,92,246,0.1)]"
-          : "border-orange-200/90 bg-gradient-to-l from-orange-50 to-white text-orange-700 shadow-[0_0_0_3px_rgba(249,115,22,0.1)]",
+          ? "border-violet-200 bg-violet-50 text-violet-700"
+          : "border-orange-200 bg-orange-50 text-orange-700",
       )}
     >
       {isPinned ? <Pin className="size-2.5" /> : <Zap className="size-2.5" />}
@@ -207,14 +187,25 @@ export const MarketplaceRequestCard = ({
 }: MarketplaceRequestCardProps) => {
   const quantity = formatRequestQuantity(request);
   const title = request.supplierProduct?.title ?? request.title;
+  const description = request.description?.trim() || null;
   const imageUrl =
     resolveStorageUrl(request.referenceImagePath) ??
     resolveStorageUrl(request.supplierProduct?.coverImagePath);
-  const location =
-    [request.cityName, request.provinceName].filter(Boolean).join("، ") || null;
-  const expiresLabel = formatMarketplaceDate(
+  const categoryLabel =
+    request.productType
+      ? formatSupplyRequestType(
+          request.businessKind === "INPUTS"
+            ? "INPUTS"
+            : request.businessKind === "EQUIPMENT"
+              ? "EQUIPMENT"
+              : "PRODUCT",
+          request.productType,
+        )
+      : requestKindLabel(request);
+  const expiresLabel = formatMarketplaceDateTime(
     request.expiresAt ?? request.deadlineAt,
   );
+  const createdLabel = formatMarketplaceDateTime(request.createdAt);
   const party =
     mode === "inquiry-sent" ||
     (mode === "outgoing" && request.visibility === "DIRECT")
@@ -225,100 +216,132 @@ export const MarketplaceRequestCard = ({
       ? `${(request.proposalsCount ?? 0).toLocaleString("fa-IR")} پیشنهاد`
       : null;
 
-  const showKindChip = mode === "outgoing" && request.businessKind === "INPUTS";
   const statusLabel = marketplaceRequestCardStatusLabel(request);
   const statusTone = marketplaceRequestCardStatusTone(request);
   const promoLabel =
     mode === "incoming" ? getActiveRequestPromoLabel(request) : null;
 
-  const metaBits = [
-    quantity,
-    location && mode === "incoming" ? location : null,
-    expiresLabel && mode === "incoming" ? `تا ${expiresLabel}` : null,
-    proposalsLabel,
-    party,
-    showKindChip ? "نهاده" : null,
-  ].filter(Boolean) as string[];
+  const shellClass = cn(
+    "relative overflow-hidden rounded-3xl border border-slate-100 bg-white p-5 shadow-sm transition-shadow",
+    unread && "border-emerald-200/80 ring-1 ring-emerald-500/15",
+    mode === "incoming" ? "hover:shadow-md" : "hover:shadow-md active:scale-[0.99]",
+  );
 
-  const body = (
-    <div className="flex items-start gap-3">
-      {imageUrl ? (
-        <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-black/5">
-          <Image
-            src={imageUrl}
-            alt=""
-            fill
-            className="object-cover"
-            sizes="56px"
-            unoptimized
-          />
+  const content = (
+    <>
+      <div className="mb-3.5 flex items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600">
+          <Tag className="size-3.5 text-slate-400" aria-hidden />
+          <span className="max-w-[10rem] truncate">{categoryLabel}</span>
         </div>
-      ) : (
-        <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-muted/80 text-[11px] font-semibold text-muted-foreground ring-1 ring-black/5">
-          {request.businessKind === "INPUTS" ? "نهاده" : "محصول"}
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          {promoLabel ? <RequestPromoBadge label={promoLabel} /> : null}
+          {proposalsLabel ? (
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+              {proposalsLabel}
+            </span>
+          ) : null}
         </div>
-      )}
+      </div>
 
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="mb-3.5 flex items-center gap-3">
+        {imageUrl ? (
+          <div className="relative size-14 shrink-0 overflow-hidden rounded-2xl border border-slate-100 shadow-sm">
+            <Image
+              src={imageUrl}
+              alt=""
+              fill
+              className="object-cover"
+              sizes="56px"
+              unoptimized
+            />
+          </div>
+        ) : (
+          <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl border border-slate-100 bg-slate-50 text-[11px] font-bold text-slate-500 shadow-sm">
+            {requestKindLabel(request)}
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <h3 className="mb-0.5 line-clamp-2 text-base font-extrabold leading-snug text-slate-900">
+            {title}
+          </h3>
+          {description ? (
+            <p className="line-clamp-2 text-xs font-medium leading-relaxed text-slate-500">
+              {description}
+            </p>
+          ) : party ? (
+            <p className="text-xs font-medium text-slate-500">{party}</p>
+          ) : null}
+        </div>
+      </div>
+
+      {(quantity || statusLabel) && (
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-3">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="shrink-0 text-xs font-semibold text-emerald-700">
+              {request.kind === "PRICE_INQUIRY" ? "استعلام:" : "مقدار مورد نیاز:"}
+            </span>
+            <span className="truncate text-sm font-extrabold text-emerald-700">
+              {quantity ?? "—"}
+            </span>
+          </div>
           <RequestStatusBadge
             label={statusLabel}
             tone={statusTone}
             unread={unread}
           />
-          {promoLabel ? <RequestPromoBadge label={promoLabel} /> : null}
         </div>
+      )}
 
-        <h3
-          className={cn(
-            "mt-2 line-clamp-2 text-[14px] leading-6 text-foreground",
-            unread ? "font-bold" : "font-semibold",
-          )}
-        >
-          {title}
-        </h3>
-
-        {metaBits.length > 0 ? (
-          <p className="mt-1.5 line-clamp-1 text-[11px] leading-5 text-muted-foreground">
-            {metaBits.join(" · ")}
-          </p>
-        ) : null}
-      </div>
-
-      {mode !== "incoming" ? (
-        <span className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted/70 text-muted-foreground">
-          <ChevronLeft className="size-3.5" />
-        </span>
-      ) : null}
-    </div>
-  );
-
-  const shellClass = cn(
-    "rounded-2xl border border-border/70 bg-card p-3.5 shadow-sm",
-    unread && "border-primary/25 bg-primary/[0.02] ring-1 ring-primary/15",
+      {(expiresLabel || createdLabel) && (
+        <div className="mb-4 flex flex-col gap-2 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 text-xs">
+          {expiresLabel ? (
+            <div className="flex items-center justify-between gap-2 text-slate-600">
+              <div className="flex items-center gap-1.5 text-slate-500">
+                <Clock className="size-3.5 text-amber-500" aria-hidden />
+                <span className="font-medium">مهلت پیشنهاد:</span>
+              </div>
+              <span className="text-left font-bold text-slate-800">
+                {expiresLabel}
+              </span>
+            </div>
+          ) : null}
+          {createdLabel ? (
+            <div className="flex items-center justify-between gap-2 text-slate-600">
+              <div className="flex items-center gap-1.5 text-slate-500">
+                <Calendar className="size-3.5 text-slate-400" aria-hidden />
+                <span className="font-medium">تاریخ ثبت:</span>
+              </div>
+              <span className="text-left font-bold text-slate-800">
+                {createdLabel}
+              </span>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </>
   );
 
   if (mode === "incoming" && onOpenDetails && onPropose) {
     return (
       <article className={shellClass}>
-        {body}
-        <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border/60 pt-3">
+        {content}
+        <div className="grid grid-cols-5 gap-2.5 pt-0.5">
           <Button
             type="button"
-            size="sm"
-            variant="outline"
-            className="h-9 rounded-xl text-[12px] font-semibold"
-            onClick={onOpenDetails}
+            className="col-span-3 h-auto rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-700"
+            onClick={onPropose}
           >
-            جزئیات
+            <Plus className="size-4" strokeWidth={2.5} />
+            پیشنهاد تأمین
           </Button>
           <Button
             type="button"
-            size="sm"
-            className="h-9 rounded-xl text-[12px] font-bold"
-            onClick={onPropose}
+            variant="outline"
+            className="col-span-2 h-auto rounded-xl border-slate-200 bg-white py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            onClick={onOpenDetails}
           >
-            پیشنهاد تأمین
+            جزئیات
           </Button>
         </div>
       </article>
@@ -326,14 +349,8 @@ export const MarketplaceRequestCard = ({
   }
 
   return (
-    <Link
-      href={href}
-      className={cn(
-        shellClass,
-        "block transition hover:border-border hover:bg-muted/20 active:scale-[0.99]",
-      )}
-    >
-      {body}
+    <Link href={href} className={cn(shellClass, "block")}>
+      {content}
     </Link>
   );
 };

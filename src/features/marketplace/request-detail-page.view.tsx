@@ -5,11 +5,16 @@ import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  CalendarClock,
+  Calendar,
+  CheckCircle2,
   Clock,
+  FileText,
+  ImageIcon,
+  Info,
   Loader2,
   MapPin,
   Package,
+  Plus,
   Store,
   Truck,
 } from "lucide-react";
@@ -35,13 +40,9 @@ import {
   MARKETPLACE_REQUEST_STATUS_LABELS,
   PRICE_UNIT_LABELS,
   SUPPLY_DELIVERY_KIND_LABELS,
-  categoriesOccupiedByBusiness,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { CreateProposalSheet } from "@/features/marketplace/create-proposal-sheet.view";
-import {
-  MetaRow,
-  StatusPill,
-} from "@/features/marketplace/components/marketplace-request-card.view";
+import { StatusPill } from "@/features/marketplace/components/marketplace-request-card.view";
 import { formatSupplyRequestType } from "@/features/marketplace/components/supply-request-form.shared";
 import { labelSupplierRole } from "@/features/suppliers/apply/supplier-apply.constants";
 import {
@@ -55,6 +56,7 @@ import { buildBusinessManageHref } from "@/features/businesses/business-kind";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
 import {
   canAcceptMarketplaceProposal,
+  formatMarketplaceDate,
   formatMarketplaceDateTime,
   formatMarketplaceQuantity,
   isMarketplaceRequestExpired,
@@ -246,9 +248,6 @@ export const RequestDetailPageView = ({
     if (!mode || mode === "FLEXIBLE") return null;
     return MARKETPLACE_DELIVERY_MODE_LABELS[mode] ?? null;
   })();
-  const expiresLabel = formatMarketplaceDateTime(
-    request.expiresAt ?? request.deadlineAt,
-  );
   const priceLabel =
     request.pricePreference === "HAS_PRICE" && request.budgetPrice
       ? `${formatPrice(request.budgetPrice)}`
@@ -275,17 +274,6 @@ export const RequestDetailPageView = ({
               ? "در حال بررسی"
               : MARKETPLACE_REQUEST_STATUS_LABELS[request.status];
 
-  const headerMeta = [
-    quantityLabel,
-    locationLabel || null,
-    !isPriceInquiry && request.visibility === "DIRECT" ? "مستقیم" : null,
-    isOwner && !isPriceInquiry && proposals.length > 0
-      ? `${proposals.length.toLocaleString("fa-IR")} پیشنهاد`
-      : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
   const statusTone = requestDetailStatusTone(
     expired && request.status === "OPEN"
       ? "EXPIRED"
@@ -296,196 +284,315 @@ export const RequestDetailPageView = ({
     isPriceInquiry,
   );
 
-  const showRemaining =
-    !isPriceInquiry &&
-    totalQuantity > 0 &&
-    remainingQuantity > 0 &&
-    remainingQuantity < totalQuantity &&
-    (isOwner || fromBusiness || approvalStatus === "APPROVED");
-
   const productMetaValue = isPriceInquiry
     ? (request.supplierProduct?.title ?? null)
     : typeLabel && typeLabel !== displayTitle
       ? typeLabel
       : null;
 
-  const showQuantityBlock =
-    !isPriceInquiry && Boolean(quantityLabel || showRemaining);
-  const showProgress =
-    isOwner && !isPriceInquiry && totalQuantity > 0 && acceptedQuantity > 0;
-  const hasMetaRows = Boolean(
-    productMetaValue ||
+  const showProgress = !isPriceInquiry && totalQuantity > 0;
+  const createdDate = formatMarketplaceDate(request.createdAt);
+  const createdTime = formatMarketplaceTime(request.createdAt);
+  const expiresDate = formatMarketplaceDate(
+    request.expiresAt ?? request.deadlineAt,
+  );
+  const expiresTime = formatMarketplaceTime(
+    request.expiresAt ?? request.deadlineAt,
+  );
+  const deadlineHint = deadlineRemainingHint(
+    request.expiresAt ?? request.deadlineAt,
+  );
+  const remainingLabel =
+    !isPriceInquiry && remainingQuantity > 0
+      ? formatMarketplaceQuantity(remainingQuantity, unitLabel)
+      : null;
+  const pageTitle = isPriceInquiry
+    ? "جزئیات استعلام قیمت"
+    : "جزئیات درخواست تأمین";
+  const requestCode = `#REQ-${request.id.toLocaleString("fa-IR")}`;
+  const myBusinessIds = new Set(supplierBusinesses.map((b) => b.id));
+  const myProposalsList = !isOwner
+    ? isPriceInquiry
+      ? proposals[0]
+        ? [proposals[0]]
+        : []
+      : (() => {
+          const mine = proposals.filter((p) => myBusinessIds.has(p.businessId));
+          if (mine.length > 0) return mine;
+          if (myPendingProposal) return [myPendingProposal];
+          return proposals.filter((p) => p.status === "ACCEPTED");
+        })()
+    : [];
+
+  const hasSpecGrid = Boolean(
     locationLabel ||
-    (!isPriceInquiry && deliveryLabel) ||
-    (!isPriceInquiry && priceLabel) ||
-    (!isPriceInquiry && rolesLabel) ||
-    request.targetBusiness?.name ||
-    (!isPriceInquiry && expiresLabel) ||
-    formatMarketplaceDateTime(request.createdAt),
+      (!isPriceInquiry && expiresDate) ||
+      createdDate ||
+      productMetaValue ||
+      (!isPriceInquiry && deliveryLabel) ||
+      (!isPriceInquiry && priceLabel) ||
+      (!isPriceInquiry && rolesLabel) ||
+      request.targetBusiness?.name,
   );
 
   return (
     <div
       className={cn(
-        "mx-auto min-h-dvh w-full max-w-md bg-background",
+        "mx-auto flex min-h-dvh w-full max-w-md flex-col bg-slate-50",
         canPropose || canStartSupplyFromInquiry ? "pb-28" : "pb-10",
       )}
       dir="rtl"
     >
       <MobileFixedPageHeader
-        title={displayTitle}
-        subtitle={headerMeta || undefined}
+        title={pageTitle}
+        subtitle={`کد درخواست: ${requestCode}`}
         onBack={goBack}
-        right={<StatusPill label={statusLabel} tone={statusTone} />}
       />
 
-      <main className={cn("space-y-4 px-4 py-4", MOBILE_FIXED_HEADER_PT)}>
-        {imageUrl ? (
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-muted/40 ring-1 ring-black/5">
-            <Image
-              src={imageUrl}
-              alt={displayTitle}
-              fill
-              className="object-cover"
-              sizes="(max-width: 448px) 100vw, 448px"
-            />
-          </div>
-        ) : null}
+      <main
+        className={cn(
+          "flex-1 space-y-4 bg-white px-4 py-4",
+          MOBILE_FIXED_HEADER_PT,
+        )}
+      >
+        {/* Hero: identity + qty + progress */}
+        <section className="relative overflow-hidden rounded-2xl border border-emerald-100/80 bg-gradient-to-b from-emerald-50/40 via-white to-white p-4 shadow-sm">
+          <div
+            className="pointer-events-none absolute -bottom-6 -left-6 size-24 rounded-full bg-emerald-100/40 blur-xl"
+            aria-hidden
+          />
+          <h2 className="text-lg font-extrabold leading-tight text-slate-900">
+            {displayTitle}
+          </h2>
 
-        {showQuantityBlock || showProgress ? (
-          <section className="rounded-2xl border border-border/80 bg-card p-4 shadow-sm">
-            {showQuantityBlock ? (
-              <div className="flex flex-wrap gap-2">
+          {(quantityLabel || statusLabel) && (
+            <div className="my-3 flex w-full items-center justify-between gap-2 rounded-2xl border border-emerald-100/80 bg-emerald-50/50 p-3.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="shrink-0 text-xs font-medium text-slate-600">
+                  {isPriceInquiry ? "استعلام:" : "مقدار کل مورد نیاز:"}
+                </span>
                 {quantityLabel ? (
-                  <StatChip label="مقدار" value={quantityLabel} />
-                ) : null}
-                {showRemaining ? (
-                  <StatChip
-                    label="باقی‌مانده"
-                    value={formatMarketplaceQuantity(
-                      remainingQuantity,
-                      unitLabel,
-                    )}
-                    accent="emerald"
-                  />
-                ) : null}
-              </div>
-            ) : null}
-
-            {showProgress ? (
-              <div className={cn(showQuantityBlock ? "mt-4" : undefined)}>
-                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                  <span>پیشرفت تأمین</span>
-                  <span className="tabular-nums">
-                    {formatMarketplaceQuantity(acceptedQuantity, unitLabel)} از{" "}
+                  <div className="truncate text-base font-extrabold text-slate-900">
                     {quantityLabel}
+                  </div>
+                ) : (
+                  <span className="text-sm font-bold text-slate-500">—</span>
+                )}
+              </div>
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
+                  statusTone === "success" &&
+                    "border-emerald-200/80 bg-emerald-100/80 text-emerald-800",
+                  statusTone === "warning" &&
+                    "border-amber-200/80 bg-amber-50 text-amber-700",
+                  statusTone === "danger" &&
+                    "border-rose-200 bg-rose-50 text-rose-700",
+                  statusTone === "info" &&
+                    "border-sky-200 bg-sky-50 text-sky-700",
+                  statusTone === "neutral" &&
+                    "border-slate-200 bg-slate-50 text-slate-600",
+                )}
+              >
+                <span
+                  className={cn(
+                    "size-2 rounded-full",
+                    statusTone === "success" && "animate-pulse bg-emerald-500",
+                    statusTone === "warning" && "bg-amber-500",
+                    statusTone === "danger" && "bg-rose-500",
+                    statusTone === "info" && "bg-sky-500",
+                    statusTone === "neutral" && "bg-slate-400",
+                  )}
+                  aria-hidden
+                />
+                {statusLabel}
+              </span>
+            </div>
+          )}
+
+          {showProgress ? (
+            <div className="pt-1">
+              <div className="mb-1.5 flex items-center justify-between text-xs font-medium">
+                <span className="flex items-center gap-1 text-slate-600">
+                  <span>میزان تکمیل سفارش</span>
+                  {acceptedQuantity > 0 ? (
+                    <span className="text-[11px] text-slate-400">
+                      (
+                      {formatMarketplaceQuantity(acceptedQuantity, unitLabel)} از{" "}
+                      {quantityLabel})
+                    </span>
+                  ) : null}
+                </span>
+                <span className="text-sm font-bold text-emerald-700">
+                  {fulfillmentProgress.toLocaleString("fa-IR")}٪
+                </span>
+              </div>
+              <div className="h-2.5 w-full overflow-hidden rounded-full border border-slate-200/60 bg-slate-100 p-0.5">
+                <div
+                  className="h-full rounded-full bg-emerald-600 transition-all duration-700 ease-out"
+                  style={{ width: `${fulfillmentProgress}%` }}
+                />
+              </div>
+              {remainingLabel && (canPropose || fromBusiness) ? (
+                <p className="mt-2 flex items-start gap-1.5 text-[11px] font-medium text-emerald-800">
+                  <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />
+                  <span>
+                    شما می‌توانید حداکثر تا سقف{" "}
+                    <strong className="font-bold underline decoration-emerald-400">
+                      {remainingLabel}
+                    </strong>{" "}
+                    پیشنهاد ارسال کنید.
                   </span>
-                </div>
-                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full rounded-full bg-primary transition-all"
-                    style={{ width: `${fulfillmentProgress}%` }}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+
+        {imageUrl ? (
+          <section className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm">
+            <div className="flex items-center gap-1.5 pb-1">
+              <ImageIcon className="size-4 text-emerald-600" aria-hidden />
+              <h3 className="text-xs font-bold text-slate-900">
+                تصویر نمونه درخواستی خریدار
+              </h3>
+            </div>
+            <div className="relative aspect-video overflow-hidden rounded-xl border border-slate-200">
+              <Image
+                src={imageUrl}
+                alt={displayTitle}
+                fill
+                className="object-cover"
+                sizes="(max-width: 448px) 100vw, 448px"
+              />
+              <div
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-900/50 via-transparent to-black/10"
+                aria-hidden
+              />
+            </div>
+          </section>
+        ) : null}
+
+        {hasSpecGrid || request.description ? (
+          <section className="space-y-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+            <h3 className="flex items-center gap-1.5 border-b border-slate-100 pb-2 text-xs font-bold text-slate-900">
+              <FileText className="size-4 text-emerald-600" aria-hidden />
+              مشخصات و الزامات تحویل
+            </h3>
+
+            {hasSpecGrid ? (
+              <div className="grid grid-cols-2 gap-2.5">
+                {locationLabel ? (
+                  <SpecCard
+                    icon={<MapPin className="size-3.5 text-slate-400" />}
+                    label="محل تحویل"
+                    value={locationLabel}
                   />
-                </div>
+                ) : null}
+                {!isPriceInquiry && expiresDate ? (
+                  <SpecCard
+                    icon={<Clock className="size-3.5 text-amber-500" />}
+                    label="مهلت ارسال پیشنهاد"
+                    value={expiresDate}
+                    hint={
+                      [expiresTime, deadlineHint].filter(Boolean).join(" · ") ||
+                      undefined
+                    }
+                    hintTone="amber"
+                  />
+                ) : null}
+                {createdDate ? (
+                  <SpecCard
+                    icon={<Calendar className="size-3.5 text-slate-400" />}
+                    label="تاریخ ثبت تقاضا"
+                    value={createdDate}
+                    hint={createdTime ?? undefined}
+                  />
+                ) : null}
+                {productMetaValue ? (
+                  <SpecCard
+                    icon={<Package className="size-3.5 text-slate-400" />}
+                    label={
+                      isPriceInquiry
+                        ? "محصول"
+                        : stack === "PRODUCT"
+                          ? "نوع"
+                          : "دسته"
+                    }
+                    value={productMetaValue}
+                  />
+                ) : null}
+                {!isPriceInquiry && deliveryLabel ? (
+                  <SpecCard
+                    icon={<Truck className="size-3.5 text-slate-400" />}
+                    label="ترجیح تحویل"
+                    value={deliveryLabel}
+                  />
+                ) : null}
+                {!isPriceInquiry && priceLabel ? (
+                  <SpecCard
+                    icon={<Package className="size-3.5 text-slate-400" />}
+                    label="بودجه"
+                    value={priceLabel}
+                  />
+                ) : null}
+                {!isPriceInquiry && rolesLabel ? (
+                  <SpecCard
+                    icon={<Store className="size-3.5 text-slate-400" />}
+                    label="تأمین‌کنندگان هدف"
+                    value={rolesLabel}
+                  />
+                ) : null}
+                {request.targetBusiness?.name ? (
+                  <SpecCard
+                    icon={<Store className="size-3.5 text-slate-400" />}
+                    label={
+                      isPriceInquiry ? "تأمین‌کننده" : "تأمین‌کننده هدف"
+                    }
+                    value={request.targetBusiness.name}
+                  />
+                ) : null}
               </div>
             ) : null}
-          </section>
-        ) : null}
 
-        {hasMetaRows ? (
-          <section className="space-y-1.5 rounded-2xl bg-muted/40 px-3 py-3">
-            {productMetaValue ? (
-              <MetaRow
-                icon={<Package className="size-3.5" />}
-                label={stack === "PRODUCT" ? "نوع" : "دسته"}
-                value={productMetaValue}
-              />
+            {request.description ? (
+              <div className="mt-2 rounded-xl border border-amber-200/60 bg-amber-50/50 p-3">
+                <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-amber-800">
+                  <Info className="size-4 shrink-0 text-amber-600" />
+                  توضیحات تکمیلی درخواست‌دهنده:
+                </div>
+                <p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-700">
+                  {request.description}
+                </p>
+              </div>
             ) : null}
-            {locationLabel ? (
-              <MetaRow
-                icon={<MapPin className="size-3.5" />}
-                label="محل تحویل"
-                value={locationLabel}
-              />
-            ) : null}
-            {!isPriceInquiry && deliveryLabel ? (
-              <MetaRow
-                icon={<Truck className="size-3.5" />}
-                label="ترجیح تحویل"
-                value={deliveryLabel}
-              />
-            ) : null}
-            {!isPriceInquiry && priceLabel ? (
-              <MetaRow
-                icon={<Package className="size-3.5" />}
-                label="بودجه"
-                value={priceLabel}
-              />
-            ) : null}
-            {!isPriceInquiry && rolesLabel ? (
-              <MetaRow
-                icon={<Store className="size-3.5" />}
-                label="تأمین‌کنندگان هدف"
-                value={rolesLabel}
-              />
-            ) : null}
-            {request.targetBusiness?.name ? (
-              <MetaRow
-                icon={<Store className="size-3.5" />}
-                label={isPriceInquiry ? "تأمین‌کننده" : "تأمین‌کننده هدف"}
-                value={request.targetBusiness.name}
-              />
-            ) : null}
-            {!isPriceInquiry && expiresLabel ? (
-              <MetaRow
-                icon={<Clock className="size-3.5" />}
-                label="مهلت پیشنهاد"
-                value={expiresLabel}
-              />
-            ) : null}
-            {formatMarketplaceDateTime(request.createdAt) ? (
-              <MetaRow
-                icon={<CalendarClock className="size-3.5" />}
-                label="ثبت"
-                value={formatMarketplaceDateTime(request.createdAt)!}
-              />
-            ) : null}
-          </section>
-        ) : null}
-
-        {request.description ? (
-          <section className="rounded-2xl border border-border/60 bg-card px-4 py-3.5 shadow-sm">
-            <h2 className="text-[12px] font-semibold text-muted-foreground">
-              توضیحات
-            </h2>
-            <p className="mt-2 whitespace-pre-wrap text-[13px] leading-7 text-foreground/90">
-              {request.description}
-            </p>
           </section>
         ) : null}
 
         {isOwner ? (
-          <section className="space-y-3">
-            <div>
-              <h2 className="text-[13px] font-bold">
-                {isPriceInquiry ? "پاسخ قیمت" : "پیشنهادها"}
-                <span className="mr-1 font-normal text-muted-foreground">
-                  ({proposals.length.toLocaleString("fa-IR")})
-                </span>
-              </h2>
-              {!isPriceInquiry &&
-              approvalStatus === "APPROVED" &&
-              request.status === "OPEN" ? (
-                <p className="mt-1 text-[12px] text-muted-foreground">
-                  می‌توانید چند پیشنهاد را بپذیرید تا مقدار کل تأمین شود.
-                </p>
-              ) : null}
-              {isPriceInquiry && proposals.length > 0 ? (
-                <p className="mt-1 text-[12px] text-muted-foreground">
-                  بعد از دیدن قیمت، می‌توانید درخواست تأمین رسمی ثبت کنید.
-                </p>
-              ) : null}
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+            <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                <Clock className="size-4 text-slate-600" aria-hidden />
+                {isPriceInquiry ? "پاسخ قیمت" : "پیشنهادهای دریافتی"}
+              </h3>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500">
+                {proposals.length.toLocaleString("fa-IR")} پیشنهاد
+              </span>
             </div>
+
+            {!isPriceInquiry &&
+            approvalStatus === "APPROVED" &&
+            request.status === "OPEN" ? (
+              <p className="mb-3 text-[12px] text-muted-foreground">
+                می‌توانید چند پیشنهاد را بپذیرید تا مقدار کل تأمین شود.
+              </p>
+            ) : null}
+            {isPriceInquiry && proposals.length > 0 ? (
+              <p className="mb-3 text-[12px] text-muted-foreground">
+                بعد از دیدن قیمت، می‌توانید درخواست تأمین رسمی ثبت کنید.
+              </p>
+            ) : null}
 
             {isPriceInquiry && proposals.length === 0 ? (
               <EmptyState text="هنوز پاسخی از تأمین‌کننده نیامده است." />
@@ -516,81 +623,18 @@ export const RequestDetailPageView = ({
                       proposalQty: proposal.availableQty ?? request.quantity,
                     });
                   return (
-                    <li
-                      key={proposal.id}
-                      className="rounded-2xl border border-border/80 bg-card p-4 shadow-sm"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[14px] font-semibold">
-                            {proposal.business?.name ?? "تأمین‌کننده"}
-                          </p>
-                          <p className="mt-1.5 text-lg font-bold text-primary">
-                            {formatPrice(proposal.price)}
-                            {proposalUnitLabel(proposal.unit) ? (
-                              <span className="mr-1 text-[12px] font-medium text-muted-foreground">
-                                / {proposalUnitLabel(proposal.unit)}
-                              </span>
-                            ) : null}
-                          </p>
-                          <div className="mt-2 space-y-1">
-                            {proposalDeliveryKindLabel(proposal) ? (
-                              <p className="text-[12px] text-muted-foreground">
-                                {proposalDeliveryKindLabel(proposal)}
-                              </p>
-                            ) : null}
-                            {proposal.deliveryDays ? (
-                              <p className="text-[12px] text-muted-foreground">
-                                تحویل{" "}
-                                {proposal.deliveryDays.toLocaleString("fa-IR")}{" "}
-                                روز
-                              </p>
-                            ) : null}
-                            {!isPriceInquiry && proposal.availableQty ? (
-                              <p className="text-[12px] text-muted-foreground">
-                                مقدار{" "}
-                                {formatMarketplaceQuantity(
-                                  proposal.availableQty,
-                                  unitLabel || proposalUnitLabel(proposal.unit),
-                                )}
-                              </p>
-                            ) : null}
-                            {formatMarketplaceDateTime(proposal.createdAt) ? (
-                              <p className="text-[11px] text-muted-foreground/80">
-                                {formatMarketplaceDateTime(proposal.createdAt)}
-                              </p>
-                            ) : null}
-                          </div>
-                          {proposal.message ? (
-                            <p className="mt-3 rounded-xl bg-muted/50 px-3 py-2 text-[12px] leading-5 text-muted-foreground">
-                              {proposal.message}
-                            </p>
-                          ) : null}
-                          <ProposalMedia
-                            paths={
-                              proposal.imagePaths ??
-                              proposal.media?.map((item) => item.filePath) ??
-                              []
-                            }
-                          />
-                        </div>
-                        {!isPriceInquiry ? (
-                          <StatusPill
-                            label={
-                              MARKETPLACE_PROPOSAL_STATUS_LABELS[
-                                proposal.status
-                              ]
-                            }
-                            tone={proposalStatusTone(proposal.status)}
-                          />
-                        ) : (
-                          <StatusPill label="پاسخ" tone="success" />
-                        )}
-                      </div>
+                    <li key={proposal.id}>
+                      <ProposalOfferCard
+                        proposal={proposal}
+                        isPriceInquiry={isPriceInquiry}
+                        unitLabel={unitLabel}
+                        proposalUnitLabel={proposalUnitLabel}
+                        showBusinessName
+                      />
                       {canAcceptThis ? (
                         <Button
                           size="sm"
-                          className="mt-4 h-10 w-full rounded-xl text-[13px] font-bold"
+                          className="mt-2 h-10 w-full rounded-xl bg-emerald-600 text-[13px] font-bold hover:bg-emerald-700"
                           disabled={isAccepting}
                           onClick={() =>
                             acceptProposal(proposal.id, {
@@ -623,79 +667,34 @@ export const RequestDetailPageView = ({
             )}
           </section>
         ) : (
-          <section className="space-y-3">
-            <h2 className="text-[13px] font-bold">
-              {isPriceInquiry ? "پاسخ شما" : "پیشنهاد شما"}
-            </h2>
-            {myPendingProposal || (isPriceInquiry && proposals[0]) ? (
-              <div className="rounded-2xl border border-border/80 bg-card p-4 shadow-sm">
-                {(() => {
-                  const mine = myPendingProposal ?? proposals[0]!;
-                  return (
-                    <>
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="text-[12px] text-muted-foreground">
-                            قیمت پیشنهادی
-                          </p>
-                          <p className="mt-0.5 text-lg font-bold text-primary">
-                            {formatPrice(mine.price)}
-                            {proposalUnitLabel(mine.unit) ? (
-                              <span className="mr-1 text-[12px] font-medium text-muted-foreground">
-                                / {proposalUnitLabel(mine.unit)}
-                              </span>
-                            ) : null}
-                          </p>
-                        </div>
-                        {!isPriceInquiry ? (
-                          <StatusPill
-                            label={
-                              MARKETPLACE_PROPOSAL_STATUS_LABELS[mine.status]
-                            }
-                            tone={proposalStatusTone(mine.status)}
-                          />
-                        ) : (
-                          <StatusPill label="ارسال‌شده" tone="info" />
-                        )}
-                      </div>
-                      <div className="mt-3 space-y-1">
-                        {proposalDeliveryKindLabel(mine) ? (
-                          <p className="text-[12px] text-muted-foreground">
-                            {proposalDeliveryKindLabel(mine)}
-                          </p>
-                        ) : null}
-                        {mine.deliveryDays ? (
-                          <p className="text-[12px] text-muted-foreground">
-                            تحویل {mine.deliveryDays.toLocaleString("fa-IR")}{" "}
-                            روز
-                          </p>
-                        ) : null}
-                        {!isPriceInquiry && mine.availableQty ? (
-                          <p className="text-[12px] text-muted-foreground">
-                            مقدار{" "}
-                            {formatMarketplaceQuantity(
-                              mine.availableQty,
-                              unitLabel || proposalUnitLabel(mine.unit),
-                            )}
-                          </p>
-                        ) : null}
-                      </div>
-                      {mine.message ? (
-                        <p className="mt-3 rounded-xl bg-muted/50 px-3 py-2 text-[12px] leading-5 text-muted-foreground">
-                          {mine.message}
-                        </p>
-                      ) : null}
-                      <ProposalMedia
-                        paths={
-                          mine.imagePaths ??
-                          mine.media?.map((item) => item.filePath) ??
-                          []
-                        }
-                      />
-                    </>
-                  );
-                })()}
-              </div>
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+            <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                <Clock className="size-4 text-slate-600" aria-hidden />
+                {isPriceInquiry
+                  ? "پاسخ شما"
+                  : "پیشنهادهای ثبت‌شده توسط شما"}
+              </h3>
+              {myProposalsList.length > 0 ? (
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500">
+                  {myProposalsList.length.toLocaleString("fa-IR")} پیشنهاد
+                </span>
+              ) : null}
+            </div>
+
+            {myProposalsList.length > 0 ? (
+              <ul className="space-y-3">
+                {myProposalsList.map((mine) => (
+                  <li key={mine.id}>
+                    <ProposalOfferCard
+                      proposal={mine}
+                      isPriceInquiry={isPriceInquiry}
+                      unitLabel={unitLabel}
+                      proposalUnitLabel={proposalUnitLabel}
+                    />
+                  </li>
+                ))}
+              </ul>
             ) : proposals.some((item) => item.status === "ACCEPTED") ? (
               <Notice tone="success">پیشنهاد شما پذیرفته شده است.</Notice>
             ) : (
@@ -707,6 +706,16 @@ export const RequestDetailPageView = ({
                 }
               />
             )}
+
+            {remainingLabel &&
+            myProposalsList.some((p) => p.status === "ACCEPTED") &&
+            canPropose ? (
+              <p className="mt-2.5 text-center text-[11px] text-slate-500">
+                شما قبلاً بخشی از این تقاضا را تأمین کرده‌اید و هم‌اکنون
+                می‌توانید برای باقی‌مانده ({remainingLabel}) نیز پیشنهاد جدید
+                بدهید.
+              </p>
+            ) : null}
           </section>
         )}
 
@@ -719,7 +728,7 @@ export const RequestDetailPageView = ({
             request.visibility !== "DIRECT" &&
             (request.status === "OPEN" ||
               request.status === "PENDING_ADMIN"))) && (
-          <section className="space-y-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
+          <section className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
             {isOwner &&
             !isPriceInquiry &&
             stack === "PRODUCT" &&
@@ -847,21 +856,22 @@ export const RequestDetailPageView = ({
       </main>
 
       {canPropose ? (
-        <div className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-md border-t border-border/80 bg-background/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-md border-t border-slate-200 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg backdrop-blur-md">
           <Button
-            className="h-11 w-full rounded-xl text-[14px] font-bold"
+            className="h-auto w-full rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 active:scale-[0.98]"
             onClick={() => setProposeOpen(true)}
           >
-            {isPriceInquiry ? "پاسخ به استعلام" : "پیشنهاد تامین"}
+            <Plus className="size-5" strokeWidth={2.5} />
+            {isPriceInquiry ? "پاسخ به استعلام" : "ثبت پیشنهاد تأمین"}
           </Button>
         </div>
       ) : null}
 
       {canStartSupplyFromInquiry && supplyRequestHref ? (
-        <div className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-md border-t border-border/80 bg-background/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-md border-t border-slate-200 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg backdrop-blur-md">
           <Button
             asChild
-            className="h-11 w-full rounded-xl text-[14px] font-bold"
+            className="h-auto w-full rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-700"
           >
             <Link href={supplyRequestHref}>ثبت درخواست تأمین این محصول</Link>
           </Button>
@@ -890,39 +900,173 @@ export const RequestDetailPageView = ({
   );
 };
 
-const StatChip = ({
+const formatMarketplaceTime = (value?: string | null) => {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleTimeString("fa-IR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+const deadlineRemainingHint = (value?: string | null) => {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const diffMs = date.getTime() - Date.now();
+  const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  if (days < 0) return "منقضی شده";
+  if (days === 0) return "امروز";
+  return `${days.toLocaleString("fa-IR")} روز باقی‌مانده`;
+};
+
+const SpecCard = ({
+  icon,
   label,
   value,
-  accent,
+  hint,
+  hintTone,
 }: {
+  icon: ReactNode;
   label: string;
   value: string;
-  accent?: "emerald";
+  hint?: string;
+  hintTone?: "amber";
 }) => (
-  <div
-    className={cn(
-      "rounded-xl px-3 py-2",
-      accent === "emerald" ? "bg-emerald-500/10" : "bg-primary/8",
-    )}
-  >
-    <p
-      className={cn(
-        "text-[10px] font-medium",
-        accent === "emerald" ? "text-emerald-800/70" : "text-muted-foreground",
-      )}
-    >
+  <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-2.5">
+    <div className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+      {icon}
       {label}
-    </p>
-    <p
-      className={cn(
-        "text-[15px] font-bold tabular-nums",
-        accent === "emerald" ? "text-emerald-900" : "text-foreground",
-      )}
-    >
-      {value}
-    </p>
+    </div>
+    <p className="text-xs font-bold text-slate-800">{value}</p>
+    {hint ? (
+      <p
+        className={cn(
+          "text-[10px]",
+          hintTone === "amber" ? "font-medium text-amber-700" : "text-slate-500",
+        )}
+      >
+        {hint}
+      </p>
+    ) : null}
   </div>
 );
+
+const ProposalOfferCard = ({
+  proposal,
+  isPriceInquiry,
+  unitLabel,
+  proposalUnitLabel,
+  showBusinessName = false,
+}: {
+  proposal: MarketplaceProposal;
+  isPriceInquiry: boolean;
+  unitLabel: string;
+  proposalUnitLabel: (unit?: PriceUnit | string | null) => string;
+  showBusinessName?: boolean;
+}) => {
+  const qtyLabel =
+    !isPriceInquiry && proposal.availableQty
+      ? formatMarketplaceQuantity(
+          proposal.availableQty,
+          unitLabel || proposalUnitLabel(proposal.unit),
+        )
+      : null;
+  const delivery = proposalDeliveryKindLabel(proposal);
+  const created = formatMarketplaceDateTime(proposal.createdAt);
+  const unit = proposalUnitLabel(proposal.unit) || unitLabel;
+
+  return (
+    <div className="space-y-2 rounded-xl border border-slate-200/80 bg-slate-50 p-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            className={cn(
+              "size-2 shrink-0 rounded-full",
+              proposal.status === "ACCEPTED"
+                ? "bg-emerald-500"
+                : proposal.status === "PENDING"
+                  ? "bg-amber-500"
+                  : "bg-slate-400",
+            )}
+            aria-hidden
+          />
+          <span className="truncate text-xs font-bold text-slate-800">
+            {showBusinessName
+              ? (proposal.business?.name ?? "تأمین‌کننده")
+              : qtyLabel
+                ? `پیشنهاد تأمین ${qtyLabel}`
+                : isPriceInquiry
+                  ? "پاسخ قیمت"
+                  : "پیشنهاد تأمین"}
+          </span>
+        </div>
+        {!isPriceInquiry ? (
+          <StatusPill
+            label={MARKETPLACE_PROPOSAL_STATUS_LABELS[proposal.status]}
+            tone={proposalStatusTone(proposal.status)}
+          />
+        ) : (
+          <StatusPill
+            label={showBusinessName ? "پاسخ" : "ارسال‌شده"}
+            tone="success"
+          />
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+        <div>
+          <span className="text-slate-500">
+            قیمت پیشنهادی{unit ? ` هر ${unit}` : ""}:
+          </span>{" "}
+          <span className="mr-1 font-bold text-slate-800">
+            {formatPrice(proposal.price)}
+          </span>
+        </div>
+        {proposal.deliveryDays ? (
+          <div>
+            <span className="text-slate-500">زمان تحویل اعلامی:</span>{" "}
+            <span className="mr-1 font-medium text-slate-800">
+              {proposal.deliveryDays.toLocaleString("fa-IR")} روز
+            </span>
+          </div>
+        ) : null}
+        {qtyLabel && showBusinessName ? (
+          <div>
+            <span className="text-slate-500">مقدار:</span>{" "}
+            <span className="mr-1 font-medium text-slate-800">{qtyLabel}</span>
+          </div>
+        ) : null}
+        {created ? (
+          <div>
+            <span className="text-slate-500">تاریخ ثبت:</span>{" "}
+            <span className="mr-1 font-medium text-slate-800">{created}</span>
+          </div>
+        ) : null}
+        {delivery ? (
+          <div className="col-span-2 flex items-center justify-between border-t border-slate-200/60 pt-1 text-[11px]">
+            <span className="text-slate-500">شیوه تحویل انتخابی:</span>
+            <span className="font-bold text-slate-800">{delivery}</span>
+          </div>
+        ) : null}
+      </div>
+
+      {proposal.message ? (
+        <p className="rounded-lg bg-white/80 px-2.5 py-2 text-[11px] leading-5 text-slate-600">
+          {proposal.message}
+        </p>
+      ) : null}
+      <ProposalMedia
+        paths={
+          proposal.imagePaths ??
+          proposal.media?.map((item) => item.filePath) ??
+          []
+        }
+      />
+    </div>
+  );
+};
 
 const EmptyState = ({ text }: { text: string }) => (
   <div className="rounded-2xl bg-muted/40 px-4 py-6 text-center">

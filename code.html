@@ -1,0 +1,209 @@
+<!DOCTYPE html><html dir="rtl" lang="fa" style="width: 390px; height: 884px; overflow: hidden; position: relative;"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title>مدیریت کسب‌وکار | اول کشاورز</title>
+<!-- Tailwind CSS CDN with plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts: Vazirmatn -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="custom-typography-and-base">
+    body {
+      font-family: 'Vazirmatn', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      background-color: #f8fafc;
+    }
+    /* Hide scrollbars while keeping scroll functionality */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800 bg-[#f8fafc] flex justify-center selection:bg-brand-500 selection:text-white">
+<!-- Mobile Frame Container -->
+<div class="w-full max-w-md min-h-screen flex flex-col bg-[#fafbfa] shadow-xl border-x border-slate-100 relative pb-10">
+<!-- BEGIN: TopHeader -->
+<header class="w-full pt-4 pb-3 px-4 flex items-center justify-between bg-transparent" data-purpose="main-header"><!-- Back Arrow Button (Right side in RTL) -->
+<button aria-label="بازگشت" class="w-10 h-10 flex items-center justify-center text-slate-600 hover:text-slate-900 transition-colors" type="button">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<!-- Page Title -->
+<h1 class="text-lg font-bold text-slate-800">مدیریت کسب‌وکار</h1>
+<!-- Settings / Filter Icon Button (Left side in RTL) -->
+<button aria-label="تنظیمات" class="w-10 h-10 rounded-full flex items-center justify-center bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors" type="button">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button></header>
+<!-- END: TopHeader -->
+<!-- Main Content Area -->
+<main class="flex-1 px-4 flex flex-col gap-4">
+<!-- BEGIN: BusinessProfileCard -->
+<section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 relative" data-purpose="business-summary">
+<div class="flex items-start justify-between gap-4"><!-- Text Details -->
+<div class="flex flex-col items-start flex-1 pt-1">
+<h2 class="text-xl font-extrabold text-slate-900 mb-1">پلاستیک رجبی</h2>
+<p class="text-xs text-slate-500 font-medium leading-relaxed mb-3">تهیه و تولید انواع پلاستیک و لوله کشاورزی</p>
+<!-- Phone Number Badge -->
+<a class="inline-flex items-center gap-2 text-slate-600 text-sm font-semibold tracking-wide hover:text-brand-600 transition-colors" href="tel:09177360306">
+<svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="" dir="ltr">۰۹۱۷ ۷۳۶ ۰۳۰۶</span>
+</a>
+</div>
+<!-- Avatar Illustration (Placed on right side in RTL) -->
+<div class="w-20 h-20 rounded-full bg-slate-900 flex items-center justify-center relative flex-shrink-0 shadow-inner overflow-hidden border-2 border-slate-100 order-last">
+<!-- Simulated Agriculture Supplies Graphic -->
+<div class="w-full h-full flex items-center justify-center relative">
+<div class="w-9 h-9 rounded-full border-2 border-emerald-400 absolute top-2"></div>
+<div class="w-14 h-9 bg-amber-600 rounded absolute bottom-1.5 flex items-center justify-center text-[10px] text-white font-bold">
+                🌱
+              </div>
+<div class="w-3.5 h-6 bg-slate-200 border border-slate-400 rounded-sm absolute right-2.5 top-4 rotate-12"></div>
+</div>
+</div></div>
+</section>
+<!-- END: BusinessProfileCard -->
+<!-- BEGIN: ProfileUpgradeProgress -->
+<section class="bg-white rounded-2xl px-4 py-3.5 shadow-sm border border-slate-100 flex items-center justify-between cursor-pointer hover:bg-slate-50/80 transition-colors" data-purpose="profile-progress">
+<!-- Status & Badge -->
+<div class="flex items-center gap-2.5 text-slate-800 font-bold text-sm">
+<div class="w-6 h-6 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<span class="">ارتقای پروفایل</span>
+</div>
+<!-- Progress Percentage & Arrow -->
+<div class="flex items-center gap-2">
+<span class="text-sm font-extrabold text-emerald-600 tracking-tight">۱۹٪</span>
+<svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M15 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+</section>
+<!-- END: ProfileUpgradeProgress -->
+<!-- BEGIN: PrimarySegmentTabs -->
+<div class="bg-slate-200/60 p-1.5 rounded-2xl flex items-center gap-1.5" data-purpose="primary-tabs">
+<button class="flex-1 py-2.5 px-3 rounded-xl bg-white text-slate-800 text-sm font-bold shadow-sm text-center transition-all" type="button">
+          فعالیت‌ها (۲)
+        </button>
+<button class="flex-1 py-2.5 px-3 rounded-xl text-slate-500 hover:text-slate-700 text-sm font-medium text-center transition-all" type="button">
+          تجهیزات (۲)
+        </button>
+</div>
+<!-- END: PrimarySegmentTabs -->
+<!-- BEGIN: SubTabsNavigation -->
+<nav class="flex items-center border-b border-slate-200 mt-1" data-purpose="sub-tabs">
+<button class="pb-2.5 px-4 text-sm font-bold text-slate-900 border-b-2 border-emerald-600 flex items-center gap-1.5" type="button">
+<span class="">درخواست‌ها</span>
+<span class="text-xs font-semibold text-emerald-700 bg-emerald-100/70 px-1.5 py-0.5 rounded-full">(۱)</span>
+</button>
+<button class="pb-2.5 px-4 text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors" type="button">
+          استعلام‌ها (۱)
+        </button>
+<button class="pb-2.5 px-4 text-sm font-medium text-slate-400 hover:text-slate-700 transition-colors" type="button">
+          سفارش‌ها (۰)
+        </button>
+</nav>
+<!-- END: SubTabsNavigation -->
+<!-- BEGIN: RefactoredSupplyRequestCard -->
+<article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 hover:shadow-md transition-shadow relative overflow-hidden" data-purpose="request-card"><!-- Top Row: Status Badge & Category Tag -->
+<div class="flex items-center justify-between mb-3.5">
+
+<div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 text-slate-600 text-xs font-semibold border border-slate-100">
+<svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</svg>
+<span class="">پوشش و پلاستیک</span>
+</div>
+</div>
+<!-- Header with Product Thumbnail & Title -->
+<div class="flex items-center gap-3 mb-3.5">
+<div class="w-14 h-14 rounded-2xl overflow-hidden border border-slate-100 shadow-sm flex-shrink-0"><img src="https://lh3.googleusercontent.com/aida/AEtjO1XuRnf3Iw1u0G8OvSEdj1e6Rjopi24odMIw-184k549vtSyc2wvaP1ioEp97-FypWq6RxM3VT9L-v1dURWCcHesrErjRA661hUxOjiQiGsWpBQaR04faR1tbcfgqognWNmPPRmuTp_ui1qe6R2cykc1Su8H-JoSPhzpXFBjxJGU1d1ANfJg4uJ2aE_OoWg5rEtR2xwwvsCNUVWBLrP4QksPfymBIE46rHINLS6Dk7J03-naL3zX9xlV2A" alt="تصویر پلاستیک گلخانه" class="w-full h-full object-cover"></div>
+<div class="flex-1">
+<h3 class="text-base font-extrabold text-slate-900 leading-snug mb-0.5">
+      درخواست تأمین پلاستیک گلخانه
+    </h3>
+<p class="text-xs text-slate-500 font-medium leading-relaxed">پلاستیک عرض ۸ متر با ۵٪ پایدارکننده UV مد نظر است. رول‌ها باید کاملاً سالم و...</p>
+</div>
+</div>
+<!-- Prominent Quantity Highlight Box -->
+<div class="bg-emerald-50/60 border border-emerald-100 rounded-2xl p-3 mb-3 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="text-xs text-emerald-700 font-semibold">وزن مورد نیاز:</span>
+<span class="text-sm font-extrabold text-emerald-700">۶۰ کیلو</span>
+</div>
+<span class="text-[10px] px-2.5 py-0.5 rounded-full font-bold bg-amber-50 text-amber-600 border border-amber-500/30">در انتظار تأمین</span>
+</div>
+<!-- Date Metadata Box -->
+<div class="bg-slate-50/60 p-3 rounded-2xl border border-slate-100 mb-4 flex flex-col gap-2 text-xs">
+<div class="flex items-center justify-between text-slate-600">
+<div class="flex items-center gap-1.5 text-slate-500">
+<svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="font-medium">مهلت پیشنهاد:</span>
+</div>
+<span class="font-bold text-slate-800">۲۹ شهریور ۱۴۰۵ (ساعت ۰۶:۰۶)</span>
+</div>
+<div class="flex items-center justify-between text-slate-600">
+<div class="flex items-center gap-1.5 text-slate-500">
+<svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="font-medium">تاریخ ثبت:</span>
+</div>
+<span class="font-bold text-slate-800">۱۴ شهریور ۱۴۰۵ (ساعت ۱۳:۰۵)</span>
+</div>
+</div>
+<!-- Action CTAs -->
+<div class="grid grid-cols-5 gap-2.5 pt-0.5">
+<!-- Primary CTA: Offer Supply -->
+<button class="col-span-3 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-sm font-bold shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 transition-all" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M12 6v6m0 0v6m0-6h6m-6 0H6" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="">پیشنهاد تأمین</span>
+</button>
+<!-- Secondary CTA: Details -->
+<button class="col-span-2 py-3 px-4 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-700 text-sm font-semibold border border-slate-200 flex items-center justify-center transition-all" type="button">
+<span class="">جزئیات</span>
+</button>
+</div></article>
+<!-- END: RefactoredSupplyRequestCard -->
+</main>
+</div>
+
+
+</body></html>
