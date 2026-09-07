@@ -228,7 +228,7 @@ export type CreatePriceInquiryPayload = {
   quantity: number;
   description?: string;
   message?: string;
-  cityId?: number;
+  cityId: number;
   stack?: SupplyStack;
   referenceImage?: File | null;
 };
@@ -247,8 +247,7 @@ export const useCreatePriceInquiry = (stack: SupplyStack = "PRODUCT") => {
         formData.append("listingId", String(listingId ?? 0));
         formData.append("quantity", String(payload.quantity));
         if (message) formData.append("message", message);
-        if (payload.cityId != null)
-          formData.append("cityId", String(payload.cityId));
+        formData.append("cityId", String(payload.cityId));
         formData.append("referenceImage", payload.referenceImage);
         const response = await apiForm.post<ApiResponse<MarketplaceRequest>>(
           path,
@@ -293,7 +292,7 @@ export type CreateMarketplaceRequestPayload = {
   quantity: number;
   unit?: string;
   provinceId?: number;
-  cityId?: number;
+  cityId: number;
   visibility: "OPEN_BID" | "DIRECT" | "OPEN";
   targetBusinessId?: number;
   listingId?: number;
@@ -457,6 +456,28 @@ export const useCreateProposal = (stack: SupplyStack = "PRODUCT") => {
     },
     onError: (error: Error) =>
       toast.error(error.message || "ارسال پیشنهاد ناموفق بود"),
+  });
+};
+
+export const useWithdrawProposal = (stack: SupplyStack = "PRODUCT") => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: { proposalId: number; requestId: number }) => {
+      const response = await api.post<
+        ApiResponse<{ id: number; withdrawn: boolean }>
+      >(`${stackPath(stack)}/bids/${payload.proposalId}/withdraw`);
+      return response.data;
+    },
+    onSuccess: (_data, variables) => {
+      toast.success("پیشنهاد شما لغو شد");
+      queryClient.invalidateQueries({ queryKey: marketplaceKeys.all });
+      queryClient.invalidateQueries({
+        queryKey: marketplaceKeys.request(variables.requestId, stack),
+      });
+    },
+    onError: (error: Error) =>
+      toast.error(error.message || "لغو پیشنهاد ناموفق بود"),
   });
 };
 

@@ -26,6 +26,7 @@ import {
   MessageSquareQuote,
   Search,
   Shield,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 
@@ -68,6 +69,7 @@ const iconMap: Record<IconName, LucideIcon> = {
   MessageSquareQuote,
   Search,
   Shield,
+  Wrench,
 };
 
 function Icon({ name, className }: { name: IconName; className?: string }) {

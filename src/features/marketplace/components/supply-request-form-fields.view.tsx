@@ -334,13 +334,11 @@ export const SupplyRequestFormFields = ({
         rules={{ required: "انتخاب محل تحویل الزامی است" }}
         render={() => (
           <FormItem>
-            <FormLabel className={labelClass}>
-              <RequiredFieldLabel>محل تحویل</RequiredFieldLabel>
-            </FormLabel>
             <SupplyDeliveryLocationField
               cityId={cityId}
               provinceId={provinceId}
               disabled={isPending}
+              invalid={Boolean(form.formState.errors.cityId)}
               onProvinceChange={(nextProvinceId) => {
                 form.setValue("provinceId", nextProvinceId, {
                   shouldDirty: true,
@@ -352,6 +350,7 @@ export const SupplyRequestFormFields = ({
                   shouldDirty: true,
                   shouldValidate: true,
                 });
+                if (nextCityId) form.clearErrors("cityId");
               }}
             />
             <FormMessage />

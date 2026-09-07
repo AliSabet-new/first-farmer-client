@@ -63,6 +63,16 @@ export const adminSidebarConfig: AppSidebarProps = {
       ],
     },
     {
+      label: "خدمات‌دهندگان",
+      items: [
+        {
+          title: "عضویت خدمات",
+          url: "/admin/service-applications",
+          icon: "Wrench",
+        },
+      ],
+    },
+    {
       label: "محتوا",
       items: [
         { title: "آگهی‌ها", url: "/admin/classified-listings", icon: "FileText" },

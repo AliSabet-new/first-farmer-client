@@ -24,7 +24,7 @@ export type CreateServiceApplicationPayload = {
   instagramUrl?: string;
   telegramUrl?: string;
   whatsappPhone?: string;
-  cityId: number;
+  cityId?: number;
   address?: string;
   latitude?: number;
   longitude?: number;
@@ -71,7 +71,9 @@ const appendServiceApplicationFields = (
     }
   }
   if (payload.address) formData.append("address", payload.address);
-  formData.append("cityId", String(payload.cityId));
+  if (payload.cityId != null && payload.cityId > 0) {
+    formData.append("cityId", String(payload.cityId));
+  }
   const geo = pairedGeoFields(payload.latitude, payload.longitude);
   if (geo.latitude != null) formData.append("latitude", String(geo.latitude));
   if (geo.longitude != null) formData.append("longitude", String(geo.longitude));

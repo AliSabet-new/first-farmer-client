@@ -12,9 +12,7 @@ import {
 
 import { APPLY_SUPPLIER_ICON } from "@/features/suppliers/supplier-marketplace-icons";
 import { APPLY_SERVICE_PROVIDER_ICON } from "@/features/service-providers/service-providers.icons";
-import {
-  SERVICE_PROVIDERS_APPLY_INTRO_PATH,
-} from "@/features/service-providers/service-providers.routes";
+import { SERVICE_PROVIDERS_APPLY_PATH } from "@/features/service-providers/service-providers.routes";
 
 export const COMING_SOON_SERVICE_HREFS = new Set([
   "/equipment/new",
@@ -53,7 +51,7 @@ export const SERVICES_QUICK_ACTIONS: ServicesQuickAction[] = [
     id: "apply-supplier",
     title: "ثبت‌نام تأمین‌کننده",
     subtitle: "محصول، نهاده یا تجهیزات — درخواست عضویت",
-    href: "/suppliers/apply-intro",
+    href: "/services?apply=supplier",
     iconSrc: APPLY_SUPPLIER_ICON,
     requiresAuth: true,
   },
@@ -61,7 +59,7 @@ export const SERVICES_QUICK_ACTIONS: ServicesQuickAction[] = [
     id: "apply-service-provider",
     title: "ثبت‌نام خدمات‌دهنده",
     subtitle: "پهپاد، کمباین یا آزمایشگاه — بدون فروش کالا",
-    href: SERVICE_PROVIDERS_APPLY_INTRO_PATH,
+    href: SERVICE_PROVIDERS_APPLY_PATH,
     iconSrc: APPLY_SERVICE_PROVIDER_ICON,
     requiresAuth: true,
   },

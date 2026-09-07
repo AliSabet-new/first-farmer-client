@@ -12,6 +12,7 @@ import {
   Search,
 } from "lucide-react";
 
+import { ApplyCategorySheet } from "@/features/businesses/components/apply-category-sheet.view";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,7 +26,6 @@ import {
   serviceMapPath,
   serviceOfferingDetailPath,
   serviceRequestPath,
-  SERVICE_PROVIDERS_APPLY_INTRO_PATH,
 } from "@/features/service-providers/service-providers.routes";
 import {
   SERVICE_PRICING_BASIS_LABELS,
@@ -56,6 +56,7 @@ export const ServiceOfferingsListPageView = ({
   const { isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
   const [search, setSearch] = useState("");
+  const [applyOpen, setApplyOpen] = useState(false);
   const debouncedSearch = useDebounce(search, 350);
 
   const feed = useServiceOfferingsFeed(category, {
@@ -152,7 +153,7 @@ export const ServiceOfferingsListPageView = ({
               <Button
                 variant="ghost"
                 className="text-[12px] text-muted-foreground"
-                onClick={() => router.push(SERVICE_PROVIDERS_APPLY_INTRO_PATH)}
+                onClick={() => setApplyOpen(true)}
               >
                 می‌خواهم خدمات‌دهنده شوم
               </Button>
@@ -247,6 +248,12 @@ export const ServiceOfferingsListPageView = ({
           </Link>
         </div>
       ) : null}
+
+      <ApplyCategorySheet
+        open={applyOpen}
+        onOpenChange={setApplyOpen}
+        step="apply-service-category"
+      />
     </div>
   );
 };

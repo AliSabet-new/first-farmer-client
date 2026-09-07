@@ -158,6 +158,11 @@ export const ServiceJobDetailPageView = ({
   const categoryLabel = isServiceCategoryPhase0(request.category)
     ? SERVICE_CATEGORY_CONFIG[request.category].labelFa
     : request.category;
+  const isLiveCategory =
+    isServiceCategoryPhase0(request.category) &&
+    SERVICE_CATEGORY_CONFIG[request.category].locationPolicy === "LIVE";
+  const hasJobPin =
+    request.jobLatitude != null && request.jobLongitude != null;
 
   const submitQuote = () => {
     const price = Number(quotePrice);
@@ -287,49 +292,65 @@ export const ServiceJobDetailPageView = ({
           ) : null}
 
           {(canStart || canComplete) && (
-            <div className="mt-3 flex gap-2">
-              {canStart ? (
-                <Button
-                  className="flex-1 rounded-xl"
-                  disabled={patchStatus.isPending}
-                  onClick={() =>
-                    patchStatus.mutate({
-                      jobId: request.id,
-                      status: "IN_PROGRESS",
-                    })
-                  }
-                >
-                  {patchStatus.isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <Play className="size-4" />
-                  )}
-                  شروع کار
-                </Button>
-              ) : null}
-              {canComplete ? (
-                <Button
-                  className="flex-1 rounded-xl"
-                  disabled={patchStatus.isPending}
-                  onClick={() => {
-                    if (
-                      !window.confirm("آیا از تکمیل این کار مطمئن هستید؟")
-                    ) {
-                      return;
+            <div className="mt-3 space-y-2">
+              <div className="flex gap-2">
+                {canStart ? (
+                  <Button
+                    className="flex-1 rounded-xl"
+                    disabled={
+                      patchStatus.isPending || (isLiveCategory && !hasJobPin)
                     }
-                    patchStatus.mutate({
-                      jobId: request.id,
-                      status: "COMPLETED",
-                    });
-                  }}
-                >
-                  {patchStatus.isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <CheckCircle2 className="size-4" />
-                  )}
-                  تکمیل کار
-                </Button>
+                    onClick={() =>
+                      patchStatus.mutate({
+                        jobId: request.id,
+                        status: "IN_PROGRESS",
+                      })
+                    }
+                  >
+                    {patchStatus.isPending ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Play className="size-4" />
+                    )}
+                    شروع کار
+                  </Button>
+                ) : null}
+                {canComplete ? (
+                  <Button
+                    className="flex-1 rounded-xl"
+                    disabled={patchStatus.isPending}
+                    onClick={() => {
+                      if (
+                        !window.confirm("آیا از تکمیل این کار مطمئن هستید؟")
+                      ) {
+                        return;
+                      }
+                      patchStatus.mutate({
+                        jobId: request.id,
+                        status: "COMPLETED",
+                      });
+                    }}
+                  >
+                    {patchStatus.isPending ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="size-4" />
+                    )}
+                    تکمیل کار
+                  </Button>
+                ) : null}
+              </div>
+              {isLiveCategory && canStart ? (
+                <p className="text-[11px] leading-5 text-muted-foreground">
+                  {hasJobPin
+                    ? "با شروع کار، موقعیت شما به محل این درخواست می‌رود و وضعیت مشغول می‌شود."
+                    : "این درخواست پین محل کار ندارد؛ شروع کار ممکن نیست."}
+                </p>
+              ) : null}
+              {isLiveCategory && canComplete ? (
+                <p className="text-[11px] leading-5 text-muted-foreground">
+                  با تکمیل کار، روی همین محل به‌عنوان آزاد برای کار بعدی می‌مانید.
+                </p>
               ) : null}
             </div>
           )}

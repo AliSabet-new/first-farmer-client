@@ -93,14 +93,21 @@ export const businessServiceCategoryLabel = (
 };
 
 export const MARKETPLACE_REQUEST_STATUS_LABELS: Record<MarketplaceRequestStatus, string> = {
-  PENDING_ADMIN: "در حال بررسی",
-  OPEN: "باز",
-  ORDERED: "تکمیل شده",
+  PENDING_ADMIN: "در انتظار تأیید",
+  OPEN: "در انتظار تأمین",
+  ORDERED: "تکمیل‌شده",
   CLOSED: "بسته",
   CANCELLED: "لغو شده",
   EXPIRED: "منقضی شده",
-  FULFILLED: "تکمیل شده",
+  FULFILLED: "تکمیل‌شده",
 };
+
+/** Short help text for RFP fulfillment statuses (quantity-based). */
+export const MARKETPLACE_SUPPLY_FULFILLMENT_HINTS = {
+  AWAITING: "هنوز مقدار مورد نیاز تأمین نشده است.",
+  IN_PROGRESS: "بخشی از مقدار تأمین شده و هنوز امکان پیشنهاد برای باقی‌مانده وجود دارد.",
+  COMPLETED: "کل مقدار مورد نیاز تأمین شده است.",
+} as const;
 
 export const MARKETPLACE_REQUEST_APPROVAL_LABELS: Record<
   "PENDING" | "APPROVED" | "REJECTED",
@@ -112,7 +119,7 @@ export const MARKETPLACE_REQUEST_APPROVAL_LABELS: Record<
 };
 
 export const MARKETPLACE_PROPOSAL_STATUS_LABELS: Record<MarketplaceProposalStatus, string> = {
-  PENDING: "در انتظار",
+  PENDING: "در انتظار تأیید",
   ACCEPTED: "پذیرفته شده",
   REJECTED: "رد شده",
   WITHDRAWN: "انصراف",

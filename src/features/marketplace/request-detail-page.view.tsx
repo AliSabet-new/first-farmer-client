@@ -50,6 +50,7 @@ import {
   useCancelMarketplaceRequest,
   useDeletePriceInquiry,
   useMarketplaceRequestDetail,
+  useWithdrawProposal,
 } from "@/features/marketplace/api/use-marketplace.api";
 import { buildDirectSupplyRequestHref } from "@/features/businesses/utils/business-product-card.utils";
 import { buildBusinessManageHref } from "@/features/businesses/business-kind";
@@ -59,7 +60,14 @@ import {
   formatMarketplaceDate,
   formatMarketplaceDateTime,
   formatMarketplaceQuantity,
+  getSupplyAcceptedQuantity,
+  getSupplyFulfillmentProgress,
+  getSupplyRemainingQuantity,
   isMarketplaceRequestExpired,
+  marketplaceAcceptBlockedReason,
+  resolveSupplyFulfillmentPhase,
+  SUPPLY_FULFILLMENT_PHASE_LABELS,
+  supplyFulfillmentPhaseHint,
   toQuantityNumber,
 } from "@/features/marketplace/marketplace-request.utils";
 import {
@@ -110,10 +118,18 @@ export const RequestDetailPageView = ({
     requestId,
     stack,
   );
+  const {
+    mutate: withdrawProposal,
+    isPending: withdrawing,
+    variables: withdrawingVars,
+  } = useWithdrawProposal(stack);
 
   const [proposeOpen, setProposeOpen] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmWithdrawId, setConfirmWithdrawId] = useState<number | null>(
+    null,
+  );
 
   const supplierBusinesses = useMemo(
     () => businesses.filter((b) => b.status === "ACTIVE"),
@@ -167,14 +183,7 @@ export const RequestDetailPageView = ({
   const myPendingProposal = !isOwner
     ? proposals.find((item) => item.status === "PENDING")
     : null;
-  const remainingQuantity = toQuantityNumber(
-    request.remainingQuantity ??
-      Math.max(
-        0,
-        toQuantityNumber(request.quantity) -
-          toQuantityNumber(request.acceptedQuantity),
-      ),
-  );
+  const remainingQuantity = getSupplyRemainingQuantity(request);
   const approvalStatus = request.approvalStatus ?? "PENDING";
   const canCancel = isOwner && request.status === "OPEN" && !isPriceInquiry;
   const canDeleteInquiry = isPriceInquiry;
@@ -216,7 +225,11 @@ export const RequestDetailPageView = ({
       )
     : null;
   const imageUrl = resolveStorageUrl(request.referenceImagePath);
-  const displayTitle = request.supplierProduct?.title ?? request.title;
+  const requestBaseTitle = request.supplierProduct?.title ?? request.title;
+  const displayTitle = (() => {
+    const prefix = isPriceInquiry ? "استعلام قیمت" : "درخواست تأمین";
+    return requestBaseTitle ? `${prefix} ${requestBaseTitle}` : prefix;
+  })();
   const unitLabel = request.unit ? PRICE_UNIT_LABELS[request.unit] : "";
   const proposalUnitLabel = (proposalUnit?: PriceUnit | string | null) => {
     const resolved = proposalUnit ?? request.unit;
@@ -228,18 +241,17 @@ export const RequestDetailPageView = ({
     ? formatMarketplaceQuantity(request.quantity, unitLabel)
     : null;
   const totalQuantity = toQuantityNumber(request.quantity);
-  const acceptedQuantity = toQuantityNumber(request.acceptedQuantity);
-  const fulfillmentProgress =
-    !isPriceInquiry && totalQuantity > 0
-      ? Math.min(100, Math.round((acceptedQuantity / totalQuantity) * 100))
-      : 0;
+  const acceptedQuantity = getSupplyAcceptedQuantity(request);
+  const fulfillmentProgress = !isPriceInquiry
+    ? getSupplyFulfillmentProgress(request)
+    : 0;
   const typeLabel =
     !isPriceInquiry && request.productType
       ? formatSupplyRequestType(stack, request.productType)
       : null;
-  const locationLabel = [request.cityName, request.provinceName]
-    .filter(Boolean)
-    .join("، ");
+  const locationLabel =
+    request.locationLabel?.trim() ||
+    [request.cityName, request.provinceName].filter(Boolean).join("، ");
   const rolesLabel = request.targetSupplierRoles?.length
     ? request.targetSupplierRoles.map(labelSupplierRole).join("، ")
     : null;
@@ -260,6 +272,9 @@ export const RequestDetailPageView = ({
     (request.status === "CLOSED" ||
       proposals.length > 0 ||
       (request.proposalsCount ?? 0) > 0);
+  const fulfillmentPhase = !isPriceInquiry
+    ? resolveSupplyFulfillmentPhase(request)
+    : null;
   const statusLabel = inquiryAnswered
     ? "پاسخ‌داده‌شده"
     : isPriceInquiry && request.status === "OPEN"
@@ -268,11 +283,24 @@ export const RequestDetailPageView = ({
         ? "حذف‌شده"
         : expired
           ? "منقضی"
-          : fulfilled
-            ? "تکمیل شده"
-            : request.status === "PENDING_ADMIN"
-              ? "در حال بررسی"
+          : !isPriceInquiry &&
+              (request.status === "PENDING_ADMIN" ||
+                approvalStatus === "PENDING")
+            ? "در انتظار تأیید"
+            : fulfillmentPhase
+              ? SUPPLY_FULFILLMENT_PHASE_LABELS[fulfillmentPhase]
               : MARKETPLACE_REQUEST_STATUS_LABELS[request.status];
+  const statusHint =
+    !isPriceInquiry &&
+    !expired &&
+    request.status !== "PENDING_ADMIN" &&
+    approvalStatus !== "PENDING" &&
+    fulfillmentPhase
+      ? supplyFulfillmentPhaseHint(fulfillmentPhase)
+      : !isPriceInquiry &&
+          (request.status === "PENDING_ADMIN" || approvalStatus === "PENDING")
+        ? "پس از تأیید کارشناسان، درخواست برای تأمین‌کنندگان منتشر می‌شود."
+        : null;
 
   const statusTone = requestDetailStatusTone(
     expired && request.status === "OPEN"
@@ -282,11 +310,17 @@ export const RequestDetailPageView = ({
         : request.status,
     inquiryAnswered,
     isPriceInquiry,
+    !isPriceInquiry &&
+      (request.status === "PENDING_ADMIN" || approvalStatus === "PENDING")
+      ? null
+      : fulfillmentPhase,
+    !isPriceInquiry &&
+      (request.status === "PENDING_ADMIN" || approvalStatus === "PENDING"),
   );
 
   const productMetaValue = isPriceInquiry
     ? (request.supplierProduct?.title ?? null)
-    : typeLabel && typeLabel !== displayTitle
+    : typeLabel && typeLabel !== requestBaseTitle
       ? typeLabel
       : null;
 
@@ -410,38 +444,86 @@ export const RequestDetailPageView = ({
             </div>
           )}
 
+          {statusHint ? (
+            <p className="text-[12px] leading-6 text-muted-foreground">
+              {statusHint}
+            </p>
+          ) : null}
+
           {showProgress ? (
-            <div className="pt-1">
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3 pt-1">
               <div className="mb-1.5 flex items-center justify-between text-xs font-medium">
-                <span className="flex items-center gap-1 text-slate-600">
-                  <span>میزان تکمیل سفارش</span>
+                <span className="flex flex-wrap items-center gap-1 text-slate-600">
+                  <span>
+                    {fulfillmentPhase === "AWAITING"
+                      ? "پیشرفت تأمین"
+                      : fulfillmentPhase === "COMPLETED"
+                        ? "تأمین کامل شد"
+                        : "پیشرفت تأمین"}
+                  </span>
                   {acceptedQuantity > 0 ? (
                     <span className="text-[11px] text-slate-400">
                       (
                       {formatMarketplaceQuantity(acceptedQuantity, unitLabel)} از{" "}
                       {quantityLabel})
                     </span>
-                  ) : null}
+                  ) : (
+                    <span className="text-[11px] text-slate-400">
+                      هنوز پیشنهادی پذیرفته نشده
+                    </span>
+                  )}
                 </span>
-                <span className="text-sm font-bold text-emerald-700">
+                <span
+                  className={cn(
+                    "text-sm font-bold tabular-nums",
+                    fulfillmentPhase === "COMPLETED"
+                      ? "text-emerald-700"
+                      : fulfillmentPhase === "IN_PROGRESS"
+                        ? "text-sky-700"
+                        : "text-amber-700",
+                  )}
+                >
                   {fulfillmentProgress.toLocaleString("fa-IR")}٪
                 </span>
               </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full border border-slate-200/60 bg-slate-100 p-0.5">
+              <div className="h-2.5 w-full overflow-hidden rounded-full border border-slate-200/60 bg-white p-0.5">
                 <div
-                  className="h-full rounded-full bg-emerald-600 transition-all duration-700 ease-out"
+                  className={cn(
+                    "h-full rounded-full transition-all duration-700 ease-out",
+                    fulfillmentPhase === "COMPLETED"
+                      ? "bg-emerald-600"
+                      : fulfillmentPhase === "IN_PROGRESS"
+                        ? "bg-sky-500"
+                        : "bg-amber-400",
+                  )}
                   style={{ width: `${fulfillmentProgress}%` }}
                 />
               </div>
-              {remainingLabel && (canPropose || fromBusiness) ? (
+              {fulfillmentPhase === "COMPLETED" ? (
                 <p className="mt-2 flex items-start gap-1.5 text-[11px] font-medium text-emerald-800">
                   <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />
+                  <span>کل مقدار مورد نیاز تأمین شده است.</span>
+                </p>
+              ) : remainingLabel ? (
+                <p className="mt-2 flex items-start gap-1.5 text-[11px] font-medium text-slate-700">
+                  <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />
                   <span>
-                    شما می‌توانید حداکثر تا سقف{" "}
-                    <strong className="font-bold underline decoration-emerald-400">
-                      {remainingLabel}
-                    </strong>{" "}
-                    پیشنهاد ارسال کنید.
+                    {isOwner ? (
+                      <>
+                        باقی‌مانده قابل پذیرش:{" "}
+                        <strong className="font-bold text-emerald-800">
+                          {remainingLabel}
+                        </strong>
+                      </>
+                    ) : (
+                      <>
+                        می‌توانید حداکثر تا سقف{" "}
+                        <strong className="font-bold underline decoration-emerald-400">
+                          {remainingLabel}
+                        </strong>{" "}
+                        پیشنهاد ارسال کنید.
+                      </>
+                    )}
                   </span>
                 </p>
               ) : null}
@@ -584,8 +666,12 @@ export const RequestDetailPageView = ({
             {!isPriceInquiry &&
             approvalStatus === "APPROVED" &&
             request.status === "OPEN" ? (
-              <p className="mb-3 text-[12px] text-muted-foreground">
-                می‌توانید چند پیشنهاد را بپذیرید تا مقدار کل تأمین شود.
+              <p className="mb-3 text-[12px] leading-5 text-muted-foreground">
+                {fulfillmentPhase === "IN_PROGRESS" && remainingLabel
+                  ? `بخشی تأمین شده — هنوز می‌توانید پیشنهادهایی تا سقف ${remainingLabel} بپذیرید.`
+                  : fulfillmentPhase === "COMPLETED"
+                    ? "مقدار مورد نیاز کامل شده؛ پیشنهادهای باقی‌مانده قابل پذیرش نیستند."
+                    : "می‌توانید چند پیشنهاد را بپذیرید تا مقدار کل تأمین شود."}
               </p>
             ) : null}
             {isPriceInquiry && proposals.length > 0 ? (
@@ -613,15 +699,32 @@ export const RequestDetailPageView = ({
               <ul className="space-y-3">
                 {proposals.map((proposal) => {
                   const isAccepting = accepting && acceptingId === proposal.id;
+                  const proposalQty =
+                    proposal.availableQty ?? request.quantity;
                   const canAcceptThis =
+                    isOwner &&
                     !isPriceInquiry &&
                     canAcceptMarketplaceProposal({
                       requestStatus: request.status,
                       approvalStatus,
                       remainingQuantity,
                       proposalStatus: proposal.status,
-                      proposalQty: proposal.availableQty ?? request.quantity,
+                      proposalQty,
                     });
+                  const acceptBlockedReason =
+                    isOwner &&
+                    !isPriceInquiry &&
+                    !canAcceptThis &&
+                    proposal.status === "PENDING"
+                      ? marketplaceAcceptBlockedReason({
+                          requestStatus: request.status,
+                          approvalStatus,
+                          remainingQuantity,
+                          proposalStatus: proposal.status,
+                          proposalQty,
+                          unitLabel,
+                        })
+                      : null;
                   return (
                     <li key={proposal.id}>
                       <ProposalOfferCard
@@ -659,6 +762,10 @@ export const RequestDetailPageView = ({
                           ) : null}
                           پذیرش و ایجاد سفارش
                         </Button>
+                      ) : acceptBlockedReason ? (
+                        <p className="mt-2 rounded-xl border border-amber-200/80 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900">
+                          {acceptBlockedReason}
+                        </p>
                       ) : null}
                     </li>
                   );
@@ -667,55 +774,128 @@ export const RequestDetailPageView = ({
             )}
           </section>
         ) : (
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-            <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                <Clock className="size-4 text-slate-600" aria-hidden />
-                {isPriceInquiry
-                  ? "پاسخ شما"
-                  : "پیشنهادهای ثبت‌شده توسط شما"}
-              </h3>
+          <section className="-mx-4 mt-2 border-y border-sky-200/80 bg-gradient-to-b from-sky-50 to-slate-50 px-4 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold tracking-wide text-sky-700">
+                  پیشنهادهای من
+                </p>
+                <h3 className="mt-0.5 flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
+                  <Package className="size-4 text-sky-600" aria-hidden />
+                  {isPriceInquiry
+                    ? "پاسخ شما به این استعلام"
+                    : "پیشنهادهای ثبت‌شده توسط شما"}
+                </h3>
+                <p className="mt-1 text-[11px] leading-5 text-slate-500">
+                  {isPriceInquiry
+                    ? "وضعیت پاسخ قیمتی که برای این استعلام فرستاده‌اید"
+                    : "فقط پیشنهادهایی که کسب‌وکار شما برای این درخواست ثبت کرده است"}
+                </p>
+              </div>
               {myProposalsList.length > 0 ? (
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500">
+                <span className="shrink-0 rounded-full border border-sky-200 bg-white px-2.5 py-1 text-[11px] font-bold text-sky-800 shadow-sm">
                   {myProposalsList.length.toLocaleString("fa-IR")} پیشنهاد
                 </span>
               ) : null}
             </div>
 
-            {myProposalsList.length > 0 ? (
-              <ul className="space-y-3">
-                {myProposalsList.map((mine) => (
-                  <li key={mine.id}>
-                    <ProposalOfferCard
-                      proposal={mine}
-                      isPriceInquiry={isPriceInquiry}
-                      unitLabel={unitLabel}
-                      proposalUnitLabel={proposalUnitLabel}
-                    />
-                  </li>
-                ))}
-              </ul>
-            ) : proposals.some((item) => item.status === "ACCEPTED") ? (
-              <Notice tone="success">پیشنهاد شما پذیرفته شده است.</Notice>
-            ) : (
-              <EmptyState
-                text={
-                  isPriceInquiry
-                    ? "هنوز به این استعلام پاسخ نداده‌اید."
-                    : "هنوز پیشنهادی از طرف کسب‌وکار شما ثبت نشده."
-                }
-              />
-            )}
+            <div className="rounded-2xl border border-sky-100 bg-white p-3.5 shadow-sm">
+              {myProposalsList.length > 0 ? (
+                <ul className="space-y-3">
+                  {myProposalsList.map((mine) => {
+                    const canWithdraw =
+                      mine.status === "PENDING" &&
+                      request.status === "OPEN" &&
+                      !isPriceInquiry;
+                    const isWithdrawingThis =
+                      withdrawing && withdrawingVars?.proposalId === mine.id;
+                    const confirmingThis = confirmWithdrawId === mine.id;
+                    return (
+                      <li key={mine.id}>
+                        <ProposalOfferCard
+                          proposal={mine}
+                          isPriceInquiry={isPriceInquiry}
+                          unitLabel={unitLabel}
+                          proposalUnitLabel={proposalUnitLabel}
+                        />
+                        {canWithdraw ? (
+                          confirmingThis ? (
+                            <div className="mt-2 space-y-2 rounded-xl border border-rose-100 bg-rose-50/70 p-3">
+                              <p className="text-[11px] leading-5 text-rose-900/90">
+                                مطمئن هستید؟ بعد از انصراف می‌توانید دوباره
+                                پیشنهاد جدید ثبت کنید.
+                              </p>
+                              <div className="flex gap-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-9 flex-1 rounded-xl bg-white text-[12px]"
+                                  disabled={isWithdrawingThis}
+                                  onClick={() => setConfirmWithdrawId(null)}
+                                >
+                                  انصراف
+                                </Button>
+                                <Button
+                                  variant="destructive"
+                                  size="sm"
+                                  className="h-9 flex-1 rounded-xl text-[12px]"
+                                  disabled={isWithdrawingThis}
+                                  onClick={() =>
+                                    withdrawProposal(
+                                      {
+                                        proposalId: mine.id,
+                                        requestId,
+                                      },
+                                      {
+                                        onSuccess: () =>
+                                          setConfirmWithdrawId(null),
+                                      },
+                                    )
+                                  }
+                                >
+                                  {isWithdrawingThis ? (
+                                    <Loader2 className="size-3.5 animate-spin" />
+                                  ) : null}
+                                  تأیید لغو پیشنهاد
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              className="mt-2 w-full py-1.5 text-[12px] font-medium text-rose-600"
+                              onClick={() => setConfirmWithdrawId(mine.id)}
+                            >
+                              لغو پیشنهاد
+                            </button>
+                          )
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : proposals.some((item) => item.status === "ACCEPTED") ? (
+                <Notice tone="success">پیشنهاد شما پذیرفته شده است.</Notice>
+              ) : (
+                <EmptyState
+                  text={
+                    isPriceInquiry
+                      ? "هنوز به این استعلام پاسخ نداده‌اید."
+                      : "هنوز پیشنهادی از طرف کسب‌وکار شما ثبت نشده."
+                  }
+                />
+              )}
 
-            {remainingLabel &&
-            myProposalsList.some((p) => p.status === "ACCEPTED") &&
-            canPropose ? (
-              <p className="mt-2.5 text-center text-[11px] text-slate-500">
-                شما قبلاً بخشی از این تقاضا را تأمین کرده‌اید و هم‌اکنون
-                می‌توانید برای باقی‌مانده ({remainingLabel}) نیز پیشنهاد جدید
-                بدهید.
-              </p>
-            ) : null}
+              {remainingLabel &&
+              myProposalsList.some((p) => p.status === "ACCEPTED") &&
+              canPropose ? (
+                <p className="mt-3 rounded-xl border border-sky-100 bg-sky-50/80 px-3 py-2 text-center text-[11px] leading-5 text-sky-900">
+                  شما قبلاً بخشی از این تقاضا را تأمین کرده‌اید و هم‌اکنون
+                  می‌توانید برای باقی‌مانده ({remainingLabel}) نیز پیشنهاد جدید
+                  بدهید.
+                </p>
+              ) : null}
+            </div>
           </section>
         )}
 
@@ -758,17 +938,33 @@ export const RequestDetailPageView = ({
                   className="w-full py-2 text-[13px] font-medium text-rose-600"
                   onClick={() => setConfirmCancel(true)}
                 >
-                  لغو درخواست
+                  {acceptedQuantity > 0
+                    ? "بستن باقی‌مانده درخواست"
+                    : "لغو درخواست"}
                 </button>
               ) : (
-                <div className="space-y-3">
-                  <p className="text-[12px] text-muted-foreground">
-                    مطمئن هستید؟ بعد از لغو، پیشنهاد جدید پذیرفته نمی‌شود.
+                <div className="space-y-3 rounded-xl border border-rose-100 bg-rose-50/60 p-3">
+                  <p className="text-[12px] leading-5 text-rose-900/90">
+                    {acceptedQuantity > 0 ? (
+                      <>
+                        بخشی از این درخواست (
+                        <strong className="font-bold">
+                          {formatMarketplaceQuantity(
+                            acceptedQuantity,
+                            unitLabel,
+                          )}
+                        </strong>
+                        ) قبلاً تأمین شده. با بستن باقی‌مانده، پیشنهادهای جدید
+                        پذیرفته نمی‌شوند؛ سفارش‌های قبلی پابرجا می‌مانند.
+                      </>
+                    ) : (
+                      "مطمئن هستید؟ بعد از لغو، پیشنهاد جدید پذیرفته نمی‌شود."
+                    )}
                   </p>
                   <div className="flex gap-2">
                     <Button
                       variant="outline"
-                      className="flex-1"
+                      className="flex-1 bg-white"
                       disabled={cancelling}
                       onClick={() => setConfirmCancel(false)}
                     >
@@ -787,7 +983,7 @@ export const RequestDetailPageView = ({
                       {cancelling ? (
                         <Loader2 className="size-4 animate-spin" />
                       ) : null}
-                      تأیید لغو
+                      {acceptedQuantity > 0 ? "تأیید بستن" : "تأیید لغو"}
                     </Button>
                   </div>
                 </div>
@@ -864,6 +1060,11 @@ export const RequestDetailPageView = ({
             <Plus className="size-5" strokeWidth={2.5} />
             {isPriceInquiry ? "پاسخ به استعلام" : "ثبت پیشنهاد تأمین"}
           </Button>
+          {!isPriceInquiry && remainingLabel ? (
+            <p className="mt-1.5 text-center text-[11px] font-medium text-slate-500">
+              سقف باقی‌مانده: {remainingLabel}
+            </p>
+          ) : null}
         </div>
       ) : null}
 
@@ -1133,6 +1334,8 @@ const requestDetailStatusTone = (
   status: MarketplaceRequestStatus | "EXPIRED",
   inquiryAnswered: boolean,
   isPriceInquiry: boolean,
+  fulfillmentPhase?: "AWAITING" | "IN_PROGRESS" | "COMPLETED" | null,
+  awaitingApproval = false,
 ): "neutral" | "success" | "warning" | "danger" | "info" => {
   if (status === "EXPIRED") return "danger";
   if (isPriceInquiry) {
@@ -1140,8 +1343,10 @@ const requestDetailStatusTone = (
     if (status === "OPEN") return "warning";
     if (status === "CANCELLED") return "danger";
   }
-  if (status === "OPEN") return "success";
-  if (status === "FULFILLED" || status === "ORDERED") return "info";
+  if (awaitingApproval || status === "PENDING_ADMIN") return "warning";
+  if (fulfillmentPhase === "AWAITING") return "warning";
+  if (fulfillmentPhase === "IN_PROGRESS") return "info";
+  if (fulfillmentPhase === "COMPLETED") return "success";
   if (status === "CANCELLED") return "danger";
   return "neutral";
 };

@@ -21,7 +21,8 @@ export type IconName =
   | "Megaphone"
   | "MessageSquareQuote"
   | "Shield"
-  | "Search";
+  | "Search"
+  | "Wrench";
 
 export interface MenuItem {
   title: string;

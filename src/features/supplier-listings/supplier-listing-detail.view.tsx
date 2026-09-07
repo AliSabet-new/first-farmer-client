@@ -81,7 +81,7 @@ export const SupplierListingDetailView = ({
   const isOwnListing =
     Boolean(profile?.id) &&
     listing != null &&
-    listing.business.ownerUserId === profile.id;
+    listing.business.ownerUserId === profile?.id;
 
   const cardItem = useMemo(() => {
     if (!listing) return null;

@@ -13,7 +13,7 @@ export default async function LegacySupplierSlugRedirect({ params }: PageProps) 
         ? "/product-suppliers/apply"
         : slug === "request"
           ? "/product-suppliers/request"
-          : "/suppliers/apply-intro",
+          : "/services?apply=supplier",
     );
   }
   redirect(`/product-suppliers/${slug}`);

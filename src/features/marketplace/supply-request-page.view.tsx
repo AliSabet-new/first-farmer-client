@@ -24,11 +24,13 @@ import {
 } from "@/features/marketplace/components/supply-request-form-fields.view";
 import {
   buildSupplyRequestPayload,
+  canSubmitSupplyRequest,
   getSupplyRequestMissingHints,
   createSupplyRequestDefaultValues,
   supplyRequestCopy,
   type SupplyRequestFormValues,
 } from "@/features/marketplace/components/supply-request-form.shared";
+import { buildRequestDetailHref } from "@/features/marketplace/marketplace-urls.utils";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 
@@ -209,6 +211,16 @@ export const SupplyRequestPageView = ({
                 </span>
               </div>
             ) : null}
+            {submittedRequest.cityName || submittedRequest.provinceName ? (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">محل تحویل</span>
+                <span className="font-medium">
+                  {[submittedRequest.cityName, submittedRequest.provinceName]
+                    .filter(Boolean)
+                    .join("، ")}
+                </span>
+              </div>
+            ) : null}
           </div>
 
           <div className="mt-8 space-y-2">
@@ -216,7 +228,7 @@ export const SupplyRequestPageView = ({
               className="w-full rounded-xl py-5"
               onClick={() =>
                 router.push(
-                  `/profile/requests/${submittedRequest.id}${stack === "INPUTS" ? "?stack=INPUTS" : ""}`,
+                  buildRequestDetailHref(submittedRequest.id, { stack }),
                 )
               }
             >
@@ -274,7 +286,14 @@ export const SupplyRequestPageView = ({
           <div className="sticky bottom-0 -mx-4 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
             <Button
               type="submit"
-              disabled={createRequest.isPending}
+              disabled={
+                !canSubmitSupplyRequest(form, {
+                  customActiveDays,
+                  customActiveDaysInput,
+                  isPending: createRequest.isPending,
+                  stack,
+                })
+              }
               className={cn("w-full rounded-xl py-5")}
             >
               {createRequest.isPending ? (

@@ -11,6 +11,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { MarketplaceRequest } from "@/features/businesses/types";
 import { useMyMarketplaceRequests } from "@/features/marketplace/api/use-marketplace.api";
 import { MarketplaceRequestCard } from "@/features/marketplace/components/marketplace-request-card.view";
+import {
+  isMarketplaceRequestExpiredState,
+  isPriceInquiryRequest,
+  resolveSupplyFulfillmentPhase,
+} from "@/features/marketplace/marketplace-request.utils";
 import { buildRequestDetailHref, parseSupplyStack } from "@/features/marketplace/marketplace-urls.utils";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { Z_INDEX } from "@/constants";
@@ -18,16 +23,18 @@ import { cn } from "@/lib/utils";
 
 type StatusFilter =
   | "all"
-  | "OPEN"
-  | "ORDERED"
+  | "AWAITING"
+  | "IN_PROGRESS"
+  | "COMPLETED"
   | "CLOSED"
   | "CANCELLED"
   | "EXPIRED";
 
 const STATUS_OPTIONS: Array<{ id: StatusFilter; label: string }> = [
   { id: "all", label: "همه" },
-  { id: "OPEN", label: "باز" },
-  { id: "ORDERED", label: "دارای سفارش" },
+  { id: "AWAITING", label: "در انتظار تأمین" },
+  { id: "IN_PROGRESS", label: "در حال تأمین" },
+  { id: "COMPLETED", label: "تکمیل‌شده" },
   { id: "CLOSED", label: "بسته" },
   { id: "CANCELLED", label: "لغو‌شده" },
   { id: "EXPIRED", label: "منقضی" },
@@ -35,15 +42,50 @@ const STATUS_OPTIONS: Array<{ id: StatusFilter; label: string }> = [
 
 const parseStatus = (value: string | null): StatusFilter => {
   if (
-    value === "OPEN" ||
-    value === "ORDERED" ||
+    value === "AWAITING" ||
+    value === "IN_PROGRESS" ||
+    value === "COMPLETED" ||
     value === "CLOSED" ||
     value === "CANCELLED" ||
-    value === "EXPIRED"
+    value === "EXPIRED" ||
+    // legacy query params
+    value === "OPEN" ||
+    value === "ORDERED"
   ) {
-    return value;
+    if (value === "OPEN") return "AWAITING";
+    if (value === "ORDERED") return "COMPLETED";
+    return value as StatusFilter;
   }
   return "all";
+};
+
+const matchesFilter = (item: MarketplaceRequest, filter: StatusFilter) => {
+  if (filter === "all") return true;
+  if (isPriceInquiryRequest(item)) {
+    if (filter === "CLOSED") {
+      return (
+        item.status === "CLOSED" ||
+        (item.proposalsCount ?? 0) > 0 ||
+        (item.proposals?.length ?? 0) > 0
+      );
+    }
+    if (filter === "CANCELLED") return item.status === "CANCELLED";
+    if (filter === "EXPIRED") return isMarketplaceRequestExpiredState(item);
+    if (filter === "AWAITING") {
+      return item.status === "OPEN" && !isMarketplaceRequestExpiredState(item);
+    }
+    return false;
+  }
+
+  if (filter === "EXPIRED") return isMarketplaceRequestExpiredState(item);
+  if (filter === "CANCELLED") return item.status === "CANCELLED";
+  if (filter === "CLOSED") return item.status === "CLOSED";
+
+  const phase = resolveSupplyFulfillmentPhase(item);
+  if (filter === "AWAITING") return phase === "AWAITING" && !isMarketplaceRequestExpiredState(item);
+  if (filter === "IN_PROGRESS") return phase === "IN_PROGRESS";
+  if (filter === "COMPLETED") return phase === "COMPLETED" || item.status === "ORDERED";
+  return false;
 };
 
 export const ProfileRequestsPageView = () => {
@@ -63,23 +105,32 @@ export const ProfileRequestsPageView = () => {
   }, [outgoingProduct.items, outgoingInputs.items]);
 
   const filteredItems = useMemo(() => {
-    if (status === "all") return items;
-    return items.filter((item) => item.status === status);
+    return items.filter((item) => matchesFilter(item, status));
   }, [items, status]);
 
   const counts = useMemo(() => {
-    const byStatus = (s: StatusFilter) =>
-      s === "all"
-        ? items.length
-        : items.filter((item) => item.status === s).length;
-    return {
+    const result = {
       all: items.length,
-      OPEN: byStatus("OPEN"),
-      ORDERED: byStatus("ORDERED"),
-      CLOSED: byStatus("CLOSED"),
-      CANCELLED: byStatus("CANCELLED"),
-      EXPIRED: byStatus("EXPIRED"),
+      AWAITING: 0,
+      IN_PROGRESS: 0,
+      COMPLETED: 0,
+      CLOSED: 0,
+      CANCELLED: 0,
+      EXPIRED: 0,
     };
+    for (const item of items) {
+      for (const key of [
+        "AWAITING",
+        "IN_PROGRESS",
+        "COMPLETED",
+        "CLOSED",
+        "CANCELLED",
+        "EXPIRED",
+      ] as const) {
+        if (matchesFilter(item, key)) result[key] += 1;
+      }
+    }
+    return result;
   }, [items]);
 
   const isLoading =
@@ -189,7 +240,7 @@ export const ProfileRequestsPageView = () => {
         ) : null}
 
         {!isLoading && filteredItems.length > 0 ? (
-          <div className="space-y-2.5 mt-4">
+          <div className="mt-4 space-y-2.5">
             {filteredItems.map((request) => (
               <MarketplaceRequestCard
                 key={`${request.businessKind ?? "PRODUCT"}-${request.id}`}

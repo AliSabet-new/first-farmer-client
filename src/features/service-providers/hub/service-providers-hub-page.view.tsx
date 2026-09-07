@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Image } from "@/components/app-image";
 import { ChevronLeft, ClipboardList, Sparkles } from "lucide-react";
 
@@ -20,7 +21,16 @@ import { cn } from "@/lib/utils";
  * Apply: same bottom drawer pattern as supplier apply-kind.
  */
 export const ServiceProvidersHubPageView = () => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const applyFromQuery = searchParams.get("apply") === "1";
   const [applyOpen, setApplyOpen] = useState(false);
+  const sheetOpen = applyOpen || applyFromQuery;
+
+  const clearApplyQuery = () => {
+    if (!applyFromQuery) return;
+    router.replace("/service-providers", { scroll: false });
+  };
 
   return (
     <div
@@ -102,8 +112,11 @@ export const ServiceProvidersHubPageView = () => {
       </div>
 
       <ApplyCategorySheet
-        open={applyOpen}
-        onOpenChange={setApplyOpen}
+        open={sheetOpen}
+        onOpenChange={(open) => {
+          setApplyOpen(open);
+          if (!open) clearApplyQuery();
+        }}
         step="apply-service-category"
       />
 

@@ -71,19 +71,19 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   {
     id: "apply-supplier",
     title: "ثبت‌نام تأمین‌کننده",
-    href: "/suppliers/apply-intro",
+    href: "/services?apply=supplier",
     iconKey: "applySupplier",
     action: "apply-kind",
-    badgeLabel: "جدید",
+    // badgeLabel: "جدید",
   },
- 
+
   {
     id: "product-suppliers",
     title: "تأمین‌کننده محصول   ",
     href: "/product-suppliers",
     iconKey: "productSuppliers",
     disable: true,
-    badgeLabel: "به زودی",
+    // badgeLabel: "به زودی",
   },
   {
     id: "inputs-suppliers",
@@ -105,7 +105,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   {
     id: "apply-service-provider",
     title: "ثبت‌نام خدمات‌دهنده",
-    href: "/service-providers/apply-intro",
+    href: "/service-providers?apply=1",
     iconKey: "applySupplier",
     action: "apply-service-category",
     badgeLabel: "جدید",
@@ -115,20 +115,20 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     title: "پهپاد",
     href: "/services/drone/map",
     iconKey: "equipmentDrone",
-    badgeLabel: "جدید",
+    // badgeLabel: "جدید",
   },
   {
     id: "service-combine",
     title: "کمباین",
     href: "/services/combine/map",
     iconKey: "equipmentCombine",
-    badgeLabel: "جدید",
+    // badgeLabel: "جدید",
   },
   {
     id: "service-lab",
     title: "آزمایشگاه",
     href: "/services/lab",
     iconKey: "equipmentLab",
-    badgeLabel: "جدید",
+    // badgeLabel: "جدید",
   },
 ];

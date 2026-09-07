@@ -17,7 +17,7 @@ import {
   isServiceCategoryPhase0,
 } from "@/features/service-providers/service-category.registry";
 import {
-  SERVICE_PROVIDERS_APPLY_INTRO_PATH,
+  SERVICE_PROVIDERS_APPLY_PATH,
   SERVICE_PROVIDERS_HUB_PATH,
   serviceJobDetailPath,
 } from "@/features/service-providers/service-providers.routes";
@@ -160,7 +160,7 @@ export const ServiceJobsPageView = ({
           <ProfileListingsEmpty
             title="پروفایل خدمات‌دهنده فعال نیست"
             description="برای دیدن درخواست‌های ورودی باید به‌عنوان خدمات‌دهنده فعال باشید."
-            actionHref={SERVICE_PROVIDERS_APPLY_INTRO_PATH}
+            actionHref={SERVICE_PROVIDERS_APPLY_PATH}
             actionLabel="ثبت‌نام خدمات‌دهنده"
           />
         ) : null}

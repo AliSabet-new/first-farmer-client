@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ImageIcon, Loader2, X } from "lucide-react";
 
+import { ChipSearchMultiSelect } from "@/components/chip-search-multi-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,6 +38,11 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 const MAX_IMAGES = 5;
+
+const DELIVERY_KIND_OPTIONS = SUPPLY_DELIVERY_KINDS.map((id) => ({
+  id,
+  label: SUPPLY_DELIVERY_KIND_LABELS[id],
+}));
 
 type CreateProposalBusiness = Parameters<typeof resolveBusinessServiceCategory>[0] & {
   id: number;
@@ -212,8 +218,13 @@ export const CreateProposalSheet = ({
           </SheetTitle>
           <SheetDescription className="text-[12px] leading-5 text-muted-foreground">
             {requestTitle}
-            {remainingLabel ? ` · باقی‌مانده ${remainingLabel}` : ""}
           </SheetDescription>
+          {remainingLabel && !isPriceInquiry ? (
+            <p className="mt-2 rounded-xl border border-emerald-200/70 bg-emerald-50 px-3 py-2 text-[12px] font-medium leading-5 text-emerald-900">
+              سقف قابل پیشنهاد برای این درخواست:{" "}
+              <strong className="font-bold">{remainingLabel}</strong>
+            </p>
+          ) : null}
         </SheetHeader>
 
         <form
@@ -273,25 +284,24 @@ export const CreateProposalSheet = ({
               </Field>
             )}
 
-            <Field label="نوع تحویل" hint="نحوه ارسال یا تحویل کالا را انتخاب کنید">
-              <select
-                className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm"
-                value={deliveryKind ?? ""}
-                disabled={isPending}
-                required
-                onChange={(e) => {
-                  const next = e.target.value as SupplyDeliveryKind | "";
-                  setDeliveryKind(next || null);
-                }}
-              >
-                <option value="">انتخاب نوع تحویل</option>
-                {SUPPLY_DELIVERY_KINDS.map((kind) => (
-                  <option key={kind} value={kind}>
-                    {SUPPLY_DELIVERY_KIND_LABELS[kind]}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            <ChipSearchMultiSelect
+              label="نوع تحویل"
+              required
+              placeholder="انتخاب نوع تحویل"
+              hint="نحوه ارسال یا تحویل کالا را انتخاب کنید"
+              options={DELIVERY_KIND_OPTIONS}
+              value={deliveryKind ? [deliveryKind] : []}
+              onChange={(next) =>
+                setDeliveryKind((next[0] as SupplyDeliveryKind | undefined) ?? null)
+              }
+              disabled={isPending}
+              maxItems={1}
+              resolveLabel={(id) =>
+                SUPPLY_DELIVERY_KIND_LABELS[id as SupplyDeliveryKind]
+              }
+              overlayClassName="z-[320]"
+              contentClassName="z-[330]"
+            />
 
             <Field label="زمان تحویل" hint="تعداد روز تا آماده‌سازی / تحویل (اختیاری)">
               <Input
@@ -390,14 +400,19 @@ export const CreateProposalSheet = ({
 const Field = ({
   label,
   hint,
+  required,
   children,
 }: {
   label: string;
   hint?: string;
+  required?: boolean;
   children: React.ReactNode;
 }) => (
   <div>
-    <label className="text-[13px] font-semibold text-foreground">{label}</label>
+    <label className="text-[13px] font-semibold text-foreground">
+      {label}
+      {required ? <span className="mr-1 text-destructive">*</span> : null}
+    </label>
     {hint ? <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">{hint}</p> : null}
     <div className="mt-1.5">{children}</div>
   </div>

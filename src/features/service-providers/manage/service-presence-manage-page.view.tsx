@@ -36,6 +36,30 @@ import { withReturnQuery } from "@/lib/auth-intent.utils";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
+type PresenceStatus = "AVAILABLE" | "BUSY" | "OFFLINE";
+
+const STATUS_OPTIONS: Array<{
+  id: PresenceStatus;
+  label: string;
+  hint: string;
+}> = [
+  {
+    id: "AVAILABLE",
+    label: "آزاد برای کار",
+    hint: "روی نقشه برای استخدام دیده می‌شوید",
+  },
+  {
+    id: "BUSY",
+    label: "مشغول",
+    hint: "در حال کار — از نقشه استخدام مخفی",
+  },
+  {
+    id: "OFFLINE",
+    label: "آفلاین",
+    hint: "روی نقشه دیده نمی‌شوید",
+  },
+];
+
 export const ServicePresenceManagePageView = () => {
   const goBack = useNavigateBack("/profile/business");
   const { isLoading: profileLoading } = useProfile();
@@ -74,6 +98,8 @@ export const ServicePresenceManagePageView = () => {
     null,
   );
   const [sharingEnabled, setSharingEnabled] = useState(false);
+  const [selectedStatus, setSelectedStatus] =
+    useState<PresenceStatus>("AVAILABLE");
 
   useEffect(() => {
     if (profileLoading) return;
@@ -92,6 +118,22 @@ export const ServicePresenceManagePageView = () => {
     if (liveOfferings[0]) setSelectedOfferingId(liveOfferings[0].id);
   }, [liveOfferings, selectedOfferingId]);
 
+  const selectedOffering = useMemo(
+    () => liveOfferings.find((item) => item.id === selectedOfferingId) ?? null,
+    [liveOfferings, selectedOfferingId],
+  );
+
+  useEffect(() => {
+    const status = selectedOffering?.presence?.status;
+    if (status === "AVAILABLE" || status === "BUSY" || status === "OFFLINE") {
+      setSelectedStatus(status);
+    }
+  }, [selectedOffering?.id, selectedOffering?.presence?.status]);
+
+  const hasStoredPin =
+    selectedOffering?.presence?.latitude != null &&
+    selectedOffering?.presence?.longitude != null;
+
   const busy =
     patchSharing.isPending ||
     upsertPresence.isPending ||
@@ -108,11 +150,31 @@ export const ServicePresenceManagePageView = () => {
         offeringId: selectedOfferingId,
         latitude: position.latitude,
         longitude: position.longitude,
-        status: "AVAILABLE",
+        status: selectedStatus === "OFFLINE" ? "AVAILABLE" : selectedStatus,
       });
     } catch {
       toast.error("دسترسی به موقعیت مکانی ممکن نشد");
     }
+  };
+
+  const setStatusAtCurrentPin = async (status: PresenceStatus) => {
+    if (!selectedOfferingId) {
+      toast.error("یک خدمت را انتخاب کنید");
+      return;
+    }
+    if (!hasStoredPin && status !== "OFFLINE") {
+      toast.error("ابتدا موقعیت خود را با GPS ارسال کنید");
+      return;
+    }
+    setSelectedStatus(status);
+    if (status === "OFFLINE") {
+      await goOffline.mutateAsync(selectedOfferingId);
+      return;
+    }
+    await upsertPresence.mutateAsync({
+      offeringId: selectedOfferingId,
+      status,
+    });
   };
 
   if (profileLoading || !isAuthenticated || hubLoading) {
@@ -188,7 +250,7 @@ export const ServicePresenceManagePageView = () => {
             <div>
               <p className="text-[13px] font-bold">اشتراک موقعیت زنده</p>
               <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-                وقتی روشن باشد می‌توانید موقعیت خود را روی نقشه بفرستید.
+                وقتی روشن باشد می‌توانید موقعیت و وضعیت را روی نقشه مدیریت کنید.
               </p>
             </div>
             <Switch
@@ -229,6 +291,51 @@ export const ServicePresenceManagePageView = () => {
             )}
           </div>
 
+          {selectedOffering?.presence ? (
+            <p className="rounded-xl bg-muted/40 px-3 py-2 text-[11px] leading-5 text-muted-foreground">
+              وضعیت فعلی:{" "}
+              <span className="font-semibold text-foreground">
+                {STATUS_OPTIONS.find(
+                  (item) => item.id === selectedOffering.presence?.status,
+                )?.label ??
+                  selectedOffering.presence.status ??
+                  "—"}
+              </span>
+              {hasStoredPin
+                ? " · پین ذخیره شده دارد"
+                : " · هنوز موقعیتی ذخیره نشده"}
+            </p>
+          ) : null}
+
+          <div className="space-y-2">
+            <p className="text-[12px] font-semibold">وضعیت</p>
+            <div className="grid gap-2">
+              {STATUS_OPTIONS.map((option) => {
+                const active = selectedStatus === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    disabled={busy || !sharingEnabled || !selectedOfferingId}
+                    onClick={() => void setStatusAtCurrentPin(option.id)}
+                    className={cn(
+                      "rounded-xl border px-3 py-2.5 text-right transition",
+                      active
+                        ? "border-primary/40 bg-primary/10"
+                        : "border-border bg-background",
+                      (busy || !sharingEnabled) && "opacity-50",
+                    )}
+                  >
+                    <p className="text-[13px] font-bold">{option.label}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      {option.hint}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <Button
             type="button"
             className="h-11 w-full rounded-xl"
@@ -245,7 +352,17 @@ export const ServicePresenceManagePageView = () => {
             ) : (
               <MapPin className="size-4" />
             )}
-            ارسال موقعیت من
+            ارسال موقعیت GPS من
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full rounded-xl"
+            disabled={busy || !selectedOfferingId || !sharingEnabled || !hasStoredPin}
+            onClick={() => void setStatusAtCurrentPin("AVAILABLE")}
+          >
+            آزاد برای کار (همان پین)
           </Button>
 
           <Button
@@ -267,9 +384,15 @@ export const ServicePresenceManagePageView = () => {
           </Button>
         </div>
 
+        <p className="px-1 text-center text-[11px] leading-5 text-muted-foreground">
+          با شروع کار روی یک درخواست، موقعیت شما به محل همان کار می‌رود و وضعیت
+          مشغول می‌شود. پس از اتمام، روی همان نقطه آزاد می‌مانید مگر دستی تغییر
+          دهید.
+        </p>
+
         {!sharingEnabled ? (
           <p className="px-1 text-center text-[11px] text-muted-foreground">
-            برای ارسال موقعیت، اشتراک موقعیت را روشن کنید.
+            برای مدیریت حضور، اشتراک موقعیت را روشن کنید.
           </p>
         ) : null}
       </div>

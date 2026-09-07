@@ -5,10 +5,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BadgeCheck, ChevronRight, MessagesSquare, MoreVertical, Trash2 } from "lucide-react";
 
-import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Shimmer } from "@/components/ui/shimmer";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,6 +35,27 @@ import { PriceInquiriesPanel } from "@/features/marketplace/price-inquiries-pane
 import { usePriceInquiryUnreadCount } from "@/features/marketplace/api/use-marketplace.api";
 
 type MainTab = "chats" | "inquiries";
+
+export const ChatListPageShimmer = () => (
+  <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
+    <header className="sticky top-0 z-20 border-b border-border/60 bg-background/90 backdrop-blur-md">
+      <div className="flex items-center gap-2 px-3 py-2.5">
+        <Shimmer className="size-9 shrink-0" rounded="full" />
+        <div className="flex flex-1 justify-center">
+          <Shimmer className="h-4 w-16" rounded="md" />
+        </div>
+        <span className="size-9 shrink-0" />
+      </div>
+      <div className="grid grid-cols-2 gap-1 px-3 pb-2.5">
+        <Shimmer className="h-10 w-full" rounded="xl" />
+        <Shimmer className="h-10 w-full" rounded="xl" delayMs={60} />
+      </div>
+    </header>
+    <main className="min-w-0 px-3 py-3">
+      <ChatListSkeleton />
+    </main>
+  </div>
+);
 
 export const ChatListPageView = () => {
   const router = useRouter();
@@ -151,8 +171,6 @@ export const ChatListPageView = () => {
           </>
         )}
       </main>
-
-      <MobileTabBarWithSuspense />
     </div>
   );
 };
@@ -309,11 +327,18 @@ const ConversationRow = ({
 const ChatListSkeleton = () => (
   <div className="overflow-hidden rounded-2xl border border-border bg-card">
     {Array.from({ length: 7 }).map((_, index) => (
-      <div key={index} className="flex items-center gap-3 border-b border-border/60 px-3.5 py-3 last:border-0">
-        <Skeleton className="size-12 shrink-0 rounded-full" />
+      <div
+        key={index}
+        className="flex items-center gap-3 border-b border-border/60 px-3.5 py-3 last:border-0"
+      >
+        <Shimmer className="size-12 shrink-0" rounded="full" delayMs={index * 40} />
         <div className="flex-1 space-y-2">
-          <Skeleton className="h-4 w-1/3" />
-          <Skeleton className="h-3 w-2/3" />
+          <Shimmer className="h-4 w-1/3" rounded="md" delayMs={index * 40} />
+          <Shimmer
+            className="h-3 w-2/3"
+            rounded="md"
+            delayMs={index * 40 + 50}
+          />
         </div>
       </div>
     ))}

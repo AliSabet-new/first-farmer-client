@@ -161,8 +161,8 @@ export const useUpsertServicePresence = () => {
   return useMutation({
     mutationFn: async (body: {
       offeringId: number;
-      latitude: number;
-      longitude: number;
+      latitude?: number;
+      longitude?: number;
       status?: "AVAILABLE" | "BUSY" | "OFFLINE";
     }) => {
       const response = await api.put<ApiResponse<unknown>, typeof body>(
@@ -172,11 +172,12 @@ export const useUpsertServicePresence = () => {
       return response.data;
     },
     onSuccess: () => {
-      toast.success("موقعیت روی نقشه به‌روز شد");
+      toast.success("وضعیت حضور به‌روز شد");
       queryClient.invalidateQueries({ queryKey: serviceProviderKeys.all });
+      queryClient.invalidateQueries({ queryKey: businessKeys.mine() });
     },
     onError: (error: Error) => {
-      toast.error(error.message || "ارسال موقعیت ناموفق بود");
+      toast.error(error.message || "به‌روزرسانی حضور ناموفق بود");
     },
   });
 };

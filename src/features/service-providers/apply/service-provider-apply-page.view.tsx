@@ -74,6 +74,7 @@ import {
 } from "@/features/service-providers/apply/service-provider-apply.schema";
 import {
   SERVICE_CATEGORY_CONFIG,
+  serviceCategoriesRequireHomeCity,
   type ServiceCategoryPhase0,
 } from "@/features/service-providers/service-category.registry";
 import type { ServiceKindPayload } from "@/features/service-providers/types";
@@ -117,6 +118,10 @@ export const ServiceProviderApplyPageView = ({
 }) => {
   const router = useRouter();
   const categoryConfig = SERVICE_CATEGORY_CONFIG[category];
+  const requiresHomeCity = serviceCategoriesRequireHomeCity([category]);
+  const homeLocationHint = requiresHomeCity
+    ? "استان و شهر محل آزمایشگاه یا دفتر کارتان را انتخاب کنید."
+    : "اگر دفتر یا پایگاهی دارید می‌توانید انتخاب کنید. موقعیت لحظه‌ای را بعداً هنگام کار می‌فرستید.";
   const supportsPresence = category !== "LAB";
 
   const [applicationIdParam] = useQueryState("applicationId", parseAsInteger);
@@ -319,8 +324,7 @@ export const ServiceProviderApplyPageView = ({
       | null
       | undefined;
     const specialty =
-      payload?.specialtyPayload &&
-      typeof payload.specialtyPayload === "object"
+      payload?.specialtyPayload && typeof payload.specialtyPayload === "object"
         ? (payload.specialtyPayload as Record<string, unknown>)
         : {};
 
@@ -350,8 +354,7 @@ export const ServiceProviderApplyPageView = ({
       dronePayloadKg: optionalNumberString(specialty.payloadKg),
       droneTankLiters: optionalNumberString(specialty.tankLiters),
       droneFleetCount: optionalNumberString(specialty.fleetCount),
-      droneModel:
-        typeof specialty.model === "string" ? specialty.model : "",
+      droneModel: typeof specialty.model === "string" ? specialty.model : "",
       droneCertificationsNotes:
         typeof specialty.certificationsNotes === "string"
           ? specialty.certificationsNotes
@@ -386,7 +389,7 @@ export const ServiceProviderApplyPageView = ({
       coverageNotes:
         typeof payload?.coverageNotes === "string"
           ? payload.coverageNotes
-          : existing.coverageNotes ?? "",
+          : (existing.coverageNotes ?? ""),
       defaultServiceRadiusKm: optionalNumberString(
         payload?.defaultServiceRadiusKm ?? existing.serviceRadiusKm,
       ),
@@ -415,13 +418,7 @@ export const ServiceProviderApplyPageView = ({
 
     setEditMode(true);
     setPrefilled(true);
-  }, [
-    applicationId,
-    existing,
-    form,
-    prefilled,
-    supportsPresence,
-  ]);
+  }, [applicationId, existing, form, prefilled, supportsPresence]);
 
   const correctionNote = useMemo(() => {
     if (!existing) return null;
@@ -473,7 +470,8 @@ export const ServiceProviderApplyPageView = ({
       coverageNotes: values.coverageNotes?.trim() || null,
       defaultServiceRadiusKm:
         radiusNum != null && Number.isFinite(radiusNum) ? radiusNum : null,
-      presenceSharingEnabled: category === "LAB" ? false : values.presenceSharingEnabled,
+      presenceSharingEnabled:
+        category === "LAB" ? false : values.presenceSharingEnabled,
       yearsOfExperience: values.yearsOfExperience
         ? Number(values.yearsOfExperience)
         : null,
@@ -489,7 +487,7 @@ export const ServiceProviderApplyPageView = ({
       instagramUrl: values.instagramUrl || undefined,
       telegramUrl: values.telegramUrl || undefined,
       websiteUrl: values.websiteUrl || undefined,
-      cityId: values.cityId,
+      cityId: values.cityId > 0 ? values.cityId : undefined,
       address: values.addressLine || undefined,
       ...geo,
       kindPayload,
@@ -718,14 +716,17 @@ export const ServiceProviderApplyPageView = ({
                   )}
                 />
                 <MobileSearchPickerRow
-                  label="محل فعالیت"
-                  required
+                  label={requiresHomeCity ? "محل فعالیت" : "محل اصلی (اختیاری)"}
+                  required={requiresHomeCity}
                   value={locationLabel}
                   placeholder="انتخاب استان و شهر"
                   icon={<MapPin className="h-5 w-5" />}
                   isLoading={provincesLoading}
                   onClick={() => setLocationSheetOpen(true)}
                 />
+                <p className="text-[11px] leading-5 text-muted-foreground">
+                  {homeLocationHint}
+                </p>
                 <FormField
                   control={form.control}
                   name="addressLine"
@@ -748,16 +749,14 @@ export const ServiceProviderApplyPageView = ({
                   name="latitude"
                   render={() => (
                     <FormItem>
-                      <FormLabel>
-                        <RequiredFieldLabel>موقعیت روی نقشه</RequiredFieldLabel>
-                      </FormLabel>
+                      <FormLabel>موقعیت روی نقشه (اختیاری)</FormLabel>
                       <FormControl>
                         <ProductMapPicker
                           latitude={latitude}
                           longitude={longitude}
                           markerLabel="خدمات‌دهنده"
                           hideHeader
-                          required
+                          required={false}
                           error={form.formState.errors.latitude?.message}
                           onChange={(coords) => {
                             if (!coords) {
@@ -784,7 +783,9 @@ export const ServiceProviderApplyPageView = ({
                         />
                       </FormControl>
                       <p className="text-[11px] leading-5 text-muted-foreground">
-                        موقعیت پایگاه / مرکز فعالیت برای پیدا کردن شما لازم است.
+                        {requiresHomeCity
+                          ? "اگر بخواهید، محل آزمایشگاه را روی نقشه هم مشخص کنید."
+                          : "الان لازم نیست. بعداً می‌توانید موقعیت کارتان را بفرستید تا روی نقشه دیده شوید."}
                       </p>
                       <FormMessage />
                     </FormItem>
@@ -811,7 +812,9 @@ export const ServiceProviderApplyPageView = ({
                   )}
                 />
                 <div className="space-y-3 rounded-2xl border border-border/70 bg-muted/20 p-3.5">
-                  <p className="text-[12px] font-semibold">راه‌های تماس بیشتر</p>
+                  <p className="text-[12px] font-semibold">
+                    راه‌های تماس بیشتر
+                  </p>
                   <FormField
                     control={form.control}
                     name="whatsappPhone"
@@ -894,19 +897,6 @@ export const ServiceProviderApplyPageView = ({
 
             {currentStep.id === "category" ? (
               <div className="space-y-5">
-                <div className="rounded-2xl border border-border bg-muted/40 px-3.5 py-3">
-                  <p className="text-[11px] text-muted-foreground">
-                    دسته انتخاب‌شده
-                  </p>
-                  <div className="mt-2 inline-flex items-center rounded-full border border-emerald-500/35 bg-emerald-50 px-3 py-1 text-[12px] font-semibold text-emerald-800">
-                    {categoryConfig.labelFa}
-                  </div>
-                  <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
-                    برای تغییر دسته، این صفحه را ببندید و از ثبت‌نام خدمات‌دهنده
-                    دوباره انتخاب کنید.
-                  </p>
-                </div>
-
                 {category === "DRONE" ? (
                   <>
                     <FormField
@@ -1103,7 +1093,7 @@ export const ServiceProviderApplyPageView = ({
                                   "h-11 rounded-xl border px-3 text-[13px] font-medium transition-colors",
                                   field.value
                                     ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-800"
-                                    : "border-border/70 bg-background text-muted-foreground"
+                                    : "border-border/70 bg-background text-muted-foreground",
                                 )}
                               >
                                 {field.value ? "بله" : "خیر"}
@@ -1239,7 +1229,9 @@ export const ServiceProviderApplyPageView = ({
                       name="labAccreditationNotes"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>اعتبارنامه / مجوز آزمایشگاه (اختیاری)</FormLabel>
+                          <FormLabel>
+                            اعتبارنامه / مجوز آزمایشگاه (اختیاری)
+                          </FormLabel>
                           <FormControl>
                             <Textarea
                               rows={3}
@@ -1280,7 +1272,7 @@ export const ServiceProviderApplyPageView = ({
                       <FormControl>
                         <TagChipInput
                           label="برچسب‌های تخصصی (اختیاری)"
-                          hint="کلمات کلیدی که کشاورز با آن‌ها شما را پیدا می‌کند"
+                          hint="چند کلمه ساده بنویسید تا کشاورزان راحت‌تر شما را پیدا کنند"
                           placeholder="مثلاً سم‌پاشی باغ، گندم، خاک کشاورزی"
                           value={field.value}
                           onChange={field.onChange}
@@ -1307,7 +1299,7 @@ export const ServiceProviderApplyPageView = ({
                           label="محدوده خدمت"
                           required
                           placeholder="انتخاب استان‌های پوشش"
-                          hint="می‌توانید سراسر ایران یا چند استان را انتخاب کنید"
+                          hint="استان‌هایی که در آن‌ها خدمات می‌دهید را انتخاب کنید؛ همه ایران هم قابل انتخاب است"
                           options={coverageOptions}
                           value={coverageValue}
                           onChange={setCoverageValue}
@@ -1334,7 +1326,7 @@ export const ServiceProviderApplyPageView = ({
                         />
                       </FormControl>
                       <p className="text-[11px] text-muted-foreground">
-                        اختیاری — فاصله تقریبی که معمولاً خدمات می‌دهید
+                        اختیاری؛ معمولاً تا چند کیلومتر برای انجام کار می‌روید؟
                       </p>
                       <FormMessage />
                     </FormItem>
@@ -1369,7 +1361,7 @@ export const ServiceProviderApplyPageView = ({
                               اشتراک موقعیت زنده
                             </p>
                             <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground">
-                              روی نقشه خدمات برای کشاورزان نمایش داده می‌شود
+                              اگر روشن باشد، کشاورزان شما را روی نقشه خدمات می‌بینند
                             </p>
                           </div>
                           <FormControl>
@@ -1391,8 +1383,8 @@ export const ServiceProviderApplyPageView = ({
             {currentStep.id === "media" ? (
               <div className="space-y-5 pb-4">
                 <p className="text-[12px] leading-6 text-muted-foreground">
-                  تصویر پروفایل همان عکسی است که مخاطب در صفحه شما می‌بیند. لوگو،
-                  عکس تجهیزات یا محل کار قابل قبول است. گالری اختیاری است.
+                  عکس پروفایل همان تصویری است که دیگران از شما می‌بینند. لوگو،
+                  تجهیزات یا محل کار هم مناسب است. گالری اختیاری است.
                 </p>
                 <LogoImagePicker
                   value={logoFile}
@@ -1401,7 +1393,7 @@ export const ServiceProviderApplyPageView = ({
                   onClearExisting={() => setExistingLogoUrl(null)}
                   disabled={isPending}
                   label="تصویر پروفایل خدمات‌دهنده"
-                  hint="در فهرست خدمات‌دهندگان، صفحه پروفایل و گفتگو نمایش داده می‌شود. مربع و واضح باشد؛ حداکثر ۸ مگابایت."
+                  hint="در لیست خدمات‌دهندگان و صفحه شما نشان داده می‌شود. ترجیحاً مربع و واضح؛ حداکثر ۸ مگابایت."
                 />
                 <LogoImagePicker
                   value={coverFile}
@@ -1410,11 +1402,11 @@ export const ServiceProviderApplyPageView = ({
                   onClearExisting={() => setExistingCoverUrl(null)}
                   disabled={isPending}
                   label="تصویر کاور (اختیاری)"
-                  hint="بنر بالای صفحه پروفایل — افقی و واضح باشد؛ حداکثر ۸ مگابایت."
+                  hint="عکس بالای صفحه پروفایل؛ بهتر است افقی و واضح باشد (حداکثر ۸ مگابایت)."
                 />
                 <ImageGalleryPicker
                   title="گالری تصاویر"
-                  description="عکس از تجهیزات، کار در مزرعه یا محل فعالیت — حداکثر ۱۲ تصویر"
+                  description="چند عکس از تجهیزات، کار در مزرعه یا محل فعالیت (تا ۱۲ تصویر)"
                   items={galleryItems}
                   onChange={setGalleryItems}
                   maxCount={12}
@@ -1438,7 +1430,10 @@ export const ServiceProviderApplyPageView = ({
                     value={form.getValues("displayName")}
                   />
                   <ReviewRow label="دسته" value={categoryConfig.labelFa} />
-                  <ReviewRow label="محل فعالیت" value={locationLabel ?? "—"} />
+                  <ReviewRow
+                    label={requiresHomeCity ? "محل فعالیت" : "محل اصلی"}
+                    value={locationLabel ?? "ثبت نشده"}
+                  />
                   <ReviewRow
                     label="موقعیت نقشه"
                     value={
@@ -1563,18 +1558,16 @@ export const ServiceProviderApplyPageView = ({
                     form.getValues("combineIncludesOperator") != null) ? (
                     <ReviewRow
                       label="ناوگان کمباین"
-                      value={
-                        [
-                          form.getValues("combineFleetCount")
-                            ? `${form.getValues("combineFleetCount")} دستگاه`
-                            : null,
-                          form.getValues("combineIncludesOperator")
-                            ? "با اپراتور"
-                            : "بدون اپراتور",
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")
-                      }
+                      value={[
+                        form.getValues("combineFleetCount")
+                          ? `${form.getValues("combineFleetCount")} دستگاه`
+                          : null,
+                        form.getValues("combineIncludesOperator")
+                          ? "با اپراتور"
+                          : "بدون اپراتور",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     />
                   ) : null}
                   {category === "LAB" &&

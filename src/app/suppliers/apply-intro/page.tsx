@@ -1,5 +1,6 @@
-import { SupplierApplyIntroPageView } from "@/features/suppliers/apply/supplier-apply-intro-page.view";
+import { redirect } from "next/navigation";
 
-export default function SupplierApplyIntroPage() {
-  return <SupplierApplyIntroPageView />;
+/** Legacy bookmark — intro pages removed; open supplier kind picker on services. */
+export default function SupplierApplyIntroRedirect() {
+  redirect("/services?apply=supplier");
 }

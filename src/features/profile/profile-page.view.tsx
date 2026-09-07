@@ -24,10 +24,9 @@ import {
   Wallet,
 } from "lucide-react";
 
-import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Shimmer } from "@/components/ui/shimmer";
 import { useLogout } from "@/features/auth/api/logout";
 import { AdminApprovalBadge } from "@/features/admin/components/admin-status-badges";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
@@ -173,11 +172,44 @@ const StatLink = ({
   </Link>
 );
 
-const ProfileSkeleton = () => (
-  <div className="space-y-5 px-4 py-5">
-    <Skeleton className="h-14 w-full rounded-lg" />
-    <Skeleton className="h-10 w-full rounded-lg" />
-    <Skeleton className="h-40 w-full rounded-lg" />
+export const ProfilePageShimmer = () => (
+  <div className="mx-auto min-h-dvh max-w-md bg-background pb-28" dir="rtl">
+    <div className="bg-primary px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <div className="flex items-center gap-3">
+        <Shimmer className="size-12 shrink-0" rounded="full" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <Shimmer className="h-4 w-28" rounded="md" />
+          <Shimmer className="h-3 w-24" rounded="md" delayMs={80} />
+        </div>
+        <Shimmer className="size-9 shrink-0" rounded="full" delayMs={40} />
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <Shimmer
+            key={index}
+            className="h-14 w-full"
+            rounded="lg"
+            delayMs={index * 60}
+          />
+        ))}
+      </div>
+    </div>
+
+    <div className="space-y-4 px-4 py-5">
+      <Shimmer className="h-11 w-full" rounded="xl" />
+      {Array.from({ length: 5 }).map((_, index) => (
+        <div
+          key={index}
+          className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card px-3.5 py-3"
+        >
+          <Shimmer className="size-9 shrink-0" rounded="lg" delayMs={index * 50} />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Shimmer className="h-3.5 w-2/5" rounded="md" delayMs={index * 50} />
+            <Shimmer className="h-3 w-3/5" rounded="md" delayMs={index * 50 + 40} />
+          </div>
+        </div>
+      ))}
+    </div>
   </div>
 );
 
@@ -219,12 +251,7 @@ export const ProfilePageView = () => {
   }, [profile]);
 
   if (isLoading && !profile) {
-    return (
-      <div className="mx-auto min-h-dvh max-w-md bg-background" dir="rtl">
-        <ProfileSkeleton />
-        <MobileTabBarWithSuspense />
-      </div>
-    );
+    return <ProfilePageShimmer />;
   }
 
   const avatarUrl = resolveStorageUrl(profile?.avatar);
@@ -524,8 +551,6 @@ export const ProfilePageView = () => {
           />
         </MenuSection>
       </div>
-
-      <MobileTabBarWithSuspense />
     </div>
   );
 };

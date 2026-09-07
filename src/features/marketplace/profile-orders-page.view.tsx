@@ -22,6 +22,7 @@ import {
   buildContractDetailHref,
   buildRequestDetailHref,
   parseSupplyStack,
+  type SupplyStack,
 } from "@/features/marketplace/marketplace-urls.utils";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { Z_INDEX } from "@/constants";
@@ -208,7 +209,7 @@ export const ProfileOrdersPageView = () => {
   );
 };
 
-const primaryAction = (order: MarketplaceOrder, stack: "PRODUCT" | "INPUTS") => {
+const primaryAction = (order: MarketplaceOrder, stack: SupplyStack) => {
   const detailHref = buildContractDetailHref(order.id, { stack });
 
   if (order.mode === "ESCROW" && order.status === "PENDING_PAYMENT") {

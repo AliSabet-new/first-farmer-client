@@ -1,11 +1,18 @@
 import { Suspense } from "react";
 
-import { ChatListPageView } from "@/features/chat/components/chat-list-page.view";
+import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
+import {
+  ChatListPageShimmer,
+  ChatListPageView,
+} from "@/features/chat/components/chat-list-page.view";
 
 export default function ChatsPage() {
   return (
-    <Suspense fallback={null}>
-      <ChatListPageView />
-    </Suspense>
+    <>
+      <Suspense fallback={<ChatListPageShimmer />}>
+        <ChatListPageView />
+      </Suspense>
+      <MobileTabBarWithSuspense />
+    </>
   );
 }

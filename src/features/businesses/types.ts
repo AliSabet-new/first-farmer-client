@@ -604,6 +604,7 @@ export type MarketplaceRequest = {
   cityId?: number | null;
   provinceName?: string | null;
   cityName?: string | null;
+  locationLabel?: string | null;
   deliveryMode?: MarketplaceRequestDeliveryMode | null;
   deadlineAt?: string | null;
   expiresAt?: string | null;
@@ -626,6 +627,8 @@ export type MarketplaceRequest = {
   remainingQuantity?: number | string | null;
   proposals?: MarketplaceProposal[];
   bids?: MarketplaceProposal[];
+  /** Present on supplier inbox rows: viewer already has a PENDING bid. */
+  hasMyPendingBid?: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -673,6 +676,11 @@ export type MarketplaceOrder = {
     name: string;
     slug?: string;
     contactPhone?: string | null;
+  } | null;
+  requester?: {
+    id: number;
+    name?: string | null;
+    phone?: string | null;
   } | null;
   role?: "BUYER" | "SUPPLIER";
   businessKind?: BusinessKind;

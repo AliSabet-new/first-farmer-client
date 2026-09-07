@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Image } from "@/components/app-image";
 import { Link } from "@/components/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import {
   ApplyCategorySheet,
@@ -20,10 +21,28 @@ import {
 } from "@/features/services/services.config";
 import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 
+type SheetKind = "apply" | "apply-service";
+
 export const ServicesPageView = () => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { featuredItems, otherItems, isFeaturedLoading } = useServicesPageData();
   const { resolveDisabled } = useComingSoonServiceDisabled();
-  const [sheet, setSheet] = useState<"apply" | "apply-service" | null>(null);
+  const [sheet, setSheet] = useState<SheetKind | null>(null);
+
+  const applyQuery = searchParams.get("apply");
+  const sheetFromQuery: SheetKind | null =
+    applyQuery === "supplier"
+      ? "apply"
+      : applyQuery === "service" || applyQuery === "1"
+        ? "apply-service"
+        : null;
+  const activeSheet = sheet ?? sheetFromQuery;
+
+  const clearApplyQuery = () => {
+    if (!applyQuery) return;
+    router.replace("/services", { scroll: false });
+  };
 
   const handleProtectedNav = (href: string, disabled?: boolean) => {
     if (resolveDisabled(disabled)) return;
@@ -33,6 +52,11 @@ export const ServicesPageView = () => {
   const openSheetForAction = (action?: string) => {
     if (action === "apply-kind") setSheet("apply");
     else if (action === "apply-service-category") setSheet("apply-service");
+  };
+
+  const setSheetOpen = (kind: SheetKind, open: boolean) => {
+    setSheet(open ? kind : null);
+    if (!open) clearApplyQuery();
   };
 
   return (
@@ -140,13 +164,13 @@ export const ServicesPageView = () => {
       </div>
 
       <ApplyCategorySheet
-        open={sheet === "apply"}
-        onOpenChange={(open) => setSheet(open ? "apply" : null)}
+        open={activeSheet === "apply"}
+        onOpenChange={(open) => setSheetOpen("apply", open)}
         step="apply-kind"
       />
       <ApplyCategorySheet
-        open={sheet === "apply-service"}
-        onOpenChange={(open) => setSheet(open ? "apply-service" : null)}
+        open={activeSheet === "apply-service"}
+        onOpenChange={(open) => setSheetOpen("apply-service", open)}
         step="apply-service-category"
       />
 

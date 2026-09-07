@@ -10,9 +10,11 @@ import {
   ExternalLink,
   Loader2,
   Package,
+  Pencil,
   Phone,
   Plus,
   Settings2,
+  Tag,
   Trash2,
 } from "lucide-react";
 
@@ -46,6 +48,7 @@ import type {
 import {
   formatSupplierBasePrice,
   formatSupplierCapacity,
+  formatSupplierMinOrderValue,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
 import { formatCatalogSpecLine } from "@/features/supplier-products/utils/listing-display.utils";
@@ -60,6 +63,7 @@ import {
   useIncomingMarketplaceRequests,
   useMyMarketplaceOrders,
 } from "@/features/marketplace/api/use-marketplace.api";
+import { formatSupplyRequestType } from "@/features/marketplace/components/supply-request-form.shared";
 import { filterIncomingSupplierRfpItems } from "@/features/marketplace/marketplace-request.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { cn } from "@/lib/utils";
@@ -599,7 +603,7 @@ const CatalogSection = ({
         ) : null}
       </div>
       {isLoading ? (
-        <Skeleton className="h-24 w-full rounded-2xl" />
+        <Skeleton className="h-44 w-full rounded-2xl" />
       ) : items.length === 0 ? (
         <div className="rounded-2xl bg-white/80 px-4 py-10 text-center ring-1 ring-black/[0.04]">
           <p className="text-[13px] text-muted-foreground">
@@ -620,7 +624,7 @@ const CatalogSection = ({
           ) : null}
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {items.map((product) => (
             <OwnedProductRow
               key={`${kind}-${product.id}`}
@@ -659,32 +663,6 @@ const StatCell = ({
   </div>
 );
 
-const CatalogStatusBadge = ({
-  active,
-  className,
-}: {
-  active: boolean;
-  className?: string;
-}) => (
-  <span
-    className={cn(
-      "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
-      active
-        ? "bg-emerald-50 text-emerald-700"
-        : "bg-muted text-muted-foreground",
-      className,
-    )}
-  >
-    <span
-      className={cn(
-        "size-1.5 rounded-full",
-        active ? "animate-pulse bg-emerald-500" : "bg-muted-foreground/50",
-      )}
-    />
-    {active ? "فعال" : "غیرفعال"}
-  </span>
-);
-
 const OwnedProductRow = ({
   product,
   businessId,
@@ -702,75 +680,146 @@ const OwnedProductRow = ({
     product.capacityUnit,
     product.capacityPeriod,
   );
+  const minOrderLabel = formatSupplierMinOrderValue(
+    product.minOrderQty,
+    product.minOrderUnit ?? product.unit,
+  );
   const priceLabel =
     formatSupplierBasePrice(
       product.basePrice ?? product.price,
       product.priceUnit ?? product.unit,
     ) || "قیمت با درخواست";
   const isActive = product.status !== "INACTIVE";
+  const categoryLabel =
+    formatSupplyRequestType(kind, product.activityCategory) ??
+    product.brand ??
+    businessKindCatalogSingularLabel(kind);
   const visibilityMutation = useSupplierProductVisibility(product.id, {
     businessId,
     kind,
   });
 
   return (
-    <div className="flex items-center gap-2.5 rounded-2xl bg-white/80 p-3 ring-1 ring-black/[0.04]">
-      <Link
-        href={href}
-        className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-muted"
-      >
-        {cover ? (
-          <Image src={cover} alt="" fill unoptimized className="object-cover" />
-        ) : (
-          <div className="flex size-full items-center justify-center text-muted-foreground">
-            <Package className="size-4" />
-          </div>
-        )}
-      </Link>
-      <Link href={href} className="min-w-0 flex-1 text-right">
-        <p className="truncate text-[13px] font-semibold">
-          {product.title || "بدون عنوان"}
-        </p>
-        {product.specLine ? (
-          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-            {product.specLine}
-          </p>
-        ) : null}
-        <p className="mt-0.5 text-[11px] font-medium text-emerald-800">
-          {priceLabel}
-          {capacityLabel ? ` · ${capacityLabel}` : ""}
-        </p>
-      </Link>
-      <button
-        type="button"
-        onClick={() =>
-          visibilityMutation.mutate(isActive ? "INACTIVE" : "ACTIVE")
-        }
-        disabled={visibilityMutation.isPending}
-        className="shrink-0"
-        aria-label={isActive ? "غیرفعال کردن" : "فعال کردن"}
-      >
-        {visibilityMutation.isPending ? (
-          <Loader2 className="size-4 animate-spin text-muted-foreground" />
-        ) : (
-          <CatalogStatusBadge active={isActive} />
-        )}
-      </button>
-      <button
-        type="button"
-        onClick={() => setDeleteOpen(true)}
-        className="flex size-8 shrink-0 items-center justify-center rounded-full text-destructive/70 transition hover:bg-destructive/10 hover:text-destructive"
-        aria-label="حذف"
-      >
-        <Trash2 className="size-4" />
-      </button>
-      <Link
-        href={href}
-        className="flex size-8 shrink-0 items-center justify-center text-muted-foreground/50"
-        aria-label="ویرایش"
-      >
-        <ChevronLeft className="size-4" />
-      </Link>
+    <article className="relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm transition-shadow hover:shadow-md">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+          <Tag className="size-3 text-slate-400" aria-hidden />
+          <span className="max-w-40 truncate">{categoryLabel}</span>
+        </div>
+      </div>
+
+      <div className="mb-2.5 flex items-center gap-2.5">
+        <Link
+          href={href}
+          className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50 shadow-sm"
+        >
+          {cover ? (
+            <Image
+              src={cover}
+              alt=""
+              fill
+              unoptimized
+              className="object-cover"
+              sizes="48px"
+            />
+          ) : (
+            <div className="flex size-full items-center justify-center text-slate-400">
+              <Package className="size-4" />
+            </div>
+          )}
+        </Link>
+        <Link href={href} className="min-w-0 flex-1 text-right">
+          <h3 className="line-clamp-1 text-[13px] font-extrabold leading-snug text-slate-900">
+            {product.title || "بدون عنوان"}
+          </h3>
+          {product.specLine ? (
+            <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-slate-500">
+              {product.specLine}
+            </p>
+          ) : null}
+        </Link>
+      </div>
+
+      <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/60 px-2.5 py-2">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="shrink-0 text-[11px] font-semibold text-emerald-700">
+            قیمت:
+          </span>
+          <span className="truncate text-[13px] font-extrabold text-emerald-700">
+            {priceLabel}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            visibilityMutation.mutate(isActive ? "INACTIVE" : "ACTIVE")
+          }
+          disabled={visibilityMutation.isPending}
+          className="shrink-0"
+          aria-label={isActive ? "غیرفعال کردن" : "فعال کردن"}
+        >
+          {visibilityMutation.isPending ? (
+            <Loader2 className="size-4 animate-spin text-muted-foreground" />
+          ) : (
+            <span
+              className={cn(
+                "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold leading-none",
+                isActive
+                  ? "border-emerald-500/30 bg-emerald-50 text-emerald-700"
+                  : "border-slate-200 bg-slate-50 text-slate-600",
+              )}
+            >
+              <span
+                className={cn(
+                  "size-1.5 shrink-0 rounded-full",
+                  isActive ? "animate-pulse bg-emerald-500" : "bg-slate-400",
+                )}
+                aria-hidden
+              />
+              {isActive ? "فعال" : "غیرفعال"}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {(capacityLabel || minOrderLabel) && (
+        <div className="mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-slate-100 bg-slate-50/60 px-2.5 py-2 text-[11px]">
+          {capacityLabel ? (
+            <div className="flex items-center gap-1 text-slate-600">
+              <span className="font-medium text-slate-500">ظرفیت:</span>
+              <span className="font-bold text-slate-800">{capacityLabel}</span>
+            </div>
+          ) : null}
+          {minOrderLabel ? (
+            <div className="flex items-center gap-1 text-slate-600">
+              <span className="font-medium text-slate-500">حداقل:</span>
+              <span className="font-bold text-slate-800">{minOrderLabel}</span>
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      <div className="grid grid-cols-5 gap-2">
+        <Button
+          asChild
+          className="col-span-3 h-auto rounded-xl bg-emerald-600 py-2.5 text-[13px] font-bold text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-700"
+        >
+          <Link href={href}>
+            <Pencil className="size-3.5" strokeWidth={2.5} />
+            ویرایش
+          </Link>
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="col-span-2 h-auto rounded-xl border-rose-200 bg-white py-2.5 text-[13px] font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+          onClick={() => setDeleteOpen(true)}
+        >
+          <Trash2 className="size-3.5" />
+          حذف
+        </Button>
+      </div>
+
       <SupplierListingDeleteDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
@@ -779,6 +828,6 @@ const OwnedProductRow = ({
         businessId={businessId}
         kind={kind}
       />
-    </div>
+    </article>
   );
 };

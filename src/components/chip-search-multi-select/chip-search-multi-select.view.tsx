@@ -34,6 +34,9 @@ type ChipSearchMultiSelectProps = {
   maxItems?: number;
   /** Fallback label for stored ids missing from options (e.g. legacy PACKHOUSE → سورتینگ). */
   resolveLabel?: (id: string) => string | undefined;
+  /** Raise overlay above a parent sheet (e.g. proposal sheet). */
+  overlayClassName?: string;
+  contentClassName?: string;
 };
 
 const MULTI_PICK_HINT = "می‌توانید چند مورد را انتخاب کنید";
@@ -58,6 +61,8 @@ export const ChipSearchMultiSelect = ({
   required = false,
   maxItems,
   resolveLabel,
+  overlayClassName,
+  contentClassName,
 }: ChipSearchMultiSelectProps) => {
   const [open, setOpen] = useState(false);
 
@@ -142,7 +147,11 @@ export const ChipSearchMultiSelect = ({
         <SheetContent
           side="bottom"
           hideCloseButton
-          className="mx-auto flex max-h-[75vh] max-w-md flex-col gap-0 overflow-hidden rounded-t-3xl border-0 p-0"
+          overlayClassName={overlayClassName}
+          className={cn(
+            "mx-auto flex max-h-[75vh] max-w-md flex-col gap-0 overflow-hidden rounded-t-3xl border-0 p-0",
+            contentClassName,
+          )}
         >
           <div className="mx-auto mt-2 h-1.5 w-12 rounded-full bg-muted-foreground/30" />
           <div className="flex items-start justify-between gap-3 border-b border-gray-100 px-4 py-3">

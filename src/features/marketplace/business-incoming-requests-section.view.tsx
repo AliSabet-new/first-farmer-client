@@ -13,7 +13,7 @@ import { useIncomingMarketplaceRequests } from "@/features/marketplace/api/use-m
 import { MarketplaceRequestCard } from "@/features/marketplace/components/marketplace-request-card.view";
 import { SupplierRfpCreditsCard } from "@/features/marketplace/supplier-rfp-credits-card.view";
 import { buildRequestDetailHref } from "@/features/marketplace/marketplace-urls.utils";
-import { filterIncomingSupplierRfpItems } from "@/features/marketplace/marketplace-request.utils";
+import { filterIncomingSupplierRfpItems, getSupplyRemainingQuantity } from "@/features/marketplace/marketplace-request.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { buildBusinessManageHref } from "@/features/businesses/business-kind";
 
@@ -145,13 +145,16 @@ export const BusinessIncomingRequestsSection = ({
               mode="incoming"
               unread={Boolean(request.supplierUnread)}
               onOpenDetails={() => router.push(requestHref(request.id))}
-              onPropose={() =>
-                setProposalSheet({
-                  requestId: request.id,
-                  title: request.title,
-                  remainingQuantity: request.remainingQuantity,
-                  unit: request.unit,
-                })
+              onPropose={
+                request.hasMyPendingBid
+                  ? undefined
+                  : () =>
+                      setProposalSheet({
+                        requestId: request.id,
+                        title: request.title,
+                        remainingQuantity: getSupplyRemainingQuantity(request),
+                        unit: request.unit,
+                      })
               }
             />
           ))}

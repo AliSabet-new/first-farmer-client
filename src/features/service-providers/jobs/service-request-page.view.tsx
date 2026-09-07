@@ -100,7 +100,7 @@ export const ServiceRequestPageView = ({
   const effectiveVisibility: ServiceRequestVisibility = isDirect
     ? "DIRECT"
     : "OPEN";
-  const mapRequired = !isDirect;
+  const mapRequired = config.locationPolicy === "LIVE";
   const defaultTitle =
     titleParam?.trim() ||
     (isDirect
@@ -438,11 +438,12 @@ export const ServiceRequestPageView = ({
               />
               {!mapRequired ? (
                 <p className="text-[11px] leading-5 text-muted-foreground">
-                  برای درخواست مستقیم، پین نقشه اختیاری است ولی به پیشنهاد دقیق‌تر کمک می‌کند.
+                  پین نقشه برای این دسته اختیاری است ولی به پیشنهاد دقیق‌تر کمک می‌کند.
                 </p>
               ) : (
                 <p className="text-[11px] leading-5 text-muted-foreground">
-                  موقعیت مزرعه برای پیدا کردن ارائه‌دهندگان نزدیک لازم است.
+                  موقعیت مزرعه الزامی است؛ پس از پذیرش و شروع کار، ارائه‌دهنده روی همین نقطه
+                  به‌عنوان مشغول نمایش داده می‌شود.
                 </p>
               )}
             </section>

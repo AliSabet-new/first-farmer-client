@@ -9,7 +9,7 @@ import {
   PRODUCT_SUPPLIERS_ICON,
 } from "@/features/suppliers/supplier-marketplace-icons";
 import { APPLY_SERVICE_PROVIDER_ICON } from "@/features/service-providers/service-providers.icons";
-import { SERVICE_PROVIDERS_APPLY_INTRO_PATH } from "@/features/service-providers/service-providers.routes";
+import { SERVICE_PROVIDERS_APPLY_PATH } from "@/features/service-providers/service-providers.routes";
 
 const INACTIVE_ICON_COLOR = "#64748b";
 const ACTIVE_ICON_COLOR = "#15803d";
@@ -116,7 +116,7 @@ export const DEFAULT_HUB_ACTIONS: HubAction[] = [
     iconSrc: APPLY_SERVICE_PROVIDER_ICON,
     tone: "sky",
     step: "apply-service-category",
-    authRedirectHref: SERVICE_PROVIDERS_APPLY_INTRO_PATH,
+    authRedirectHref: SERVICE_PROVIDERS_APPLY_PATH,
   },
 ];
 

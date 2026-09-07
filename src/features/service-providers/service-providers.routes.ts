@@ -5,8 +5,8 @@ import {
 } from "@/features/service-providers/service-category.registry";
 
 export const SERVICE_PROVIDERS_HUB_PATH = "/service-providers";
-export const SERVICE_PROVIDERS_APPLY_INTRO_PATH =
-  "/service-providers/apply-intro";
+/** Opens service-provider apply category sheet on the hub (no intro page). */
+export const SERVICE_PROVIDERS_APPLY_PATH = `${SERVICE_PROVIDERS_HUB_PATH}?apply=1`;
 
 export const serviceListPath = (category: ServiceCategoryPhase0) =>
   SERVICE_CATEGORY_CONFIG[category].listHref;

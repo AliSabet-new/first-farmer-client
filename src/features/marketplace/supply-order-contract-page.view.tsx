@@ -7,9 +7,11 @@ import {
   Loader2,
   MessageCircle,
   Package,
+  Phone,
   ShieldCheck,
   Store,
   Truck,
+  User,
   Wallet,
 } from "lucide-react";
 
@@ -56,6 +58,7 @@ import {
 import { useWallet } from "@/features/profile/wallet/api/use-wallet.api";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { formatCurrency } from "@/lib/format-currency";
+import { normalizeIranPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
 type SupplyOrderContractPageViewProps = {
@@ -227,12 +230,56 @@ export const SupplyOrderContractPageView = ({
                     value={order.business.name}
                   />
                 ) : null}
+                {isSupplier && order.requester?.name ? (
+                  <MetaRow
+                    icon={<User className="size-3.5" />}
+                    label="خریدار"
+                    value={order.requester.name}
+                  />
+                ) : null}
                 <MetaRow
                   icon={<ShieldCheck className="size-3.5" />}
                   label="شناسه سفارش"
                   value={order.contractRef || `#${order.id.toLocaleString("fa-IR")}`}
                 />
               </div>
+              {(() => {
+                const counterpartPhone = isSupplier
+                  ? order.requester?.phone
+                  : order.business?.contactPhone;
+                const counterpartLabel = isSupplier
+                  ? "شماره تماس خریدار"
+                  : "شماره تماس تأمین‌کننده";
+                if (!counterpartPhone || order.status === "CANCELLED") return null;
+                const normalized = normalizeIranPhone(counterpartPhone);
+                const telHref = `tel:${normalized}`;
+                return (
+                  <a
+                    href={telHref}
+                    className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2.5 transition hover:bg-emerald-50"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                        <Phone className="size-3.5" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[11px] font-medium text-emerald-800/80">
+                          {counterpartLabel}
+                        </span>
+                        <span
+                          className="block truncate text-sm font-bold tabular-nums text-emerald-950"
+                          dir="ltr"
+                        >
+                          {normalized || counterpartPhone}
+                        </span>
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-[11px] font-bold text-emerald-700">
+                      تماس
+                    </span>
+                  </a>
+                );
+              })()}
               {order.requestId ? (
                 <Button asChild variant="outline" className="mt-3 h-10 w-full rounded-xl text-[12px]">
                   <Link href={requestHref}>جزئیات درخواست</Link>

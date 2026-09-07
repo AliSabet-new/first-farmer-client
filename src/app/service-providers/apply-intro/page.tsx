@@ -1,11 +1,6 @@
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import { ServiceProviderApplyIntroPageView } from "@/features/service-providers/apply/service-provider-apply-intro-page.view";
-
-export default function ServiceProvidersApplyIntroPage() {
-  return (
-    <Suspense fallback={null}>
-      <ServiceProviderApplyIntroPageView />
-    </Suspense>
-  );
+/** Legacy bookmark — intro pages removed; open apply category picker on hub. */
+export default function ServiceProviderApplyIntroRedirect() {
+  redirect("/service-providers?apply=1");
 }

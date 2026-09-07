@@ -39,13 +39,16 @@ import {
 } from "@/features/marketplace/components/supply-request-form-fields.view";
 import {
   buildSupplyRequestPayload,
+  canSubmitSupplyRequest,
   getSupplyRequestMissingHints,
   createSupplyRequestDefaultValues,
   supplyRequestCopy,
+  EQUIPMENT_QUANTITY_UNITS,
   INPUTS_QUANTITY_UNITS,
   QUANTITY_UNITS,
   type SupplyRequestFormValues,
 } from "@/features/marketplace/components/supply-request-form.shared";
+import { buildRequestDetailHref } from "@/features/marketplace/marketplace-urls.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
@@ -132,11 +135,17 @@ export const DirectSupplyRequestPageView = ({
     Boolean(business?.ownerUserId) &&
     business?.ownerUserId === profile?.id;
 
+  const formReady = canSubmitSupplyRequest(form, {
+    customActiveDays,
+    customActiveDaysInput,
+    isPending: createRequest.isPending,
+    stack,
+  });
   const canSubmit =
     Boolean(business?.id) &&
     !isOwnBusiness &&
     !isEquipmentBusiness &&
-    !createRequest.isPending;
+    formReady;
 
   useEffect(() => {
     if (!selectedProduct?.title) return;
@@ -160,7 +169,11 @@ export const DirectSupplyRequestPageView = ({
     });
 
     const allowedUnits: PriceUnit[] = (
-      stack === "INPUTS" ? INPUTS_QUANTITY_UNITS : QUANTITY_UNITS
+      stack === "INPUTS"
+        ? INPUTS_QUANTITY_UNITS
+        : stack === "EQUIPMENT"
+          ? EQUIPMENT_QUANTITY_UNITS
+          : QUANTITY_UNITS
     ).map((option) => option.id);
     if (allowedUnits.includes(selectedProduct.unit as PriceUnit)) {
       form.setValue("unit", selectedProduct.unit as PriceUnit, {
@@ -311,7 +324,7 @@ export const DirectSupplyRequestPageView = ({
               className="w-full rounded-xl py-5"
               onClick={() =>
                 router.push(
-                  `/profile/requests/${submittedRequest.id}${stack === "INPUTS" ? "?stack=INPUTS" : ""}`,
+                  buildRequestDetailHref(submittedRequest.id, { stack }),
                 )
               }
             >

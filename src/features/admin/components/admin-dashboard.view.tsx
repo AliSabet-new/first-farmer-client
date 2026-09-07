@@ -129,6 +129,22 @@ const sections: DashboardSection[] = [
     ],
   },
   {
+    title: "خدمات‌دهندگان",
+    description: "عضویت خدمات‌دهندگان کشاورزی",
+    cards: [
+      {
+        key: "service-applications",
+        title: "عضویت خدمات",
+        hint: "بررسی درخواست یا ثبت با شماره",
+        icon: ClipboardList,
+        resource: "business-applications",
+        countParams: { kind: "SERVICE", status: "PENDING" },
+        href: "/admin/service-applications",
+        pending: true,
+      },
+    ],
+  },
+  {
     title: "محتوا و کاربران",
     cards: [
       {

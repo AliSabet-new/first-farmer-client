@@ -27,6 +27,8 @@ export { AdminReviewsPage } from "@/features/admin/reviews/components/admin-revi
 export { AdminUsersPage } from "@/features/admin/user/components/admin-users-page.view";
 export { AdminCrmPage } from "@/features/admin/crm/components/admin-crm-page.view";
 export { AdminSupplierApplicationsPage } from "@/features/admin/components/admin-supplier-applications-page.view";
+export { AdminMembershipApplicationDetailPage } from "@/features/admin/components/admin-membership-application-detail-page.view";
+export { AdminMembershipApplicationNewPage } from "@/features/admin/components/admin-membership-application-new-page.view";
 export { AdminMarketplaceRequestsPage } from "@/features/admin/components/admin-marketplace-requests-page.view";
 export {
   AdminSupplierTrustPage,

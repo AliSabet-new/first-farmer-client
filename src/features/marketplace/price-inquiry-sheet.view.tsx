@@ -140,7 +140,7 @@ export const PriceInquirySheet = ({
   );
 
   const handleSubmit = async () => {
-    if (!product || !canSend) return;
+    if (!product || !canSend || cityId == null) return;
 
     if (!profile?.id) {
       router.push(
@@ -153,10 +153,14 @@ export const PriceInquirySheet = ({
     if (!Number.isFinite(qty) || qty <= 0) return;
 
     const extras =
-      stack === "INPUTS"
+      stack === "INPUTS" || stack === "EQUIPMENT"
         ? [
             brand.trim() ? `برند موردنظر: ${brand.trim()}` : null,
-            packSize.trim() ? `بسته‌بندی: ${packSize.trim()}` : null,
+            packSize.trim()
+              ? stack === "EQUIPMENT"
+                ? `مشخصات: ${packSize.trim()}`
+                : `بسته‌بندی: ${packSize.trim()}`
+              : null,
           ].filter(Boolean)
         : [];
     const message = [description.trim(), extras.join(" · ")].filter(Boolean).join("\n");
@@ -269,13 +273,11 @@ export const PriceInquirySheet = ({
           </div>
 
           <div className="mt-4 space-y-1.5">
-            <label className="text-[13px] font-medium text-foreground">
-              محل تحویل <span className="text-destructive">*</span>
-            </label>
             <SupplyDeliveryLocationField
               cityId={cityId}
               provinceId={provinceId}
               disabled={createInquiry.isPending}
+              invalid={!cityId && Boolean(quantity && description.trim())}
               overlayClassName="z-[320]"
               contentClassName="z-[330]"
               onProvinceChange={setProvinceId}
@@ -283,7 +285,7 @@ export const PriceInquirySheet = ({
             />
           </div>
 
-          {stack === "INPUTS" ? (
+          {stack === "INPUTS" || stack === "EQUIPMENT" ? (
             <div className="mt-4 grid grid-cols-2 gap-2">
               <div className="space-y-1.5">
                 <label className="text-[13px] font-medium text-foreground" htmlFor="inquiry-brand">
@@ -299,13 +301,15 @@ export const PriceInquirySheet = ({
               </div>
               <div className="space-y-1.5">
                 <label className="text-[13px] font-medium text-foreground" htmlFor="inquiry-pack">
-                  بسته‌بندی
+                  {stack === "EQUIPMENT" ? "مشخصات" : "بسته‌بندی"}
                 </label>
                 <Input
                   id="inquiry-pack"
                   value={packSize}
                   onChange={(event) => setPackSize(event.target.value)}
-                  placeholder="مثلاً کیسه ۲۵ک"
+                  placeholder={
+                    stack === "EQUIPMENT" ? "مثلاً مدل / توان" : "مثلاً کیسه ۲۵ک"
+                  }
                   className="rounded-xl"
                 />
               </div>

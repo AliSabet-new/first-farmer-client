@@ -6,11 +6,13 @@ import { MapPin } from "lucide-react";
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
+import { cn } from "@/lib/utils";
 
 type SupplyDeliveryLocationFieldProps = {
   cityId?: number;
   provinceId?: number;
   disabled?: boolean;
+  invalid?: boolean;
   overlayClassName?: string;
   contentClassName?: string;
   onProvinceChange: (provinceId?: number) => void;
@@ -21,6 +23,7 @@ export const SupplyDeliveryLocationField = ({
   cityId,
   provinceId,
   disabled,
+  invalid,
   overlayClassName,
   contentClassName,
   onProvinceChange,
@@ -39,14 +42,15 @@ export const SupplyDeliveryLocationField = ({
   }, [cities, cityId, provinceId, provinces]);
 
   return (
-    <>
+    <div className={cn(invalid && "rounded-2xl ring-2 ring-destructive/30")}>
       <MobileSearchPickerRow
-        label="شهر"
+        label="محل تحویل"
         value={locationLabel}
-        placeholder="جستجو و انتخاب شهر"
+        placeholder="استان و شهر محل تحویل را انتخاب کنید"
         icon={<MapPin className="size-5" />}
         isLoading={provincesLoading}
         disabled={disabled}
+        required
         onClick={() => setOpen(true)}
       />
       <ProductLocationSheet
@@ -70,6 +74,6 @@ export const SupplyDeliveryLocationField = ({
           if (nextCityId) setOpen(false);
         }}
       />
-    </>
+    </div>
   );
 };

@@ -294,7 +294,7 @@ export const buildSupplyRequestPayload = ({
       description,
       quantity,
       unit: values.unit,
-      cityId: values.cityId,
+      cityId: values.cityId!,
       visibility,
       targetBusinessId: visibility === "DIRECT" ? targetBusinessId : undefined,
       listingId,

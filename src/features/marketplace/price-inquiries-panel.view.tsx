@@ -2,10 +2,13 @@
 
 import { Send } from "lucide-react";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { Shimmer } from "@/components/ui/shimmer";
 import { useMyMarketplaceRequests } from "@/features/marketplace/api/use-marketplace.api";
 import { MarketplaceRequestCard } from "@/features/marketplace/components/marketplace-request-card.view";
-import { buildRequestDetailHref, parseSupplyStack } from "@/features/marketplace/marketplace-urls.utils";
+import {
+  buildRequestDetailHref,
+  parseSupplyStack,
+} from "@/features/marketplace/marketplace-urls.utils";
 
 export const PriceInquiriesPanel = () => {
   const sentProduct = useMyMarketplaceRequests("PRICE_INQUIRY", "PRODUCT");
@@ -34,7 +37,9 @@ export const PriceInquiriesPanel = () => {
           <span className="mb-3 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <Send className="size-5" />
           </span>
-          <h2 className="text-sm font-bold text-foreground">هنوز استعلامی نفرستاده‌اید</h2>
+          <h2 className="text-sm font-bold text-foreground">
+            هنوز استعلامی نفرستاده‌اید
+          </h2>
           <p className="mt-2 max-w-xs text-[12px] leading-6 text-muted-foreground">
             از صفحه محصول یا نهاده تأمین‌کننده، دکمه «استعلام قیمت» را بزنید.
           </p>
@@ -64,10 +69,17 @@ export const PriceInquiriesPanel = () => {
 const InquiryListSkeleton = () => (
   <div className="space-y-2.5">
     {Array.from({ length: 3 }).map((_, index) => (
-      <div key={index} className="space-y-3 rounded-2xl border border-border bg-card p-3.5">
-        <Skeleton className="h-5 w-24 rounded-full" />
-        <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="h-16 w-full rounded-xl" />
+      <div
+        key={index}
+        className="space-y-3 rounded-2xl border border-border bg-card p-3.5"
+      >
+        <Shimmer className="h-5 w-24" rounded="full" delayMs={index * 50} />
+        <Shimmer className="h-4 w-3/4" rounded="md" delayMs={index * 50 + 40} />
+        <Shimmer
+          className="h-16 w-full"
+          rounded="xl"
+          delayMs={index * 50 + 80}
+        />
       </div>
     ))}
   </div>

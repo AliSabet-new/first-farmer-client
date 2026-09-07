@@ -7,7 +7,6 @@ import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 /** Shared apply hub under /suppliers — browse feeds live on *-suppliers routes. */
 const HIDE_TAB_BAR_PATTERNS = [
   /^\/suppliers\/apply$/,
-  /^\/suppliers\/apply-intro$/,
 ];
 
 export const SuppliersLayoutShell = ({

@@ -7,6 +7,7 @@ import {
   DRONE_OPERATION_TYPES,
   LAB_TEST_MENU,
 } from "@/features/service-providers/apply/service-provider-apply.constants";
+import { serviceCategoriesRequireHomeCity } from "@/features/service-providers/service-category.registry";
 
 export const SERVICE_PROVIDER_APPLY_STEPS = [
   { id: "intro", label: "معرفی خدمات‌دهنده" },
@@ -23,19 +24,9 @@ const DRONE_OP_SET = new Set<string>(DRONE_OPERATION_TYPES);
 const COMBINE_CROP_SET = new Set<string>(COMBINE_CROPS);
 const LAB_TEST_SET = new Set<string>(LAB_TEST_MENU);
 
-const optionalUrl = z
-  .string()
-  .trim()
-  .max(512)
-  .optional()
-  .or(z.literal(""));
+const optionalUrl = z.string().trim().max(512).optional().or(z.literal(""));
 
-const optionalPhone = z
-  .string()
-  .trim()
-  .max(20)
-  .optional()
-  .or(z.literal(""));
+const optionalPhone = z.string().trim().max(20).optional().or(z.literal(""));
 
 export const serviceProviderApplySchema = z
   .object({
@@ -61,8 +52,8 @@ export const serviceProviderApplySchema = z
     instagramUrl: optionalUrl,
     telegramUrl: optionalUrl,
     websiteUrl: optionalUrl,
-    provinceId: z.number().min(1, "استان را انتخاب کنید"),
-    cityId: z.number().min(1, "شهر را انتخاب کنید"),
+    provinceId: z.number().int().min(0),
+    cityId: z.number().int().min(0),
     addressLine: z.string().trim().max(500).optional(),
     latitude: z.number().min(-90).max(90).optional(),
     longitude: z.number().min(-180).max(180).optional(),
@@ -106,13 +97,6 @@ export const serviceProviderApplySchema = z
       ctx.addIssue({
         code: "custom",
         message: "عرض و طول جغرافیایی باید با هم ثبت شوند.",
-        path: ["latitude"],
-      });
-    }
-    if (!hasLatitude || !hasLongitude) {
-      ctx.addIssue({
-        code: "custom",
-        message: "موقعیت محل کار روی نقشه الزامی است",
         path: ["latitude"],
       });
     }
@@ -160,6 +144,23 @@ export const createServiceProviderApplySchema = (
   category: ServiceCategoryPhase0,
 ) =>
   serviceProviderApplySchema.superRefine((data, ctx) => {
+    if (serviceCategoriesRequireHomeCity([category])) {
+      if (!data.provinceId || data.provinceId < 1) {
+        ctx.addIssue({
+          code: "custom",
+          message: "استان را انتخاب کنید",
+          path: ["provinceId"],
+        });
+      }
+      if (!data.cityId || data.cityId < 1) {
+        ctx.addIssue({
+          code: "custom",
+          message: "شهر را انتخاب کنید",
+          path: ["cityId"],
+        });
+      }
+    }
+
     if (category === "DRONE") {
       if (data.droneOperationTypes.length === 0) {
         ctx.addIssue({
@@ -297,15 +298,13 @@ export const isServiceProviderApplyStepReady = (
   values: ServiceProviderApplyFormValues,
   category: ServiceCategoryPhase0,
 ) => {
+  const requiresHomeCity = serviceCategoriesRequireHomeCity([category]);
   switch (stepId) {
     case "intro":
       return (
         values.displayName.trim().length >= 3 &&
-        values.provinceId > 0 &&
-        values.cityId > 0 &&
         isPhoneReady(values.contactPhone) &&
-        values.latitude != null &&
-        values.longitude != null
+        (!requiresHomeCity || (values.provinceId > 0 && values.cityId > 0))
       );
     case "category":
       if (category === "DRONE") return values.droneOperationTypes.length > 0;
@@ -313,9 +312,7 @@ export const isServiceProviderApplyStepReady = (
       if (category === "LAB") return values.labTestMenu.length > 0;
       return false;
     case "coverage":
-      return (
-        values.coverageNationwide || values.coverageProvinceIds.length > 0
-      );
+      return values.coverageNationwide || values.coverageProvinceIds.length > 0;
     case "media":
       return true;
     case "review":

@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   Calendar,
   Clock,
+  MapPin,
   Pin,
   Plus,
   Tag,
@@ -25,9 +26,15 @@ import { formatSupplyRequestType } from "@/features/marketplace/components/suppl
 import { marketplaceOrderStatusTone } from "@/features/marketplace/marketplace-order-status.utils";
 import {
   formatMarketplaceDateTime,
+  formatMarketplaceQuantity,
   getActiveRequestPromoLabel,
+  getSupplyAcceptedQuantity,
+  getSupplyFulfillmentProgress,
+  getSupplyRemainingQuantity,
+  isPriceInquiryRequest,
   marketplaceRequestCardStatusLabel,
   marketplaceRequestCardStatusTone,
+  resolveSupplyFulfillmentPhase,
   type MarketplaceRequestStatusTone,
 } from "@/features/marketplace/marketplace-request.utils";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
@@ -185,8 +192,13 @@ export const MarketplaceRequestCard = ({
   onOpenDetails,
   onPropose,
 }: MarketplaceRequestCardProps) => {
+  const isInquiry = isPriceInquiryRequest(request);
   const quantity = formatRequestQuantity(request);
+  const titlePrefix = isInquiry ? "استعلام قیمت" : "درخواست تأمین";
   const title = request.supplierProduct?.title ?? request.title;
+  const displayTitle = title
+    ? `${titlePrefix} ${title}`
+    : titlePrefix;
   const description = request.description?.trim() || null;
   const imageUrl =
     resolveStorageUrl(request.referenceImagePath) ??
@@ -206,6 +218,10 @@ export const MarketplaceRequestCard = ({
     request.expiresAt ?? request.deadlineAt,
   );
   const createdLabel = formatMarketplaceDateTime(request.createdAt);
+  const locationLabel =
+    request.locationLabel?.trim() ||
+    [request.cityName, request.provinceName].filter(Boolean).join("، ") ||
+    null;
   const party =
     mode === "inquiry-sent" ||
     (mode === "outgoing" && request.visibility === "DIRECT")
@@ -220,6 +236,21 @@ export const MarketplaceRequestCard = ({
   const statusTone = marketplaceRequestCardStatusTone(request);
   const promoLabel =
     mode === "incoming" ? getActiveRequestPromoLabel(request) : null;
+  const fulfillmentPhase = !isInquiry
+    ? resolveSupplyFulfillmentPhase(request)
+    : null;
+  const unitLabel = request.unit
+    ? (PRICE_UNIT_LABELS[request.unit] ?? request.unit)
+    : "";
+  const acceptedQty = getSupplyAcceptedQuantity(request);
+  const remainingQty = getSupplyRemainingQuantity(request);
+  const progressPct = getSupplyFulfillmentProgress(request);
+  const showFulfillmentStrip =
+    !isInquiry &&
+    Boolean(quantity) &&
+    (fulfillmentPhase === "AWAITING" ||
+      fulfillmentPhase === "IN_PROGRESS" ||
+      fulfillmentPhase === "COMPLETED");
 
   const shellClass = cn(
     "relative overflow-hidden rounded-3xl border border-slate-100 bg-white p-5 shadow-sm transition-shadow",
@@ -263,7 +294,7 @@ export const MarketplaceRequestCard = ({
         )}
         <div className="min-w-0 flex-1">
           <h3 className="mb-0.5 line-clamp-2 text-base font-extrabold leading-snug text-slate-900">
-            {title}
+            {displayTitle}
           </h3>
           {description ? (
             <p className="line-clamp-2 text-xs font-medium leading-relaxed text-slate-500">
@@ -276,22 +307,101 @@ export const MarketplaceRequestCard = ({
       </div>
 
       {(quantity || statusLabel) && (
-        <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-3">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <span className="shrink-0 text-xs font-semibold text-emerald-700">
-              {request.kind === "PRICE_INQUIRY" ? "استعلام:" : "مقدار مورد نیاز:"}
-            </span>
-            <span className="truncate text-sm font-extrabold text-emerald-700">
-              {quantity ?? "—"}
-            </span>
+        <div
+          className={cn(
+            "mb-3 rounded-2xl border p-3",
+            fulfillmentPhase === "IN_PROGRESS"
+              ? "border-sky-100 bg-sky-50/70"
+              : fulfillmentPhase === "COMPLETED"
+                ? "border-emerald-100 bg-emerald-50/70"
+                : "border-amber-100 bg-amber-50/60",
+          )}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p
+                className={cn(
+                  "text-[11px] font-semibold",
+                  fulfillmentPhase === "IN_PROGRESS"
+                    ? "text-sky-700"
+                    : fulfillmentPhase === "COMPLETED"
+                      ? "text-emerald-700"
+                      : "text-amber-800",
+                )}
+              >
+                {isInquiry
+                  ? "استعلام"
+                  : showFulfillmentStrip
+                    ? "مقدار کل مورد نیاز"
+                    : "مقدار مورد نیاز"}
+              </p>
+              <p
+                className={cn(
+                  "truncate text-sm font-extrabold",
+                  fulfillmentPhase === "IN_PROGRESS"
+                    ? "text-sky-800"
+                    : fulfillmentPhase === "COMPLETED"
+                      ? "text-emerald-800"
+                      : "text-amber-900",
+                )}
+              >
+                {quantity ?? "—"}
+              </p>
+            </div>
+            <RequestStatusBadge
+              label={statusLabel}
+              tone={statusTone}
+              unread={unread}
+            />
           </div>
-          <RequestStatusBadge
-            label={statusLabel}
-            tone={statusTone}
-            unread={unread}
-          />
+
+          {showFulfillmentStrip ? (
+            <div className="mt-2.5 space-y-1.5">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/80">
+                <div
+                  className={cn(
+                    "h-full rounded-full transition-all",
+                    fulfillmentPhase === "COMPLETED"
+                      ? "bg-emerald-600"
+                      : fulfillmentPhase === "IN_PROGRESS"
+                        ? "bg-sky-500"
+                        : "bg-amber-400",
+                  )}
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[10px] font-semibold">
+                <span className="text-slate-600">
+                  {fulfillmentPhase === "AWAITING"
+                    ? "هنوز تأمین نشده"
+                    : fulfillmentPhase === "COMPLETED"
+                      ? "کاملاً تأمین شد"
+                      : `${formatMarketplaceQuantity(acceptedQty, unitLabel)} تأمین‌شده`}
+                </span>
+                {fulfillmentPhase !== "COMPLETED" && remainingQty > 0 ? (
+                  <span className="text-slate-500">
+                    باقی {formatMarketplaceQuantity(remainingQty, unitLabel)}
+                  </span>
+                ) : (
+                  <span className="tabular-nums text-slate-500">
+                    {progressPct.toLocaleString("fa-IR")}٪
+                  </span>
+                )}
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
+
+      {locationLabel ? (
+        <div className="mb-3 flex items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 text-xs text-slate-600">
+          <MapPin className="size-3.5 shrink-0 text-emerald-600" aria-hidden />
+          <span className="min-w-0 truncate">
+            <span className="font-medium text-slate-500">محل تحویل: </span>
+            <span className="font-bold text-slate-800">{locationLabel}</span>
+          </span>
+        </div>
+      ) : null}
 
       {(expiresLabel || createdLabel) && (
         <div className="mb-4 flex flex-col gap-2 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 text-xs">
@@ -322,23 +432,39 @@ export const MarketplaceRequestCard = ({
     </>
   );
 
-  if (mode === "incoming" && onOpenDetails && onPropose) {
+  if (mode === "incoming" && onOpenDetails) {
+    const canPropose = Boolean(onPropose) && !request.hasMyPendingBid;
     return (
       <article className={shellClass}>
         {content}
-        <div className="grid grid-cols-5 gap-2.5 pt-0.5">
-          <Button
-            type="button"
-            className="col-span-3 h-auto rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-700"
-            onClick={onPropose}
-          >
-            <Plus className="size-4" strokeWidth={2.5} />
-            پیشنهاد تأمین
-          </Button>
+        {request.hasMyPendingBid ? (
+          <p className="mb-2 rounded-xl border border-amber-200/80 bg-amber-50 px-3 py-2 text-center text-[11px] font-medium leading-5 text-amber-900">
+            پیشنهاد شما در انتظار تأیید خریدار است
+          </p>
+        ) : null}
+        <div
+          className={cn(
+            "grid gap-2.5 pt-0.5",
+            canPropose ? "grid-cols-5" : "grid-cols-1",
+          )}
+        >
+          {canPropose ? (
+            <Button
+              type="button"
+              className="col-span-3 h-auto rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-700"
+              onClick={onPropose}
+            >
+              <Plus className="size-4" strokeWidth={2.5} />
+              پیشنهاد تأمین
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="outline"
-            className="col-span-2 h-auto rounded-xl border-slate-200 bg-white py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className={cn(
+              "h-auto rounded-xl border-slate-200 bg-white py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50",
+              canPropose ? "col-span-2" : "w-full",
+            )}
             onClick={onOpenDetails}
           >
             جزئیات
