@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { parseAsInteger, parseAsString, parseAsStringEnum, useQueryState } from "nuqs";
+import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import { Check, Loader2, MapPin, Megaphone, Sparkles } from "lucide-react";
 import { useForm } from "react-hook-form";
 
@@ -24,6 +24,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
 import { useCreateServiceJob } from "@/features/service-providers/api/use-service-jobs.api";
+import { useServicePublicAvailability } from "@/features/service-providers/api/use-service-providers.api";
+import { ServiceAvailabilityCalendar } from "@/features/service-providers/components/service-availability-calendar.view";
+import {
+  isoToJalaliYmd,
+  jalaliDayEndExclusiveIso,
+  jalaliDayStartIso,
+  type JalaliYmd,
+} from "@/features/service-providers/components/service-calendar.utils";
 import {
   SERVICE_CATEGORY_CONFIG,
   type ServiceCategoryPhase0,
@@ -35,10 +43,10 @@ import {
   serviceRequestPath,
 } from "@/features/service-providers/service-providers.routes";
 import {
-  SERVICE_PRICING_BASIS_LABELS,
+  SERVICE_REQUEST_KIND_LABELS,
+  resolveServiceRequestKind,
   type ServiceJobRequest,
-  type ServicePricingBasis,
-  type ServiceRequestVisibility,
+  type ServiceRequestKind,
 } from "@/features/service-providers/types";
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
@@ -57,16 +65,17 @@ type FormValues = {
   longitude?: number;
   jobAddress?: string;
   areaHectare?: string;
-  budgetAmount?: string;
-  preferredPricingBasis?: ServicePricingBasis | "";
 };
-
-const PRICING_OPTIONS = Object.keys(
-  SERVICE_PRICING_BASIS_LABELS,
-) as ServicePricingBasis[];
 
 type ServiceRequestPageViewProps = {
   category: ServiceCategoryPhase0;
+};
+
+const parseKindParam = (raw: string | null): ServiceRequestKind | null => {
+  if (raw === "OPEN_REQUEST" || raw === "DIRECT_INQUIRY") return raw;
+  if (raw === "OPEN") return "OPEN_REQUEST";
+  if (raw === "DIRECT") return "DIRECT_INQUIRY";
+  return null;
 };
 
 export const ServiceRequestPageView = ({
@@ -82,30 +91,77 @@ export const ServiceRequestPageView = ({
   const { data: provinces = [] } = useProvinces();
   const [locationOpen, setLocationOpen] = useState(false);
   const [submitted, setSubmitted] = useState<ServiceJobRequest | null>(null);
+  const [rangeFrom, setRangeFrom] = useState<JalaliYmd | null>(null);
+  const [rangeTo, setRangeTo] = useState<JalaliYmd | null>(null);
+  const [windowError, setWindowError] = useState<string | null>(null);
 
-  const [visibility] = useQueryState(
-    "visibility",
-    parseAsStringEnum<ServiceRequestVisibility>(["OPEN", "DIRECT"]).withDefault(
-      "OPEN",
-    ),
+  const [kindParam] = useQueryState("kind", parseAsString);
+  const [visibilityParam] = useQueryState("visibility", parseAsString);
+  const [serviceProfileIdParam] = useQueryState(
+    "serviceProfileId",
+    parseAsInteger,
   );
-  const [businessId] = useQueryState("businessId", parseAsInteger);
+  const [businessIdParam] = useQueryState("businessId", parseAsInteger);
   const [offeringId] = useQueryState("offeringId", parseAsInteger);
   const [titleParam] = useQueryState("title", parseAsString);
+  const [fromParam] = useQueryState("from", parseAsString);
+  const [toParam] = useQueryState("to", parseAsString);
 
-  const hasTarget =
-    (businessId != null && businessId > 0) ||
-    (offeringId != null && offeringId > 0);
-  const isDirect = visibility === "DIRECT" || hasTarget;
-  const effectiveVisibility: ServiceRequestVisibility = isDirect
-    ? "DIRECT"
-    : "OPEN";
+  const serviceProfileId =
+    (serviceProfileIdParam != null && serviceProfileIdParam > 0
+      ? serviceProfileIdParam
+      : null) ??
+    (businessIdParam != null && businessIdParam > 0 ? businessIdParam : null);
+
+  const kindFromQuery =
+    parseKindParam(kindParam) ??
+    parseKindParam(visibilityParam) ??
+    null;
+
+  const kind: ServiceRequestKind = resolveServiceRequestKind({
+    kind: kindFromQuery ?? undefined,
+    visibility:
+      serviceProfileId != null
+        ? "DIRECT"
+        : visibilityParam === "DIRECT"
+          ? "DIRECT"
+          : visibilityParam === "OPEN"
+            ? "OPEN"
+            : undefined,
+  });
+
+  const isDirect = kind === "DIRECT_INQUIRY";
   const mapRequired = config.locationPolicy === "LIVE";
   const defaultTitle =
     titleParam?.trim() ||
     (isDirect
-      ? `درخواست خدمت ${config.shortLabelFa}`
+      ? `استعلام خدمت ${config.shortLabelFa}`
       : `درخواست عمومی ${config.shortLabelFa}`);
+
+  const availabilityQuery = useServicePublicAvailability(
+    serviceProfileId ?? 0,
+    undefined,
+    isDirect && (serviceProfileId ?? 0) > 0,
+  );
+  const calendarSlots = useMemo(
+    () => availabilityQuery.data?.data ?? [],
+    [availabilityQuery.data?.data],
+  );
+  const outages = useMemo(() => {
+    const list = availabilityQuery.data?.outages;
+    if (Array.isArray(list) && list.length > 0) return list;
+    const active = availabilityQuery.data?.activeOutage;
+    return active ? [active] : [];
+  }, [availabilityQuery.data?.outages, availabilityQuery.data?.activeOutage]);
+
+  useEffect(() => {
+    if (!fromParam) return;
+    const from = isoToJalaliYmd(fromParam);
+    if (!from) return;
+    setRangeFrom(from);
+    const to = toParam ? isoToJalaliYmd(toParam) : from;
+    setRangeTo(to);
+  }, [fromParam, toParam]);
 
   const form = useForm<FormValues>({
     defaultValues: {
@@ -114,7 +170,6 @@ export const ServiceRequestPageView = ({
       provinceId: 0,
       cityId: 0,
       jobAddress: "",
-      preferredPricingBasis: "",
     },
     mode: "onChange",
   });
@@ -132,21 +187,25 @@ export const ServiceRequestPageView = ({
       withReturnQuery(
         "/auth/signin",
         serviceRequestPath(category, {
-          visibility: effectiveVisibility,
-          targetBusinessId: businessId,
+          kind,
+          targetServiceProfileId: serviceProfileId,
           targetOfferingId: offeringId,
           title: titleParam,
+          windowFrom: fromParam,
+          windowTo: toParam,
         }),
       ),
     );
   }, [
-    businessId,
     category,
-    effectiveVisibility,
+    fromParam,
     isAuthenticated,
+    kind,
     offeringId,
     profileLoading,
+    serviceProfileId,
     titleParam,
+    toParam,
   ]);
 
   useEffect(() => {
@@ -158,18 +217,20 @@ export const ServiceRequestPageView = ({
 
   const heroHint = useMemo(() => {
     if (isDirect) {
-      return offeringId
-        ? "این درخواست فقط برای همان خدمت ارسال می‌شود و ارائه‌دهنده پیشنهاد قیمت می‌دهد."
-        : "این درخواست مستقیم به ارائه‌دهنده ارسال می‌شود.";
+      return serviceProfileId
+        ? "این استعلام فقط برای همان خدمات‌دهنده ارسال می‌شود."
+        : "استعلام مستقیم — هدف مشخص نیست؛ از صفحه پروفایل دوباره وارد شوید.";
     }
     return "درخواست عمومی برای ارائه‌دهندگان این دسته منتشر می‌شود تا پیشنهاد قیمت بفرستند.";
-  }, [isDirect, offeringId]);
+  }, [isDirect, serviceProfileId]);
 
   const onSubmit = form.handleSubmit((values) => {
-    if (!values.cityId) {
-      form.setError("cityId", { message: "انتخاب شهر الزامی است" });
+    if (!rangeFrom || !rangeTo) {
+      setWindowError("بازه زمانی ترجیحی را از تقویم انتخاب کنید");
       return;
     }
+    setWindowError(null);
+
     if (mapRequired && (values.latitude == null || values.longitude == null)) {
       form.setError("latitude", {
         message: "موقعیت محل کار روی نقشه الزامی است",
@@ -182,9 +243,9 @@ export const ServiceRequestPageView = ({
       });
       return;
     }
-    if (isDirect && !businessId && !offeringId) {
+    if (isDirect && !serviceProfileId) {
       form.setError("title", {
-        message: "هدف درخواست مستقیم مشخص نیست — از صفحه خدمت دوباره وارد شوید",
+        message: "هدف استعلام مشخص نیست — از صفحه خدمات‌دهنده دوباره وارد شوید",
       });
       return;
     }
@@ -192,22 +253,22 @@ export const ServiceRequestPageView = ({
     createJob.mutate(
       {
         category,
-        visibility: effectiveVisibility,
-        targetBusinessId: isDirect ? businessId ?? undefined : undefined,
+        kind,
+        targetServiceProfileId: isDirect
+          ? serviceProfileId ?? undefined
+          : undefined,
         targetOfferingId: isDirect ? offeringId ?? undefined : undefined,
         title: values.title.trim(),
         description: values.description.trim() || undefined,
-        cityId: values.cityId,
+        cityId: values.cityId > 0 ? values.cityId : undefined,
         jobLatitude: values.latitude,
         jobLongitude: values.longitude,
         jobAddress: values.jobAddress?.trim() || undefined,
+        windowFrom: jalaliDayStartIso(rangeFrom),
+        windowTo: jalaliDayEndExclusiveIso(rangeTo),
         areaHectare: values.areaHectare
           ? Number(values.areaHectare)
           : undefined,
-        budgetAmount: values.budgetAmount
-          ? Number(values.budgetAmount)
-          : undefined,
-        preferredPricingBasis: values.preferredPricingBasis || undefined,
       },
       {
         onSuccess: (data) => {
@@ -228,6 +289,7 @@ export const ServiceRequestPageView = ({
   }
 
   if (submitted) {
+    const submittedKind = resolveServiceRequestKind(submitted);
     return (
       <div
         className="mx-auto min-h-dvh w-full max-w-md bg-background px-4 pb-10 pt-4"
@@ -238,11 +300,13 @@ export const ServiceRequestPageView = ({
             <Check className="size-8" strokeWidth={2.5} />
           </div>
           <h1 className="mt-5 text-[20px] font-bold tracking-tight">
-            درخواست خدمت ثبت شد
+            {submittedKind === "DIRECT_INQUIRY"
+              ? "استعلام ارسال شد"
+              : "درخواست خدمت ثبت شد"}
           </h1>
           <p className="mt-2 text-[13px] leading-7 text-muted-foreground">
-            {isDirect
-              ? "ارائه‌دهنده به‌زودی پیشنهاد قیمت ارسال می‌کند."
+            {submittedKind === "DIRECT_INQUIRY"
+              ? "خدمات‌دهنده به‌زودی پیشنهاد قیمت ارسال می‌کند."
               : "ارائه‌دهندگان این دسته درخواست شما را می‌بینند و پیشنهاد می‌فرستند."}
           </p>
 
@@ -258,7 +322,7 @@ export const ServiceRequestPageView = ({
             <div className="mt-3 flex items-center justify-between gap-3">
               <span className="text-muted-foreground">نوع</span>
               <span className="font-semibold">
-                {isDirect ? "مستقیم" : "عمومی"}
+                {SERVICE_REQUEST_KIND_LABELS[submittedKind]}
               </span>
             </div>
           </div>
@@ -268,14 +332,18 @@ export const ServiceRequestPageView = ({
               className="h-12 w-full rounded-2xl text-[14px] font-bold"
               onClick={() => router.push(serviceJobDetailPath(submitted.id))}
             >
-              مشاهده درخواست و پیشنهادها
+              {submittedKind === "DIRECT_INQUIRY"
+                ? "مشاهده استعلام و پیشنهادها"
+                : "مشاهده درخواست و پیشنهادها"}
             </Button>
             <Button
               variant="ghost"
               className="w-full text-muted-foreground"
               onClick={() => router.push(serviceJobsPath("mine"))}
             >
-              همه درخواست‌های من
+              {submittedKind === "DIRECT_INQUIRY"
+                ? "همه استعلام‌ها و درخواست‌های من"
+                : "همه درخواست‌های من"}
             </Button>
             <Button
               variant="outline"
@@ -296,8 +364,14 @@ export const ServiceRequestPageView = ({
       dir="rtl"
     >
       <MobileFixedPageHeader
-        title={`درخواست خدمت ${config.shortLabelFa}`}
-        subtitle={isDirect ? "ارسال مستقیم به ارائه‌دهنده" : "انتشار عمومی برای پیشنهاد"}
+        title={
+          isDirect
+            ? `استعلام ${config.shortLabelFa}`
+            : `درخواست عمومی ${config.shortLabelFa}`
+        }
+        subtitle={
+          isDirect ? "ارسال مستقیم به خدمات‌دهنده" : "انتشار برای همه ارائه‌دهندگان"
+        }
         onBack={goBack}
       />
 
@@ -324,7 +398,7 @@ export const ServiceRequestPageView = ({
                       : "bg-amber-50 text-amber-900",
                   )}
                 >
-                  {isDirect ? "مستقیم" : "عمومی"}
+                  {SERVICE_REQUEST_KIND_LABELS[kind]}
                 </span>
               </div>
               <p className="mt-1.5 text-[12px] leading-6 text-muted-foreground">
@@ -336,6 +410,35 @@ export const ServiceRequestPageView = ({
 
         <Form {...form}>
           <form id="service-request-form" onSubmit={onSubmit} className="space-y-4">
+            <section className="space-y-3 rounded-2xl border border-emerald-200/80 bg-card p-4 shadow-sm ring-1 ring-emerald-950/5">
+              <h2 className="text-[13px] font-bold">بازه زمانی ترجیحی</h2>
+              <p className="text-[11px] leading-5 text-muted-foreground">
+                بازه دلخواه را انتخاب کنید — حتی اگر آن روز برای خدمات‌دهنده مشغول
+                باشد.
+              </p>
+              {availabilityQuery.isLoading && isDirect ? (
+                <div className="flex h-48 items-center justify-center rounded-3xl border border-border/60 bg-muted/30">
+                  <Loader2 className="size-5 animate-spin text-primary" />
+                </div>
+              ) : (
+                <ServiceAvailabilityCalendar
+                  mode="range-pick"
+                  slots={isDirect ? calendarSlots : []}
+                  outages={isDirect ? outages : []}
+                  selectedFrom={rangeFrom}
+                  selectedTo={rangeTo}
+                  onRangeChange={(from, to) => {
+                    setRangeFrom(from);
+                    setRangeTo(to);
+                    setWindowError(null);
+                  }}
+                />
+              )}
+              {windowError ? (
+                <p className="text-[12px] text-destructive">{windowError}</p>
+              ) : null}
+            </section>
+
             <section className="space-y-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
               <h2 className="text-[13px] font-bold">جزئیات کار</h2>
               <FormField
@@ -381,6 +484,24 @@ export const ServiceRequestPageView = ({
                   </FormItem>
                 )}
               />
+              <FormField
+                control={form.control}
+                name="areaHectare"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>مساحت (هکتار) — اختیاری</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        type="number"
+                        inputMode="decimal"
+                        className="h-11 rounded-xl"
+                        placeholder="۰"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
             </section>
 
             <section className="space-y-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
@@ -389,7 +510,7 @@ export const ServiceRequestPageView = ({
                 محل انجام کار
               </h2>
               <MobileSearchPickerRow
-                label="استان و شهر"
+                label="استان و شهر (اختیاری)"
                 value={
                   provinceLabel && cityLabel
                     ? `${provinceLabel}، ${cityLabel}`
@@ -398,128 +519,51 @@ export const ServiceRequestPageView = ({
                 placeholder="انتخاب موقعیت"
                 onClick={() => setLocationOpen(true)}
               />
-              {form.formState.errors.cityId?.message ? (
-                <p className="text-[12px] text-destructive">
-                  {form.formState.errors.cityId.message}
-                </p>
-              ) : null}
 
-              <ProductMapPicker
-                latitude={form.watch("latitude")}
-                longitude={form.watch("longitude")}
-                onChange={(coords) => {
-                  form.setValue("latitude", coords?.latitude, {
-                    shouldValidate: true,
-                  });
-                  form.setValue("longitude", coords?.longitude, {
-                    shouldValidate: true,
-                  });
-                  form.clearErrors("latitude");
-                }}
-                markerLabel="محل کار"
-                required={mapRequired}
-                error={form.formState.errors.latitude?.message}
-              />
-              <FormField
-                control={form.control}
-                name="jobAddress"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>آدرس دقیق (اختیاری)</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        placeholder="روستا، پلاک، راهنمای دسترسی..."
-                        className="h-11 rounded-xl"
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              {!mapRequired ? (
-                <p className="text-[11px] leading-5 text-muted-foreground">
-                  پین نقشه برای این دسته اختیاری است ولی به پیشنهاد دقیق‌تر کمک می‌کند.
-                </p>
+              {mapRequired ? (
+                <>
+                  <ProductMapPicker
+                    latitude={form.watch("latitude")}
+                    longitude={form.watch("longitude")}
+                    onChange={(coords) => {
+                      form.setValue("latitude", coords?.latitude, {
+                        shouldValidate: true,
+                      });
+                      form.setValue("longitude", coords?.longitude, {
+                        shouldValidate: true,
+                      });
+                      form.clearErrors("latitude");
+                    }}
+                    markerLabel="محل کار"
+                    required
+                    error={form.formState.errors.latitude?.message}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="jobAddress"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>آدرس دقیق (اختیاری)</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            placeholder="روستا، پلاک، راهنمای دسترسی..."
+                            className="h-11 rounded-xl"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <p className="text-[11px] leading-5 text-muted-foreground">
+                    موقعیت مزرعه الزامی است؛ پس از پذیرش و شروع کار، ارائه‌دهنده روی
+                    همین نقطه به‌عنوان مشغول نمایش داده می‌شود.
+                  </p>
+                </>
               ) : (
                 <p className="text-[11px] leading-5 text-muted-foreground">
-                  موقعیت مزرعه الزامی است؛ پس از پذیرش و شروع کار، ارائه‌دهنده روی همین نقطه
-                  به‌عنوان مشغول نمایش داده می‌شود.
+                  برای این دسته پین نقشه لازم نیست؛ شهر اختیاری است.
                 </p>
               )}
-            </section>
-
-            <section className="space-y-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
-              <h2 className="text-[13px] font-bold">جزئیات اختیاری</h2>
-              <div className="grid grid-cols-2 gap-3">
-                <FormField
-                  control={form.control}
-                  name="areaHectare"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>مساحت (هکتار)</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="number"
-                          inputMode="decimal"
-                          className="h-11 rounded-xl"
-                          placeholder="۰"
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="budgetAmount"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>بودجه (تومان)</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="number"
-                          inputMode="numeric"
-                          className="h-11 rounded-xl"
-                          placeholder="اختیاری"
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="preferredPricingBasis"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>ترجیح واحد قیمت</FormLabel>
-                    <div className="flex flex-wrap gap-2">
-                      {PRICING_OPTIONS.map((basis) => {
-                        const active = field.value === basis;
-                        return (
-                          <button
-                            key={basis}
-                            type="button"
-                            onClick={() =>
-                              field.onChange(active ? "" : basis)
-                            }
-                            className={cn(
-                              "rounded-full border px-3 py-1.5 text-[11px] font-semibold transition",
-                              active
-                                ? "border-primary bg-primary/10 text-primary"
-                                : "border-border text-muted-foreground hover:bg-muted/60",
-                            )}
-                          >
-                            {SERVICE_PRICING_BASIS_LABELS[basis]}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </FormItem>
-                )}
-              />
             </section>
           </form>
         </Form>
@@ -535,8 +579,10 @@ export const ServiceRequestPageView = ({
           >
             {createJob.isPending ? (
               <Loader2 className="size-4 animate-spin" />
+            ) : isDirect ? (
+              "ارسال استعلام"
             ) : (
-              "ثبت درخواست خدمت"
+              "ثبت درخواست عمومی"
             )}
           </Button>
         </div>
@@ -556,7 +602,6 @@ export const ServiceRequestPageView = ({
         }}
         onCityChange={(id) => {
           form.setValue("cityId", id ?? 0, { shouldValidate: true });
-          form.clearErrors("cityId");
         }}
       />
     </div>

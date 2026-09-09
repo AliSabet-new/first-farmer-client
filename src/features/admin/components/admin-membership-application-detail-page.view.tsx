@@ -14,6 +14,7 @@ import {
   MapPin,
   PencilLine,
   Save,
+  Wrench,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -35,6 +36,7 @@ import {
   type AdminMembershipKind,
 } from "@/features/admin/utils/admin-membership-kind";
 import { buildServiceProviderCorrectionReason, SERVICE_PROVIDER_CORRECTION_SECTIONS } from "@/features/admin/utils/service-provider-correction.utils";
+import { buildServiceSpecialtyRows } from "@/features/admin/utils/service-specialty-display.utils";
 import { appendSupplierMediaFiles } from "@/features/businesses/api/use-create-supplier-application.api";
 import {
   galleryKeptPaths,
@@ -252,10 +254,12 @@ export const AdminMembershipApplicationDetailPage = ({
   const [correctionSections, setCorrectionSections] = useState<string[]>([]);
 
   const detailQuery = useQuery({
-    queryKey: ["admin", "supplier-applications", "detail", applicationId],
+    queryKey: ["admin", "supplier-applications", "detail", applicationId, kind],
     queryFn: async () => {
+      const resource =
+        kind === "SERVICE" ? "service-applications" : "business-applications";
       const response = await adminApi.one<SupplierApplication>(
-        "business-applications",
+        resource,
         applicationId,
       );
       return response.data;
@@ -312,6 +316,26 @@ export const AdminMembershipApplicationDetailPage = ({
       .join("، ");
   }, [coverageProvinceIds, provinces]);
 
+  const specialtyRows = useMemo(() => {
+    if (kind !== "SERVICE") return [];
+    return buildServiceSpecialtyRows(
+      serviceCategories,
+      kindPayload?.specialtyPayload,
+    );
+  }, [kind, kindPayload?.specialtyPayload, serviceCategories]);
+
+  const serviceCategoryLabel = useMemo(() => {
+    if (kind !== "SERVICE" || serviceCategories.length === 0) return null;
+    return serviceCategories
+      .map((id) =>
+        id in SERVICE_CATEGORY_CONFIG
+          ? SERVICE_CATEGORY_CONFIG[id as keyof typeof SERVICE_CATEGORY_CONFIG]
+              .labelFa
+          : id,
+      )
+      .join("، ");
+  }, [kind, serviceCategories]);
+
   const correctionOptions =
     kind === "SERVICE"
       ? SERVICE_PROVIDER_CORRECTION_SECTIONS
@@ -322,8 +346,10 @@ export const AdminMembershipApplicationDetailPage = ({
       status: "APPROVED" | "REJECTED" | "CHANGES_REQUESTED";
       rejectReason?: string;
     }) => {
+      const resource =
+        kind === "SERVICE" ? "service-applications" : "business-applications";
       return adminApi.post<SupplierApplication, { action: string; reason?: string }>(
-        `business-applications/${applicationId}/review`,
+        `${resource}/${applicationId}/review`,
         {
           action:
             body.status === "APPROVED"
@@ -338,7 +364,9 @@ export const AdminMembershipApplicationDetailPage = ({
     onSuccess: async (_data, variables) => {
       toast.success(
         variables.status === "APPROVED"
-          ? "درخواست تأیید و کسب‌وکار ایجاد شد"
+          ? kind === "SERVICE"
+            ? "درخواست تأیید و پروفایل خدمات ایجاد شد"
+            : "درخواست تأیید و کسب‌وکار ایجاد شد"
           : variables.status === "CHANGES_REQUESTED"
             ? "درخواست اصلاح برای متقاضی ارسال شد"
             : "درخواست رد شد",
@@ -351,8 +379,10 @@ export const AdminMembershipApplicationDetailPage = ({
 
   const updateMutation = useMutation({
     mutationFn: async (formData: FormData) => {
+      const resource =
+        kind === "SERVICE" ? "service-applications" : "business-applications";
       return apiForm.patch<ApiResponse<SupplierApplication>>(
-        `/admin/business-applications/${applicationId}`,
+        `/admin/${resource}/${applicationId}`,
         { body: formData },
       );
     },
@@ -460,7 +490,9 @@ export const AdminMembershipApplicationDetailPage = ({
     }
 
     const formData = new FormData();
-    formData.append("kind", kind);
+    if (kind !== "SERVICE") {
+      formData.append("kind", kind);
+    }
     formData.append("displayName", form.displayName.trim());
     formData.append("description", form.description.trim());
     formData.append("contactPhone", form.contactPhone.trim());
@@ -523,9 +555,12 @@ export const AdminMembershipApplicationDetailPage = ({
 
   const locationLabel =
     [detail.cityName, detail.provinceName].filter(Boolean).join("، ") || "—";
+  const hasSocialLinks = Boolean(
+    detail.websiteUrl || detail.instagramUrl || detail.telegramUrl,
+  );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 pb-28" dir="rtl">
+    <div className="mx-auto max-w-5xl space-y-5 pb-36" dir="rtl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
           <Button
@@ -540,12 +575,20 @@ export const AdminMembershipApplicationDetailPage = ({
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-bold tracking-tight">{detail.displayName}</h1>
             <AdminApprovalBadge status={detail.status} />
+            {serviceCategoryLabel ? (
+              <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-500/20">
+                {serviceCategoryLabel}
+              </span>
+            ) : null}
           </div>
           <p className="text-sm text-muted-foreground">
             {ADMIN_MEMBERSHIP_KIND_LABELS[kind]} · شناسه{" "}
             {detail.id.toLocaleString("fa-IR")}
             {detail.createdAt
               ? ` · ثبت ${new Date(detail.createdAt).toLocaleDateString("fa-IR")}`
+              : ""}
+            {detail.userId != null
+              ? ` · کاربر #${detail.userId.toLocaleString("fa-IR")}`
               : ""}
           </p>
         </div>
@@ -611,15 +654,15 @@ export const AdminMembershipApplicationDetailPage = ({
         <div className="grid gap-4 lg:grid-cols-2">
           <SectionCard title="هویت و تماس" icon={<Building2 className="size-4" />}>
             <InfoRow label="متقاضی" value={detail.displayName} />
-            <InfoRow label="تماس" value={detail.contactPhone || "—"} />
+            <InfoRow label="تماس" value={detail.contactPhone || "—"} mono />
             {detail.whatsappPhone ? (
-              <InfoRow label="واتساپ" value={detail.whatsappPhone} />
+              <InfoRow label="واتساپ" value={detail.whatsappPhone} mono />
             ) : null}
             {detail.contactEmail ? (
-              <InfoRow label="ایمیل" value={detail.contactEmail} />
+              <InfoRow label="ایمیل" value={detail.contactEmail} mono />
             ) : null}
             {detail.description ? (
-              <p className="mt-2 whitespace-pre-wrap text-[13px] leading-6 text-muted-foreground">
+              <p className="mt-1 whitespace-pre-wrap rounded-xl bg-muted/40 px-3 py-2.5 text-[13px] leading-6 text-foreground/90">
                 {detail.description}
               </p>
             ) : null}
@@ -637,31 +680,48 @@ export const AdminMembershipApplicationDetailPage = ({
               <InfoRow
                 label="مختصات"
                 value={`${detail.latitude} ، ${detail.longitude}`}
+                mono
               />
-            ) : null}
+            ) : (
+              <InfoRow label="نقشه" value="ثبت نشده" />
+            )}
           </SectionCard>
 
-          <SectionCard title="فعالیت">
-            {kind === "SERVICE" ? (
-              <>
+          {kind === "SERVICE" ? (
+            <>
+              <SectionCard
+                title="تخصص و مشخصات"
+                icon={<Wrench className="size-4" />}
+              >
                 <InfoRow
                   label="دسته خدمات"
-                  value={
-                    serviceCategories
-                      .map((id) =>
-                        id in SERVICE_CATEGORY_CONFIG
-                          ? SERVICE_CATEGORY_CONFIG[
-                              id as keyof typeof SERVICE_CATEGORY_CONFIG
-                            ].labelFa
-                          : id,
-                      )
-                      .join("، ") || "—"
-                  }
+                  value={serviceCategoryLabel || "—"}
                 />
+                {specialtyRows.length > 0 ? (
+                  specialtyRows.map((row) => (
+                    <InfoRow key={row.label} label={row.label} value={row.value} />
+                  ))
+                ) : (
+                  <p className="text-[12px] text-muted-foreground">
+                    جزئیات تخصصی ثبت نشده است.
+                  </p>
+                )}
+                {(detail.yearsOfExperience ?? kindPayload?.yearsOfExperience) !=
+                null ? (
+                  <InfoRow
+                    label="سابقه"
+                    value={`${detail.yearsOfExperience ?? kindPayload?.yearsOfExperience} سال`}
+                  />
+                ) : null}
+              </SectionCard>
+
+              <SectionCard title="محدوده خدمت" icon={<MapPin className="size-4" />}>
                 <InfoRow
                   label="پوشش سراسری"
                   value={
-                    Boolean(detail.coverageNationwide ?? kindPayload?.coverageNationwide)
+                    Boolean(
+                      detail.coverageNationwide ?? kindPayload?.coverageNationwide,
+                    )
                       ? "بله"
                       : "خیر"
                   }
@@ -687,94 +747,109 @@ export const AdminMembershipApplicationDetailPage = ({
                       : "غیرفعال"
                   }
                 />
-              </>
-            ) : (
-              <>
-                {supplierRoles.length > 0 ? (
-                  <InfoRow label="زمینه فعالیت" value={labelRoles(supplierRoles)} />
-                ) : null}
-                {activityCategories.length > 0 ? (
+                {(detail.coverageNotes || kindPayload?.coverageNotes) ? (
                   <InfoRow
-                    label="دسته‌ها"
-                    value={activityCategories.join("، ")}
-                  />
-                ) : null}
-                {scopes?.transactionTypes.length ? (
-                  <InfoRow
-                    label="نوع معامله"
-                    value={labelList(
-                      scopes.transactionTypes,
-                      ALL_SUPPLIER_TRANSACTION_TYPE_LABELS,
+                    label="یادداشت پوشش"
+                    value={String(
+                      detail.coverageNotes ?? kindPayload?.coverageNotes,
                     )}
                   />
                 ) : null}
-                {scopes?.cooperationTypes.length ? (
-                  <InfoRow
-                    label="نوع همکاری"
-                    value={labelList(
-                      scopes.cooperationTypes,
-                      SUPPLIER_COOPERATION_TYPE_LABELS,
-                    )}
-                  />
-                ) : null}
-                {scopes?.paymentTerms.length ? (
-                  <InfoRow
-                    label="شرایط پرداخت"
-                    value={labelList(
-                      scopes.paymentTerms,
-                      SUPPLIER_PAYMENT_TERM_LABELS,
-                    )}
-                  />
-                ) : null}
+              </SectionCard>
+            </>
+          ) : (
+            <SectionCard title="فعالیت" className="lg:col-span-2">
+              {supplierRoles.length > 0 ? (
+                <InfoRow label="زمینه فعالیت" value={labelRoles(supplierRoles)} />
+              ) : null}
+              {activityCategories.length > 0 ? (
                 <InfoRow
-                  label="پوشش سراسری"
-                  value={
-                    Boolean(detail.coverageNationwide ?? kindPayload?.coverageNationwide)
-                      ? "بله"
-                      : "خیر"
-                  }
+                  label="دسته‌ها"
+                  value={activityCategories.join("، ")}
                 />
+              ) : null}
+              {scopes?.transactionTypes.length ? (
                 <InfoRow
-                  label="صادرات"
-                  value={
-                    Boolean(detail.coverageExport ?? kindPayload?.coverageExport)
-                      ? "بله"
-                      : "خیر"
-                  }
+                  label="نوع معامله"
+                  value={labelList(
+                    scopes.transactionTypes,
+                    ALL_SUPPLIER_TRANSACTION_TYPE_LABELS,
+                  )}
                 />
-              </>
-            )}
-            {(detail.coverageNotes || kindPayload?.coverageNotes) ? (
+              ) : null}
+              {scopes?.cooperationTypes.length ? (
+                <InfoRow
+                  label="نوع همکاری"
+                  value={labelList(
+                    scopes.cooperationTypes,
+                    SUPPLIER_COOPERATION_TYPE_LABELS,
+                  )}
+                />
+              ) : null}
+              {scopes?.paymentTerms.length ? (
+                <InfoRow
+                  label="شرایط پرداخت"
+                  value={labelList(
+                    scopes.paymentTerms,
+                    SUPPLIER_PAYMENT_TERM_LABELS,
+                  )}
+                />
+              ) : null}
               <InfoRow
-                label="یادداشت پوشش"
-                value={String(detail.coverageNotes ?? kindPayload?.coverageNotes)}
+                label="پوشش سراسری"
+                value={
+                  Boolean(
+                    detail.coverageNationwide ?? kindPayload?.coverageNationwide,
+                  )
+                    ? "بله"
+                    : "خیر"
+                }
               />
-            ) : null}
-            {(detail.yearsOfExperience ?? kindPayload?.yearsOfExperience) != null ? (
               <InfoRow
-                label="سابقه"
-                value={`${detail.yearsOfExperience ?? kindPayload?.yearsOfExperience} سال`}
+                label="صادرات"
+                value={
+                  Boolean(detail.coverageExport ?? kindPayload?.coverageExport)
+                    ? "بله"
+                    : "خیر"
+                }
               />
-            ) : null}
-          </SectionCard>
+              {(detail.coverageNotes || kindPayload?.coverageNotes) ? (
+                <InfoRow
+                  label="یادداشت پوشش"
+                  value={String(
+                    detail.coverageNotes ?? kindPayload?.coverageNotes,
+                  )}
+                />
+              ) : null}
+              {(detail.yearsOfExperience ?? kindPayload?.yearsOfExperience) !=
+              null ? (
+                <InfoRow
+                  label="سابقه"
+                  value={`${detail.yearsOfExperience ?? kindPayload?.yearsOfExperience} سال`}
+                />
+              ) : null}
+            </SectionCard>
+          )}
 
-          <SectionCard title="شبکه‌های اجتماعی و لینک‌ها">
-            {detail.websiteUrl ? (
-              <InfoRow label="وب‌سایت" value={detail.websiteUrl} />
-            ) : null}
-            {detail.instagramUrl ? (
-              <InfoRow label="اینستاگرام" value={detail.instagramUrl} />
-            ) : null}
-            {detail.telegramUrl ? (
-              <InfoRow label="تلگرام" value={detail.telegramUrl} />
-            ) : null}
-            {!detail.websiteUrl && !detail.instagramUrl && !detail.telegramUrl ? (
-              <p className="text-[13px] text-muted-foreground">موردی ثبت نشده.</p>
-            ) : null}
-          </SectionCard>
+          {hasSocialLinks ? (
+            <SectionCard title="شبکه‌های اجتماعی و لینک‌ها">
+              {detail.websiteUrl ? (
+                <InfoRow label="وب‌سایت" value={detail.websiteUrl} mono />
+              ) : null}
+              {detail.instagramUrl ? (
+                <InfoRow label="اینستاگرام" value={detail.instagramUrl} mono />
+              ) : null}
+              {detail.telegramUrl ? (
+                <InfoRow label="تلگرام" value={detail.telegramUrl} mono />
+              ) : null}
+            </SectionCard>
+          ) : null}
 
           {interestTags.length > 0 ? (
-            <SectionCard title="برچسب‌ها / تخصص‌ها" className="lg:col-span-2">
+            <SectionCard
+              title="برچسب‌ها"
+              className={hasSocialLinks ? undefined : "lg:col-span-2"}
+            >
               <div className="flex flex-wrap gap-1.5">
                 {interestTags.map((tag) => (
                   <span
@@ -791,11 +866,16 @@ export const AdminMembershipApplicationDetailPage = ({
           <SectionCard title="رسانه" className="lg:col-span-2">
             <AdminSupplierMediaPreview
               logoPath={detail.media?.logoUrl ?? detail.logoPath}
-              coverPath={detail.media?.coverUrl ?? detail.coverPath}
+              coverPath={
+                kind === "SERVICE"
+                  ? null
+                  : (detail.media?.coverUrl ?? detail.coverPath)
+              }
               gallery={detail.media?.gallery}
               galleryPaths={detail.galleryPaths}
               video={detail.media?.video ?? detail.video}
-              title="رسانه درخواست"
+              showCover={kind !== "SERVICE"}
+              title={null}
             />
           </SectionCard>
 
@@ -810,8 +890,15 @@ export const AdminMembershipApplicationDetailPage = ({
           ) : null}
 
           {detail.businessProfileId ? (
-            <SectionCard title="کسب‌وکار مرتبط">
-              <InfoRow label="شناسه کسب‌وکار" value={`#${detail.businessProfileId}`} />
+            <SectionCard
+              title={kind === "SERVICE" ? "پروفایل خدمات مرتبط" : "کسب‌وکار مرتبط"}
+            >
+              <InfoRow
+                label={
+                  kind === "SERVICE" ? "شناسه پروفایل خدمات" : "شناسه کسب‌وکار"
+                }
+                value={`#${detail.businessProfileId}`}
+              />
             </SectionCard>
           ) : null}
 
@@ -876,7 +963,7 @@ export const AdminMembershipApplicationDetailPage = ({
                 ) : (
                   <Check className="size-4" />
                 )}
-                تأیید و ایجاد کسب‌وکار
+                {kind === "SERVICE" ? "تأیید و ایجاد پروفایل خدمات" : "تأیید و ایجاد کسب‌وکار"}
               </Button>
               <Button
                 type="button"
@@ -930,10 +1017,26 @@ const SectionCard = ({
   </section>
 );
 
-const InfoRow = ({ label, value }: { label: string; value: string }) => (
+const InfoRow = ({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) => (
   <div className="flex items-start justify-between gap-3">
-    <span className="shrink-0 text-muted-foreground">{label}</span>
-    <span className="text-left font-medium break-words">{value}</span>
+    <span className="shrink-0 text-[13px] text-muted-foreground">{label}</span>
+    <span
+      dir={mono ? "ltr" : undefined}
+      className={cn(
+        "max-w-[65%] text-end text-[13px] font-medium break-words",
+        mono && "font-normal tracking-wide",
+      )}
+    >
+      {value}
+    </span>
   </div>
 );
 
@@ -1183,7 +1286,7 @@ const EditPanel = ({
 
       <div className="space-y-4 border-t border-border pt-4">
         <h3 className="text-sm font-bold">لوگو و رسانه‌ها</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className={cn("grid gap-4", kind !== "SERVICE" && "sm:grid-cols-2")}>
           <LogoImagePicker
             value={media.logoFile}
             existingUrl={media.existingLogoPath}
@@ -1192,37 +1295,40 @@ const EditPanel = ({
             disabled={disabled}
             label="لوگو / تصویر پروفایل"
           />
-          <LogoImagePicker
-            value={media.coverFile}
-            existingUrl={media.existingCoverPath}
-            onChange={(file) => patchMedia({ coverFile: file })}
-            onClearExisting={() => patchMedia({ existingCoverPath: null })}
-            disabled={disabled}
-            label="کاور"
-          />
+          {kind !== "SERVICE" ? (
+            <LogoImagePicker
+              value={media.coverFile}
+              existingUrl={media.existingCoverPath}
+              onChange={(file) => patchMedia({ coverFile: file })}
+              onClearExisting={() => patchMedia({ existingCoverPath: null })}
+              disabled={disabled}
+              label="کاور"
+            />
+          ) : null}
         </div>
         <ImageGalleryPicker
           title="گالری تصاویر"
-          description="عکس از انبار، محصول یا محل فعالیت — حداکثر ۱۲ تصویر"
+          description={
+            kind === "SERVICE"
+              ? "عکس از تجهیزات، کار در مزرعه یا محل فعالیت — حداکثر ۱۲ تصویر"
+              : "عکس از انبار، محصول یا محل فعالیت — حداکثر ۱۲ تصویر"
+          }
           items={media.galleryItems}
           onChange={(items) => patchMedia({ galleryItems: items })}
           maxCount={12}
           disabled={disabled}
         />
-        <div className="space-y-2">
-          <p className="text-[13px] font-medium">ویدیوی معرفی</p>
-          <ListingVideoUploader
-            channel="general"
-            title={form.displayName || "معرفی کسب‌وکار"}
-            size="compact"
-            disabled={disabled}
-            initialVideo={initialVideo}
-            onPublicIdChange={(publicId) =>
-              patchMedia({ videoPublicId: publicId })
-            }
-            onBusyChange={(busy) => patchMedia({ videoBusy: busy })}
-          />
-        </div>
+        <ListingVideoUploader
+          channel="general"
+          title={form.displayName || "معرفی کسب‌وکار"}
+          size="compact"
+          disabled={disabled}
+          initialVideo={initialVideo}
+          onPublicIdChange={(publicId) =>
+            patchMedia({ videoPublicId: publicId })
+          }
+          onBusyChange={(busy) => patchMedia({ videoBusy: busy })}
+        />
       </div>
     </div>
   );

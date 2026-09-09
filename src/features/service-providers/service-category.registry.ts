@@ -114,15 +114,10 @@ export const serviceCategoryById = (
   return SERVICE_CATEGORY_CONFIG[id];
 };
 
-/** STATIC categories need a home city; LIVE can skip and use presence later. */
+/** Every service category requires a home city + map pin on apply. */
 export const serviceCategoriesRequireHomeCity = (
   categories: readonly string[] | null | undefined,
 ): boolean => {
-  const list = categories ?? [];
-  if (list.length === 0) return true;
-  return list.some((id) => {
-    const config = serviceCategoryById(id);
-    if (!config) return true;
-    return config.locationPolicy === "STATIC";
-  });
+  void categories;
+  return true;
 };

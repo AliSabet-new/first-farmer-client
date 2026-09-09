@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Loader2, MapPin, Radio, WifiOff } from "lucide-react";
 
 import {
@@ -9,7 +10,6 @@ import {
   MobileFixedPageHeader,
 } from "@/components/mobile-fixed-page-header.view";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
@@ -18,15 +18,15 @@ import {
   usePatchPresenceSharing,
   useUpsertServicePresence,
 } from "@/features/service-providers/api/use-service-manage.api";
-import { useMyServiceOfferings } from "@/features/service-providers/api/use-service-providers.api";
 import {
   SERVICE_CATEGORY_CONFIG,
   isServiceCategoryPhase0,
+  type ServiceCategoryPhase0,
 } from "@/features/service-providers/service-category.registry";
 import {
+  PROFILE_SERVICE_PATH,
   SERVICE_PROVIDERS_HUB_PATH,
-  serviceManageOfferingsPath,
-  serviceManageRequestsPath,
+  serviceManagePath,
 } from "@/features/service-providers/service-providers.routes";
 import { acquireBestPosition } from "@/features/map/map-geolocation";
 import { useProfile } from "@/features/profile/api/use-profile.api";
@@ -61,51 +61,48 @@ const STATUS_OPTIONS: Array<{
 ];
 
 export const ServicePresenceManagePageView = () => {
-  const goBack = useNavigateBack("/profile/business");
+  const searchParams = useSearchParams();
+  const categoryFromQuery = isServiceCategoryPhase0(
+    searchParams.get("category") ?? "",
+  )
+    ? (searchParams.get("category") as ServiceCategoryPhase0)
+    : null;
+  const goBack = useNavigateBack(
+    categoryFromQuery
+      ? serviceManagePath(categoryFromQuery)
+      : PROFILE_SERVICE_PATH,
+  );
   const { isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
   const { data: hub, isLoading: hubLoading } = useMyBusinessHub(isAuthenticated);
   const service = hub?.service ?? null;
   const serviceActive = service?.status === "ACTIVE";
 
-  const liveCategories = useMemo(() => {
-    return (service?.categories ?? []).filter(
-      (id) =>
-        isServiceCategoryPhase0(id) &&
-        SERVICE_CATEGORY_CONFIG[id].supportsLivePresence,
-    );
-  }, [service?.categories]);
-
+  const liveCategories = useMemo(
+    () =>
+      (service?.categories ?? []).filter(
+        (id) =>
+          isServiceCategoryPhase0(id) &&
+          SERVICE_CATEGORY_CONFIG[id].supportsLivePresence,
+      ),
+    [service?.categories],
+  );
   const hasLive = liveCategories.length > 0;
 
-  const offeringsQuery = useMyServiceOfferings(
-    isAuthenticated && serviceActive && hasLive,
-  );
   const patchSharing = usePatchPresenceSharing();
   const upsertPresence = useUpsertServicePresence();
   const goOffline = useGoOfflineServicePresence();
 
-  const liveOfferings = useMemo(() => {
-    const items = offeringsQuery.data ?? [];
-    return items.filter(
-      (item) =>
-        isServiceCategoryPhase0(item.category) &&
-        SERVICE_CATEGORY_CONFIG[item.category].supportsLivePresence,
-    );
-  }, [offeringsQuery.data]);
-
-  const [selectedOfferingId, setSelectedOfferingId] = useState<number | null>(
-    null,
-  );
   const [sharingEnabled, setSharingEnabled] = useState(false);
   const [selectedStatus, setSelectedStatus] =
     useState<PresenceStatus>("AVAILABLE");
+  const [hasStoredPin, setHasStoredPin] = useState(false);
 
   useEffect(() => {
     if (profileLoading) return;
     if (isAuthenticated) return;
     window.location.replace(
-      withReturnQuery("/auth/signin", "/profile/business"),
+      withReturnQuery("/auth/signin", "/me/service/presence"),
     );
   }, [isAuthenticated, profileLoading]);
 
@@ -113,68 +110,38 @@ export const ServicePresenceManagePageView = () => {
     setSharingEnabled(Boolean(service?.presenceSharingEnabled));
   }, [service?.presenceSharingEnabled]);
 
-  useEffect(() => {
-    if (selectedOfferingId != null) return;
-    if (liveOfferings[0]) setSelectedOfferingId(liveOfferings[0].id);
-  }, [liveOfferings, selectedOfferingId]);
-
-  const selectedOffering = useMemo(
-    () => liveOfferings.find((item) => item.id === selectedOfferingId) ?? null,
-    [liveOfferings, selectedOfferingId],
-  );
-
-  useEffect(() => {
-    const status = selectedOffering?.presence?.status;
-    if (status === "AVAILABLE" || status === "BUSY" || status === "OFFLINE") {
-      setSelectedStatus(status);
-    }
-  }, [selectedOffering?.id, selectedOffering?.presence?.status]);
-
-  const hasStoredPin =
-    selectedOffering?.presence?.latitude != null &&
-    selectedOffering?.presence?.longitude != null;
-
   const busy =
     patchSharing.isPending ||
     upsertPresence.isPending ||
     goOffline.isPending;
 
   const sendMyLocation = async () => {
-    if (!selectedOfferingId) {
-      toast.error("یک خدمت را انتخاب کنید");
-      return;
-    }
     try {
       const position = await acquireBestPosition();
       await upsertPresence.mutateAsync({
-        offeringId: selectedOfferingId,
         latitude: position.latitude,
         longitude: position.longitude,
         status: selectedStatus === "OFFLINE" ? "AVAILABLE" : selectedStatus,
+        source: "GPS",
       });
+      setHasStoredPin(true);
+      if (selectedStatus === "OFFLINE") setSelectedStatus("AVAILABLE");
     } catch {
       toast.error("دسترسی به موقعیت مکانی ممکن نشد");
     }
   };
 
-  const setStatusAtCurrentPin = async (status: PresenceStatus) => {
-    if (!selectedOfferingId) {
-      toast.error("یک خدمت را انتخاب کنید");
+  const setStatus = async (status: PresenceStatus) => {
+    setSelectedStatus(status);
+    if (status === "OFFLINE") {
+      await goOffline.mutateAsync();
       return;
     }
-    if (!hasStoredPin && status !== "OFFLINE") {
+    if (!hasStoredPin) {
       toast.error("ابتدا موقعیت خود را با GPS ارسال کنید");
       return;
     }
-    setSelectedStatus(status);
-    if (status === "OFFLINE") {
-      await goOffline.mutateAsync(selectedOfferingId);
-      return;
-    }
-    await upsertPresence.mutateAsync({
-      offeringId: selectedOfferingId,
-      status,
-    });
+    await upsertPresence.mutateAsync({ status, source: "MANUAL" });
   };
 
   if (profileLoading || !isAuthenticated || hubLoading) {
@@ -189,7 +156,10 @@ export const ServicePresenceManagePageView = () => {
   if (!serviceActive) {
     return (
       <div
-        className={cn("mx-auto min-h-dvh w-full max-w-md bg-muted/20", MOBILE_FIXED_HEADER_PT)}
+        className={cn(
+          "mx-auto min-h-dvh w-full max-w-md bg-muted/20",
+          MOBILE_FIXED_HEADER_PT,
+        )}
         dir="rtl"
       >
         <MobileFixedPageHeader title="حضور روی نقشه" onBack={goBack} />
@@ -206,7 +176,10 @@ export const ServicePresenceManagePageView = () => {
   if (!hasLive) {
     return (
       <div
-        className={cn("mx-auto min-h-dvh w-full max-w-md bg-muted/20", MOBILE_FIXED_HEADER_PT)}
+        className={cn(
+          "mx-auto min-h-dvh w-full max-w-md bg-muted/20",
+          MOBILE_FIXED_HEADER_PT,
+        )}
         dir="rtl"
       >
         <MobileFixedPageHeader title="حضور روی نقشه" onBack={goBack} />
@@ -218,39 +191,44 @@ export const ServicePresenceManagePageView = () => {
           <p className="mt-2 text-[12px] leading-6 text-muted-foreground">
             حضور زنده فقط برای پهپاد و کمباین فعال است.
           </p>
-          {service.businessId ? (
-            <Button asChild variant="outline" className="mt-5 rounded-xl">
-              <Link href={serviceManageOfferingsPath(service.businessId)}>
-                مدیریت خدمات
-              </Link>
-            </Button>
-          ) : null}
+          <Button asChild variant="outline" className="mt-5 rounded-xl">
+            <Link href={PROFILE_SERVICE_PATH}>خدمات من</Link>
+          </Button>
         </div>
       </div>
     );
   }
 
+  const liveLabels = liveCategories
+    .map((id) =>
+      isServiceCategoryPhase0(id)
+        ? SERVICE_CATEGORY_CONFIG[id].shortLabelFa
+        : id,
+    )
+    .join(" · ");
+
   return (
     <div
-      className={cn("mx-auto min-h-dvh w-full max-w-md bg-muted/20 pb-10", MOBILE_FIXED_HEADER_PT)}
+      className={cn(
+        "mx-auto min-h-dvh w-full max-w-md bg-muted/20 pb-10",
+        MOBILE_FIXED_HEADER_PT,
+      )}
       dir="rtl"
     >
       <MobileFixedPageHeader title="حضور روی نقشه" onBack={goBack} />
 
       <div className="space-y-4 px-4 py-4">
-        <Link
-          href={serviceManageRequestsPath()}
-          className="block rounded-2xl border border-border/70 bg-card px-4 py-3 text-[12px] font-semibold text-foreground shadow-sm"
-        >
-          درخواست‌های ورودی ←
-        </Link>
+        <p className="rounded-2xl border border-border/70 bg-card px-4 py-3 text-[12px] leading-6 text-muted-foreground shadow-sm">
+          برای {liveLabels}: پین اصلی از موقعیت پروفایل است. موقعیت زنده فقط برای
+          جابه‌جایی لحظه‌ای اختیاری است.
+        </p>
 
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-[13px] font-bold">اشتراک موقعیت زنده</p>
               <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-                وقتی روشن باشد می‌توانید موقعیت و وضعیت را روی نقشه مدیریت کنید.
+                با روشن کردن، می‌توانید وضعیت و موقعیت لحظه‌ای را به‌روز کنید.
               </p>
             </div>
             <Switch
@@ -266,47 +244,7 @@ export const ServicePresenceManagePageView = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm space-y-3">
-          <div>
-            <Label htmlFor="presence-offering">خدمت برای نمایش روی نقشه</Label>
-            {offeringsQuery.isLoading ? (
-              <Skeleton className="mt-2 h-10 w-full rounded-xl" />
-            ) : liveOfferings.length === 0 ? (
-              <p className="mt-2 text-[12px] text-muted-foreground">
-                ابتدا یک خدمت پهپاد یا کمباین ثبت کنید.
-              </p>
-            ) : (
-              <select
-                id="presence-offering"
-                value={selectedOfferingId ?? ""}
-                onChange={(e) => setSelectedOfferingId(Number(e.target.value))}
-                className="mt-2 flex h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
-              >
-                {liveOfferings.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.title}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-
-          {selectedOffering?.presence ? (
-            <p className="rounded-xl bg-muted/40 px-3 py-2 text-[11px] leading-5 text-muted-foreground">
-              وضعیت فعلی:{" "}
-              <span className="font-semibold text-foreground">
-                {STATUS_OPTIONS.find(
-                  (item) => item.id === selectedOffering.presence?.status,
-                )?.label ??
-                  selectedOffering.presence.status ??
-                  "—"}
-              </span>
-              {hasStoredPin
-                ? " · پین ذخیره شده دارد"
-                : " · هنوز موقعیتی ذخیره نشده"}
-            </p>
-          ) : null}
-
+        <div className="space-y-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
           <div className="space-y-2">
             <p className="text-[12px] font-semibold">وضعیت</p>
             <div className="grid gap-2">
@@ -316,8 +254,8 @@ export const ServicePresenceManagePageView = () => {
                   <button
                     key={option.id}
                     type="button"
-                    disabled={busy || !sharingEnabled || !selectedOfferingId}
-                    onClick={() => void setStatusAtCurrentPin(option.id)}
+                    disabled={busy || !sharingEnabled}
+                    onClick={() => void setStatus(option.id)}
                     className={cn(
                       "rounded-xl border px-3 py-2.5 text-right transition",
                       active
@@ -339,12 +277,7 @@ export const ServicePresenceManagePageView = () => {
           <Button
             type="button"
             className="h-11 w-full rounded-xl"
-            disabled={
-              busy ||
-              !sharingEnabled ||
-              !selectedOfferingId ||
-              liveOfferings.length === 0
-            }
+            disabled={busy || !sharingEnabled}
             onClick={() => void sendMyLocation()}
           >
             {upsertPresence.isPending ? (
@@ -359,21 +292,8 @@ export const ServicePresenceManagePageView = () => {
             type="button"
             variant="outline"
             className="h-11 w-full rounded-xl"
-            disabled={busy || !selectedOfferingId || !sharingEnabled || !hasStoredPin}
-            onClick={() => void setStatusAtCurrentPin("AVAILABLE")}
-          >
-            آزاد برای کار (همان پین)
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 w-full rounded-xl"
-            disabled={busy || !selectedOfferingId}
-            onClick={() => {
-              if (!selectedOfferingId) return;
-              void goOffline.mutateAsync(selectedOfferingId);
-            }}
+            disabled={busy}
+            onClick={() => void goOffline.mutateAsync()}
           >
             {goOffline.isPending ? (
               <Loader2 className="size-4 animate-spin" />
@@ -383,12 +303,6 @@ export const ServicePresenceManagePageView = () => {
             آفلاین شدن از نقشه
           </Button>
         </div>
-
-        <p className="px-1 text-center text-[11px] leading-5 text-muted-foreground">
-          با شروع کار روی یک درخواست، موقعیت شما به محل همان کار می‌رود و وضعیت
-          مشغول می‌شود. پس از اتمام، روی همان نقطه آزاد می‌مانید مگر دستی تغییر
-          دهید.
-        </p>
 
         {!sharingEnabled ? (
           <p className="px-1 text-center text-[11px] text-muted-foreground">

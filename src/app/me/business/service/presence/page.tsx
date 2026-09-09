@@ -1,11 +1,5 @@
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import { ServicePresenceManagePageView } from "@/features/service-providers";
-
-export default function MeServicePresencePage() {
-  return (
-    <Suspense fallback={null}>
-      <ServicePresenceManagePageView />
-    </Suspense>
-  );
+export default function LegacyServicePresenceRedirect() {
+  redirect("/me/service/presence");
 }

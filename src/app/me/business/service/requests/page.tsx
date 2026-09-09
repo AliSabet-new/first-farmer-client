@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 
-import { serviceJobsPath } from "@/features/service-providers";
+import { PROFILE_SERVICE_PATH } from "@/features/service-providers/service-providers.routes";
 
-export default function MeServiceRequestsPage() {
-  redirect(serviceJobsPath("incoming"));
+/** Incoming service inbox lives in the service dashboard, not a global jobs tab. */
+export default function LegacyBusinessServiceRequestsPage() {
+  redirect(PROFILE_SERVICE_PATH);
 }

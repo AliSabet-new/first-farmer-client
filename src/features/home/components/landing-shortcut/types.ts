@@ -42,7 +42,7 @@ export type LandingShortcutSection = {
   items: LandingShortcutItem[];
 };
 
-/** Second home services grid — icons from /public/icons */
+/** Second home services grid — icons from /public/icons (new-icons where available) */
 export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   {
     id: "products-map",

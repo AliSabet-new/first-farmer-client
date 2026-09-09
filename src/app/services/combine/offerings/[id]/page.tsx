@@ -1,11 +1,6 @@
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import { ServiceOfferingDetailPageView } from "@/features/service-providers";
-
-export default function ServicesCOMBINEOfferingDetailPage() {
-  return (
-    <Suspense fallback={null}>
-      <ServiceOfferingDetailPageView category="COMBINE" />
-    </Suspense>
-  );
+/** Legacy offering detail — redirect to category directory. */
+export default function ServicesCombineOfferingDetailPage() {
+  redirect("/services/combine");
 }

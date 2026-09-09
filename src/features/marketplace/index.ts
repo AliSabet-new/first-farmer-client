@@ -1,4 +1,6 @@
 export { ProfileRequestsPageView } from "@/features/marketplace/profile-requests-page.view";
+export { ProfileRequestsHubView } from "@/features/marketplace/profile-requests-hub.view";
+export { ProfileSupplyRequestsPanel } from "@/features/marketplace/profile-supply-requests-panel.view";
 export { ProfileOrdersPageView } from "@/features/marketplace/profile-orders-page.view";
 export { RequestDetailPageView } from "@/features/marketplace/request-detail-page.view";
 export { SupplyRequestPageView } from "@/features/marketplace/supply-request-page.view";
@@ -12,4 +14,6 @@ export {
   buildRequestDetailHref,
   buildRequestPromoteHref,
   buildSupplierContractsHref,
+  profileRequestsPath,
+  parseProfileRequestsDomain,
 } from "@/features/marketplace/marketplace-urls.utils";

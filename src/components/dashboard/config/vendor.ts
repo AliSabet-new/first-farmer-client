@@ -1,21 +1,25 @@
 import type { AppSidebarProps } from "@/components/dashboard/types";
 
-/** Points at the real business hub — legacy `/vendor/*` routes do not exist. */
+/** Points at owner hubs — legacy `/vendor/*` routes do not exist. */
 export const vendorSidebarConfig: AppSidebarProps = {
   header: {
-    title: "پنل کسب‌وکار",
-    subtitle: "مدیریت خدمات و محصولات",
+    title: "پنل فروشنده",
+    subtitle: "کسب‌وکار و خدمات کشاورزی",
     icon: "Store",
     href: "/profile/business",
   },
   linkItems: [],
   menuItems: [
-    // Hidden until business APIs are ready
-    // {
-    //   title: "کسب‌وکارهای من",
-    //   url: "/profile/business",
-    //   icon: "BarChart3",
-    // },
+    {
+      title: "کسب‌وکارهای من",
+      url: "/profile/business",
+      icon: "BarChart3",
+    },
+    {
+      title: "خدمات من",
+      url: "/profile/service",
+      icon: "Wrench",
+    },
     {
       title: "سفارش‌های دریافتی",
       url: "/profile/business",

@@ -548,12 +548,16 @@ export type BusinessShell = {
   updatedAt?: string;
 };
 
-/** SERVICE stack child on GET /me/business (Phase 0 service providers). */
+/** SERVICE stack on GET /me/business — standalone service_profiles (Phase 0). */
 export type ServiceBusinessHubProfile = BusinessChildProfile & {
+  id?: number;
+  serviceProfileId?: number;
+  slug?: string | null;
   categories: Array<"DRONE" | "COMBINE" | "LAB" | string>;
   presenceSharingEnabled?: boolean;
   specialtyPayload?: Record<string, unknown>;
   defaultServiceRadiusKm?: number | null;
+  trustLevel?: number;
   categoryMeta?: Array<{
     id: string;
     slug: string;

@@ -16,7 +16,7 @@ import {
 } from "@/features/service-providers/service-category.registry";
 import {
   serviceListPath,
-  serviceOfferingDetailPath,
+  serviceProviderPublicPath,
   serviceRequestPath,
 } from "@/features/service-providers/service-providers.routes";
 import {
@@ -53,6 +53,7 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
   const accent = categoryAccent(category);
   const mapRef = useRef<MapRef>(null);
   const [focusParam] = useQueryState("focus", parseAsInteger);
+  /** Focus by serviceProfileId (legacy: id / businessId). */
   const focusId = focusParam && focusParam > 0 ? focusParam : null;
   const [userLocation, setUserLocation] = useState<UserGeoPosition | null>(null);
   const [selected, setSelected] = useState<ServiceMarker | null>(null);
@@ -101,7 +102,10 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
   useEffect(() => {
     if (!focusId || focusHandled.current || !markers.length) return;
     const target = markers.find(
-      (marker) => marker.id === focusId || marker.offeringId === focusId,
+      (marker) =>
+        marker.serviceProfileId === focusId ||
+        marker.id === focusId ||
+        marker.businessId === focusId,
     );
     if (!target) return;
     focusHandled.current = true;
@@ -140,9 +144,8 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
   );
 
   const detailHref = (marker: ServiceMarker) => {
-    if (marker.offeringId != null && marker.offeringId > 0) {
-      return serviceOfferingDetailPath(category, marker.offeringId);
-    }
+    const slug = (marker.slug ?? marker.business?.slug)?.trim();
+    if (slug) return serviceProviderPublicPath(slug);
     return listHref;
   };
 
@@ -199,7 +202,7 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
             size="sm"
             className="shrink-0 rounded-full px-3 shadow-[0_6px_16px_-8px_rgba(15,23,42,0.45)]"
           >
-            <Link href={serviceRequestPath(category)}>
+            <Link href={serviceRequestPath(category, { kind: "OPEN_REQUEST" })}>
               <Megaphone className="size-3.5" />
               درخواست
             </Link>
@@ -384,15 +387,23 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
                     ) : null}
 
                     <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1 text-[13px] font-extrabold text-primary">
-                      {formatPriceAmount(resolveServicePrice(selected)) ?? "توافقی"}
-                      {formatPriceAmount(resolveServicePrice(selected)) && selected.pricingBasis ? (
-                        <span className="text-[10px] font-medium text-muted-foreground">
-                          تومان /{" "}
-                          {SERVICE_PRICING_BASIS_LABELS[
-                            selected.pricingBasis as ServicePricingBasis
-                          ] ?? selected.pricingBasis}
+                      {formatPriceAmount(resolveServicePrice(selected)) ? (
+                        <>
+                          {formatPriceAmount(resolveServicePrice(selected))}
+                          {selected.pricingBasis ? (
+                            <span className="text-[10px] font-medium text-muted-foreground">
+                              تومان /{" "}
+                              {SERVICE_PRICING_BASIS_LABELS[
+                                selected.pricingBasis as ServicePricingBasis
+                              ] ?? selected.pricingBasis}
+                            </span>
+                          ) : null}
+                        </>
+                      ) : (
+                        <span className="text-[12px] font-semibold text-muted-foreground">
+                          مشاهده پروفایل و درخواست مستقیم
                         </span>
-                      ) : null}
+                      )}
                     </p>
                   </div>
                 </div>
@@ -403,19 +414,14 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
                   href={detailHref(selected)}
                   className="inline-flex flex-1 items-center justify-center gap-0.5 text-[11px] font-bold text-primary"
                 >
-                  مشاهده جزئیات
+                  مشاهده پروفایل
                   <ChevronLeft size={13} strokeWidth={2.5} />
                 </Link>
                 <Button asChild size="sm" className="rounded-full px-4">
                   <Link
-                    href={serviceRequestPath(category, {
-                      visibility: "DIRECT",
-                      targetBusinessId: selected.businessId,
-                      targetOfferingId: selected.offeringId ?? selected.id,
-                      title: `درخواست ${selected.title}`,
-                    })}
+                    href={`${detailHref(selected)}${detailHref(selected).includes("?") ? "&" : "?"}inquire=1`}
                   >
-                    درخواست خدمت
+                    استعلام
                   </Link>
                 </Button>
               </div>

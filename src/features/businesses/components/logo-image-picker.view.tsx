@@ -29,6 +29,7 @@ export const LogoImagePicker = ({
   disabled = false,
   className,
   label = "لوگو کسب‌وکار",
+  hint,
 }: LogoImagePickerProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -72,6 +73,11 @@ export const LogoImagePicker = ({
     <div className={cn("space-y-2", className)}>
       <div>
         <p className="text-[13px] font-medium">{label}</p>
+        {hint ? (
+          <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground">
+            {hint}
+          </p>
+        ) : null}
       </div>
 
       <div className="flex items-center gap-4">

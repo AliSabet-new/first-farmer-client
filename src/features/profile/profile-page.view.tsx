@@ -15,7 +15,6 @@ import {
   LogOut,
   Mail,
   MapPin,
-  Megaphone,
   Package,
   Plus,
   Receipt,
@@ -37,7 +36,16 @@ import {
   type BusinessKind,
 } from "@/features/businesses/business-kind";
 import type { SupplierApplication } from "@/features/businesses/types";
-import { serviceJobsPath } from "@/features/service-providers/service-providers.routes";
+import {
+  PROFILE_SERVICE_PATH,
+  serviceApplyPath,
+} from "@/features/service-providers/service-providers.routes";
+import { useMyServiceApplicationsList } from "@/features/service-providers/api/use-my-service-application.api";
+import {
+  SERVICE_CATEGORY_CONFIG,
+  isServiceCategoryPhase0,
+  type ServiceCategoryPhase0,
+} from "@/features/service-providers/service-category.registry";
 import {
   useProfile,
   useProfileBadges,
@@ -222,12 +230,23 @@ export const ProfilePageView = () => {
   const { data: supplierApplications = [] } = useMySupplierApplicationsList(
     Boolean(profile?.id),
   );
+  const { data: serviceApplications = [] } = useMyServiceApplicationsList(
+    Boolean(profile?.id),
+  );
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(108);
 
   const hasApprovedBusiness = Boolean(hub?.business);
   const openSupplierApplications = supplierApplications.filter(
+    (app) =>
+      app.kind !== "SERVICE" &&
+      (app.status === "PENDING" ||
+        app.status === "DRAFT" ||
+        app.status === "REJECTED" ||
+        app.status === "CHANGES_REQUESTED"),
+  );
+  const openServiceApplications = serviceApplications.filter(
     (app) =>
       app.status === "PENDING" ||
       app.status === "DRAFT" ||
@@ -236,6 +255,9 @@ export const ProfilePageView = () => {
   );
   const showBusinessSection =
     hasApprovedBusiness || openSupplierApplications.length > 0;
+  const hasActiveService = hub?.service?.status === "ACTIVE";
+  const showServiceSection =
+    hasActiveService || openServiceApplications.length > 0;
   const isAdmin = isAdminRole(profile?.role);
 
   useEffect(() => {
@@ -457,7 +479,7 @@ export const ProfilePageView = () => {
         </MenuSection> */}
 
         {showBusinessSection ? (
-          <MenuSection title="پروفایل کسب و کارها">
+          <MenuSection title="کسب‌وکارهای من">
             {openSupplierApplications.map((application) => (
               <SupplierApplicationStatusItem
                 key={application.id}
@@ -467,8 +489,8 @@ export const ProfilePageView = () => {
             {hasApprovedBusiness ? (
               <MenuItem
                 icon={<Building2 size={18} />}
-                title="کسب و کارهای من"
-                subtitle="داشبورد تأمین‌کننده"
+                title="داشبورد تأمین‌کننده"
+                subtitle="محصول، نهاده و تجهیزات"
                 href="/profile/business"
                 highlight
               />
@@ -476,8 +498,35 @@ export const ProfilePageView = () => {
               <MenuItem
                 icon={<Building2 size={18} />}
                 title="وضعیت درخواست تأمین‌کننده"
-                subtitle="جزئیات و پیگیری درخواست‌های ثبت‌شده"
+                subtitle="پیگیری درخواست‌های ثبت‌شده"
                 href="/profile/business"
+              />
+            )}
+          </MenuSection>
+        ) : null}
+
+        {showServiceSection ? (
+          <MenuSection title="خدمات من">
+            {openServiceApplications.map((application) => (
+              <ServiceApplicationStatusItem
+                key={application.id}
+                application={application}
+              />
+            ))}
+            {hasActiveService ? (
+              <MenuItem
+                icon={<Headphones size={18} />}
+                title="داشبورد خدمات‌دهنده"
+                subtitle="استعلام‌ها، درخواست‌ها و تقویم"
+                href={PROFILE_SERVICE_PATH}
+                highlight
+              />
+            ) : (
+              <MenuItem
+                icon={<Headphones size={18} />}
+                title="وضعیت درخواست خدمات"
+                subtitle="پیگیری درخواست‌های ثبت‌شده"
+                href={PROFILE_SERVICE_PATH}
               />
             )}
           </MenuSection>
@@ -487,14 +536,8 @@ export const ProfilePageView = () => {
           <MenuItem
             icon={<ClipboardList size={18} />}
             title="درخواست‌های من"
-            subtitle="درخواست‌های تأمین ارسال‌شده"
+            subtitle="تأمین و خدمت"
             href="/profile/requests"
-          />
-          <MenuItem
-            icon={<Megaphone size={18} />}
-            title="درخواست‌های خدمت"
-            subtitle="پهپاد، کمباین و آزمایشگاه"
-            href={serviceJobsPath("mine")}
           />
           <MenuItem
             icon={<Receipt size={18} />}
@@ -591,6 +634,69 @@ const SupplierApplicationStatusItem = ({
           <span className="text-[13px] font-semibold">
             {BUSINESS_KIND_SHORT_LABELS[kind]}
           </span>
+          <AdminApprovalBadge status={application.status} />
+        </div>
+        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+          {application.displayName}
+          {canResubmit && application.rejectReason
+            ? ` · ${application.rejectReason.split("\n")[0]}`
+            : ""}
+        </span>
+      </div>
+      <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
+    </Link>
+  );
+};
+
+const serviceApplicationCategory = (
+  row: SupplierApplication,
+): ServiceCategoryPhase0 | null => {
+  const categories = (row.kindPayload as { categories?: unknown } | null)
+    ?.categories;
+  if (!Array.isArray(categories) || categories.length === 0) return null;
+  const first = String(categories[0]);
+  return isServiceCategoryPhase0(first) ? first : null;
+};
+
+const ServiceApplicationStatusItem = ({
+  application,
+}: {
+  application: SupplierApplication;
+}) => {
+  const category = serviceApplicationCategory(application);
+  const categoryLabel = category
+    ? SERVICE_CATEGORY_CONFIG[category].shortLabelFa
+    : "خدمات";
+  const canResubmit =
+    application.status === "REJECTED" ||
+    application.status === "CHANGES_REQUESTED" ||
+    application.status === "DRAFT";
+  const href = canResubmit
+    ? category
+      ? `${serviceApplyPath(category)}?applicationId=${application.id}`
+      : PROFILE_SERVICE_PATH
+    : PROFILE_SERVICE_PATH;
+
+  return (
+    <Link
+      href={href}
+      className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
+    >
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-lg",
+          application.status === "PENDING" && "bg-amber-50 text-amber-700",
+          application.status === "REJECTED" && "bg-rose-50 text-rose-600",
+          application.status === "CHANGES_REQUESTED" &&
+            "bg-orange-50 text-orange-700",
+          application.status === "DRAFT" && "bg-muted text-muted-foreground",
+        )}
+      >
+        <ClipboardList size={18} />
+      </span>
+      <div className="min-w-0 flex-1 text-right">
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <span className="text-[13px] font-semibold">{categoryLabel}</span>
           <AdminApprovalBadge status={application.status} />
         </div>
         <span className="mt-0.5 block text-[11px] text-muted-foreground">

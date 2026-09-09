@@ -42,8 +42,8 @@ type PhoneLookup = {
     firstName?: string | null;
     lastName?: string | null;
   } | null;
-  business: { id: number; name: string; slug?: string } | null;
-  child: { businessId: number; status: string; name?: string | null } | null;
+  serviceProfile?: { id: number; status: string; name?: string | null } | null;
+  child?: { businessId?: number; id?: number; status: string; name?: string | null } | null;
 };
 
 type AdminProvisionServiceFormProps = {
@@ -109,8 +109,8 @@ export const AdminProvisionServiceForm = ({
     setLookupPending(true);
     try {
       const response = await adminApi.get<PhoneLookup>(
-        "business-applications/by-phone",
-        { phone: normalizeIranPhone(phone), kind: "SERVICE" },
+        "service-applications/by-phone",
+        { phone: normalizeIranPhone(phone) },
       );
       const data = response.data;
       setLookup(data ?? null);
@@ -121,7 +121,7 @@ export const AdminProvisionServiceForm = ({
       } else {
         setContactPhone(normalizeIranPhone(phone));
       }
-      if (data?.child) {
+      if (data?.serviceProfile ?? data?.child) {
         toast.error("این شماره قبلاً خدمات‌دهنده فعال دارد");
       }
     } catch (error) {
@@ -168,7 +168,6 @@ export const AdminProvisionServiceForm = ({
       formData.append("ownerPhone", normalizeIranPhone(phone));
       if (ownerFirstName.trim()) formData.append("ownerFirstName", ownerFirstName.trim());
       if (ownerLastName.trim()) formData.append("ownerLastName", ownerLastName.trim());
-      formData.append("kind", "SERVICE");
       formData.append("displayName", displayName.trim());
       if (description.trim()) formData.append("description", description.trim());
       formData.append(
@@ -208,7 +207,7 @@ export const AdminProvisionServiceForm = ({
         formData.append("gallery", file),
       );
 
-      await apiForm.post("/admin/business-applications/provision", {
+      await apiForm.post("/admin/service-applications/provision", {
         body: formData,
       });
       toast.success("خدمات‌دهنده ثبت و فعال شد");

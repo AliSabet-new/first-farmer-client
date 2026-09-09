@@ -1,11 +1,6 @@
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import { ServiceOfferingDetailPageView } from "@/features/service-providers";
-
-export default function ServicesDRONEOfferingDetailPage() {
-  return (
-    <Suspense fallback={null}>
-      <ServiceOfferingDetailPageView category="DRONE" />
-    </Suspense>
-  );
+/** Legacy offering detail — redirect to category directory. */
+export default function ServicesDroneOfferingDetailPage() {
+  redirect("/services/drone");
 }

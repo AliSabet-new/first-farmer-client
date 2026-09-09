@@ -1,11 +1,5 @@
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import { ServiceOfferingsManagePageView } from "@/features/service-providers";
-
-export default function MeServiceOfferingsPage() {
-  return (
-    <Suspense fallback={null}>
-      <ServiceOfferingsManagePageView />
-    </Suspense>
-  );
+export default function LegacyServiceOfferingsRedirect() {
+  redirect("/me/service/rates");
 }

@@ -94,11 +94,13 @@ export const AdminSupplierApplicationsPage = ({
       statusFilter,
     ],
     queryFn: async () => {
-      const response = await adminApi.list<SupplierApplication>("business-applications", {
+      const resource =
+        kind === "SERVICE" ? "service-applications" : "business-applications";
+      const response = await adminApi.list<SupplierApplication>(resource, {
         page: pageIndex,
         limit: PAGE_SIZE,
         status: statusFilter || undefined,
-        kind,
+        ...(kind === "SERVICE" ? {} : { kind }),
         search: debouncedSearch || undefined,
       });
       return response.data;

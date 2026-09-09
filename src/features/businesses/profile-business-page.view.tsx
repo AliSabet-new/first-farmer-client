@@ -7,7 +7,6 @@ import {
   ChevronLeft,
   ClipboardList,
   ExternalLink,
-  Receipt,
   Sprout,
   Store,
   Wrench,
@@ -34,13 +33,6 @@ import {
   resolveKindTradeName,
   type BusinessKind,
 } from "@/features/businesses/business-kind";
-import {
-  serviceJobsPath,
-  serviceManageOfferingsPath,
-  serviceManagePresencePath,
-} from "@/features/service-providers/service-providers.routes";
-import { SERVICE_CATEGORY_CONFIG } from "@/features/service-providers/service-category.registry";
-import { isServiceCategoryPhase0 } from "@/features/service-providers/service-category.registry";
 import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
 import { AdminApprovalBadge } from "@/features/admin/components/admin-status-badges";
 import type {
@@ -82,7 +74,9 @@ export const ProfileBusinessPageView = () => {
     kindRows.push({ kind: "INPUTS", status: hub.inputs.status });
   if (shell && hub?.equipment)
     kindRows.push({ kind: "EQUIPMENT", status: hub.equipment.status });
-  const visibleApplications = applications;
+  const visibleApplications = applications.filter(
+    (app) => app.kind !== "SERVICE",
+  );
   const hasProductChild = productActive;
   const hasInputsChild = inputsActive;
   const hasEquipmentChild = equipmentActive;
@@ -200,42 +194,6 @@ export const ProfileBusinessPageView = () => {
                 />
               );
             })}
-          </MenuSection>
-        ) : null}
-
-        {hub?.service?.status === "ACTIVE" ? (
-          <MenuSection title="خدمات‌دهنده">
-            <MenuRow
-              icon={<Store size={18} />}
-              title={hub.service.name?.trim() || "پروفایل خدمات"}
-              subtitle={
-                (hub.service.categories ?? [])
-                  .map((id) =>
-                    isServiceCategoryPhase0(id)
-                      ? SERVICE_CATEGORY_CONFIG[id].shortLabelFa
-                      : id,
-                  )
-                  .join(" · ") || "خدمات‌دهنده"
-              }
-              href={serviceManageOfferingsPath(hub.service.businessId)}
-            />
-            {(hub.service.categories ?? []).some((id) => {
-              if (!isServiceCategoryPhase0(id)) return false;
-              return SERVICE_CATEGORY_CONFIG[id].supportsLivePresence;
-            }) ? (
-              <MenuRow
-                icon={<ClipboardList size={18} />}
-                title="حضور روی نقشه"
-                subtitle="اشتراک موقعیت زنده"
-                href={serviceManagePresencePath(hub.service.businessId)}
-              />
-            ) : null}
-            <MenuRow
-              icon={<Receipt size={18} />}
-              title="درخواست‌های ورودی"
-              subtitle="پیشنهاد قیمت برای درخواست‌های خدمت"
-              href={serviceJobsPath("incoming")}
-            />
           </MenuSection>
         ) : null}
 

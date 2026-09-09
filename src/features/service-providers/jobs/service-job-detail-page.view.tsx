@@ -20,22 +20,40 @@ import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api"
 import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
 import {
   useAcceptServiceQuote,
+  useConfirmServiceReschedule,
   useCreateServiceQuote,
   usePatchServiceJobStatus,
+  useProposeServiceReschedule,
   useRejectServiceQuote,
   useServiceJobDetail,
   useWithdrawServiceQuote,
 } from "@/features/service-providers/api/use-service-jobs.api";
 import {
+  useMyServiceAvailabilitySlots,
+  useMyServiceOutages,
+} from "@/features/service-providers/api/use-service-manage.api";
+import { ServiceAvailabilityCalendar } from "@/features/service-providers/components/service-availability-calendar.view";
+import {
+  jalaliDayEndExclusiveIso,
+  jalaliDayStartIso,
+  type JalaliYmd,
+} from "@/features/service-providers/components/service-calendar.utils";
+import {
   SERVICE_CATEGORY_CONFIG,
   isServiceCategoryPhase0,
 } from "@/features/service-providers/service-category.registry";
-import { serviceJobsPath } from "@/features/service-providers/service-providers.routes";
+import {
+  PROFILE_SERVICE_PATH,
+  serviceManagePath,
+} from "@/features/service-providers/service-providers.routes";
+import { profileRequestsPath } from "@/features/marketplace/marketplace-urls.utils";
 import {
   SERVICE_PRICING_BASIS_LABELS,
   SERVICE_QUOTE_STATUS_LABELS,
+  SERVICE_REQUEST_KIND_LABELS,
   SERVICE_REQUEST_STATUS_LABELS,
-  SERVICE_REQUEST_VISIBILITY_LABELS,
+  formatServiceWindow,
+  resolveServiceRequestKind,
   type ServicePricingBasis,
 } from "@/features/service-providers/types";
 import { useProfile } from "@/features/profile/api/use-profile.api";
@@ -46,6 +64,15 @@ import { cn } from "@/lib/utils";
 const PRICING_OPTIONS = Object.keys(
   SERVICE_PRICING_BASIS_LABELS,
 ) as ServicePricingBasis[];
+
+const resolveMyServiceProfileId = (
+  service: {
+    id?: number;
+    serviceProfileId?: number;
+    businessId?: number;
+  } | null,
+) =>
+  service?.serviceProfileId ?? service?.id ?? service?.businessId ?? null;
 
 export type ServiceJobDetailPageViewProps = {
   jobId: number;
@@ -68,10 +95,42 @@ export const ServiceJobDetailPageView = ({
   const withdrawQuote = useWithdrawServiceQuote();
   const patchStatus = usePatchServiceJobStatus();
   const createQuote = useCreateServiceQuote();
+  const proposeReschedule = useProposeServiceReschedule();
+  const confirmReschedule = useConfirmServiceReschedule();
 
   const [quotePrice, setQuotePrice] = useState("");
   const [quoteMessage, setQuoteMessage] = useState("");
   const [quoteBasis, setQuoteBasis] = useState<ServicePricingBasis | "">("");
+  const [quoteFrom, setQuoteFrom] = useState<JalaliYmd | null>(null);
+  const [quoteTo, setQuoteTo] = useState<JalaliYmd | null>(null);
+  const [rescheduleFrom, setRescheduleFrom] = useState<JalaliYmd | null>(null);
+  const [rescheduleTo, setRescheduleTo] = useState<JalaliYmd | null>(null);
+
+  const myServiceProfileId = resolveMyServiceProfileId(
+    hub?.service as {
+      id?: number;
+      serviceProfileId?: number;
+      businessId?: number;
+    } | null,
+  );
+  const serviceActive = hub?.service?.status === "ACTIVE";
+
+  const slotsQuery = useMyServiceAvailabilitySlots(
+    undefined,
+    isAuthenticated && serviceActive,
+  );
+  const outagesQuery = useMyServiceOutages(isAuthenticated && serviceActive);
+  const mySlots = slotsQuery.data ?? [];
+  const myFreeSlots = useMemo(
+    () => mySlots.filter((slot) => slot.status === "FREE"),
+    [mySlots],
+  );
+  const myOutages = useMemo(
+    () =>
+      (outagesQuery.data ?? []).filter((row) => row.status === "ACTIVE"),
+    [outagesQuery.data],
+  );
+  const hasFreeWindows = myFreeSlots.length > 0;
 
   useEffect(() => {
     if (profileLoading) return;
@@ -91,9 +150,22 @@ export const ServiceJobDetailPageView = ({
     }
   }, [request?.preferredPricingBasis]);
 
-  const backTab = useMemo(() => {
-    if (!request || !profile?.id) return "mine" as const;
-    return request.requesterUserId === profile.id ? "mine" : "incoming";
+  const backHref = useMemo(() => {
+    if (!request || !profile?.id) {
+      return profileRequestsPath({ domain: "service" });
+    }
+    if (request.requesterUserId === profile.id) {
+      return profileRequestsPath({ domain: "service" });
+    }
+    if (isServiceCategoryPhase0(request.category)) {
+      return serviceManagePath(
+        request.category,
+        resolveServiceRequestKind(request) === "DIRECT_INQUIRY"
+          ? "inquiries"
+          : "requests",
+      );
+    }
+    return PROFILE_SERVICE_PATH;
   }, [profile?.id, request]);
 
   if (profileLoading || !isAuthenticated || isLoading) {
@@ -113,7 +185,13 @@ export const ServiceJobDetailPageView = ({
         <Button
           variant="outline"
           className="mt-4 rounded-xl"
-          onClick={() => router.push(serviceJobsPath())}
+          onClick={() =>
+            router.push(
+              hub?.service
+                ? PROFILE_SERVICE_PATH
+                : profileRequestsPath({ domain: "service" }),
+            )
+          }
         >
           بازگشت
         </Button>
@@ -121,39 +199,58 @@ export const ServiceJobDetailPageView = ({
     );
   }
 
+  const kind = resolveServiceRequestKind(request);
   const isOwner =
     profile?.id != null && request.requesterUserId === profile.id;
   const quotes = request.quotes ?? [];
   const canManageQuotes =
     isOwner && (request.status === "OPEN" || request.status === "QUOTED");
-  const serviceActive = hub?.service?.status === "ACTIVE";
-  const myBusinessId = hub?.service?.businessId;
+
+  const targetProfileId =
+    request.targetServiceProfileId ?? request.targetBusinessId ?? null;
+  const acceptedProfileId =
+    request.acceptedServiceProfileId ??
+    request.targetServiceProfileId ??
+    request.targetBusinessId ??
+    null;
+
   const isAssignedProvider =
-    myBusinessId != null && request.targetBusinessId === myBusinessId;
-  const myPendingQuote = quotes.find(
-    (q) =>
-      q.status === "PENDING" &&
-      myBusinessId != null &&
-      q.businessId === myBusinessId,
-  );
+    myServiceProfileId != null &&
+    (acceptedProfileId === myServiceProfileId ||
+      targetProfileId === myServiceProfileId);
+
+  const myPendingQuote = quotes.find((q) => {
+    if (q.status !== "PENDING" || myServiceProfileId == null) return false;
+    const quoteProfileId = q.serviceProfileId ?? q.businessId ?? null;
+    return quoteProfileId === myServiceProfileId;
+  });
+
   const canQuote =
     !isOwner &&
     serviceActive &&
     (request.status === "OPEN" || request.status === "QUOTED") &&
     !myPendingQuote;
+  const quoteNeedsFreeDays = canQuote && !slotsQuery.isLoading && !hasFreeWindows;
   const canStart =
     !isOwner && isAssignedProvider && request.status === "ACCEPTED";
   const canComplete =
     (isOwner || isAssignedProvider) && request.status === "IN_PROGRESS";
   const canCancel =
     (isOwner || isAssignedProvider) &&
-    ["OPEN", "QUOTED", "ACCEPTED", "IN_PROGRESS"].includes(request.status);
+    ["OPEN", "QUOTED", "ACCEPTED", "DELAYED", "IN_PROGRESS"].includes(
+      request.status,
+    );
+  const canProposeReschedule =
+    !isOwner && isAssignedProvider && request.status === "DELAYED";
+  const canConfirmReschedule = isOwner && request.status === "DELAYED";
   const chatHref = request.conversationPublicId
     ? `/chats/${request.conversationPublicId}`
     : "/chats";
   const showChatCta =
     Boolean(request.conversationPublicId) &&
-    ["ACCEPTED", "IN_PROGRESS", "COMPLETED"].includes(request.status);
+    ["ACCEPTED", "DELAYED", "IN_PROGRESS", "COMPLETED"].includes(
+      request.status,
+    );
 
   const categoryLabel = isServiceCategoryPhase0(request.category)
     ? SERVICE_CATEGORY_CONFIG[request.category].labelFa
@@ -167,6 +264,7 @@ export const ServiceJobDetailPageView = ({
   const submitQuote = () => {
     const price = Number(quotePrice);
     if (!Number.isFinite(price) || price <= 0) return;
+    if (!quoteFrom || !quoteTo) return;
     createQuote.mutate(
       {
         jobId: request.id,
@@ -174,11 +272,15 @@ export const ServiceJobDetailPageView = ({
         message: quoteMessage.trim() || undefined,
         pricingBasis: quoteBasis || undefined,
         offeringId: request.targetOfferingId ?? undefined,
+        proposedWindowFrom: jalaliDayStartIso(quoteFrom),
+        proposedWindowTo: jalaliDayEndExclusiveIso(quoteTo),
       },
       {
         onSuccess: () => {
           setQuotePrice("");
           setQuoteMessage("");
+          setQuoteFrom(null);
+          setQuoteTo(null);
         },
       },
     );
@@ -190,7 +292,7 @@ export const ServiceJobDetailPageView = ({
         <div className="flex items-center gap-3 px-3 py-3">
           <button
             type="button"
-            onClick={() => router.push(serviceJobsPath(backTab))}
+            onClick={() => router.push(backHref)}
             className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
             aria-label="بازگشت"
           >
@@ -212,7 +314,7 @@ export const ServiceJobDetailPageView = ({
               {categoryLabel}
             </span>
             <span className="rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
-              {SERVICE_REQUEST_VISIBILITY_LABELS[request.visibility]}
+              {SERVICE_REQUEST_KIND_LABELS[kind]}
             </span>
             <span
               className={cn(
@@ -222,6 +324,8 @@ export const ServiceJobDetailPageView = ({
                 (request.status === "ACCEPTED" ||
                   request.status === "IN_PROGRESS") &&
                   "bg-sky-50 text-sky-800",
+                request.status === "DELAYED" &&
+                  "bg-orange-50 text-orange-800",
                 request.status === "COMPLETED" &&
                   "bg-emerald-50 text-emerald-800",
                 (request.status === "CANCELLED" ||
@@ -260,6 +364,20 @@ export const ServiceJobDetailPageView = ({
               label="بودجه"
               value={formatPrice(request.budgetAmount)}
             />
+          ) : null}
+          {formatServiceWindow(request.windowFrom, request.windowTo) ? (
+            <DetailRow
+              label="بازه ترجیحی"
+              value={
+                formatServiceWindow(request.windowFrom, request.windowTo)!
+              }
+            />
+          ) : null}
+          {request.windowFlexible ? (
+            <DetailRow label="انعطاف زمانی" value="باز — هر زمان آزاد قابل قبول" />
+          ) : null}
+          {request.delayNote ? (
+            <DetailRow label="توضیح تأخیر" value={request.delayNote} />
           ) : null}
           {request.preferredPricingBasis ? (
             <DetailRow
@@ -379,7 +497,25 @@ export const ServiceJobDetailPageView = ({
 
         {canQuote ? (
           <section className="space-y-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
-            <h2 className="text-sm font-bold">ثبت پیشنهاد قیمت</h2>
+            <h2 className="text-sm font-bold">ثبت پیشنهاد قیمت + زمان</h2>
+            <p className="text-[11px] leading-5 text-muted-foreground">
+              زمان پیشنهادی باید روی روز آزاد تقویم شما باشد.{" "}
+              <Link
+                href={
+                  isServiceCategoryPhase0(request.category)
+                    ? serviceManagePath(request.category, "calendar")
+                    : PROFILE_SERVICE_PATH
+                }
+                className="font-semibold text-primary underline-offset-2 hover:underline"
+              >
+                مدیریت تقویم
+              </Link>
+            </p>
+            {quoteNeedsFreeDays ? (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900">
+                روز آزادی در تقویم ندارید. اول تقویم را آزاد کنید، بعد پیشنهاد بفرستید.
+              </p>
+            ) : null}
             <Input
               type="number"
               inputMode="decimal"
@@ -388,6 +524,22 @@ export const ServiceJobDetailPageView = ({
               onChange={(e) => setQuotePrice(e.target.value)}
               className="h-11 rounded-xl"
             />
+            {slotsQuery.isLoading ? (
+              <Skeleton className="h-64 w-full rounded-3xl" />
+            ) : (
+              <ServiceAvailabilityCalendar
+                mode="range-pick"
+                slots={mySlots}
+                outages={myOutages}
+                requireFree
+                selectedFrom={quoteFrom}
+                selectedTo={quoteTo}
+                onRangeChange={(from, to) => {
+                  setQuoteFrom(from);
+                  setQuoteTo(to);
+                }}
+              />
+            )}
             <div>
               <p className="mb-2 text-[12px] font-medium text-muted-foreground">
                 واحد قیمت
@@ -399,9 +551,7 @@ export const ServiceJobDetailPageView = ({
                     <button
                       key={basis}
                       type="button"
-                      onClick={() =>
-                        setQuoteBasis(active ? "" : basis)
-                      }
+                      onClick={() => setQuoteBasis(active ? "" : basis)}
                       className={cn(
                         "rounded-full border px-3 py-1.5 text-[11px] font-semibold transition",
                         active
@@ -424,7 +574,13 @@ export const ServiceJobDetailPageView = ({
             />
             <Button
               className="h-11 w-full rounded-xl font-bold"
-              disabled={createQuote.isPending || !quotePrice}
+              disabled={
+                createQuote.isPending ||
+                quoteNeedsFreeDays ||
+                !quotePrice ||
+                !quoteFrom ||
+                !quoteTo
+              }
               onClick={submitQuote}
             >
               {createQuote.isPending ? (
@@ -432,6 +588,101 @@ export const ServiceJobDetailPageView = ({
               ) : null}
               ارسال پیشنهاد قیمت
             </Button>
+          </section>
+        ) : null}
+
+        {canProposeReschedule || canConfirmReschedule ? (
+          <section className="space-y-3 rounded-2xl border border-orange-200 bg-orange-50/50 p-4 shadow-sm">
+            <h2 className="text-sm font-bold text-orange-950">
+              زمان‌بندی مجدد (تأخیر)
+            </h2>
+            {request.delayNote ? (
+              <p className="text-[12px] leading-5 text-orange-900/80">
+                {request.delayNote}
+              </p>
+            ) : (
+              <p className="text-[12px] leading-5 text-orange-900/80">
+                کار به‌خاطر مشکل تجهیزات تأخیر خورده است.
+              </p>
+            )}
+            {formatServiceWindow(
+              request.proposedRescheduleFrom,
+              request.proposedRescheduleTo,
+            ) ? (
+              <p className="rounded-xl bg-white/70 px-3 py-2 text-[12px] font-semibold text-orange-950">
+                زمان پیشنهادی:{" "}
+                {formatServiceWindow(
+                  request.proposedRescheduleFrom,
+                  request.proposedRescheduleTo,
+                )}
+              </p>
+            ) : canConfirmReschedule ? (
+              <p className="text-[12px] leading-5 text-orange-900/80">
+                منتظر پیشنهاد زمان جدید از خدمات‌دهنده هستید.
+              </p>
+            ) : null}
+            {canProposeReschedule ? (
+              <>
+                <ServiceAvailabilityCalendar
+                  mode="range-pick"
+                  slots={mySlots}
+                  outages={myOutages}
+                  requireFree
+                  selectedFrom={rescheduleFrom}
+                  selectedTo={rescheduleTo}
+                  onRangeChange={(from, to) => {
+                    setRescheduleFrom(from);
+                    setRescheduleTo(to);
+                  }}
+                />
+                <Button
+                  className="h-11 w-full rounded-xl font-bold"
+                  disabled={
+                    proposeReschedule.isPending ||
+                    !hasFreeWindows ||
+                    !rescheduleFrom ||
+                    !rescheduleTo
+                  }
+                  onClick={() => {
+                    if (!rescheduleFrom || !rescheduleTo) return;
+                    proposeReschedule.mutate({
+                      jobId: request.id,
+                      proposedWindowFrom: jalaliDayStartIso(rescheduleFrom),
+                      proposedWindowTo: jalaliDayEndExclusiveIso(rescheduleTo),
+                    });
+                  }}
+                >
+                  {proposeReschedule.isPending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : null}
+                  پیشنهاد زمان جایگزین
+                </Button>
+              </>
+            ) : null}
+            {canConfirmReschedule ? (
+              <Button
+                className="h-11 w-full rounded-xl font-bold"
+                disabled={
+                  confirmReschedule.isPending ||
+                  !request.proposedRescheduleFrom ||
+                  !request.proposedRescheduleTo
+                }
+                onClick={() => {
+                  confirmReschedule.mutate({
+                    jobId: request.id,
+                    proposedWindowFrom:
+                      request.proposedRescheduleFrom ?? undefined,
+                    proposedWindowTo:
+                      request.proposedRescheduleTo ?? undefined,
+                  });
+                }}
+              >
+                {confirmReschedule.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : null}
+                تأیید زمان جدید
+              </Button>
+            ) : null}
           </section>
         ) : null}
 
@@ -448,6 +699,18 @@ export const ServiceJobDetailPageView = ({
                 </span>
               ) : null}
             </p>
+            {formatServiceWindow(
+              myPendingQuote.proposedWindowFrom,
+              myPendingQuote.proposedWindowTo,
+            ) ? (
+              <p className="mt-2 text-[12px] text-muted-foreground">
+                زمان:{" "}
+                {formatServiceWindow(
+                  myPendingQuote.proposedWindowFrom,
+                  myPendingQuote.proposedWindowTo,
+                )}
+              </p>
+            ) : null}
             <Button
               variant="outline"
               size="sm"
@@ -491,6 +754,10 @@ export const ServiceJobDetailPageView = ({
                   quote.pricingBasis as ServicePricingBasis
                 ] ??
                   quote.pricingBasis);
+              const providerName =
+                quote.provider?.name ??
+                quote.business?.name ??
+                `خدمات‌دهنده #${quote.serviceProfileId ?? quote.businessId ?? quote.id}`;
 
               return (
                 <div
@@ -499,10 +766,7 @@ export const ServiceJobDetailPageView = ({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-semibold">
-                        {quote.business?.name ??
-                          `خدمات‌دهنده #${quote.businessId}`}
-                      </p>
+                      <p className="font-semibold">{providerName}</p>
                       <p className="mt-1 text-lg font-bold text-primary">
                         {formatPrice(quote.price)}
                         {basis ? (
@@ -511,6 +775,18 @@ export const ServiceJobDetailPageView = ({
                           </span>
                         ) : null}
                       </p>
+                      {formatServiceWindow(
+                        quote.proposedWindowFrom,
+                        quote.proposedWindowTo,
+                      ) ? (
+                        <p className="mt-1 text-[11px] font-medium text-foreground/80">
+                          زمان:{" "}
+                          {formatServiceWindow(
+                            quote.proposedWindowFrom,
+                            quote.proposedWindowTo,
+                          )}
+                        </p>
+                      ) : null}
                       {quote.message ? (
                         <p className="mt-2 text-xs leading-5 text-muted-foreground">
                           {quote.message}

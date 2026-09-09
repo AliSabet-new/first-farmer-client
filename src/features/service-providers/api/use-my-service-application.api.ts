@@ -16,8 +16,8 @@ import { isServiceCategoryPhase0 } from "@/features/service-providers/service-ca
 const fetchMineServiceApps = async () => {
   const response = await api.get<
     ApiResponse<PaginatedPayload<SupplierApplication>>
-  >("/business-applications/mine", {
-    params: { page: 0, limit: 50, kind: "SERVICE" },
+  >("/service-applications/mine", {
+    params: { page: 0, limit: 50 },
   });
   return response.data?.data ?? [];
 };
@@ -58,6 +58,15 @@ const pickApplication = (
   };
   return [...filtered].sort((a, b) => rank(a.status) - rank(b.status))[0] ?? null;
 };
+
+export const useMyServiceApplicationsList = (enabled = true) =>
+  useQuery({
+    queryKey: [...supplierApplicationKeys.all, "service", "list"],
+    enabled,
+    queryFn: fetchMineServiceApps,
+    staleTime: 30_000,
+    retry: false,
+  });
 
 export const useMyServiceApplication = (
   category: ServiceCategoryPhase0,

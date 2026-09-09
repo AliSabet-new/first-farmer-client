@@ -2,12 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  Loader2,
-  Pencil,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { BottomActionSheet } from "@/components/bottom-action-sheet";
 import {
@@ -19,29 +15,32 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
 import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
+import { LogoImagePicker } from "@/features/businesses/components/logo-image-picker.view";
 import {
-  useCreateServiceOffering,
-  useDeleteServiceOffering,
-  useUpdateServiceOffering,
+  useCreateServiceRate,
+  useDeleteServiceRate,
+  useUpdateServiceRate,
 } from "@/features/service-providers/api/use-service-manage.api";
-import { useMyServiceOfferings } from "@/features/service-providers/api/use-service-providers.api";
+import { useMyServiceRates } from "@/features/service-providers/api/use-service-providers.api";
 import {
   SERVICE_CATEGORY_CONFIG,
   isServiceCategoryPhase0,
   type ServiceCategoryPhase0,
 } from "@/features/service-providers/service-category.registry";
 import {
+  PROFILE_SERVICE_PATH,
   SERVICE_PROVIDERS_HUB_PATH,
-  serviceManagePresencePath,
-  serviceManageRequestsPath,
+  serviceManagePath,
 } from "@/features/service-providers/service-providers.routes";
 import {
   SERVICE_PRICING_BASIS_LABELS,
   type ServiceOffering,
   type ServicePricingBasis,
 } from "@/features/service-providers/types";
+import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
@@ -56,21 +55,37 @@ type FormState = {
   id?: number;
   category: ServiceCategoryPhase0;
   title: string;
+  description: string;
   priceRate: string;
   pricingBasis: ServicePricingBasis;
   isAvailable: boolean;
+  cover: File | null;
+  existingCoverUrl: string | null;
 };
 
 const emptyForm = (category: ServiceCategoryPhase0): FormState => ({
   category,
   title: "",
+  description: "",
   priceRate: "",
   pricingBasis: "PER_HECTARE",
   isAvailable: true,
+  cover: null,
+  existingCoverUrl: null,
 });
 
-export const ServiceOfferingsManagePageView = () => {
-  const goBack = useNavigateBack("/profile/business");
+export const ServiceRatesManagePageView = () => {
+  const searchParams = useSearchParams();
+  const categoryFromQuery = isServiceCategoryPhase0(
+    searchParams.get("category") ?? "",
+  )
+    ? (searchParams.get("category") as ServiceCategoryPhase0)
+    : null;
+  const goBack = useNavigateBack(
+    categoryFromQuery
+      ? serviceManagePath(categoryFromQuery)
+      : PROFILE_SERVICE_PATH,
+  );
   const { isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
   const { data: hub, isLoading: hubLoading } = useMyBusinessHub(isAuthenticated);
@@ -79,22 +94,27 @@ export const ServiceOfferingsManagePageView = () => {
 
   const allowedCategories = useMemo(() => {
     const cats = (service?.categories ?? []).filter(isServiceCategoryPhase0);
+    if (categoryFromQuery && cats.includes(categoryFromQuery)) {
+      return [categoryFromQuery];
+    }
     return cats.length > 0 ? cats : (["DRONE"] as ServiceCategoryPhase0[]);
-  }, [service?.categories]);
+  }, [service?.categories, categoryFromQuery]);
 
-  const offeringsQuery = useMyServiceOfferings(isAuthenticated && serviceActive);
-  const createMutation = useCreateServiceOffering();
-  const updateMutation = useUpdateServiceOffering();
-  const deleteMutation = useDeleteServiceOffering();
+  const ratesQuery = useMyServiceRates(isAuthenticated && serviceActive);
+  const createMutation = useCreateServiceRate();
+  const updateMutation = useUpdateServiceRate();
+  const deleteMutation = useDeleteServiceRate();
 
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [form, setForm] = useState<FormState>(() => emptyForm("DRONE"));
+  const [form, setForm] = useState<FormState>(() =>
+    emptyForm(categoryFromQuery ?? "DRONE"),
+  );
 
   useEffect(() => {
     if (profileLoading) return;
     if (isAuthenticated) return;
     window.location.replace(
-      withReturnQuery("/auth/signin", "/profile/business"),
+      withReturnQuery("/auth/signin", "/me/service/rates"),
     );
   }, [isAuthenticated, profileLoading]);
 
@@ -108,7 +128,9 @@ export const ServiceOfferingsManagePageView = () => {
     }
   }, [allowedCategories]);
 
-  const offerings = offeringsQuery.data ?? [];
+  const rates = (ratesQuery.data ?? []).filter((item) =>
+    categoryFromQuery ? item.category === categoryFromQuery : true,
+  );
   const busy =
     createMutation.isPending ||
     updateMutation.isPending ||
@@ -126,6 +148,7 @@ export const ServiceOfferingsManagePageView = () => {
         ? item.category
         : allowedCategories[0] ?? "DRONE",
       title: item.title,
+      description: item.description?.trim() ?? "",
       priceRate:
         item.priceRate != null && item.priceRate !== ""
           ? String(item.priceRate)
@@ -135,22 +158,25 @@ export const ServiceOfferingsManagePageView = () => {
           ? (item.pricingBasis as ServicePricingBasis)
           : "PER_HECTARE",
       isAvailable: item.isAvailable !== false,
+      cover: null,
+      existingCoverUrl:
+        resolveStorageUrl(item.coverUrl ?? item.coverPath ?? null) ?? null,
     });
     setSheetOpen(true);
   };
 
   const submitForm = async () => {
     if (!form.title.trim()) return;
-    const priceNum = form.priceRate.trim()
-      ? Number(form.priceRate)
-      : null;
+    const priceNum = form.priceRate.trim() ? Number(form.priceRate) : null;
     const payload = {
       category: form.category,
       title: form.title.trim(),
-      priceRate: Number.isFinite(priceNum) ? priceNum : null,
+      description: form.description.trim() || undefined,
+      priceRate: Number.isFinite(priceNum as number) ? priceNum : null,
       pricingBasis: form.pricingBasis,
       isAvailable: form.isAvailable,
       status: form.isAvailable ? ("ACTIVE" as const) : ("INACTIVE" as const),
+      cover: form.cover,
     };
 
     if (form.id) {
@@ -166,7 +192,6 @@ export const ServiceOfferingsManagePageView = () => {
       <div className="mx-auto max-w-md space-y-3 p-4" dir="rtl">
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-28 w-full rounded-2xl" />
-        <Skeleton className="h-28 w-full rounded-2xl" />
       </div>
     );
   }
@@ -174,15 +199,15 @@ export const ServiceOfferingsManagePageView = () => {
   if (!serviceActive) {
     return (
       <div
-        className={cn("mx-auto min-h-dvh w-full max-w-md bg-muted/20", MOBILE_FIXED_HEADER_PT)}
+        className={cn(
+          "mx-auto min-h-dvh w-full max-w-md bg-muted/20",
+          MOBILE_FIXED_HEADER_PT,
+        )}
         dir="rtl"
       >
-        <MobileFixedPageHeader title="مدیریت خدمات" onBack={goBack} />
+        <MobileFixedPageHeader title="نرخ‌نامه" onBack={goBack} />
         <div className="px-4 py-8 text-center">
           <p className="text-[13px] font-medium">پروفایل خدمات‌دهنده فعال نیست</p>
-          <p className="mt-2 text-[12px] leading-6 text-muted-foreground">
-            پس از تأیید ثبت‌نام خدمات‌دهنده می‌توانید خدمات خود را مدیریت کنید.
-          </p>
           <Button asChild className="mt-5 rounded-xl">
             <Link href={SERVICE_PROVIDERS_HUB_PATH}>خدمات‌دهندگان</Link>
           </Button>
@@ -191,17 +216,20 @@ export const ServiceOfferingsManagePageView = () => {
     );
   }
 
-  const hasLiveCategory = allowedCategories.some(
-    (id) => SERVICE_CATEGORY_CONFIG[id].supportsLivePresence,
-  );
-
   return (
     <div
-      className={cn("mx-auto min-h-dvh w-full max-w-md bg-muted/20 pb-10", MOBILE_FIXED_HEADER_PT)}
+      className={cn(
+        "mx-auto min-h-dvh w-full max-w-md bg-muted/20 pb-10",
+        MOBILE_FIXED_HEADER_PT,
+      )}
       dir="rtl"
     >
       <MobileFixedPageHeader
-        title="خدمات من"
+        title={
+          categoryFromQuery
+            ? `نرخ‌نامه ${SERVICE_CATEGORY_CONFIG[categoryFromQuery].shortLabelFa}`
+            : "نرخ‌نامه"
+        }
         onBack={goBack}
         right={
           <Button
@@ -217,36 +245,25 @@ export const ServiceOfferingsManagePageView = () => {
       />
 
       <div className="space-y-3 px-4 py-4">
-        {hasLiveCategory && service?.businessId ? (
-          <Link
-            href={serviceManagePresencePath(service.businessId)}
-            className="block rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-[12px] font-semibold text-emerald-800"
-          >
-            مدیریت حضور روی نقشه ←
-          </Link>
-        ) : null}
+        <p className="rounded-2xl border border-border/60 bg-card px-3.5 py-3 text-[12px] leading-6 text-muted-foreground">
+          نرخ‌نامه اختیاری است — بدون آن هم در فهرست خدمات‌دهندگان هستید. اینجا
+          قیمت‌های آماده برای صفحه عمومی را مدیریت کنید.
+        </p>
 
-        <Link
-          href={serviceManageRequestsPath()}
-          className="block rounded-2xl border border-border/70 bg-card px-4 py-3 text-[12px] font-semibold text-foreground shadow-sm"
-        >
-          درخواست‌های ورودی ←
-        </Link>
-
-        {offeringsQuery.isLoading ? (
+        {ratesQuery.isLoading ? (
           Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-24 w-full rounded-2xl" />
           ))
-        ) : offerings.length === 0 ? (
+        ) : rates.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border/70 bg-card px-5 py-10 text-center">
-            <p className="text-[13px] font-medium">هنوز خدمتی ثبت نکرده‌اید</p>
+            <p className="text-[13px] font-medium">هنوز نرخی در نرخ‌نامه نیست</p>
             <Button className="mt-4 rounded-xl" onClick={openCreate}>
               <Plus className="size-4" />
-              ثبت خدمت
+              افزودن نرخ
             </Button>
           </div>
         ) : (
-          offerings.map((item) => {
+          rates.map((item) => {
             const catConfig = isServiceCategoryPhase0(item.category)
               ? SERVICE_CATEGORY_CONFIG[item.category]
               : null;
@@ -266,6 +283,11 @@ export const ServiceOfferingsManagePageView = () => {
                         ? ` / ${SERVICE_PRICING_BASIS_LABELS[item.pricingBasis as ServicePricingBasis] ?? item.pricingBasis}`
                         : ""}
                     </p>
+                    {item.description ? (
+                      <p className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
+                        {item.description}
+                      </p>
+                    ) : null}
                   </div>
                   <span
                     className={cn(
@@ -296,7 +318,7 @@ export const ServiceOfferingsManagePageView = () => {
                     className="rounded-xl text-rose-600"
                     disabled={busy}
                     onClick={() => {
-                      if (window.confirm("این خدمت حذف شود؟")) {
+                      if (window.confirm("این نرخ حذف شود؟")) {
                         void deleteMutation.mutateAsync(item.id);
                       }
                     }}
@@ -314,15 +336,15 @@ export const ServiceOfferingsManagePageView = () => {
       <BottomActionSheet
         open={sheetOpen}
         onOpenChange={setSheetOpen}
-        title={form.id ? "ویرایش خدمت" : "ثبت خدمت جدید"}
-        description="عنوان، قیمت و دسته را مشخص کنید"
+        title={form.id ? "ویرایش نرخ" : "ثبت نرخ جدید"}
+        description="عنوان، دسته و قیمت را برای نرخ‌نامه مشخص کنید"
         showCloseButton
       >
         <div className="space-y-4 pb-2">
           <div className="space-y-1.5">
-            <Label htmlFor="svc-title">عنوان</Label>
+            <Label htmlFor="rate-title">عنوان</Label>
             <Input
-              id="svc-title"
+              id="rate-title"
               value={form.title}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
               placeholder="مثلاً سم‌پاشی با پهپاد"
@@ -331,9 +353,9 @@ export const ServiceOfferingsManagePageView = () => {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="svc-category">دسته</Label>
+            <Label htmlFor="rate-category">دسته</Label>
             <select
-              id="svc-category"
+              id="rate-category"
               value={form.category}
               onChange={(e) =>
                 setForm((f) => ({
@@ -353,9 +375,9 @@ export const ServiceOfferingsManagePageView = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="svc-price">قیمت (تومان)</Label>
+              <Label htmlFor="rate-price">قیمت (تومان)</Label>
               <Input
-                id="svc-price"
+                id="rate-price"
                 inputMode="numeric"
                 value={form.priceRate}
                 onChange={(e) =>
@@ -366,9 +388,9 @@ export const ServiceOfferingsManagePageView = () => {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="svc-basis">مبنای قیمت</Label>
+              <Label htmlFor="rate-basis">مبنای قیمت</Label>
               <select
-                id="svc-basis"
+                id="rate-basis"
                 value={form.pricingBasis}
                 onChange={(e) =>
                   setForm((f) => ({
@@ -387,10 +409,36 @@ export const ServiceOfferingsManagePageView = () => {
             </div>
           </div>
 
+          <div className="space-y-1.5">
+            <Label htmlFor="rate-desc">توضیح</Label>
+            <Textarea
+              id="rate-desc"
+              rows={2}
+              value={form.description}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, description: e.target.value }))
+              }
+              placeholder="اختیاری"
+              className="rounded-xl"
+            />
+          </div>
+
+          <LogoImagePicker
+            value={form.cover}
+            existingUrl={form.existingCoverUrl}
+            onChange={(file) => setForm((f) => ({ ...f, cover: file }))}
+            onClearExisting={() =>
+              setForm((f) => ({ ...f, existingCoverUrl: null }))
+            }
+            disabled={busy}
+            label="تصویر نرخ (اختیاری)"
+            hint="حداکثر ۸ مگابایت"
+          />
+
           <div className="flex items-center justify-between rounded-xl border border-border/70 px-3 py-2.5">
-            <Label htmlFor="svc-available">آماده ارائه خدمت</Label>
+            <Label htmlFor="rate-available">آماده ارائه</Label>
             <Switch
-              id="svc-available"
+              id="rate-available"
               checked={form.isAvailable}
               onCheckedChange={(checked) =>
                 setForm((f) => ({ ...f, isAvailable: checked }))
@@ -405,10 +453,13 @@ export const ServiceOfferingsManagePageView = () => {
             onClick={() => void submitForm()}
           >
             {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-            {form.id ? "ذخیره تغییرات" : "ثبت خدمت"}
+            {form.id ? "ذخیره تغییرات" : "ثبت نرخ"}
           </Button>
         </div>
       </BottomActionSheet>
     </div>
   );
 };
+
+/** @deprecated Prefer ServiceRatesManagePageView */
+export const ServiceOfferingsManagePageView = ServiceRatesManagePageView;

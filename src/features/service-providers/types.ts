@@ -16,9 +16,15 @@ export type ServiceKindPayload = {
   specialtyPayload: Record<string, unknown>;
 };
 
-export type ServiceBusinessChildProfile = {
-  businessId: number;
-  status: "ACTIVE" | "INACTIVE";
+/** Owner hub profile (from /me/business.service compat or public serialize). */
+export type ServiceProfileMine = {
+  id: number;
+  serviceProfileId?: number;
+  /** @deprecated Prefer id / serviceProfileId */
+  businessId?: number;
+  slug: string;
+  status: "ACTIVE" | "INACTIVE" | string;
+  trustLevel?: number;
   categories: ServiceCategoryPhase0[];
   categoryMeta?: Array<{
     id: string;
@@ -37,9 +43,15 @@ export type ServiceBusinessChildProfile = {
   specialtyPayload?: Record<string, unknown>;
   name?: string | null;
   description?: string | null;
+  contactPhone?: string | null;
+  whatsappPhone?: string | null;
+  websiteUrl?: string | null;
+  instagramUrl?: string | null;
+  telegramUrl?: string | null;
   logoPath?: string | null;
   logoUrl?: string | null;
   coverPath?: string | null;
+  coverUrl?: string | null;
   galleryPaths?: string[];
   videoPublicId?: string | null;
   media?: {
@@ -59,9 +71,13 @@ export type ServiceBusinessChildProfile = {
   addressLine?: string | null;
   latitude?: number | string | null;
   longitude?: number | string | null;
+  publishedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
 };
+
+/** @deprecated Alias while hubs still read .service as business child */
+export type ServiceBusinessChildProfile = ServiceProfileMine;
 
 export type ServicePricingBasis =
   | "PER_HECTARE"
@@ -70,20 +86,22 @@ export type ServicePricingBasis =
   | "PER_JOB"
   | "FIXED";
 
-export const SERVICE_PRICING_BASIS_LABELS: Record<ServicePricingBasis, string> =
-  {
-    PER_HECTARE: "هر هکتار",
-    PER_HOUR: "هر ساعت",
-    PER_DAY: "هر روز",
-    PER_JOB: "هر کار",
-    FIXED: "قیمت ثابت",
-  };
+export const SERVICE_PRICING_BASIS_LABELS: Record<ServicePricingBasis, string> = {
+  PER_HECTARE: "هر هکتار",
+  PER_HOUR: "هر ساعت",
+  PER_DAY: "هر روز",
+  PER_JOB: "هر کار",
+  FIXED: "قیمت ثابت",
+};
 
 export type ServiceOfferingStatus = "ACTIVE" | "INACTIVE" | "DRAFT";
 
+/** Rate card (نرخ‌نامه) — not a product listing. */
 export type ServiceOffering = {
   id: number;
-  businessId: number;
+  serviceProfileId?: number;
+  /** @deprecated Prefer serviceProfileId */
+  businessId?: number;
   category: ServiceCategoryPhase0;
   categoryMeta?: {
     id: string;
@@ -93,21 +111,11 @@ export type ServiceOffering = {
   };
   title: string;
   description?: string | null;
-  modes?: string[];
   status: ServiceOfferingStatus | string;
   isAvailable?: boolean;
   pricingBasis?: ServicePricingBasis | string | null;
   priceRate?: string | number | null;
-  /** @deprecated prefer priceRate */
-  priceAmount?: string | number | null;
   currency?: string | null;
-  provinceId?: number | null;
-  cityId?: number | null;
-  provinceName?: string | null;
-  cityName?: string | null;
-  latitude?: number | string | null;
-  longitude?: number | string | null;
-  address?: string | null;
   specialtyJson?: Record<string, unknown> | null;
   coverPath?: string | null;
   coverUrl?: string | null;
@@ -115,17 +123,18 @@ export type ServiceOffering = {
     coverUrl?: string | null;
     gallery?: Array<{ path: string; url: string }>;
   };
-  business?: {
+  provider?: {
     id: number;
     name?: string | null;
     slug?: string | null;
     logoUrl?: string | null;
   } | null;
-  presence?: {
-    status?: string;
-    latitude?: number;
-    longitude?: number;
-    updatedAt?: string;
+  /** @deprecated Prefer provider */
+  business?: {
+    id: number;
+    name?: string | null;
+    slug?: string | null;
+    logoUrl?: string | null;
   } | null;
   createdAt?: string;
   updatedAt?: string;
@@ -133,7 +142,9 @@ export type ServiceOffering = {
 
 export type ServiceMarker = {
   id: number;
+  serviceProfileId?: number;
   offeringId?: number | null;
+  /** @deprecated Prefer serviceProfileId */
   businessId?: number;
   title: string;
   category: ServiceCategoryPhase0;
@@ -141,11 +152,12 @@ export type ServiceMarker = {
   latitude: number;
   longitude: number;
   priceRate?: string | number | null;
-  /** @deprecated prefer priceRate */
-  priceAmount?: string | number | null;
   pricingBasis?: string | null;
   distanceKm?: number | null;
   coverUrl?: string | null;
+  name?: string | null;
+  slug?: string | null;
+  logoUrl?: string | null;
   businessName?: string | null;
   business?: {
     name?: string | null;
@@ -168,44 +180,141 @@ export type ServiceMarkersResponse = {
   markers: ServiceMarker[];
 };
 
+export type ServiceRequestKind = "OPEN_REQUEST" | "DIRECT_INQUIRY";
+
+export type ServiceAvailabilitySlotStatus =
+  | "FREE"
+  | "HELD"
+  | "BOOKED"
+  | "BLOCKED";
+
+export type ServiceOutageStatus = "ACTIVE" | "RESOLVED" | "CANCELLED";
+
+export type ServiceAvailabilitySlot = {
+  id: number;
+  serviceProfileId: number;
+  /** @deprecated Prefer serviceProfileId */
+  businessId?: number;
+  startsAt: string;
+  endsAt: string;
+  status: ServiceAvailabilitySlotStatus;
+  heldByQuoteId?: number | null;
+  bookedByRequestId?: number | null;
+  outageId?: number | null;
+  note?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type ServiceEquipmentOutage = {
+  id: number;
+  serviceProfileId: number;
+  /** @deprecated Prefer serviceProfileId */
+  businessId?: number;
+  startsAt: string;
+  endsAt: string;
+  status: ServiceOutageStatus;
+  reason?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  delayedJobIds?: number[];
+};
+
 export type ServiceProviderPublic = {
   id: number;
+  serviceProfileId?: number;
   slug: string;
+  kind?: "SERVICE";
   name: string;
   displayName?: string | null;
   description?: string | null;
+  trustLevel?: number;
   categories?: ServiceCategoryPhase0[];
   categoryMeta?: Array<{
     id: string;
     slug: string;
     labelFa: string;
+    locationPolicy?: string;
+    supportsLivePresence?: boolean;
   }>;
+  specialtyPayload?: Record<string, unknown> | null;
+  coverageProvinceIds?: number[];
+  coverageNationwide?: boolean;
+  coverageNotes?: string | null;
+  defaultServiceRadiusKm?: number | null;
+  yearsOfExperience?: number | null;
+  interestTags?: string[];
+  contactPhone?: string | null;
+  whatsappPhone?: string | null;
+  websiteUrl?: string | null;
+  instagramUrl?: string | null;
+  telegramUrl?: string | null;
+  address?: string | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
+  logoPath?: string | null;
+  coverPath?: string | null;
   logoUrl?: string | null;
   coverUrl?: string | null;
+  galleryPaths?: string[];
+  media?: {
+    logoUrl?: string | null;
+    coverUrl?: string | null;
+    gallery?: Array<{ path: string; url: string }>;
+    galleryUrls?: string[];
+    videoPublicId?: string | null;
+    video?: {
+      publicId: string;
+      title?: string | null;
+      status?: string;
+      playerUrl?: string | null;
+      hlsUrl?: string | null;
+      mp4Url?: string | null;
+      thumbnailUrl?: string | null;
+      durationSec?: number | null;
+    } | null;
+  };
   cityName?: string | null;
   provinceName?: string | null;
   locationLabel?: string | null;
   presenceSharingEnabled?: boolean;
+  publishedAt?: string | null;
+  freeWindows?: ServiceAvailabilitySlot[];
+  outages?: ServiceEquipmentOutage[];
+  activeOutage?: ServiceEquipmentOutage | null;
   offerings?: ServiceOffering[];
 };
 
+export type ServicePublicAvailability = {
+  serviceProfileId: number;
+  data: ServiceAvailabilitySlot[];
+  outages?: ServiceEquipmentOutage[];
+  activeOutage?: ServiceEquipmentOutage | null;
+};
+
+/** @deprecated Prefer ServiceRequestKind */
 export type ServiceRequestVisibility = "OPEN" | "DIRECT";
+
 export type ServiceRequestStatus =
   | "DRAFT"
   | "PENDING_ADMIN"
   | "OPEN"
   | "QUOTED"
   | "ACCEPTED"
+  | "DELAYED"
   | "IN_PROGRESS"
   | "COMPLETED"
   | "CANCELLED"
   | "EXPIRED";
+
 export type ServiceQuoteStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
 
 export type ServiceJobQuote = {
   id: number;
   requestId: number;
-  businessId: number;
+  serviceProfileId?: number;
+  /** @deprecated Prefer serviceProfileId */
+  businessId?: number;
   offeringId?: number | null;
   price: string | number;
   pricingBasis?: ServicePricingBasis | string | null;
@@ -215,12 +324,19 @@ export type ServiceJobQuote = {
   specialtyJson?: Record<string, unknown> | null;
   proposedWindowFrom?: string | null;
   proposedWindowTo?: string | null;
+  availabilitySlotId?: number | null;
   includesOperator?: boolean | null;
   acceptedAt?: string | null;
   rejectedAt?: string | null;
   withdrawnAt?: string | null;
   createdAt: string;
   updatedAt?: string;
+  provider?: {
+    id: number;
+    name?: string | null;
+    slug?: string | null;
+    logoUrl?: string | null;
+  } | null;
   business?: {
     id: number;
     name?: string | null;
@@ -235,9 +351,14 @@ export type ServiceJobRequest = {
   publicId?: string;
   requesterUserId: number;
   category: ServiceCategoryPhase0 | string;
-  visibility: ServiceRequestVisibility;
+  kind?: ServiceRequestKind;
+  /** @deprecated Prefer kind — OPEN_REQUEST→OPEN · DIRECT_INQUIRY→DIRECT */
+  visibility?: ServiceRequestVisibility;
+  targetServiceProfileId?: number | null;
+  /** @deprecated Prefer targetServiceProfileId */
   targetBusinessId?: number | null;
   targetOfferingId?: number | null;
+  acceptedServiceProfileId?: number | null;
   title: string;
   description?: string | null;
   provinceId?: number | null;
@@ -250,6 +371,7 @@ export type ServiceJobRequest = {
   jobAddress?: string | null;
   windowFrom?: string | null;
   windowTo?: string | null;
+  windowFlexible?: boolean;
   areaHectare?: number | string | null;
   estimatedDurationHours?: number | string | null;
   preferredPricingBasis?: ServicePricingBasis | string | null;
@@ -258,12 +380,17 @@ export type ServiceJobRequest = {
   status: ServiceRequestStatus;
   approvalStatus?: string | null;
   acceptedQuoteId?: number | null;
+  bookedSlotId?: number | null;
   deadlineAt?: string | null;
   expiresAt?: string | null;
   startedAt?: string | null;
   completedAt?: string | null;
   cancelledAt?: string | null;
   cancelReason?: string | null;
+  delayedAt?: string | null;
+  delayNote?: string | null;
+  proposedRescheduleFrom?: string | null;
+  proposedRescheduleTo?: string | null;
   quoteCount?: number | null;
   requesterUnread?: boolean;
   providerUnread?: boolean;
@@ -274,6 +401,20 @@ export type ServiceJobRequest = {
   conversationPublicId?: string | null;
 };
 
+export const resolveServiceRequestKind = (
+  row: Pick<ServiceJobRequest, "kind" | "visibility">,
+): ServiceRequestKind => {
+  if (row.kind === "OPEN_REQUEST" || row.kind === "DIRECT_INQUIRY") return row.kind;
+  if (row.visibility === "DIRECT") return "DIRECT_INQUIRY";
+  return "OPEN_REQUEST";
+};
+
+export const SERVICE_REQUEST_KIND_LABELS: Record<ServiceRequestKind, string> = {
+  OPEN_REQUEST: "درخواست عمومی",
+  DIRECT_INQUIRY: "استعلام مستقیم",
+};
+
+/** @deprecated Prefer SERVICE_REQUEST_KIND_LABELS */
 export const SERVICE_REQUEST_VISIBILITY_LABELS: Record<ServiceRequestVisibility, string> = {
   OPEN: "عمومی",
   DIRECT: "مستقیم",
@@ -285,6 +426,7 @@ export const SERVICE_REQUEST_STATUS_LABELS: Record<ServiceRequestStatus, string>
   OPEN: "باز",
   QUOTED: "پیشنهاد دارد",
   ACCEPTED: "پذیرفته‌شده",
+  DELAYED: "تأخیریافته",
   IN_PROGRESS: "در حال انجام",
   COMPLETED: "تکمیل‌شده",
   CANCELLED: "لغو شده",
@@ -297,5 +439,56 @@ export const SERVICE_QUOTE_STATUS_LABELS: Record<ServiceQuoteStatus, string> = {
   REJECTED: "رد شده",
   WITHDRAWN: "پس گرفته‌شده",
 };
+
+export const SERVICE_SLOT_STATUS_LABELS: Record<ServiceAvailabilitySlotStatus, string> = {
+  FREE: "آزاد",
+  HELD: "نگه‌داشته",
+  BOOKED: "رزرو شده",
+  BLOCKED: "مسدود",
+};
+
+export const SERVICE_OUTAGE_STATUS_LABELS: Record<ServiceOutageStatus, string> = {
+  ACTIVE: "فعال",
+  RESOLVED: "رفع‌شده",
+  CANCELLED: "لغو شده",
+};
+
+export const formatServiceDateTime = (iso?: string | null) => {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleString("fa-IR-u-ca-persian", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+export const formatServiceDate = (iso?: string | null) => {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString("fa-IR-u-ca-persian", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+};
+
+export const formatServiceWindow = (from?: string | null, to?: string | null) => {
+  const a = formatServiceDateTime(from);
+  const b = formatServiceDateTime(to);
+  if (a && b) return `${a} تا ${b}`;
+  return a ?? b ?? null;
+};
+
+export type CalendarDayState =
+  | "FREE"
+  | "BOOKED"
+  | "BLOCKED"
+  | "OUTAGE"
+  | "UNSET";
 
 export type { ApiResponse, PaginatedPayload };

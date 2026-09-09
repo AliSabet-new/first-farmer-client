@@ -1,18 +1,17 @@
 import { z } from "zod";
 
 import { normalizeIranPhone } from "@/lib/phone";
-import type { ServiceCategoryPhase0 } from "@/features/service-providers/service-category.registry";
 import {
   COMBINE_CROPS,
   DRONE_OPERATION_TYPES,
   LAB_TEST_MENU,
 } from "@/features/service-providers/apply/service-provider-apply.constants";
-import { serviceCategoriesRequireHomeCity } from "@/features/service-providers/service-category.registry";
+import type { ServiceCategoryPhase0 } from "@/features/service-providers/service-category.registry";
 
 export const SERVICE_PROVIDER_APPLY_STEPS = [
   { id: "intro", label: "معرفی خدمات‌دهنده" },
-  { id: "category", label: "تخصص و دسته" },
-  { id: "coverage", label: "محدوده خدمت" },
+  { id: "activity", label: "تخصص و پوشش" },
+  { id: "contacts", label: "محل فعالیت" },
   { id: "media", label: "تصاویر" },
   { id: "review", label: "بازبینی و ارسال" },
 ] as const;
@@ -24,10 +23,6 @@ const DRONE_OP_SET = new Set<string>(DRONE_OPERATION_TYPES);
 const COMBINE_CROP_SET = new Set<string>(COMBINE_CROPS);
 const LAB_TEST_SET = new Set<string>(LAB_TEST_MENU);
 
-const optionalUrl = z.string().trim().max(512).optional().or(z.literal(""));
-
-const optionalPhone = z.string().trim().max(20).optional().or(z.literal(""));
-
 export const serviceProviderApplySchema = z
   .object({
     displayName: z
@@ -35,7 +30,11 @@ export const serviceProviderApplySchema = z
       .trim()
       .min(3, "نام نمایشی باید حداقل ۳ کاراکتر باشد")
       .max(200),
-    description: z.string().max(2000).optional(),
+    description: z
+      .string()
+      .trim()
+      .min(40, "معرفی باید حداقل ۴۰ کاراکتر باشد")
+      .max(2000),
     contactPhone: z
       .string()
       .trim()
@@ -48,67 +47,29 @@ export const serviceProviderApplySchema = z
           .min(11)
           .max(13),
       ),
-    whatsappPhone: optionalPhone,
-    instagramUrl: optionalUrl,
-    telegramUrl: optionalUrl,
-    websiteUrl: optionalUrl,
-    provinceId: z.number().int().min(0),
-    cityId: z.number().int().min(0),
-    addressLine: z.string().trim().max(500).optional(),
+    addressLine: z
+      .string()
+      .trim()
+      .min(5, "آدرس دقیق محل فعالیت را وارد کنید")
+      .max(500),
     latitude: z.number().min(-90).max(90).optional(),
     longitude: z.number().min(-180).max(180).optional(),
-    yearsOfExperience: z.string().optional(),
-    interestTags: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
-
-    /** DRONE specialty */
+    yearsOfExperience: z.string().trim().optional().default(""),
     droneOperationTypes: z.array(z.string()).default([]),
-    dronePayloadKg: z.string().optional(),
-    droneTankLiters: z.string().optional(),
     droneFleetCount: z.string().optional(),
     droneModel: z.string().trim().max(120).optional(),
-    droneCertificationsNotes: z.string().max(1000).optional(),
-
-    /** COMBINE specialty */
-    combineHeaderWidthM: z.string().optional(),
     combineCrops: z.array(z.string()).default([]),
     combineFleetCount: z.string().optional(),
     combineIncludesOperator: z.boolean().default(true),
-    combineHarvestSeasonNotes: z.string().max(1000).optional(),
-
-    /** LAB specialty */
     labTestMenu: z.array(z.string()).default([]),
     labTurnaroundDays: z.string().optional(),
-    labSampleDropoff: z.boolean().default(false),
-    labSamplePickup: z.boolean().default(false),
-    labHoursNotes: z.string().trim().max(500).optional(),
-    labAccreditationNotes: z.string().trim().max(1000).optional(),
-
     coverageProvinceIds: z.array(z.number().int().positive()).default([]),
     coverageNationwide: z.boolean().default(false),
     coverageNotes: z.string().trim().max(2000).optional(),
     defaultServiceRadiusKm: z.string().optional(),
-    presenceSharingEnabled: z.boolean().default(false),
     termsAccepted: z.boolean(),
   })
   .superRefine((data, ctx) => {
-    const hasLatitude = data.latitude != null;
-    const hasLongitude = data.longitude != null;
-    if (hasLatitude !== hasLongitude) {
-      ctx.addIssue({
-        code: "custom",
-        message: "عرض و طول جغرافیایی باید با هم ثبت شوند.",
-        path: ["latitude"],
-      });
-    }
-
-    if (!data.coverageNationwide && data.coverageProvinceIds.length === 0) {
-      ctx.addIssue({
-        code: "custom",
-        message: "حداقل یک استان تحت پوشش را انتخاب کنید",
-        path: ["coverageProvinceIds"],
-      });
-    }
-
     if (!data.termsAccepted) {
       ctx.addIssue({
         code: "custom",
@@ -122,7 +83,7 @@ export type ServiceProviderApplyFormValues = z.infer<
   typeof serviceProviderApplySchema
 >;
 
-const optionalPositiveIntString = (
+const optionalPositiveInt = (
   raw: string | undefined,
   path: string,
   ctx: z.RefinementCtx,
@@ -144,21 +105,12 @@ export const createServiceProviderApplySchema = (
   category: ServiceCategoryPhase0,
 ) =>
   serviceProviderApplySchema.superRefine((data, ctx) => {
-    if (serviceCategoriesRequireHomeCity([category])) {
-      if (!data.provinceId || data.provinceId < 1) {
-        ctx.addIssue({
-          code: "custom",
-          message: "استان را انتخاب کنید",
-          path: ["provinceId"],
-        });
-      }
-      if (!data.cityId || data.cityId < 1) {
-        ctx.addIssue({
-          code: "custom",
-          message: "شهر را انتخاب کنید",
-          path: ["cityId"],
-        });
-      }
+    if (data.latitude == null || data.longitude == null) {
+      ctx.addIssue({
+        code: "custom",
+        message: "موقعیت روی نقشه الزامی است",
+        path: ["latitude"],
+      });
     }
 
     if (category === "DRONE") {
@@ -177,12 +129,7 @@ export const createServiceProviderApplySchema = (
           path: ["droneOperationTypes"],
         });
       }
-      optionalPositiveIntString(
-        data.droneFleetCount,
-        "droneFleetCount",
-        ctx,
-        "تعداد پهپاد",
-      );
+      optionalPositiveInt(data.droneFleetCount, "droneFleetCount", ctx, "تعداد پهپاد");
     }
 
     if (category === "COMBINE") {
@@ -201,7 +148,7 @@ export const createServiceProviderApplySchema = (
           path: ["combineCrops"],
         });
       }
-      optionalPositiveIntString(
+      optionalPositiveInt(
         data.combineFleetCount,
         "combineFleetCount",
         ctx,
@@ -225,6 +172,18 @@ export const createServiceProviderApplySchema = (
       }
     }
 
+    const yearsRaw = data.yearsOfExperience?.trim();
+    if (yearsRaw) {
+      const years = Number(yearsRaw);
+      if (!Number.isFinite(years) || years < 0 || years > 80) {
+        ctx.addIssue({
+          code: "custom",
+          message: "سابقه کار باید بین ۰ تا ۸۰ سال باشد",
+          path: ["yearsOfExperience"],
+        });
+      }
+    }
+
     const radiusRaw = data.defaultServiceRadiusKm?.trim();
     if (radiusRaw) {
       const radius = Number(radiusRaw);
@@ -242,48 +201,23 @@ export const SERVICE_PROVIDER_APPLY_STEP_FIELDS: Record<
   Exclude<ServiceProviderApplyStepId, "review">,
   (keyof ServiceProviderApplyFormValues)[]
 > = {
-  intro: [
-    "displayName",
-    "description",
-    "provinceId",
-    "cityId",
-    "contactPhone",
-    "whatsappPhone",
-    "instagramUrl",
-    "telegramUrl",
-    "websiteUrl",
-    "addressLine",
-    "latitude",
-    "longitude",
-  ],
-  category: [
+  intro: ["displayName", "description", "contactPhone"],
+  activity: [
     "yearsOfExperience",
-    "interestTags",
     "droneOperationTypes",
-    "dronePayloadKg",
-    "droneTankLiters",
     "droneFleetCount",
     "droneModel",
-    "droneCertificationsNotes",
-    "combineHeaderWidthM",
     "combineCrops",
     "combineFleetCount",
     "combineIncludesOperator",
-    "combineHarvestSeasonNotes",
     "labTestMenu",
     "labTurnaroundDays",
-    "labSampleDropoff",
-    "labSamplePickup",
-    "labHoursNotes",
-    "labAccreditationNotes",
-  ],
-  coverage: [
     "coverageProvinceIds",
     "coverageNationwide",
     "coverageNotes",
     "defaultServiceRadiusKm",
-    "presenceSharingEnabled",
   ],
+  contacts: ["addressLine", "latitude", "longitude"],
   media: [],
 };
 
@@ -292,27 +226,30 @@ const isPhoneReady = (phone: string | undefined) => {
   return digits.length >= 10 && digits.length <= 13;
 };
 
-/** Soft readiness check used to enable/disable Continue — mirrors required fields per step. */
 export const isServiceProviderApplyStepReady = (
   stepId: ServiceProviderApplyStepId,
   values: ServiceProviderApplyFormValues,
   category: ServiceCategoryPhase0,
 ) => {
-  const requiresHomeCity = serviceCategoriesRequireHomeCity([category]);
   switch (stepId) {
     case "intro":
       return (
         values.displayName.trim().length >= 3 &&
-        isPhoneReady(values.contactPhone) &&
-        (!requiresHomeCity || (values.provinceId > 0 && values.cityId > 0))
+        (values.description?.trim().length ?? 0) >= 40 &&
+        isPhoneReady(values.contactPhone)
       );
-    case "category":
+    case "activity": {
       if (category === "DRONE") return values.droneOperationTypes.length > 0;
       if (category === "COMBINE") return values.combineCrops.length > 0;
       if (category === "LAB") return values.labTestMenu.length > 0;
       return false;
-    case "coverage":
-      return values.coverageNationwide || values.coverageProvinceIds.length > 0;
+    }
+    case "contacts":
+      return (
+        (values.addressLine?.trim().length ?? 0) >= 5 &&
+        values.latitude != null &&
+        values.longitude != null
+      );
     case "media":
       return true;
     case "review":
@@ -330,31 +267,20 @@ export const buildSpecialtyPayload = (
     return {
       schemaId: "drone_v1",
       operationTypes: values.droneOperationTypes,
-      payloadKg: values.dronePayloadKg?.trim()
-        ? Number(values.dronePayloadKg)
-        : null,
-      tankLiters: values.droneTankLiters?.trim()
-        ? Number(values.droneTankLiters)
-        : null,
       fleetCount: values.droneFleetCount?.trim()
         ? Number(values.droneFleetCount)
         : null,
       model: values.droneModel?.trim() || null,
-      certificationsNotes: values.droneCertificationsNotes?.trim() || null,
     };
   }
   if (category === "COMBINE") {
     return {
       schemaId: "combine_v1",
-      headerWidthM: values.combineHeaderWidthM?.trim()
-        ? Number(values.combineHeaderWidthM)
-        : null,
       crops: values.combineCrops,
       fleetCount: values.combineFleetCount?.trim()
         ? Number(values.combineFleetCount)
         : null,
       includesOperator: Boolean(values.combineIncludesOperator),
-      harvestSeasonNotes: values.combineHarvestSeasonNotes?.trim() || null,
     };
   }
   return {
@@ -363,9 +289,5 @@ export const buildSpecialtyPayload = (
     turnaroundDays: values.labTurnaroundDays?.trim()
       ? Number(values.labTurnaroundDays)
       : null,
-    sampleDropoff: Boolean(values.labSampleDropoff),
-    samplePickup: Boolean(values.labSamplePickup),
-    hoursNotes: values.labHoursNotes?.trim() || null,
-    accreditationNotes: values.labAccreditationNotes?.trim() || null,
   };
 };

@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 
-import { serviceJobsPath } from "@/features/service-providers/service-providers.routes";
+import { profileRequestsPath } from "@/features/marketplace/marketplace-urls.utils";
 
-/** Legacy notification deep-link → jobs inbox */
+/** Legacy notification deep-link → unified requests hub (خدمت). */
 export default function ProfileServiceRequestsRedirectPage() {
-  redirect(serviceJobsPath("mine"));
+  redirect(profileRequestsPath({ domain: "service" }));
 }

@@ -18,16 +18,16 @@ import type { ServiceKindPayload } from "@/features/service-providers/types";
 
 export type CreateServiceApplicationPayload = {
   displayName: string;
-  description?: string;
+  description: string;
   contactPhone: string;
   websiteUrl?: string;
   instagramUrl?: string;
   telegramUrl?: string;
   whatsappPhone?: string;
-  cityId?: number;
-  address?: string;
-  latitude?: number;
-  longitude?: number;
+  cityId?: number | null;
+  address: string;
+  latitude: number;
+  longitude: number;
   kindPayload: ServiceKindPayload;
   termsAccepted?: boolean;
   gallery?: File[];
@@ -41,7 +41,7 @@ const submitApplication = async (id: number, termsAccepted = true) => {
   const response = await api.post<
     ApiResponse<SupplierApplication>,
     { termsAccepted: boolean }
-  >(`/business-applications/${id}/submit`, {
+  >(`/service-applications/${id}/submit`, {
     body: { termsAccepted },
   });
   return response.data;
@@ -52,9 +52,8 @@ const appendServiceApplicationFields = (
   formData: FormData,
   payload: Omit<CreateServiceApplicationPayload, "gallery" | "logo" | "cover">,
 ) => {
-  formData.append("kind", "SERVICE");
   formData.append("displayName", payload.displayName);
-  if (payload.description) formData.append("description", payload.description);
+  formData.append("description", payload.description);
   formData.append("contactPhone", normalizeIranPhone(payload.contactPhone));
   const websiteUrl = toWebsiteUrl(payload.websiteUrl);
   const instagramUrl = toInstagramUrl(payload.instagramUrl);
@@ -70,7 +69,7 @@ const appendServiceApplicationFields = (
       formData.append("whatsappPhone", whatsapp);
     }
   }
-  if (payload.address) formData.append("address", payload.address);
+  formData.append("address", payload.address);
   if (payload.cityId != null && payload.cityId > 0) {
     formData.append("cityId", String(payload.cityId));
   }
@@ -94,7 +93,7 @@ export const useCreateServiceApplication = () => {
       appendSupplierMediaFiles(formData, payload);
 
       const created = await apiForm.post<ApiResponse<SupplierApplication>>(
-        "/business-applications",
+        "/service-applications",
         { body: formData },
       );
       const application = created.data;
@@ -130,7 +129,7 @@ export const useUpdateServiceApplication = () => {
       appendSupplierMediaFiles(formData, rest);
 
       const updated = await apiForm.patch<ApiResponse<SupplierApplication>>(
-        `/business-applications/${applicationId}`,
+        `/service-applications/${applicationId}`,
         { body: formData },
       );
       const application = updated.data;
