@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api-client";
 import type { ApiResponse, PaginatedPayload } from "@/features/businesses/types";
 import type { ServiceCategoryPhase0 } from "@/features/service-providers/service-category.registry";
+import { serviceProviderKeys } from "@/features/service-providers/api/use-service-providers.api";
 import type {
   ServiceJobQuote,
   ServiceJobRequest,
@@ -56,6 +57,11 @@ export type CreateServiceQuotePayload = {
 
 const invalidateJobs = (queryClient: ReturnType<typeof useQueryClient>) => {
   void queryClient.invalidateQueries({ queryKey: serviceJobKeys.all });
+};
+
+const invalidateCalendar = (queryClient: ReturnType<typeof useQueryClient>) => {
+  void queryClient.invalidateQueries({ queryKey: ["service-calendar"] });
+  void queryClient.invalidateQueries({ queryKey: serviceProviderKeys.all });
 };
 
 export const useServiceJobs = (
@@ -166,7 +172,7 @@ export const useCreateServiceQuote = () => {
       void queryClient.invalidateQueries({
         queryKey: serviceJobKeys.detail(variables.jobId),
       });
-      void queryClient.invalidateQueries({ queryKey: ["service-calendar"] });
+      invalidateCalendar(queryClient);
       toast.success("پیشنهاد قیمت ثبت شد");
     },
     onError: (error: Error) => {
@@ -189,6 +195,7 @@ export const useAcceptServiceQuote = () => {
       void queryClient.invalidateQueries({
         queryKey: serviceJobKeys.detail(variables.jobId),
       });
+      invalidateCalendar(queryClient);
       toast.success("پیشنهاد قیمت پذیرفته شد");
     },
     onError: (error: Error) => {
@@ -211,6 +218,7 @@ export const useRejectServiceQuote = () => {
       void queryClient.invalidateQueries({
         queryKey: serviceJobKeys.detail(variables.jobId),
       });
+      invalidateCalendar(queryClient);
       toast.success("پیشنهاد قیمت رد شد");
     },
     onError: (error: Error) => {
@@ -233,6 +241,7 @@ export const useWithdrawServiceQuote = () => {
       void queryClient.invalidateQueries({
         queryKey: serviceJobKeys.detail(variables.jobId),
       });
+      invalidateCalendar(queryClient);
       toast.success("پیشنهاد قیمت پس گرفته شد");
     },
     onError: (error: Error) => {
@@ -264,6 +273,7 @@ export const usePatchServiceJobStatus = () => {
       void queryClient.invalidateQueries({
         queryKey: serviceJobKeys.detail(variables.jobId),
       });
+      invalidateCalendar(queryClient);
       toast.success(
         variables.status === "CANCELLED"
           ? "درخواست خدمت لغو شد"
@@ -299,6 +309,7 @@ export const useProposeServiceReschedule = () => {
       void queryClient.invalidateQueries({
         queryKey: serviceJobKeys.detail(variables.jobId),
       });
+      invalidateCalendar(queryClient);
       toast.success("زمان جایگزین پیشنهاد شد");
     },
     onError: (error: Error) => {
@@ -335,6 +346,7 @@ export const useConfirmServiceReschedule = () => {
       void queryClient.invalidateQueries({
         queryKey: serviceJobKeys.detail(variables.jobId),
       });
+      invalidateCalendar(queryClient);
       toast.success("زمان جدید تأیید شد");
     },
     onError: (error: Error) => {

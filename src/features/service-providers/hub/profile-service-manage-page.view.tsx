@@ -139,17 +139,29 @@ export const ProfileServiceManagePageView = () => {
 
   const openRequests = visibleInbox(filterByCategory(openRequestsQuery.data ?? []));
   const inquiries = visibleInbox(filterByCategory(inquiriesQuery.data ?? []));
+  const myProfileId =
+    (service as { serviceProfileId?: number; id?: number; businessId?: number } | null)
+      ?.serviceProfileId ??
+    service?.id ??
+    (service as { businessId?: number } | null)?.businessId ??
+    null;
+  const isMine = (row: ServiceJobRequest) => {
+    if (myProfileId == null) return false;
+    const target = row.targetServiceProfileId ?? row.targetBusinessId ?? null;
+    const accepted = row.acceptedServiceProfileId ?? null;
+    return target === myProfileId || accepted === myProfileId;
+  };
   const actionableOpen = openRequests.filter((row) =>
     ACTIONABLE_JOB_STATUSES.has(row.status),
   );
   const actionableInquiries = inquiries.filter((row) =>
     ACTIONABLE_JOB_STATUSES.has(row.status),
   );
-  const activeOpenWork = openRequests.filter((row) =>
-    ACTIVE_WORK_STATUSES.has(row.status),
+  const activeOpenWork = openRequests.filter(
+    (row) => ACTIVE_WORK_STATUSES.has(row.status) && isMine(row),
   );
-  const activeInquiryWork = inquiries.filter((row) =>
-    ACTIVE_WORK_STATUSES.has(row.status),
+  const activeInquiryWork = inquiries.filter(
+    (row) => ACTIVE_WORK_STATUSES.has(row.status) && isMine(row),
   );
 
   const tabCounts = {

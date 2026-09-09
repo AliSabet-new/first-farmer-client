@@ -17,7 +17,6 @@ import {
   buildCalendarDayStateMap,
   buildMonthCells,
   compareYmd,
-  dayHasFreeCapacity,
   formatJalaliYmdShort,
   isYmdInRange,
   shiftJalaliMonth,
@@ -113,7 +112,7 @@ export const ServiceAvailabilityCalendar = ({
 
   const canSelectDay = (day: JalaliYmd, state: CalendarDayState) => {
     if (mode === "owner-edit") return true;
-    if (requireFree) return dayHasFreeCapacity(day, slots, outages);
+    if (requireFree) return state === "FREE";
     if (mode === "display" || mode === "range-pick") return true;
     return state === "FREE";
   };

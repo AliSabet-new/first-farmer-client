@@ -171,29 +171,26 @@ export const dayStateForDate = (
   return buildCalendarDayStateMap(slots, outages).get(ymdKey(ymd)) ?? "UNSET";
 };
 
-/** True when the day has FREE capacity and is not covered by an active outage. */
+/** True when the day's *effective* paint is FREE (not HELD/BOOKED/BLOCKED/OUTAGE). */
 export const dayHasFreeCapacity = (
   ymd: JalaliYmd,
   slots: ServiceAvailabilitySlot[],
   outages: ServiceEquipmentOutage[] = [],
 ) => {
-  for (const outage of outages) {
-    if (outage.status !== "ACTIVE") continue;
-    if (
-      jalaliDaysCoveredByRange(outage.startsAt, outage.endsAt).some(
-        (day) => compareYmd(day, ymd) === 0,
-      )
-    ) {
-      return false;
-    }
-  }
+  return dayStateForDate(ymd, slots, outages) === "FREE";
+};
 
-  return slots.some((slot) => {
-    if (slot.status !== "FREE") return false;
-    return jalaliDaysCoveredByRange(slot.startsAt, slot.endsAt).some(
-      (day) => compareYmd(day, ymd) === 0,
-    );
-  });
+/** Every day in [from, to] inclusive is effectively FREE (bid-able). */
+export const rangeIsEffectivelyFree = (
+  from: JalaliYmd,
+  to: JalaliYmd,
+  slots: ServiceAvailabilitySlot[],
+  outages: ServiceEquipmentOutage[] = [],
+) => {
+  const map = buildCalendarDayStateMap(slots, outages);
+  return eachYmdInRange(from, to).every(
+    (day) => (map.get(ymdKey(day)) ?? "UNSET") === "FREE",
+  );
 };
 
 export const buildMonthCells = (year: number, month: number) => {

@@ -145,6 +145,8 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
     <div className="space-y-3">
       <p className="px-0.5 text-[12px] leading-6 text-muted-foreground">
         یک روز را بزنید. روز دوم را بزنید تا بازه شود. بعد آزاد، مسدود یا خرابی.
+        روزهای آزاد مثل روزهای خالی دیده می‌شوند — برای پیشنهاد قیمت باید «آزاد»
+        را بزنید.
       </p>
 
       <ServiceAvailabilityCalendar

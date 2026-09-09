@@ -36,6 +36,7 @@ import { ServiceAvailabilityCalendar } from "@/features/service-providers/compon
 import {
   jalaliDayEndExclusiveIso,
   jalaliDayStartIso,
+  rangeIsEffectivelyFree,
   type JalaliYmd,
 } from "@/features/service-providers/components/service-calendar.utils";
 import {
@@ -229,8 +230,17 @@ export const ServiceJobDetailPageView = ({
     !isOwner &&
     serviceActive &&
     (request.status === "OPEN" || request.status === "QUOTED") &&
-    !myPendingQuote;
+    !myPendingQuote &&
+    (kind !== "DIRECT_INQUIRY" ||
+      (myServiceProfileId != null && targetProfileId === myServiceProfileId)) &&
+    (hub?.service?.categories == null ||
+      !Array.isArray(hub.service.categories) ||
+      hub.service.categories.includes(request.category as never));
   const quoteNeedsFreeDays = canQuote && !slotsQuery.isLoading && !hasFreeWindows;
+  const quoteRangeInvalid =
+    canQuote &&
+    Boolean(quoteFrom && quoteTo) &&
+    !rangeIsEffectivelyFree(quoteFrom!, quoteTo!, mySlots, myOutages);
   const canStart =
     !isOwner && isAssignedProvider && request.status === "ACCEPTED";
   const canComplete =
@@ -265,6 +275,7 @@ export const ServiceJobDetailPageView = ({
     const price = Number(quotePrice);
     if (!Number.isFinite(price) || price <= 0) return;
     if (!quoteFrom || !quoteTo) return;
+    if (!rangeIsEffectivelyFree(quoteFrom, quoteTo, mySlots, myOutages)) return;
     createQuote.mutate(
       {
         jobId: request.id,
@@ -516,6 +527,11 @@ export const ServiceJobDetailPageView = ({
                 روز آزادی در تقویم ندارید. اول تقویم را آزاد کنید، بعد پیشنهاد بفرستید.
               </p>
             ) : null}
+            {quoteRangeInvalid ? (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900">
+                بازه انتخابی شامل روز مشغول یا مسدود است. فقط روزهای آزاد را انتخاب کنید.
+              </p>
+            ) : null}
             <Input
               type="number"
               inputMode="decimal"
@@ -577,6 +593,7 @@ export const ServiceJobDetailPageView = ({
               disabled={
                 createQuote.isPending ||
                 quoteNeedsFreeDays ||
+                quoteRangeInvalid ||
                 !quotePrice ||
                 !quoteFrom ||
                 !quoteTo
