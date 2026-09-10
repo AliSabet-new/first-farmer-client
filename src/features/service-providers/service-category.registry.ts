@@ -23,6 +23,10 @@ export type ClientServiceCategoryConfig = {
   locationPolicy: ServiceLocationPolicy;
   defaultBrowse: ServiceBrowseMode;
   supportsLivePresence: boolean;
+  /** DRONE/COMBINE need preferred time; LAB is find + price only. */
+  needsScheduling: boolean;
+  /** Short create-flow hint under the category label. */
+  createHintFa: string;
   applyHref: string;
   listHref: string;
   mapHref: string;
@@ -44,6 +48,8 @@ export const SERVICE_CATEGORY_CONFIG: Record<
     locationPolicy: "LIVE",
     defaultBrowse: "map",
     supportsLivePresence: true,
+    needsScheduling: true,
+    createHintFa: "زمان، قیمت و پیدا کردن ارائه‌دهنده — زمان ترجیحی را از تقویم انتخاب کنید",
     applyHref: "/services/drone/apply",
     listHref: "/services/drone",
     mapHref: "/services/drone/map",
@@ -60,6 +66,8 @@ export const SERVICE_CATEGORY_CONFIG: Record<
     locationPolicy: "LIVE",
     defaultBrowse: "map",
     supportsLivePresence: true,
+    needsScheduling: true,
+    createHintFa: "زمان، قیمت و پیدا کردن ارائه‌دهنده — زمان ترجیحی را از تقویم انتخاب کنید",
     applyHref: "/services/combine/apply",
     listHref: "/services/combine",
     mapHref: "/services/combine/map",
@@ -76,12 +84,14 @@ export const SERVICE_CATEGORY_CONFIG: Record<
     locationPolicy: "STATIC",
     defaultBrowse: "list",
     supportsLivePresence: false,
+    needsScheduling: false,
+    createHintFa: "زمان مهم نیست — شرح کار و قیمت کافی است",
     applyHref: "/services/lab/apply",
     listHref: "/services/lab",
     mapHref: "/services/lab/map",
     mapBadgeFa: "نقشه مراکز",
     specialtySchemaId: "lab_v1",
-    iconSrc: "/icons/analytics.png",
+    iconSrc: "/icons/lab.webp",
     enabled: true,
   },
 };

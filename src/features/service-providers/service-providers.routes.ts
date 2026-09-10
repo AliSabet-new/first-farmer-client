@@ -31,15 +31,18 @@ export const serviceOfferingDetailPath = (
   _offeringId?: number,
 ) => serviceListPath(category);
 
-export type ServiceManageTab = "inquiries" | "requests" | "calendar" | "location";
+export type ServiceManageTab = "requests" | "calendar" | "location";
 
 export const serviceManagePath = (
   category: ServiceCategoryPhase0,
-  tab?: ServiceManageTab,
+  tab?: ServiceManageTab | "inquiries",
 ) => {
   const params = new URLSearchParams();
   params.set("category", category);
-  if (tab) params.set("tab", tab);
+  // Legacy "inquiries" tab merged into "requests"
+  const normalized =
+    tab === "inquiries" ? "requests" : tab;
+  if (normalized) params.set("tab", normalized);
   return `${PROFILE_SERVICE_MANAGE_PATH}?${params.toString()}`;
 };
 
@@ -78,7 +81,7 @@ export const serviceJobsPath = (
 ) => {
   // Provider inbox lives only in the service manage dashboard.
   if (tab === "incoming") {
-    return category ? serviceManagePath(category, "inquiries") : PROFILE_SERVICE_PATH;
+    return category ? serviceManagePath(category, "requests") : PROFILE_SERVICE_PATH;
   }
   // Farmer mine list lives in the unified profile requests hub.
   const params = new URLSearchParams();
@@ -100,9 +103,6 @@ export const serviceManageRequestsPath = (category?: ServiceCategoryPhase0) =>
 export const serviceRequestPath = (
   category: ServiceCategoryPhase0,
   opts?: {
-    kind?: ServiceRequestKind;
-    /** @deprecated Prefer kind */
-    visibility?: "OPEN" | "DIRECT";
     targetServiceProfileId?: number | null;
     /** @deprecated Prefer targetServiceProfileId */
     targetBusinessId?: number | null;
@@ -110,19 +110,16 @@ export const serviceRequestPath = (
     title?: string | null;
     windowFrom?: string | null;
     windowTo?: string | null;
+    /** @deprecated Ignored — targeting is optional on one request shape */
+    kind?: ServiceRequestKind;
+    /** @deprecated Ignored */
+    visibility?: "OPEN" | "DIRECT";
   },
 ) => {
   const base = `/services/${SERVICE_CATEGORY_CONFIG[category].slug}/request`;
   const params = new URLSearchParams();
 
   const targetId = opts?.targetServiceProfileId ?? opts?.targetBusinessId ?? null;
-  const kind: ServiceRequestKind =
-    opts?.kind ??
-    (opts?.visibility === "DIRECT" || (targetId != null && targetId > 0)
-      ? "DIRECT_INQUIRY"
-      : "OPEN_REQUEST");
-
-  params.set("kind", kind);
   if (targetId != null && targetId > 0) {
     params.set("serviceProfileId", String(targetId));
   }

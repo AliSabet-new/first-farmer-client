@@ -34,6 +34,7 @@ const LINE_ICONS: Record<LandingShortcutIconKey, LucideIcon> = {
   articles: BookOpen,
   events: Calendar,
   applySupplier: UserPlus,
+  applyServiceProvider: UserPlus,
   applyProductSupplier: Building2,
   applyInputsSupplier: Sprout,
   applyEquipmentSupplier: Wrench,

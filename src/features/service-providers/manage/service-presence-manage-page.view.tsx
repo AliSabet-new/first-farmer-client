@@ -28,6 +28,11 @@ import {
   SERVICE_PROVIDERS_HUB_PATH,
   serviceManagePath,
 } from "@/features/service-providers/service-providers.routes";
+import {
+  SERVICE_PRESENCE_STATUS_HINTS,
+  SERVICE_PRESENCE_STATUS_LABELS,
+  type ServicePresenceStatus,
+} from "@/features/service-providers/types";
 import { acquireBestPosition } from "@/features/map/map-geolocation";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
@@ -36,27 +41,25 @@ import { withReturnQuery } from "@/lib/auth-intent.utils";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
-type PresenceStatus = "AVAILABLE" | "BUSY" | "OFFLINE";
-
 const STATUS_OPTIONS: Array<{
-  id: PresenceStatus;
+  id: ServicePresenceStatus;
   label: string;
   hint: string;
 }> = [
   {
     id: "AVAILABLE",
-    label: "آزاد برای کار",
-    hint: "روی نقشه برای استخدام دیده می‌شوید",
+    label: SERVICE_PRESENCE_STATUS_LABELS.AVAILABLE,
+    hint: SERVICE_PRESENCE_STATUS_HINTS.AVAILABLE,
   },
   {
     id: "BUSY",
-    label: "مشغول",
-    hint: "در حال کار — از نقشه استخدام مخفی",
+    label: SERVICE_PRESENCE_STATUS_LABELS.BUSY,
+    hint: SERVICE_PRESENCE_STATUS_HINTS.BUSY,
   },
   {
     id: "OFFLINE",
-    label: "آفلاین",
-    hint: "روی نقشه دیده نمی‌شوید",
+    label: SERVICE_PRESENCE_STATUS_LABELS.OFFLINE,
+    hint: SERVICE_PRESENCE_STATUS_HINTS.OFFLINE,
   },
 ];
 
@@ -95,7 +98,7 @@ export const ServicePresenceManagePageView = () => {
 
   const [sharingEnabled, setSharingEnabled] = useState(false);
   const [selectedStatus, setSelectedStatus] =
-    useState<PresenceStatus>("AVAILABLE");
+    useState<ServicePresenceStatus>("AVAILABLE");
   const [hasStoredPin, setHasStoredPin] = useState(false);
 
   useEffect(() => {
@@ -131,7 +134,7 @@ export const ServicePresenceManagePageView = () => {
     }
   };
 
-  const setStatus = async (status: PresenceStatus) => {
+  const setStatus = async (status: ServicePresenceStatus) => {
     setSelectedStatus(status);
     if (status === "OFFLINE") {
       await goOffline.mutateAsync();
@@ -300,7 +303,7 @@ export const ServicePresenceManagePageView = () => {
             ) : (
               <WifiOff className="size-4" />
             )}
-            آفلاین شدن از نقشه
+            پنهان شدن از نقشه
           </Button>
         </div>
 

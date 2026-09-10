@@ -5,6 +5,9 @@ import {
 import { SERVICE_CATEGORY_PHASE0_LIST } from "@/features/service-providers/service-category.registry";
 import { resolveServiceDefaultBrowseHref } from "@/features/service-providers/service-providers.routes";
 import {
+  APPLY_COMBINE_ICON,
+  APPLY_DRONE_ICON,
+  APPLY_LAB_ICON,
   SERVICE_COMBINE_ICON,
   SERVICE_DRONE_ICON,
   SERVICE_LAB_ICON,
@@ -30,10 +33,16 @@ export type HubKindOption = {
   requiresAuth?: boolean;
 };
 
-const SERVICE_CATEGORY_ICON: Record<string, string> = {
+const SERVICE_CATEGORY_BROWSE_ICON: Record<string, string> = {
   DRONE: SERVICE_DRONE_ICON,
   COMBINE: SERVICE_COMBINE_ICON,
   LAB: SERVICE_LAB_ICON,
+};
+
+const SERVICE_CATEGORY_APPLY_ICON: Record<string, string> = {
+  DRONE: APPLY_DRONE_ICON,
+  COMBINE: APPLY_COMBINE_ICON,
+  LAB: APPLY_LAB_ICON,
 };
 
 const serviceCategoryBrowseOptions = (): HubKindOption[] =>
@@ -42,7 +51,7 @@ const serviceCategoryBrowseOptions = (): HubKindOption[] =>
     title: item.shortLabelFa,
     description: `${item.labelFa} · ${item.mapBadgeFa}`,
     href: resolveServiceDefaultBrowseHref(item.slug),
-    iconSrc: SERVICE_CATEGORY_ICON[item.id] ?? SERVICE_DRONE_ICON,
+    iconSrc: SERVICE_CATEGORY_BROWSE_ICON[item.id] ?? SERVICE_DRONE_ICON,
     requiresAuth: false,
   }));
 
@@ -52,7 +61,7 @@ const serviceCategoryApplyOptions = (): HubKindOption[] =>
     title: item.shortLabelFa,
     description: `${item.labelFa} · ${item.mapBadgeFa}`,
     href: item.applyHref,
-    iconSrc: SERVICE_CATEGORY_ICON[item.id] ?? SERVICE_DRONE_ICON,
+    iconSrc: SERVICE_CATEGORY_APPLY_ICON[item.id] ?? APPLY_DRONE_ICON,
     requiresAuth: true,
   }));
 

@@ -5,11 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import {
+  CalendarRange,
   ChevronLeft,
-  ClipboardList,
   ExternalLink,
   Inbox,
+  MapPin,
   Phone,
+  Ruler,
+  Wallet,
 } from "lucide-react";
 
 import { Image } from "@/components/app-image";
@@ -27,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
 import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
+import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useServiceJobs } from "@/features/service-providers/api/use-service-jobs.api";
 import { ServiceManageCalendarPanel } from "@/features/service-providers/hub/service-manage-calendar-panel.view";
@@ -44,10 +48,13 @@ import {
   serviceProviderPublicPath,
 } from "@/features/service-providers/service-providers.routes";
 import {
-  SERVICE_REQUEST_KIND_LABELS,
+  SERVICE_PRICING_BASIS_LABELS,
   SERVICE_REQUEST_STATUS_LABELS,
-  resolveServiceRequestKind,
+  formatServiceDate,
+  formatServiceWindow,
   type ServiceJobRequest,
+  type ServicePricingBasis,
+  type ServiceRequestStatus,
 } from "@/features/service-providers/types";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { cn } from "@/lib/utils";
@@ -81,10 +88,9 @@ const visibleInbox = (rows: ServiceJobRequest[]) =>
     });
 
 const MAIN_TABS: Array<{
-  id: "inquiries" | "requests" | "calendar";
+  id: "requests" | "calendar";
   label: string;
 }> = [
-  { id: "inquiries", label: "استعلام‌ها" },
   { id: "requests", label: "درخواست‌ها" },
   { id: "calendar", label: "تقویم" },
 ];
@@ -96,7 +102,7 @@ export const ProfileServiceManagePageView = () => {
   const [tab, setTab] = useQueryState(
     "tab",
     parseAsStringLiteral(["requests", "inquiries", "calendar", "location"])
-      .withDefault("inquiries")
+      .withDefault("requests")
       .withOptions({
         clearOnDefault: false,
         history: "replace",
@@ -123,13 +129,7 @@ export const ProfileServiceManagePageView = () => {
   const config = category ? SERVICE_CATEGORY_CONFIG[category] : null;
   const supportsLivePresence = Boolean(config?.supportsLivePresence);
 
-  const openRequestsQuery = useServiceJobs("provider", {
-    kind: "OPEN_REQUEST",
-    category: category ?? undefined,
-    enabled: categoryReady,
-  });
-  const inquiriesQuery = useServiceJobs("provider", {
-    kind: "DIRECT_INQUIRY",
+  const requestsQuery = useServiceJobs("provider", {
     category: category ?? undefined,
     enabled: categoryReady,
   });
@@ -137,8 +137,7 @@ export const ProfileServiceManagePageView = () => {
   const filterByCategory = (rows: ServiceJobRequest[]) =>
     category ? rows.filter((row) => row.category === category) : rows;
 
-  const openRequests = visibleInbox(filterByCategory(openRequestsQuery.data ?? []));
-  const inquiries = visibleInbox(filterByCategory(inquiriesQuery.data ?? []));
+  const allRequests = visibleInbox(filterByCategory(requestsQuery.data ?? []));
   const myProfileId =
     (service as { serviceProfileId?: number; id?: number; businessId?: number } | null)
       ?.serviceProfileId ??
@@ -151,24 +150,18 @@ export const ProfileServiceManagePageView = () => {
     const accepted = row.acceptedServiceProfileId ?? null;
     return target === myProfileId || accepted === myProfileId;
   };
-  const actionableOpen = openRequests.filter((row) =>
+  const actionableRequests = allRequests.filter((row) =>
     ACTIONABLE_JOB_STATUSES.has(row.status),
   );
-  const actionableInquiries = inquiries.filter((row) =>
-    ACTIONABLE_JOB_STATUSES.has(row.status),
-  );
-  const activeOpenWork = openRequests.filter(
-    (row) => ACTIVE_WORK_STATUSES.has(row.status) && isMine(row),
-  );
-  const activeInquiryWork = inquiries.filter(
+  const activeWork = allRequests.filter(
     (row) => ACTIVE_WORK_STATUSES.has(row.status) && isMine(row),
   );
 
   const tabCounts = {
-    requests: actionableOpen.length,
-    inquiries: actionableInquiries.length,
+    requests: actionableRequests.length,
   };
   const isCalendarSection = tab === "calendar" || tab === "location";
+  const activeTab = tab === "inquiries" ? "requests" : tab;
 
   useEffect(() => {
     if (isLoading) return;
@@ -179,6 +172,10 @@ export const ProfileServiceManagePageView = () => {
     }
     if (!categoryParam && category) {
       router.replace(serviceManagePath(category));
+      return;
+    }
+    if (tab === "inquiries") {
+      void setTab("requests");
       return;
     }
     if (tab === "location" && !supportsLivePresence) {
@@ -238,19 +235,13 @@ export const ProfileServiceManagePageView = () => {
     .join("، ");
   const publicSlug = service.slug ?? null;
   const tradeName = service.name?.trim() || config.labelFa;
-  const contactPhone = service.contactPhone ?? null;
+  const contactPhone = hub?.business?.contactPhone ?? null;
   const isActive = Boolean(categoryReady);
 
-  const activeList = tab === "inquiries" ? actionableInquiries : actionableOpen;
-  const activeWork = tab === "inquiries" ? activeInquiryWork : activeOpenWork;
-  const listLoading =
-    tab === "inquiries"
-      ? inquiriesQuery.isLoading
-      : openRequestsQuery.isLoading;
-  const listError =
-    tab === "inquiries" ? inquiriesQuery.isError : openRequestsQuery.isError;
-  const listRefetch =
-    tab === "inquiries" ? inquiriesQuery.refetch : openRequestsQuery.refetch;
+  const activeList = actionableRequests;
+  const listLoading = requestsQuery.isLoading;
+  const listError = requestsQuery.isError;
+  const listRefetch = requestsQuery.refetch;
 
   return (
     <div
@@ -336,13 +327,9 @@ export const ProfileServiceManagePageView = () => {
               const active =
                 option.id === "calendar"
                   ? isCalendarSection
-                  : tab === option.id;
+                  : activeTab === option.id;
               const count =
-                option.id === "requests"
-                  ? tabCounts.requests
-                  : option.id === "inquiries"
-                    ? tabCounts.inquiries
-                    : undefined;
+                option.id === "requests" ? tabCounts.requests : undefined;
               return (
                 <button
                   key={option.id}
@@ -388,10 +375,7 @@ export const ProfileServiceManagePageView = () => {
                   دریافت فهرست ناموفق بود
                 </p>
                 <p className="mt-1 text-[12px] text-rose-700/80">
-                  {(tab === "inquiries"
-                    ? inquiriesQuery.error?.message
-                    : openRequestsQuery.error?.message) ||
-                    "لطفاً دوباره تلاش کنید."}
+                  {requestsQuery.error?.message || "لطفاً دوباره تلاش کنید."}
                 </p>
                 <Button
                   type="button"
@@ -404,28 +388,14 @@ export const ProfileServiceManagePageView = () => {
               </div>
             ) : listLoading ? (
               <div className="space-y-2.5">
-                <Skeleton className="h-24 w-full rounded-2xl" />
-                <Skeleton className="h-24 w-full rounded-2xl" />
+                <Skeleton className="h-36 w-full rounded-2xl" />
+                <Skeleton className="h-36 w-full rounded-2xl" />
               </div>
             ) : activeList.length === 0 && activeWork.length === 0 ? (
               <EmptyState
-                icon={
-                  tab === "inquiries" ? (
-                    <ClipboardList className="size-5" />
-                  ) : (
-                    <Inbox className="size-5" />
-                  )
-                }
-                title={
-                  tab === "inquiries"
-                    ? "استعلامی ندارید"
-                    : "درخواست عمومی ندارید"
-                }
-                subtitle={
-                  tab === "inquiries"
-                    ? "وقتی کشاورز از پروفایل شما استعلام بفرستد، اینجا می‌بینید و پیشنهاد قیمت می‌دهید."
-                    : "درخواست‌های عمومی دسته خدمت اینجا می‌آیند تا پیشنهاد بدهید."
-                }
+                icon={<Inbox className="size-5" />}
+                title="درخواستی ندارید"
+                subtitle="وقتی کشاورز درخواست خدمت بفرستد، اینجا می‌بینید و پیشنهاد قیمت می‌دهید."
               />
             ) : (
               <div className="space-y-3">
@@ -444,9 +414,7 @@ export const ProfileServiceManagePageView = () => {
                   <section className="space-y-2">
                     {activeWork.length > 0 ? (
                       <h3 className="px-0.5 text-[12px] font-bold text-muted-foreground">
-                        {tab === "inquiries"
-                          ? "استعلام‌های باز"
-                          : "درخواست‌های باز"}
+                        درخواست‌های باز
                       </h3>
                     ) : null}
                     {activeList.map((request) => (
@@ -521,53 +489,221 @@ const EmptyState = ({
 );
 
 const JobCard = ({ request }: { request: ServiceJobRequest }) => {
-  const kind = resolveServiceRequestKind(request);
+  const windowLabel =
+    formatServiceWindow(request.windowFrom, request.windowTo) ??
+    (isServiceCategoryPhase0(request.category) &&
+    !SERVICE_CATEGORY_CONFIG[request.category].needsScheduling
+      ? "زمان توافق نشده"
+      : null);
+  const createdLabel = formatServiceDate(request.createdAt);
+  const placeLine = [request.cityName, request.provinceName]
+    .filter(Boolean)
+    .join("، ");
+  const locationValue =
+    request.jobAddress?.trim() ||
+    request.locationLabel ||
+    placeLine ||
+    null;
+  const areaValue =
+    request.areaHectare != null && String(request.areaHectare).trim() !== ""
+      ? `${Number(request.areaHectare).toLocaleString("fa-IR")} هکتار`
+      : null;
+  const budgetValue =
+    request.budgetAmount != null && Number(request.budgetAmount) > 0
+      ? formatPrice(request.budgetAmount)
+      : null;
+  const pricingHint =
+    request.preferredPricingBasis &&
+    SERVICE_PRICING_BASIS_LABELS[
+      request.preferredPricingBasis as ServicePricingBasis
+    ]
+      ? SERVICE_PRICING_BASIS_LABELS[
+          request.preferredPricingBasis as ServicePricingBasis
+        ]
+      : null;
+  const quoteCount = request.quotes?.length ?? request.quoteCount ?? 0;
+  const unread = Boolean(request.providerUnread);
+  const needsQuote =
+    request.status === "OPEN" || request.status === "QUOTED";
+  const needsReschedule = request.status === "DELAYED";
+  const descriptionSnippet = request.description?.trim()
+    ? request.description.trim().length > 72
+      ? `${request.description.trim().slice(0, 72)}…`
+      : request.description.trim()
+    : null;
+
+  const ctaLabel = needsReschedule
+    ? "پیشنهاد زمان جدید"
+    : needsQuote
+      ? "ارسال پیشنهاد"
+      : "مشاهده جزئیات";
+
+  const metaRows: Array<{ icon: ReactNode; label: string; value: string }> =
+    [];
+  if (windowLabel) {
+    metaRows.push({
+      icon: <CalendarRange className="size-3.5" />,
+      label:
+        formatServiceWindow(request.windowFrom, request.windowTo) == null
+          ? "زمان"
+          : "زمان ترجیحی",
+      value: request.windowFlexible
+        ? `${windowLabel} · انعطاف‌پذیر`
+        : windowLabel,
+    });
+  }
+  if (locationValue) {
+    metaRows.push({
+      icon: <MapPin className="size-3.5" />,
+      label: "محل کار",
+      value: locationValue,
+    });
+  }
+  if (areaValue) {
+    metaRows.push({
+      icon: <Ruler className="size-3.5" />,
+      label: "مساحت",
+      value: areaValue,
+    });
+  }
+  if (budgetValue || pricingHint) {
+    metaRows.push({
+      icon: <Wallet className="size-3.5" />,
+      label: "بودجه / واحد",
+      value: [budgetValue, pricingHint].filter(Boolean).join(" · "),
+    });
+  }
+
   return (
     <Link
       href={serviceJobDetailPath(request.id)}
       className={cn(
-        CARD,
-        "block p-3.5 transition hover:bg-white active:scale-[0.99]",
+        "relative block overflow-hidden rounded-2xl border bg-white shadow-sm transition",
+        "hover:border-emerald-200/80 hover:shadow-md active:scale-[0.99]",
+        unread
+          ? "border-emerald-300/80"
+          : needsReschedule
+            ? "border-orange-200/90"
+            : "border-slate-200/80",
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-[13px] font-bold leading-snug">{request.title}</p>
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            {SERVICE_REQUEST_KIND_LABELS[kind]}
-            {request.cityName ? ` · ${request.cityName}` : ""}
-          </p>
-        </div>
-        <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
-      </div>
-      <div className="mt-3 flex items-center justify-between text-[11px]">
-        <span
-          className={cn(
-            "rounded-full px-2.5 py-0.5 font-semibold",
-            (request.status === "OPEN" || request.status === "QUOTED") &&
-              "bg-amber-50 text-amber-800",
-            (request.status === "ACCEPTED" ||
-              request.status === "IN_PROGRESS") &&
-              "bg-sky-50 text-sky-800",
-            request.status === "DELAYED" && "bg-orange-50 text-orange-800",
-            request.status === "COMPLETED" && "bg-emerald-50 text-emerald-800",
-            (request.status === "CANCELLED" || request.status === "EXPIRED") &&
-              "bg-slate-100 text-slate-600",
-          )}
-        >
-          {SERVICE_REQUEST_STATUS_LABELS[request.status] ?? request.status}
-        </span>
-        {(request.quotes?.length ?? request.quoteCount) ? (
-          <span className="font-medium text-muted-foreground">
-            {(request.quotes?.length ?? request.quoteCount ?? 0).toLocaleString(
-              "fa-IR",
-            )}{" "}
-            پیشنهاد
+      <div className="space-y-3 p-3.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={cn(
+                  "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                  statusToneClass(request.status),
+                )}
+              >
+                {SERVICE_REQUEST_STATUS_LABELS[request.status] ??
+                  request.status}
+              </span>
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                درخواست خدمت
+              </span>
+              {unread ? (
+                <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                  جدید
+                </span>
+              ) : null}
+            </div>
+
+            <h3 className="mt-2 line-clamp-2 text-[14px] font-bold leading-6 text-slate-900">
+              {request.title}
+            </h3>
+            {descriptionSnippet ? (
+              <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-slate-500">
+                {descriptionSnippet}
+              </p>
+            ) : null}
+          </div>
+
+          <span
+            className={cn(
+              "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl",
+              needsReschedule
+                ? "bg-orange-50 text-orange-700"
+                : "bg-emerald-50 text-emerald-800",
+            )}
+            aria-hidden
+          >
+            <Inbox className="size-4" />
           </span>
+        </div>
+
+        {metaRows.length > 0 ? (
+          <div className="space-y-1.5 rounded-xl bg-slate-50/90 px-3 py-2.5 ring-1 ring-slate-100">
+            {metaRows.map((row) => (
+              <div
+                key={row.label}
+                className="flex items-start justify-between gap-3 text-[12px]"
+              >
+                <span className="inline-flex shrink-0 items-center gap-1.5 font-medium text-slate-500">
+                  <span className="text-slate-400">{row.icon}</span>
+                  {row.label}
+                </span>
+                <span className="min-w-0 truncate text-end font-semibold leading-5 text-slate-800">
+                  {row.value}
+                </span>
+              </div>
+            ))}
+          </div>
         ) : null}
+
+        {needsReschedule && request.delayNote ? (
+          <p className="rounded-xl bg-orange-50 px-3 py-2 text-[11px] leading-5 text-orange-900 ring-1 ring-orange-100/80">
+            {request.delayNote}
+          </p>
+        ) : null}
+
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <div className="min-w-0 text-[11px] text-slate-500">
+            {quoteCount > 0 ? (
+              <span>
+                {quoteCount.toLocaleString("fa-IR")} پیشنهاد ثبت‌شده
+              </span>
+            ) : needsQuote ? (
+              <span className="font-medium text-amber-700">
+                منتظر پیشنهاد شما
+              </span>
+            ) : (
+              <span>جزئیات کار</span>
+            )}
+            {createdLabel ? (
+              <span className="text-slate-400"> · {createdLabel}</span>
+            ) : null}
+          </div>
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center gap-0.5 rounded-full px-2.5 py-1 text-[11px] font-bold",
+              needsReschedule
+                ? "bg-orange-100 text-orange-800"
+                : needsQuote
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-slate-100 text-slate-700",
+            )}
+          >
+            {ctaLabel}
+            <ChevronLeft className="size-3.5 opacity-80" />
+          </span>
+        </div>
       </div>
     </Link>
   );
+};
+
+const statusToneClass = (status: ServiceRequestStatus) => {
+  if (status === "OPEN" || status === "QUOTED") {
+    return "bg-amber-50 text-amber-800";
+  }
+  if (status === "ACCEPTED" || status === "IN_PROGRESS") {
+    return "bg-sky-50 text-sky-800";
+  }
+  if (status === "DELAYED") return "bg-orange-50 text-orange-800";
+  if (status === "COMPLETED") return "bg-emerald-50 text-emerald-800";
+  return "bg-slate-100 text-slate-600";
 };
 
 const TabCountLabel = ({

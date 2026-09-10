@@ -81,8 +81,12 @@ import {
   splitActivityScopes,
   labelSupplierRoles,
 } from "@/features/suppliers/apply/supplier-apply.constants";
-import { formatCatalogSlugLabels } from "@/features/businesses/utils/catalog-slug-label.utils";
+import {
+  buildCategorySlugLabelMap,
+  formatCatalogSlugLabels,
+} from "@/features/businesses/utils/catalog-slug-label.utils";
 import { encodeExternalHref } from "@/features/businesses/utils/contact-link.utils";
+import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
 import { TRUST_LEVEL_SHORT } from "@/features/trust/trust.types";
 import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 import { cn } from "@/lib/utils";
@@ -204,6 +208,14 @@ export const BusinessDetailView = ({
   const { data: profile } = useProfile();
   const { data: business, isLoading, isError } = useBusinessBySlug(slug, kind);
   const { data: myBusinesses = [] } = useMyBusinesses(Boolean(profile?.id));
+  const { data: productCategoryTree = [] } = useProductCategories(
+    "OWNER_PRODUCT",
+    { enabled: kind === "PRODUCT" },
+  );
+  const categoryLabelBySlug = useMemo(
+    () => buildCategorySlugLabelMap(productCategoryTree),
+    [productCategoryTree],
+  );
   const [requestOpen, setRequestOpen] = useState(false);
   const [inquiryProduct, setInquiryProduct] =
     useState<BusinessProductCardItem | null>(null);
@@ -399,9 +411,16 @@ export const BusinessDetailView = ({
     .map((term) => SUPPLIER_PAYMENT_TERM_LABELS[term] ?? term)
     .filter(Boolean)
     .join("، ");
-  const interestTags = formatCatalogSlugLabels(mergedBusiness.interestTags);
+  const interestTags = formatCatalogSlugLabels(mergedBusiness.interestTags, {
+    limit: 12,
+    labels: kind === "PRODUCT" ? categoryLabelBySlug : undefined,
+  });
   const activityCategories = formatCatalogSlugLabels(
     mergedBusiness.activityCategories,
+    {
+      limit: 8,
+      labels: kind === "PRODUCT" ? categoryLabelBySlug : undefined,
+    },
   );
   const isOwnBusiness =
     Boolean(profile?.id) &&
@@ -555,11 +574,7 @@ export const BusinessDetailView = ({
   );
 
   const servicesLine =
-    interestTags.length > 0
-      ? interestTags.join("، ")
-      : activityCategories.length > 0
-        ? activityCategories.join("، ")
-        : roleLine;
+    interestTags.length > 0 ? interestTags.join("، ") : null;
 
   const capabilityCards = (
     [
@@ -1097,9 +1112,11 @@ export const BusinessDetailView = ({
               {servicesLine ? (
                 <p className="rounded-2xl border border-emerald-100 bg-linear-to-l from-emerald-50 to-lime-50/50 px-4 py-3.5 text-[12px] leading-6 text-[#33423a]">
                   <span className="font-extrabold text-primary">
-                    {interestTags.length > 0 || activityCategories.length > 0
-                      ? "محصولات و حوزه‌ها: "
-                      : "خدمات ما: "}
+                    {kind === "PRODUCT"
+                      ? "محصولات تخصصی قابل تامین: "
+                      : kind === "INPUTS" || kind === "EQUIPMENT"
+                        ? "برند تخصصی: "
+                        : "خدمات ما: "}
                   </span>
                   {servicesLine}
                 </p>

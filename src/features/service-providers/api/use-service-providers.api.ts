@@ -11,7 +11,6 @@ import type {
   ServiceMarkersResponse,
   ServiceOffering,
   ServiceProviderPublic,
-  ServicePublicAvailability,
 } from "@/features/service-providers/types";
 import type { ServiceCategoryPhase0 } from "@/features/service-providers/service-category.registry";
 import { SERVICE_CATEGORY_CONFIG } from "@/features/service-providers/service-category.registry";
@@ -23,8 +22,6 @@ export const serviceProviderKeys = {
   detail: (slug: string) => [...serviceProviderKeys.all, "detail", slug] as const,
   markers: (category: string, params?: Record<string, unknown>) =>
     [...serviceProviderKeys.all, "markers", category, params ?? {}] as const,
-  availability: (serviceProfileId: number, params?: Record<string, unknown>) =>
-    [...serviceProviderKeys.all, "availability", serviceProfileId, params ?? {}] as const,
   mineRates: () => [...serviceProviderKeys.all, "mine-rates"] as const,
 };
 
@@ -122,37 +119,8 @@ export const useServiceProviderBySlug = (slug: string, enabled = true) =>
     staleTime: 30_000,
   });
 
-export const useServicePublicAvailability = (
-  serviceProfileId: number,
-  params?: { from?: string; to?: string; limit?: number },
-  enabled = true,
-) =>
-  useQuery({
-    queryKey: serviceProviderKeys.availability(serviceProfileId, params),
-    enabled: enabled && serviceProfileId > 0,
-    queryFn: async () => {
-      const response = await api.get<ApiResponse<ServicePublicAvailability>>(
-        "/service-providers/availability",
-        {
-          params: {
-            serviceProfileId,
-            from: params?.from,
-            to: params?.to,
-            limit: params?.limit ?? 90,
-          },
-        },
-      );
-      return (
-        response.data ?? {
-          serviceProfileId,
-          data: [],
-          outages: [],
-          activeOutage: null,
-        }
-      );
-    },
-    staleTime: 20_000,
-  });
+// Phase 1: public availability hook removed — farmers never see provider calendar.
+// Phase 3 may restore a paid-reserve availability client when بیعانه ships.
 
 export const useMyServiceRates = (enabled = true) =>
   useQuery({

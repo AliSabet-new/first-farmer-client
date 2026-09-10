@@ -9,7 +9,6 @@ import {
   Instagram,
   MapPin,
   Phone,
-  Radio,
   Send,
   Sparkles,
 } from "lucide-react";
@@ -33,14 +32,9 @@ import {
 } from "@/features/businesses/utils/contact-link.utils";
 import {
   useServiceProviderBySlug,
-  useServicePublicAvailability,
 } from "@/features/service-providers/api/use-service-providers.api";
 import { buildSpecialtySections } from "@/features/service-providers/browse/service-specialty-display";
-import { ServiceAvailabilityCalendar } from "@/features/service-providers/components/service-availability-calendar.view";
-import { ServiceInquirySheet } from "@/features/service-providers/components/service-inquiry-sheet.view";
-import {
-  type JalaliYmd,
-} from "@/features/service-providers/components/service-calendar.utils";
+import { ServiceProviderReviewsPanel } from "@/features/service-providers/browse/service-provider-reviews.view";
 import {
   SERVICE_CATEGORY_CONFIG,
   isServiceCategoryPhase0,
@@ -53,18 +47,17 @@ import {
   serviceProviderPublicPath,
   serviceRequestPath,
 } from "@/features/service-providers/service-providers.routes";
-import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
+import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { withReturnQuery } from "@/lib/auth-intent.utils";
 import { cn } from "@/lib/utils";
-import { useRouter } from "next/navigation";
 
 type ServiceProviderPublicPageViewProps = {
   slug: string;
 };
 
-type TabId = "availability" | "about" | "contact";
+type TabId = "about" | "reviews" | "contact";
 
 const SURFACE = "#f6f8f6";
 const CARD =
@@ -145,29 +138,17 @@ const ContactRow = ({
 export const ServiceProviderPublicPageView = ({
   slug,
 }: ServiceProviderPublicPageViewProps) => {
-  const router = useRouter();
   const goBack = useNavigateBack(SERVICE_PROVIDERS_HUB_PATH);
   const { data, isLoading, isError } = useServiceProviderBySlug(slug);
   const { data: provinces = [] } = useProvinces();
   const { data: profile } = useProfile();
   const { data: hub } = useMyBusinessHub(Boolean(profile?.id));
   const isAuthenticated = useIsAuthenticated();
-  const [activeTab, setActiveTab] = useState<TabId>("availability");
-  const [rangeFrom, setRangeFrom] = useState<JalaliYmd | null>(null);
-  const [rangeTo, setRangeTo] = useState<JalaliYmd | null>(null);
-  const [inquiryOpen, setInquiryOpen] = useState(false);
-  const [inquiryFrom, setInquiryFrom] = useState<JalaliYmd | null>(null);
-  const [inquiryTo, setInquiryTo] = useState<JalaliYmd | null>(null);
+  const [activeTab, setActiveTab] = useState<TabId>("about");
   const [titleNode, setTitleNode] = useState<HTMLHeadingElement | null>(null);
   const [isTitleHidden, setIsTitleHidden] = useState(false);
 
   const serviceProfileId = data?.serviceProfileId ?? data?.id ?? 0;
-  const hasEmbeddedWindows = Array.isArray(data?.freeWindows);
-  const availabilityQuery = useServicePublicAvailability(
-    serviceProfileId,
-    undefined,
-    Boolean(data) && !hasEmbeddedWindows && serviceProfileId > 0,
-  );
 
   const provinceNameById = useMemo(() => {
     const map = new Map<number, string>();
@@ -191,74 +172,42 @@ export const ServiceProviderPublicPageView = ({
     () => (data?.categories ?? []).filter(isServiceCategoryPhase0),
     [data?.categories],
   );
-  const [inquiryCategory, setInquiryCategory] = useState<ServiceCategoryPhase0 | null>(null);
+  const [selectedCategory, setSelectedCategory] =
+    useState<ServiceCategoryPhase0 | null>(null);
   const primaryCategory: ServiceCategoryPhase0 | null =
-    inquiryCategory ?? categories[0] ?? null;
+    selectedCategory ?? categories[0] ?? null;
 
-  const freeWindows = hasEmbeddedWindows
-    ? (data?.freeWindows ?? [])
-    : (availabilityQuery.data?.data ?? []);
-  const activeOutage = hasEmbeddedWindows
-    ? (data?.activeOutage ?? null)
-    : (availabilityQuery.data?.activeOutage ?? data?.activeOutage ?? null);
-  const outages = useMemo(() => {
-    const embedded = data?.outages;
-    const fromQuery = availabilityQuery.data?.outages;
-    if (hasEmbeddedWindows && Array.isArray(embedded) && embedded.length > 0) {
-      return embedded;
-    }
-    if (Array.isArray(fromQuery) && fromQuery.length > 0) return fromQuery;
-    return activeOutage ? [activeOutage] : [];
-  }, [
-    activeOutage,
-    availabilityQuery.data?.outages,
-    data?.outages,
-    hasEmbeddedWindows,
-  ]);
+  const requestHref =
+    primaryCategory && serviceProfileId > 0
+      ? serviceRequestPath(primaryCategory, {
+          targetServiceProfileId: serviceProfileId,
+        })
+      : null;
 
-  const openInquiry = (opts?: { from?: JalaliYmd; to?: JalaliYmd }) => {
-    if (!data || serviceProfileId <= 0) return;
-    const returnPath = serviceProviderPublicPath(data.slug);
+  const openRequest = () => {
+    if (!requestHref) return;
     if (!isAuthenticated) {
-      window.location.assign(
-        withReturnQuery("/auth/signin", `${returnPath}?inquire=1`),
-      );
+      window.location.assign(withReturnQuery("/auth/signin", requestHref));
       return;
     }
-    setInquiryFrom(opts?.from ?? null);
-    setInquiryTo(opts?.to ?? null);
-    setInquiryOpen(true);
-  };
-
-  const openPublicRequest = () => {
-    if (!primaryCategory) return;
-    const href = serviceRequestPath(primaryCategory, {
-      kind: "OPEN_REQUEST",
-      title: `درخواست عمومی ${SERVICE_CATEGORY_CONFIG[primaryCategory].shortLabelFa}`,
-    });
-    if (!isAuthenticated) {
-      window.location.assign(withReturnQuery("/auth/signin", href));
-      return;
-    }
-    router.push(href);
+    window.location.assign(requestHref);
   };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (!data || !isAuthenticated || serviceProfileId <= 0) return;
+    if (!data || !isAuthenticated || !requestHref) return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("inquire") !== "1") return;
-    setInquiryOpen(true);
+    if (params.get("inquire") !== "1" && params.get("request") !== "1") return;
     params.delete("inquire");
+    params.delete("request");
     const qs = params.toString();
-    const next = `${window.location.pathname}${qs ? `?${qs}` : ""}`;
-    window.history.replaceState({}, "", next);
-  }, [data, isAuthenticated, serviceProfileId]);
-
-  const handleRangeChange = (from: JalaliYmd | null, to: JalaliYmd | null) => {
-    setRangeFrom(from);
-    setRangeTo(to);
-  };
+    window.history.replaceState(
+      {},
+      "",
+      `${window.location.pathname}${qs ? `?${qs}` : ""}`,
+    );
+    window.location.assign(requestHref);
+  }, [data, isAuthenticated, requestHref]);
 
   if (isLoading) {
     return (
@@ -352,8 +301,8 @@ export const ServiceProviderPublicPageView = ({
     : PROFILE_SERVICE_PATH;
 
   const tabs: Array<{ id: TabId; label: string }> = [
-    { id: "availability", label: "تقویم" },
     { id: "about", label: "درباره" },
+    { id: "reviews", label: "نظرات" },
     { id: "contact", label: "ارتباط" },
   ];
 
@@ -434,12 +383,6 @@ export const ServiceProviderPublicPageView = ({
                         {SERVICE_CATEGORY_CONFIG[id].shortLabelFa}
                       </span>
                     ))}
-                    {data.presenceSharingEnabled ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-semibold text-sky-800">
-                        <Radio className="size-3" />
-                        حضور زنده
-                      </span>
-                    ) : null}
                   </div>
                 ) : null}
               </div>
@@ -468,12 +411,13 @@ export const ServiceProviderPublicPageView = ({
         </nav>
 
         <div className="space-y-4 px-4 pb-6 pt-2">
-          {activeTab === "availability" ? (
+          {activeTab === "about" ? (
             <section className="space-y-3">
               <SectionHeading
-                title="تقویم خدمت"
-                subtitle="روزهای کار، مسدود و خرابی مشخص‌اند. بقیه روزها خالی‌اند — بازه ترجیحی را انتخاب کنید حتی اگر الان مشغول باشد"
+                title="درباره خدمات‌دهنده"
+                subtitle="زمان ترجیحی را هنگام درخواست پیشنهاد می‌دهید؛ برنامه کاری خدمات‌دهنده خصوصی است."
               />
+
               {categories.length > 1 ? (
                 <div className="flex flex-wrap gap-1.5">
                   {categories.map((id) => {
@@ -482,7 +426,7 @@ export const ServiceProviderPublicPageView = ({
                       <button
                         key={id}
                         type="button"
-                        onClick={() => setInquiryCategory(id)}
+                        onClick={() => setSelectedCategory(id)}
                         className={cn(
                           "rounded-full px-3 py-1.5 text-[11px] font-semibold transition",
                           active
@@ -496,47 +440,6 @@ export const ServiceProviderPublicPageView = ({
                   })}
                 </div>
               ) : null}
-
-              {activeOutage ? (
-                <div className="rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-[12px] leading-6 text-rose-900">
-                  <p className="font-bold">اعلام خرابی / توقف موقت</p>
-                  {activeOutage.reason ? (
-                    <p className="mt-1 text-rose-800/90">{activeOutage.reason}</p>
-                  ) : null}
-                </div>
-              ) : null}
-
-              <div className={cn(CARD, "overflow-hidden p-2.5")}>
-                {availabilityQuery.isLoading && !hasEmbeddedWindows ? (
-                  <Skeleton className="h-72 w-full rounded-2xl" />
-                ) : (
-                  <ServiceAvailabilityCalendar
-                    mode="display"
-                    slots={freeWindows}
-                    outages={outages}
-                    selectedFrom={rangeFrom}
-                    selectedTo={rangeTo}
-                    onRangeChange={handleRangeChange}
-                  />
-                )}
-              </div>
-
-              {rangeFrom && !rangeTo ? (
-                <p className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-3 py-2.5 text-center text-[12px] text-muted-foreground">
-                  روز پایان را هم انتخاب کنید — یا دوباره همان روز را بزنید
-                </p>
-              ) : null}
-              {rangeFrom && rangeTo ? (
-                <p className="rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/70 px-3 py-2.5 text-center text-[12px] text-emerald-900">
-                  تاریخ انتخاب شد. «ارسال استعلام» را بزنید.
-                </p>
-              ) : null}
-            </section>
-          ) : null}
-
-          {activeTab === "about" ? (
-            <section className="space-y-3">
-              <SectionHeading title="درباره خدمات‌دهنده" />
 
               <div className={cn(CARD, "overflow-hidden p-0")}>
                 <BusinessMediaHero
@@ -640,6 +543,14 @@ export const ServiceProviderPublicPageView = ({
             </section>
           ) : null}
 
+          {activeTab === "reviews" ? (
+            <ServiceProviderReviewsPanel
+              slug={data.slug}
+              returnPath={serviceProviderPublicPath(data.slug)}
+              canSubmit={!isOwner}
+            />
+          ) : null}
+
           {activeTab === "contact" ? (
             <section>
               <SectionHeading
@@ -726,43 +637,15 @@ export const ServiceProviderPublicPageView = ({
         </footer>
       ) : (
         <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-black/[0.04] bg-white/95 px-3 py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(18,53,31,0.06)] backdrop-blur-xl">
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              variant="outline"
-              className="h-12 rounded-2xl border-emerald-200 text-[12px] font-bold text-emerald-900"
-              disabled={!primaryCategory}
-              onClick={openPublicRequest}
-            >
-              درخواست عمومی
-            </Button>
-            <Button
-              className="h-12 rounded-2xl bg-emerald-700 text-[12px] font-extrabold shadow-[0_8px_20px_rgba(0,106,55,0.2)] hover:bg-emerald-800"
-              disabled={!primaryCategory}
-              onClick={() =>
-                openInquiry({
-                  from: rangeFrom ?? undefined,
-                  to: rangeTo ?? undefined,
-                })
-              }
-            >
-              ارسال استعلام
-            </Button>
-          </div>
+          <Button
+            className="h-12 w-full rounded-2xl bg-emerald-700 text-[13px] font-extrabold shadow-[0_8px_20px_rgba(0,106,55,0.2)] hover:bg-emerald-800"
+            disabled={!requestHref}
+            onClick={openRequest}
+          >
+            ثبت درخواست
+          </Button>
         </footer>
       )}
-
-      {primaryCategory ? (
-        <ServiceInquirySheet
-          open={inquiryOpen}
-          onOpenChange={setInquiryOpen}
-          category={primaryCategory}
-          serviceProfileId={serviceProfileId}
-          providerName={displayName}
-          returnPath={serviceProviderPublicPath(data.slug)}
-          initialFrom={inquiryFrom}
-          initialTo={inquiryTo}
-        />
-      ) : null}
     </div>
   );
 };

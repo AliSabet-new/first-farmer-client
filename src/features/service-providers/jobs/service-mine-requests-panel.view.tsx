@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, Loader2 } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 
 import {
   ProfileListingsEmpty,
@@ -19,11 +18,8 @@ import {
   serviceJobDetailPath,
 } from "@/features/service-providers/service-providers.routes";
 import {
-  SERVICE_REQUEST_KIND_LABELS,
   SERVICE_REQUEST_STATUS_LABELS,
-  resolveServiceRequestKind,
   type ServiceJobRequest,
-  type ServiceRequestKind,
   type ServiceRequestStatus,
 } from "@/features/service-providers/types";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
@@ -32,7 +28,7 @@ import { profileRequestsPath } from "@/features/marketplace/marketplace-urls.uti
 import { withReturnQuery } from "@/lib/auth-intent.utils";
 import { cn } from "@/lib/utils";
 
-type SubFilter = "all" | "OPEN_REQUEST" | "DIRECT_INQUIRY" | "ACCEPTED";
+type SubFilter = "all" | "ACCEPTED";
 
 const ACCEPTED_STATUSES = new Set<ServiceRequestStatus>([
   "ACCEPTED",
@@ -43,17 +39,23 @@ const ACCEPTED_STATUSES = new Set<ServiceRequestStatus>([
 
 const SUB_FILTERS: Array<{ id: SubFilter; label: string }> = [
   { id: "all", label: "همه" },
-  { id: "OPEN_REQUEST", label: "درخواست عمومی" },
-  { id: "DIRECT_INQUIRY", label: "استعلام" },
   { id: "ACCEPTED", label: "پذیرفته‌شده" },
 ];
 
 const resolveSubFilter = (value: string | null | undefined): SubFilter => {
-  if (value === "DIRECT_INQUIRY" || value === "inquiry" || value === "direct") {
-    return "DIRECT_INQUIRY";
+  if (
+    value === "ACCEPTED" ||
+    value === "accepted" ||
+    value === "OPEN_REQUEST" ||
+    value === "DIRECT_INQUIRY" ||
+    value === "inquiry" ||
+    value === "direct" ||
+    value === "open"
+  ) {
+    // Legacy kind filters collapse to all / accepted only
+    if (value === "ACCEPTED" || value === "accepted") return "ACCEPTED";
+    return "all";
   }
-  if (value === "ACCEPTED" || value === "accepted") return "ACCEPTED";
-  if (value === "OPEN_REQUEST" || value === "open") return "OPEN_REQUEST";
   return "all";
 };
 
@@ -87,11 +89,7 @@ export const ServiceMineRequestsPanel = () => {
     );
   }, [isAuthenticated, profileLoading]);
 
-  const kindFilter: ServiceRequestKind | undefined =
-    subFilter === "all" || subFilter === "ACCEPTED" ? undefined : subFilter;
-
   const query = useServiceJobs("requester", {
-    kind: kindFilter,
     enabled: isAuthenticated,
   });
   const rawItems = query.data ?? [];
@@ -100,147 +98,106 @@ export const ServiceMineRequestsPanel = () => {
     if (categoryFromQuery) {
       next = next.filter((row) => row.category === categoryFromQuery);
     }
-    if (subFilter !== "ACCEPTED") return next;
-    return next.filter((row) => ACCEPTED_STATUSES.has(row.status));
-  }, [rawItems, subFilter, categoryFromQuery]);
+    if (subFilter === "ACCEPTED") {
+      next = next.filter((row) => ACCEPTED_STATUSES.has(row.status));
+    }
+    return next;
+  }, [rawItems, categoryFromQuery, subFilter]);
 
-  const isLoading = profileLoading || query.isLoading;
-  const isError = query.isError;
-
-  const switchSubFilter = (next: SubFilter) => {
-    setSubFilter(next);
-    router.replace(
-      profileRequestsPath({
-        domain: "service",
-        filter: next === "all" ? undefined : next,
-        category: categoryFromQuery ?? undefined,
-      }),
-      { scroll: false },
-    );
-  };
-
-  if (profileLoading || !isAuthenticated) {
+  if (profileLoading || !isAuthenticated || query.isLoading) {
     return <ProfileListingsSkeleton />;
+  }
+
+  if (query.isError) {
+    return (
+      <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-8 text-center">
+        <p className="text-sm font-bold text-rose-800">
+          دریافت درخواست‌ها ناموفق بود
+        </p>
+        <button
+          type="button"
+          className="mt-3 text-[13px] font-semibold text-rose-700 underline"
+          onClick={() => void query.refetch()}
+        >
+          تلاش دوباره
+        </button>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-1 overflow-x-auto scrollbar-none">
-        {SUB_FILTERS.map((chip) => {
-          const active = subFilter === chip.id;
-          return (
-            <button
-              key={chip.id}
-              type="button"
-              onClick={() => switchSubFilter(chip.id)}
-              className={cn(
-                "shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition",
-                active
-                  ? "bg-foreground text-background"
-                  : "bg-muted/70 text-muted-foreground hover:bg-muted",
-              )}
-            >
-              {chip.label}
-            </button>
-          );
-        })}
+      <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+        {SUB_FILTERS.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            onClick={() => setSubFilter(option.id)}
+            className={cn(
+              "shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold transition",
+              subFilter === option.id
+                ? "bg-emerald-700 text-white"
+                : "bg-muted text-muted-foreground",
+            )}
+          >
+            {option.label}
+          </button>
+        ))}
       </div>
 
-      {isLoading ? <ProfileListingsSkeleton /> : null}
-
-      {!isLoading && isError ? (
-        <div className="rounded-2xl border border-dashed border-rose-200 bg-rose-50/60 px-4 py-8 text-center">
-          <p className="text-[13px] font-semibold text-rose-800">
-            دریافت درخواست‌ها ناموفق بود
-          </p>
-          <p className="mt-1 text-[12px] text-rose-700/80">
-            {query.error?.message || "لطفاً دوباره تلاش کنید."}
-          </p>
-          <button
-            type="button"
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-rose-700 px-4 py-2 text-[12px] font-semibold text-white"
-            onClick={() => void query.refetch()}
-          >
-            {query.isFetching ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : null}
-            تلاش دوباره
-          </button>
-        </div>
-      ) : null}
-
-      {!isLoading && !isError && items.length === 0 ? (
+      {items.length === 0 ? (
         <ProfileListingsEmpty
-          title="موردی در این فیلتر نیست"
-          description="از فهرست هر دسته «درخواست خدمت» را بزنید، یا از جزئیات یک خدمات‌دهنده استعلام بفرستید."
+          title="هنوز درخواست خدمتی ندارید"
+          description="از فهرست هر دسته «درخواست خدمت» را بزنید، یا از پروفایل یک خدمات‌دهنده درخواست بفرستید."
           actionHref={SERVICE_PROVIDERS_HUB_PATH}
-          actionLabel="خدمات‌دهندگان"
+          actionLabel="مشاهده خدمات‌دهندگان"
         />
-      ) : null}
-
-      {!isLoading && !isError && items.length > 0 ? (
-        <div className="space-y-3">
-          {items.map((request) => (
-            <JobCard key={request.id} request={request} />
+      ) : (
+        <div className="space-y-2">
+          {items.map((row) => (
+            <MineRequestCard
+              key={row.id}
+              request={row}
+              onOpen={() => router.push(serviceJobDetailPath(row.id))}
+            />
           ))}
         </div>
-      ) : null}
+      )}
     </div>
   );
 };
 
-const JobCard = ({ request }: { request: ServiceJobRequest }) => {
+const MineRequestCard = ({
+  request,
+  onOpen,
+}: {
+  request: ServiceJobRequest;
+  onOpen: () => void;
+}) => {
   const categoryLabel = isServiceCategoryPhase0(request.category)
     ? SERVICE_CATEGORY_CONFIG[request.category].shortLabelFa
     : request.category;
-  const kind = resolveServiceRequestKind(request);
 
   return (
-    <Link
-      href={serviceJobDetailPath(request.id)}
-      className={cn(
-        "block rounded-2xl border border-border/70 bg-card p-4 shadow-sm transition",
-        "hover:border-primary/30 active:scale-[0.99]",
-      )}
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex w-full items-start gap-3 rounded-2xl border border-border/70 bg-card p-3.5 text-right transition hover:bg-muted/40"
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="font-semibold leading-snug">{request.title}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
             {categoryLabel}
-            {" · "}
-            {SERVICE_REQUEST_KIND_LABELS[kind]}
-            {request.cityName ? ` · ${request.cityName}` : ""}
-          </p>
-        </div>
-        <ChevronLeft className="size-4 shrink-0 text-muted-foreground/50" />
-      </div>
-      <div className="mt-3 flex items-center justify-between text-xs">
-        <span
-          className={cn(
-            "rounded-full px-2.5 py-0.5 font-semibold",
-            (request.status === "OPEN" || request.status === "QUOTED") &&
-              "bg-amber-50 text-amber-800",
-            (request.status === "ACCEPTED" ||
-              request.status === "IN_PROGRESS") &&
-              "bg-sky-50 text-sky-800",
-            request.status === "DELAYED" && "bg-orange-50 text-orange-800",
-            request.status === "COMPLETED" && "bg-emerald-50 text-emerald-800",
-            (request.status === "CANCELLED" || request.status === "EXPIRED") &&
-              "bg-slate-100 text-slate-600",
-          )}
-        >
-          {SERVICE_REQUEST_STATUS_LABELS[request.status] ?? request.status}
-        </span>
-        {(request.quotes?.length ?? request.quoteCount) ? (
-          <span className="font-medium text-muted-foreground">
-            {(request.quotes?.length ?? request.quoteCount ?? 0).toLocaleString(
-              "fa-IR",
-            )}{" "}
-            پیشنهاد
           </span>
-        ) : null}
+          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+            {SERVICE_REQUEST_STATUS_LABELS[request.status] ?? request.status}
+          </span>
+        </div>
+        <p className="mt-1.5 line-clamp-2 text-[13px] font-bold leading-6">
+          {request.title}
+        </p>
       </div>
-    </Link>
+      <ChevronLeft className="mt-1 size-4 shrink-0 text-muted-foreground" />
+    </button>
   );
 };

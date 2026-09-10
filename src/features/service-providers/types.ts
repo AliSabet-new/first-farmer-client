@@ -148,7 +148,6 @@ export type ServiceMarker = {
   businessId?: number;
   title: string;
   category: ServiceCategoryPhase0;
-  status?: string;
   latitude: number;
   longitude: number;
   priceRate?: string | number | null;
@@ -165,6 +164,9 @@ export type ServiceMarker = {
     logoUrl?: string | null;
   } | null;
   cityName?: string | null;
+  /** Work presence: AVAILABLE | BUSY | OFFLINE (LIVE), or STATIC for home-base pin */
+  status?: string;
+  isAvailable?: boolean;
   isLive?: boolean;
   updatedAt?: string | null;
 };
@@ -218,6 +220,8 @@ export type ServiceEquipmentOutage = {
   createdAt?: string;
   updatedAt?: string;
   delayedJobIds?: number[];
+  /** Jobs pushed to DELAYED by this outage — provider must propose a new time. */
+  delayedJobs?: Array<{ id: number; title: string }>;
 };
 
 export type ServiceProviderPublic = {
@@ -279,12 +283,14 @@ export type ServiceProviderPublic = {
   locationLabel?: string | null;
   presenceSharingEnabled?: boolean;
   publishedAt?: string | null;
+  /** Phase 1: always empty on public profile. Phase 3 may expose paid-reserve windows. */
   freeWindows?: ServiceAvailabilitySlot[];
   outages?: ServiceEquipmentOutage[];
   activeOutage?: ServiceEquipmentOutage | null;
   offerings?: ServiceOffering[];
 };
 
+/** Kept for Phase 3 public reserve availability; unused in Phase 1 client. */
 export type ServicePublicAvailability = {
   serviceProfileId: number;
   data: ServiceAvailabilitySlot[];
@@ -399,25 +405,36 @@ export type ServiceJobRequest = {
   quotes?: ServiceJobQuote[];
   media?: Array<{ id?: number; path: string; url?: string | null; mediaKind?: string }>;
   conversationPublicId?: string | null;
+  /** Viewer-specific: cancel allowed before work starts (server-enforced). */
+  canCancel?: boolean;
+  cancelBlockedReason?: string | null;
+};
+
+/** True when the farmer targeted one provider (`targetServiceProfileId`). */
+export const isTargetedServiceRequest = (
+  row: Pick<ServiceJobRequest, "targetServiceProfileId" | "targetBusinessId" | "kind" | "visibility">,
+): boolean => {
+  const target = row.targetServiceProfileId ?? row.targetBusinessId ?? null;
+  if (target != null && target > 0) return true;
+  if (row.kind === "DIRECT_INQUIRY" || row.visibility === "DIRECT") return true;
+  return false;
 };
 
 export const resolveServiceRequestKind = (
-  row: Pick<ServiceJobRequest, "kind" | "visibility">,
-): ServiceRequestKind => {
-  if (row.kind === "OPEN_REQUEST" || row.kind === "DIRECT_INQUIRY") return row.kind;
-  if (row.visibility === "DIRECT") return "DIRECT_INQUIRY";
-  return "OPEN_REQUEST";
-};
+  row: Pick<ServiceJobRequest, "kind" | "visibility" | "targetServiceProfileId" | "targetBusinessId">,
+): ServiceRequestKind =>
+  isTargetedServiceRequest(row) ? "DIRECT_INQUIRY" : "OPEN_REQUEST";
 
+/** Single product label — targeting is optional, not a separate product. */
 export const SERVICE_REQUEST_KIND_LABELS: Record<ServiceRequestKind, string> = {
-  OPEN_REQUEST: "درخواست عمومی",
-  DIRECT_INQUIRY: "استعلام مستقیم",
+  OPEN_REQUEST: "درخواست خدمت",
+  DIRECT_INQUIRY: "درخواست خدمت",
 };
 
 /** @deprecated Prefer SERVICE_REQUEST_KIND_LABELS */
 export const SERVICE_REQUEST_VISIBILITY_LABELS: Record<ServiceRequestVisibility, string> = {
-  OPEN: "عمومی",
-  DIRECT: "مستقیم",
+  OPEN: "درخواست خدمت",
+  DIRECT: "درخواست خدمت",
 };
 
 export const SERVICE_REQUEST_STATUS_LABELS: Record<ServiceRequestStatus, string> = {
@@ -443,7 +460,7 @@ export const SERVICE_QUOTE_STATUS_LABELS: Record<ServiceQuoteStatus, string> = {
 export const SERVICE_SLOT_STATUS_LABELS: Record<ServiceAvailabilitySlotStatus, string> = {
   FREE: "آزاد",
   HELD: "نگه‌داشته",
-  BOOKED: "رزرو شده",
+  BOOKED: "برنامه‌ریزی‌شده",
   BLOCKED: "مسدود",
 };
 
@@ -453,17 +470,19 @@ export const SERVICE_OUTAGE_STATUS_LABELS: Record<ServiceOutageStatus, string> =
   CANCELLED: "لغو شده",
 };
 
-export const formatServiceDateTime = (iso?: string | null) => {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleString("fa-IR-u-ca-persian", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+/** Map / LIVE presence — product language, not tech jargon. */
+export type ServicePresenceStatus = "AVAILABLE" | "BUSY" | "OFFLINE";
+
+export const SERVICE_PRESENCE_STATUS_LABELS: Record<ServicePresenceStatus, string> = {
+  AVAILABLE: "آزاد برای کار",
+  BUSY: "مشغول / در حال کار",
+  OFFLINE: "پنهان از نقشه",
+};
+
+export const SERVICE_PRESENCE_STATUS_HINTS: Record<ServicePresenceStatus, string> = {
+  AVAILABLE: "روی نقشه دیده می‌شوید و قابل استخدام هستید",
+  BUSY: "الان در حال کار هستید",
+  OFFLINE: "عمداً از نقشه برداشته‌اید تا کسی سراغتان نیاید",
 };
 
 export const formatServiceDate = (iso?: string | null) => {
@@ -477,12 +496,61 @@ export const formatServiceDate = (iso?: string | null) => {
   });
 };
 
+const isLocalMidnight = (date: Date) =>
+  date.getHours() === 0 &&
+  date.getMinutes() === 0 &&
+  date.getSeconds() === 0 &&
+  date.getMilliseconds() === 0;
+
+const formatLocalServiceDay = (date: Date) =>
+  date.toLocaleDateString("fa-IR-u-ca-persian", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+
+const formatLocalServiceClock = (date: Date) =>
+  date.toLocaleTimeString("fa-IR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+/** Inclusive day or timed label for [from, to) windows. */
 export const formatServiceWindow = (from?: string | null, to?: string | null) => {
-  const a = formatServiceDateTime(from);
-  const b = formatServiceDateTime(to);
-  if (a && b) return `${a} تا ${b}`;
+  const fromDate = from ? new Date(from) : null;
+  let toDate = to ? new Date(to) : null;
+  if (fromDate && Number.isNaN(fromDate.getTime())) return null;
+  if (toDate && Number.isNaN(toDate.getTime())) toDate = null;
+
+  const exclusiveMidnightEnd = Boolean(toDate && isLocalMidnight(toDate));
+  // Slot / request ends are exclusive next-day midnight → show last included day.
+  if (toDate && exclusiveMidnightEnd) {
+    toDate = new Date(
+      toDate.getFullYear(),
+      toDate.getMonth(),
+      toDate.getDate() - 1,
+    );
+  }
+
+  const a = fromDate ? formatLocalServiceDay(fromDate) : null;
+  const b = toDate ? formatLocalServiceDay(toDate) : null;
+  const timed =
+    fromDate &&
+    toDate &&
+    a === b &&
+    (!isLocalMidnight(fromDate) || !exclusiveMidnightEnd);
+
+  if (timed && fromDate && to && !Number.isNaN(new Date(to).getTime())) {
+    const endClock = new Date(to);
+    return `${a}، ${formatLocalServiceClock(fromDate)}–${formatLocalServiceClock(endClock)}`;
+  }
+
+  if (a && b) return a === b ? a : `${a} تا ${b}`;
   return a ?? b ?? null;
 };
+
+/** @deprecated Prefer formatServiceWindow — shows clock when not full-day. */
+export const formatServiceDateTime = (iso?: string | null) => formatServiceDate(iso);
 
 export type CalendarDayState =
   | "FREE"

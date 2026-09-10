@@ -16,12 +16,23 @@ type ProductDetailMapProps = {
   showTitle?: boolean;
   previewHeight?: string;
   /** Controls the preview overlay CTA under the map. */
-  listingKind?: "product" | "ad";
+  listingKind?: "product" | "ad" | "job";
+  /** Pin color accent; defaults by listingKind. */
+  pinTone?: "rose" | "emerald";
 };
 
-const LOCATION_PREVIEW_LABEL: Record<NonNullable<ProductDetailMapProps["listingKind"]>, string> = {
+const LOCATION_PREVIEW_LABEL: Record<
+  NonNullable<ProductDetailMapProps["listingKind"]>,
+  string
+> = {
   product: "مشاهده موقعیت محصول",
   ad: "مشاهده موقعیت آگهی",
+  job: "مشاهده محل کار",
+};
+
+const PIN_TONE_CLASS: Record<NonNullable<ProductDetailMapProps["pinTone"]>, string> = {
+  rose: "bg-rose-500",
+  emerald: "bg-emerald-600",
 };
 
 export const ProductDetailMap = ({
@@ -31,6 +42,7 @@ export const ProductDetailMap = ({
   showTitle = true,
   previewHeight = "150px",
   listingKind = "product",
+  pinTone,
 }: ProductDetailMapProps) => {
   const [fullscreen, setFullscreen] = useState(false);
 
@@ -39,6 +51,10 @@ export const ProductDetailMap = ({
   const hasValidCoords = Number.isFinite(lat) && Number.isFinite(lng);
 
   if (!hasValidCoords) return null;
+
+  const resolvedPinTone =
+    pinTone ?? (listingKind === "job" ? "emerald" : "rose");
+  const pinClass = PIN_TONE_CLASS[resolvedPinTone];
 
   const mapKey = `${lat.toFixed(6)}-${lng.toFixed(6)}`;
   const initialView = {
@@ -64,10 +80,10 @@ export const ProductDetailMap = ({
     >
       <Marker longitude={lng} latitude={lat} anchor="bottom">
         <div className="flex flex-col items-center">
-          <div className="rounded-full bg-rose-500 p-1.5 shadow-lg ring-2 ring-white">
+          <div className={cn("rounded-full p-1.5 shadow-lg ring-2 ring-white", pinClass)}>
             <MapPin className="h-5 w-5 text-white" fill="white" />
           </div>
-          <div className="mt-0.5 h-2 w-2 rotate-45 bg-rose-500 shadow-sm" />
+          <div className={cn("mt-0.5 h-2 w-2 rotate-45 shadow-sm", pinClass)} />
         </div>
       </Marker>
     </Map>

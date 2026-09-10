@@ -27,7 +27,8 @@ export const serviceJobKeys = {
 
 export type CreateServiceJobPayload = {
   category: ServiceCategoryPhase0;
-  kind: ServiceRequestKind;
+  /** @deprecated Derived from targetServiceProfileId — optional for compat */
+  kind?: ServiceRequestKind;
   targetServiceProfileId?: number;
   targetOfferingId?: number;
   title: string;
@@ -51,8 +52,8 @@ export type CreateServiceQuotePayload = {
   pricingBasis?: ServicePricingBasis;
   message?: string;
   offeringId?: number;
-  proposedWindowFrom: string;
-  proposedWindowTo: string;
+  proposedWindowFrom?: string;
+  proposedWindowTo?: string;
 };
 
 const invalidateJobs = (queryClient: ReturnType<typeof useQueryClient>) => {
@@ -109,10 +110,14 @@ export const useCreateServiceJob = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (payload: CreateServiceJobPayload) => {
+      const targeted = Boolean(
+        payload.targetServiceProfileId || payload.targetOfferingId,
+      );
       const body = {
         ...payload,
-        // Compat for older servers still reading visibility / targetBusinessId
-        visibility: payload.kind === "DIRECT_INQUIRY" ? "DIRECT" : "OPEN",
+        // Server derives kind from target; keep legacy fields for older servers
+        kind: targeted ? "DIRECT_INQUIRY" : "OPEN_REQUEST",
+        visibility: targeted ? "DIRECT" : "OPEN",
         targetBusinessId: payload.targetServiceProfileId,
       };
       const response = await api.post<ApiResponse<ServiceJobRequest>>(
@@ -121,21 +126,12 @@ export const useCreateServiceJob = () => {
       );
       return response.data;
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: () => {
       invalidateJobs(queryClient);
-      toast.success(
-        variables.kind === "DIRECT_INQUIRY"
-          ? "استعلام ارسال شد"
-          : "درخواست خدمت ثبت شد",
-      );
+      toast.success("درخواست خدمت ثبت شد");
     },
-    onError: (error: Error, variables) => {
-      toast.error(
-        error.message ||
-          (variables.kind === "DIRECT_INQUIRY"
-            ? "ارسال استعلام ناموفق بود"
-            : "ثبت درخواست خدمت ناموفق بود"),
-      );
+    onError: (error: Error) => {
+      toast.error(error.message || "ثبت درخواست خدمت ناموفق بود");
     },
   });
 };
@@ -160,8 +156,9 @@ export const useCreateServiceQuote = () => {
             pricingBasis,
             message,
             offeringId,
-            proposedWindowFrom,
-            proposedWindowTo,
+            ...(proposedWindowFrom && proposedWindowTo
+              ? { proposedWindowFrom, proposedWindowTo }
+              : {}),
           },
         },
       );

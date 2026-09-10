@@ -132,13 +132,7 @@ export const ServicesPageView = () => {
                   badgeLabel: action.badgeLabel,
                   disable: action.disable,
                 }}
-                onClick={() =>
-                  action.id === "apply-supplier"
-                    ? setSheet("apply")
-                    : action.id === "apply-service-provider"
-                      ? setSheet("apply-service")
-                      : handleProtectedNav(action.href, action.disable)
-                }
+                onClick={() => handleProtectedNav(action.href, action.disable)}
               />
             ))}
           </div>

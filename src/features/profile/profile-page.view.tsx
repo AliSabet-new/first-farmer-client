@@ -517,7 +517,7 @@ export const ProfilePageView = () => {
               <MenuItem
                 icon={<Headphones size={18} />}
                 title="داشبورد خدمات‌دهنده"
-                subtitle="استعلام‌ها، درخواست‌ها و تقویم"
+                subtitle="درخواست‌ها و تقویم"
                 href={PROFILE_SERVICE_PATH}
                 highlight
               />

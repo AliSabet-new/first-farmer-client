@@ -5,15 +5,16 @@ import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  BadgeCheck,
+  ChevronLeft,
   Clock3,
   Map as MapIcon,
   MapPin,
-  Megaphone,
   Search,
+  UserRound,
   X,
 } from "lucide-react";
 
-import { ApplyCategorySheet } from "@/features/businesses/components/apply-category-sheet.view";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,7 +26,6 @@ import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { useServiceProvidersDirectory } from "@/features/service-providers/api/use-service-providers.api";
 import {
   SERVICE_CATEGORY_CONFIG,
-  isServiceCategoryPhase0,
   type ServiceCategoryPhase0,
 } from "@/features/service-providers/service-category.registry";
 import {
@@ -34,18 +34,33 @@ import {
   serviceProviderPublicPath,
   serviceRequestPath,
 } from "@/features/service-providers/service-providers.routes";
-import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import type { ServiceProviderPublic } from "@/features/service-providers/types";
+import { profileInitials, resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { withReturnQuery } from "@/lib/auth-intent.utils";
 import { cn } from "@/lib/utils";
 
-const SURFACE = "#f3f7f2";
-const CARD =
-  "rounded-3xl border border-emerald-950/8 bg-white shadow-[0_10px_32px_rgba(26,61,39,0.055)]";
-
 const fa = (n: number) => n.toLocaleString("fa-IR");
+
+const REQUEST_BANNER = {
+  DRONE: {
+    title: "نیاز به سم‌پاشی با پهپاد دارید؟",
+    body: "درخواست ثبت کنید تا ارائه‌دهندگان پهپاد، متناسب با زمان و محل کار شما پیشنهاد قیمت بفرستند.",
+    cta: "ثبت درخواست خدمت",
+  },
+  COMBINE: {
+    title: "نیاز به کمباین دارید؟",
+    body: "درخواست ثبت کنید تا ارائه‌دهندگان کمباین، متناسب با زمان و محل کار شما پیشنهاد قیمت بفرستند.",
+    cta: "ثبت درخواست خدمت",
+  },
+  LAB: {
+    title: "نیاز به آزمایشگاه دارید؟",
+    body: "درخواست ثبت کنید تا آزمایشگاه‌ها متناسب با نیاز شما پیشنهاد قیمت بفرستند.",
+    cta: "ثبت درخواست خدمت",
+  },
+} as const;
 
 type ServiceProvidersListPageViewProps = {
   category: ServiceCategoryPhase0;
@@ -57,10 +72,10 @@ export const ServiceProvidersListPageView = ({
   const router = useRouter();
   const goBack = useNavigateBack(SERVICE_PROVIDERS_HUB_PATH);
   const config = SERVICE_CATEGORY_CONFIG[category];
+  const requestCopy = REQUEST_BANNER[category];
   const { isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
   const [search, setSearch] = useState("");
-  const [applyOpen, setApplyOpen] = useState(false);
   const debouncedSearch = useDebounce(search, 350);
 
   const feed = useServiceProvidersDirectory(
@@ -73,7 +88,8 @@ export const ServiceProvidersListPageView = ({
 
   const items = feed.data ?? [];
   const mapHref = serviceMapPath(category);
-  const requestHref = serviceRequestPath(category, { kind: "OPEN_REQUEST" });
+  const requestHref = serviceRequestPath(category);
+  const hasQuery = Boolean(debouncedSearch.trim());
 
   const goToOpenRequest = () => {
     if (profileLoading) return;
@@ -86,21 +102,19 @@ export const ServiceProvidersListPageView = ({
 
   return (
     <div
-      className="mx-auto flex min-h-dvh w-full max-w-md flex-col pb-28 text-[#171d18]"
-      style={{ backgroundColor: SURFACE }}
+      className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-[#f7f8f6] pb-28 text-[#1a1c1a]"
       dir="rtl"
     >
       <MobileFixedPageHeader
         title={config.labelFa}
-        subtitle={config.mapBadgeFa}
         onBack={goBack}
         centerTitle
-        borderClassName="border-emerald-950/5"
-        className="bg-white/90"
+        borderClassName="border-[#e5eae6]"
+        className="bg-[#f7f8f6] shadow-sm"
         right={
           <Link
             href={mapHref}
-            className="flex size-9 items-center justify-center rounded-full bg-[#edf3eb] text-emerald-900 transition hover:bg-emerald-100 active:scale-95"
+            className="flex size-9 items-center justify-center rounded-full text-[#1a1c1a] transition hover:bg-black/4 active:scale-95"
             aria-label="نمایش روی نقشه"
             title="نمایش روی نقشه"
           >
@@ -110,185 +124,257 @@ export const ServiceProvidersListPageView = ({
       />
 
       <div className={cn(MOBILE_FIXED_HEADER_PT, "flex-1")}>
-        <div className="space-y-2.5 border-b border-emerald-950/6 bg-white/70 px-4 pb-3">
+        <div className="border-b border-[#e5eae6] bg-[#f7f8f6] px-4 pb-2.5">
           <div className="relative">
-            <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#8a928a]" />
+            <Search className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-[#8a928a]" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="جستجو نام خدمات‌دهنده..."
-              className="h-11 rounded-2xl border-0 bg-white pr-9 pl-9 text-[13px] shadow-sm ring-1 ring-emerald-950/8 placeholder:text-[#9aa19a] focus-visible:ring-2 focus-visible:ring-primary/25"
+              placeholder="جستجوی نام خدمات‌دهنده..."
+              className="h-11 rounded-2xl border-0 bg-white pr-10 pl-10 text-[13px] text-[#1a1c1a] shadow-[0_1px_2px_rgba(26,28,26,0.04)] ring-1 ring-[#e5eae6] transition placeholder:text-[#9aa19a] focus-visible:ring-2 focus-visible:ring-primary/25"
             />
             {search ? (
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                className="absolute left-2.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-[#8a928a] transition hover:bg-[#edf3eb]"
+                className="absolute left-2.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-[#8a928a] transition hover:bg-[#f4f4f0] hover:text-[#1a1c1a]"
                 aria-label="پاک کردن جستجو"
               >
                 <X className="size-3.5" />
               </button>
             ) : null}
           </div>
-
-          <button
-            type="button"
-            onClick={goToOpenRequest}
-            className="flex w-full items-center gap-3 rounded-2xl border border-primary/15 bg-primary/5 px-3.5 py-3 text-right transition hover:bg-primary/10 active:scale-[0.99]"
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-              <Megaphone className="size-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-bold text-foreground">
-                درخواست خدمت {config.shortLabelFa}
-              </span>
-              <span className="mt-0.5 block text-[11px] leading-5 text-muted-foreground">
-                درخواست عمومی بفرستید تا ارائه‌دهندگان پیشنهاد قیمت بدهند
-              </span>
-            </span>
-          </button>
         </div>
 
-        <div className="space-y-3 px-4 py-4">
+        <main>
           {feed.isLoading ? (
-            Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} className="h-28 w-full rounded-3xl" />
-            ))
-          ) : items.length === 0 ? (
-            <div className={cn(CARD, "px-5 py-10 text-center")}>
-              <MapPin className="mx-auto size-8 text-muted-foreground/40" />
-              <p className="mt-3 text-[13px] font-bold">خدمات‌دهنده‌ای پیدا نشد</p>
-              <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-                هنوز کسی در این دسته تأیید نشده. می‌توانید درخواست عمومی ثبت کنید
-                یا خودتان خدمات‌دهنده شوید.
-              </p>
-              <div className="mt-5 flex flex-col items-center gap-2">
-                <Button className="rounded-xl" onClick={goToOpenRequest}>
-                  ثبت درخواست خدمت
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="text-[12px] text-muted-foreground"
-                  onClick={() => setApplyOpen(true)}
-                >
-                  می‌خواهم خدمات‌دهنده شوم
-                </Button>
-              </div>
+            <div className="divide-y divide-[#e5eae6] bg-white">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div key={index} className="flex gap-3 px-4 py-4">
+                  <Skeleton className="size-14 shrink-0 rounded-2xl" />
+                  <div className="min-w-0 flex-1 space-y-2 py-1">
+                    <Skeleton className="h-4 w-2/3 rounded" />
+                    <Skeleton className="h-3 w-1/2 rounded" />
+                    <Skeleton className="h-3 w-1/3 rounded" />
+                  </div>
+                </div>
+              ))}
             </div>
-          ) : (
-            items.map((item) => {
-              const logo = resolveStorageUrl(item.logoUrl ?? item.coverUrl);
-              const city =
-                [item.cityName, item.provinceName].filter(Boolean).join(" · ") ||
-                null;
-              const categories = (item.categories ?? []).filter(
-                isServiceCategoryPhase0,
-              );
-              const years =
-                item.yearsOfExperience != null
-                  ? Number(item.yearsOfExperience)
-                  : null;
+          ) : null}
 
-              return (
-                <Link
-                  key={item.id}
-                  href={serviceProviderPublicPath(item.slug)}
-                  className={cn(
-                    CARD,
-                    "flex gap-3 p-3 transition hover:border-primary/30 active:scale-[0.99]",
-                  )}
+          {!feed.isLoading && items.length === 0 ? (
+            <div className="mx-4 mt-8 rounded-2xl bg-white px-6 py-12 text-center shadow-[0_1px_2px_rgba(26,28,26,0.04)] ring-1 ring-[#e5eae6]">
+              <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#f4f4f0]">
+                <UserRound className="size-7 text-[#bdcabc]" />
+              </div>
+              <p className="mt-4 text-sm font-bold">
+                {hasQuery ? "نتیجه‌ای پیدا نشد" : "هنوز خدمات‌دهنده‌ای ثبت نشده"}
+              </p>
+              <p className="mt-1.5 text-xs leading-5 text-[#6e7a6f]">
+                {hasQuery
+                  ? "عبارت دیگری را امتحان کنید"
+                  : `می‌توانید درخواست ${config.shortLabelFa} ثبت کنید تا ارائه‌دهندگان به شما پیشنهاد دهند`}
+              </p>
+              {hasQuery ? (
+                <Button
+                  variant="outline"
+                  className="mt-5 rounded-xl"
+                  onClick={() => setSearch("")}
                 >
-                  <div className="relative size-24 shrink-0 overflow-hidden rounded-2xl bg-[#eef3ec]">
-                    {logo ? (
-                      <Image
-                        src={logo}
-                        alt={item.name}
-                        fill
-                        unoptimized
-                        className="object-cover"
-                        sizes="88px"
-                      />
-                    ) : (
-                      <div className="relative flex size-full items-center justify-center">
-                        <Image
-                          src={config.iconSrc}
-                          alt=""
-                          width={36}
-                          height={36}
-                          className="object-contain opacity-40"
-                        />
-                      </div>
-                    )}
-                  </div>
+                  پاک کردن جستجو
+                </Button>
+              ) : (
+                <Button
+                  className="mt-5 rounded-xl bg-[#006a37] hover:bg-[#005229]"
+                  onClick={goToOpenRequest}
+                >
+                  {requestCopy.cta}
+                </Button>
+              )}
+            </div>
+          ) : null}
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <h2 className="line-clamp-1 text-[14px] font-extrabold text-[#152219]">
-                        {item.displayName?.trim() || item.name}
-                      </h2>
-                      <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                        فعال
-                      </span>
-                    </div>
-
-                    {city ? (
-                      <p className="mt-1 flex items-center gap-1 text-[11px] text-[#718076]">
-                        <MapPin className="size-3 shrink-0 opacity-70" />
-                        <span className="line-clamp-1">{city}</span>
-                      </p>
-                    ) : null}
-
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      {years != null && Number.isFinite(years) ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#edf3eb] px-2 py-0.5 text-[10px] font-semibold text-emerald-900">
-                          <Clock3 className="size-3" />
-                          {fa(years)} سال سابقه
-                        </span>
-                      ) : null}
-                      {(categories.length > 0 ? categories : [category]).map(
-                        (id) => (
-                          <span
-                            key={id}
-                            className={cn(
-                              "rounded-full px-2 py-0.5 text-[10px] font-semibold text-white",
-                              id === "DRONE"
-                                ? "bg-sky-600"
-                                : id === "COMBINE"
-                                  ? "bg-amber-600"
-                                  : "bg-emerald-700",
-                            )}
-                          >
-                            {SERVICE_CATEGORY_CONFIG[id].shortLabelFa}
-                          </span>
-                        ),
-                      )}
-                    </div>
-                  </div>
-                </Link>
-              );
-            })
-          )}
-        </div>
+          {!feed.isLoading && items.length > 0 ? (
+            <div className="divide-y divide-[#e5eae6] bg-white pb-2">
+              {items.map((item, index) => (
+                <div key={item.id}>
+                  <ServiceProviderCard
+                    category={category}
+                    provider={item}
+                    aboveFold={index === 0}
+                  />
+                  {index === 0 ? (
+                    <ServiceRequestBanner
+                      title={requestCopy.title}
+                      body={requestCopy.body}
+                      cta={requestCopy.cta}
+                      onRequest={goToOpenRequest}
+                    />
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </main>
       </div>
 
       {items.length > 0 ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-6 z-20 flex justify-center">
           <Link
             href={mapHref}
-            className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#152219] px-5 py-2.5 text-[13px] font-semibold text-white shadow-lg shadow-black/20 transition active:scale-95"
+            className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#1a1c1a] px-5 py-2.5 text-[13px] font-semibold text-white shadow-lg shadow-black/20 transition active:scale-95"
           >
             <MapIcon className="size-4" />
             نمایش روی نقشه
           </Link>
         </div>
       ) : null}
-
-      <ApplyCategorySheet
-        open={applyOpen}
-        onOpenChange={setApplyOpen}
-        step="apply-service-category"
-      />
     </div>
+  );
+};
+
+const ServiceRequestBanner = ({
+  onRequest,
+  title,
+  body,
+  cta,
+}: {
+  onRequest: () => void;
+  title: string;
+  body: string;
+  cta: string;
+}) => (
+  <section className="relative mx-4 my-3.5 overflow-hidden rounded-2xl bg-linear-to-l from-[#006a37] to-[#0B8F4D] p-4 text-white shadow-[0_8px_24px_rgba(0,106,55,0.16)]">
+    <div className="pointer-events-none absolute -left-8 -top-10 size-32 rounded-full bg-white/10" />
+    <div className="pointer-events-none absolute -bottom-12 left-16 size-28 rounded-full bg-white/5" />
+
+    <div className="relative min-w-0">
+      <h2 className="text-[15px] font-bold leading-7">{title}</h2>
+      <p className="mt-2 text-[12px] leading-6 text-white/85">{body}</p>
+    </div>
+
+    <button
+      type="button"
+      onClick={onRequest}
+      className="relative mt-4 flex h-10 w-full items-center justify-center rounded-xl bg-white text-[13px] font-bold text-[#006a37] shadow-sm transition hover:bg-white/95 active:scale-[0.99]"
+    >
+      {cta}
+    </button>
+  </section>
+);
+
+const ServiceProviderCard = ({
+  provider,
+  category,
+  aboveFold = false,
+}: {
+  provider: ServiceProviderPublic;
+  category: ServiceCategoryPhase0;
+  aboveFold?: boolean;
+}) => {
+  const config = SERVICE_CATEGORY_CONFIG[category];
+  const name = provider.displayName?.trim() || provider.name;
+  const avatarUrl = resolveStorageUrl(provider.logoUrl ?? provider.coverUrl);
+  const location = [provider.cityName, provider.provinceName]
+    .filter(Boolean)
+    .join("، ");
+  const years =
+    provider.yearsOfExperience != null
+      ? Number(provider.yearsOfExperience)
+      : null;
+  const trustLevel = provider.trustLevel ?? 0;
+  const isPremium = trustLevel >= 3;
+  const isVerified = trustLevel >= 2;
+  const description = provider.description?.trim() || null;
+
+  return (
+    <Link
+      href={serviceProviderPublicPath(provider.slug)}
+      className="group block bg-white px-4 py-4 transition active:bg-[#f7f8f6]"
+    >
+      <div className="flex items-start gap-3">
+        <div
+          className={cn(
+            "relative size-14 shrink-0 overflow-hidden rounded-2xl bg-[#f4f4f0]",
+            isPremium
+              ? "ring-2 ring-amber-300/80"
+              : isVerified
+                ? "ring-2 ring-primary/25"
+                : "ring-1 ring-[#e5eae6]",
+          )}
+        >
+          {avatarUrl ? (
+            <Image
+              src={avatarUrl}
+              alt=""
+              fill
+              unoptimized
+              aboveFold={aboveFold}
+              className="object-cover"
+            />
+          ) : (
+            <div className="flex size-full items-center justify-center bg-primary/10 text-primary">
+              <span className="text-[14px] font-black">
+                {profileInitials({ firstName: name })}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1 pt-0.5">
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h3 className="text-[15px] font-bold leading-6 text-[#1a1c1a]">
+                  {name}
+                </h3>
+
+                {isPremium ? (
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-200/80">
+                    <BadgeCheck className="size-3 fill-amber-500 text-amber-500" />
+                    برتر
+                  </span>
+                ) : isVerified ? (
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                    <BadgeCheck className="size-3" />
+                    تأیید شده
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-[#6e7a6f]">
+                {location ? (
+                  <span className="inline-flex min-w-0 items-center gap-0.5">
+                    <MapPin className="size-3.5 shrink-0 opacity-70" />
+                    <span className="truncate">{location}</span>
+                  </span>
+                ) : null}
+                {years != null && Number.isFinite(years) ? (
+                  <>
+                    {location ? <span className="text-[#c5cbc5]">·</span> : null}
+                    <span className="inline-flex items-center gap-0.5 tabular-nums">
+                      <Clock3 className="size-3.5 shrink-0 opacity-70" />
+                      {fa(years)} سال سابقه
+                    </span>
+                  </>
+                ) : null}
+              </div>
+
+              {description ? (
+                <p className="mt-1.5 line-clamp-2 text-[12px] leading-5 text-[#6e7a6f]">
+                  {description}
+                </p>
+              ) : (
+                <p className="mt-1.5 text-[12px] leading-5 text-[#8a928a]">
+                  خدمات {config.shortLabelFa}
+                </p>
+              )}
+            </div>
+
+            <ChevronLeft className="mt-1 size-4 shrink-0 text-[#c5cbc5] transition group-hover:text-primary" />
+          </div>
+        </div>
+      </div>
+    </Link>
   );
 };

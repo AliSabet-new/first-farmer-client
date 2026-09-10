@@ -1,7 +1,7 @@
 import { Image } from "@/components/app-image";
 import { cn } from "@/lib/utils";
 
-export const DRONE_ICON_SRC = "/icons/dron-icon.webp";
+export const DRONE_ICON_SRC = "/icons/drone.webp";
 
 type DroneIconProps = {
   className?: string;
@@ -10,7 +10,7 @@ type DroneIconProps = {
   alt?: string;
 };
 
-/** Project-wide drone icon — always `/icons/dron-icon.webp`. */
+/** Project-wide drone icon — always `/icons/drone.webp`. */
 export const DroneIcon = ({ className, size, alt = "" }: DroneIconProps) => {
   if (size != null) {
     return (

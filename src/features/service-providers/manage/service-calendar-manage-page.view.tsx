@@ -19,10 +19,8 @@ export const ServiceCalendarManagePageView = () => {
 
   useEffect(() => {
     if (isLoading) return;
-    const fromQuery = searchParams.get("category");
-    const queryCategory = isServiceCategoryPhase0(fromQuery ?? "")
-      ? fromQuery
-      : null;
+    const fromQuery = searchParams.get("category") ?? "";
+    const queryCategory = isServiceCategoryPhase0(fromQuery) ? fromQuery : null;
     const active = (hub?.service?.categories ?? []).filter(isServiceCategoryPhase0);
     const category = queryCategory ?? (active.length === 1 ? active[0] : null);
     if (category) {

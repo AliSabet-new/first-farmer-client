@@ -105,9 +105,9 @@ export const ServiceProvidersHubPageView = () => {
                 <Megaphone className="size-4" />
               </span>
               <div className="min-w-0">
-                <p className="text-[13px] font-bold">درخواست خدمت عمومی</p>
+                <p className="text-[13px] font-bold">درخواست خدمت</p>
                 <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground">
-                  دسته را انتخاب کنید تا درخواست برای همه ارائه‌دهندگان منتشر شود
+                  دسته را انتخاب کنید؛ می‌توانید برای همه ارائه‌دهندگان یا یک نفر درخواست بفرستید
                 </p>
               </div>
             </div>
@@ -120,7 +120,7 @@ export const ServiceProvidersHubPageView = () => {
                   className="h-10 rounded-xl px-1 text-[11px] font-bold"
                 >
                   <Link
-                    href={serviceRequestPath(item.id, { kind: "OPEN_REQUEST" })}
+                    href={serviceRequestPath(item.id)}
                   >
                     {item.shortLabelFa}
                   </Link>
@@ -147,7 +147,7 @@ export const ServiceProvidersHubPageView = () => {
           >
             <Link href={serviceJobsPath("mine")}>
               <ClipboardList className="size-3.5" />
-              درخواست‌ها و استعلام‌های من
+              درخواست‌های من
               <ChevronLeft className="size-3.5 opacity-70" />
             </Link>
           </Button>

@@ -13,35 +13,38 @@ import {
   usePatchPresenceSharing,
   useUpsertServicePresence,
 } from "@/features/service-providers/api/use-service-manage.api";
+import {
+  SERVICE_PRESENCE_STATUS_HINTS,
+  SERVICE_PRESENCE_STATUS_LABELS,
+  type ServicePresenceStatus,
+} from "@/features/service-providers/types";
 import { cn } from "@/lib/utils";
-
-type PresenceStatus = "AVAILABLE" | "BUSY" | "OFFLINE";
 
 const CARD =
   "rounded-2xl bg-white/90 shadow-[0_1px_0_rgba(15,40,20,0.04)] ring-1 ring-black/[0.04]";
 
 const STATUS_OPTIONS: Array<{
-  id: PresenceStatus;
+  id: ServicePresenceStatus;
   label: string;
   hint: string;
   tone: string;
 }> = [
   {
     id: "AVAILABLE",
-    label: "آزاد برای کار",
-    hint: "روی نقشه برای استخدام دیده می‌شوید",
+    label: SERVICE_PRESENCE_STATUS_LABELS.AVAILABLE,
+    hint: SERVICE_PRESENCE_STATUS_HINTS.AVAILABLE,
     tone: "border-emerald-500/35 bg-emerald-50",
   },
   {
     id: "BUSY",
-    label: "مشغول",
-    hint: "در حال کار — از نقشه استخدام مخفی",
+    label: SERVICE_PRESENCE_STATUS_LABELS.BUSY,
+    hint: SERVICE_PRESENCE_STATUS_HINTS.BUSY,
     tone: "border-amber-500/35 bg-amber-50",
   },
   {
     id: "OFFLINE",
-    label: "آفلاین",
-    hint: "روی نقشه دیده نمی‌شوید",
+    label: SERVICE_PRESENCE_STATUS_LABELS.OFFLINE,
+    hint: SERVICE_PRESENCE_STATUS_HINTS.OFFLINE,
     tone: "border-slate-400/35 bg-slate-50",
   },
 ];
@@ -67,7 +70,7 @@ export const ServiceManageLocationPanel = ({
 
   const [sharingEnabled, setSharingEnabled] = useState(presenceSharingEnabled);
   const [selectedStatus, setSelectedStatus] =
-    useState<PresenceStatus>("AVAILABLE");
+    useState<ServicePresenceStatus>("AVAILABLE");
   const [latitude, setLatitude] = useState<number | undefined>(
     initialLatitude != null && Number.isFinite(Number(initialLatitude))
       ? Number(initialLatitude)
@@ -113,7 +116,7 @@ export const ServiceManageLocationPanel = ({
   const savePin = async (
     coords: { latitude: number; longitude: number },
     source: "MANUAL" | "GPS",
-    status: PresenceStatus = selectedStatus,
+    status: ServicePresenceStatus = selectedStatus,
   ) => {
     const nextStatus = status === "OFFLINE" ? "AVAILABLE" : status;
     await upsertPresence.mutateAsync({
@@ -157,7 +160,7 @@ export const ServiceManageLocationPanel = ({
     await savePin(coords, "MANUAL");
   };
 
-  const setStatus = async (status: PresenceStatus) => {
+  const setStatus = async (status: ServicePresenceStatus) => {
     setSelectedStatus(status);
     if (!supportsLivePresence) return;
     if (status === "OFFLINE") {
@@ -307,7 +310,7 @@ export const ServiceManageLocationPanel = ({
           ) : (
             <WifiOff className="size-4" />
           )}
-          آفلاین شدن از نقشه
+          پنهان شدن از نقشه
         </Button>
       </div>
 

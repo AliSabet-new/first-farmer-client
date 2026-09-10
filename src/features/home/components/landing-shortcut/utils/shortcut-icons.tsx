@@ -1,5 +1,3 @@
-import { DRONE_ICON_SRC } from "@/components/drone-icon";
-import { COMBINE_ICON_SRC } from "@/components/combine-icon";
 import { Image } from "@/components/app-image";
 
 import {
@@ -11,6 +9,12 @@ import {
   INPUTS_SUPPLIERS_ICON,
   PRODUCT_SUPPLIERS_ICON,
 } from "@/features/suppliers/supplier-marketplace-icons";
+import {
+  APPLY_SERVICE_PROVIDER_ICON,
+  SERVICE_COMBINE_ICON,
+  SERVICE_DRONE_ICON,
+  SERVICE_LAB_ICON,
+} from "@/features/service-providers/service-providers.icons";
 import { cn } from "@/lib/utils";
 import type { LandingShortcutIconKey } from "@/features/home/components/landing-shortcut/types";
 
@@ -20,28 +24,30 @@ const ICONS: Record<LandingShortcutIconKey, string> = {
   price: "/icons/prices.webp",
   news: "/icons/news.png",
   magazine: "/icons/magazine.png",
-  videos: "/icons/new-icons/videos.webp",
-  articles: "/icons/new-icons/blog.webp",
+  videos: "/icons/videos.webp",
+  articles: "/icons/blog.webp",
   events: "/icons/events.png",
   applySupplier: APPLY_SUPPLIER_ICON,
+  applyServiceProvider: APPLY_SERVICE_PROVIDER_ICON,
   applyProductSupplier: APPLY_PRODUCT_SUPPLIER_ICON,
   applyInputsSupplier: APPLY_INPUTS_SUPPLIER_ICON,
   applyEquipmentSupplier: APPLY_EQUIPMENT_SUPPLIER_ICON,
   specials: "/icons/specials.png",
-  productsMap: "/icons/new-icons/product-map.webp",
-  analytics: "/icons/new-icons/analytics.webp",
+  productsMap: "/icons/product-map.webp",
+  analytics: "/icons/analytics.webp",
   suppliers: PRODUCT_SUPPLIERS_ICON,
   productSuppliers: PRODUCT_SUPPLIERS_ICON,
   inputsSuppliers: INPUTS_SUPPLIERS_ICON,
   equipmentSuppliers: EQUIPMENT_SUPPLIERS_ICON,
-  equipmentDrone: DRONE_ICON_SRC,
-  equipmentCombine: COMBINE_ICON_SRC,
-  equipmentLab: "/icons/new-icons/analytics.webp",
+  equipmentDrone: SERVICE_DRONE_ICON,
+  equipmentCombine: SERVICE_COMBINE_ICON,
+  equipmentLab: SERVICE_LAB_ICON,
 };
 
 /** Line-art icons ship with heavy in-file padding; scale up to match photo tiles. */
 const PADDED_LINE_ICON_KEYS = new Set<LandingShortcutIconKey>([
   "applySupplier",
+  "applyServiceProvider",
   "applyProductSupplier",
   "applyInputsSupplier",
   "applyEquipmentSupplier",

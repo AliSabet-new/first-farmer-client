@@ -169,7 +169,7 @@ export const useGoOfflineServicePresence = () => {
       await api.post(`${ME}/presence/offline`);
     },
     onSuccess: () => {
-      toast.success("از نقشه خارج شدید");
+      toast.success("از نقشه پنهان شدید");
       void queryClient.invalidateQueries({ queryKey: serviceProviderKeys.all });
     },
     onError: (error: Error) => {
@@ -218,7 +218,7 @@ export const useCreateAvailabilitySlot = () => {
     mutationFn: async (body: {
       startsAt: string;
       endsAt: string;
-      status?: "FREE" | "BLOCKED";
+      status?: "FREE" | "BLOCKED" | "BOOKED";
       note?: string;
     }) => {
       const response = await api.post<ApiResponse<ServiceAvailabilitySlot>, typeof body>(
@@ -229,7 +229,11 @@ export const useCreateAvailabilitySlot = () => {
     },
     onSuccess: (data, variables) => {
       toast.success(
-        variables.status === "BLOCKED" ? "بازه مسدود شد" : "بازه آزاد شد",
+        variables.status === "BLOCKED"
+          ? "بازه مسدود شد"
+          : variables.status === "BOOKED"
+            ? "کار روی تقویم ثبت شد"
+            : "بازه آزاد شد",
       );
       if (data) {
         queryClient.setQueriesData<ServiceAvailabilitySlot[]>(
@@ -237,7 +241,11 @@ export const useCreateAvailabilitySlot = () => {
           (prev) => {
             const list = Array.isArray(prev) ? prev : [];
             const withoutOverlap = list.filter((slot) => {
-              if (slot.status !== "FREE" && slot.status !== "BLOCKED") {
+              if (
+                slot.status !== "FREE" &&
+                slot.status !== "BLOCKED" &&
+                !(slot.status === "BOOKED" && slot.bookedByRequestId == null)
+              ) {
                 return true;
               }
               const a0 = new Date(slot.startsAt).getTime();

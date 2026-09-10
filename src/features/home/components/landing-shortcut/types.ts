@@ -8,6 +8,7 @@ export type LandingShortcutIconKey =
   | "articles"
   | "events"
   | "applySupplier"
+  | "applyServiceProvider"
   | "applyProductSupplier"
   | "applyInputsSupplier"
   | "specials"
@@ -42,7 +43,7 @@ export type LandingShortcutSection = {
   items: LandingShortcutItem[];
 };
 
-/** Second home services grid — icons from /public/icons (new-icons where available) */
+/** Second home services grid — icons from /public/icons */
 export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   {
     id: "products-map",
@@ -74,16 +75,13 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     href: "/services?apply=supplier",
     iconKey: "applySupplier",
     action: "apply-kind",
-    // badgeLabel: "جدید",
   },
-
   {
     id: "product-suppliers",
     title: "تأمین‌کننده محصول   ",
     href: "/product-suppliers",
     iconKey: "productSuppliers",
     disable: true,
-    // badgeLabel: "به زودی",
   },
   {
     id: "inputs-suppliers",
@@ -101,12 +99,11 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     badgeLabel: "به زودی",
     disable: true,
   },
-
   {
     id: "apply-service-provider",
     title: "ثبت‌نام خدمات‌دهنده",
-    href: "/service-providers?apply=1",
-    iconKey: "applySupplier",
+    href: "/services?apply=service",
+    iconKey: "applyServiceProvider",
     action: "apply-service-category",
     badgeLabel: "جدید",
   },
@@ -115,20 +112,17 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     title: "پهپاد",
     href: "/services/drone/map",
     iconKey: "equipmentDrone",
-    // badgeLabel: "جدید",
   },
   {
     id: "service-combine",
     title: "کمباین",
     href: "/services/combine/map",
     iconKey: "equipmentCombine",
-    // badgeLabel: "جدید",
   },
   {
     id: "service-lab",
     title: "آزمایشگاه",
     href: "/services/lab",
     iconKey: "equipmentLab",
-    // badgeLabel: "جدید",
   },
 ];
