@@ -2,12 +2,14 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  ChevronLeft,
-  HelpCircle,
-  Scale,
+  AlertTriangle,
+  BadgeCheck,
+  CheckSquare,
+  FileText,
+  MessageCircle,
   Share2,
-  Star,
   Store,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -22,38 +24,73 @@ import {
   buildBusinessManageHref,
   buildBusinessPublicHref,
   buildSupplierListingDetailHref,
-  BUSINESS_KIND_SHORT_LABELS,
+  BUSINESS_KIND_SUBTITLES,
+  businessKindCatalogSingularLabel,
   supplierListingReviewsResource,
   type BusinessKind,
 } from "@/features/businesses/business-kind";
 import { useSupplierListingDetail } from "@/features/supplier-listings/api/use-supplier-listing-detail.api";
 import { SupplierListingGallery } from "@/features/supplier-listings/components/supplier-listing-gallery.view";
 import {
+  buildSupplierListingOriginBadge,
   buildSupplierListingPriceLabel,
   buildSupplierListingSpecRows,
+  buildSupplierListingSubtitle,
   buildSupplierListingTiles,
 } from "@/features/supplier-listings/utils/supplier-listing-detail.utils";
+import { normalizeSupplierCatalogProductToCardItem } from "@/features/businesses/utils/business-product-card.utils";
 import {
-  buildDirectSupplyRequestHref,
-  normalizeSupplierCatalogProductToCardItem,
-} from "@/features/businesses/utils/business-product-card.utils";
+  formatSupplierBasePriceValue,
+  formatSupplierMinOrderValue,
+  PRICE_UNIT_LABELS,
+  resolveSupplierListingAvailability,
+  SUPPLIER_LISTING_AVAILABILITY_LABELS,
+  type SupplierListingAvailabilityStatus,
+} from "@/features/businesses/utils/marketplace-labels.utils";
 import { ListingDetailShimmer } from "@/features/listing-detail/components/listing-detail-shimmer.view";
 import { PriceInquirySheet } from "@/features/marketplace/price-inquiry-sheet.view";
-import { supplyRequestCopy } from "@/features/marketplace/components/supply-request-form.shared";
 import { SupplierListingReviews } from "@/features/supplier-listings/components/supplier-listing-reviews.view";
+import { useStartConversation } from "@/features/chat/api/use-chat-actions.api";
 import { useProfile } from "@/features/profile/api/use-profile.api";
-import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
+import { formatCurrency } from "@/lib/format-currency";
+import { cn } from "@/lib/utils";
+import type { PriceUnit } from "@/features/businesses/types";
 
-/** Light gray gap used between content blocks, as in commerce apps. */
-const Divider = () => <div className="h-2 w-full bg-muted/50" aria-hidden />;
+const CARD =
+  "rounded-2xl border border-slate-100 bg-white p-4 shadow-[0_2px_14px_-2px_rgba(0,0,0,0.04)]";
 
-const formatListingScore = (score: number) =>
-  score.toLocaleString("fa-IR", {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
+const availabilityTone = (status: SupplierListingAvailabilityStatus) => {
+  if (status === "INQUIRY") {
+    return {
+      badge: "bg-amber-50 text-amber-800 border-amber-200/70",
+      dot: "bg-amber-500",
+    };
+  }
+  if (status === "LIMITED") {
+    return {
+      badge: "bg-orange-50 text-orange-800 border-orange-200/70",
+      dot: "bg-orange-500",
+    };
+  }
+  return {
+    badge: "bg-emerald-50 text-emerald-800 border-emerald-200/70",
+    dot: "bg-emerald-500",
+  };
+};
+
+const detailHeaderTitle = (kind: BusinessKind) => {
+  if (kind === "INPUTS") return "جزئیات نهاده";
+  if (kind === "EQUIPMENT") return "جزئیات تجهیزات";
+  return "جزئیات محصول";
+};
+
+const descriptionSectionTitle = (kind: BusinessKind) => {
+  if (kind === "INPUTS") return "توضیحات و مشخصات نهاده";
+  if (kind === "EQUIPMENT") return "توضیحات و مشخصات تجهیزات";
+  return "توضیحات و مشخصات محصول";
+};
 
 export type SupplierListingDetailViewProps = {
   slug: string;
@@ -66,6 +103,7 @@ export const SupplierListingDetailView = ({
   listingId,
   kind,
 }: SupplierListingDetailViewProps) => {
+  const router = useRouter();
   const businessHref = buildBusinessPublicHref(slug, kind);
   const detailPath = buildSupplierListingDetailHref(slug, listingId, kind);
   const goBack = useNavigateBack(businessHref);
@@ -76,6 +114,7 @@ export const SupplierListingDetailView = ({
   } = useSupplierListingDetail(kind, listingId, slug);
   const { data: profile } = useProfile();
   const reviewsResource = supplierListingReviewsResource(kind);
+  const { startDirect } = useStartConversation();
   const [inquiryOpen, setInquiryOpen] = useState(false);
 
   const isOwnListing =
@@ -85,34 +124,31 @@ export const SupplierListingDetailView = ({
 
   const cardItem = useMemo(() => {
     if (!listing) return null;
-    return normalizeSupplierCatalogProductToCardItem(
-      {
-        id: listing.id,
-        businessId: listing.businessId,
-        kind: "SUPPLIER_CATALOG",
-        title: listing.title,
-        description: listing.description,
-        unit: listing.unit,
-        priceUnit: listing.priceUnit,
-        basePrice: listing.basePrice,
-        minOrderQty: listing.minOrderQty,
-        minOrderUnit: listing.minOrderUnit,
-        capacityAmount: listing.capacityAmount,
-        capacityUnit: listing.capacityUnit,
-        capacityPeriod: listing.capacityPeriod,
-        coverImage: listing.coverImage,
-        averageScore: listing.averageScore,
-        variety: listing.variety,
-        grade: listing.grade,
-        originRegion: listing.originRegion,
-        activityCategory: listing.activityCategory,
-        brand: listing.brand,
-        packSize: listing.packSize,
-        originType: listing.originType,
-        itemCondition: listing.itemCondition,
-        specs: listing.specs,
-      },
-    );
+    return normalizeSupplierCatalogProductToCardItem({
+      id: listing.id,
+      businessId: listing.businessId,
+      kind: "SUPPLIER_CATALOG",
+      title: listing.title,
+      description: listing.description,
+      unit: listing.unit,
+      priceUnit: listing.priceUnit,
+      basePrice: listing.basePrice,
+      minOrderQty: listing.minOrderQty,
+      minOrderUnit: listing.minOrderUnit,
+      capacityAmount: listing.capacityAmount,
+      capacityUnit: listing.capacityUnit,
+      capacityPeriod: listing.capacityPeriod,
+      coverImage: listing.coverImage,
+      averageScore: listing.averageScore,
+      variety: listing.variety,
+      grade: listing.grade,
+      originRegion: listing.originRegion,
+      activityCategory: listing.activityCategory,
+      brand: listing.brand,
+      packSize: listing.packSize,
+      availabilityStatus: listing.availabilityStatus,
+      specs: listing.specs,
+    });
   }, [listing]);
 
   const tiles = listing ? buildSupplierListingTiles(listing) : [];
@@ -121,20 +157,40 @@ export const SupplierListingDetailView = ({
     [listing],
   );
   const priceLabel = listing ? buildSupplierListingPriceLabel(listing) : null;
-  const copy = supplyRequestCopy(kind);
+  const minOrderValue = listing
+    ? formatSupplierMinOrderValue(
+        listing.minOrderQty,
+        listing.minOrderUnit ?? listing.unit,
+      )
+    : null;
 
-  const minOrderValue =
-    tiles.find((tile) => tile.id === "minOrder")?.value ?? null;
-
-  const specEntries = useMemo(
-    () => [
-      ...tiles
-        .filter((tile) => tile.id !== "minOrder")
-        .map((tile) => ({ label: tile.label, value: String(tile.value) })),
-      ...parsedSpecs,
-    ],
-    [tiles, parsedSpecs],
-  );
+  const commerceRows = useMemo(() => {
+    if (!listing) return [] as Array<{ label: string; value: string; accent?: boolean }>;
+    const rows: Array<{ label: string; value: string; accent?: boolean }> = [];
+    const basePriceValue = formatSupplierBasePriceValue(listing.basePrice);
+    if (basePriceValue) {
+      rows.push({ label: "قیمت پایه", value: basePriceValue });
+    } else {
+      rows.push({ label: "قیمت پایه", value: "با درخواست / استعلام" });
+    }
+    if (minOrderValue) {
+      rows.push({ label: "حداقل سفارش", value: minOrderValue });
+    }
+    for (const tile of tiles) {
+      if (tile.id === "minOrder") continue;
+      rows.push({
+        label: tile.label,
+        value: String(tile.value),
+        accent: tile.id === "capacity",
+      });
+    }
+    if (listing.packSize?.trim()) {
+      rows.push({ label: "نوع بسته‌بندی", value: listing.packSize.trim() });
+    } else if (listing.packagingNotes?.trim()) {
+      rows.push({ label: "نوع بسته‌بندی", value: listing.packagingNotes.trim() });
+    }
+    return rows;
+  }, [listing, minOrderValue, tiles]);
 
   const handleShare = async () => {
     const url = window.location.href.split("?")[0];
@@ -146,8 +202,24 @@ export const SupplierListingDetailView = ({
       await navigator.clipboard.writeText(url);
       toast.success("لینک کپی شد");
     } catch {
-      // dismissed by user
+      // dismissed
     }
+  };
+
+  const openChat = () => {
+    if (!listing) return;
+    if (!profile?.id) {
+      router.push(`/auth/signin?backlink=${encodeURIComponent(detailPath)}`);
+      return;
+    }
+    startDirect.mutate(
+      { targetUserId: listing.business.ownerUserId },
+      {
+        onSuccess: (detail) => {
+          router.push(`/chats/${detail.publicId}`);
+        },
+      },
+    );
   };
 
   if (isLoading) {
@@ -173,235 +245,313 @@ export const SupplierListingDetailView = ({
 
   const businessLogo =
     resolveStorageUrl(listing.business.logoUrl) ?? listing.business.logoUrl;
-  const stackLabel = `${BUSINESS_KIND_SHORT_LABELS[kind]} کشاورزی`;
+  const availability = resolveSupplierListingAvailability(
+    listing.availabilityStatus,
+    {
+      priceOnRequest: listing.priceOnRequest,
+      hasBasePrice: Boolean(priceLabel),
+    },
+  );
+  const availabilityLabel = SUPPLIER_LISTING_AVAILABILITY_LABELS[availability];
+  const tone = availabilityTone(availability);
+  const originBadge = buildSupplierListingOriginBadge(listing);
+  const subtitle =
+    buildSupplierListingSubtitle(listing) ||
+    `${businessKindCatalogSingularLabel(kind)} تخصصی`;
+  const priceUnit = String(listing.priceUnit ?? listing.unit ?? "")
+    .toUpperCase() as PriceUnit;
+  const unitLabel = PRICE_UNIT_LABELS[priceUnit] ?? null;
+  const priceNumber =
+    listing.basePrice != null && listing.basePrice !== ""
+      ? Number(listing.basePrice)
+      : NaN;
+  const hasNumericPrice = Number.isFinite(priceNumber) && priceNumber > 0;
+  const locationLine = [listing.business.provinceName, listing.business.cityName]
+    .filter(Boolean)
+    .join("، ");
+  const isVerifiedSupplier = (listing.business.trustLevel ?? 1) >= 2;
+  const hasDescription = Boolean(listing.description?.trim());
+  const hasDetailSpecs = parsedSpecs.length > 0;
 
   return (
     <div
-      className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-background pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] select-none"
+      className="mx-auto flex min-h-screen max-w-md flex-col bg-[#F8FAFC] pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] text-slate-800 antialiased selection:bg-emerald-100 selection:text-emerald-900"
       dir="rtl"
     >
       <MobileFixedPageHeader
+        title={detailHeaderTitle(kind)}
         onBack={goBack}
+        centerTitle
+        borderClassName="border-slate-100"
+        className="bg-white/95 shadow-xs"
         right={
           <button
             type="button"
             onClick={() => void handleShare()}
-            className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            className="flex size-10 items-center justify-center rounded-xl border border-slate-200/60 bg-slate-50 text-slate-600 transition hover:text-emerald-600 active:scale-95"
             aria-label="اشتراک‌گذاری"
           >
-            <Share2 className="size-5" />
+            <Share2 className="size-5 stroke-[1.8]" />
           </button>
         }
       />
 
-      <div className={MOBILE_FIXED_HEADER_PT}>
-        <SupplierListingGallery listing={listing} />
-      </div>
-
-      <section className="px-4 pb-4 pt-4">
-        <span className="rounded-md bg-primary/10 px-2 py-1 text-[10.5px] font-bold text-primary">
-          {stackLabel}
-        </span>
-
-        <h1 className="mt-3 break-words text-[18px] font-bold leading-8 text-foreground">
-          {listing.title}
-        </h1>
-
-        {listing.averageScore != null && listing.averageScore > 0 ? (
-          <div className="mt-2 inline-flex items-center gap-1 text-[13px] text-muted-foreground">
-            <Star className="size-3.5 fill-amber-400 text-amber-400" />
-            <span className="font-bold tabular-nums text-foreground">
-              {formatListingScore(listing.averageScore)}
-            </span>
-            <span className="text-[11px]">از ۵</span>
+      <main className={cn(MOBILE_FIXED_HEADER_PT, "space-y-4 px-4 pt-3.5")}>
+        <section className="flex flex-col items-center rounded-2xl border border-slate-100 bg-white p-3 shadow-[0_2px_14px_-2px_rgba(0,0,0,0.04)]">
+          <div className="relative w-full overflow-hidden rounded-xl bg-slate-50">
+            <SupplierListingGallery listing={listing} variant="contained" />
           </div>
-        ) : null}
-      </section>
+        </section>
 
-      <Divider />
-
-      <section className="px-4 py-4">
-        <div className="overflow-hidden rounded-2xl border border-border/60 bg-background shadow-[0_1px_2px_rgba(16,40,26,0.04)]">
-          <div className="relative bg-gradient-to-bl from-primary/[0.07] via-primary/[0.03] to-transparent px-4 pb-4 pt-4">
+        <section className={cn(CARD, "space-y-3.5")}>
+          <div className="flex flex-wrap items-center gap-2">
             <span
-              className="absolute inset-y-4 right-0 w-[3px] rounded-l-full bg-primary"
-              aria-hidden
-            />
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold",
+                tone.badge,
+              )}
+            >
+              <span
+                className={cn("size-2 rounded-full", tone.dot, availability === "READY" && "animate-pulse")}
+                aria-hidden
+              />
+              {availabilityLabel}
+            </span>
+            {originBadge ? (
+              <span className="inline-flex items-center rounded-full border border-slate-200/80 bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                {originBadge}
+              </span>
+            ) : null}
+          </div>
 
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-[11px] font-medium text-muted-foreground">
-                {priceLabel ? "قیمت پایه" : "قیمت"}
-              </p>
+          <div>
+            <h1 className="text-xl font-black leading-snug text-slate-900">
+              {listing.title}
+            </h1>
+            <p className="mt-1 text-xs font-normal text-slate-400">{subtitle}</p>
+          </div>
 
-              {!priceLabel ? (
-                <span className="shrink-0 rounded-md bg-secondary/15 px-2 py-0.5 text-[10px] font-bold text-secondary-foreground">
-                  استعلامی
+          <div className="flex items-center justify-between rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50/70 via-slate-50/50 to-white p-3.5">
+            <div>
+              <span className="block text-[11px] font-medium text-slate-500">
+                قیمت پایه هر واحد
+              </span>
+              {hasNumericPrice ? (
+                <div className="mt-0.5 flex items-baseline gap-1">
+                  <span className="text-2xl font-black tracking-tight text-emerald-700 tabular-nums">
+                    {formatCurrency(priceNumber)}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-600">
+                    تومان{unitLabel ? ` / ${unitLabel}` : ""}
+                  </span>
+                </div>
+              ) : (
+                <p className="mt-0.5 text-lg font-black text-emerald-700">
+                  با درخواست
+                </p>
+              )}
+            </div>
+            {minOrderValue ? (
+              <div className="rounded-lg border border-slate-100 bg-white px-3 py-1.5 text-left shadow-xs">
+                <span className="block text-[11px] font-medium text-slate-400">
+                  حداقل سفارش
                 </span>
+                <span className="text-xs font-bold text-slate-800">
+                  {minOrderValue}
+                </span>
+              </div>
+            ) : null}
+          </div>
+        </section>
+
+        <section className={CARD}>
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+            <div className="flex size-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+              <FileText className="size-4" />
+            </div>
+            <h2 className="text-sm font-bold text-slate-900">
+              اطلاعات و شرایط عرضه
+            </h2>
+          </div>
+          <dl className="divide-y divide-slate-100/90 text-xs">
+            {commerceRows.map((row) => (
+              <div
+                key={`${row.label}-${row.value}`}
+                className="flex items-center justify-between gap-3 py-2.5"
+              >
+                <dt className="font-medium text-slate-500">{row.label}</dt>
+                <dd
+                  className={cn(
+                    "max-w-[65%] text-left font-semibold",
+                    row.accent ? "text-emerald-700" : "text-slate-800",
+                  )}
+                >
+                  {row.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {hasDescription || hasDetailSpecs ? (
+          <section className={cn(CARD, "space-y-3.5")}>
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+              <div className="flex size-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                <Store className="size-4" />
+              </div>
+              <h2 className="text-sm font-bold text-slate-900">
+                {descriptionSectionTitle(kind)}
+              </h2>
+            </div>
+
+            {hasDescription ? (
+              <p className="text-justify text-xs leading-relaxed text-slate-600 whitespace-pre-line">
+                {listing.description!.trim()}
+              </p>
+            ) : null}
+
+            {hasDetailSpecs ? (
+              <div className="space-y-2 rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs">
+                {parsedSpecs.map((row, index) => (
+                  <div
+                    key={`detail-${row.label}-${row.value}`}
+                    className={cn(
+                      "flex items-center justify-between gap-3 py-1",
+                      index < parsedSpecs.length - 1 &&
+                        "border-b border-slate-200/60",
+                    )}
+                  >
+                    <span className="flex items-center gap-1.5 font-medium text-slate-500">
+                      <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
+                      {row.label}
+                    </span>
+                    <span className="max-w-[60%] text-left font-semibold text-slate-800">
+                      {row.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+
+        <SupplierListingReviews
+          listingId={listing.id}
+          reviewsResource={reviewsResource}
+          detailPath={detailPath}
+          variant="card"
+        />
+
+        <section className={CARD}>
+          <div className="flex items-center justify-between pb-3">
+            <span className="text-xs font-semibold text-slate-400">
+              تأمین‌کننده این {businessKindCatalogSingularLabel(kind)}
+            </span>
+            {isVerifiedSupplier ? (
+              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+                <BadgeCheck className="size-3.5" />
+                عضو معتبر سامانه
+              </span>
+            ) : null}
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="relative size-14 shrink-0 overflow-hidden rounded-2xl bg-emerald-600 text-2xl font-black text-white shadow-sm">
+              {businessLogo ? (
+                <Image
+                  src={businessLogo}
+                  alt=""
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
+              ) : (
+                <span className="flex size-full items-center justify-center">
+                  {listing.business.name.trim().charAt(0) || "ا"}
+                </span>
+              )}
+              {isVerifiedSupplier ? (
+                <div className="absolute -bottom-1 -left-1 flex size-5 items-center justify-center rounded-full bg-white shadow-xs">
+                  <BadgeCheck className="size-3.5 text-emerald-600" />
+                </div>
               ) : null}
             </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="truncate text-sm font-bold text-slate-900">
+                {listing.business.name}
+              </h3>
+              <p className="mt-0.5 truncate text-xs text-slate-500">
+                {BUSINESS_KIND_SUBTITLES[kind]}
+              </p>
+              {locationLine ? (
+                <p className="mt-1 text-[11px] text-slate-400">{locationLine}</p>
+              ) : null}
+            </div>
+          </div>
+          <Link
+            href={businessHref}
+            className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200/70 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+          >
+            مشاهده ویترین کامل و محصولات تأمین‌کننده
+          </Link>
+        </section>
 
-            <p
-              className="mt-2 break-words text-[25px] font-black leading-9 text-primary tabular-nums"
-              dir="rtl"
-            >
-              {priceLabel ?? "توافقی"}
-            </p>
-
-            <p className="mt-2 text-[10.5px] leading-5 text-muted-foreground">
-              {priceLabel
-                ? "قیمت نهایی بسته به حجم سفارش و شرایط تحویل تعیین می‌شود."
-                : isOwnListing
-                  ? "برای این آگهی قیمت پایه ثبت نشده است."
-                  : "برای دریافت قیمت روز، از عرضه‌کننده استعلام بگیرید."}
+        <section className="flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-slate-50 p-3.5">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-500 shadow-xs">
+            <AlertTriangle className="size-5 stroke-[1.9]" />
+          </div>
+          <div>
+            <h4 className="text-xs font-bold text-slate-800">
+              شفاف‌سازی و سلب مسئولیت معامله
+            </h4>
+            <p className="mt-0.5 text-justify text-[11px] leading-4 text-slate-500">
+              مسئولیت اصالت کالا، قیمت‌گذاری و شرایط تحویل مستقیماً بر عهده
+              فروشنده/تأمین‌کننده بوده و «اول کشاورز» بستر معرفی و ثبت استعلام
+              می‌باشد.
             </p>
           </div>
+        </section>
+      </main>
 
-          {minOrderValue ? (
-            <div className="flex items-center justify-between gap-3 border-t border-border/50 px-4 py-3">
-              <span className="inline-flex items-center gap-2 text-[11.5px] text-muted-foreground">
-                <Scale className="size-3.5 shrink-0 text-primary/60" />
-                حداقل سفارش
-              </span>
-              <span className="text-[12.5px] font-bold text-foreground">
-                {minOrderValue}
-              </span>
-            </div>
-          ) : null}
-
-          {!isOwnListing ? (
-            <button
-              type="button"
-              onClick={() => setInquiryOpen(true)}
-              className="group flex w-full items-center gap-3 border-t border-border/50 bg-muted/25 px-4 py-3.5 text-right transition active:bg-muted/60"
+      <aside className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200/80 bg-white/95 px-4 py-3 shadow-[0_-4px_20px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-md items-center gap-2.5">
+          {isOwnListing ? (
+            <Button
+              asChild
+              className="h-12 flex-1 rounded-xl bg-emerald-600 text-sm font-bold hover:bg-emerald-700"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <HelpCircle className="size-[1.2rem]" />
-              </span>
-
-              <span className="min-w-0 flex-1">
-                <span className="block text-[12.5px] font-bold text-foreground">
-                  استعلام قیمت و موجودی
-                </span>
-                <span className="mt-1 block text-[10.5px] leading-4 text-muted-foreground">
-                  پرسش مستقیم از عرضه‌کننده، بدون ثبت سفارش
-                </span>
-              </span>
-
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background text-primary ring-1 ring-border/60 transition group-active:bg-primary group-active:text-primary-foreground">
-                <ChevronLeft className="size-3.5" />
-              </span>
-            </button>
-          ) : null}
+              <Link
+                href={buildBusinessManageHref(
+                  listing.business.id,
+                  kind,
+                  "catalog",
+                )}
+              >
+                مدیریت در پنل کسب‌وکار
+              </Link>
+            </Button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setInquiryOpen(true)}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3.5 text-sm font-bold text-white shadow-md shadow-emerald-700/20 transition active:scale-[0.98] hover:bg-emerald-700"
+              >
+                <CheckSquare className="size-5 stroke-[2]" />
+                استعلام قیمت و موجودی
+              </button>
+              <button
+                type="button"
+                onClick={openChat}
+                disabled={startDirect.isPending}
+                aria-label="پیام به تأمین‌کننده"
+                className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-emerald-200/80 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 active:scale-95 disabled:opacity-60"
+              >
+                <MessageCircle className="size-6 stroke-[1.9]" />
+              </button>
+            </>
+          )}
         </div>
-      </section>
-
-      <Divider />
-
-      <section className="px-4 py-4">
-        <Link
-          href={businessHref}
-          className="flex items-center gap-3 rounded-2xl border border-border/60 p-3 transition active:bg-muted/40"
-        >
-          <span className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-muted">
-            {businessLogo ? (
-              <Image
-                src={businessLogo}
-                alt=""
-                fill
-                unoptimized
-                className="object-cover"
-              />
-            ) : (
-              <span className="flex size-full items-center justify-center text-muted-foreground">
-                <Store className="size-5" />
-              </span>
-            )}
-          </span>
-
-          <span className="min-w-0 flex-1">
-            <span className="block text-[10.5px] text-muted-foreground">
-              عرضه‌کننده
-            </span>
-            <span className="mt-0.5 block truncate text-[13.5px] font-bold text-foreground">
-              {listing.business.name}
-            </span>
-            <span className="mt-1 block text-[11px] font-medium text-primary">
-              مشاهده پروفایل و سایر محصولات
-            </span>
-          </span>
-
-          <ChevronLeft className="size-4 shrink-0 text-muted-foreground" />
-        </Link>
-      </section>
-
-      {specEntries.length > 0 ? (
-        <>
-          <Divider />
-          <section className="px-4 py-4">
-            <h2 className="mb-1 text-[13.5px] font-bold text-foreground">
-              مشخصات
-            </h2>
-            <dl>
-              {specEntries.map((entry) => (
-                <div
-                  key={`${entry.label}-${entry.value}`}
-                  className="flex items-center justify-between gap-4 border-b border-border/40 py-3 last:border-0"
-                >
-                  <dt className="shrink-0 text-[12px] text-muted-foreground">
-                    {entry.label}
-                  </dt>
-                  <dd className="max-w-[62%] break-words text-left text-[12.5px] font-bold text-foreground">
-                    {entry.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        </>
-      ) : null}
-
-      {listing.description?.trim() ? (
-        <>
-          <Divider />
-          <section className="px-4 py-4">
-            <h2 className="mb-2 text-[13.5px] font-bold text-foreground">
-              توضیحات
-            </h2>
-            <p className="whitespace-pre-line text-justify text-[13px] leading-8 text-muted-foreground">
-              {listing.description.trim()}
-            </p>
-          </section>
-        </>
-      ) : null}
-
-      <Divider />
-
-      <SupplierListingReviews
-        listingId={listing.id}
-        reviewsResource={reviewsResource}
-        detailPath={detailPath}
-      />
-
-      <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-border/50 bg-background px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        {isOwnListing ? (
-          <Button asChild className="h-12 w-full rounded-xl text-[14px] font-bold">
-            <Link href={buildBusinessManageHref(listing.business.id, kind, "catalog")}>
-              مدیریت در پنل کسب‌وکار
-            </Link>
-          </Button>
-        ) : (
-          <Button
-            className="h-12 w-full rounded-xl text-[14px] font-bold"
-            onClick={() =>
-              navigateToProtectedRoute(
-                buildDirectSupplyRequestHref(slug, cardItem, kind),
-              )
-            }
-          >
-            {copy.bannerCta}
-          </Button>
-        )}
-      </footer>
+      </aside>
 
       {!isOwnListing ? (
         <PriceInquirySheet

@@ -37,6 +37,11 @@ import { ProductImageUploader } from "@/features/products/create/components/prod
 import { ProductPriceUnitInput } from "@/features/products/create/components/product-price-unit-input.view";
 import { ProductWeightInput } from "@/features/products/create/components/product-weight-input.view";
 import type { PriceUnit } from "@/features/businesses/types";
+import {
+  SUPPLIER_LISTING_AVAILABILITY_OPTIONS,
+  type SupplierListingAvailabilityStatus,
+} from "@/features/businesses/utils/marketplace-labels.utils";
+import { cn } from "@/lib/utils";
 import type { ListingImageGalleryItem } from "@/features/products/create/components/listing-image-gallery.types";
 import {
   galleryItemsToKeptIds,
@@ -67,7 +72,6 @@ import { ListingVideoUploader } from "@/features/video/components/listing-video-
 import { SupplierListingDeleteDialog } from "@/features/supplier-products/components/supplier-listing-delete-dialog.view";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { navigateReplaceTo } from "@/lib/navigation-history";
-import { cn } from "@/lib/utils";
 
 export type SupplierProductCreatePageViewProps = {
   editProductId?: number;
@@ -215,9 +219,11 @@ export const SupplierProductCreatePageView = ({
       activityCategory: "",
       brand: "",
       originType: "",
+      originCountry: "",
       itemCondition: "",
       packSize: "",
       specs: { ...emptySpecs },
+      availabilityStatus: "INQUIRY",
       status: "ACTIVE",
     },
     mode: "onChange",
@@ -229,6 +235,7 @@ export const SupplierProductCreatePageView = ({
     control: form.control,
     name: "minOrderUnit",
   });
+  const [priceOnRequest, setPriceOnRequest] = useState(true);
   const canProceed =
     !videoUploadBusy &&
     isSupplierProductStepReady(
@@ -290,13 +297,23 @@ export const SupplierProductCreatePageView = ({
       originType:
         (editData.originType as CreateSupplierProductFormValues["originType"]) ??
         "",
+      originCountry: editData.originCountry ?? "",
       itemCondition:
         (editData.itemCondition as CreateSupplierProductFormValues["itemCondition"]) ??
         "",
       packSize: editData.packSize ?? "",
       specs: { ...emptySpecs, ...(editData.specs ?? {}) },
+      availabilityStatus:
+        editData.availabilityStatus === "INQUIRY" ||
+        editData.availabilityStatus === "LIMITED" ||
+        editData.availabilityStatus === "READY"
+          ? editData.availabilityStatus
+          : Number.isFinite(basePrice) && (basePrice as number) > 0
+            ? "READY"
+            : "INQUIRY",
       status: editData.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
     });
+    setPriceOnRequest(!(Number.isFinite(basePrice) && (basePrice as number) > 0));
 
     const category = findCategoryInTree(categories, editData.categoryId ?? 0);
     if (category) setCategoryLabel(category.name);
@@ -367,7 +384,8 @@ export const SupplierProductCreatePageView = ({
       isEditMode && Boolean(initialVideoPublicIdRef.current) && !videoPublicId;
     const resolvedBusinessId = businessId ?? editData?.businessId;
     const hasCapacity = values.capacityAmount != null;
-    const hasBasePrice = values.basePrice != null && values.basePrice > 0;
+    const hasBasePrice =
+      !priceOnRequest && values.basePrice != null && values.basePrice > 0;
 
     if (isEditMode && editProductId) {
       updateProduct(
@@ -641,22 +659,101 @@ export const SupplierProductCreatePageView = ({
                 name="basePrice"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>قیمت پایه</FormLabel>
-                    <FormControl>
-                      <ProductPriceUnitInput
-                        value={field.value}
-                        unit={priceUnit}
-                        units={unitSelectOptions}
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2.5">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-slate-800">
+                          قیمت با درخواست
+                        </p>
+                        <p className="text-[11px] leading-5 text-slate-500">
+                          اگر قیمت پایه ندارید، می‌توانید وضعیت را «نیازمند
+                          استعلام» بگذارید
+                        </p>
+                      </div>
+                      <Switch
+                        checked={priceOnRequest}
                         disabled={isPending}
-                        hint="اختیاری — در ویترین به‌صورت «قیمت از» نمایش داده می‌شود"
-                        onValueChange={(value) => field.onChange(value)}
-                        onUnitChange={(nextUnit) =>
-                          form.setValue("priceUnit", nextUnit as PriceUnit, {
-                            shouldValidate: true,
-                            shouldDirty: true,
-                          })
-                        }
+                        onCheckedChange={(checked) => {
+                          setPriceOnRequest(checked);
+                          if (checked) {
+                            field.onChange(undefined);
+                            form.setValue("availabilityStatus", "INQUIRY", {
+                              shouldDirty: true,
+                              shouldValidate: true,
+                            });
+                          }
+                        }}
+                        aria-label="قیمت با درخواست"
                       />
+                    </div>
+                    {!priceOnRequest ? (
+                      <>
+                        <FormLabel className="mt-3">قیمت پایه</FormLabel>
+                        <FormControl>
+                          <ProductPriceUnitInput
+                            value={field.value}
+                            unit={priceUnit}
+                            units={unitSelectOptions}
+                            disabled={isPending}
+                            hint="در ویترین به‌صورت «قیمت از» نمایش داده می‌شود"
+                            onValueChange={(value) => field.onChange(value)}
+                            onUnitChange={(nextUnit) =>
+                              form.setValue("priceUnit", nextUnit as PriceUnit, {
+                                shouldValidate: true,
+                                shouldDirty: true,
+                              })
+                            }
+                          />
+                        </FormControl>
+                      </>
+                    ) : (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        نرخ در کارت محصول: تماس با کارشناس
+                      </p>
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="availabilityStatus"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      وضعیت موجودی
+                      <RequiredMark />
+                    </FormLabel>
+                    <FormControl>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        {SUPPLIER_LISTING_AVAILABILITY_OPTIONS.map((option) => {
+                          const selected = field.value === option.value;
+                          return (
+                            <button
+                              key={option.value}
+                              type="button"
+                              disabled={isPending}
+                              onClick={() =>
+                                field.onChange(
+                                  option.value as SupplierListingAvailabilityStatus,
+                                )
+                              }
+                              className={cn(
+                                "rounded-xl border px-3 py-2.5 text-center text-sm font-semibold transition-colors",
+                                selected
+                                  ? option.value === "INQUIRY"
+                                    ? "border-amber-300 bg-amber-50 text-amber-800"
+                                    : option.value === "LIMITED"
+                                      ? "border-orange-300 bg-orange-50 text-orange-800"
+                                      : "border-emerald-300 bg-emerald-50 text-emerald-800"
+                                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
+                              )}
+                            >
+                              {option.label}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </FormControl>
                     <FormMessage />
                   </FormItem>

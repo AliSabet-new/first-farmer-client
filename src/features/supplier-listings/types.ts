@@ -29,6 +29,8 @@ export type SupplierListingBusiness = {
   cityName?: string | null;
   provinceName?: string | null;
   ownerUserId: number;
+  /** 1 = base, 2+ = verified supplier */
+  trustLevel?: number | null;
 };
 
 export type SupplierListingDetail = {
@@ -54,8 +56,10 @@ export type SupplierListingDetail = {
   activityCategory?: string | null;
   brand?: string | null;
   originType?: string | null;
+  originCountry?: string | null;
   itemCondition?: string | null;
   packSize?: string | null;
+  availabilityStatus?: "READY" | "INQUIRY" | "LIMITED" | string | null;
   specs?: Record<string, string> | null;
   coverImage?: string | null;
   averageScore?: number | null;

@@ -309,91 +309,100 @@ export const MarketplaceRequestCard = ({
       {(quantity || statusLabel) && (
         <div
           className={cn(
-            "mb-3 rounded-2xl border p-3",
+            "mb-3 flex items-center justify-between gap-2 rounded-2xl border p-3",
             fulfillmentPhase === "IN_PROGRESS"
               ? "border-sky-100 bg-sky-50/70"
               : fulfillmentPhase === "COMPLETED"
                 ? "border-emerald-100 bg-emerald-50/70"
-                : "border-amber-100 bg-amber-50/60",
+                : "border-emerald-100 bg-emerald-50/60",
           )}
         >
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p
-                className={cn(
-                  "text-[11px] font-semibold",
-                  fulfillmentPhase === "IN_PROGRESS"
-                    ? "text-sky-700"
-                    : fulfillmentPhase === "COMPLETED"
-                      ? "text-emerald-700"
-                      : "text-amber-800",
-                )}
-              >
-                {isInquiry
-                  ? "استعلام"
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span
+              className={cn(
+                "shrink-0 text-xs font-semibold",
+                fulfillmentPhase === "IN_PROGRESS"
+                  ? "text-sky-700"
+                  : fulfillmentPhase === "COMPLETED"
+                    ? "text-emerald-700"
+                    : "text-emerald-700",
+              )}
+            >
+              {isInquiry
+                ? "استعلام:"
+                : mode === "incoming"
+                  ? request.unit === "KG"
+                    ? "وزن مورد نیاز:"
+                    : "مقدار مورد نیاز:"
                   : showFulfillmentStrip
-                    ? "مقدار کل مورد نیاز"
-                    : "مقدار مورد نیاز"}
-              </p>
-              <p
-                className={cn(
-                  "truncate text-sm font-extrabold",
-                  fulfillmentPhase === "IN_PROGRESS"
-                    ? "text-sky-800"
-                    : fulfillmentPhase === "COMPLETED"
-                      ? "text-emerald-800"
-                      : "text-amber-900",
-                )}
-              >
-                {quantity ?? "—"}
-              </p>
-            </div>
-            <RequestStatusBadge
-              label={statusLabel}
-              tone={statusTone}
-              unread={unread}
-            />
+                    ? "مقدار کل مورد نیاز:"
+                    : "مقدار مورد نیاز:"}
+            </span>
+            <span
+              className={cn(
+                "truncate text-sm font-extrabold",
+                fulfillmentPhase === "IN_PROGRESS"
+                  ? "text-sky-800"
+                  : "text-emerald-700",
+              )}
+            >
+              {quantity ?? "—"}
+            </span>
           </div>
-
-          {showFulfillmentStrip ? (
-            <div className="mt-2.5 space-y-1.5">
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/80">
-                <div
-                  className={cn(
-                    "h-full rounded-full transition-all",
-                    fulfillmentPhase === "COMPLETED"
-                      ? "bg-emerald-600"
-                      : fulfillmentPhase === "IN_PROGRESS"
-                        ? "bg-sky-500"
-                        : "bg-amber-400",
-                  )}
-                  style={{ width: `${progressPct}%` }}
-                />
-              </div>
-              <div className="flex items-center justify-between gap-2 text-[10px] font-semibold">
-                <span className="text-slate-600">
-                  {fulfillmentPhase === "AWAITING"
-                    ? "هنوز تأمین نشده"
-                    : fulfillmentPhase === "COMPLETED"
-                      ? "کاملاً تأمین شد"
-                      : `${formatMarketplaceQuantity(acceptedQty, unitLabel)} تأمین‌شده`}
-                </span>
-                {fulfillmentPhase !== "COMPLETED" && remainingQty > 0 ? (
-                  <span className="text-slate-500">
-                    باقی {formatMarketplaceQuantity(remainingQty, unitLabel)}
-                  </span>
-                ) : (
-                  <span className="tabular-nums text-slate-500">
-                    {progressPct.toLocaleString("fa-IR")}٪
-                  </span>
-                )}
-              </div>
-            </div>
-          ) : null}
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold",
+              statusTone === "success" &&
+                "border-emerald-500/30 bg-emerald-50 text-emerald-700",
+              statusTone === "warning" &&
+                "border-amber-500/30 bg-amber-50 text-amber-600",
+              statusTone === "danger" &&
+                "border-rose-200 bg-rose-50 text-rose-700",
+              statusTone === "info" &&
+                "border-sky-200 bg-sky-50 text-sky-700",
+              statusTone === "neutral" &&
+                "border-slate-200 bg-slate-50 text-slate-600",
+              unread && "ring-2 ring-emerald-500/20",
+            )}
+          >
+            {statusLabel}
+          </span>
         </div>
       )}
 
-      {locationLabel ? (
+      {showFulfillmentStrip && fulfillmentPhase !== "AWAITING" ? (
+        <div className="mb-3 space-y-1.5 rounded-2xl border border-slate-100 bg-slate-50/60 px-3 py-2.5">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/80">
+            <div
+              className={cn(
+                "h-full rounded-full transition-all",
+                fulfillmentPhase === "COMPLETED"
+                  ? "bg-emerald-600"
+                  : "bg-sky-500",
+              )}
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2 text-[10px] font-semibold">
+            <span className="text-slate-600">
+              {fulfillmentPhase === "COMPLETED"
+                ? "کاملاً تأمین شد"
+                : `${formatMarketplaceQuantity(acceptedQty, unitLabel)} تأمین‌شده`}
+            </span>
+            {fulfillmentPhase !== "COMPLETED" && remainingQty > 0 ? (
+              <span className="text-slate-500">
+                باقی {formatMarketplaceQuantity(remainingQty, unitLabel)}
+              </span>
+            ) : (
+              <span className="tabular-nums text-slate-500">
+                {progressPct.toLocaleString("fa-IR")}٪
+              </span>
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      {locationLabel && mode !== "incoming" ? (
         <div className="mb-3 flex items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 text-xs text-slate-600">
           <MapPin className="size-3.5 shrink-0 text-emerald-600" aria-hidden />
           <span className="min-w-0 truncate">

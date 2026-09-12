@@ -28,7 +28,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useMyBusinesses } from "@/features/businesses/api/use-my-business.api";
 import type {
   MarketplaceProposal,
-  MarketplaceProposalStatus,
   MarketplaceRequestStatus,
   PriceUnit,
 } from "@/features/businesses/types";
@@ -42,7 +41,6 @@ import {
   SUPPLY_DELIVERY_KIND_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { CreateProposalSheet } from "@/features/marketplace/create-proposal-sheet.view";
-import { StatusPill } from "@/features/marketplace/components/marketplace-request-card.view";
 import { formatSupplyRequestType } from "@/features/marketplace/components/supply-request-form.shared";
 import { labelSupplierRole } from "@/features/suppliers/apply/supplier-apply.constants";
 import {
@@ -451,16 +449,10 @@ export const RequestDetailPageView = ({
           ) : null}
 
           {showProgress ? (
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3 pt-1">
+            <div className="pt-1">
               <div className="mb-1.5 flex items-center justify-between text-xs font-medium">
                 <span className="flex flex-wrap items-center gap-1 text-slate-600">
-                  <span>
-                    {fulfillmentPhase === "AWAITING"
-                      ? "پیشرفت تأمین"
-                      : fulfillmentPhase === "COMPLETED"
-                        ? "تأمین کامل شد"
-                        : "پیشرفت تأمین"}
-                  </span>
+                  <span>میزان تکمیل سفارش</span>
                   {acceptedQuantity > 0 ? (
                     <span className="text-[11px] text-slate-400">
                       (
@@ -486,7 +478,7 @@ export const RequestDetailPageView = ({
                   {fulfillmentProgress.toLocaleString("fa-IR")}٪
                 </span>
               </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full border border-slate-200/60 bg-white p-0.5">
+              <div className="h-2.5 w-full overflow-hidden rounded-full border border-slate-200/60 bg-slate-100 p-0.5">
                 <div
                   className={cn(
                     "h-full rounded-full transition-all duration-700 ease-out",
@@ -505,19 +497,19 @@ export const RequestDetailPageView = ({
                   <span>کل مقدار مورد نیاز تأمین شده است.</span>
                 </p>
               ) : remainingLabel ? (
-                <p className="mt-2 flex items-start gap-1.5 text-[11px] font-medium text-slate-700">
+                <p className="mt-2 flex items-start gap-1.5 text-[11px] font-medium text-emerald-800">
                   <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />
                   <span>
                     {isOwner ? (
                       <>
                         باقی‌مانده قابل پذیرش:{" "}
-                        <strong className="font-bold text-emerald-800">
+                        <strong className="font-bold underline decoration-emerald-400">
                           {remainingLabel}
                         </strong>
                       </>
                     ) : (
                       <>
-                        می‌توانید حداکثر تا سقف{" "}
+                        شما می‌توانید حداکثر تا سقف{" "}
                         <strong className="font-bold underline decoration-emerald-400">
                           {remainingLabel}
                         </strong>{" "}
@@ -539,7 +531,7 @@ export const RequestDetailPageView = ({
                 تصویر نمونه درخواستی خریدار
               </h3>
             </div>
-            <div className="relative aspect-video overflow-hidden rounded-xl border border-slate-200">
+            <div className="group relative aspect-video overflow-hidden rounded-xl border border-slate-200">
               <Image
                 src={imageUrl}
                 alt={displayTitle}
@@ -548,10 +540,24 @@ export const RequestDetailPageView = ({
                 sizes="(max-width: 448px) 100vw, 448px"
               />
               <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-900/50 via-transparent to-black/10"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-black/10"
                 aria-hidden
               />
+              <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2 text-white">
+                <span className="text-[11px] font-medium leading-tight drop-shadow-sm">
+                  بررسی کیفیت و مشخصات ظاهری{" "}
+                  {requestBaseTitle ?? "کالای درخواستی"}
+                </span>
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-white/30 bg-white/20 backdrop-blur-md">
+                  <ImageIcon className="size-3.5" aria-hidden />
+                </span>
+              </div>
             </div>
+            <p className="flex items-start gap-1 pt-0.5 text-[10px] leading-normal text-slate-500">
+              <Info className="mt-px size-3 shrink-0 text-slate-400" aria-hidden />
+              جهت انطباق کالا، نمونه تأمینی باید از لحاظ کیفیت و مشخصات ظاهری
+              مشابه تصویر بالا باشد.
+            </p>
           </section>
         ) : null}
 
@@ -774,128 +780,115 @@ export const RequestDetailPageView = ({
             )}
           </section>
         ) : (
-          <section className="-mx-4 mt-2 border-y border-sky-200/80 bg-gradient-to-b from-sky-50 to-slate-50 px-4 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold tracking-wide text-sky-700">
-                  پیشنهادهای من
-                </p>
-                <h3 className="mt-0.5 flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
-                  <Package className="size-4 text-sky-600" aria-hidden />
-                  {isPriceInquiry
-                    ? "پاسخ شما به این استعلام"
-                    : "پیشنهادهای ثبت‌شده توسط شما"}
-                </h3>
-                <p className="mt-1 text-[11px] leading-5 text-slate-500">
-                  {isPriceInquiry
-                    ? "وضعیت پاسخ قیمتی که برای این استعلام فرستاده‌اید"
-                    : "فقط پیشنهادهایی که کسب‌وکار شما برای این درخواست ثبت کرده است"}
-                </p>
-              </div>
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+            <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                <Clock className="size-4 text-slate-600" aria-hidden />
+                {isPriceInquiry
+                  ? "پاسخ شما به این استعلام"
+                  : "پیشنهادهای ثبت‌شده توسط شما"}
+              </h3>
               {myProposalsList.length > 0 ? (
-                <span className="shrink-0 rounded-full border border-sky-200 bg-white px-2.5 py-1 text-[11px] font-bold text-sky-800 shadow-sm">
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500">
                   {myProposalsList.length.toLocaleString("fa-IR")} پیشنهاد
                 </span>
               ) : null}
             </div>
 
-            <div className="rounded-2xl border border-sky-100 bg-white p-3.5 shadow-sm">
-              {myProposalsList.length > 0 ? (
-                <ul className="space-y-3">
-                  {myProposalsList.map((mine) => {
-                    const canWithdraw =
-                      mine.status === "PENDING" &&
-                      request.status === "OPEN" &&
-                      !isPriceInquiry;
-                    const isWithdrawingThis =
-                      withdrawing && withdrawingVars?.proposalId === mine.id;
-                    const confirmingThis = confirmWithdrawId === mine.id;
-                    return (
-                      <li key={mine.id}>
-                        <ProposalOfferCard
-                          proposal={mine}
-                          isPriceInquiry={isPriceInquiry}
-                          unitLabel={unitLabel}
-                          proposalUnitLabel={proposalUnitLabel}
-                        />
-                        {canWithdraw ? (
-                          confirmingThis ? (
-                            <div className="mt-2 space-y-2 rounded-xl border border-rose-100 bg-rose-50/70 p-3">
-                              <p className="text-[11px] leading-5 text-rose-900/90">
-                                مطمئن هستید؟ بعد از انصراف می‌توانید دوباره
-                                پیشنهاد جدید ثبت کنید.
-                              </p>
-                              <div className="flex gap-2">
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className="h-9 flex-1 rounded-xl bg-white text-[12px]"
-                                  disabled={isWithdrawingThis}
-                                  onClick={() => setConfirmWithdrawId(null)}
-                                >
-                                  انصراف
-                                </Button>
-                                <Button
-                                  variant="destructive"
-                                  size="sm"
-                                  className="h-9 flex-1 rounded-xl text-[12px]"
-                                  disabled={isWithdrawingThis}
-                                  onClick={() =>
-                                    withdrawProposal(
-                                      {
-                                        proposalId: mine.id,
-                                        requestId,
-                                      },
-                                      {
-                                        onSuccess: () =>
-                                          setConfirmWithdrawId(null),
-                                      },
-                                    )
-                                  }
-                                >
-                                  {isWithdrawingThis ? (
-                                    <Loader2 className="size-3.5 animate-spin" />
-                                  ) : null}
-                                  تأیید لغو پیشنهاد
-                                </Button>
-                              </div>
+            {myProposalsList.length > 0 ? (
+              <ul className="space-y-3">
+                {myProposalsList.map((mine) => {
+                  const canWithdraw =
+                    mine.status === "PENDING" &&
+                    request.status === "OPEN" &&
+                    !isPriceInquiry;
+                  const isWithdrawingThis =
+                    withdrawing && withdrawingVars?.proposalId === mine.id;
+                  const confirmingThis = confirmWithdrawId === mine.id;
+                  return (
+                    <li key={mine.id}>
+                      <ProposalOfferCard
+                        proposal={mine}
+                        isPriceInquiry={isPriceInquiry}
+                        unitLabel={unitLabel}
+                        proposalUnitLabel={proposalUnitLabel}
+                      />
+                      {canWithdraw ? (
+                        confirmingThis ? (
+                          <div className="mt-2 space-y-2 rounded-xl border border-rose-100 bg-rose-50/70 p-3">
+                            <p className="text-[11px] leading-5 text-rose-900/90">
+                              مطمئن هستید؟ بعد از انصراف می‌توانید دوباره پیشنهاد
+                              جدید ثبت کنید.
+                            </p>
+                            <div className="flex gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-9 flex-1 rounded-xl bg-white text-[12px]"
+                                disabled={isWithdrawingThis}
+                                onClick={() => setConfirmWithdrawId(null)}
+                              >
+                                انصراف
+                              </Button>
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                className="h-9 flex-1 rounded-xl text-[12px]"
+                                disabled={isWithdrawingThis}
+                                onClick={() =>
+                                  withdrawProposal(
+                                    {
+                                      proposalId: mine.id,
+                                      requestId,
+                                    },
+                                    {
+                                      onSuccess: () =>
+                                        setConfirmWithdrawId(null),
+                                    },
+                                  )
+                                }
+                              >
+                                {isWithdrawingThis ? (
+                                  <Loader2 className="size-3.5 animate-spin" />
+                                ) : null}
+                                تأیید لغو پیشنهاد
+                              </Button>
                             </div>
-                          ) : (
-                            <button
-                              type="button"
-                              className="mt-2 w-full py-1.5 text-[12px] font-medium text-rose-600"
-                              onClick={() => setConfirmWithdrawId(mine.id)}
-                            >
-                              لغو پیشنهاد
-                            </button>
-                          )
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : proposals.some((item) => item.status === "ACCEPTED") ? (
-                <Notice tone="success">پیشنهاد شما پذیرفته شده است.</Notice>
-              ) : (
-                <EmptyState
-                  text={
-                    isPriceInquiry
-                      ? "هنوز به این استعلام پاسخ نداده‌اید."
-                      : "هنوز پیشنهادی از طرف کسب‌وکار شما ثبت نشده."
-                  }
-                />
-              )}
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="mt-2 w-full py-1.5 text-[12px] font-medium text-rose-600"
+                            onClick={() => setConfirmWithdrawId(mine.id)}
+                          >
+                            لغو پیشنهاد
+                          </button>
+                        )
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : proposals.some((item) => item.status === "ACCEPTED") ? (
+              <Notice tone="success">پیشنهاد شما پذیرفته شده است.</Notice>
+            ) : (
+              <EmptyState
+                text={
+                  isPriceInquiry
+                    ? "هنوز به این استعلام پاسخ نداده‌اید."
+                    : "هنوز پیشنهادی از طرف کسب‌وکار شما ثبت نشده."
+                }
+              />
+            )}
 
-              {remainingLabel &&
-              myProposalsList.some((p) => p.status === "ACCEPTED") &&
-              canPropose ? (
-                <p className="mt-3 rounded-xl border border-sky-100 bg-sky-50/80 px-3 py-2 text-center text-[11px] leading-5 text-sky-900">
-                  شما قبلاً بخشی از این تقاضا را تأمین کرده‌اید و هم‌اکنون
-                  می‌توانید برای باقی‌مانده ({remainingLabel}) نیز پیشنهاد جدید
-                  بدهید.
-                </p>
-              ) : null}
-            </div>
+            {remainingLabel &&
+            myProposalsList.some((p) => p.status === "ACCEPTED") &&
+            canPropose ? (
+              <p className="mt-2.5 text-center text-[11px] text-slate-500">
+                شما قبلاً بخشی از این تقاضا را تأمین کرده‌اید و هم‌اکنون می‌توانید
+                برای باقی‌مانده ({remainingLabel}) نیز پیشنهاد جدید بدهید.
+              </p>
+            ) : null}
           </section>
         )}
 
@@ -1177,6 +1170,16 @@ const ProposalOfferCard = ({
   const delivery = proposalDeliveryKindLabel(proposal);
   const created = formatMarketplaceDateTime(proposal.createdAt);
   const unit = proposalUnitLabel(proposal.unit) || unitLabel;
+  const qtyNum = toQuantityNumber(proposal.availableQty);
+  const priceNum = Number(proposal.price);
+  const totalValue =
+    !isPriceInquiry &&
+    Number.isFinite(qtyNum) &&
+    qtyNum > 0 &&
+    Number.isFinite(priceNum) &&
+    priceNum > 0
+      ? formatPrice(priceNum * qtyNum)
+      : null;
 
   return (
     <div className="space-y-2 rounded-xl border border-slate-200/80 bg-slate-50 p-3">
@@ -1204,15 +1207,25 @@ const ProposalOfferCard = ({
           </span>
         </div>
         {!isPriceInquiry ? (
-          <StatusPill
-            label={MARKETPLACE_PROPOSAL_STATUS_LABELS[proposal.status]}
-            tone={proposalStatusTone(proposal.status)}
-          />
+          <span
+            className={cn(
+              "shrink-0 rounded border px-2 py-0.5 text-[11px] font-semibold",
+              proposal.status === "ACCEPTED" &&
+                "border-emerald-200 bg-emerald-100/80 text-emerald-800",
+              proposal.status === "PENDING" &&
+                "border-amber-200 bg-amber-50 text-amber-800",
+              proposal.status === "REJECTED" &&
+                "border-rose-200 bg-rose-50 text-rose-700",
+              proposal.status === "WITHDRAWN" &&
+                "border-slate-200 bg-slate-100 text-slate-600",
+            )}
+          >
+            {MARKETPLACE_PROPOSAL_STATUS_LABELS[proposal.status]}
+          </span>
         ) : (
-          <StatusPill
-            label={showBusinessName ? "پاسخ" : "ارسال‌شده"}
-            tone="success"
-          />
+          <span className="shrink-0 rounded border border-emerald-200 bg-emerald-100/80 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+            {showBusinessName ? "پاسخ" : "ارسال‌شده"}
+          </span>
         )}
       </div>
 
@@ -1225,11 +1238,17 @@ const ProposalOfferCard = ({
             {formatPrice(proposal.price)}
           </span>
         </div>
+        {totalValue ? (
+          <div>
+            <span className="text-slate-500">مجموع ارزش:</span>{" "}
+            <span className="mr-1 font-bold text-slate-800">{totalValue}</span>
+          </div>
+        ) : null}
         {proposal.deliveryDays ? (
           <div>
             <span className="text-slate-500">زمان تحویل اعلامی:</span>{" "}
             <span className="mr-1 font-medium text-slate-800">
-              {proposal.deliveryDays.toLocaleString("fa-IR")} روز
+              {proposal.deliveryDays.toLocaleString("fa-IR")} روز کاری
             </span>
           </div>
         ) : null}
@@ -1349,19 +1368,4 @@ const requestDetailStatusTone = (
   if (fulfillmentPhase === "COMPLETED") return "success";
   if (status === "CANCELLED") return "danger";
   return "neutral";
-};
-
-const proposalStatusTone = (
-  status: MarketplaceProposalStatus,
-): "neutral" | "success" | "warning" | "danger" | "info" => {
-  switch (status) {
-    case "PENDING":
-      return "warning";
-    case "ACCEPTED":
-      return "success";
-    case "REJECTED":
-      return "danger";
-    default:
-      return "neutral";
-  }
 };

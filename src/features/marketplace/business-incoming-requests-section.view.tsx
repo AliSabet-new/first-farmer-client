@@ -118,25 +118,44 @@ export const BusinessIncomingRequestsSection = ({
       ) : null}
 
       {incomingQuery.isLoading ? (
-        <div className="space-y-2">
-          <Skeleton className="h-20 w-full rounded-2xl" />
-          <Skeleton className="h-20 w-full rounded-2xl" />
+        <div className="space-y-3">
+          <Skeleton className="h-48 w-full rounded-3xl" />
+          <Skeleton className="h-48 w-full rounded-3xl" />
         </div>
-      ) : displayItems.length === 0 ? (
-        <div className="rounded-2xl bg-white/80 px-4 py-8 text-center ring-1 ring-black/[0.04]">
-          <span className="mx-auto flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+      ) : incomingQuery.isError ? (
+        <div className="rounded-3xl border border-rose-100 bg-white px-4 py-8 text-center shadow-sm">
+          <span className="mx-auto flex size-10 items-center justify-center rounded-xl bg-rose-50 text-rose-500">
             <ClipboardList className="size-5" />
           </span>
-          <p className="mt-3 text-[13px] text-muted-foreground">
+          <p className="mt-3 text-[13px] text-slate-700">
+            دریافت درخواست‌ها ممکن نشد
+          </p>
+          <p className="mx-auto mt-1 max-w-xs text-[11px] leading-5 text-slate-400">
+            اتصال را بررسی کنید و دوباره تلاش کنید.
+          </p>
+          <button
+            type="button"
+            className="mt-4 text-[12px] font-semibold text-emerald-700 underline-offset-2 hover:underline"
+            onClick={() => void incomingQuery.refetch()}
+          >
+            تلاش مجدد
+          </button>
+        </div>
+      ) : displayItems.length === 0 ? (
+        <div className="rounded-3xl border border-slate-100 bg-white px-4 py-8 text-center shadow-sm">
+          <span className="mx-auto flex size-10 items-center justify-center rounded-xl bg-slate-50 text-slate-400">
+            <ClipboardList className="size-5" />
+          </span>
+          <p className="mt-3 text-[13px] text-slate-500">
             درخواست ورودی ندارید
           </p>
-          <p className="mx-auto mt-1 max-w-xs text-[11px] leading-5 text-muted-foreground/80">
+          <p className="mx-auto mt-1 max-w-xs text-[11px] leading-5 text-slate-400">
             وقتی خریداران برای این کسب‌وکار درخواست تأمین بفرستند، اینجا دیده
             می‌شود.
           </p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {displayItems.map((request) => (
             <MarketplaceRequestCard
               key={request.id}

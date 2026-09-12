@@ -49,6 +49,8 @@ import {
   formatSupplierBasePrice,
   formatSupplierCapacity,
   formatSupplierMinOrderValue,
+  resolveSupplierListingAvailability,
+  SUPPLIER_LISTING_AVAILABILITY_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
 import { formatCatalogSpecLine } from "@/features/supplier-products/utils/listing-display.utils";
@@ -109,6 +111,7 @@ const listingToProduct = (row: SupplierCatalogProduct): BusinessProduct => ({
   activityCategory: row.activityCategory,
   brand: row.brand,
   packSize: row.packSize,
+  availabilityStatus: row.availabilityStatus ?? null,
   specLine: formatCatalogSpecLine(row),
 });
 
@@ -297,15 +300,15 @@ export const ProfileBusinessManagePageView = ({
 
   return (
     <div
-      className="mx-auto min-h-dvh w-full max-w-md bg-[#f6f8f6] pb-28 text-foreground"
+      className="mx-auto min-h-dvh w-full max-w-md bg-[#fafbfa] pb-28 text-slate-800"
       dir="rtl"
     >
       <MobileFixedPageHeader
         title="مدیریت کسب‌وکار"
         onBack={goBack}
         centerTitle
-        borderClassName="border-black/[0.04]"
-        className="bg-[#f6f8f6]/95"
+        borderClassName="border-transparent"
+        className="bg-[#fafbfa]/95"
         right={
           isActive ? (
             <button
@@ -313,21 +316,49 @@ export const ProfileBusinessManagePageView = ({
               onClick={() =>
                 router.push(`/profile/business/${shell.id}/edit?kind=${kind}`)
               }
-              className="flex size-9 items-center justify-center rounded-full bg-black/[0.04] text-foreground transition hover:bg-black/[0.07]"
+              className="flex size-10 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200"
               aria-label="ویرایش"
             >
-              <Settings2 className="size-4" />
+              <Settings2 className="size-5" />
             </button>
           ) : (
-            <span className="size-9 shrink-0" aria-hidden />
+            <span className="size-10 shrink-0" aria-hidden />
           )
         }
       />
 
-      <div className={cn(MOBILE_FIXED_HEADER_PT, "space-y-4 px-4 pb-5")}>
-        <section className="rounded-2xl bg-white/80 p-3.5 shadow-[0_1px_0_rgba(15,40,20,0.04)] ring-1 ring-black/[0.04]">
-          <div className="flex items-center gap-3">
-            <div className="relative size-14 shrink-0 overflow-hidden rounded-full bg-emerald-100 shadow-[0_8px_20px_rgba(15,40,20,0.1)] ring-[3px] ring-white">
+      <div className={cn(MOBILE_FIXED_HEADER_PT, "flex flex-col gap-4 px-4 pb-5")}>
+        <section className="relative rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-1 flex-col items-start pt-1">
+              <div className="mb-1 flex min-w-0 flex-wrap items-center gap-1.5">
+                <h1 className="text-xl font-extrabold text-slate-900">
+                  {tradeName}
+                </h1>
+                {shell.status && shell.status !== "ACTIVE" ? (
+                  <BusinessStatusBadge status={shell.status} />
+                ) : null}
+              </div>
+              {kindDescription ? (
+                <p className="mb-3 text-xs font-medium leading-relaxed text-slate-500">
+                  {kindDescription}
+                </p>
+              ) : location ? (
+                <p className="mb-3 text-xs font-medium text-slate-500">
+                  {location}
+                </p>
+              ) : null}
+              {shell.contactPhone ? (
+                <a
+                  href={`tel:${shell.contactPhone}`}
+                  className="inline-flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-600 transition hover:text-emerald-600"
+                >
+                  <Phone className="size-4 text-emerald-600" />
+                  <span dir="ltr">{shell.contactPhone}</span>
+                </a>
+              ) : null}
+            </div>
+            <div className="relative size-20 shrink-0 overflow-hidden rounded-full border-2 border-slate-100 bg-slate-900 shadow-inner">
               {logo ? (
                 <Image
                   src={logo}
@@ -337,38 +368,10 @@ export const ProfileBusinessManagePageView = ({
                   className="object-cover"
                 />
               ) : (
-                <div className="flex size-full items-center justify-center text-base font-bold text-emerald-800">
+                <div className="flex size-full items-center justify-center text-xl font-bold text-emerald-300">
                   {tradeName?.charAt(0) || "ک"}
                 </div>
               )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                <h1 className="truncate text-[1.05rem] font-bold tracking-tight">
-                  {tradeName}
-                </h1>
-                {shell.status && shell.status !== "ACTIVE" ? (
-                  <BusinessStatusBadge status={shell.status} />
-                ) : null}
-              </div>
-              {kindDescription ? (
-                <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-muted-foreground">
-                  {kindDescription}
-                </p>
-              ) : location ? (
-                <p className="mt-1 truncate text-[12px] text-muted-foreground">
-                  {location}
-                </p>
-              ) : null}
-              {shell.contactPhone ? (
-                <p
-                  className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-emerald-800"
-                  dir="ltr"
-                >
-                  <Phone className="size-3.5 shrink-0" />
-                  {shell.contactPhone}
-                </p>
-              ) : null}
             </div>
           </div>
         </section>
@@ -383,8 +386,8 @@ export const ProfileBusinessManagePageView = ({
           />
         ) : null}
 
-        <div className="space-y-2">
-          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-black/[0.04] p-1">
+        <div className="space-y-3">
+          <div className="flex items-center gap-1.5 rounded-2xl bg-slate-200/60 p-1.5">
             <ManageSectionButton
               active={manageSection === "activity"}
               label="فعالیت‌ها"
@@ -400,7 +403,7 @@ export const ProfileBusinessManagePageView = ({
           </div>
 
           {manageSection === "activity" ? (
-            <div className="flex items-center gap-1 border-t border-black/[0.04] pt-2">
+            <nav className="mt-1 flex items-center border-b border-slate-200">
               {ACTIVITY_TABS.map((option) => {
                 const active = tab === option.id;
                 const count = tabCounts[option.id];
@@ -410,22 +413,29 @@ export const ProfileBusinessManagePageView = ({
                     type="button"
                     onClick={() => void setTab(option.id)}
                     className={cn(
-                      "relative min-w-0 flex-1 px-1 py-2 transition",
-                      active ? "text-foreground" : "text-muted-foreground",
+                      "flex items-center gap-1.5 px-4 pb-2.5 text-sm transition-colors",
+                      active
+                        ? "border-b-2 border-emerald-600 font-bold text-slate-900"
+                        : "font-medium text-slate-500 hover:text-slate-800",
                     )}
                   >
-                    <TabCountLabel
-                      label={option.label}
-                      count={count}
-                      active={active}
-                    />
-                    {active ? (
-                      <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-foreground" />
-                    ) : null}
+                    <span>{option.label}</span>
+                    <span
+                      className={cn(
+                        "rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
+                        active
+                          ? "bg-emerald-100/70 text-emerald-700"
+                          : count > 0
+                            ? "text-slate-500"
+                            : "text-slate-400",
+                      )}
+                    >
+                      ({count.toLocaleString("fa-IR")})
+                    </span>
                   </button>
                 );
               })}
-            </div>
+            </nav>
           ) : null}
         </div>
         {manageSection === "activity" && tab === "requests" ? (
@@ -520,16 +530,18 @@ const TabCountLabel = ({
   count: number;
   active: boolean;
 }) => (
-  <span className="flex items-center justify-center gap-1 text-[12px] font-semibold">
-    <span className="truncate">{label}</span>
+  <span className="flex items-center justify-center gap-1.5 text-sm">
+    <span className={cn("truncate", active ? "font-bold" : "font-medium")}>
+      {label}
+    </span>
     <span
       className={cn(
-        "shrink-0 tabular-nums text-[11px] font-bold leading-none",
+        "shrink-0 tabular-nums text-xs font-semibold leading-none",
         count > 0
           ? active
-            ? "text-foreground"
-            : "text-foreground/70"
-          : "text-muted-foreground/45",
+            ? "text-slate-800"
+            : "text-slate-500"
+          : "text-slate-400",
       )}
     >
       ({count.toLocaleString("fa-IR")})
@@ -552,10 +564,10 @@ const ManageSectionButton = ({
     type="button"
     onClick={onClick}
     className={cn(
-      "rounded-xl px-2 py-2.5 transition",
+      "flex-1 rounded-xl px-3 py-2.5 text-center transition-all",
       active
-        ? "bg-white text-foreground shadow-sm ring-1 ring-black/[0.04]"
-        : "text-muted-foreground hover:text-foreground",
+        ? "bg-white font-bold text-slate-800 shadow-sm"
+        : "font-medium text-slate-500 hover:text-slate-700",
     )}
   >
     <TabCountLabel label={label} count={count} active={active} />
@@ -689,10 +701,22 @@ const OwnedProductRow = ({
       product.basePrice ?? product.price,
       product.priceUnit ?? product.unit,
     ) || "قیمت با درخواست";
+  const hasBasePrice = Boolean(
+    formatSupplierBasePrice(
+      product.basePrice ?? product.price,
+      product.priceUnit ?? product.unit,
+    ),
+  );
+  const availability = resolveSupplierListingAvailability(
+    product.availabilityStatus,
+    { hasBasePrice },
+  );
+  const needsInquiry = availability === "INQUIRY";
+  const isLimited = availability === "LIMITED";
   const isActive = product.status !== "INACTIVE";
+  const brand = product.brand?.trim() || null;
   const categoryLabel =
     formatSupplyRequestType(kind, product.activityCategory) ??
-    product.brand ??
     businessKindCatalogSingularLabel(kind);
   const visibilityMutation = useSupplierProductVisibility(product.id, {
     businessId,
@@ -701,11 +725,53 @@ const OwnedProductRow = ({
 
   return (
     <article className="relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm transition-shadow hover:shadow-md">
-      <div className="mb-2.5 flex items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-          <Tag className="size-3 text-slate-400" aria-hidden />
-          <span className="max-w-40 truncate">{categoryLabel}</span>
+      <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
+        <div className="inline-flex items-center gap-1">
+          <span
+            className={cn(
+              "inline-block size-1.5 rounded-full",
+              !isActive
+                ? "bg-slate-400"
+                : needsInquiry
+                  ? "bg-amber-500"
+                  : isLimited
+                    ? "bg-orange-500"
+                    : "bg-emerald-500",
+            )}
+            aria-hidden
+          />
+          <span
+            className={cn(
+              "text-[10px] font-semibold tracking-wide",
+              !isActive
+                ? "text-slate-500"
+                : needsInquiry
+                  ? "text-amber-700"
+                  : isLimited
+                    ? "text-orange-700"
+                    : "text-emerald-700",
+            )}
+          >
+            {!isActive
+              ? "غیرفعال"
+              : SUPPLIER_LISTING_AVAILABILITY_LABELS[availability]}
+          </span>
         </div>
+        {brand ? (
+          <>
+            <span className="text-slate-300" aria-hidden>
+              •
+            </span>
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700">
+              {brand}
+            </span>
+          </>
+        ) : (
+          <span className="inline-flex items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+            <Tag className="size-3 text-slate-400" aria-hidden />
+            <span className="max-w-40 truncate">{categoryLabel}</span>
+          </span>
+        )}
       </div>
 
       <div className="mb-2.5 flex items-center gap-2.5">
@@ -743,10 +809,10 @@ const OwnedProductRow = ({
       <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/60 px-2.5 py-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="shrink-0 text-[11px] font-semibold text-emerald-700">
-            قیمت:
+            {needsInquiry ? "نرخ:" : "قیمت از:"}
           </span>
           <span className="truncate text-[13px] font-extrabold text-emerald-700">
-            {priceLabel}
+            {needsInquiry ? "تماس با کارشناس" : priceLabel.replace(/^قیمت از:\s*/, "")}
           </span>
         </div>
         <button

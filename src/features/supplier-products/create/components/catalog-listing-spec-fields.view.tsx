@@ -137,9 +137,34 @@ export const CatalogListingSpecFields = ({
                 placeholder={
                   isEquipment
                     ? "مثلاً جان دیر، کوبوتا"
-                    : "مثلاً شرکت سازنده"
+                    : "مثلاً پتروشیمی شیراز"
                 }
                 maxLength={120}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
+      <FormField
+        control={control}
+        name="packSize"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>
+              بسته‌بندی{" "}
+              <span className="font-normal text-muted-foreground">— اختیاری</span>
+            </FormLabel>
+            <FormControl>
+              <Input
+                {...field}
+                value={field.value ?? ""}
+                disabled={disabled}
+                placeholder={
+                  isEquipment ? "مثلاً جعبه، پالت" : "مثلاً کیسه، پودری، مایع"
+                }
+                maxLength={80}
               />
             </FormControl>
             <FormMessage />
@@ -176,6 +201,29 @@ export const CatalogListingSpecFields = ({
           )}
         />
       ) : null}
+
+      <FormField
+        control={control}
+        name="originCountry"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>
+              کشور سازنده{" "}
+              <span className="font-normal text-muted-foreground">— اختیاری</span>
+            </FormLabel>
+            <FormControl>
+              <Input
+                {...field}
+                value={field.value ?? ""}
+                disabled={disabled}
+                placeholder="مثلاً ایران، چین، آلمان"
+                maxLength={120}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
 
       {!isEquipment ? (
         <FormField

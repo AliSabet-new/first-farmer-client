@@ -189,13 +189,20 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
             <div className="text-right">
               {!item.isNegotiable && item.priceLabel ? (
                 hasDiscount ? (
-                  <p className="text-[15px] font-bold leading-tight text-emerald-600">
-                    <span className="ml-1 text-[14px] font-normal text-gray-400 line-through">
+                  <div className="flex flex-wrap items-center justify-start gap-1.5">
+                    <span className="inline-flex items-center rounded-md bg-red-500 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
+                      {discountPercent.toLocaleString("fa-IR")}٪
+                    </span>
+                    <span className="text-[13px] font-normal text-gray-400 line-through tabular-nums">
                       {item.priceLabel}
                     </span>
-                    {item.discountedPriceLabel}
-                    <span className="mr-1 text-xs font-medium text-gray-400">تومان</span>
-                  </p>
+                    <span className="text-[15px] font-bold leading-tight text-red-600 tabular-nums">
+                      {item.discountedPriceLabel}
+                      <span className="mr-1 text-xs font-medium text-gray-500">
+                        تومان
+                      </span>
+                    </span>
+                  </div>
                 ) : (
                   <p className="text-[15px] font-bold leading-tight text-emerald-600">
                     {item.priceLabel}
@@ -242,8 +249,8 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
             )}
 
             {hasDiscount && (
-              <span className="absolute bottom-1.5 right-1.5 rounded bg-rose-500 px-1 py-0.5 text-[9px] font-bold text-white">
-                {discountPercent}%
+              <span className="absolute bottom-1.5 right-1.5 rounded bg-red-500 px-1 py-0.5 text-[9px] font-bold text-white tabular-nums">
+                {discountPercent.toLocaleString("fa-IR")}٪
               </span>
             )}
           </div>

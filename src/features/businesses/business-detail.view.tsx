@@ -61,7 +61,11 @@ import type { BusinessCoworker } from "@/features/businesses/api/use-business-co
 import { useBusinessCoworkers } from "@/features/businesses/api/use-business-coworkers.api";
 import { ListingOwnerCard } from "@/features/follows/components/listing-owner-card.view";
 import { resolveBusinessDisplayName } from "@/features/businesses/utils/business-display-name";
-import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
+import {
+  formatPrice,
+  resolveSupplierListingAvailability,
+  SUPPLIER_LISTING_AVAILABILITY_LABELS,
+} from "@/features/businesses/utils/marketplace-labels.utils";
 import { EquipmentRequestSheet } from "@/features/equipment/components/equipment-request-sheet.view";
 import { PriceInquirySheet } from "@/features/marketplace/price-inquiry-sheet.view";
 import { supplyRequestCopy } from "@/features/marketplace/components/supply-request-form.shared";
@@ -99,7 +103,7 @@ export type BusinessDetailViewProps = {
   kind?: BusinessKind;
 };
 
-type TabId = "products" | "farmers" | "about" | "reviews" | "contact";
+type TabId = "products" | "about" | "reviews" | "contact";
 
 const SURFACE = "#f3f7f2";
 const CARD =
@@ -573,8 +577,7 @@ export const BusinessDetailView = ({
     </div>
   );
 
-  const servicesLine =
-    interestTags.length > 0 ? interestTags.join("، ") : null;
+  const servicesLine = interestTags.length > 0 ? interestTags.join("، ") : null;
 
   const capabilityCards = (
     [
@@ -657,22 +660,20 @@ export const BusinessDetailView = ({
     );
   };
 
-  const sectionTabs: Array<{ id: TabId; label: string }> = isEquipmentBusiness
-    ? [
-        { id: "products", label: "ماشین‌ها" },
-        { id: "about", label: "درباره ما" },
-        { id: "reviews", label: "نظرات" },
-        { id: "contact", label: "ارتباط" },
-      ]
-    : [
-        { id: "products", label: catalogPlural },
-        ...(kind === "PRODUCT"
-          ? [{ id: "farmers" as const, label: "کشاورزان همکار" }]
-          : []),
-        { id: "about", label: "درباره ما" },
-        { id: "reviews", label: "نظرات" },
-        { id: "contact", label: "ارتباط" },
-      ];
+  const sectionTabs: Array<{
+    id: TabId;
+    label: string;
+    count?: number | null;
+  }> = [
+    {
+      id: "products",
+      label: isEquipmentBusiness ? "ماشین‌ها" : catalogPlural,
+      count: isEquipmentBusiness ? equipmentTotal : productsCount,
+    },
+    { id: "about", label: "درباره ما" },
+    { id: "reviews", label: "نظرات" },
+    { id: "contact", label: "ارتباط" },
+  ];
 
   return (
     <div
@@ -817,27 +818,40 @@ export const BusinessDetailView = ({
           ) : null}
         </section>
 
-        <nav className="sticky top-[53px] z-30 border-b border-emerald-950/6 bg-white/92 px-3 py-2 backdrop-blur-xl">
-          <div className="flex gap-1 overflow-x-auto rounded-2xl bg-[#edf3eb] p-1 scrollbar-none">
-            {sectionTabs.map((tab) => (
+        <nav
+          aria-label="بخش‌های پروفایل"
+          className="mx-4 mt-4 flex items-center justify-between rounded-xl bg-slate-200/70 p-1 text-xs font-medium text-slate-600"
+        >
+          {sectionTabs.map((tab) => {
+            const selected = activeTab === tab.id;
+            const showCount =
+              tab.id === "products" &&
+              tab.count != null &&
+              tab.count > 0;
+            return (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => openTab(tab.id)}
                 className={cn(
-                  "flex h-9 shrink-0 items-center whitespace-nowrap rounded-xl px-3 text-[11px] transition",
-                  activeTab === tab.id
-                    ? "bg-white font-extrabold text-primary shadow-sm ring-1 ring-emerald-950/5"
-                    : "font-semibold text-[#667369] hover:text-[#171d18]",
+                  "flex flex-1 items-center justify-center gap-1.5 py-1.5 text-center transition-all",
+                  selected
+                    ? "rounded-lg bg-white font-bold text-emerald-800 shadow-sm"
+                    : "text-slate-600 hover:text-slate-900",
                 )}
               >
-                {tab.label}
+                <span>{tab.label}</span>
+                {showCount ? (
+                  <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-black text-emerald-700">
+                    {faNumber(tab.count ?? 0)}
+                  </span>
+                ) : null}
               </button>
-            ))}
-          </div>
+            );
+          })}
         </nav>
 
-        <div className="px-4 pt-5 pb-6">
+        <div className="px-4 pt-4 pb-6">
           {activeTab === "products" ? (
             <section className="space-y-4">
               <SectionHeading
@@ -855,15 +869,15 @@ export const BusinessDetailView = ({
                 }
                 action={
                   (isEquipmentBusiness ? equipmentTotal : productsCount) > 0 ? (
-                    <span className="text-[12px] font-semibold text-primary">
+                    <span className="rounded-md border border-emerald-200/70 bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">
                       {faNumber(
                         isEquipmentBusiness ? equipmentTotal : productsCount,
                       )}{" "}
                       {isEquipmentBusiness
-                        ? "ماشین"
+                        ? "ماشین موجود"
                         : kind === "INPUTS"
-                          ? "نهاده"
-                          : "محصول"}
+                          ? "نهاده موجود"
+                          : "محصول موجود"}
                     </span>
                   ) : null
                 }
@@ -948,99 +962,6 @@ export const BusinessDetailView = ({
                       canInquire={!isOwnBusiness}
                     />
                   ))}
-                </div>
-              )}
-            </section>
-          ) : null}
-
-          {activeTab === "farmers" &&
-          kind === "PRODUCT" &&
-          !isEquipmentBusiness ? (
-            <section>
-              <SectionHeading
-                title="کشاورزان همکار"
-                subtitle="افراد و تولیدکنندگانی که با این مجموعه همکاری می‌کنند"
-                action={
-                  coworkers.length > 0 ? (
-                    <span className="rounded-full bg-[#eaf0e7] px-2.5 py-1 text-[10px] font-bold text-[#6e7a6f]">
-                      {faNumber(coworkers.length)} نفر
-                    </span>
-                  ) : null
-                }
-              />
-              {coworkersQuery.isLoading ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-20 w-full rounded-2xl" />
-                  <Skeleton className="h-20 w-full rounded-2xl" />
-                </div>
-              ) : coworkers.length === 0 ? (
-                <div className={cn(CARD, "px-4 py-8 text-center")}>
-                  <Users className="mx-auto size-8 text-[#bdcabd]" />
-                  <p className="mt-3 text-sm font-medium text-[#171d18]">
-                    هنوز کشاورز همکاری ثبت نشده
-                  </p>
-                  <p className="mt-1 text-[11px] leading-5 text-[#6e7a6f]">
-                    {isOwnBusiness
-                      ? "از بخش ویرایش پروفایل، کشاورزان همکار خود را اضافه کنید"
-                      : "شبکه همکاران این تأمین‌کننده به‌زودی تکمیل می‌شود"}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {coworkers.map((coworker) => {
-                    const avatarUrl = resolveStorageUrl(
-                      coworker.avatarUrl ?? coworker.avatarPath,
-                    );
-                    const phone = coworker.phone?.trim() || null;
-                    return (
-                      <div
-                        key={coworker.id}
-                        className={cn(CARD, "overflow-hidden")}
-                      >
-                        <div className="flex items-start gap-3 p-4">
-                          <div className="relative size-12 shrink-0 overflow-hidden rounded-2xl bg-[#eef4ec] ring-1 ring-emerald-950/6">
-                            {avatarUrl ? (
-                              <Image
-                                src={avatarUrl}
-                                alt=""
-                                fill
-                                unoptimized
-                                className="object-cover"
-                              />
-                            ) : (
-                              <div className="flex size-full items-center justify-center text-sm font-bold text-emerald-800/70">
-                                <CoworkerInitials name={coworker.name} />
-                              </div>
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-extrabold text-[#171d18]">
-                              {coworker.name}
-                            </p>
-                            {coworker.specialty ? (
-                              <p className="mt-0.5 text-[11px] font-semibold text-primary">
-                                {coworker.specialty}
-                              </p>
-                            ) : null}
-                            {coworker.description ? (
-                              <p className="mt-1 line-clamp-3 whitespace-pre-line text-[11px] leading-5 text-[#6e7a6f]">
-                                {coworker.description}
-                              </p>
-                            ) : null}
-                          </div>
-                          {phone ? (
-                            <a
-                              href={`tel:${phone}`}
-                              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-primary transition hover:bg-emerald-100"
-                              aria-label={`تماس با ${coworker.name}`}
-                            >
-                              <Phone className="size-4" />
-                            </a>
-                          ) : null}
-                        </div>
-                      </div>
-                    );
-                  })}
                 </div>
               )}
             </section>
@@ -1268,6 +1189,97 @@ export const BusinessDetailView = ({
                     <p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#3e4a40]">
                       {mergedBusiness.coverageNotes}
                     </p>
+                  </div>
+                ) : null}
+
+                {kind === "PRODUCT" && !isEquipmentBusiness ? (
+                  <div className="space-y-3">
+                    <SectionHeading
+                      title="کشاورزان همکار"
+                      subtitle="افراد و تولیدکنندگانی که با این مجموعه همکاری می‌کنند"
+                      action={
+                        coworkers.length > 0 ? (
+                          <span className="rounded-full bg-[#eaf0e7] px-2.5 py-1 text-[10px] font-bold text-[#6e7a6f]">
+                            {faNumber(coworkers.length)} نفر
+                          </span>
+                        ) : null
+                      }
+                    />
+                    {coworkersQuery.isLoading ? (
+                      <div className="space-y-2">
+                        <Skeleton className="h-20 w-full rounded-2xl" />
+                        <Skeleton className="h-20 w-full rounded-2xl" />
+                      </div>
+                    ) : coworkers.length === 0 ? (
+                      <div className={cn(CARD, "px-4 py-8 text-center")}>
+                        <Users className="mx-auto size-8 text-[#bdcabd]" />
+                        <p className="mt-3 text-sm font-medium text-[#171d18]">
+                          هنوز کشاورز همکاری ثبت نشده
+                        </p>
+                        <p className="mt-1 text-[11px] leading-5 text-[#6e7a6f]">
+                          {isOwnBusiness
+                            ? "از بخش ویرایش پروفایل، کشاورزان همکار خود را اضافه کنید"
+                            : "شبکه همکاران این تأمین‌کننده به‌زودی تکمیل می‌شود"}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {coworkers.map((coworker) => {
+                          const avatarUrl = resolveStorageUrl(
+                            coworker.avatarUrl ?? coworker.avatarPath,
+                          );
+                          const phone = coworker.phone?.trim() || null;
+                          return (
+                            <div
+                              key={coworker.id}
+                              className={cn(CARD, "overflow-hidden")}
+                            >
+                              <div className="flex items-start gap-3 p-4">
+                                <div className="relative size-12 shrink-0 overflow-hidden rounded-2xl bg-[#eef4ec] ring-1 ring-emerald-950/6">
+                                  {avatarUrl ? (
+                                    <Image
+                                      src={avatarUrl}
+                                      alt=""
+                                      fill
+                                      unoptimized
+                                      className="object-cover"
+                                    />
+                                  ) : (
+                                    <div className="flex size-full items-center justify-center text-sm font-bold text-emerald-800/70">
+                                      <CoworkerInitials name={coworker.name} />
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-extrabold text-[#171d18]">
+                                    {coworker.name}
+                                  </p>
+                                  {coworker.specialty ? (
+                                    <p className="mt-0.5 text-[11px] font-semibold text-primary">
+                                      {coworker.specialty}
+                                    </p>
+                                  ) : null}
+                                  {coworker.description ? (
+                                    <p className="mt-1 line-clamp-3 whitespace-pre-line text-[11px] leading-5 text-[#6e7a6f]">
+                                      {coworker.description}
+                                    </p>
+                                  ) : null}
+                                </div>
+                                {phone ? (
+                                  <a
+                                    href={`tel:${phone}`}
+                                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-primary transition hover:bg-emerald-100"
+                                    aria-label={`تماس با ${coworker.name}`}
+                                  >
+                                    <Phone className="size-4" />
+                                  </a>
+                                ) : null}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 ) : null}
               </div>
@@ -1514,20 +1526,123 @@ const SupplyProductCard = ({
   onOpenDetail: (product: BusinessProductCardItem) => void;
   canInquire: boolean;
 }) => {
+  const availability = resolveSupplierListingAvailability(
+    product.availabilityStatus,
+    {
+      priceOnRequest: product.isNegotiable,
+      hasBasePrice: Boolean(product.priceFromValue),
+    },
+  );
+  const statusLabel = SUPPLIER_LISTING_AVAILABILITY_LABELS[availability];
+  const needsInquiry = availability === "INQUIRY";
+  const isLimited = availability === "LIMITED";
+  const brand = product.brand?.trim() || null;
+  const packSize = product.packSize?.trim() || null;
+  const priceValue = product.priceFromValue?.replace(/\s*تومان\s*$/, "") ?? null;
+
   return (
-    <div
+    <article
       className={cn(
-        CARD,
-        "group overflow-hidden transition hover:border-emerald-900/15 hover:shadow-[0_14px_36px_rgba(26,61,39,0.08)]",
+        "overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-[0_2px_14px_-2px_rgba(0,0,0,0.05)] transition-all hover:border-slate-200",
+        (needsInquiry || isLimited) && "opacity-90",
       )}
     >
       <button
         type="button"
         onClick={() => onOpenDetail(product)}
-        className="flex w-full gap-3 p-2.5 text-right transition active:bg-[#fafcf9]"
+        className="flex w-full gap-3.5 p-3.5 text-right"
         aria-label={`جزئیات ${product.title}`}
       >
-        <div className="relative size-[6.75rem] shrink-0 overflow-hidden rounded-2xl bg-[#eef4ec]">
+        <div className="flex min-w-0 flex-1 flex-col justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="inline-flex items-center gap-1">
+                <span
+                  className={cn(
+                    "inline-block size-1.5 rounded-full",
+                    needsInquiry
+                      ? "bg-amber-500"
+                      : isLimited
+                        ? "bg-orange-500"
+                        : "bg-emerald-500",
+                  )}
+                  aria-hidden
+                />
+                <span
+                  className={cn(
+                    "text-[10px] font-semibold tracking-wide",
+                    needsInquiry
+                      ? "text-amber-700"
+                      : isLimited
+                        ? "text-orange-700"
+                        : "text-emerald-700",
+                  )}
+                >
+                  {statusLabel}
+                </span>
+              </div>
+              {brand ? (
+                <>
+                  <span className="text-slate-300" aria-hidden>
+                    •
+                  </span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700">
+                    {brand}
+                  </span>
+                </>
+              ) : null}
+            </div>
+            <h4 className="mt-0.5 line-clamp-2 text-[14px] font-bold leading-snug text-slate-900">
+              {product.title}
+            </h4>
+          </div>
+
+          <div className="mt-2 space-y-1 text-xs">
+            {needsInquiry ? (
+              <div className="flex items-baseline gap-1 text-slate-800">
+                <span className="text-[11px] text-slate-500">نرخ:</span>
+                <span className="text-[12px] font-bold text-slate-700">
+                  تماس با کارشناس
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-baseline gap-1 text-slate-900">
+                <span className="text-[11px] text-slate-500">قیمت از:</span>
+                <span className="text-[13px] font-extrabold text-emerald-800">
+                  {priceValue}
+                </span>
+                <span className="text-[10px] text-slate-500">تومان</span>
+              </div>
+            )}
+            {(product.minOrderValue || product.weightLabel) && (
+              <div className="flex flex-wrap items-center gap-1 text-[11px] text-slate-500">
+                {product.minOrderValue ? (
+                  <>
+                    <span>حداقل سفارش:</span>
+                    <span className="font-medium text-slate-700">
+                      {product.minOrderValue}
+                    </span>
+                  </>
+                ) : null}
+                {product.minOrderValue && product.weightLabel ? (
+                  <span className="text-slate-300" aria-hidden>
+                    •
+                  </span>
+                ) : null}
+                {product.weightLabel ? (
+                  <span>ظرفیت: {product.weightLabel}</span>
+                ) : null}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div
+          className={cn(
+            "relative size-24 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50",
+            needsInquiry && "grayscale-[30%]",
+          )}
+        >
           {product.coverImageUrl ? (
             <Image
               src={product.coverImageUrl}
@@ -1535,55 +1650,47 @@ const SupplyProductCard = ({
               fill
               unoptimized
               aboveFold={aboveFold}
-              sizes="108px"
-              className="object-cover transition duration-500 group-hover:scale-[1.04]"
+              sizes="96px"
+              className="object-cover object-center"
             />
           ) : (
-            <div className="flex size-full items-center justify-center text-emerald-700/25">
+            <div className="flex size-full items-center justify-center text-slate-300">
               <Package className="size-6" />
             </div>
           )}
-        </div>
-
-        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-          <h4 className="line-clamp-2 break-words text-[13.5px] font-bold leading-6 text-[#17251c]">
-            {product.title}
-          </h4>
-
-          {product.averageScore != null && product.averageScore > 0 ? (
-            <div className="inline-flex items-center gap-1 text-[11px] text-[#6c7a71]">
-              <Star className="size-3 fill-amber-400 text-amber-400" />
-              <span className="font-bold tabular-nums text-[#3f4d44]">
-                {formatScore(product.averageScore)}
-              </span>
-            </div>
-          ) : null}
-
-          {product.priceLabel ? (
-            <p className="truncate text-[13px] font-extrabold text-[#14361f]">
-              {product.priceLabel}
-            </p>
-          ) : (
-            <p className="text-[12px] font-bold text-[#8b968f]">قیمت توافقی</p>
-          )}
-
-          {product.minOrderValue ? (
-            <p className="truncate text-[11px] text-[#6c7a71]">
-              حداقل سفارش: {product.minOrderValue}
-            </p>
+          {packSize ? (
+            <span className="absolute right-1 bottom-1 rounded bg-black/60 px-1 text-[9px] font-medium text-white backdrop-blur-[1px]">
+              {packSize}
+            </span>
           ) : null}
         </div>
       </button>
 
       {canInquire ? (
-        <button
-          type="button"
-          onClick={() => onInquire(product)}
-          className="flex h-10 w-full items-center justify-center gap-1 border-t border-emerald-950/6 bg-[#f7faf6] text-[11.5px] font-bold text-primary transition hover:bg-emerald-50 active:bg-emerald-100"
-        >
-          استعلام قیمت و موجودی
-        </button>
+        <div className="px-3.5 pb-3">
+          <button
+            type="button"
+            onClick={() => onInquire(product)}
+            className={cn(
+              "flex w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs transition-all active:scale-[0.99]",
+              needsInquiry
+                ? "border-slate-200 bg-slate-50 font-medium text-slate-700 hover:bg-slate-100"
+                : "border-emerald-200/80 bg-emerald-50 font-semibold text-emerald-800 hover:bg-emerald-100",
+            )}
+          >
+            {needsInquiry ? (
+              <Clock3 className="size-4 text-slate-500" />
+            ) : (
+              <MessageCircle className="size-4 text-emerald-600" />
+            )}
+            <span>
+              {needsInquiry
+                ? "استعلام زمان و قیمت بار جدید"
+                : "استعلام قیمت و موجودی"}
+            </span>
+          </button>
+        </div>
       ) : null}
-    </div>
+    </article>
   );
 };

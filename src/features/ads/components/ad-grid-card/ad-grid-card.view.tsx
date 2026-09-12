@@ -125,8 +125,8 @@ export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
           <ListingImageCountBadge count={item.imageCount} />
 
           {hasDiscount && (
-            <span className="absolute bottom-1.5 right-1.5 z-10 rounded-md bg-red-500 px-1.5 py-0.5 text-[9px] font-bold text-white shadow">
-              {item.discountPercent}%
+            <span className="absolute bottom-1.5 right-1.5 z-10 rounded-md bg-red-500 px-1.5 py-0.5 text-[9px] font-bold text-white shadow tabular-nums">
+              {(item.discountPercent ?? 0).toLocaleString("fa-IR")}٪
             </span>
           )}
 
@@ -187,11 +187,14 @@ export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
                   توافقی
                 </span>
               ) : hasDiscount ? (
-                <div className="flex flex-col items-end">
-                  <span className="text-[11px] text-gray-400 line-through">
+                <div className="flex flex-col items-end gap-0.5">
+                  <span className="inline-flex items-center rounded bg-red-500 px-1 py-0.5 text-[8px] font-bold text-white tabular-nums">
+                    {(item.discountPercent ?? 0).toLocaleString("fa-IR")}٪
+                  </span>
+                  <span className="text-[11px] text-gray-400 line-through tabular-nums">
                     {item.priceLabel}
                   </span>
-                  <span className="text-[10px] font-bold text-red-600">
+                  <span className="text-[10px] font-bold text-red-600 tabular-nums">
                     {item.discountedPriceLabel}
                     <span className="mr-0.5 text-[9px] font-medium text-red-600">
                       تومان

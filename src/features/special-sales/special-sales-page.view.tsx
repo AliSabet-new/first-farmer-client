@@ -259,17 +259,20 @@ const SpecialSaleProductCard = ({ item }: SpecialSaleProductCardProps) => {
                 توافقی
               </p>
             ) : hasDiscount ? (
-              <>
+              <div className="flex flex-wrap items-center justify-end gap-1">
+                <span className="inline-flex items-center rounded bg-red-500 px-1 py-0.5 text-[9px] font-bold text-white tabular-nums">
+                  {(item.discountPercent ?? 0).toLocaleString("fa-IR")}٪
+                </span>
                 {item.priceLabel ? (
-                  <p className="mb-0.5 text-[9px] text-muted-foreground line-through">
+                  <span className="text-[9px] text-muted-foreground line-through tabular-nums">
                     {item.priceLabel}
-                  </p>
+                  </span>
                 ) : null}
-                <p className="text-[13px] font-extrabold text-primary">
+                <p className="text-[13px] font-extrabold text-red-600 tabular-nums">
                   {item.discountedPriceLabel}
-                  <span className="mr-1 text-[10px] font-bold">تومان</span>
+                  <span className="mr-1 text-[10px] font-bold text-red-600">تومان</span>
                 </p>
-              </>
+              </div>
             ) : (
               <p className="text-[13px] font-extrabold text-primary">
                 {item.priceLabel ?? "توافقی"}
@@ -356,17 +359,20 @@ const SpecialSaleAdCard = ({ item }: SpecialSaleAdCardProps) => {
                 توافقی
               </p>
             ) : hasDiscount ? (
-              <>
+              <div className="flex flex-wrap items-center justify-end gap-1">
+                <span className="inline-flex items-center rounded bg-red-500 px-1 py-0.5 text-[9px] font-bold text-white tabular-nums">
+                  {(item.discountPercent ?? 0).toLocaleString("fa-IR")}٪
+                </span>
                 {item.priceLabel ? (
-                  <p className="mb-0.5 text-[9px] text-muted-foreground line-through">
+                  <span className="text-[9px] text-muted-foreground line-through tabular-nums">
                     {item.priceLabel}
-                  </p>
+                  </span>
                 ) : null}
-                <p className="text-[13px] font-extrabold text-primary">
+                <p className="text-[13px] font-extrabold text-red-600 tabular-nums">
                   {item.discountedPriceLabel}
-                  <span className="mr-1 text-[10px] font-bold">تومان</span>
+                  <span className="mr-1 text-[10px] font-bold text-red-600">تومان</span>
                 </p>
-              </>
+              </div>
             ) : (
               <p className="text-[13px] font-extrabold text-primary">
                 {item.priceLabel ?? "توافقی"}

@@ -39,6 +39,7 @@ export const EQUIPMENT_PRICE_UNITS = [
 ] as const;
 const CAPACITY_PERIODS = ["DAY", "WEEK", "MONTH", "YEAR"] as const;
 const PRODUCT_STATUSES = ["ACTIVE", "INACTIVE"] as const;
+const AVAILABILITY_STATUSES = ["READY", "INQUIRY", "LIMITED"] as const;
 const ORIGIN_TYPES = ["DOMESTIC", "IMPORT"] as const;
 const ITEM_CONDITIONS = ["NEW", "USED"] as const;
 const EQUIPMENT_ITEM_CONDITIONS = ["NEW"] as const;
@@ -400,9 +401,11 @@ export const createSupplierProductSchema = (kind: BusinessKind) => {
       activityCategory: activityCategorySchema,
       brand: z.string().trim().max(120).optional(),
       originType: z.enum(ORIGIN_TYPES).or(z.literal("")).optional(),
+      originCountry: z.string().trim().max(120).optional(),
       itemCondition: itemConditionSchema,
       packSize: z.string().trim().max(80).optional(),
       specs: specsWithDefault,
+      availabilityStatus: z.enum(AVAILABILITY_STATUSES).default("READY"),
       status: z.enum(PRODUCT_STATUSES).default("ACTIVE"),
     })
     .superRefine((data, ctx) => {
@@ -468,12 +471,14 @@ export const CREATE_SUPPLIER_PRODUCT_STEP_FIELDS: Record<
     "activityCategory",
     "brand",
     "originType",
+    "originCountry",
     "itemCondition",
     "packSize",
   ],
   capacity: [
     "priceUnit",
     "basePrice",
+    "availabilityStatus",
     "minOrderQty",
     "minOrderUnit",
     "capacityAmount",

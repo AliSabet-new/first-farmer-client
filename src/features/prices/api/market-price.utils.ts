@@ -20,18 +20,11 @@ export const resolvePriceIconUrl = (value?: string | null): string | null => {
   return `${STORAGE_URL}${value.startsWith("/") ? value : `/${value}`}`;
 };
 
-/** Change rate from max field price vs previous distinct price date. */
-export const calcPriceChangePercent = (
-  history: Array<{ maxPrice: number | string | null | undefined }>,
-): number | null => {
-  const today = Number(history[0]?.maxPrice);
-  const previous = Number(history[1]?.maxPrice);
-
-  if (!Number.isFinite(today) || !Number.isFinite(previous) || previous === 0) {
-    return null;
-  }
-
-  return Number((((today - previous) / previous) * 100).toFixed(2));
+/** Prefer API `changePercent`; empty/null means no badge (no local calc). */
+const resolveChangePercent = (value: number | string | null | undefined): number | null => {
+  if (value == null || value === "") return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : null;
 };
 
 const normalizeItem = (item: MarketPriceHubApiItem): MarketPriceItem | null => {
@@ -53,11 +46,6 @@ const normalizeItem = (item: MarketPriceHubApiItem): MarketPriceItem | null => {
     ? `${item.commodityName} (${item.variantName})`
     : item.commodityName;
 
-  const changeFromApi =
-    item.changePercent != null && Number.isFinite(Number(item.changePercent))
-      ? Number(item.changePercent)
-      : null;
-
   return {
     id: item.id,
     title,
@@ -67,7 +55,7 @@ const normalizeItem = (item: MarketPriceHubApiItem): MarketPriceItem | null => {
     maxPrice,
     referencePrice: Number.isFinite(referencePrice) ? referencePrice : 0,
     effectiveDate: item.effectiveDate,
-    changePercent: changeFromApi ?? calcPriceChangePercent(priceHistory),
+    changePercent: resolveChangePercent(item.changePercent),
     priceHistory,
   };
 };

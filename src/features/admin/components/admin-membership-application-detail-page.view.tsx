@@ -149,7 +149,6 @@ type EditFormState = {
   coverageNotes: string;
   coverageNationwide: boolean;
   coverageExport: boolean;
-  defaultServiceRadiusKm: string;
   presenceSharingEnabled: boolean;
   serviceCategories: string[];
 };
@@ -183,12 +182,6 @@ const toEditForm = (detail: SupplierApplication): EditFormState => {
       detail.coverageNationwide ?? payload?.coverageNationwide,
     ),
     coverageExport: Boolean(detail.coverageExport ?? payload?.coverageExport),
-    defaultServiceRadiusKm:
-      detail.kindPayload?.defaultServiceRadiusKm != null
-        ? String(detail.kindPayload.defaultServiceRadiusKm)
-        : payload?.defaultServiceRadiusKm != null
-          ? String(payload.defaultServiceRadiusKm)
-          : "",
     presenceSharingEnabled: Boolean(
       detail.kindPayload?.presenceSharingEnabled ??
         payload?.presenceSharingEnabled,
@@ -469,9 +462,7 @@ export const AdminMembershipApplicationDetailPage = ({
         coverageProvinceIds: existingPayload.coverageProvinceIds ?? [],
         coverageNationwide: form.coverageNationwide,
         coverageNotes: form.coverageNotes.trim() || null,
-        defaultServiceRadiusKm: form.defaultServiceRadiusKm.trim()
-          ? Number(form.defaultServiceRadiusKm)
-          : null,
+        defaultServiceRadiusKm: null,
         presenceSharingEnabled: form.presenceSharingEnabled,
         yearsOfExperience: Number.isFinite(years) ? years : null,
         interestTags: tags,
@@ -728,13 +719,6 @@ export const AdminMembershipApplicationDetailPage = ({
                 />
                 {coverageProvinceLabels ? (
                   <InfoRow label="استان‌های پوشش" value={coverageProvinceLabels} />
-                ) : null}
-                {(detail.kindPayload?.defaultServiceRadiusKm ??
-                  kindPayload?.defaultServiceRadiusKm) != null ? (
-                  <InfoRow
-                    label="شعاع خدمت"
-                    value={`${detail.kindPayload?.defaultServiceRadiusKm ?? kindPayload?.defaultServiceRadiusKm} کیلومتر`}
-                  />
                 ) : null}
                 <InfoRow
                   label="اشتراک موقعیت زنده"
@@ -1177,14 +1161,6 @@ const EditPanel = ({
           value={form.interestTags}
           onChange={(value) => patch({ interestTags: value })}
         />
-        {kind === "SERVICE" ? (
-          <AdminTextField
-            label="شعاع خدمت (کیلومتر)"
-            value={form.defaultServiceRadiusKm}
-            onChange={(value) => patch({ defaultServiceRadiusKm: value })}
-            dir="ltr"
-          />
-        ) : null}
       </div>
 
       <div className="space-y-2">

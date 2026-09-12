@@ -259,6 +259,8 @@ export type BusinessProduct = {
   activityCategory?: string | null;
   brand?: string | null;
   packSize?: string | null;
+  originCountry?: string | null;
+  availabilityStatus?: "READY" | "INQUIRY" | "LIMITED" | string | null;
   averageScore?: number | null;
 };
 
@@ -271,6 +273,12 @@ export type SupplierCatalogListingCard = {
   basePrice?: string | number | null;
   minOrderQty?: string | number | null;
   minOrderUnit?: PriceUnit | string | null;
+  capacityAmount?: string | number | null;
+  capacityUnit?: SupplierCapacityUnit | string | null;
+  capacityPeriod?: SupplierCapacityPeriod | string | null;
+  brand?: string | null;
+  packSize?: string | null;
+  availabilityStatus?: "READY" | "INQUIRY" | "LIMITED" | string | null;
   coverImage?: string | null;
   averageScore?: number | null;
   priceOnRequest?: boolean;
@@ -301,6 +309,7 @@ export type SupplierCatalogProduct = SupplierCatalogListingCard & {
   activityCategory?: string | null;
   brand?: string | null;
   originType?: string | null;
+  originCountry?: string | null;
   itemCondition?: string | null;
   packSize?: string | null;
   specs?: Record<string, string> | null;

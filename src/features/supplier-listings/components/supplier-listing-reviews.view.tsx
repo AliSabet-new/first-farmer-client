@@ -138,12 +138,14 @@ export type SupplierListingReviewsProps = {
   listingId: number;
   reviewsResource: ListingReviewsResource;
   detailPath: string;
+  variant?: "default" | "card";
 };
 
 export const SupplierListingReviews = ({
   listingId,
   reviewsResource,
   detailPath,
+  variant = "default",
 }: SupplierListingReviewsProps) => {
   const { reviews, summary, isLoading } = useListingReviews(listingId, reviewsResource);
   const createReview = useCreateListingReview(listingId, reviewsResource);
@@ -157,6 +159,7 @@ export const SupplierListingReviews = ({
   const isAuthenticated = Boolean(profile?.id);
   const signInHref = `/auth/signin?backlink=${encodeURIComponent(detailPath)}`;
   const charCount = body.trim().length;
+  const isCard = variant === "card";
 
   const visibleReviews = useMemo(
     () => (expanded ? reviews : reviews.slice(0, COLLAPSED_COUNT)),
@@ -198,11 +201,60 @@ export const SupplierListingReviews = ({
   };
 
   return (
-    <section className="px-4 py-4">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="text-[13.5px] font-bold text-foreground">نظرات کاربران</h2>
-        {summary.total > 0 ? (
-          <span className="text-[11px] text-muted-foreground">{fa(summary.total)} نظر</span>
+    <section
+      className={cn(
+        isCard
+          ? "space-y-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-[0_2px_14px_-2px_rgba(0,0,0,0.04)]"
+          : "px-4 py-4",
+      )}
+    >
+      <div
+        className={cn(
+          "flex items-center justify-between gap-3",
+          isCard && "border-b border-slate-100 pb-2.5",
+          !isCard && "mb-3 items-baseline",
+        )}
+      >
+        <div className="flex items-center gap-2">
+          <h2
+            className={cn(
+              "font-bold text-foreground",
+              isCard ? "text-sm text-slate-900" : "text-[13.5px]",
+            )}
+          >
+            نظرات کاربران
+          </h2>
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 text-[11px] font-medium",
+              isCard
+                ? "bg-slate-100 text-slate-600"
+                : "text-muted-foreground",
+            )}
+          >
+            {fa(summary.total)} نظر
+          </span>
+        </div>
+        {isCard ? (
+          <div className="flex items-center gap-1 text-xs font-semibold text-amber-500">
+            {summary.averageScore != null ? (
+              <>
+                <Stars value={summary.averageScore} />
+                <span className="text-[11px] text-slate-500 tabular-nums">
+                  {summary.averageScore.toLocaleString("fa-IR")}
+                </span>
+              </>
+            ) : (
+              <>
+                <Stars value={0} className="text-slate-300" />
+                <span className="text-[11px] text-slate-400">(بدون امتیاز)</span>
+              </>
+            )}
+          </div>
+        ) : summary.total > 0 ? (
+          <span className="text-[11px] text-muted-foreground">
+            {fa(summary.total)} نظر
+          </span>
         ) : null}
       </div>
 
@@ -210,7 +262,7 @@ export const SupplierListingReviews = ({
         <div className="h-24 animate-pulse rounded-2xl bg-muted/50" />
       ) : (
         <>
-          {summary.averageScore != null ? (
+          {!isCard && summary.averageScore != null ? (
             <RatingSummary
               average={summary.averageScore}
               total={summary.total}
@@ -219,7 +271,7 @@ export const SupplierListingReviews = ({
           ) : null}
 
           {reviews.length > 0 ? (
-            <div className={cn(summary.averageScore != null && "mt-2")}>
+            <div className={cn(!isCard && summary.averageScore != null && "mt-2")}>
               {visibleReviews.map((review) => (
                 <ReviewItem key={review.id} review={review} />
               ))}
@@ -236,30 +288,50 @@ export const SupplierListingReviews = ({
               ) : null}
             </div>
           ) : (
-            <p className="rounded-2xl border border-dashed border-border/70 px-4 py-6 text-center text-[12px] text-muted-foreground">
-              هنوز نظری ثبت نشده — اولین نفر باشید
-            </p>
+            <div
+              className={cn(
+                "rounded-xl border border-dashed p-3 text-center",
+                isCard
+                  ? "border-slate-200 bg-slate-50/70"
+                  : "border-border/70 px-4 py-6",
+              )}
+            >
+              <p
+                className={cn(
+                  "font-medium text-muted-foreground",
+                  isCard ? "text-xs text-slate-500" : "text-[12px]",
+                )}
+              >
+                هنوز نظری ثبت نشده —{" "}
+                <span className="font-semibold text-emerald-700">
+                  اولین نفر باشید
+                </span>
+              </p>
+            </div>
           )}
         </>
       )}
 
       <form
         onSubmit={handleSubmit}
-        className="mt-4 rounded-2xl border border-border/60 p-4"
+        className={cn(
+          isCard
+            ? "space-y-2.5 rounded-xl border border-slate-100 bg-slate-50 p-3"
+            : "mt-4 rounded-2xl border border-border/60 p-4",
+        )}
       >
-        <p className="text-[12.5px] font-bold text-foreground">نظر خود را ثبت کنید</p>
-
-        {!isAuthLoading && !isAuthenticated ? (
-          <p className="mt-3 rounded-xl bg-muted/50 px-3 py-2.5 text-[12px] text-muted-foreground">
-            برای ثبت نظر{" "}
-            <Link href={signInHref} className="font-bold text-primary underline">
-              وارد شوید
-            </Link>
-          </p>
-        ) : (
-          <>
-            <div className="mt-3 flex items-center gap-3">
-              <span className="text-[11.5px] text-muted-foreground">امتیاز شما</span>
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className={cn(
+              "font-bold text-slate-800",
+              isCard ? "text-xs" : "text-[12.5px] text-foreground",
+            )}
+          >
+            نظر خود را ثبت کنید
+          </span>
+          {isCard ? (
+            <div className="flex items-center gap-1 text-[11px] text-slate-500">
+              <span>امتیاز شما:</span>
               <div className="flex items-center gap-0.5" dir="ltr">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
@@ -267,44 +339,91 @@ export const SupplierListingReviews = ({
                     type="button"
                     onClick={() => setRating(star)}
                     aria-label={`امتیاز ${star}`}
-                    className="p-0.5 transition-transform active:scale-90"
+                    className="p-0.5"
                   >
                     <Star
                       className={cn(
-                        "size-6",
+                        "size-4",
                         star <= rating
-                          ? "fill-secondary text-secondary"
-                          : "fill-muted text-muted",
+                          ? "fill-amber-400 text-amber-400"
+                          : "fill-slate-300 text-slate-300",
                       )}
                     />
                   </button>
                 ))}
               </div>
-              {rating > 0 ? (
-                <span className="text-[11px] font-bold text-primary">
-                  {RATING_LABELS[rating - 1]}
-                </span>
-              ) : null}
             </div>
+          ) : null}
+        </div>
+
+        {!isAuthLoading && !isAuthenticated ? (
+          <p className="rounded-xl bg-muted/50 px-3 py-2.5 text-[12px] text-muted-foreground">
+            برای ثبت نظر{" "}
+            <Link href={signInHref} className="font-bold text-primary underline">
+              وارد شوید
+            </Link>
+          </p>
+        ) : (
+          <>
+            {!isCard ? (
+              <div className="mt-3 flex items-center gap-3">
+                <span className="text-[11.5px] text-muted-foreground">امتیاز شما</span>
+                <div className="flex items-center gap-0.5" dir="ltr">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setRating(star)}
+                      aria-label={`امتیاز ${star}`}
+                      className="p-0.5 transition-transform active:scale-90"
+                    >
+                      <Star
+                        className={cn(
+                          "size-6",
+                          star <= rating
+                            ? "fill-secondary text-secondary"
+                            : "fill-muted text-muted",
+                        )}
+                      />
+                    </button>
+                  ))}
+                </div>
+                {rating > 0 ? (
+                  <span className="text-[11px] font-bold text-primary">
+                    {RATING_LABELS[rating - 1]}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
 
             <textarea
               value={body}
               onChange={(event) => setBody(event.target.value.slice(0, MAX_BODY_LENGTH))}
-              rows={3}
+              rows={isCard ? 2 : 3}
               placeholder="تجربه خود از این محصول و عرضه‌کننده را بنویسید..."
-              className="mt-3 w-full resize-none rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5 text-[12.5px] leading-7 text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-primary/40 focus:bg-background"
+              className={cn(
+                "w-full resize-none outline-none transition",
+                isCard
+                  ? "rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-emerald-500"
+                  : "mt-3 rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5 text-[12.5px] leading-7 text-foreground placeholder:text-muted-foreground/70 focus:border-primary/40 focus:bg-background",
+              )}
             />
 
-            {error ? <p className="mt-1.5 text-[11px] text-destructive">{error}</p> : null}
+            {error ? <p className="text-[11px] text-destructive">{error}</p> : null}
 
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <span className="text-[10.5px] text-muted-foreground">
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <span className="text-[11px] text-slate-400">
                 نظر شما پس از تأیید نمایش داده می‌شود
               </span>
               <Button
                 type="submit"
                 disabled={!canSubmit}
-                className="h-9 rounded-xl px-5 text-[12px] font-bold"
+                className={cn(
+                  "font-semibold",
+                  isCard
+                    ? "h-8 rounded-lg bg-emerald-600 px-4 text-xs hover:bg-emerald-700"
+                    : "h-9 rounded-xl px-5 text-[12px] font-bold",
+                )}
               >
                 {createReview.isPending ? "در حال ارسال..." : "ثبت نظر"}
               </Button>

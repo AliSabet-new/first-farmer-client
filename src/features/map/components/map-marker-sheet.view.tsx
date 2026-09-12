@@ -25,6 +25,7 @@ import {
   processStatusBadgeClass,
 } from "@/features/products/utils/process-status";
 import { useSavedItem } from "@/features/saved-items/api/use-saved-item.api";
+import { cn } from "@/lib/utils";
 
 type MapMarkerSheetProps = {
   item: MapMarkerItem | null;
@@ -171,7 +172,14 @@ export const MapMarkerSheet = ({
                           توافقی
                         </p>
                       ) : priceLabel ? (
-                        <p className="text-xl font-black tracking-tight text-primary">
+                        <p
+                          className={cn(
+                            "text-xl font-black tracking-tight",
+                            product?.discountPercent
+                              ? "text-red-600"
+                              : "text-primary",
+                          )}
+                        >
                           {priceLabel}
                         </p>
                       ) : (
@@ -184,8 +192,8 @@ export const MapMarkerSheet = ({
                       ) : null}
                     </div>
                     {product?.discountPercent ? (
-                      <span className="rounded-md bg-rose-500 px-2 py-1 text-[11px] font-black text-white">
-                        {product.discountPercent}٪ تخفیف
+                      <span className="rounded-md bg-red-500 px-2 py-1 text-[11px] font-black text-white tabular-nums">
+                        {product.discountPercent.toLocaleString("fa-IR")}٪
                       </span>
                     ) : null}
                   </div>

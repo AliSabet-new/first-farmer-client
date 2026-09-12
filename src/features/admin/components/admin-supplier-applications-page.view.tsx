@@ -22,7 +22,11 @@ import {
   type AdminMembershipKind,
 } from "@/features/admin/utils/admin-membership-kind";
 import type { SupplierApplication } from "@/features/businesses/types";
-import { SUPPLIER_APPLICATION_STATUS_LABELS } from "@/features/businesses/utils/marketplace-labels.utils";
+import {
+  SUPPLIER_APPLICATION_STATUS_LABELS,
+  labelSupplierRole,
+} from "@/features/businesses/utils/marketplace-labels.utils";
+import { formatCatalogSlugLabel } from "@/features/businesses/utils/catalog-slug-label.utils";
 import { SERVICE_CATEGORY_CONFIG } from "@/features/service-providers/service-category.registry";
 import { asStringList } from "@/lib/as-string-list";
 
@@ -64,6 +68,28 @@ const serviceCategoriesLabel = (row: SupplierApplication) => {
         : id,
     )
     .join("، ");
+};
+
+const applicationLocationLabel = (row: SupplierApplication) =>
+  [row.provinceName, row.cityName].filter(Boolean).join("، ") || "—";
+
+const goodsActivityLabel = (row: SupplierApplication) => {
+  const payload = asKindPayload(row.kindPayload);
+  const roles = asStringList(row.supplierRoles ?? row.kindPayload?.roles ?? payload?.roles);
+  const categories = asStringList(
+    row.kindPayload?.activityCategories ?? payload?.activityCategories,
+  );
+
+  const roleText =
+    roles.length > 0 ? roles.map((role) => labelSupplierRole(role)).join("، ") : null;
+  const categoryText =
+    categories.length > 0
+      ? categories.map((item) => formatCatalogSlugLabel(item) ?? item).join("، ")
+      : null;
+
+  if (!roleText && !categoryText) return "—";
+  if (roleText && categoryText) return `${roleText} · ${categoryText}`;
+  return roleText ?? categoryText ?? "—";
 };
 
 type AdminSupplierApplicationsPageProps = {
@@ -116,6 +142,11 @@ export const AdminSupplierApplicationsPage = ({
         header: "وضعیت",
         cell: ({ row }) => <AdminApprovalBadge status={row.original.status} />,
       },
+      {
+        id: "location",
+        header: "محل",
+        cell: ({ row }) => applicationLocationLabel(row.original),
+      },
       ...(kind === "SERVICE"
         ? [
             {
@@ -125,7 +156,17 @@ export const AdminSupplierApplicationsPage = ({
                 serviceCategoriesLabel(row.original),
             } satisfies ColumnDef<SupplierApplication>,
           ]
-        : []),
+        : [
+            {
+              id: "activity",
+              header: "نقش / دسته",
+              cell: ({ row }: { row: { original: SupplierApplication } }) => (
+                <span className="line-clamp-2 max-w-[220px] text-sm">
+                  {goodsActivityLabel(row.original)}
+                </span>
+              ),
+            } satisfies ColumnDef<SupplierApplication>,
+          ]),
       { accessorKey: "contactPhone", header: "تماس" },
       {
         accessorKey: "createdAt",

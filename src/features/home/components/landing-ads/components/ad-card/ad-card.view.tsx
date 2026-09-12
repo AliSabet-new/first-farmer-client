@@ -47,8 +47,8 @@ export const AdCard = ({ item, priority = false }: AdCardProps) => {
         ) : null}
 
         {hasDiscount ? (
-          <span className="absolute inset-e-2 top-1.5 z-10 rounded-md bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
-            {item.discountPercent}%
+          <span className="absolute inset-e-2 top-1.5 z-10 rounded-md bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm tabular-nums">
+            {(item.discountPercent ?? 0).toLocaleString("fa-IR")}٪
           </span>
         ) : null}
       </div>
@@ -94,7 +94,10 @@ export const AdCard = ({ item, priority = false }: AdCardProps) => {
                 توافقی
               </span>
             ) : hasDiscount ? (
-              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                <span className="inline-flex items-center rounded bg-red-500 px-1 py-0.5 text-[9px] font-bold text-white tabular-nums">
+                  {(item.discountPercent ?? 0).toLocaleString("fa-IR")}٪
+                </span>
                 <span
                   className="text-[12px] font-extrabold text-red-600 tabular-nums"
                   dir="ltr"

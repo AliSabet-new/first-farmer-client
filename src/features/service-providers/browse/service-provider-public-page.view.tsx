@@ -507,7 +507,6 @@ export const ServiceProviderPublicPageView = ({
 
               {(data.coverageNationwide ||
                 coverageProvinceNames.length > 0 ||
-                data.defaultServiceRadiusKm != null ||
                 data.coverageNotes) && (
                 <div className={cn(CARD, "p-4")}>
                   <h4 className="mb-3 text-[13px] font-bold">محدوده خدمت</h4>
@@ -526,12 +525,6 @@ export const ServiceProviderPublicPageView = ({
                         </span>
                       ))}
                     </div>
-                  ) : null}
-                  {data.defaultServiceRadiusKm != null ? (
-                    <p className="mt-2 text-[12px] text-muted-foreground">
-                      شعاع تقریبی خدمت:{" "}
-                      {faNumber(Number(data.defaultServiceRadiusKm))} کیلومتر
-                    </p>
                   ) : null}
                   {data.coverageNotes ? (
                     <p className="mt-2 whitespace-pre-wrap text-[12px] leading-6 text-muted-foreground">

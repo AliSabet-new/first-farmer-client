@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import Image from "next/image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
 import { Check, ClipboardList, Loader2, X } from "lucide-react";
@@ -19,6 +20,8 @@ import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-shee
 import { ADMIN_SEARCH_DEBOUNCE_MS, PAGE_SIZE } from "@/features/admin/utils/admin-format.utils";
 import type { MarketplaceProposal, MarketplaceRequest } from "@/features/businesses/types";
 import {
+  MARKETPLACE_DELIVERY_MODE_LABELS,
+  MARKETPLACE_PRICE_PREFERENCE_LABELS,
   MARKETPLACE_PROPOSAL_STATUS_LABELS,
   MARKETPLACE_REQUEST_APPROVAL_LABELS,
   MARKETPLACE_REQUEST_STATUS_LABELS,
@@ -26,17 +29,23 @@ import {
   PRICE_UNIT_LABELS,
   formatPrice,
 } from "@/features/businesses/utils/marketplace-labels.utils";
+import { formatCatalogSlugLabel } from "@/features/businesses/utils/catalog-slug-label.utils";
 import { formatMarketplaceDateTime } from "@/features/marketplace/marketplace-request.utils";
 import type { BusinessKind } from "@/features/businesses/business-kind";
+import { resolveStorageUrl } from "@/features/profile/profile.utils";
 
 type AdminMarketplaceRequestRow = MarketplaceRequest & {
   userName?: string | null;
   userPhone?: string | null;
+  proposalsCount?: number;
+  waveGoldOpensAt?: string | null;
+  waveGreenOpensAt?: string | null;
+  waveBaseOpensAt?: string | null;
+  activityCategories?: string[] | null;
+  promotionTier?: "NORMAL" | "QUICK" | "PINNED" | null;
 };
 
-type AdminMarketplaceRequestDetail = MarketplaceRequest & {
-  userName?: string | null;
-  userPhone?: string | null;
+type AdminMarketplaceRequestDetail = AdminMarketplaceRequestRow & {
   proposals?: Array<
     MarketplaceProposal & {
       business?: { id: number; name: string; slug?: string };
@@ -51,6 +60,17 @@ const APPROVAL_OPTIONS = [
     label,
   })),
 ];
+
+const REQUEST_KIND_LABELS: Record<string, string> = {
+  RFP: "مناقصه باز",
+  PRICE_INQUIRY: "استعلام قیمت",
+};
+
+const PROMOTION_TIER_LABELS: Record<string, string> = {
+  NORMAL: "عادی",
+  QUICK: "فوری",
+  PINNED: "سنجاق‌شده",
+};
 
 const STACK_COPY: Record<BusinessKind, { title: string; description: string; empty: string; resource: string }> = {
   PRODUCT: {
@@ -71,6 +91,21 @@ const STACK_COPY: Record<BusinessKind, { title: string; description: string; emp
     empty: "پیش‌درخواست تجهیزاتی با این فیلتر نیست.",
     resource: "equipment-supply/requests",
   },
+};
+
+const locationLabel = (row: Pick<AdminMarketplaceRequestRow, "provinceName" | "cityName" | "locationLabel">) =>
+  row.locationLabel ||
+  [row.provinceName, row.cityName].filter(Boolean).join("، ") ||
+  null;
+
+const formatQty = (
+  qty: string | number | null | undefined,
+  unit: AdminMarketplaceRequestRow["unit"],
+) => {
+  if (qty == null || qty === "") return "—";
+  const numeric = Number(qty);
+  if (!Number.isFinite(numeric)) return "—";
+  return `${numeric.toLocaleString("fa-IR")}${unit ? ` ${PRICE_UNIT_LABELS[unit] ?? unit}` : ""}`;
 };
 
 export const AdminMarketplaceRequestsPage = ({ stack = "PRODUCT" }: { stack?: BusinessKind }) => {
@@ -106,11 +141,11 @@ export const AdminMarketplaceRequestsPage = ({ stack = "PRODUCT" }: { stack?: Bu
   });
 
   const detailQuery = useQuery({
-    queryKey: ["admin", "marketplace-requests", stack, "detail", recordId, listQuery.data],
+    queryKey: ["admin", "marketplace-requests", stack, "detail", recordId],
     enabled: recordId != null,
     queryFn: async () => {
-      const rows = listQuery.data?.data ?? [];
-      return rows.find((row) => row.id === recordId) ?? null;
+      const response = await adminApi.one<AdminMarketplaceRequestDetail>(resource, recordId!);
+      return response.data;
     },
   });
 
@@ -139,6 +174,11 @@ export const AdminMarketplaceRequestsPage = ({ stack = "PRODUCT" }: { stack?: Bu
   const rows = listQuery.data?.data ?? [];
   const pagination = listQuery.data?.pagination;
   const detail = detailQuery.data;
+  const detailProposals = detail?.proposals ?? detail?.bids ?? [];
+  const detailCategories = Array.isArray(detail?.activityCategories) ? detail.activityCategories : [];
+  const referenceImageUrl = detail?.referenceImagePath
+    ? resolveStorageUrl(detail.referenceImagePath)
+    : null;
 
   const columns = useMemo<ColumnDef<AdminMarketplaceRequestRow>[]>(
     () => [
@@ -148,9 +188,15 @@ export const AdminMarketplaceRequestsPage = ({ stack = "PRODUCT" }: { stack?: Bu
         cell: ({ row }) => (
           <div className="min-w-[180px]">
             <p className="font-medium">{row.original.title}</p>
-            {row.original.productType ? (
-              <p className="text-xs text-muted-foreground">{row.original.productType}</p>
-            ) : null}
+            <p className="text-xs text-muted-foreground">
+              {[
+                row.original.productType,
+                REQUEST_KIND_LABELS[row.original.requestKind ?? ""] ?? null,
+                MARKETPLACE_VISIBILITY_LABELS[row.original.visibility] ?? null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
           </div>
         ),
       },
@@ -167,15 +213,41 @@ export const AdminMarketplaceRequestsPage = ({ stack = "PRODUCT" }: { stack?: Bu
         ),
       },
       {
+        id: "location",
+        header: "محل",
+        cell: ({ row }) => locationLabel(row.original) ?? "—",
+      },
+      {
         id: "qty",
         header: "مقدار",
+        cell: ({ row }) => formatQty(row.original.quantity, row.original.unit),
+      },
+      {
+        id: "budget",
+        header: "قیمت / بودجه",
         cell: ({ row }) => {
-          const qty = row.original.quantity;
-          if (qty == null) return "—";
-          return `${Number(qty).toLocaleString("fa-IR")} ${
-            row.original.unit ? PRICE_UNIT_LABELS[row.original.unit] : ""
-          }`;
+          const preference =
+            row.original.pricePreference != null
+              ? MARKETPLACE_PRICE_PREFERENCE_LABELS[row.original.pricePreference]
+              : null;
+          const budget =
+            row.original.budgetPrice != null && Number(row.original.budgetPrice) > 0
+              ? formatPrice(row.original.budgetPrice)
+              : null;
+          if (!preference && !budget) return "—";
+          return (
+            <div className="text-sm">
+              {budget ? <p className="font-medium">{budget}</p> : null}
+              {preference ? <p className="text-xs text-muted-foreground">{preference}</p> : null}
+            </div>
+          );
         },
+      },
+      {
+        id: "proposals",
+        header: "پیشنهادها",
+        cell: ({ row }) =>
+          Number(row.original.proposalsCount ?? row.original.bidCount ?? 0).toLocaleString("fa-IR"),
       },
       {
         accessorKey: "approvalStatus",
@@ -189,6 +261,12 @@ export const AdminMarketplaceRequestsPage = ({ stack = "PRODUCT" }: { stack?: Bu
           MARKETPLACE_REQUEST_STATUS_LABELS[row.original.status] ?? row.original.status,
       },
       {
+        id: "deadline",
+        header: "مهلت",
+        cell: ({ row }) =>
+          formatMarketplaceDateTime(row.original.deadlineAt ?? row.original.expiresAt) ?? "—",
+      },
+      {
         accessorKey: "createdAt",
         header: "تاریخ",
         cell: ({ row }) => formatMarketplaceDateTime(row.original.createdAt) ?? "—",
@@ -199,10 +277,7 @@ export const AdminMarketplaceRequestsPage = ({ stack = "PRODUCT" }: { stack?: Bu
 
   return (
     <section className="space-y-4" dir="rtl">
-      <AdminPageHeader
-        title={copy.title}
-        description={copy.description}
-      />
+      <AdminPageHeader title={copy.title} description={copy.description} />
 
       <div className="max-w-sm">
         <AdminSelectField
@@ -292,62 +367,144 @@ export const AdminMarketplaceRequestsPage = ({ stack = "PRODUCT" }: { stack?: Bu
       >
         {!detail ? null : (
           <div className="space-y-5 text-sm" dir="rtl">
-            <div className="grid gap-2">
+            <Section title="وضعیت">
               <DetailLine label="وضعیت تأیید">
                 <AdminApprovalBadge status={detail.approvalStatus} />
               </DetailLine>
               <DetailLine label="وضعیت درخواست">
-                {MARKETPLACE_REQUEST_STATUS_LABELS[detail.status]}
+                {MARKETPLACE_REQUEST_STATUS_LABELS[detail.status] ?? detail.status}
               </DetailLine>
-              <DetailLine label="نوع">
-                {MARKETPLACE_VISIBILITY_LABELS[detail.visibility]}
+              <DetailLine label="نمایش">
+                {MARKETPLACE_VISIBILITY_LABELS[detail.visibility] ?? detail.visibility}
               </DetailLine>
-              <DetailLine label="درخواست‌دهنده">
-                {[detail.userName, detail.userPhone].filter(Boolean).join(" · ") || "—"}
+              <DetailLine label="نوع درخواست">
+                {REQUEST_KIND_LABELS[detail.requestKind ?? detail.kind ?? ""] ??
+                  detail.requestKind ??
+                  detail.kind ??
+                  "—"}
               </DetailLine>
+              <DetailLine label="سطح ارتقا">
+                {PROMOTION_TIER_LABELS[detail.promotionTier ?? "NORMAL"] ??
+                  detail.promotionTier ??
+                  "عادی"}
+              </DetailLine>
+            </Section>
+
+            <Section title="درخواست‌دهنده">
+              <DetailLine label="نام">{detail.userName || "—"}</DetailLine>
+              <DetailLine label="موبایل">
+                <span dir="ltr">{detail.userPhone || "—"}</span>
+              </DetailLine>
+              <DetailLine label="شناسه کاربر">{detail.requesterUserId}</DetailLine>
+            </Section>
+
+            <Section title="محصول / مقدار">
+              <DetailLine label="عنوان">{detail.title}</DetailLine>
               {detail.productType ? (
                 <DetailLine label="نوع محصول">{detail.productType}</DetailLine>
               ) : null}
-              {detail.quantity != null ? (
-                <DetailLine label="مقدار">
-                  {Number(detail.quantity).toLocaleString("fa-IR")}{" "}
-                  {detail.unit ? PRICE_UNIT_LABELS[detail.unit] : ""}
-                </DetailLine>
-              ) : null}
+              <DetailLine label="مقدار">{formatQty(detail.quantity, detail.unit)}</DetailLine>
               <DetailLine label="باقی‌مانده">
-                {Number(detail.remainingQuantity ?? detail.quantity ?? 0).toLocaleString("fa-IR")}
-                {detail.unit ? ` ${PRICE_UNIT_LABELS[detail.unit]}` : ""}
+                {formatQty(detail.remainingQuantity ?? detail.quantity, detail.unit)}
               </DetailLine>
-              {(detail.provinceName || detail.cityName) && (
-                <DetailLine label="محل">
-                  {[detail.provinceName, detail.cityName].filter(Boolean).join("، ")}
+              {detail.supplierProduct || detail.listingId ? (
+                <DetailLine label="آگهی مرتبط">
+                  {detail.supplierProduct?.title ?? `آگهی #${detail.listingId}`}
                 </DetailLine>
-              )}
-              {detail.description ? (
-                <div>
-                  <p className="text-xs text-muted-foreground">توضیحات</p>
-                  <p className="mt-1 whitespace-pre-wrap leading-6">{detail.description}</p>
-                </div>
               ) : null}
-            </div>
+              {detail.targetBusiness ? (
+                <DetailLine label="تأمین‌کننده هدف">{detail.targetBusiness.name}</DetailLine>
+              ) : null}
+            </Section>
 
-            <div className="border-t border-border pt-4">
-              <h3 className="mb-3 text-sm font-semibold">
-                پیشنهادها ({(detail.proposals ?? []).length.toLocaleString("fa-IR")})
-              </h3>
-              {(detail.proposals ?? []).length === 0 ? (
+            <Section title="شرایط تجاری">
+              <DetailLine label="ترجیح قیمت">
+                {detail.pricePreference
+                  ? MARKETPLACE_PRICE_PREFERENCE_LABELS[detail.pricePreference]
+                  : "—"}
+              </DetailLine>
+              <DetailLine label="بودجه">
+                {detail.budgetPrice != null && Number(detail.budgetPrice) > 0
+                  ? formatPrice(detail.budgetPrice)
+                  : "—"}
+              </DetailLine>
+              <DetailLine label="تحویل">
+                {detail.deliveryMode
+                  ? MARKETPLACE_DELIVERY_MODE_LABELS[detail.deliveryMode]
+                  : "—"}
+              </DetailLine>
+              <DetailLine label="محل">{locationLabel(detail) ?? "—"}</DetailLine>
+            </Section>
+
+            <Section title="زمان‌بندی">
+              <DetailLine label="ثبت">
+                {formatMarketplaceDateTime(detail.createdAt) ?? "—"}
+              </DetailLine>
+              <DetailLine label="مهلت">
+                {formatMarketplaceDateTime(detail.deadlineAt) ?? "—"}
+              </DetailLine>
+              <DetailLine label="انقضا">
+                {formatMarketplaceDateTime(detail.expiresAt) ?? "—"}
+              </DetailLine>
+              {detail.waveGoldOpensAt ? (
+                <DetailLine label="موج طلایی">
+                  {formatMarketplaceDateTime(detail.waveGoldOpensAt) ?? "—"}
+                </DetailLine>
+              ) : null}
+              {detail.waveGreenOpensAt ? (
+                <DetailLine label="موج سبز">
+                  {formatMarketplaceDateTime(detail.waveGreenOpensAt) ?? "—"}
+                </DetailLine>
+              ) : null}
+              {detail.waveBaseOpensAt ? (
+                <DetailLine label="موج پایه">
+                  {formatMarketplaceDateTime(detail.waveBaseOpensAt) ?? "—"}
+                </DetailLine>
+              ) : null}
+            </Section>
+
+            {detailCategories.length > 0 ? (
+              <Section title="دسته‌های تطبیق">
+                <p className="text-sm leading-6">
+                  {detailCategories
+                    .map((item) => formatCatalogSlugLabel(item) ?? item)
+                    .join("، ")}
+                </p>
+              </Section>
+            ) : null}
+
+            {detail.description ? (
+              <Section title="توضیحات">
+                <p className="whitespace-pre-wrap leading-6">{detail.description}</p>
+              </Section>
+            ) : null}
+
+            {referenceImageUrl ? (
+              <Section title="تصویر مرجع">
+                <div className="relative h-40 w-full overflow-hidden rounded-lg border">
+                  <Image
+                    src={referenceImageUrl}
+                    alt=""
+                    fill
+                    unoptimized
+                    className="object-cover"
+                  />
+                </div>
+              </Section>
+            ) : null}
+
+            <Section title={`پیشنهادها (${detailProposals.length.toLocaleString("fa-IR")})`}>
+              {detailProposals.length === 0 ? (
                 <p className="text-xs text-muted-foreground">هنوز پیشنهادی ثبت نشده.</p>
               ) : (
                 <ul className="divide-y divide-border">
-                  {(detail.proposals ?? []).map((proposal) => (
+                  {detailProposals.map((proposal) => (
                     <li key={proposal.id} className="py-3">
                       <div>
                         <p className="font-medium">
                           {proposal.business?.name ?? `کسب‌وکار #${proposal.businessId}`}
                         </p>
-                        <p className="mt-1 font-bold text-primary">
-                          {formatPrice(proposal.price)}
-                        </p>
+                        <p className="mt-1 font-bold text-primary">{formatPrice(proposal.price)}</p>
                         <p className="mt-1 text-xs text-muted-foreground">
                           {[
                             proposal.availableQty
@@ -364,13 +521,20 @@ export const AdminMarketplaceRequestsPage = ({ stack = "PRODUCT" }: { stack?: Bu
                   ))}
                 </ul>
               )}
-            </div>
+            </Section>
           </div>
         )}
       </AdminDetailSheet>
     </section>
   );
 };
+
+const Section = ({ title, children }: { title: string; children: ReactNode }) => (
+  <div className="space-y-2 border-t border-border pt-4 first:border-t-0 first:pt-0">
+    <h3 className="text-sm font-semibold">{title}</h3>
+    <div className="grid gap-2">{children}</div>
+  </div>
+);
 
 const DetailLine = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="flex items-start justify-between gap-3">

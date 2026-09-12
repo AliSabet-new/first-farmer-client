@@ -85,7 +85,6 @@ export type ServiceApplyPlaceholders = {
   mapMarker: string;
   interestTags: string;
   coverageNotes: string;
-  coverageRadius: string;
   yearsOfExperience: string;
   /** Specialty-step extras */
   specialty: Record<string, string>;
@@ -103,7 +102,6 @@ export const SERVICE_APPLY_PLACEHOLDERS: Record<
     mapMarker: "پایگاه پهپاد",
     interestTags: "مثلاً سم‌پاشی، بذرپاشی، نقشه‌برداری، باغات",
     coverageNotes: "مثلاً دشت‌های هموار؛ پرواز شبانه انجام نمی‌شود",
-    coverageRadius: "مثلاً ۴۰",
     yearsOfExperience: "مثلاً ۵",
     specialty: {
       operationTypes: "سم‌پاشی، بذرپاشی، نقشه‌برداری…",
@@ -122,7 +120,6 @@ export const SERVICE_APPLY_PLACEHOLDERS: Record<
     mapMarker: "محل استقرار کمباین",
     interestTags: "مثلاً گندم، جو، کلزا، برداشت شبانه",
     coverageNotes: "مثلاً فقط مزارع دیم؛ شیب زیاد قابل برداشت نیست",
-    coverageRadius: "مثلاً ۸۰",
     yearsOfExperience: "مثلاً ۱۲",
     specialty: {
       crops: "گندم، جو، ذرت…",
@@ -139,7 +136,6 @@ export const SERVICE_APPLY_PLACEHOLDERS: Record<
     mapMarker: "محل آزمایشگاه",
     interestTags: "مثلاً خاک، آب آبیاری، باقی‌مانده سم، کود",
     coverageNotes: "مثلاً پذیرش نمونه پستی از سراسر استان",
-    coverageRadius: "مثلاً ۳۰",
     yearsOfExperience: "مثلاً ۸",
     specialty: {
       testMenu: "خاک، آب، برگ، کود…",

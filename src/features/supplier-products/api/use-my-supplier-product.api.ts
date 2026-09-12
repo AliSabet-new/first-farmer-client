@@ -34,9 +34,11 @@ export type MySupplierProductDetail = {
   activityCategory?: string | null;
   brand?: string | null;
   originType?: string | null;
+  originCountry?: string | null;
   itemCondition?: string | null;
   packSize?: string | null;
   specs?: Record<string, string> | null;
+  availabilityStatus?: "READY" | "INQUIRY" | "LIMITED" | string | null;
   status?: "ACTIVE" | "INACTIVE" | string;
   coverImage?: string | null;
   category?: { id: number; name: string | null; slug: string | null } | null;

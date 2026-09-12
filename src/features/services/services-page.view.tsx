@@ -74,10 +74,10 @@ export const ServicesPageView = () => {
         <section>
           <ServicesSectionHeader title="خدمات اصلی" />
           {isFeaturedLoading ? (
-            <ServicesGridShimmer count={3} cols={3} />
+            <ServicesGridShimmer count={4} cols={4} />
           ) : featuredItems.length > 0 ? (
             <div className="rounded-2xl border border-primary/10 bg-card px-2 py-3.5">
-              <div className="grid grid-cols-3 justify-items-center gap-y-2">
+              <div className="grid grid-cols-4 justify-items-center gap-y-2">
                 {featuredItems.map((item) => (
                   <ServicesGridCard
                     key={item.id}
@@ -99,7 +99,7 @@ export const ServicesPageView = () => {
         {otherItems.length > 0 ? (
           <section>
             <ServicesSectionHeader title="سایر خدمات" />
-            <div className="grid grid-cols-3 justify-items-center gap-x-2 gap-y-4 py-1">
+            <div className="grid grid-cols-4 justify-items-center gap-x-2 gap-y-4 py-1">
                 {otherItems.map((item) => (
                   <ServicesGridCard
                     key={item.id}

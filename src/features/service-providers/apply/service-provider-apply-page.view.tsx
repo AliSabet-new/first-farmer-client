@@ -45,6 +45,7 @@ import { LogoImagePicker } from "@/features/businesses/components/logo-image-pic
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import { sanitizePhoneInput } from "@/lib/phone";
 import {
   useCreateServiceApplication,
   useUpdateServiceApplication,
@@ -52,6 +53,9 @@ import {
 import { useMyServiceApplication } from "@/features/service-providers/api/use-my-service-application.api";
 import {
   COVERAGE_NATIONWIDE_ID,
+  COMBINE_CROP_LABELS,
+  DRONE_OPERATION_TYPE_LABELS,
+  LAB_TEST_MENU_LABELS,
   combineCropOptions,
   droneOperationTypeOptions,
   labTestMenuOptions,
@@ -148,6 +152,7 @@ export const ServiceProviderApplyPageView = ({
 
   const form = useForm<ServiceProviderApplyFormValues>({
     resolver,
+    mode: "onTouched",
     defaultValues: {
       displayName: "",
       description: "",
@@ -167,8 +172,7 @@ export const ServiceProviderApplyPageView = ({
       coverageProvinceIds: [],
       coverageNationwide: false,
       coverageNotes: "",
-      defaultServiceRadiusKm: "",
-      termsAccepted: false,
+      termsAccepted: true,
     },
   });
 
@@ -179,10 +183,13 @@ export const ServiceProviderApplyPageView = ({
   const canProceed =
     isServiceProviderApplyStepReady(currentStep.id, values, category) &&
     !pending;
+  const isLastStep = stepIndex >= SERVICE_PROVIDER_APPLY_STEPS.length - 1;
 
   useEffect(() => {
     if (existing || prefilled || !profile?.phone) return;
-    form.setValue("contactPhone", profile.phone, { shouldValidate: true });
+    form.setValue("contactPhone", sanitizePhoneInput(profile.phone), {
+      shouldValidate: true,
+    });
   }, [existing, form, prefilled, profile]);
 
   useEffect(() => {
@@ -207,7 +214,7 @@ export const ServiceProviderApplyPageView = ({
     form.reset({
       displayName: existing.displayName ?? "",
       description: existing.description ?? "",
-      contactPhone: existing.contactPhone,
+      contactPhone: sanitizePhoneInput(existing.contactPhone ?? ""),
       addressLine: existing.address ?? existing.addressLine ?? "",
       latitude:
         existing.latitude != null ? Number(existing.latitude) : undefined,
@@ -236,9 +243,6 @@ export const ServiceProviderApplyPageView = ({
         typeof payload?.coverageNotes === "string"
           ? payload.coverageNotes
           : (existing.coverageNotes ?? ""),
-      defaultServiceRadiusKm: numStr(
-        payload?.defaultServiceRadiusKm ?? existing.serviceRadiusKm,
-      ),
       termsAccepted: true,
     });
 
@@ -278,14 +282,84 @@ export const ServiceProviderApplyPageView = ({
     ? [COVERAGE_NATIONWIDE_ID]
     : (values.coverageProvinceIds ?? []).map(String);
 
+  const coverageReviewLabel = useMemo(() => {
+    if (values.coverageNationwide) return "سراسر کشور";
+    const names = (values.coverageProvinceIds ?? [])
+      .map((id) => provinces.find((p) => p.id === id)?.name)
+      .filter(Boolean);
+    return names.length > 0 ? names.join("، ") : "—";
+  }, [provinces, values.coverageNationwide, values.coverageProvinceIds]);
+
+  const specialtyReviewRows = useMemo(() => {
+    if (category === "DRONE") {
+      return [
+        {
+          label: "نوع عملیات",
+          value:
+            values.droneOperationTypes
+              .map((id) => DRONE_OPERATION_TYPE_LABELS[id as keyof typeof DRONE_OPERATION_TYPE_LABELS] ?? id)
+              .join("، ") || "—",
+        },
+        {
+          label: "تعداد پهپاد",
+          value: values.droneFleetCount?.trim() || "—",
+        },
+        {
+          label: "مدل",
+          value: values.droneModel?.trim() || "—",
+        },
+      ];
+    }
+    if (category === "COMBINE") {
+      return [
+        {
+          label: "محصولات قابل برداشت",
+          value:
+            values.combineCrops
+              .map((id) => COMBINE_CROP_LABELS[id as keyof typeof COMBINE_CROP_LABELS] ?? id)
+              .join("، ") || "—",
+        },
+        {
+          label: "تعداد کمباین",
+          value: values.combineFleetCount?.trim() || "—",
+        },
+        {
+          label: "همراه با اپراتور",
+          value: values.combineIncludesOperator ? "بله" : "خیر",
+        },
+      ];
+    }
+    return [
+      {
+        label: "منوی آزمایش",
+        value:
+          values.labTestMenu
+            .map((id) => LAB_TEST_MENU_LABELS[id as keyof typeof LAB_TEST_MENU_LABELS] ?? id)
+            .join("، ") || "—",
+      },
+      {
+        label: "مدت آماده‌سازی",
+        value: values.labTurnaroundDays?.trim()
+          ? `${Number(values.labTurnaroundDays).toLocaleString("fa-IR")} روز`
+          : "—",
+      },
+    ];
+  }, [category, values]);
+
+  const mediaReviewLabel = useMemo(() => {
+    const parts: string[] = [];
+    if (logoFile || logoUrl) parts.push("لوگو");
+    if (gallery.length > 0) {
+      parts.push(`${gallery.length.toLocaleString("fa-IR")} تصویر گالری`);
+    }
+    return parts.length > 0 ? parts.join(" · ") : "بدون رسانه";
+  }, [gallery.length, logoFile, logoUrl]);
+
   const buildPayload = (v: ServiceProviderApplyFormValues) => {
     const geo = pairedGeoFields(v.latitude, v.longitude);
     if (geo.latitude == null || geo.longitude == null) {
       throw new Error("موقعیت روی نقشه الزامی است");
     }
-    const radius = v.defaultServiceRadiusKm?.trim()
-      ? Number(v.defaultServiceRadiusKm)
-      : null;
     const yearsRaw = v.yearsOfExperience?.trim();
     const kindPayload: ServiceKindPayload = {
       schemaVersion: 1,
@@ -293,8 +367,7 @@ export const ServiceProviderApplyPageView = ({
       coverageProvinceIds: v.coverageProvinceIds,
       coverageNationwide: v.coverageNationwide,
       coverageNotes: v.coverageNotes?.trim() || null,
-      defaultServiceRadiusKm:
-        radius != null && Number.isFinite(radius) ? radius : null,
+      defaultServiceRadiusKm: null,
       presenceSharingEnabled: false,
       yearsOfExperience: yearsRaw ? Number(yearsRaw) : null,
       interestTags: [],
@@ -304,7 +377,7 @@ export const ServiceProviderApplyPageView = ({
       displayName: v.displayName,
       description: v.description,
       contactPhone: v.contactPhone,
-      address: v.addressLine,
+      address: v.addressLine?.trim() || "",
       latitude: geo.latitude,
       longitude: geo.longitude,
       kindPayload,
@@ -330,11 +403,14 @@ export const ServiceProviderApplyPageView = ({
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!canProceed) return;
-    if (stepIndex < SERVICE_PROVIDER_APPLY_STEPS.length - 1) {
+    if (pending) return;
+    if (!isLastStep) {
+      if (!canProceed) {
+        void form.trigger(SERVICE_PROVIDER_APPLY_STEP_FIELDS[currentStep.id]);
+        return;
+      }
       void goToNextStep(async () => {
-        if (currentStep.id === "review" || currentStep.id === "media")
-          return true;
+        if (currentStep.id === "media") return true;
         return form.trigger(SERVICE_PROVIDER_APPLY_STEP_FIELDS[currentStep.id]);
       });
       return;
@@ -379,7 +455,7 @@ export const ServiceProviderApplyPageView = ({
   }
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28" dir="rtl">
+    <div className="mx-auto min-h-dvh w-full min-w-0 max-w-md overflow-x-hidden bg-background pb-28" dir="rtl">
       <MobileFixedPageHeader
         title={`عضویت ${config.shortLabelFa}`}
         onBack={() => goToPreviousStep()}
@@ -416,7 +492,7 @@ export const ServiceProviderApplyPageView = ({
         ) : null}
 
         <Form {...form}>
-          <form onSubmit={onSubmit} className="space-y-4 px-4 pt-4">
+          <form onSubmit={onSubmit} className="min-w-0 space-y-4 px-4 pt-4">
             {currentStep.id === "intro" ? (
               <>
                 <p className="text-[12px] leading-6 text-muted-foreground">
@@ -427,33 +503,38 @@ export const ServiceProviderApplyPageView = ({
                 </Field>
                 <Field name="description" label={<Req>معرفی خدمات</Req>} control={form.control}>
                   {(f) => (
-                    <Textarea rows={4} placeholder={ph.description} {...f} />
+                    <Textarea
+                      rows={4}
+                      placeholder={ph.description}
+                      className="min-w-0 max-w-full w-full break-words [overflow-wrap:anywhere] [field-sizing:fixed]"
+                      {...f}
+                    />
                   )}
                 </Field>
                 <Field name="contactPhone" label={<Req>شماره تماس</Req>} control={form.control}>
-                  {(f) => <Input dir="ltr" {...f} />}
+                  {(f) => (
+                    <Input
+                      dir="ltr"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      {...f}
+                      onChange={(event) =>
+                        f.onChange(sanitizePhoneInput(event.target.value))
+                      }
+                    />
+                  )}
                 </Field>
               </>
             ) : null}
 
             {currentStep.id === "activity" ? (
               <>
-                <Field
-                  name="yearsOfExperience"
-                  label="سابقه کار (سال)"
-                  control={form.control}
-                >
-                  {(f) => (
-                    <Input
-                      inputMode="numeric"
-                      placeholder={ph.yearsOfExperience}
-                      {...f}
-                    />
-                  )}
-                </Field>
+                <p className="text-[12px] leading-6 text-muted-foreground">
+                  فیلدهای ستاره‌دار الزامی‌اند؛ بقیه را در صورت تمایل پر کنید.
+                </p>
 
                 {category === "DRONE" ? (
-                  <>
+                  <div className="space-y-3">
                     <FormField
                       control={form.control}
                       name="droneOperationTypes"
@@ -479,17 +560,23 @@ export const ServiceProviderApplyPageView = ({
                         label="تعداد پهپاد"
                         control={form.control}
                       >
-                        {(f) => <Input inputMode="numeric" {...f} />}
+                        {(f) => (
+                          <Input
+                            inputMode="numeric"
+                            placeholder={ph.specialty.fleetCount}
+                            {...f}
+                          />
+                        )}
                       </Field>
                       <Field name="droneModel" label="مدل" control={form.control}>
                         {(f) => <Input placeholder={ph.specialty.model} {...f} />}
                       </Field>
                     </div>
-                  </>
+                  </div>
                 ) : null}
 
                 {category === "COMBINE" ? (
-                  <>
+                  <div className="space-y-3">
                     <FormField
                       control={form.control}
                       name="combineCrops"
@@ -514,7 +601,13 @@ export const ServiceProviderApplyPageView = ({
                       label="تعداد کمباین"
                       control={form.control}
                     >
-                      {(f) => <Input inputMode="numeric" {...f} />}
+                      {(f) => (
+                        <Input
+                          inputMode="numeric"
+                          placeholder={ph.specialty.fleetCount}
+                          {...f}
+                        />
+                      )}
                     </Field>
                     <FormField
                       control={form.control}
@@ -531,11 +624,11 @@ export const ServiceProviderApplyPageView = ({
                         </FormItem>
                       )}
                     />
-                  </>
+                  </div>
                 ) : null}
 
                 {category === "LAB" ? (
-                  <>
+                  <div className="space-y-3">
                     <FormField
                       control={form.control}
                       name="labTestMenu"
@@ -560,9 +653,15 @@ export const ServiceProviderApplyPageView = ({
                       label="مدت آماده‌سازی (روز)"
                       control={form.control}
                     >
-                      {(f) => <Input inputMode="numeric" {...f} />}
+                      {(f) => (
+                        <Input
+                          inputMode="numeric"
+                          placeholder={ph.specialty.turnaroundDays}
+                          {...f}
+                        />
+                      )}
                     </Field>
-                  </>
+                  </div>
                 ) : null}
 
                 <FormField
@@ -573,6 +672,8 @@ export const ServiceProviderApplyPageView = ({
                       <FormControl>
                         <SearchMultiSelect
                           label="محدوده پوشش"
+                          required
+                          hint="سراسر کشور یا حداقل یک استان"
                           allowCustom={false}
                           maxItems={40}
                           options={coverageOptions}
@@ -582,19 +683,22 @@ export const ServiceProviderApplyPageView = ({
                             if (ids.includes(COVERAGE_NATIONWIDE_ID)) {
                               form.setValue("coverageNationwide", true, {
                                 shouldValidate: true,
+                                shouldTouch: true,
                               });
                               form.setValue("coverageProvinceIds", [], {
                                 shouldValidate: true,
+                                shouldTouch: true,
                               });
                               return;
                             }
                             form.setValue("coverageNationwide", false, {
                               shouldValidate: true,
+                              shouldTouch: true,
                             });
                             form.setValue(
                               "coverageProvinceIds",
                               ids.map(Number).filter((n) => Number.isFinite(n)),
-                              { shouldValidate: true },
+                              { shouldValidate: true, shouldTouch: true },
                             );
                           }}
                         />
@@ -603,15 +707,31 @@ export const ServiceProviderApplyPageView = ({
                     </FormItem>
                   )}
                 />
+
                 <Field
-                  name="defaultServiceRadiusKm"
-                  label="شعاع خدمت (کیلومتر)"
+                  name="yearsOfExperience"
+                  label="سابقه کار (سال)"
                   control={form.control}
                 >
                   {(f) => (
                     <Input
                       inputMode="numeric"
-                      placeholder={ph.coverageRadius}
+                      placeholder={ph.yearsOfExperience}
+                      {...f}
+                    />
+                  )}
+                </Field>
+
+                <Field
+                  name="coverageNotes"
+                  label="یادداشت پوشش"
+                  control={form.control}
+                >
+                  {(f) => (
+                    <Textarea
+                      rows={3}
+                      placeholder={ph.coverageNotes}
+                      className="min-w-0 max-w-full w-full break-words [overflow-wrap:anywhere] [field-sizing:fixed]"
                       {...f}
                     />
                   )}
@@ -622,13 +742,9 @@ export const ServiceProviderApplyPageView = ({
             {currentStep.id === "contacts" ? (
               <>
                 <p className="text-[12px] leading-6 text-muted-foreground">
-                  آدرس دقیق و موقعیت روی نقشه الزامی است.
+                  موقعیت روی نقشه الزامی است. آدرس متنی اختیاری است.
                 </p>
-                <Field name="addressLine" label={<Req>آدرس دقیق</Req>} control={form.control}>
-                  {(f) => (
-                    <Input placeholder={ph.addressLine} className="rounded-xl" {...f} />
-                  )}
-                </Field>
+
                 <FormField
                   control={form.control}
                   name="latitude"
@@ -644,15 +760,24 @@ export const ServiceProviderApplyPageView = ({
                           markerLabel={ph.mapMarker}
                           hideHeader
                           onChange={(coords) => {
-                            if (!coords) return;
+                            if (!coords) {
+                              form.setValue("latitude", undefined, {
+                                shouldDirty: true,
+                              });
+                              form.setValue("longitude", undefined, {
+                                shouldDirty: true,
+                              });
+                              return;
+                            }
                             form.setValue("latitude", coords.latitude, {
                               shouldDirty: true,
-                              shouldValidate: true,
+                              shouldTouch: true,
                             });
                             form.setValue("longitude", coords.longitude, {
                               shouldDirty: true,
-                              shouldValidate: true,
+                              shouldTouch: true,
                             });
+                            form.clearErrors(["latitude", "longitude"]);
                           }}
                         />
                       </FormControl>
@@ -660,6 +785,20 @@ export const ServiceProviderApplyPageView = ({
                     </FormItem>
                   )}
                 />
+
+                <div className="rounded-xl border border-sky-200/80 bg-sky-50/50 px-3.5 py-3 text-[12px] leading-6 text-sky-950">
+                  <p>
+                    بعداً می‌توانید موقعیت را از پروفایل خدمات تغییر دهید. پس از
+                    پذیرش کارها، همین موقعیت به‌صورت خودکار برای انجام خدمت در نظر
+                    گرفته می‌شود.
+                  </p>
+                </div>
+
+                <Field name="addressLine" label="آدرس متنی (اختیاری)" control={form.control}>
+                  {(f) => (
+                    <Input placeholder={ph.addressLine} className="rounded-xl" {...f} />
+                  )}
+                </Field>
               </>
             ) : null}
 
@@ -688,43 +827,97 @@ export const ServiceProviderApplyPageView = ({
             ) : null}
 
             {currentStep.id === "review" ? (
-              <>
-                <h2 className="text-[15px] font-bold">بازبینی و ارسال</h2>
-                <Review label="نام" value={form.getValues("displayName")} />
-                <Review label="دسته" value={config.labelFa} />
-                <Review
-                  label="آدرس"
-                  value={form.getValues("addressLine")?.trim() || "—"}
-                />
-                <Review
-                  label="نقشه"
-                  value={
-                    latitude != null && longitude != null
-                      ? "ثبت شده"
-                      : "ثبت نشده"
-                  }
-                />
+              <div className="space-y-4">
+                <div>
+                  <h2 className="text-[15px] font-bold">بازبینی و ارسال</h2>
+                  <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
+                    خلاصه اطلاعات را بررسی کنید؛ در صورت نیاز با دکمه بازگشت اصلاح کنید.
+                  </p>
+                </div>
+
+                <ReviewSection title="معرفی">
+                  <ReviewRow label="نام نمایشی" value={values.displayName || "—"} />
+                  <ReviewRow label="دسته خدمات" value={config.labelFa} />
+                  <ReviewRow
+                    label="شماره تماس"
+                    value={values.contactPhone || "—"}
+                    dir="ltr"
+                  />
+                  <ReviewRow
+                    label="معرفی"
+                    value={values.description?.trim() || "—"}
+                    multiline
+                  />
+                </ReviewSection>
+
+                <ReviewSection title="تخصص و پوشش">
+                  {specialtyReviewRows.map((row) => (
+                    <ReviewRow key={row.label} label={row.label} value={row.value} />
+                  ))}
+                  <ReviewRow label="محدوده پوشش" value={coverageReviewLabel} />
+                  <ReviewRow
+                    label="سابقه کار"
+                    value={
+                      values.yearsOfExperience?.trim()
+                        ? `${Number(values.yearsOfExperience).toLocaleString("fa-IR")} سال`
+                        : "—"
+                    }
+                  />
+                  {values.coverageNotes?.trim() ? (
+                    <ReviewRow
+                      label="یادداشت پوشش"
+                      value={values.coverageNotes.trim()}
+                      multiline
+                    />
+                  ) : null}
+                </ReviewSection>
+
+                <ReviewSection title="محل فعالیت">
+                  <ReviewRow
+                    label="موقعیت نقشه"
+                    value={
+                      latitude != null && longitude != null
+                        ? "ثبت شده"
+                        : "ثبت نشده"
+                    }
+                  />
+                  <ReviewRow
+                    label="آدرس"
+                    value={values.addressLine?.trim() || "—"}
+                    multiline
+                  />
+                </ReviewSection>
+
+                <ReviewSection title="رسانه">
+                  <ReviewRow label="تصاویر" value={mediaReviewLabel} />
+                </ReviewSection>
+
                 <FormField
                   control={form.control}
                   name="termsAccepted"
                   render={({ field }) => (
-                    <FormItem className="flex items-start gap-3 rounded-xl border px-3 py-3">
+                    <FormItem className="flex items-start gap-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/40 px-3.5 py-3">
                       <FormControl>
                         <input
                           type="checkbox"
-                          className="mt-1 size-4"
+                          className="mt-1 size-4 accent-emerald-700"
                           checked={field.value}
                           onChange={(e) => field.onChange(e.target.checked)}
                         />
                       </FormControl>
-                      <FormLabel className="text-[12px] font-normal leading-5">
-                        قوانین عضویت خدمات‌دهنده را می‌پذیرم.
-                      </FormLabel>
-                      <FormMessage />
+                      <div className="min-w-0 space-y-1">
+                        <FormLabel className="text-[12px] font-medium leading-5 text-foreground">
+                          قوانین عضویت خدمات‌دهنده را می‌پذیرم.
+                        </FormLabel>
+                        <p className="text-[11px] leading-5 text-muted-foreground">
+                          با ارسال درخواست، اطلاعات شما برای بررسی کارشناسان سامانه ارسال می‌شود.
+                        </p>
+                        <FormMessage />
+                      </div>
                     </FormItem>
                   )}
                 />
-              </>
+              </div>
             ) : null}
 
             <div className="sticky bottom-0 z-10 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur">
@@ -735,7 +928,7 @@ export const ServiceProviderApplyPageView = ({
               >
                 {pending ? (
                   <Loader2 className="size-4 animate-spin" />
-                ) : stepIndex < SERVICE_PROVIDER_APPLY_STEPS.length - 1 ? (
+                ) : !isLastStep ? (
                   "ادامه"
                 ) : (
                   "ارسال درخواست"
@@ -768,7 +961,7 @@ const Field = ({
     control={control}
     name={name}
     render={({ field }) => (
-      <FormItem>
+      <FormItem className="min-w-0">
         <FormLabel>{label}</FormLabel>
         <FormControl>{children(field as Record<string, unknown>)}</FormControl>
         <FormMessage />
@@ -777,10 +970,48 @@ const Field = ({
   />
 );
 
-const Review = ({ label, value }: { label: string; value: string }) => (
-  <div className="flex justify-between gap-3 rounded-xl bg-muted/40 px-3 py-2.5 text-sm">
-    <span className="text-[12px] text-muted-foreground">{label}</span>
-    <span className="font-semibold">{value}</span>
+const ReviewSection = ({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) => (
+  <section className="overflow-hidden rounded-2xl border bg-card">
+    <div className="border-b bg-muted/30 px-3.5 py-2.5">
+      <h3 className="text-[12px] font-bold text-foreground">{title}</h3>
+    </div>
+    <div className="divide-y divide-border/70">{children}</div>
+  </section>
+);
+
+const ReviewRow = ({
+  label,
+  value,
+  multiline = false,
+  dir,
+}: {
+  label: string;
+  value: string;
+  multiline?: boolean;
+  dir?: "ltr" | "rtl";
+}) => (
+  <div
+    className={cn(
+      "flex gap-3 px-3.5 py-3 text-sm",
+      multiline ? "flex-col items-stretch" : "items-start justify-between",
+    )}
+  >
+    <span className="shrink-0 text-[12px] text-muted-foreground">{label}</span>
+    <span
+      dir={dir}
+      className={cn(
+        "font-semibold text-foreground",
+        multiline ? "whitespace-pre-wrap leading-6" : "text-left",
+      )}
+    >
+      {value}
+    </span>
   </div>
 );
 

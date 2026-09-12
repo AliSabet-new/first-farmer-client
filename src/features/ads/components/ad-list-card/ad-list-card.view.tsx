@@ -76,15 +76,18 @@ export const AdListCard = ({ item, priority = false }: AdListCardProps) => {
   ) : item.isNegotiable ? (
     <p className="text-base font-bold text-primary">توافقی</p>
   ) : hasDiscount ? (
-    <div className="flex flex-wrap items-baseline gap-x-1.5">
-      <span className="text-base font-bold text-primary">
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="inline-flex items-center rounded-md bg-red-500 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
+        {(item.discountPercent ?? 0).toLocaleString("fa-IR")}٪
+      </span>
+      <span className="text-[12px] text-muted-foreground line-through tabular-nums">
+        {item.priceLabel}
+      </span>
+      <span className="text-base font-bold text-red-600 tabular-nums">
         {item.discountedPriceLabel}
-        <span className="mr-0.5 text-[10px] font-normal text-muted-foreground">
+        <span className="mr-0.5 text-[10px] font-normal text-gray-500">
           تومان
         </span>
-      </span>
-      <span className="text-[12px] text-muted-foreground line-through">
-        {item.priceLabel}
       </span>
     </div>
   ) : item.priceLabel ? (

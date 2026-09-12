@@ -321,9 +321,12 @@ export const useCreateMarketplaceRequest = (stack: SupplyStack = "PRODUCT") => {
             ).toISOString()
           : undefined);
       const visibility = payload.visibility === "DIRECT" ? "DIRECT" : "OPEN";
-      const activityCategories = payload.productType?.trim()
-        ? [payload.productType.trim()]
-        : undefined;
+      // PRODUCT productType is free-text variety (display only). INPUTS/EQUIPMENT use
+      // productType as the specialty enum for inbox matching.
+      const activityCategories =
+        resolvedStack !== "PRODUCT" && payload.productType?.trim()
+          ? [payload.productType.trim()]
+          : undefined;
 
       const bodyFields: Record<string, unknown> = {
         title: payload.title,

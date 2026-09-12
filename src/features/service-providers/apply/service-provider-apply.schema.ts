@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { normalizeIranPhone } from "@/lib/phone";
+import { isValidIranPhone, normalizeIranPhone } from "@/lib/phone";
 import {
   COMBINE_CROPS,
   DRONE_OPERATION_TYPES,
@@ -33,7 +33,7 @@ export const serviceProviderApplySchema = z
     description: z
       .string()
       .trim()
-      .min(40, "معرفی باید حداقل ۴۰ کاراکتر باشد")
+      .min(10, "معرفی باید حداقل ۱۰ کاراکتر باشد")
       .max(2000),
     contactPhone: z
       .string()
@@ -47,11 +47,7 @@ export const serviceProviderApplySchema = z
           .min(11)
           .max(13),
       ),
-    addressLine: z
-      .string()
-      .trim()
-      .min(5, "آدرس دقیق محل فعالیت را وارد کنید")
-      .max(500),
+    addressLine: z.string().trim().max(500).optional().default(""),
     latitude: z.number().min(-90).max(90).optional(),
     longitude: z.number().min(-180).max(180).optional(),
     yearsOfExperience: z.string().trim().optional().default(""),
@@ -66,7 +62,6 @@ export const serviceProviderApplySchema = z
     coverageProvinceIds: z.array(z.number().int().positive()).default([]),
     coverageNationwide: z.boolean().default(false),
     coverageNotes: z.string().trim().max(2000).optional(),
-    defaultServiceRadiusKm: z.string().optional(),
     termsAccepted: z.boolean(),
   })
   .superRefine((data, ctx) => {
@@ -172,6 +167,14 @@ export const createServiceProviderApplySchema = (
       }
     }
 
+    if (!data.coverageNationwide && data.coverageProvinceIds.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: "محدوده پوشش را انتخاب کنید (سراسر کشور یا حداقل یک استان)",
+        path: ["coverageProvinceIds"],
+      });
+    }
+
     const yearsRaw = data.yearsOfExperience?.trim();
     if (yearsRaw) {
       const years = Number(yearsRaw);
@@ -183,18 +186,6 @@ export const createServiceProviderApplySchema = (
         });
       }
     }
-
-    const radiusRaw = data.defaultServiceRadiusKm?.trim();
-    if (radiusRaw) {
-      const radius = Number(radiusRaw);
-      if (!Number.isFinite(radius) || radius < 1 || radius > 500) {
-        ctx.addIssue({
-          code: "custom",
-          message: "شعاع خدمت باید بین ۱ تا ۵۰۰ کیلومتر باشد",
-          path: ["defaultServiceRadiusKm"],
-        });
-      }
-    }
   });
 
 export const SERVICE_PROVIDER_APPLY_STEP_FIELDS: Record<
@@ -203,28 +194,27 @@ export const SERVICE_PROVIDER_APPLY_STEP_FIELDS: Record<
 > = {
   intro: ["displayName", "description", "contactPhone"],
   activity: [
-    "yearsOfExperience",
     "droneOperationTypes",
+    "combineCrops",
+    "labTestMenu",
     "droneFleetCount",
     "droneModel",
-    "combineCrops",
     "combineFleetCount",
     "combineIncludesOperator",
-    "labTestMenu",
     "labTurnaroundDays",
     "coverageProvinceIds",
     "coverageNationwide",
+    "yearsOfExperience",
     "coverageNotes",
-    "defaultServiceRadiusKm",
   ],
-  contacts: ["addressLine", "latitude", "longitude"],
+  contacts: ["latitude", "longitude", "addressLine"],
   media: [],
 };
 
-const isPhoneReady = (phone: string | undefined) => {
-  const digits = (phone ?? "").replace(/\D/g, "");
-  return digits.length >= 10 && digits.length <= 13;
-};
+const isPhoneReady = (phone: string | undefined) => isValidIranPhone(phone ?? "");
+
+const hasServiceCoverage = (values: ServiceProviderApplyFormValues) =>
+  Boolean(values.coverageNationwide) || (values.coverageProvinceIds?.length ?? 0) > 0;
 
 export const isServiceProviderApplyStepReady = (
   stepId: ServiceProviderApplyStepId,
@@ -235,21 +225,18 @@ export const isServiceProviderApplyStepReady = (
     case "intro":
       return (
         values.displayName.trim().length >= 3 &&
-        (values.description?.trim().length ?? 0) >= 40 &&
+        (values.description?.trim().length ?? 0) >= 10 &&
         isPhoneReady(values.contactPhone)
       );
     case "activity": {
+      if (!hasServiceCoverage(values)) return false;
       if (category === "DRONE") return values.droneOperationTypes.length > 0;
       if (category === "COMBINE") return values.combineCrops.length > 0;
       if (category === "LAB") return values.labTestMenu.length > 0;
       return false;
     }
     case "contacts":
-      return (
-        (values.addressLine?.trim().length ?? 0) >= 5 &&
-        values.latitude != null &&
-        values.longitude != null
-      );
+      return values.latitude != null && values.longitude != null;
     case "media":
       return true;
     case "review":

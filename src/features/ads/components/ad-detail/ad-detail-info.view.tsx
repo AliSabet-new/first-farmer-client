@@ -62,11 +62,11 @@ export const AdDetailInfo = ({ ad }: AdDetailInfoProps) => {
       <span className="text-[13px] text-gray-400 line-through tabular-nums" dir="ltr">
         {ad.priceLabel} تومان
       </span>
-      <span className="inline-flex items-center gap-1.5 text-gray-900">
-        <span className="tabular-nums" dir="ltr">
+      <span className="inline-flex items-center gap-1.5">
+        <span className="text-red-600 tabular-nums" dir="ltr">
           {ad.discountedPriceLabel} تومان
         </span>
-        <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[11px] font-bold text-red-600 tabular-nums" dir="ltr">
+        <span className="rounded-md bg-red-500 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
           {ad.discountPercent.toLocaleString("fa-IR")}٪
         </span>
       </span>

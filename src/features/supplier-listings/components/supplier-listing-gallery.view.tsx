@@ -20,13 +20,20 @@ import { cn } from "@/lib/utils";
 import "swiper/css";
 import "react-photo-view/dist/react-photo-view.css";
 
-const GALLERY_HEIGHT = "h-[322px]";
-
 type SupplierListingGalleryProps = {
   listing: SupplierListingDetail;
+  /** Soft card hero (object-contain) vs full-bleed storefront gallery. */
+  variant?: "default" | "contained";
 };
 
-export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps) => {
+export const SupplierListingGallery = ({
+  listing,
+  variant = "default",
+}: SupplierListingGalleryProps) => {
+  const contained = variant === "contained";
+  const galleryHeight = contained
+    ? "aspect-square max-h-[320px] h-auto"
+    : "h-[322px]";
   const [activeIndex, setActiveIndex] = useState(0);
   const [swiperRef, setSwiperRef] = useState<SwiperType | null>(null);
   const [videoPlaying, setVideoPlaying] = useState(false);
@@ -100,7 +107,7 @@ export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps)
 
   if (slideCount === 0) {
     return (
-      <div className={cn("relative w-full bg-slate-100", GALLERY_HEIGHT)}>
+      <div className={cn("relative w-full bg-slate-100", galleryHeight)}>
         <div className="flex size-full flex-col items-center justify-center gap-2 text-emerald-800/25">
           <Package className="size-10" />
           <span className="text-[10px] font-bold">بدون تصویر</span>
@@ -113,7 +120,7 @@ export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps)
     <>
       <div className="relative w-full">
         <Swiper
-          className={cn("w-full", GALLERY_HEIGHT)}
+          className={cn("w-full", galleryHeight)}
           onSwiper={setSwiperRef}
           onSlideChange={(swiper) => {
             setActiveIndex(swiper.activeIndex);
@@ -122,7 +129,7 @@ export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps)
         >
           {hasVideo && listingVideo ? (
             <SwiperSlide>
-              <div className={cn("relative size-full bg-black", GALLERY_HEIGHT)}>
+              <div className={cn("relative size-full bg-black", galleryHeight)}>
                 {videoPlaying && activeIndex === 0 ? (
                   <ListingVideoPlayer
                     video={listingVideo}
@@ -168,16 +175,23 @@ export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps)
             <SwiperSlide key={`image-${index}`}>
               <button
                 type="button"
-                className="relative block size-full cursor-zoom-in bg-slate-100"
+                className={cn(
+                  "relative block size-full cursor-zoom-in bg-slate-50",
+                  contained && "p-2",
+                )}
                 onClick={() => setLightboxIndex(index)}
               >
                 <Image
                   src={url}
-                  alt=""
+                  alt={listing.title}
                   fill
                   unoptimized
                   sizes="(max-width: 28rem) 100vw, 448px"
-                  className="object-cover"
+                  className={cn(
+                    contained
+                      ? "object-contain transition-transform duration-300 hover:scale-105"
+                      : "object-cover",
+                  )}
                 />
               </button>
             </SwiperSlide>

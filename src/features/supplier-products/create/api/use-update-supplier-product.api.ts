@@ -54,12 +54,14 @@ export const useUpdateSupplierProduct = (productId: number) => {
       formData.append("priceUnit", payload.priceUnit);
       formData.append("minOrderUnit", payload.minOrderUnit);
       formData.append("status", payload.status);
+      formData.append("availabilityStatus", payload.availabilityStatus);
       formData.append("description", payload.description?.trim() ?? "");
       formData.append("capacityNotes", payload.capacityNotes?.trim() ?? "");
       if (payload.kind === "INPUTS") {
         appendIfPresent(formData, "activityCategory", payload.activityCategory);
         appendIfPresent(formData, "brand", payload.brand);
         appendIfPresent(formData, "originType", payload.originType);
+        appendIfPresent(formData, "originCountry", payload.originCountry);
         appendIfPresent(formData, "itemCondition", payload.itemCondition);
         appendIfPresent(formData, "packSize", payload.packSize);
         formData.append(
@@ -74,6 +76,8 @@ export const useUpdateSupplierProduct = (productId: number) => {
       } else if (payload.kind === "EQUIPMENT") {
         appendIfPresent(formData, "activityCategory", payload.activityCategory);
         appendIfPresent(formData, "brand", payload.brand);
+        appendIfPresent(formData, "originType", payload.originType);
+        appendIfPresent(formData, "originCountry", payload.originCountry);
         appendIfPresent(formData, "packSize", payload.packSize);
         formData.append("itemCondition", "NEW");
         formData.append(

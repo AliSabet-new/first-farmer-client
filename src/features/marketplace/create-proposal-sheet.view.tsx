@@ -212,19 +212,27 @@ export const CreateProposalSheet = ({
         }
       >
         <div className="mx-auto h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
-        <SheetHeader className="shrink-0 space-y-1 px-5 pb-3 pt-3 text-right">
-          <SheetTitle className="text-[15px] font-bold">
-            {isPriceInquiry ? "پاسخ استعلام قیمت" : "ثبت پیشنهاد تأمین"}
-          </SheetTitle>
-          <SheetDescription className="text-[12px] leading-5 text-muted-foreground">
-            {requestTitle}
-          </SheetDescription>
-          {remainingLabel && !isPriceInquiry ? (
-            <p className="mt-2 rounded-xl border border-emerald-200/70 bg-emerald-50 px-3 py-2 text-[12px] font-medium leading-5 text-emerald-900">
-              سقف قابل پیشنهاد برای این درخواست:{" "}
-              <strong className="font-bold">{remainingLabel}</strong>
-            </p>
-          ) : null}
+        <SheetHeader className="shrink-0 space-y-0 border-b border-slate-100 px-5 pb-3 pt-3 text-right">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+                <ImageIcon className="size-4" aria-hidden />
+              </div>
+              <div className="min-w-0">
+                <SheetTitle className="text-sm font-bold text-slate-900">
+                  {isPriceInquiry
+                    ? "فرم پاسخ استعلام قیمت"
+                    : "فرم ثبت پیشنهاد تأمین"}
+                </SheetTitle>
+                <SheetDescription className="truncate text-[11px] text-slate-500">
+                  {requestTitle}
+                  {remainingLabel && !isPriceInquiry
+                    ? ` (سقف مجاز: ${remainingLabel})`
+                    : ""}
+                </SheetDescription>
+              </div>
+            </div>
+          </div>
         </SheetHeader>
 
         <form
@@ -232,11 +240,11 @@ export const CreateProposalSheet = ({
           className="flex min-h-0 flex-1 flex-col"
           dir="rtl"
         >
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4">
+          <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto px-5 pb-4 pt-4">
             {businesses.length > 1 ? (
               <Field label="از طرف کدام کسب‌وکار؟">
                 <select
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-800 outline-none transition focus:border-emerald-600 focus:bg-white"
                   value={businessId}
                   onChange={(e) => setBusinessId(Number(e.target.value))}
                   required
@@ -251,27 +259,19 @@ export const CreateProposalSheet = ({
               </Field>
             ) : null}
 
-            <Field label="قیمت پیشنهادی">
-              <ProductPriceUnitInput
-                value={price}
-                unit={priceUnit}
-                units={unitOptions}
-                disabled={isPending}
-                hint="قیمت به تومان برای هر واحد انتخاب‌شده"
-                onValueChange={setPrice}
-                onUnitChange={(nextUnit) => setPriceUnit(nextUnit as PriceUnit)}
-              />
-            </Field>
-
             {isPriceInquiry ? null : (
               <Field
-                label="مقدار قابل تأمین"
-                hint={
-                  remainingLabel
-                    ? `حداکثر ${remainingLabel} — واحد مقدار می‌تواند با واحد قیمت فرق داشته باشد`
-                    : "واحد مقدار می‌تواند با واحد قیمت فرق داشته باشد"
-                }
+                label={`مقدار پیشنهادی تأمین${requestUnitLabel ? ` (${requestUnitLabel})` : ""}`}
               >
+                <div className="mb-1 flex items-center justify-between">
+                  {remainingLabel ? (
+                    <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                      حداکثر {remainingLabel}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                </div>
                 <ProductWeightInput
                   value={availableQty}
                   unit={qtyUnit}
@@ -283,6 +283,18 @@ export const CreateProposalSheet = ({
                 />
               </Field>
             )}
+
+            <Field label={`قیمت پیشنهادی هر ${requestUnitLabel || "واحد"} (تومان)`}>
+              <ProductPriceUnitInput
+                value={price}
+                unit={priceUnit}
+                units={unitOptions}
+                disabled={isPending}
+                hint="قیمت به تومان برای هر واحد انتخاب‌شده"
+                onValueChange={setPrice}
+                onUnitChange={(nextUnit) => setPriceUnit(nextUnit as PriceUnit)}
+              />
+            </Field>
 
             <ChipSearchMultiSelect
               label="نوع تحویل"
@@ -303,26 +315,29 @@ export const CreateProposalSheet = ({
               contentClassName="z-[330]"
             />
 
-            <Field label="زمان تحویل" hint="تعداد روز تا آماده‌سازی / تحویل (اختیاری)">
+            <Field label="زمان تحویل بار" hint="تعداد روز تا آماده‌سازی / تحویل (اختیاری)">
               <Input
-                className="rounded-xl"
+                className="rounded-xl border-slate-300 bg-slate-50 font-medium focus:border-emerald-600 focus:bg-white"
                 type="number"
                 dir="ltr"
                 min={0}
                 max={365}
-                placeholder="مثلاً ۷"
+                placeholder="مثلاً ۳"
                 value={deliveryDays}
                 onChange={(e) => setDeliveryDays(e.target.value)}
               />
             </Field>
 
-            <Field label="توضیحات" hint="شرایط، کیفیت، بسته‌بندی یا نکات مهم">
+            <Field
+              label="توضیحات و مشخصات برند تأمینی (اختیاری)"
+              hint="شرایط، کیفیت، بسته‌بندی یا نکات مهم"
+            >
               <Textarea
-                className="min-h-24 resize-none rounded-xl"
-                rows={4}
+                className="min-h-20 resize-none rounded-xl border-slate-300 bg-slate-50 text-xs focus:border-emerald-600 focus:bg-white"
+                rows={2}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="مثلاً محصول درجه یک، بسته‌بندی کارتنی، تحویل درب انبار..."
+                placeholder="مثلاً: برند درجه یک صادراتی با ضمانت کتبی مقاومت در برابر آفتاب..."
               />
             </Field>
 
@@ -375,21 +390,32 @@ export const CreateProposalSheet = ({
             </Field>
           </div>
 
-          <div className="shrink-0 border-t border-border/70 bg-background px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <Button
-              type="submit"
-              className="h-11 w-full rounded-xl text-[14px] font-bold"
-              disabled={
-                isPending ||
-                !businessId ||
-                !price ||
-                !deliveryKind ||
-                (!isPriceInquiry && !(availableQty && availableQty > 0))
-              }
-            >
-              {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-              {isPriceInquiry ? "ارسال پاسخ" : "ارسال پیشنهاد"}
-            </Button>
+          <div className="shrink-0 border-t border-slate-100 bg-white px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="flex items-center gap-2">
+              <Button
+                type="submit"
+                className="h-11 flex-1 rounded-xl bg-emerald-600 text-sm font-bold hover:bg-emerald-700"
+                disabled={
+                  isPending ||
+                  !businessId ||
+                  !price ||
+                  !deliveryKind ||
+                  (!isPriceInquiry && !(availableQty && availableQty > 0))
+                }
+              >
+                {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+                {isPriceInquiry ? "ارسال قطعی پاسخ" : "ارسال قطعی پیشنهاد تأمین"}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                className="h-11 w-24 rounded-xl bg-slate-100 text-xs font-medium text-slate-700 hover:bg-slate-200"
+                disabled={isPending}
+                onClick={() => onOpenChange(false)}
+              >
+                انصراف
+              </Button>
+            </div>
           </div>
         </form>
       </SheetContent>

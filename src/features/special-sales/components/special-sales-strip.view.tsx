@@ -342,10 +342,18 @@ const SpecialSalePortraitCard = ({
         </h3>
 
         {priceText ? (
-          <div className="mb-2 text-sm font-bold text-red-600">
-            {priceText} <span className="text-[10px] font-normal">تومان</span>
+          <div className="mb-2 flex flex-wrap items-center gap-1 text-sm font-bold text-red-600">
+            {hasDiscount && item.discountPercent != null ? (
+              <span className="rounded bg-red-500 px-1 py-0.5 text-[8px] font-bold text-white tabular-nums">
+                {item.discountPercent.toLocaleString("fa-IR")}٪
+              </span>
+            ) : null}
+            <span className="tabular-nums">
+              {priceText}{" "}
+              <span className="text-[10px] font-normal">تومان</span>
+            </span>
             {hasDiscount && item.priceLabel ? (
-              <span className="mr-1 text-[9px] font-normal text-gray-400 line-through">
+              <span className="text-[9px] font-normal text-gray-400 line-through tabular-nums">
                 {item.priceLabel}
               </span>
             ) : null}

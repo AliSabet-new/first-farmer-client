@@ -48,8 +48,8 @@ export const SpecialSaleCarousel = ({ items }: SpecialSaleCarouselProps) => {
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-black/25 to-transparent" />
 
                 {item.discountPercent != null ? (
-                  <span className="absolute end-2 top-2 z-10 rounded-md bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
-                    {item.discountPercent}%
+                  <span className="absolute end-2 top-2 z-10 rounded-md bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm tabular-nums">
+                    {item.discountPercent.toLocaleString("fa-IR")}٪
                   </span>
                 ) : null}
               </div>

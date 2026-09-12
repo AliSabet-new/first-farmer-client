@@ -75,7 +75,6 @@ export const AdminProvisionServiceForm = ({
   const [categories, setCategories] = useState<string[]>(["DRONE"]);
   const [coverageNationwide, setCoverageNationwide] = useState(true);
   const [coverageNotes, setCoverageNotes] = useState("");
-  const [radiusKm, setRadiusKm] = useState("");
   const [presenceSharingEnabled, setPresenceSharingEnabled] = useState(false);
   const [yearsOfExperience, setYearsOfExperience] = useState("");
   const [interestTags, setInterestTags] = useState("");
@@ -195,7 +194,7 @@ export const AdminProvisionServiceForm = ({
           coverageProvinceIds: [],
           coverageNationwide,
           coverageNotes: coverageNotes.trim() || null,
-          defaultServiceRadiusKm: radiusKm.trim() ? Number(radiusKm) : null,
+          defaultServiceRadiusKm: null,
           presenceSharingEnabled,
           yearsOfExperience: Number.isFinite(years) ? years : null,
           interestTags: tags,
@@ -362,12 +361,6 @@ export const AdminProvisionServiceForm = ({
             />
             اشتراک موقعیت زنده
           </label>
-          <AdminTextField
-            label="شعاع خدمت (کیلومتر)"
-            value={radiusKm}
-            onChange={setRadiusKm}
-            dir="ltr"
-          />
           <AdminTextField
             label="سابقه (سال)"
             value={yearsOfExperience}

@@ -15,7 +15,10 @@ import type {
   SupplierApplicationStatus,
 } from "@/features/businesses/types";
 
-export const SUPPLIER_APPLICATION_STATUS_LABELS: Record<SupplierApplicationStatus, string> = {
+export const SUPPLIER_APPLICATION_STATUS_LABELS: Record<
+  SupplierApplicationStatus,
+  string
+> = {
   DRAFT: "پیش‌نویس",
   PENDING: "در انتظار بررسی",
   APPROVED: "تأیید شده",
@@ -23,7 +26,10 @@ export const SUPPLIER_APPLICATION_STATUS_LABELS: Record<SupplierApplicationStatu
   CHANGES_REQUESTED: "نیاز به اصلاح",
 };
 
-export const SUPPLIER_APPLICATION_CATEGORY_LABELS: Record<SupplierApplicationCategory, string> = {
+export const SUPPLIER_APPLICATION_CATEGORY_LABELS: Record<
+  SupplierApplicationCategory,
+  string
+> = {
   SUPPLIER: "تأمین‌کننده محصول",
   DRONE: "خدمات پهپاد",
   COMBINE: "خدمات کمباین",
@@ -35,7 +41,9 @@ type BusinessCategorySource = {
   equipmentCount?: number | null;
   productCount?: number | null;
   productsCount?: number | null;
-  equipmentOfferings?: Array<{ equipmentKind?: "DRONE" | "COMBINE" | string }> | null;
+  equipmentOfferings?: Array<{
+    equipmentKind?: "DRONE" | "COMBINE" | string;
+  }> | null;
   applicationCategory?: SupplierApplicationCategory | null;
 };
 
@@ -45,7 +53,10 @@ const collectEquipmentKinds = (business: BusinessCategorySource) => {
     if (cap === "DRONE" || cap === "COMBINE") kinds.add(cap);
   }
   for (const offering of business.equipmentOfferings ?? []) {
-    if (offering.equipmentKind === "DRONE" || offering.equipmentKind === "COMBINE") {
+    if (
+      offering.equipmentKind === "DRONE" ||
+      offering.equipmentKind === "COMBINE"
+    ) {
       kinds.add(offering.equipmentKind);
     }
   }
@@ -60,7 +71,8 @@ export const categoriesOccupiedByBusiness = (
   business: BusinessCategorySource,
 ): SupplierApplicationCategory[] => {
   const kind = business.kind ?? business.applicationCategory;
-  if (kind === "SUPPLIER" || kind === "DRONE" || kind === "COMBINE") return [kind];
+  if (kind === "SUPPLIER" || kind === "DRONE" || kind === "COMBINE")
+    return [kind];
 
   const equipmentKinds = collectEquipmentKinds(business);
   if (equipmentKinds.size > 0) return [...equipmentKinds];
@@ -72,7 +84,8 @@ export const resolveBusinessServiceCategory = (
   business: BusinessCategorySource,
 ): SupplierApplicationCategory => {
   const occupied = categoriesOccupiedByBusiness(business);
-  if (occupied.includes("DRONE") && occupied.includes("COMBINE")) return "DRONE";
+  if (occupied.includes("DRONE") && occupied.includes("COMBINE"))
+    return "DRONE";
   return occupied[0] ?? "SUPPLIER";
 };
 
@@ -80,19 +93,28 @@ export const businessServiceCategoryLabel = (
   business: Parameters<typeof resolveBusinessServiceCategory>[0],
 ): string => {
   const caps = asStringList(business.equipmentCapabilities);
-  if (caps.includes("DRONE") && caps.includes("COMBINE")) return "پهپاد و کمباین";
+  if (caps.includes("DRONE") && caps.includes("COMBINE"))
+    return "پهپاد و کمباین";
 
   const kinds = new Set(
     (business.equipmentOfferings ?? [])
       .map((item) => item.equipmentKind)
-      .filter((kind): kind is "DRONE" | "COMBINE" => kind === "DRONE" || kind === "COMBINE"),
+      .filter(
+        (kind): kind is "DRONE" | "COMBINE" =>
+          kind === "DRONE" || kind === "COMBINE",
+      ),
   );
   if (kinds.has("DRONE") && kinds.has("COMBINE")) return "پهپاد و کمباین";
 
-  return SUPPLIER_APPLICATION_CATEGORY_LABELS[resolveBusinessServiceCategory(business)];
+  return SUPPLIER_APPLICATION_CATEGORY_LABELS[
+    resolveBusinessServiceCategory(business)
+  ];
 };
 
-export const MARKETPLACE_REQUEST_STATUS_LABELS: Record<MarketplaceRequestStatus, string> = {
+export const MARKETPLACE_REQUEST_STATUS_LABELS: Record<
+  MarketplaceRequestStatus,
+  string
+> = {
   PENDING_ADMIN: "در انتظار تأیید",
   OPEN: "در انتظار تأمین",
   ORDERED: "تکمیل‌شده",
@@ -105,7 +127,8 @@ export const MARKETPLACE_REQUEST_STATUS_LABELS: Record<MarketplaceRequestStatus,
 /** Short help text for RFP fulfillment statuses (quantity-based). */
 export const MARKETPLACE_SUPPLY_FULFILLMENT_HINTS = {
   AWAITING: "هنوز مقدار مورد نیاز تأمین نشده است.",
-  IN_PROGRESS: "بخشی از مقدار تأمین شده و هنوز امکان پیشنهاد برای باقی‌مانده وجود دارد.",
+  IN_PROGRESS:
+    "بخشی از مقدار تأمین شده و هنوز امکان پیشنهاد برای باقی‌مانده وجود دارد.",
   COMPLETED: "کل مقدار مورد نیاز تأمین شده است.",
 } as const;
 
@@ -118,20 +141,29 @@ export const MARKETPLACE_REQUEST_APPROVAL_LABELS: Record<
   REJECTED: "رد شده",
 };
 
-export const MARKETPLACE_PROPOSAL_STATUS_LABELS: Record<MarketplaceProposalStatus, string> = {
-  PENDING: "در انتظار تأیید",
-  ACCEPTED: "پذیرفته شده",
+export const MARKETPLACE_PROPOSAL_STATUS_LABELS: Record<
+  MarketplaceProposalStatus,
+  string
+> = {
+  PENDING: "در انتظار تأیید خریدار",
+  ACCEPTED: "تأییدشده توسط خریدار",
   REJECTED: "رد شده",
   WITHDRAWN: "انصراف",
 };
 
-export const MARKETPLACE_VISIBILITY_LABELS: Record<MarketplaceRequestVisibility, string> = {
+export const MARKETPLACE_VISIBILITY_LABELS: Record<
+  MarketplaceRequestVisibility,
+  string
+> = {
   OPEN_BID: "مناقصه عمومی",
   OPEN: "مناقصه عمومی",
   DIRECT: "مستقیم به تأمین‌کننده",
 };
 
-export const MARKETPLACE_DELIVERY_MODE_LABELS: Record<MarketplaceRequestDeliveryMode, string> = {
+export const MARKETPLACE_DELIVERY_MODE_LABELS: Record<
+  MarketplaceRequestDeliveryMode,
+  string
+> = {
   FLEXIBLE: "زمان تحویل منعطف",
   URGENT: "فوری",
   WITHIN_WEEK: "تا یک هفته",
@@ -159,13 +191,19 @@ export const SUPPLY_DELIVERY_KIND_LABELS: Record<SupplyDeliveryKind, string> = {
   NEGOTIABLE: "توافقی",
 };
 
-export const MARKETPLACE_PRICE_PREFERENCE_LABELS: Record<MarketplaceRequestPricePreference, string> = {
+export const MARKETPLACE_PRICE_PREFERENCE_LABELS: Record<
+  MarketplaceRequestPricePreference,
+  string
+> = {
   HAS_PRICE: "پیشنهاد قیمت دارم",
   NEGOTIABLE: "قیمت توافقی",
   AWAITING_SUPPLIER: "منتظر پیشنهاد تأمین‌کننده",
 };
 
-export const MARKETPLACE_ORDER_STATUS_LABELS: Record<MarketplaceOrderStatus, string> = {
+export const MARKETPLACE_ORDER_STATUS_LABELS: Record<
+  MarketplaceOrderStatus,
+  string
+> = {
   PENDING: "در انتظار تأیید تأمین‌کننده",
   ACCEPTED: "پذیرفته‌شده",
   PENDING_PAYMENT: "در انتظار پرداخت",
@@ -179,6 +217,47 @@ export const MARKETPLACE_ORDER_STATUS_LABELS: Record<MarketplaceOrderStatus, str
   DISPUTED: "اختلاف",
   PENALIZED: "جریمه",
   CONFIRMED: "تأیید شده",
+};
+
+export const SUPPLIER_LISTING_AVAILABILITY_STATUSES = [
+  "READY",
+  "INQUIRY",
+  "LIMITED",
+] as const;
+
+export type SupplierListingAvailabilityStatus =
+  (typeof SUPPLIER_LISTING_AVAILABILITY_STATUSES)[number];
+
+export const SUPPLIER_LISTING_AVAILABILITY_LABELS: Record<
+  SupplierListingAvailabilityStatus,
+  string
+> = {
+  READY: "آماده تحویل",
+  INQUIRY: "نیازمند استعلام",
+  LIMITED: "موجودی محدود",
+};
+
+export const SUPPLIER_LISTING_AVAILABILITY_OPTIONS = [
+  { value: "READY" as const, label: SUPPLIER_LISTING_AVAILABILITY_LABELS.READY },
+  {
+    value: "INQUIRY" as const,
+    label: SUPPLIER_LISTING_AVAILABILITY_LABELS.INQUIRY,
+  },
+  {
+    value: "LIMITED" as const,
+    label: SUPPLIER_LISTING_AVAILABILITY_LABELS.LIMITED,
+  },
+];
+
+export const resolveSupplierListingAvailability = (
+  status?: string | null,
+  opts?: { priceOnRequest?: boolean | null; hasBasePrice?: boolean | null },
+): SupplierListingAvailabilityStatus => {
+  if (status === "READY" || status === "INQUIRY" || status === "LIMITED") {
+    return status;
+  }
+  if (opts?.priceOnRequest || opts?.hasBasePrice === false) return "INQUIRY";
+  return "READY";
 };
 
 export const PRICE_UNIT_LABELS: Record<PriceUnit, string> = {

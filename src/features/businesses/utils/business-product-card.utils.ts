@@ -30,6 +30,9 @@ export type BusinessProductCardItem = {
   basePrice?: string | number | null;
   specLine?: string | null;
   originLabel?: string | null;
+  brand?: string | null;
+  packSize?: string | null;
+  availabilityStatus?: "READY" | "INQUIRY" | "LIMITED" | string | null;
   averageScore?: number | null;
 };
 
@@ -96,6 +99,9 @@ type BusinessProductCardSource = Pick<
   | "minOrderQty"
   | "specLine"
   | "originRegion"
+  | "brand"
+  | "packSize"
+  | "availabilityStatus"
   | "averageScore"
 > & {
   price?: BusinessProduct["price"];
@@ -138,6 +144,11 @@ export const normalizeBusinessProductToCardItem = (
     basePrice: catalog ? basePrice : null,
     specLine: product.specLine ?? null,
     originLabel: product.originRegion ?? null,
+    brand: product.brand?.trim() || null,
+    packSize: product.packSize?.trim() || null,
+    availabilityStatus:
+      product.availabilityStatus ??
+      (catalog && !fromPrice ? "INQUIRY" : catalog ? "READY" : null),
     averageScore: product.averageScore ?? null,
   };
 };
@@ -165,6 +176,9 @@ export const normalizeSupplierCatalogProductToCardItem = (
       price: product.basePrice ?? null,
       specLine: formatCatalogSpecLine(product),
       originRegion: product.originRegion,
+      brand: product.brand,
+      packSize: product.packSize,
+      availabilityStatus: product.availabilityStatus,
       averageScore: product.averageScore ?? null,
     },
     location,

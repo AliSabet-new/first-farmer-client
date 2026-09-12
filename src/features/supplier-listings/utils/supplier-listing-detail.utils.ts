@@ -75,6 +75,7 @@ export const buildSupplierListingSpecRows = (
     formatInputsActivityLabel(listing.activityCategory);
   pushRow(rows, "دسته", activity);
   pushRow(rows, "برند", listing.brand);
+  pushRow(rows, "کشور سازنده", listing.originCountry);
   pushRow(rows, "بسته‌بندی", listing.packSize);
 
   if (listing.stackKind === "INPUTS") {
@@ -127,6 +128,55 @@ export const buildSupplierListingSpecRows = (
 export const buildSupplierListingPriceLabel = (listing: SupplierListingDetail) => {
   const priceUnit = listing.priceUnit ?? listing.unit;
   return formatSupplierBasePrice(listing.basePrice, priceUnit) ?? null;
+};
+
+export const buildSupplierListingOriginBadge = (
+  listing: SupplierListingDetail,
+): string | null => {
+  if (listing.stackKind === "PRODUCT") {
+    return listing.originRegion?.trim() || null;
+  }
+
+  const parts: string[] = [];
+  if (
+    listing.originType &&
+    listing.originType in INPUTS_ORIGIN_TYPE_LABELS
+  ) {
+    parts.push(
+      INPUTS_ORIGIN_TYPE_LABELS[
+        listing.originType as keyof typeof INPUTS_ORIGIN_TYPE_LABELS
+      ],
+    );
+  }
+  if (listing.originCountry?.trim()) {
+    parts.push(listing.originCountry.trim());
+  } else if (listing.brand?.trim() && listing.stackKind !== "INPUTS") {
+    parts.push(listing.brand.trim());
+  }
+
+  if (parts.length === 0) {
+    return listing.brand?.trim() || null;
+  }
+  if (parts.length === 1) return parts[0]!;
+  return `${parts[0]} - ${parts[1]}`;
+};
+
+export const buildSupplierListingSubtitle = (
+  listing: SupplierListingDetail,
+): string | null => {
+  if (listing.stackKind === "PRODUCT") {
+    return (
+      buildSupplierListingSpecLine(listing) ||
+      listing.variety?.trim() ||
+      null
+    );
+  }
+  return (
+    formatEquipmentActivityLabel(listing.activityCategory) ??
+    formatInputsActivityLabel(listing.activityCategory) ??
+    listing.brand?.trim() ??
+    null
+  );
 };
 
 const resolveListingOriginValue = (listing: SupplierListingDetail) => {

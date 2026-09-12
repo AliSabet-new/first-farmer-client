@@ -1022,6 +1022,7 @@ type HubTrackedItem = {
   latestMinPrice?: string | null;
   latestMaxPrice?: string | null;
   latestReferencePrice?: string | null;
+  latestChangePercent?: string | null;
   latestEffectiveDate?: string | null;
 };
 
@@ -1386,7 +1387,7 @@ const AdminTrackedItemHistory = ({ trackedItemId }: { trackedItemId: number }) =
   );
 };
 
-type GridPriceDraft = { min: string; max: string; reference: string };
+type GridPriceDraft = { min: string; max: string; reference: string; changePercent: string };
 
 type AdminMarketPriceProductCardProps = {
   item: HubTrackedItem;
@@ -1585,7 +1586,7 @@ const AdminMarketPriceProductCard = ({
         <div className="space-y-4 border-t bg-muted/10 px-3 py-4 sm:px-4">
           <div>
             <p className="mb-3 text-xs font-semibold text-muted-foreground">قیمت برای تاریخ انتخاب‌شده</p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1.5">
                 <Label className="text-xs">حداقل قیمت</Label>
                 <Input
@@ -1614,6 +1615,16 @@ const AdminMarketPriceProductCard = ({
                   dir="ltr"
                   inputMode="decimal"
                   placeholder="—"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">درصد تغییر</Label>
+                <Input
+                  value={draft.changePercent}
+                  onChange={(event) => onDraftChange({ changePercent: event.target.value })}
+                  dir="ltr"
+                  inputMode="decimal"
+                  placeholder="مثلاً ۵ یا ۳-"
                 />
               </div>
             </div>
@@ -1894,6 +1905,17 @@ export const AdminMarketPricesPage = () => {
           if (min > max) {
             throw new Error(`حداقل قیمت «${item.commodityName}» نباید بیشتر از حداکثر باشد.`);
           }
+
+          const changeRaw = draft.changePercent.trim();
+          let changePercent: number | null = null;
+          if (changeRaw) {
+            const parsed = Number(toLatinDigits(changeRaw));
+            if (!Number.isFinite(parsed) || parsed < -1000 || parsed > 1000) {
+              throw new Error(`درصد تغییر «${item.commodityName}» نامعتبر است.`);
+            }
+            changePercent = parsed;
+          }
+
           return {
             item,
             body: {
@@ -1903,6 +1925,7 @@ export const AdminMarketPricesPage = () => {
               minPrice: min,
               maxPrice: max,
               referencePrice: draft.reference.trim() ? Number(draft.reference) : null,
+              changePercent,
               effectiveDate: gridDate,
               source: "MANUAL" as const,
             },
@@ -1998,6 +2021,8 @@ export const AdminMarketPricesPage = () => {
           max: item.latestMaxPrice != null ? String(Number(item.latestMaxPrice)) : "",
           reference:
             item.latestReferencePrice != null ? String(Number(item.latestReferencePrice)) : "",
+          changePercent:
+            item.latestChangePercent != null ? String(Number(item.latestChangePercent)) : "",
         };
       }
 
@@ -2021,6 +2046,7 @@ export const AdminMarketPricesPage = () => {
         min: prev[itemId]?.min ?? "",
         max: prev[itemId]?.max ?? "",
         reference: prev[itemId]?.reference ?? "",
+        changePercent: prev[itemId]?.changePercent ?? "",
         ...patch,
       },
     }));
@@ -2550,7 +2576,12 @@ export const AdminMarketPricesPage = () => {
                       </div>
                     ) : (
                       visibleTrackedItems.map((item) => {
-                      const draft = gridDrafts[item.id] ?? { min: "", max: "", reference: "" };
+                      const draft = gridDrafts[item.id] ?? {
+                        min: "",
+                        max: "",
+                        reference: "",
+                        changePercent: "",
+                      };
                       return (
                         <AdminMarketPriceProductCard
                           key={item.id}
