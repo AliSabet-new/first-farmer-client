@@ -896,7 +896,7 @@ export const ServiceProviderApplyPageView = ({
                   control={form.control}
                   name="termsAccepted"
                   render={({ field }) => (
-                    <FormItem className="flex items-start gap-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/40 px-3.5 py-3">
+                    <FormItem className="flex items-start gap-3 pt-1">
                       <FormControl>
                         <input
                           type="checkbox"
@@ -977,11 +977,9 @@ const ReviewSection = ({
   title: string;
   children: ReactNode;
 }) => (
-  <section className="overflow-hidden rounded-2xl border bg-card">
-    <div className="border-b bg-muted/30 px-3.5 py-2.5">
-      <h3 className="text-[12px] font-bold text-foreground">{title}</h3>
-    </div>
-    <div className="divide-y divide-border/70">{children}</div>
+  <section className="space-y-1">
+    <h3 className="text-[12px] font-bold text-muted-foreground">{title}</h3>
+    <div className="space-y-0.5">{children}</div>
   </section>
 );
 
@@ -998,7 +996,7 @@ const ReviewRow = ({
 }) => (
   <div
     className={cn(
-      "flex gap-3 px-3.5 py-3 text-sm",
+      "flex gap-3 py-2 text-sm",
       multiline ? "flex-col items-stretch" : "items-start justify-between",
     )}
   >
