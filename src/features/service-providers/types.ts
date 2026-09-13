@@ -204,6 +204,19 @@ export type ServiceAvailabilitySlot = {
   bookedByRequestId?: number | null;
   outageId?: number | null;
   note?: string | null;
+  /** Nested job when this BOOKED slot is tied to a marketplace request. */
+  job?: {
+    id: number;
+    title: string;
+    status: string;
+    category?: string;
+    jobLatitude?: string | null;
+    jobLongitude?: string | null;
+    conversationPublicId?: string | null;
+    proposedRescheduleFrom?: string | null;
+    proposedRescheduleTo?: string | null;
+    delayNote?: string | null;
+  } | null;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -393,6 +406,8 @@ export type ServiceJobRequest = {
   completedAt?: string | null;
   cancelledAt?: string | null;
   cancelReason?: string | null;
+  /** Who cancelled: REQUESTER (owner) or PROVIDER. */
+  cancelledBy?: "REQUESTER" | "PROVIDER" | null;
   delayedAt?: string | null;
   delayNote?: string | null;
   proposedRescheduleFrom?: string | null;
@@ -408,6 +423,8 @@ export type ServiceJobRequest = {
   /** Viewer-specific: cancel allowed before work starts (server-enforced). */
   canCancel?: boolean;
   cancelBlockedReason?: string | null;
+  /** True when cancel needs an explicit reason (after accept). */
+  cancelReasonRequired?: boolean;
 };
 
 /** True when the farmer targeted one provider (`targetServiceProfileId`). */

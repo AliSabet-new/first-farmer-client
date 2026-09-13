@@ -13,6 +13,8 @@ type SupplyDeliveryLocationFieldProps = {
   provinceId?: number;
   disabled?: boolean;
   invalid?: boolean;
+  label?: string;
+  placeholder?: string;
   overlayClassName?: string;
   contentClassName?: string;
   onProvinceChange: (provinceId?: number) => void;
@@ -24,6 +26,8 @@ export const SupplyDeliveryLocationField = ({
   provinceId,
   disabled,
   invalid,
+  label = "محل تحویل",
+  placeholder = "استان و شهر محل تحویل را انتخاب کنید",
   overlayClassName,
   contentClassName,
   onProvinceChange,
@@ -44,9 +48,9 @@ export const SupplyDeliveryLocationField = ({
   return (
     <div className={cn(invalid && "rounded-2xl ring-2 ring-destructive/30")}>
       <MobileSearchPickerRow
-        label="محل تحویل"
+        label={label}
         value={locationLabel}
-        placeholder="استان و شهر محل تحویل را انتخاب کنید"
+        placeholder={placeholder}
         icon={<MapPin className="size-5" />}
         isLoading={provincesLoading}
         disabled={disabled}

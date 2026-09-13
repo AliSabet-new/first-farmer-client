@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { parseAsInteger, useQueryState } from "nuqs";
+import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import MapGL, { Marker, type MapRef } from "react-map-gl/maplibre";
 import {
   CheckCircle2,
@@ -111,7 +111,11 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
   const config = SERVICE_CATEGORY_CONFIG[category];
   const mapRef = useRef<MapRef>(null);
   const [focusParam] = useQueryState("focus", parseAsInteger);
+  const [lockRequestParam] = useQueryState("lockRequest", parseAsString);
+  const [providerNameParam] = useQueryState("providerName", parseAsString);
   const focusId = focusParam && focusParam > 0 ? focusParam : null;
+  const lockRequest =
+    lockRequestParam === "1" || lockRequestParam === "true";
   const [mode, setMode] = useState<MapMode>("browse");
   const [pendingTarget, setPendingTarget] = useState<PendingRequestTarget | null>(
     null,
@@ -122,6 +126,7 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
   const [locating, setLocating] = useState(false);
   const [mapZoom, setMapZoom] = useState(IRAN_CENTER.zoom);
   const focusHandled = useRef(false);
+  const lockRequestHandled = useRef(false);
 
   const listHref = serviceListPath(category);
   const isLive = config.locationPolicy === "LIVE";
@@ -141,7 +146,7 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
 
   useEffect(() => {
     if (!focusId || focusHandled.current || !markers.length) return;
-    if (isPickingFarm) return;
+    if (isPickingFarm || lockRequest) return;
     const target = markers.find(
       (marker) =>
         marker.serviceProfileId === focusId ||
@@ -156,7 +161,7 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
       zoom: Math.max(mapRef.current.getZoom(), PIN_FOCUS_ZOOM),
       duration: 800,
     });
-  }, [focusId, isPickingFarm, markers]);
+  }, [focusId, isPickingFarm, lockRequest, markers]);
 
   const locateMe = async () => {
     setLocating(true);
@@ -239,6 +244,47 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
       name: markerDisplayName(marker),
     };
   };
+
+  useEffect(() => {
+    if (!lockRequest || !focusId || lockRequestHandled.current || !markers.length) {
+      return;
+    }
+    if (isPickingFarm) return;
+    const target = markers.find(
+      (marker) =>
+        marker.serviceProfileId === focusId ||
+        marker.id === focusId ||
+        marker.businessId === focusId,
+    );
+    if (!target) return;
+    lockRequestHandled.current = true;
+    focusHandled.current = true;
+    const locked = lockTargetFromMarker(target);
+    if (!locked) return;
+    const nameFromUrl = providerNameParam?.trim();
+    const pending = nameFromUrl ? { ...locked, name: nameFromUrl } : locked;
+    if (!needsFarmPick) {
+      router.push(
+        serviceRequestPath(category, {
+          targetServiceProfileId: pending.serviceProfileId,
+          providerName: pending.name,
+        }),
+      );
+      return;
+    }
+    setPendingTarget(pending);
+    setSelected(null);
+    setMode("pickFarm");
+  }, [
+    category,
+    focusId,
+    isPickingFarm,
+    lockRequest,
+    markers,
+    needsFarmPick,
+    providerNameParam,
+    router,
+  ]);
 
   return (
     <div
@@ -453,16 +499,14 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
               onClose={() => setSelected(null)}
             />
           ) : (
-            <div className="rounded-2xl border border-slate-100 bg-white p-3 shadow-xl">
-              <Button
-                type="button"
-                onClick={() => startRequest(null)}
-                className="h-12 w-full gap-2 rounded-full bg-[#006b2c] text-sm font-bold text-white shadow-md hover:bg-[#00873a] sm:text-base"
-              >
-                <CheckCircle2 className="size-5" />
-                ثبت درخواست خدمت {config.shortLabelFa}
-              </Button>
-            </div>
+            <Button
+              type="button"
+              onClick={() => startRequest(null)}
+              className="h-12 w-full gap-2 rounded-full bg-[#006b2c] text-sm font-bold text-white shadow-md hover:bg-[#00873a] sm:text-base"
+            >
+              <CheckCircle2 className="size-5" />
+              ثبت درخواست خدمت {config.shortLabelFa}
+            </Button>
           )}
         </div>
       </div>

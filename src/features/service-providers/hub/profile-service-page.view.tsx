@@ -5,8 +5,8 @@ import Link from "next/link";
 import {
   ChevronLeft,
   ClipboardList,
-  ExternalLink,
   Headphones,
+  Settings2,
 } from "lucide-react";
 
 import { Image } from "@/components/app-image";
@@ -24,8 +24,8 @@ import { useMyServiceApplicationsList } from "@/features/service-providers/api/u
 import {
   PROFILE_SERVICE_PATH,
   serviceApplyPath,
+  serviceEditPath,
   serviceManagePath,
-  serviceProviderPublicPath,
 } from "@/features/service-providers/service-providers.routes";
 import {
   CLIENT_SERVICE_CATEGORIES_PHASE0,
@@ -99,7 +99,6 @@ export const ProfileServicePageView = () => {
     (category) => !blockedCategories.has(category),
   );
 
-  const publicSlug = service?.slug ?? null;
   const logo = resolveStorageUrl(service?.logoUrl ?? service?.logoPath ?? null);
   const location = [service?.cityName, service?.provinceName]
     .filter(Boolean)
@@ -187,7 +186,6 @@ export const ProfileServicePageView = () => {
                   name={service.name?.trim() || config.labelFa}
                   location={location}
                   logo={logo}
-                  publicSlug={publicSlug}
                 />
               );
             })}
@@ -292,14 +290,12 @@ const CategoryRow = ({
   name,
   location,
   logo,
-  publicSlug,
 }: {
   category: ServiceCategoryPhase0;
   status: string;
   name: string;
   location: string;
   logo: string | null;
-  publicSlug: string | null;
 }) => {
   const config = SERVICE_CATEGORY_CONFIG[category];
   return (
@@ -342,14 +338,14 @@ const CategoryRow = ({
         </div>
         <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
       </Link>
-      {publicSlug ? (
+      {status === "ACTIVE" ? (
         <Link
-          href={serviceProviderPublicPath(publicSlug)}
+          href={serviceEditPath(category)}
           className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
-          aria-label="صفحه عمومی"
-          title="صفحه عمومی"
+          aria-label="ویرایش پروفایل"
+          title="ویرایش پروفایل"
         >
-          <ExternalLink className="size-4" />
+          <Settings2 className="size-4" />
         </Link>
       ) : null}
     </div>

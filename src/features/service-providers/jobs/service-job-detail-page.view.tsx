@@ -187,6 +187,7 @@ export const ServiceJobDetailPageView = ({
   const [rescheduleDayPart, setRescheduleDayPart] =
     useState<ServiceDayPart>("MORNING");
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [cancelReasonDraft, setCancelReasonDraft] = useState("");
   const [confirmQuoteAction, setConfirmQuoteAction] = useState<
     null | { type: "accept" | "reject" | "withdraw"; quoteId: number }
   >(null);
@@ -377,11 +378,29 @@ export const ServiceJobDetailPageView = ({
           (isOwner || isTargetedProvider)) ||
         (["ACCEPTED", "DELAYED"].includes(request.status) &&
           (isOwner || isAcceptedProvider));
+  const cancelReasonRequired =
+    typeof request.cancelReasonRequired === "boolean"
+      ? request.cancelReasonRequired
+      : ["ACCEPTED", "DELAYED"].includes(request.status);
+  const cancelReasonTrimmed = cancelReasonDraft.trim();
+  const cancelReasonReady =
+    !cancelReasonRequired || cancelReasonTrimmed.length >= 10;
   const cancelHint =
     request.cancelBlockedReason ??
     (request.status === "IN_PROGRESS" && (isOwner || isAcceptedProvider)
       ? "پس از شروع کار، لغو از این مسیر ممکن نیست."
       : null);
+  const cancelActionLabel = isOwner
+    ? "لغو درخواست خدمت"
+    : isTargetedProvider && ["OPEN", "QUOTED"].includes(request.status)
+      ? "رد درخواست"
+      : "لغو کار پذیرفته‌شده";
+  const cancelledByLabel =
+    request.cancelledBy === "REQUESTER"
+      ? "لغو توسط کشاورز"
+      : request.cancelledBy === "PROVIDER"
+        ? "لغو توسط ارائه‌دهنده"
+        : null;
   const canProposeReschedule =
     !isOwner && isAssignedProvider && request.status === "DELAYED";
   const canConfirmReschedule = isOwner && request.status === "DELAYED";
@@ -545,6 +564,20 @@ export const ServiceJobDetailPageView = ({
             </div>
             <StatusPill label={statusLabel} tone={statusToneValue} />
           </div>
+
+          {request.status === "CANCELLED" &&
+          (request.cancelReason || cancelledByLabel) ? (
+            <div className="mt-3 rounded-xl border border-rose-100 bg-rose-50/70 px-3 py-2.5 text-[12px] leading-5 text-rose-950">
+              {cancelledByLabel ? (
+                <p className="font-semibold">{cancelledByLabel}</p>
+              ) : null}
+              {request.cancelReason ? (
+                <p className={cancelledByLabel ? "mt-1 text-rose-900/90" : undefined}>
+                  {request.cancelReason}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           {isLiveCategory && (canStart || canComplete) ? (
             <p className="text-[12px] leading-6 text-muted-foreground">
@@ -1241,35 +1274,91 @@ export const ServiceJobDetailPageView = ({
               <button
                 type="button"
                 className="w-full py-2 text-[13px] font-medium text-rose-600"
-                onClick={() => setConfirmCancel(true)}
+                onClick={() => {
+                  setCancelReasonDraft("");
+                  setConfirmCancel(true);
+                }}
               >
-                لغو درخواست خدمت
+                {cancelActionLabel}
               </button>
             ) : (
               <div className="space-y-3 rounded-xl border border-rose-100 bg-rose-50/60 p-3">
                 <p className="text-[12px] leading-5 text-rose-900/90">
                   {["ACCEPTED", "DELAYED"].includes(request.status)
-                    ? "با لغو، توافق و زمان برنامه‌ریزی‌شده آزاد می‌شود و دیگر قابل بازگشت نیست."
+                    ? "با لغو، توافق و زمان برنامه‌ریزی‌شده آزاد می‌شود و طرف مقابل مطلع می‌شود."
                     : "مطمئن هستید؟ بعد از لغو، پیشنهاد جدید پذیرفته نمی‌شود."}
                 </p>
+                {cancelReasonRequired ? (
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="service-cancel-reason"
+                      className="block text-[11px] font-semibold text-rose-950"
+                    >
+                      دلیل لغو (الزامی)
+                    </label>
+                    <Textarea
+                      id="service-cancel-reason"
+                      value={cancelReasonDraft}
+                      onChange={(e) => setCancelReasonDraft(e.target.value)}
+                      placeholder="مثلاً تغییر برنامه، مشکل فنی، یا توافق طرفین…"
+                      className="min-h-[88px] resize-none border-rose-200 bg-white text-[13px]"
+                      maxLength={1000}
+                    />
+                    <p className="text-[10px] text-rose-800/80">
+                      حداقل ۱۰ نویسه
+                      {cancelReasonTrimmed.length > 0
+                        ? ` — ${cancelReasonTrimmed.length.toLocaleString("fa-IR")}`
+                        : ""}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="service-cancel-reason-optional"
+                      className="block text-[11px] font-medium text-slate-600"
+                    >
+                      توضیح (اختیاری)
+                    </label>
+                    <Textarea
+                      id="service-cancel-reason-optional"
+                      value={cancelReasonDraft}
+                      onChange={(e) => setCancelReasonDraft(e.target.value)}
+                      placeholder="در صورت تمایل دلیل را بنویسید…"
+                      className="min-h-[72px] resize-none border-slate-200 bg-white text-[13px]"
+                      maxLength={1000}
+                    />
+                  </div>
+                )}
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
                     className="flex-1 bg-white"
                     disabled={patchStatus.isPending}
-                    onClick={() => setConfirmCancel(false)}
+                    onClick={() => {
+                      setConfirmCancel(false);
+                      setCancelReasonDraft("");
+                    }}
                   >
                     انصراف
                   </Button>
                   <Button
                     variant="destructive"
                     className="flex-1"
-                    disabled={patchStatus.isPending}
+                    disabled={patchStatus.isPending || !cancelReasonReady}
                     onClick={() =>
-                      patchStatus.mutate({
-                        jobId: request.id,
-                        status: "CANCELLED",
-                      })
+                      patchStatus.mutate(
+                        {
+                          jobId: request.id,
+                          status: "CANCELLED",
+                          cancelReason: cancelReasonTrimmed || undefined,
+                        },
+                        {
+                          onSuccess: () => {
+                            setConfirmCancel(false);
+                            setCancelReasonDraft("");
+                          },
+                        },
+                      )
                     }
                   >
                     {patchStatus.isPending ? (

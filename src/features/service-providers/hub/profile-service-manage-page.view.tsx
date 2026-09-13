@@ -1,17 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import {
   CalendarRange,
   ChevronLeft,
-  ExternalLink,
   Inbox,
   MapPin,
   Phone,
   Ruler,
+  Settings2,
   Wallet,
 } from "lucide-react";
 
@@ -43,9 +43,9 @@ import {
 } from "@/features/service-providers/service-category.registry";
 import {
   PROFILE_SERVICE_PATH,
+  serviceEditPath,
   serviceJobDetailPath,
   serviceManagePath,
-  serviceProviderPublicPath,
 } from "@/features/service-providers/service-providers.routes";
 import {
   SERVICE_PRICING_BASIS_LABELS,
@@ -159,9 +159,11 @@ export const ProfileServiceManagePageView = () => {
 
   const tabCounts = {
     requests: actionableRequests.length,
+    calendar: activeWork.length,
   };
   const isCalendarSection = tab === "calendar" || tab === "location";
   const activeTab = tab === "inquiries" ? "requests" : tab;
+  const defaultedTabRef = useRef(false);
 
   useEffect(() => {
     if (isLoading) return;
@@ -182,12 +184,15 @@ export const ProfileServiceManagePageView = () => {
       void setTab("calendar");
       return;
     }
-    if (
-      typeof window !== "undefined" &&
-      !new URLSearchParams(window.location.search).has("tab")
-    ) {
-      void setTab(tab);
+    if (typeof window === "undefined") return;
+    if (defaultedTabRef.current) return;
+    if (new URLSearchParams(window.location.search).has("tab")) {
+      defaultedTabRef.current = true;
+      return;
     }
+    if (requestsQuery.isLoading) return;
+    defaultedTabRef.current = true;
+    void setTab(activeWork.length > 0 ? "calendar" : "requests");
   }, [
     isLoading,
     service,
@@ -198,6 +203,8 @@ export const ProfileServiceManagePageView = () => {
     setTab,
     tab,
     supportsLivePresence,
+    requestsQuery.isLoading,
+    activeWork.length,
   ]);
 
   if (isLoading || (!categoryParam && activeCategories.length > 1)) {
@@ -233,9 +240,9 @@ export const ProfileServiceManagePageView = () => {
   const location = [service.cityName, service.provinceName]
     .filter(Boolean)
     .join("، ");
-  const publicSlug = service.slug ?? null;
   const tradeName = service.name?.trim() || config.labelFa;
-  const contactPhone = hub?.business?.contactPhone ?? null;
+  const contactPhone =
+    service.contactPhone ?? hub?.business?.contactPhone ?? null;
   const isActive = Boolean(categoryReady);
 
   const activeList = actionableRequests;
@@ -245,91 +252,94 @@ export const ProfileServiceManagePageView = () => {
 
   return (
     <div
-      className="mx-auto min-h-dvh w-full max-w-md bg-[#f6f8f6] pb-10 text-foreground"
+      className="mx-auto min-h-dvh w-full max-w-md bg-[#fafbfa] pb-10 text-slate-800"
       dir="rtl"
     >
       <MobileFixedPageHeader
         title="مدیریت خدمت"
         onBack={goBack}
         centerTitle
-        borderClassName="border-black/[0.04]"
-        className="bg-[#f6f8f6]/95"
+        borderClassName="border-transparent"
+        className="bg-[#fafbfa]/95"
         right={
-          publicSlug ? (
-            <Link
-              href={serviceProviderPublicPath(publicSlug)}
-              className="flex size-9 items-center justify-center rounded-full bg-black/[0.04] text-foreground transition hover:bg-black/[0.07]"
-              aria-label="صفحه عمومی"
+          isActive ? (
+            <button
+              type="button"
+              onClick={() => router.push(serviceEditPath(category))}
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200"
+              aria-label="ویرایش پروفایل"
             >
-              <ExternalLink className="size-4" />
-            </Link>
+              <Settings2 className="size-4" />
+            </button>
           ) : (
-            <span className="size-9 shrink-0" aria-hidden />
+            <span className="size-8 shrink-0" aria-hidden />
           )
         }
       />
 
-      <div className={cn(MOBILE_FIXED_HEADER_PT, "pb-5")}>
-        <section className="px-4 pt-4">
-          <div className={cn(CARD, "p-3.5")}>
-            <div className="flex items-center gap-3">
-              <div className="relative size-14 shrink-0 overflow-hidden rounded-full bg-emerald-100 shadow-[0_8px_20px_rgba(15,40,20,0.1)] ring-[3px] ring-white">
-                {logo ? (
-                  <Image
-                    src={logo}
-                    alt=""
-                    fill
-                    unoptimized
-                    className="object-cover"
-                  />
-                ) : (
-                  <div className="flex size-full items-center justify-center text-base font-bold text-emerald-800">
-                    {tradeName.charAt(0) || "خ"}
-                  </div>
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                  <h1 className="truncate text-[1.05rem] font-bold tracking-tight">
-                    {tradeName}
-                  </h1>
-                  {service.status && service.status !== "ACTIVE" ? (
-                    <BusinessStatusBadge status={service.status} />
-                  ) : null}
-                </div>
-                <p className="mt-1 truncate text-[12px] text-muted-foreground">
-                  {config.labelFa}
-                  {location ? ` · ${location}` : ""}
-                </p>
-                {contactPhone ? (
-                  <p
-                    className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-emerald-800"
-                    dir="ltr"
-                  >
-                    <Phone className="size-3.5 shrink-0" />
-                    {contactPhone}
-                  </p>
+      <div className={cn(MOBILE_FIXED_HEADER_PT, "flex flex-col gap-4 px-4 pb-5")}>
+        <section className="relative rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex min-w-0 flex-1 flex-col items-start pt-1">
+              <div className="mb-1 flex min-w-0 flex-wrap items-center gap-1.5">
+                <h1 className="text-xl font-extrabold text-slate-900">
+                  {tradeName}
+                </h1>
+                {service.status && service.status !== "ACTIVE" ? (
+                  <BusinessStatusBadge status={service.status} />
                 ) : null}
               </div>
+              <p className="mb-3 text-xs font-medium leading-relaxed text-slate-500">
+                {config.labelFa}
+                {location ? ` · ${location}` : ""}
+              </p>
+              {contactPhone ? (
+                <a
+                  href={`tel:${contactPhone}`}
+                  className="inline-flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-600 transition hover:text-emerald-600"
+                >
+                  <Phone className="size-4 text-emerald-600" />
+                  <span dir="ltr">{contactPhone}</span>
+                </a>
+              ) : null}
+            </div>
+            <div className="relative size-20 shrink-0 overflow-hidden rounded-full border-2 border-slate-100 bg-slate-900 shadow-inner">
+              {logo ? (
+                <Image
+                  src={logo}
+                  alt=""
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
+              ) : (
+                <div className="flex size-full items-center justify-center text-xl font-bold text-emerald-300">
+                  {tradeName.charAt(0) || "خ"}
+                </div>
+              )}
             </div>
           </div>
         </section>
 
         {!serviceActive ? (
-          <p className="mx-4 mt-3 rounded-2xl bg-amber-50 px-3.5 py-3 text-[12px] leading-6 text-amber-950 ring-1 ring-amber-200/80">
+          <p className="rounded-2xl bg-amber-50 px-3.5 py-3 text-[12px] leading-6 text-amber-950 ring-1 ring-amber-200/80">
             این خدمت فعلاً فعال نیست. تا فعال شدن، درخواست جدید دریافت نمی‌کنید.
           </p>
         ) : null}
 
-        <nav className="sticky top-[53px] z-30 px-4 pb-2 pt-3 backdrop-blur-sm">
-          <div className="flex gap-1 rounded-2xl bg-black/[0.04] p-1">
+        <nav className="sticky top-[53px] z-30 -mx-4 px-4 pb-1 pt-1 backdrop-blur-sm">
+          <div className="flex gap-1 rounded-2xl bg-slate-200/60 p-1.5">
             {MAIN_TABS.map((option) => {
               const active =
                 option.id === "calendar"
                   ? isCalendarSection
                   : activeTab === option.id;
               const count =
-                option.id === "requests" ? tabCounts.requests : undefined;
+                option.id === "requests"
+                  ? tabCounts.requests
+                  : option.id === "calendar"
+                    ? tabCounts.calendar
+                    : undefined;
               return (
                 <button
                   key={option.id}
@@ -340,8 +350,8 @@ export const ProfileServiceManagePageView = () => {
                   className={cn(
                     "relative flex h-10 min-w-0 flex-1 items-center justify-center rounded-xl px-1 transition",
                     active
-                      ? "bg-white text-foreground shadow-sm ring-1 ring-black/[0.04]"
-                      : "text-muted-foreground hover:text-foreground",
+                      ? "bg-white text-slate-900 shadow-sm"
+                      : "text-slate-500 hover:text-slate-800",
                   )}
                 >
                   {count != null ? (

@@ -172,6 +172,7 @@ export const ServiceProviderApplyPageView = ({
       coverageProvinceIds: [],
       coverageNationwide: false,
       coverageNotes: "",
+      presenceSharingEnabled: false,
       termsAccepted: true,
     },
   });
@@ -243,6 +244,9 @@ export const ServiceProviderApplyPageView = ({
         typeof payload?.coverageNotes === "string"
           ? payload.coverageNotes
           : (existing.coverageNotes ?? ""),
+      presenceSharingEnabled: Boolean(
+        payload?.presenceSharingEnabled ?? existing.presenceSharingEnabled,
+      ),
       termsAccepted: true,
     });
 
@@ -368,7 +372,10 @@ export const ServiceProviderApplyPageView = ({
       coverageNationwide: v.coverageNationwide,
       coverageNotes: v.coverageNotes?.trim() || null,
       defaultServiceRadiusKm: null,
-      presenceSharingEnabled: false,
+      presenceSharingEnabled:
+        category === "DRONE" || category === "COMBINE"
+          ? Boolean(v.presenceSharingEnabled)
+          : false,
       yearsOfExperience: yearsRaw ? Number(yearsRaw) : null,
       interestTags: [],
       specialtyPayload: buildSpecialtyPayload(category, v),
@@ -707,6 +714,33 @@ export const ServiceProviderApplyPageView = ({
                     </FormItem>
                   )}
                 />
+
+                {category === "DRONE" || category === "COMBINE" ? (
+                  <FormField
+                    control={form.control}
+                    name="presenceSharingEnabled"
+                    render={({ field }) => (
+                      <FormItem className="flex items-center justify-between rounded-xl border px-3 py-2.5">
+                        <div className="space-y-0.5 pe-3">
+                          <FormLabel className="mb-0">
+                            اشتراک موقعیت زنده روی نقشه
+                          </FormLabel>
+                          <p className="text-[11px] leading-5 text-muted-foreground">
+                            پس از تأیید، موقعیت لحظه‌ای شما برای کشاورزان روی نقشه
+                            نمایش داده می‌شود.
+                          </p>
+                        </div>
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            disabled={pending}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                ) : null}
 
                 <Field
                   name="yearsOfExperience"

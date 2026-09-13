@@ -23,6 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { SupplyDeliveryLocationField } from "@/features/marketplace/components/supply-delivery-location-field.view";
 import { useCreateServiceJob } from "@/features/service-providers/api/use-service-jobs.api";
 import { ServiceAvailabilityCalendar } from "@/features/service-providers/components/service-availability-calendar.view";
 import { ServiceRequestLockBanner } from "@/features/service-providers/components/service-request-lock-banner.view";
@@ -97,6 +98,9 @@ export const ServiceRequestPageView = ({
   const [rangeTo, setRangeTo] = useState<JalaliYmd | null>(null);
   const [windowError, setWindowError] = useState<string | null>(null);
   const [showLabDeadline, setShowLabDeadline] = useState(false);
+  const [labProvinceId, setLabProvinceId] = useState<number | undefined>();
+  const [labCityId, setLabCityId] = useState<number | undefined>();
+  const [labCityError, setLabCityError] = useState<string | null>(null);
 
   const [serviceProfileIdParam] = useQueryState(
     "serviceProfileId",
@@ -120,6 +124,7 @@ export const ServiceRequestPageView = ({
   const hasTarget = serviceProfileId != null;
   const lockedProviderName = providerNameParam?.trim() || null;
   const mapRequired = config.locationPolicy === "LIVE";
+  const isLabOpen = config.locationPolicy === "NONE" && !hasTarget;
   const needsScheduling = config.needsScheduling;
   const prefilledFromMap =
     latParam != null &&
@@ -148,7 +153,7 @@ export const ServiceRequestPageView = ({
 
   const form = useForm<FormValues>({
     defaultValues: {
-      title: "",
+      title: titleParam?.trim() ?? "",
       description: "",
       jobAddress: "",
       areaHectare: "",
@@ -165,6 +170,12 @@ export const ServiceRequestPageView = ({
     form.setValue("longitude", lngParam, { shouldValidate: true });
     form.clearErrors("latitude");
   }, [form, latParam, lngParam, prefilledFromMap]);
+
+  useEffect(() => {
+    const title = titleParam?.trim();
+    if (!title) return;
+    form.setValue("title", title, { shouldValidate: true });
+  }, [form, titleParam]);
 
   useEffect(() => {
     if (!hasMounted || profileLoading) return;
@@ -223,6 +234,12 @@ export const ServiceRequestPageView = ({
     }
     setWindowError(null);
 
+    if (isLabOpen && !labCityId) {
+      setLabCityError("شهر محل نمونه‌گیری را انتخاب کنید");
+      return;
+    }
+    setLabCityError(null);
+
     if (mapRequired && (values.latitude == null || values.longitude == null)) {
       form.setError("latitude", {
         message: "موقعیت محل کار روی نقشه الزامی است",
@@ -254,6 +271,7 @@ export const ServiceRequestPageView = ({
         areaHectare: values.areaHectare
           ? Number(values.areaHectare)
           : undefined,
+        cityId: isLabOpen ? labCityId : undefined,
       },
       {
         onSuccess: (data) => {
@@ -469,6 +487,29 @@ export const ServiceRequestPageView = ({
               </section>
             ) : (
               <section className="space-y-3">
+                {isLabOpen ? (
+                  <div className="space-y-2">
+                    <SupplyDeliveryLocationField
+                      label="شهر محل نمونه‌گیری"
+                      placeholder="استان و شهر محل نمونه‌گیری را انتخاب کنید"
+                      cityId={labCityId}
+                      provinceId={labProvinceId}
+                      invalid={Boolean(labCityError)}
+                      onProvinceChange={setLabProvinceId}
+                      onCityChange={(nextCityId) => {
+                        setLabCityId(nextCityId);
+                        if (nextCityId) setLabCityError(null);
+                      }}
+                    />
+                    {labCityError ? (
+                      <p className="text-[12px] text-destructive">{labCityError}</p>
+                    ) : (
+                      <p className="text-[12px] leading-6 text-muted-foreground">
+                        آزمایشگاه‌های همان شهر یا استان این درخواست را می‌بینند.
+                      </p>
+                    )}
+                  </div>
+                ) : null}
                 {!showLabDeadline ? (
                   <button
                     type="button"

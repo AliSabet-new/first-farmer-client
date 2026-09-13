@@ -316,13 +316,13 @@ export const ProfileBusinessManagePageView = ({
               onClick={() =>
                 router.push(`/profile/business/${shell.id}/edit?kind=${kind}`)
               }
-              className="flex size-10 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200"
               aria-label="ویرایش"
             >
-              <Settings2 className="size-5" />
+              <Settings2 className="size-4" />
             </button>
           ) : (
-            <span className="size-10 shrink-0" aria-hidden />
+            <span className="size-8 shrink-0" aria-hidden />
           )
         }
       />

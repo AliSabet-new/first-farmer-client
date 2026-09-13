@@ -22,6 +22,19 @@ export const serviceMapPath = (
   return base;
 };
 
+/** Map with locked direct-request flow (farm pick for LIVE categories). */
+export const serviceMapLockedRequestPath = (
+  category: ServiceCategoryPhase0,
+  opts: { serviceProfileId: number; providerName?: string | null },
+) => {
+  const params = new URLSearchParams();
+  params.set("focus", String(opts.serviceProfileId));
+  params.set("lockRequest", "1");
+  const name = opts.providerName?.trim();
+  if (name) params.set("providerName", name);
+  return `${SERVICE_CATEGORY_CONFIG[category].mapHref}?${params.toString()}`;
+};
+
 export const serviceApplyPath = (category: ServiceCategoryPhase0) =>
   SERVICE_CATEGORY_CONFIG[category].applyHref;
 
@@ -44,6 +57,11 @@ export const serviceManagePath = (
     tab === "inquiries" ? "requests" : tab;
   if (normalized) params.set("tab", normalized);
   return `${PROFILE_SERVICE_MANAGE_PATH}?${params.toString()}`;
+};
+
+export const serviceEditPath = (category?: ServiceCategoryPhase0) => {
+  if (!category) return "/profile/service/edit";
+  return `/profile/service/edit?category=${category}`;
 };
 
 export const serviceManageRatesPath = (category?: ServiceCategoryPhase0) => {

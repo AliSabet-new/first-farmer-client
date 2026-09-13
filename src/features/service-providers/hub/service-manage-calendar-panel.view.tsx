@@ -1,12 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  ArrowRight,
   Ban,
   Briefcase,
-  CalendarClock,
+  CalendarDays,
   CheckCircle2,
   Loader2,
   Trash2,
@@ -51,7 +49,11 @@ import {
   useResolveServiceOutage,
 } from "@/features/service-providers/api/use-service-manage.api";
 import { useServiceJobs } from "@/features/service-providers/api/use-service-jobs.api";
-import { serviceJobDetailPath } from "@/features/service-providers/service-providers.routes";
+import {
+  ServiceCalendarJobControlCard,
+  jobFromSlot,
+  type CalendarJobControlModel,
+} from "@/features/service-providers/hub/service-calendar-job-control-card.view";
 import {
   SERVICE_SLOT_STATUS_LABELS,
   type ServiceAvailabilitySlot,
@@ -92,6 +94,13 @@ const formatDaysOnly = (from?: string | null, to?: string | null) => {
 
 const isManualBooked = (slot: ServiceAvailabilitySlot) =>
   slot.status === "BOOKED" && slot.bookedByRequestId == null;
+
+const AGENDA_HORIZON_MS = 14 * 86400000;
+const ACTIVE_CALENDAR_STATUSES = new Set([
+  "ACCEPTED",
+  "DELAYED",
+  "IN_PROGRESS",
+]);
 
 export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) => {
   const slotsQuery = useMyServiceAvailabilitySlots(
@@ -148,11 +157,69 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
     ]);
   }, [selectedFrom, jobSlots, slots]);
 
+  const selectedDayMarketplaceJobs = useMemo(() => {
+    const seen = new Set<number>();
+    const jobs: CalendarJobControlModel[] = [];
+    for (const slot of selectedDayJobs) {
+      const job = jobFromSlot(slot);
+      if (!job || seen.has(job.id)) continue;
+      seen.add(job.id);
+      jobs.push(job);
+    }
+    return jobs;
+  }, [selectedDayJobs]);
+
+  const selectedDayManual = useMemo(
+    () => selectedDayJobs.filter(isManualBooked),
+    [selectedDayJobs],
+  );
+
   const delayedJobs = useMemo(
     () =>
       (providerJobsQuery.data ?? []).filter((job) => job.status === "DELAYED"),
     [providerJobsQuery.data],
   );
+
+  const agendaJobs = useMemo(() => {
+    const now = Date.now();
+    const horizon = now + AGENDA_HORIZON_MS;
+    const byId = new Map<number, CalendarJobControlModel>();
+
+    for (const slot of jobSlots) {
+      const job = jobFromSlot(slot);
+      if (!job) continue;
+      if (!ACTIVE_CALENDAR_STATUSES.has(job.status)) continue;
+      const start = new Date(slot.startsAt).getTime();
+      const end = new Date(slot.endsAt).getTime();
+      if (end < now - 86400000) continue;
+      if (start > horizon && job.status !== "DELAYED") continue;
+      if (!byId.has(job.id)) byId.set(job.id, job);
+    }
+
+    for (const job of delayedJobs) {
+      if (byId.has(job.id)) continue;
+      byId.set(job.id, {
+        id: job.id,
+        title: job.title,
+        status: job.status,
+        category: job.category,
+        jobLatitude: job.jobLatitude,
+        jobLongitude: job.jobLongitude,
+        conversationPublicId: job.conversationPublicId,
+        proposedRescheduleFrom: job.proposedRescheduleFrom,
+        proposedRescheduleTo: job.proposedRescheduleTo,
+        windowLabel: formatDaysOnly(job.windowFrom, job.windowTo),
+      });
+    }
+
+    return [...byId.values()].sort((a, b) => {
+      const rank = (s: string) =>
+        s === "DELAYED" ? 0 : s === "IN_PROGRESS" ? 1 : 2;
+      const d = rank(a.status) - rank(b.status);
+      if (d !== 0) return d;
+      return a.title.localeCompare(b.title, "fa");
+    });
+  }, [jobSlots, delayedJobs]);
 
   const rangeLabel =
     selectedFrom && selectedTo
@@ -194,8 +261,8 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
         status: action,
       },
       {
-        onSuccess: () => clearSelection(),
         onSettled: () => setPendingAction(null),
+        onSuccess: clearSelection,
       },
     );
   };
@@ -241,8 +308,9 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
       <div>
         <h3 className="text-[14px] font-bold text-foreground">برنامه کاری</h3>
         <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
-          روز یا بازه را از تقویم انتخاب کنید، بعد آزاد، کار دستی، مسدود یا عدم
-          دسترسی ثبت کنید. این تقویم خصوصی است — کشاورز آن را نمی‌بیند.
+          از اینجا کارها را شروع، تمام یا جابه‌جا کنید؛ روز را انتخاب کنید تا
+          ظرفیت (آزاد / مسدود / عدم دسترسی) را هم مدیریت کنید. این تقویم خصوصی
+          است.
         </p>
       </div>
 
@@ -261,7 +329,7 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
       />
 
       {selectedFrom ? (
-        <div className="sticky bottom-3 z-20 space-y-3 rounded-2xl bg-white p-3.5 shadow-[0_8px_28px_rgba(15,40,20,0.12)] ring-1 ring-black/[0.06]">
+        <div className="sticky bottom-3 z-20 max-h-[70dvh] space-y-3 overflow-y-auto rounded-2xl bg-white p-3.5 shadow-[0_8px_28px_rgba(15,40,20,0.12)] ring-1 ring-black/[0.06]">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[13px] font-bold text-foreground">
               {selectedTo && compareYmd(selectedFrom, selectedTo) !== 0
@@ -285,30 +353,31 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
             </p>
           ) : null}
 
-          {selectedDayJobs.length > 0 ? (
-            <div className="space-y-1.5 rounded-xl bg-sky-50/90 px-2.5 py-2 ring-1 ring-sky-200/80">
-              <p className="text-[11px] font-extrabold text-sky-950">
+          {selectedDayMarketplaceJobs.length > 0 ||
+          selectedDayManual.length > 0 ? (
+            <div className="space-y-2">
+              <p className="text-[11px] font-extrabold text-slate-700">
                 کارهای {formatJalaliYmdShort(selectedFrom)} (
-                {selectedDayJobs.length.toLocaleString("fa-IR")})
+                {(
+                  selectedDayMarketplaceJobs.length + selectedDayManual.length
+                ).toLocaleString("fa-IR")}
+                )
               </p>
-              {selectedDayJobs.map((slot) => (
+              {selectedDayMarketplaceJobs.map((job) => (
+                <ServiceCalendarJobControlCard
+                  key={job.id}
+                  job={job}
+                  slots={slots}
+                  outages={activeOutages}
+                  compact
+                />
+              ))}
+              {selectedDayManual.map((slot) => (
                 <div
                   key={slot.id}
-                  className="flex items-center justify-between gap-2 text-[11px]"
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-bold text-slate-700"
                 >
-                  <span className="font-bold text-sky-900">
-                    {isManualBooked(slot)
-                      ? "کار دستی"
-                      : formatDaysOnly(slot.startsAt, slot.endsAt) || "کار"}
-                  </span>
-                  {slot.bookedByRequestId != null ? (
-                    <Link
-                      href={serviceJobDetailPath(slot.bookedByRequestId)}
-                      className="shrink-0 font-bold text-sky-700"
-                    >
-                      جزئیات
-                    </Link>
-                  ) : null}
+                  کار دستی — {formatDaysOnly(slot.startsAt, slot.endsAt)}
                 </div>
               ))}
             </div>
@@ -318,7 +387,7 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
             <Button
               type="button"
               variant="outline"
-              className="h-11 rounded-xl border-emerald-200 bg-emerald-50 text-[12px] font-bold text-emerald-900"
+              className="h-11 rounded-xl text-[12px] font-bold"
               disabled={busy}
               onClick={() => applyRange("FREE")}
             >
@@ -371,58 +440,36 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
         </div>
       ) : null}
 
-      {delayedJobs.length > 0 ? (
-        <section className="space-y-2 rounded-2xl bg-orange-50/80 p-3.5 ring-1 ring-orange-200/80">
-          <div className="flex items-start gap-2">
-            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-white">
-              <CalendarClock className="size-4" />
+      <section className="space-y-2">
+        <div className="flex items-center gap-2 px-0.5">
+          <CalendarDays className="size-4 text-emerald-700" />
+          <h3 className="text-[13px] font-extrabold text-slate-900">
+            امروز و نزدیک
+          </h3>
+          {agendaJobs.length > 0 ? (
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+              {agendaJobs.length.toLocaleString("fa-IR")}
             </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[12px] font-extrabold text-orange-950">
-                {delayedJobs.length.toLocaleString("fa-IR")} کار منتظر روز جدید
-              </p>
-              <p className="mt-0.5 text-[11px] leading-5 text-orange-900/80">
-                برای هر کار یک بازه جایگزین بفرستید تا کشاورز تأیید کند.
-              </p>
-            </div>
+          ) : null}
+        </div>
+        {agendaJobs.length === 0 ? (
+          <div className="rounded-2xl bg-slate-50 px-4 py-5 text-center text-[12px] leading-6 text-muted-foreground ring-1 ring-black/[0.04]">
+            کار فعالی روی تقویم نیست. روزها را آزاد کنید یا از تب درخواست‌ها به
+            پیشنهادها پاسخ دهید.
           </div>
-          <div className="space-y-1.5">
-            {delayedJobs.map((job) => {
-              const proposed = formatDaysOnly(
-                job.proposedRescheduleFrom,
-                job.proposedRescheduleTo,
-              );
-              return (
-                <Link
-                  key={job.id}
-                  href={serviceJobDetailPath(job.id)}
-                  className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2.5 ring-1 ring-orange-100"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12px] font-bold text-slate-900">
-                      {job.title}
-                    </span>
-                    <span
-                      className={cn(
-                        "mt-0.5 block truncate text-[11px]",
-                        proposed ? "text-emerald-700" : "text-orange-700",
-                      )}
-                    >
-                      {proposed
-                        ? `پیشنهاد شما: ${proposed} — منتظر تأیید کشاورز`
-                        : "هنوز بازه‌ای پیشنهاد نکرده‌اید"}
-                    </span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1 text-[11px] font-bold text-orange-700">
-                    {proposed ? "ویرایش" : "پیشنهاد"}
-                    <ArrowRight className="size-3.5 rotate-180" />
-                  </span>
-                </Link>
-              );
-            })}
+        ) : (
+          <div className="space-y-2">
+            {agendaJobs.map((job) => (
+              <ServiceCalendarJobControlCard
+                key={`agenda-${job.id}`}
+                job={job}
+                slots={slots}
+                outages={activeOutages}
+              />
+            ))}
           </div>
-        </section>
-      ) : null}
+        )}
+      </section>
 
       {activeOutages.length > 0 ? (
         <section className="space-y-2">
@@ -651,7 +698,9 @@ const SlotRow = ({
 
   const statusLabel = isManualBooked(slot)
     ? "کار دستی"
-    : (SERVICE_SLOT_STATUS_LABELS[slot.status] ?? slot.status);
+    : slot.job?.title
+      ? slot.job.title
+      : (SERVICE_SLOT_STATUS_LABELS[slot.status] ?? slot.status);
 
   return (
     <div
@@ -661,9 +710,12 @@ const SlotRow = ({
       )}
     >
       <div className="min-w-0">
-        <p className="text-[12px] font-bold">{statusLabel}</p>
+        <p className="truncate text-[12px] font-bold">{statusLabel}</p>
         <p className="mt-0.5 text-[11px] text-muted-foreground">
           {formatDaysOnly(slot.startsAt, slot.endsAt)}
+          {slot.job?.status
+            ? ` · ${SERVICE_SLOT_STATUS_LABELS[slot.status] ?? slot.status}`
+            : ""}
         </p>
       </div>
       {canDelete ? (

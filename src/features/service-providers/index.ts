@@ -38,9 +38,11 @@ export {
   PROFILE_SERVICE_MANAGE_PATH,
   serviceListPath,
   serviceMapPath,
+  serviceMapLockedRequestPath,
   serviceApplyPath,
   serviceOfferingDetailPath,
   serviceManagePath,
+  serviceEditPath,
   serviceManageRatesPath,
   serviceManageOfferingsPath,
   serviceManagePresencePath,
@@ -55,6 +57,7 @@ export {
 } from "@/features/service-providers/service-providers.routes";
 
 export { ProfileServiceManagePageView } from "@/features/service-providers/hub/profile-service-manage-page.view";
+export { ProfileServiceEditPageView } from "@/features/service-providers/hub/profile-service-edit-page.view";
 
 export * from "@/features/service-providers/types";
 export * from "@/features/service-providers/service-providers.icons";

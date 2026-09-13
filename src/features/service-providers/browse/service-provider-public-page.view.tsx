@@ -44,6 +44,7 @@ import {
   PROFILE_SERVICE_PATH,
   SERVICE_PROVIDERS_HUB_PATH,
   serviceManagePath,
+  serviceMapLockedRequestPath,
   serviceProviderPublicPath,
   serviceRequestPath,
 } from "@/features/service-providers/service-providers.routes";
@@ -177,12 +178,21 @@ export const ServiceProviderPublicPageView = ({
   const primaryCategory: ServiceCategoryPhase0 | null =
     selectedCategory ?? categories[0] ?? null;
 
-  const requestHref =
-    primaryCategory && serviceProfileId > 0
-      ? serviceRequestPath(primaryCategory, {
-          targetServiceProfileId: serviceProfileId,
-        })
-      : null;
+  const requestHref = useMemo(() => {
+    if (!data || !primaryCategory || serviceProfileId <= 0) return null;
+    const name = data.displayName?.trim() || data.name?.trim() || null;
+    const categoryConfig = SERVICE_CATEGORY_CONFIG[primaryCategory];
+    if (categoryConfig.locationPolicy === "LIVE") {
+      return serviceMapLockedRequestPath(primaryCategory, {
+        serviceProfileId,
+        providerName: name,
+      });
+    }
+    return serviceRequestPath(primaryCategory, {
+      targetServiceProfileId: serviceProfileId,
+      providerName: name,
+    });
+  }, [data, primaryCategory, serviceProfileId]);
 
   const openRequest = () => {
     if (!requestHref) return;
@@ -624,8 +634,8 @@ export const ServiceProviderPublicPageView = ({
 
       {isOwner ? (
         <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-black/[0.04] bg-[#f6f8f6]/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
-          <Button asChild variant="outline" className="h-11 w-full rounded-xl">
-            <Link href={ownerManageHref}>مدیریت این خدمت</Link>
+          <Button asChild className="h-11 w-full rounded-xl">
+            <Link href={ownerManageHref}>مدیریت</Link>
           </Button>
         </footer>
       ) : (
