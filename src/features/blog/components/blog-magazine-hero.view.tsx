@@ -24,7 +24,7 @@ export const BlogMagazineHero = ({
   const timeLabel = formatRelativeItemTime(post.displayTime);
 
   return (
-    <article className="group relative h-[320px] overflow-hidden rounded-xl shadow-sm">
+    <article className="group relative h-[240px] overflow-hidden rounded-xl shadow-sm">
       <Link href={blogPostDetailPath(post.id)} className="absolute inset-0 block">
         {post.coverImageUrl ? (
           <Image

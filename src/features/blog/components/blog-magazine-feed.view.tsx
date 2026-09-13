@@ -96,7 +96,6 @@ export const BlogMagazineFeed = ({ tags, onSelectTag }: BlogMagazineFeedProps) =
   return (
     <>
       <BlogMagazineHeader tags={tags} onSelectTag={onSelectTag} />
-      <BlogTagFilterStrip tags={tags} onSelectTag={onSelectTag} />
 
       <main className="flex flex-col gap-4 px-4 pt-3">
         <BlogNewsSwiper
@@ -105,6 +104,10 @@ export const BlogMagazineFeed = ({ tags, onSelectTag }: BlogMagazineFeedProps) =
           spotlightPostId={spotlight?.id ?? null}
           isLoading={newsSectionLoading}
         />
+
+        <div className="-mx-4">
+          <BlogTagFilterStrip tags={tags} onSelectTag={onSelectTag} />
+        </div>
 
         {showBelowFold && loading && !experiencePost ? (
           <Shimmer className="h-[180px] w-full rounded-xl" />

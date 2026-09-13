@@ -30,7 +30,7 @@ export const BlogNewsSwiper = ({
   const enableLoop = slides.length > 1;
 
   if (isLoading && slides.length === 0) {
-    return <Shimmer className="h-[320px] w-full rounded-xl" />;
+    return <Shimmer className="h-[240px] w-full rounded-xl" />;
   }
 
   if (slides.length === 0) return null;
@@ -65,7 +65,7 @@ export const BlogNewsSwiper = ({
           dynamicBullets: slides.length > 4,
         }}
         className={cn(
-          "h-[320px]! w-full!",
+          "h-[240px]! w-full!",
           "[&_.swiper-pagination]:bottom-3!",
           "[&_.swiper-pagination-bullet]:bg-white/45!",
           "[&_.swiper-pagination-bullet]:opacity-100!",

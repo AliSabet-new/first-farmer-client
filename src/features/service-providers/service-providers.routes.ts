@@ -110,6 +110,11 @@ export const serviceRequestPath = (
     title?: string | null;
     windowFrom?: string | null;
     windowTo?: string | null;
+    /** Prefill job location on the request form (from map farm pin). */
+    latitude?: number | null;
+    longitude?: number | null;
+    /** Display name for locked (direct) provider on the request form. */
+    providerName?: string | null;
     /** @deprecated Ignored — targeting is optional on one request shape */
     kind?: ServiceRequestKind;
     /** @deprecated Ignored */
@@ -130,6 +135,19 @@ export const serviceRequestPath = (
   if (title) params.set("title", title);
   if (opts?.windowFrom) params.set("from", opts.windowFrom);
   if (opts?.windowTo) params.set("to", opts.windowTo);
+  const providerName = opts?.providerName?.trim();
+  if (providerName && targetId != null && targetId > 0) {
+    params.set("providerName", providerName);
+  }
+  if (
+    opts?.latitude != null &&
+    opts?.longitude != null &&
+    Number.isFinite(opts.latitude) &&
+    Number.isFinite(opts.longitude)
+  ) {
+    params.set("lat", String(opts.latitude));
+    params.set("lng", String(opts.longitude));
+  }
 
   const qs = params.toString();
   return qs ? `${base}?${qs}` : base;

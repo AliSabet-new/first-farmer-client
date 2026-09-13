@@ -49,7 +49,7 @@ const serviceCategoryBrowseOptions = (): HubKindOption[] =>
   SERVICE_CATEGORY_PHASE0_LIST.map((item) => ({
     id: `browse-service-${item.slug}`,
     title: item.shortLabelFa,
-    description: `${item.labelFa} · ${item.mapBadgeFa}`,
+    description: item.browseTaglineFa,
     href: resolveServiceDefaultBrowseHref(item.slug),
     iconSrc: SERVICE_CATEGORY_BROWSE_ICON[item.id] ?? SERVICE_DRONE_ICON,
     requiresAuth: false,
@@ -59,7 +59,7 @@ const serviceCategoryApplyOptions = (): HubKindOption[] =>
   SERVICE_CATEGORY_PHASE0_LIST.map((item) => ({
     id: `apply-service-${item.slug}`,
     title: item.shortLabelFa,
-    description: `${item.labelFa} · ${item.mapBadgeFa}`,
+    description: item.applyTaglineFa,
     href: item.applyHref,
     iconSrc: SERVICE_CATEGORY_APPLY_ICON[item.id] ?? APPLY_DRONE_ICON,
     requiresAuth: true,
@@ -136,10 +136,10 @@ export const HUB_KIND_STEP_META: Record<
   },
   "apply-service-category": {
     title: "ثبت‌نام خدمات‌دهنده",
-    description: "یکی را انتخاب کنید",
+    description: "نوع خدمتی که ارائه می‌دهید را انتخاب کنید",
   },
   "browse-service-category": {
     title: "خدمات‌دهندگان",
-    description: "یکی را انتخاب کنید",
+    description: "خدمت مورد نظر خود را انتخاب کنید",
   },
 };

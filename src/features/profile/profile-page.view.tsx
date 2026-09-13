@@ -58,6 +58,7 @@ import {
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
 import { useMyTickets } from "@/features/tickets/api/use-my-tickets.api";
+import { useIsClient } from "@/lib/use-is-client";
 import { cn } from "@/lib/utils";
 
 type MenuItemProps = {
@@ -182,26 +183,30 @@ const StatLink = ({
 
 export const ProfilePageShimmer = () => (
   <div className="mx-auto min-h-dvh max-w-md bg-background pb-28" dir="rtl">
-    <div className="bg-primary px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-      <div className="flex items-center gap-3">
-        <Shimmer className="size-12 shrink-0" rounded="full" />
-        <div className="min-w-0 flex-1 space-y-2">
-          <Shimmer className="h-4 w-28" rounded="md" />
-          <Shimmer className="h-3 w-24" rounded="md" delayMs={80} />
+    <header className="fixed inset-x-0 top-0 z-40">
+      <div className="mx-auto max-w-md bg-primary px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <div className="flex items-center gap-3">
+          <Shimmer className="size-12 shrink-0" rounded="full" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Shimmer className="h-4 w-28" rounded="md" />
+            <Shimmer className="h-3 w-24" rounded="md" delayMs={80} />
+          </div>
+          <Shimmer className="size-9 shrink-0" rounded="full" delayMs={40} />
         </div>
-        <Shimmer className="size-9 shrink-0" rounded="full" delayMs={40} />
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <Shimmer
+              key={index}
+              className="h-14 w-full"
+              rounded="lg"
+              delayMs={index * 60}
+            />
+          ))}
+        </div>
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <Shimmer
-            key={index}
-            className="h-14 w-full"
-            rounded="lg"
-            delayMs={index * 60}
-          />
-        ))}
-      </div>
-    </div>
+    </header>
+    {/* Match loaded page spacer so layout doesn't jump */}
+    <div style={{ height: 108 }} aria-hidden />
 
     <div className="space-y-4 px-4 py-5">
       <Shimmer className="h-11 w-full" rounded="xl" />
@@ -223,7 +228,8 @@ export const ProfilePageShimmer = () => (
 
 export const ProfilePageView = () => {
   const router = useRouter();
-  const { data: profile, isLoading } = useProfile();
+  const isClient = useIsClient();
+  const { data: profile } = useProfile();
   const { data: badges } = useProfileBadges();
   const { waitingCount } = useMyTickets();
   const { data: hub } = useMyBusinessHub(Boolean(profile?.id));
@@ -272,13 +278,15 @@ export const ProfilePageView = () => {
     return () => observer.disconnect();
   }, [profile]);
 
-  if (isLoading && !profile) {
+  // SSR + first client paint must match. Profile query/cache only exist after
+  // `useIsClient()`, so keep the shimmer until then (and until data arrives).
+  if (!isClient || !profile) {
     return <ProfilePageShimmer />;
   }
 
-  const avatarUrl = resolveStorageUrl(profile?.avatar);
+  const avatarUrl = resolveStorageUrl(profile.avatar);
   const displayName = profileDisplayName(profile);
-  const walletBalance = Number(profile?.wallet.balance ?? 0);
+  const walletBalance = Number(profile.wallet.balance ?? 0);
 
   return (
     <div className="mx-auto min-h-dvh max-w-md bg-background pb-28" dir="rtl">

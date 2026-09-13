@@ -90,8 +90,8 @@ export const ServiceProvidersHubPageView = () => {
                 <span className="line-clamp-2 text-[12px] font-semibold leading-snug text-foreground group-hover:text-primary">
                   {item.shortLabelFa}
                 </span>
-                <span className="text-[9px] font-medium text-muted-foreground">
-                  {item.mapBadgeFa}
+                <span className="text-[9px] font-medium leading-3.5 text-muted-foreground">
+                  {item.browseTaglineFa}
                 </span>
               </Link>
             ))}

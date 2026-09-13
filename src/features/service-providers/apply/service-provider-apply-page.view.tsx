@@ -10,7 +10,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsInteger, useQueryState } from "nuqs";
-import { useForm, type Resolver } from "react-hook-form";
+import { useForm, type ControllerRenderProps, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Clock3, Loader2, XCircle } from "lucide-react";
 
@@ -64,8 +64,8 @@ import {
 import {
   buildSpecialtyPayload,
   createServiceProviderApplySchema,
+  getServiceProviderApplyStepFields,
   isServiceProviderApplyStepReady,
-  SERVICE_PROVIDER_APPLY_STEP_FIELDS,
   SERVICE_PROVIDER_APPLY_STEPS,
   type ServiceProviderApplyFormValues,
 } from "@/features/service-providers/apply/service-provider-apply.schema";
@@ -406,12 +406,12 @@ export const ServiceProviderApplyPageView = ({
     if (pending) return;
     if (!isLastStep) {
       if (!canProceed) {
-        void form.trigger(SERVICE_PROVIDER_APPLY_STEP_FIELDS[currentStep.id]);
+        void form.trigger(getServiceProviderApplyStepFields(currentStep.id));
         return;
       }
       void goToNextStep(async () => {
         if (currentStep.id === "media") return true;
-        return form.trigger(SERVICE_PROVIDER_APPLY_STEP_FIELDS[currentStep.id]);
+        return form.trigger(getServiceProviderApplyStepFields(currentStep.id));
       });
       return;
     }
@@ -946,16 +946,18 @@ type Ctrl = ReturnType<
   typeof useForm<ServiceProviderApplyFormValues>
 >["control"];
 
-const Field = ({
+const Field = <TName extends keyof ServiceProviderApplyFormValues>({
   name,
   label,
   control,
   children,
 }: {
-  name: keyof ServiceProviderApplyFormValues;
+  name: TName;
   label: ReactNode;
   control: Ctrl;
-  children: (field: Record<string, unknown>) => ReactNode;
+  children: (
+    field: ControllerRenderProps<ServiceProviderApplyFormValues, TName>,
+  ) => ReactNode;
 }) => (
   <FormField
     control={control}
@@ -963,7 +965,7 @@ const Field = ({
     render={({ field }) => (
       <FormItem className="min-w-0">
         <FormLabel>{label}</FormLabel>
-        <FormControl>{children(field as Record<string, unknown>)}</FormControl>
+        <FormControl>{children(field)}</FormControl>
         <FormMessage />
       </FormItem>
     )}

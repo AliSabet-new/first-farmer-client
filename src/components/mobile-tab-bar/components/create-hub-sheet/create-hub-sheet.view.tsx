@@ -76,6 +76,8 @@ export const CreateHubSheet = ({
   const sheetDescription =
     step === "grid" ? description : stepMeta!.description;
   const kindOptions = step !== "grid" ? HUB_KIND_OPTIONS[step] : [];
+  const horizontalCompact =
+    step === "apply-service-category" || step === "apply-kind";
 
   return (
     <BottomActionSheet
@@ -95,7 +97,11 @@ export const CreateHubSheet = ({
         </button>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div
+        className={
+          horizontalCompact ? "flex flex-row gap-2" : "grid grid-cols-2 gap-3"
+        }
+      >
         {step === "grid"
           ? actions.map((action) => (
               <HubActionTile
@@ -113,6 +119,7 @@ export const CreateHubSheet = ({
                 title={option.title}
                 description={option.description}
                 iconSrc={option.iconSrc}
+                variant={horizontalCompact ? "compact" : "default"}
                 disabled={resolveDisabled(isComingSoonService(option.href))}
                 onClick={() => {
                   if (resolveDisabled(isComingSoonService(option.href))) return;

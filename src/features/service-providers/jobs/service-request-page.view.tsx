@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
+import { parseAsFloat, parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import { CalendarRange, Check, FileText, Loader2, MapPin, Ruler } from "lucide-react";
 import { useForm } from "react-hook-form";
 
@@ -25,6 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateServiceJob } from "@/features/service-providers/api/use-service-jobs.api";
 import { ServiceAvailabilityCalendar } from "@/features/service-providers/components/service-availability-calendar.view";
+import { ServiceRequestLockBanner } from "@/features/service-providers/components/service-request-lock-banner.view";
 import {
   compareYmd,
   isoToJalaliYmd,
@@ -106,6 +107,9 @@ export const ServiceRequestPageView = ({
   const [titleParam] = useQueryState("title", parseAsString);
   const [fromParam] = useQueryState("from", parseAsString);
   const [toParam] = useQueryState("to", parseAsString);
+  const [latParam] = useQueryState("lat", parseAsFloat);
+  const [lngParam] = useQueryState("lng", parseAsFloat);
+  const [providerNameParam] = useQueryState("providerName", parseAsString);
 
   const serviceProfileId =
     (serviceProfileIdParam != null && serviceProfileIdParam > 0
@@ -114,8 +118,14 @@ export const ServiceRequestPageView = ({
     (businessIdParam != null && businessIdParam > 0 ? businessIdParam : null);
 
   const hasTarget = serviceProfileId != null;
+  const lockedProviderName = providerNameParam?.trim() || null;
   const mapRequired = config.locationPolicy === "LIVE";
   const needsScheduling = config.needsScheduling;
+  const prefilledFromMap =
+    latParam != null &&
+    lngParam != null &&
+    Number.isFinite(latParam) &&
+    Number.isFinite(lngParam);
 
   useEffect(() => {
     setHasMounted(true);
@@ -142,9 +152,19 @@ export const ServiceRequestPageView = ({
       description: "",
       jobAddress: "",
       areaHectare: "",
+      ...(prefilledFromMap
+        ? { latitude: latParam, longitude: lngParam }
+        : {}),
     },
     mode: "onChange",
   });
+
+  useEffect(() => {
+    if (!prefilledFromMap) return;
+    form.setValue("latitude", latParam, { shouldValidate: true });
+    form.setValue("longitude", lngParam, { shouldValidate: true });
+    form.clearErrors("latitude");
+  }, [form, latParam, lngParam, prefilledFromMap]);
 
   useEffect(() => {
     if (!hasMounted || profileLoading) return;
@@ -160,6 +180,9 @@ export const ServiceRequestPageView = ({
           title: titleParam,
           windowFrom: fromParam,
           windowTo: toParam,
+          latitude: latParam,
+          longitude: lngParam,
+          providerName: lockedProviderName,
         }),
       ),
     );
@@ -168,6 +191,9 @@ export const ServiceRequestPageView = ({
     fromParam,
     hasMounted,
     isAuthenticated,
+    latParam,
+    lngParam,
+    lockedProviderName,
     offeringId,
     profileLoading,
     serviceProfileId,
@@ -262,7 +288,9 @@ export const ServiceRequestPageView = ({
           </h1>
           <p className="mt-2 text-[13px] leading-7 text-muted-foreground">
             {hasTarget
-              ? "خدمات‌دهنده به‌زودی پیشنهاد قیمت ارسال می‌کند."
+              ? lockedProviderName
+                ? `فقط «${lockedProviderName}» این درخواست را می‌بیند و پیشنهاد قیمت می‌فرستد.`
+                : "خدمات‌دهنده انتخاب‌شده به‌زودی پیشنهاد قیمت ارسال می‌کند."
               : "ارائه‌دهندگان این دسته درخواست شما را می‌بینند و پیشنهاد می‌فرستند."}
           </p>
 
@@ -313,7 +341,9 @@ export const ServiceRequestPageView = ({
         title={`درخواست ${config.shortLabelFa}`}
         subtitle={
           hasTarget
-            ? "ارسال به خدمات‌دهنده انتخاب‌شده"
+            ? lockedProviderName
+              ? `فقط برای «${lockedProviderName}»`
+              : "ارسال به خدمات‌دهنده انتخاب‌شده"
             : "انتشار برای ارائه‌دهندگان این دسته"
         }
         onBack={goBack}
@@ -326,6 +356,10 @@ export const ServiceRequestPageView = ({
             onSubmit={onSubmit}
             className="space-y-8"
           >
+            {hasTarget ? (
+              <ServiceRequestLockBanner providerName={lockedProviderName} />
+            ) : null}
+
             <section className="space-y-4">
               <h3 className="flex items-center gap-1.5 text-[15px] font-bold text-foreground">
                 <FileText className="size-4 text-emerald-600" aria-hidden />
@@ -491,7 +525,9 @@ export const ServiceRequestPageView = ({
                     محل انجام کار <RequiredMark />
                   </h3>
                   <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
-                    محل کار را روی نقشه مشخص کنید.
+                    {prefilledFromMap
+                      ? "موقعیت مزرعه از نقشه پر شده است — در صورت نیاز می‌توانید تغییر دهید."
+                      : "محل کار / مزرعه را روی نقشه مشخص کنید."}
                   </p>
                 </div>
                 <ProductMapPicker

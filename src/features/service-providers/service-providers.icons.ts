@@ -11,4 +11,7 @@ export const APPLY_DRONE_ICON = "/icons/apply-drone.webp";
 export const APPLY_COMBINE_ICON = "/icons/apply-combine.webp";
 export const APPLY_LAB_ICON = "/icons/apply-lab.webp";
 
-export const SERVICE_DRONE_MAP_ICON = "/icons/drone.webp";
+/** Map marker artwork (`map-lab2.webp` kept as alternate). */
+export const SERVICE_DRONE_MAP_ICON = "/icons/map-drone.webp";
+export const SERVICE_COMBINE_MAP_ICON = "/icons/map-combine.webp";
+export const SERVICE_LAB_MAP_ICON = "/icons/map-lab1.webp";

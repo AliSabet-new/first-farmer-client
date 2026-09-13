@@ -153,6 +153,8 @@ export const ApplyCategorySheet = ({
   const hubOptions = step ? HUB_KIND_OPTIONS[step] : null;
   const sheetTitle = hubMeta?.title ?? title ?? "تأمین";
   const sheetDescription = hubMeta?.description ?? description;
+  const horizontalCompact =
+    step === "apply-service-category" || step === "apply-kind";
 
   const closeAndGo = (href: string, requiresAuth = true) => {
     onOpenChange(false);
@@ -163,6 +165,10 @@ export const ApplyCategorySheet = ({
     navigateToProtectedRoute(href);
   };
 
+  const optionsGridClass = horizontalCompact
+    ? "flex flex-row gap-2"
+    : "grid grid-cols-2 gap-3";
+
   return (
     <BottomActionSheet
       open={open}
@@ -171,13 +177,14 @@ export const ApplyCategorySheet = ({
       description={sheetDescription}
     >
       {hubOptions ? (
-        <div className="grid grid-cols-2 gap-3">
+        <div className={optionsGridClass}>
           {hubOptions.map((option) => (
             <HubActionTile
               key={option.id}
               title={option.title}
               description={option.description}
               iconSrc={option.iconSrc}
+              variant={horizontalCompact ? "compact" : "default"}
               disabled={resolveDisabled(isComingSoonService(option.href))}
               onClick={() => {
                 if (resolveDisabled(isComingSoonService(option.href))) return;
@@ -191,7 +198,7 @@ export const ApplyCategorySheet = ({
           درخواستی برای ثبت باقی نمانده است.
         </p>
       ) : (
-        <div className="grid grid-cols-2 gap-3">
+        <div className={optionsGridClass}>
           {options.map((option) => {
             const label =
               option.title ??
@@ -205,6 +212,7 @@ export const ApplyCategorySheet = ({
                 title={label ?? ""}
                 description={option.subtitle}
                 iconSrc={option.iconSrc ?? APPLY_SUPPLIER_ICON}
+                variant={horizontalCompact ? "compact" : "default"}
                 href={option.href}
                 onNavigate={() => onOpenChange(false)}
               />

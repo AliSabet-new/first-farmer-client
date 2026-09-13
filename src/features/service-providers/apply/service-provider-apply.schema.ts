@@ -211,6 +211,11 @@ export const SERVICE_PROVIDER_APPLY_STEP_FIELDS: Record<
   media: [],
 };
 
+export const getServiceProviderApplyStepFields = (
+  stepId: ServiceProviderApplyStepId,
+): (keyof ServiceProviderApplyFormValues)[] =>
+  stepId === "review" ? [] : SERVICE_PROVIDER_APPLY_STEP_FIELDS[stepId];
+
 const isPhoneReady = (phone: string | undefined) => isValidIranPhone(phone ?? "");
 
 const hasServiceCoverage = (values: ServiceProviderApplyFormValues) =>

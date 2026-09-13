@@ -3,6 +3,15 @@
  * Adding a category later = append here + tile + routes (no new drawer architecture).
  */
 
+import {
+  SERVICE_COMBINE_ICON,
+  SERVICE_COMBINE_MAP_ICON,
+  SERVICE_DRONE_ICON,
+  SERVICE_DRONE_MAP_ICON,
+  SERVICE_LAB_ICON,
+  SERVICE_LAB_MAP_ICON,
+} from "@/features/service-providers/service-providers.icons";
+
 export const CLIENT_SERVICE_CATEGORIES_PHASE0 = [
   "DRONE",
   "COMBINE",
@@ -31,8 +40,14 @@ export type ClientServiceCategoryConfig = {
   listHref: string;
   mapHref: string;
   mapBadgeFa: string;
+  /** Short line under the title in apply drawers. */
+  applyTaglineFa: string;
+  /** Short line under the title when browsing services. */
+  browseTaglineFa: string;
   specialtySchemaId: string;
   iconSrc: string;
+  /** Artwork for browse-map markers (map-drone / map-combine; lab TBD). */
+  mapIconSrc: string;
   enabled: true;
 };
 
@@ -54,8 +69,11 @@ export const SERVICE_CATEGORY_CONFIG: Record<
     listHref: "/services/drone",
     mapHref: "/services/drone/map",
     mapBadgeFa: "نقشه زنده",
+    applyTaglineFa: "سم‌پاشی و پایش هوایی مزارع",
+    browseTaglineFa: "پهپادهای آماده نزدیک شما",
     specialtySchemaId: "drone_v1",
-    iconSrc: "/icons/drone.webp",
+    iconSrc: SERVICE_DRONE_ICON,
+    mapIconSrc: SERVICE_DRONE_MAP_ICON,
     enabled: true,
   },
   COMBINE: {
@@ -72,8 +90,11 @@ export const SERVICE_CATEGORY_CONFIG: Record<
     listHref: "/services/combine",
     mapHref: "/services/combine/map",
     mapBadgeFa: "نقشه زنده",
+    applyTaglineFa: "برداشت مکانیزه گندم و غلات",
+    browseTaglineFa: "کمباین آماده خدمت در منطقه شما",
     specialtySchemaId: "combine_v1",
-    iconSrc: "/icons/combine.webp",
+    iconSrc: SERVICE_COMBINE_ICON,
+    mapIconSrc: SERVICE_COMBINE_MAP_ICON,
     enabled: true,
   },
   LAB: {
@@ -90,8 +111,11 @@ export const SERVICE_CATEGORY_CONFIG: Record<
     listHref: "/services/lab",
     mapHref: "/services/lab/map",
     mapBadgeFa: "نقشه مراکز",
+    applyTaglineFa: "آزمایش خاک، آب و گیاه",
+    browseTaglineFa: "مراکز آزمایشگاهی کشاورزی",
     specialtySchemaId: "lab_v1",
-    iconSrc: "/icons/lab.webp",
+    iconSrc: SERVICE_LAB_ICON,
+    mapIconSrc: SERVICE_LAB_MAP_ICON,
     enabled: true,
   },
 };

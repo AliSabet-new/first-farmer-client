@@ -108,7 +108,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   },
   {
     id: "service-drone",
-    title: "پهپاد",
+    title: "خدمات پهپادی",
     href: "/services/drone/map",
     iconKey: "equipmentDrone",
     badgeLabel: "به زودی",
@@ -116,7 +116,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   },
   {
     id: "service-combine",
-    title: "کمباین",
+    title: "خدمات کمباین",
     href: "/services/combine/map",
     iconKey: "equipmentCombine",
     badgeLabel: "به زودی",
@@ -124,7 +124,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   },
   {
     id: "service-lab",
-    title: "آزمایشگاه",
+    title: "خدمات آزمایشگاهی",
     href: "/services/lab",
     iconKey: "equipmentLab",
     badgeLabel: "به زودی",
