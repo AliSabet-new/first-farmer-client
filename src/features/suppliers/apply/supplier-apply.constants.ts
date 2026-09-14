@@ -658,14 +658,9 @@ export const SUPPLIER_SPECIALTY_FIELDS: Partial<
   TRADER: [
     { key: "minOrder", label: "حداقل سفارش", placeholder: "مثلاً ۱ تن" },
     {
-      key: "settlementMethod",
-      label: "روش تسویه",
-      placeholder: "نقدی / چک / ...",
-    },
-    {
-      key: "longTermContract",
-      label: "امکان قرارداد بلندمدت",
-      placeholder: "بله / خیر / شرایط",
+      key: "supplyCapacity",
+      label: "ظرفیت تأمین",
+      placeholder: "مثلاً ۵۰ تن در ماه",
     },
   ],
   WHOLESALE: [
@@ -673,12 +668,7 @@ export const SUPPLIER_SPECIALTY_FIELDS: Partial<
     {
       key: "creditSale",
       label: "امکان فروش اعتباری",
-      placeholder: "بله / خیر / شرایط",
-    },
-    {
-      key: "cooperationTerms",
-      label: "شرایط همکاری",
-      placeholder: "شرایط همکاری با خریداران",
+      placeholder: "بله / خیر",
     },
   ],
   TRADING_COMPANY: [

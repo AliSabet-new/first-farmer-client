@@ -44,7 +44,6 @@ import {
   buildPrefillByRole,
   buildPrefillShared,
   clearSpecialtyDraft,
-  computeSpecialtyCompletion,
   readSpecialtyDraft,
   type SharedSpecialtyState,
 } from "@/features/trust/supplier-specialty-form.shared";
@@ -53,13 +52,53 @@ import { TRUST_LEVEL, TRUST_LEVEL_LABELS } from "@/features/trust/trust.types";
 import { Z_INDEX } from "@/constants";
 import { nationalIdLiveMessage } from "@/lib/iran-national-id";
 import { cn } from "@/lib/utils";
+import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
+import {
+  buildCategorySlugLabelMap,
+  formatCatalogSlugLabels,
+} from "@/features/businesses/utils/catalog-slug-label.utils";
+import {
+  PRODUCT_ACTIVITY_CATEGORY_LABELS,
+} from "@/features/suppliers/apply/supplier-apply.constants";
 
-const STAGE2_STEPS = [
+type Stage2StepId = "specialty" | "identity" | "documents" | "review";
+
+type Stage2Step = { id: Stage2StepId; label: string };
+
+const STAGE2_STEPS: Stage2Step[] = [
   { id: "specialty", label: "اطلاعات تخصصی" },
   { id: "identity", label: "احراز هویت" },
   { id: "documents", label: "مدارک" },
   { id: "review", label: "بازبینی" },
-] as const;
+];
+
+const formatFieldDisplay = (
+  field: SpecialtyFormStep["fields"][number],
+  value: unknown,
+): string | null => {
+  if (value == null || value === "") return null;
+  if (Array.isArray(value)) {
+    const labels = value
+      .map((item) => {
+        if (typeof item !== "string") return null;
+        const fromOptions = field.options?.find((option) => option.value === item)?.label;
+        return (
+          fromOptions ??
+          PRODUCT_ACTIVITY_CATEGORY_LABELS[
+            item as keyof typeof PRODUCT_ACTIVITY_CATEGORY_LABELS
+          ] ??
+          item
+        );
+      })
+      .filter((item): item is string => Boolean(item));
+    return labels.length > 0 ? labels.join("، ") : null;
+  }
+  if (typeof value === "number") return value.toLocaleString("fa-IR");
+  const text = String(value).trim();
+  if (!text) return null;
+  const fromOptions = field.options?.find((option) => option.value === text)?.label;
+  return fromOptions ?? text;
+};
 
 const SectionCard = ({
   title,
@@ -119,6 +158,14 @@ export const SupplierStage2CompletePageView = ({
     kind,
   );
 
+  const { data: productCategoryTree = [] } = useProductCategories("OWNER_PRODUCT", {
+    enabled: kind === "PRODUCT",
+  });
+  const productLabelMap = useMemo(
+    () => buildCategorySlugLabelMap(productCategoryTree),
+    [productCategoryTree],
+  );
+
   const { stepIndex, currentStep, goToPreviousStep, goToNextStep } =
     useListingFormWizardStep(STAGE2_STEPS, { onExit: exit });
 
@@ -157,23 +204,45 @@ export const SupplierStage2CompletePageView = ({
   const fatherNameOk = fatherName.trim().length >= 2;
   const identityReady =
     !nationalIdError && nationalId.trim().length === 10 && fatherNameOk;
-  const hasDocuments = documents.some(
-    (item) => item.source === "new" || item.source === "existing",
-  );
 
   const canProceed =
-    currentStep.id === "specialty"
-      ? true
-      : currentStep.id === "identity"
-        ? identityReady
-        : currentStep.id === "documents" || currentStep.id === "review"
-          ? hasDocuments
-          : true;
+    currentStep.id === "identity" ? identityReady : true;
 
-  const specialtyCompletion = useMemo(
-    () => computeSpecialtyCompletion(shared, byRole, roleSteps),
-    [shared, byRole, roleSteps],
+  const productLabels = useMemo(() => {
+    const raw =
+      shared.mainProducts.length > 0
+        ? shared.mainProducts
+        : (child?.interestTags ?? []);
+    return formatCatalogSlugLabels(raw, {
+      limit: 20,
+      labels: productLabelMap,
+    });
+  }, [shared.mainProducts, child?.interestTags, productLabelMap]);
+
+  const activityLabels = useMemo(
+    () =>
+      formatCatalogSlugLabels(child?.activityCategories, {
+        limit: 12,
+        labels: productLabelMap,
+      }),
+    [child?.activityCategories, productLabelMap],
   );
+
+  const reviewRoleRows = useMemo(() => {
+    const rows: Array<{ label: string; value: string }> = [];
+    for (const step of roleSteps) {
+      if (!step.role) continue;
+      for (const field of step.fields) {
+        const display = formatFieldDisplay(
+          field,
+          byRole[step.role]?.[field.key],
+        );
+        if (!display) continue;
+        rows.push({ label: field.label, value: display });
+      }
+    }
+    return rows;
+  }, [roleSteps, byRole]);
 
   const setRoleField = (role: string, key: string, value: unknown) => {
     setByRoleOverride((prev) => {
@@ -198,7 +267,7 @@ export const SupplierStage2CompletePageView = ({
   };
 
   const handleSubmit = () => {
-    if (!identityReady || !hasDocuments || isPending) return;
+    if (!identityReady || isPending) return;
     const newDocs = documents
       .filter(
         (item): item is Extract<DocumentItem, { source: "new" }> =>
@@ -345,22 +414,6 @@ export const SupplierStage2CompletePageView = ({
                       با تکمیل اطلاعات تخصصی، نشان «تأمین‌کننده تأییدشده» دریافت
                       کنید و در نتایج جستجو بالاتر دیده شوید.
                     </p>
-                    <div className="mt-3">
-                      <div className="mb-1.5 flex items-center justify-between text-[11px]">
-                        <span className="font-medium text-emerald-800">
-                          پیشرفت تکمیل
-                        </span>
-                        <span className="font-bold tabular-nums text-emerald-700">
-                          {specialtyCompletion.toLocaleString("fa-IR")}٪
-                        </span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-emerald-100">
-                        <div
-                          className="h-full rounded-full bg-linear-to-l from-emerald-500 to-emerald-600 transition-all duration-500"
-                          style={{ width: `${specialtyCompletion}%` }}
-                        />
-                      </div>
-                    </div>
                   </div>
                 </div>
               </div>
@@ -498,7 +551,7 @@ export const SupplierStage2CompletePageView = ({
 
           {currentStep.id === "documents" ? (
             <SectionCard
-              title="مدارک و مستندات"
+              title="مدارک و مستندات (اختیاری)"
               description="در صورت تمایل، مدارک، مجوزها یا گواهی‌های مرتبط با فعالیت خود را بارگذاری کنید. هیچ مدرکی اجباری نیست."
               icon={<FileText className="size-4" />}
             >
@@ -524,12 +577,6 @@ export const SupplierStage2CompletePageView = ({
             >
               <ul className="space-y-3 text-[13px] leading-6">
                 <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
-                  <span className="text-muted-foreground">پیشرفت تخصصی</span>
-                  <span className="font-semibold tabular-nums">
-                    {specialtyCompletion.toLocaleString("fa-IR")}٪
-                  </span>
-                </li>
-                <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
                   <span className="text-muted-foreground">زمینه فعالیت</span>
                   <span className="text-left font-semibold">
                     {roleSteps
@@ -537,17 +584,17 @@ export const SupplierStage2CompletePageView = ({
                       .join("، ") || "—"}
                   </span>
                 </li>
-                {shared.about.trim() ? (
+                {activityLabels.length > 0 ? (
                   <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
                     <span className="shrink-0 text-muted-foreground">
-                      معرفی
+                      حوزه فعالیت
                     </span>
-                    <span className="line-clamp-2 text-left font-medium">
-                      {shared.about}
+                    <span className="text-left font-semibold">
+                      {activityLabels.join("، ")}
                     </span>
                   </li>
                 ) : null}
-                {shared.mainProducts.length > 0 ? (
+                {productLabels.length > 0 ? (
                   <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
                     <span className="shrink-0 text-muted-foreground">
                       {kind === "EQUIPMENT"
@@ -557,10 +604,21 @@ export const SupplierStage2CompletePageView = ({
                           : "محصولات"}
                     </span>
                     <span className="text-left font-semibold">
-                      {shared.mainProducts.join("، ")}
+                      {productLabels.join("، ")}
                     </span>
                   </li>
                 ) : null}
+                {reviewRoleRows.map((row) => (
+                  <li
+                    key={`${row.label}-${row.value}`}
+                    className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5"
+                  >
+                    <span className="shrink-0 text-muted-foreground">
+                      {row.label}
+                    </span>
+                    <span className="text-left font-semibold">{row.value}</span>
+                  </li>
+                ))}
                 <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
                   <span className="text-muted-foreground">کد ملی</span>
                   <span className="font-semibold" dir="ltr">

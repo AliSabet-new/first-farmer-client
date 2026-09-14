@@ -51,9 +51,7 @@ export const GreenVerifySheet = ({
 
   const nationalIdDigits = nationalId.replace(/\D/g, "").slice(0, 10);
   const canSend =
-    Boolean(fatherName.trim().length >= 2) &&
-    nationalIdDigits.length === 10 &&
-    documents.length > 0;
+    Boolean(fatherName.trim().length >= 2) && nationalIdDigits.length === 10;
 
   const statusHint = useMemo(() => {
     if (level >= TRUST_LEVEL.VERIFIED) return "نشان سبز تأییدشده فعال است.";
@@ -159,7 +157,9 @@ export const GreenVerifySheet = ({
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[12px] font-semibold">مدارک</label>
+                    <label className="text-[12px] font-semibold">
+                      مدارک (اختیاری)
+                    </label>
                     <p className="text-[11px] text-muted-foreground">
                       تصویر کارت ملی، جواز کسب یا مدارک مشابه (حداکثر ۱۰ فایل)
                     </p>

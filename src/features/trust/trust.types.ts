@@ -103,11 +103,14 @@ export type SpecialtyFormStep = {
   };
 };
 
+export type DocumentsPolicy = "none" | "optional" | "required";
+
 export type SpecialtyFormBlueprint = {
   version: number;
   title: string;
   subtitle: string;
   roles: string[];
+  documentsPolicy?: DocumentsPolicy;
   steps: SpecialtyFormStep[];
   submit: { method: string; pathHint: string; contentType: string };
 };

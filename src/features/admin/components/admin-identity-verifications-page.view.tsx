@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Image } from "@/components/app-image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
-import { Check, ExternalLink, FileText, Loader2, Shield, BadgeCheck, X } from "lucide-react";
+import { Check, ExternalLink, FileText, Loader2, Shield, BadgeCheck, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { DataTable } from "@/components/table";
@@ -224,6 +224,13 @@ export const AdminSupplierTrustPage = () => {
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
   const [rejectReason, setRejectReason] = useState("");
   const [rejectReasonError, setRejectReasonError] = useState<string | null>(null);
+  const [shahkarResult, setShahkarResult] = useState<{
+    matched: boolean;
+    nationalId: string;
+    mobile: string;
+    checkedAt: string;
+    label: string;
+  } | null>(null);
 
   useEffect(() => {
     setPageIndex(0);
@@ -255,6 +262,7 @@ export const AdminSupplierTrustPage = () => {
   useEffect(() => {
     setRejectReason("");
     setRejectReasonError(null);
+    setShahkarResult(null);
   }, [recordId]);
 
   const reviewMutation = useMutation({
@@ -274,6 +282,31 @@ export const AdminSupplierTrustPage = () => {
       );
       await queryClient.invalidateQueries({ queryKey: ["admin", RESOURCE] });
       close();
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const shahkarMutation = useMutation({
+    mutationFn: async () => {
+      const response = await adminApi.post<
+        {
+          matched: boolean;
+          nationalId: string;
+          mobile: string;
+          checkedAt: string;
+          label: string;
+        },
+        Record<string, never>
+      >(`${RESOURCE}/${recordId}/shahkar-check`, {});
+      return response.data;
+    },
+    onSuccess: (data) => {
+      setShahkarResult(data);
+      if (data.matched) {
+        toast.success(data.label);
+      } else {
+        toast.error(data.label);
+      }
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -472,6 +505,64 @@ export const AdminSupplierTrustPage = () => {
             <InfoRow label="مالک" value={detail.userName || `کاربر #${detail.userId}`} />
             <InfoRow label="تماس" value={detail.userPhone || "—"} />
             {detail.nationalId ? <InfoRow label="کد ملی" value={detail.nationalId} /> : null}
+
+            <div className="space-y-2 rounded-xl border border-border bg-muted/20 p-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold">استعلام شاهکار (زحل)</p>
+                  <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
+                    تطابق کد ملی ثبت‌شده با شماره موبایل حساب کاربری
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={
+                    shahkarMutation.isPending ||
+                    !detail.nationalId ||
+                    !detail.userPhone
+                  }
+                  onClick={() => shahkarMutation.mutate()}
+                >
+                  {shahkarMutation.isPending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <ShieldCheck className="size-4" />
+                  )}
+                  بررسی تطابق
+                </Button>
+              </div>
+              {!detail.nationalId || !detail.userPhone ? (
+                <p className="text-[12px] text-amber-800">
+                  برای استعلام، هم کد ملی و هم شماره موبایل لازم است.
+                </p>
+              ) : null}
+              {shahkarResult ? (
+                <div
+                  className={cn(
+                    "rounded-lg border px-3 py-2.5 text-[13px] leading-6",
+                    shahkarResult.matched
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-950"
+                      : "border-rose-200 bg-rose-50 text-rose-950",
+                  )}
+                >
+                  <p className="flex items-center gap-1.5 font-semibold">
+                    {shahkarResult.matched ? (
+                      <Check className="size-4" />
+                    ) : (
+                      <X className="size-4" />
+                    )}
+                    {shahkarResult.matched ? "مطابقت دارد (true)" : "مطابقت ندارد (false)"}
+                  </p>
+                  <p className="mt-1 text-[12px] opacity-90">{shahkarResult.label}</p>
+                  <p className="mt-1 font-mono text-[11px] opacity-80" dir="ltr">
+                    {shahkarResult.nationalId} · {shahkarResult.mobile}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+
             <InfoRow
               label="سطح فعلی"
               value={
@@ -520,7 +611,15 @@ export const AdminSupplierTrustPage = () => {
                   ))}
                 </div>
               </div>
-            ) : null}
+            ) : (
+              <div className="rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-3 text-[13px] leading-6 text-sky-950">
+                <p className="font-medium">احراز فقط با کد ملی</p>
+                <p className="mt-1 text-[12px] text-sky-900/80">
+                  این درخواست بدون مدرک فعالیت ارسال شده است. برای تأیید، اطلاعات
+                  هویتی و پروفایل تخصصی را بررسی کنید.
+                </p>
+              </div>
+            )}
 
             {detail ? (
               <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">

@@ -1,5 +1,6 @@
 "use client";
 
+import { ChipSearchMultiSelect } from "@/components/chip-search-multi-select";
 import { TagChipInput } from "@/components/tag-chip-input";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -51,6 +52,25 @@ export const SpecialtyFieldControl = ({
           onChange(raw === "" ? undefined : Number(raw));
         }}
       />
+    );
+  }
+  if (field.type === "multi_select" && (field.options?.length ?? 0) > 0) {
+    const options = (field.options ?? []).map((option) => ({
+      id: option.value,
+      label: option.label,
+    }));
+    const labelById = new Map(options.map((option) => [option.id, option.label]));
+    return (
+      <div className="mt-1.5">
+        <ChipSearchMultiSelect
+          placeholder={field.placeholder || "انتخاب کنید"}
+          options={options}
+          value={asStringArray(value)}
+          onChange={onChange}
+          disabled={disabled}
+          resolveLabel={(id) => labelById.get(id) ?? id}
+        />
+      </div>
     );
   }
   if (field.type === "tags" || field.type === "multi_select") {
