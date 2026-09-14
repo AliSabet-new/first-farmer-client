@@ -58,6 +58,7 @@ import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useSupplierProductVisibility } from "@/features/supplier-products/api/use-supplier-product-visibility.api";
 import { SupplierListingDeleteDialog } from "@/features/supplier-products/components/supplier-listing-delete-dialog.view";
 import { SupplierProfileCompletionPanel } from "@/features/trust/components/supplier-profile-completion-panel.view";
+import { TRUST_LEVEL } from "@/features/trust/trust.types";
 import { BusinessIncomingRequestsSection } from "@/features/marketplace/business-incoming-requests-section.view";
 import { BusinessIncomingInquiriesSection } from "@/features/marketplace/business-incoming-inquiries-section.view";
 import { BusinessIncomingOrdersSection } from "@/features/marketplace/business-incoming-orders-section.view";
@@ -158,8 +159,10 @@ export const ProfileBusinessManagePageView = ({
     Boolean(shell) && shell?.status === "ACTIVE" && kindReady;
   // Tab bodies fetch their own data; prefetch counts + catalog listings for tab badges.
   const listingsQuery = useMyListings(kind ?? "PRODUCT", kindReady);
+  const supplierVerified =
+    (shell?.trustLevel ?? TRUST_LEVEL.BASE) >= TRUST_LEVEL.VERIFIED;
   const incomingRfpQuery = useIncomingMarketplaceRequests(
-    kindReady,
+    kindReady && supplierVerified,
     "PRODUCT",
     kind ?? "PRODUCT",
   );
@@ -177,10 +180,12 @@ export const ProfileBusinessManagePageView = ({
     listingsQuery.data?.total ?? listingsQuery.data?.items?.length ?? 0;
   const tabCounts = useMemo(
     () => ({
-      requests: filterIncomingSupplierRfpItems(
-        incomingRfpQuery.data?.items ?? [],
-        profile?.id,
-      ).length,
+      requests: supplierVerified
+        ? filterIncomingSupplierRfpItems(
+            incomingRfpQuery.data?.items ?? [],
+            profile?.id,
+          ).length
+        : 0,
       inquiries:
         incomingInquiriesQuery.data?.total ??
         incomingInquiriesQuery.data?.items?.length ??
@@ -195,6 +200,7 @@ export const ProfileBusinessManagePageView = ({
       incomingRfpQuery.data?.items,
       profile?.id,
       supplierOrdersQuery.total,
+      supplierVerified,
     ],
   );
 
@@ -442,6 +448,7 @@ export const ProfileBusinessManagePageView = ({
           isActive ? (
             <BusinessIncomingRequestsSection
               kind={kind}
+              businessId={shell.id}
               enabled={isActive}
               hideHeading
             />

@@ -72,6 +72,7 @@ import {
 } from "@/features/service-providers/service-category.registry";
 import {
   PROFILE_SERVICE_PATH,
+  serviceEditPath,
   serviceManagePath,
 } from "@/features/service-providers/service-providers.routes";
 import { profileRequestsPath } from "@/features/marketplace/marketplace-urls.utils";
@@ -319,7 +320,9 @@ export const ServiceJobDetailPageView = ({
     return quoteProfileId === myServiceProfileId;
   });
 
-  const canQuote =
+  const serviceVerified =
+    (hub?.service?.trustLevel ?? 1) >= 2;
+  const providerQuoteEligible =
     !isOwner &&
     serviceActive &&
     (request.status === "OPEN" || request.status === "QUOTED") &&
@@ -329,6 +332,13 @@ export const ServiceJobDetailPageView = ({
     (hub?.service?.categories == null ||
       !Array.isArray(hub.service.categories) ||
       hub.service.categories.includes(request.category as never));
+  const canQuote =
+    providerQuoteEligible && (isTargeted || serviceVerified);
+  const needsVerificationToQuote =
+    providerQuoteEligible && !isTargeted && !serviceVerified;
+  const serviceVerifyHref = isServiceCategoryPhase0(request.category)
+    ? serviceEditPath(request.category)
+    : "/profile/service/edit";
   const needsScheduling = isServiceCategoryPhase0(request.category)
     ? SERVICE_CATEGORY_CONFIG[request.category].needsScheduling
     : true;
@@ -729,6 +739,25 @@ export const ServiceJobDetailPageView = ({
             )}
           </section>
         )}
+
+        {needsVerificationToQuote ? (
+          <section className="space-y-3 rounded-2xl border border-emerald-100 bg-emerald-50/80 p-4 shadow-sm">
+            <p className="text-[13px] font-bold text-emerald-950">
+              احراز هویت برای پیشنهاد روی درخواست عمومی
+            </p>
+            <p className="text-[12px] leading-6 text-emerald-900/90">
+              درخواست‌های مستقیم به شما بدون احراز هم قابل پاسخ است. برای
+              درخواست‌های عمومی منطقه، ابتدا نشان «خدمات‌دهنده تأییدشده» لازم
+              است.
+            </p>
+            <Button
+              asChild
+              className="h-auto w-full rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-700"
+            >
+              <Link href={serviceVerifyHref}>تکمیل پروفایل برای احراز</Link>
+            </Button>
+          </section>
+        ) : null}
 
         {canQuote ? (
           <section className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">

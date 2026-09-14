@@ -16,9 +16,13 @@ import { buildRequestDetailHref } from "@/features/marketplace/marketplace-urls.
 import { filterIncomingSupplierRfpItems, getSupplyRemainingQuantity } from "@/features/marketplace/marketplace-request.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { buildBusinessManageHref } from "@/features/businesses/business-kind";
+import { useSupplierTrustSummary } from "@/features/trust/api/use-supplier-trust.api";
+import { VerifyToAccessRequestsGate } from "@/features/trust/components/verify-to-access-requests-gate.view";
+import { TRUST_LEVEL } from "@/features/trust/trust.types";
 
 type BusinessIncomingRequestsSectionProps = {
   kind: BusinessKind;
+  businessId?: number;
   enabled?: boolean;
   hideHeading?: boolean;
 };
@@ -38,17 +42,29 @@ const promoScore = (
 
 export const BusinessIncomingRequestsSection = ({
   kind,
+  businessId: businessIdProp,
   enabled = true,
   hideHeading = false,
 }: BusinessIncomingRequestsSectionProps) => {
   const router = useRouter();
   const { data: profile } = useProfile();
   const { data: businesses = [] } = useMyBusinesses();
+  const businessId =
+    businessIdProp ?? businesses.find((b) => b.status === "ACTIVE")?.id ?? 0;
+  const { data: trust, isLoading: trustLoading } = useSupplierTrustSummary(
+    businessId,
+    { enabled: enabled && businessId > 0, kind },
+  );
+  const isVerified =
+    (trust?.trustLevel ?? TRUST_LEVEL.BASE) >= TRUST_LEVEL.VERIFIED;
   const incomingQuery = useIncomingMarketplaceRequests(
-    enabled,
+    enabled && isVerified,
     "PRODUCT",
     kind,
   );
+  const requiresVerification =
+    incomingQuery.data?.requiresVerification ||
+    (!trustLoading && !isVerified);
 
   const [proposalSheet, setProposalSheet] = useState<{
     requestId: number;
@@ -74,7 +90,10 @@ export const BusinessIncomingRequestsSection = ({
 
   const displayItems = items;
   const quota = incomingQuery.data?.quota;
-  const businessId = businesses.find((b) => b.status === "ACTIVE")?.id;
+  const completeHref =
+    businessId > 0
+      ? `/profile/business/${businessId}/complete?kind=${kind}`
+      : "/profile/business";
 
   const requestHref = (requestId: number) =>
     buildRequestDetailHref(requestId, {
@@ -98,11 +117,23 @@ export const BusinessIncomingRequestsSection = ({
         </div>
       )}
 
-      {kind === "PRODUCT" && quota?.enforceQuota ? (
+      {requiresVerification ? (
+        <VerifyToAccessRequestsGate
+          variant="supplier"
+          verifyHref={completeHref}
+          trustLevel={trust?.trustLevel}
+          reviewStatus={trust?.specialtyReviewStatus}
+          rejectReason={trust?.specialtyRejectReason}
+          isLoading={trustLoading}
+          forceGate
+        />
+      ) : null}
+
+      {!requiresVerification && kind === "PRODUCT" && quota?.enforceQuota ? (
         <div className="mb-3">
           <SupplierRfpCreditsCard
             returnPath={
-              businessId != null
+              businessId > 0
                 ? buildBusinessManageHref(businessId, "PRODUCT")
                 : "/profile/business"
             }
@@ -110,19 +141,19 @@ export const BusinessIncomingRequestsSection = ({
         </div>
       ) : null}
 
-      {quota?.enforceQuota && kind === "PRODUCT" ? (
+      {!requiresVerification && quota?.enforceQuota && kind === "PRODUCT" ? (
         <p className="mb-2.5 px-0.5 text-[11px] text-muted-foreground">
           سهمیه باقی‌مانده:{" "}
           {(quota.totalRemaining ?? 0).toLocaleString("fa-IR")}
         </p>
       ) : null}
 
-      {incomingQuery.isLoading ? (
+      {!requiresVerification && incomingQuery.isLoading ? (
         <div className="space-y-3">
           <Skeleton className="h-48 w-full rounded-3xl" />
           <Skeleton className="h-48 w-full rounded-3xl" />
         </div>
-      ) : incomingQuery.isError ? (
+      ) : !requiresVerification && incomingQuery.isError ? (
         <div className="rounded-3xl border border-rose-100 bg-white px-4 py-8 text-center shadow-sm">
           <span className="mx-auto flex size-10 items-center justify-center rounded-xl bg-rose-50 text-rose-500">
             <ClipboardList className="size-5" />
@@ -141,7 +172,7 @@ export const BusinessIncomingRequestsSection = ({
             تلاش مجدد
           </button>
         </div>
-      ) : displayItems.length === 0 ? (
+      ) : !requiresVerification && displayItems.length === 0 ? (
         <div className="rounded-3xl border border-slate-100 bg-white px-4 py-8 text-center shadow-sm">
           <span className="mx-auto flex size-10 items-center justify-center rounded-xl bg-slate-50 text-slate-400">
             <ClipboardList className="size-5" />
@@ -154,7 +185,7 @@ export const BusinessIncomingRequestsSection = ({
             می‌شود.
           </p>
         </div>
-      ) : (
+      ) : !requiresVerification ? (
         <div className="space-y-3">
           {displayItems.map((request) => (
             <MarketplaceRequestCard
@@ -178,7 +209,7 @@ export const BusinessIncomingRequestsSection = ({
             />
           ))}
         </div>
-      )}
+      ) : null}
 
       {proposalSheet ? (
         <CreateProposalSheet

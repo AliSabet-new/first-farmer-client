@@ -78,6 +78,7 @@ import {
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
+import { TRUST_LEVEL } from "@/features/trust/trust.types";
 import { cn } from "@/lib/utils";
 
 export type RequestDetailPageViewProps = {
@@ -192,7 +193,9 @@ export const RequestDetailPageView = ({
     request.status === "EXPIRED" ||
     (request.status === "OPEN" &&
       isMarketplaceRequestExpired(request.expiresAt ?? request.deadlineAt));
-  const canPropose =
+  const supplierVerified =
+    (hub?.business?.trustLevel ?? TRUST_LEVEL.BASE) >= TRUST_LEVEL.VERIFIED;
+  const supplierEligible =
     !isOwner &&
     request.status === "OPEN" &&
     approvalStatus === "APPROVED" &&
@@ -201,6 +204,14 @@ export const RequestDetailPageView = ({
     supplierBusinesses.length > 0 &&
     !myPendingProposal &&
     !(isPriceInquiry && proposals.length > 0);
+  const canPropose =
+    supplierEligible && (isPriceInquiry || supplierVerified);
+  const needsVerificationToBid =
+    supplierEligible && !isPriceInquiry && !supplierVerified;
+  const verifyHref =
+    hub?.business?.id != null
+      ? `/profile/business/${hub.business.id}/complete?kind=${stack}`
+      : "/profile/business";
 
   const inquiryQuote = isPriceInquiry ? (proposals[0] ?? null) : null;
   const canStartSupplyFromInquiry =
@@ -371,7 +382,9 @@ export const RequestDetailPageView = ({
     <div
       className={cn(
         "mx-auto flex min-h-dvh w-full max-w-md flex-col bg-slate-50",
-        canPropose || canStartSupplyFromInquiry ? "pb-28" : "pb-10",
+        canPropose || needsVerificationToBid || canStartSupplyFromInquiry
+          ? "pb-28"
+          : "pb-10",
       )}
       dir="rtl"
     >
@@ -1058,6 +1071,19 @@ export const RequestDetailPageView = ({
               سقف باقی‌مانده: {remainingLabel}
             </p>
           ) : null}
+        </div>
+      ) : needsVerificationToBid ? (
+        <div className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-md border-t border-emerald-100 bg-emerald-50/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg backdrop-blur-md">
+          <p className="text-center text-[12px] leading-6 text-emerald-950">
+            برای ثبت پیشنهاد روی این درخواست، ابتدا احراز هویت (نشان سبز) لازم
+            است.
+          </p>
+          <Button
+            asChild
+            className="mt-2 h-auto w-full rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-700"
+          >
+            <Link href={verifyHref}>شروع احراز هویت</Link>
+          </Button>
         </div>
       ) : null}
 

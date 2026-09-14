@@ -223,6 +223,7 @@ export const AdminSupplierTrustPage = () => {
   const [kindFilter, setKindFilter] = useState("");
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
   const [rejectReason, setRejectReason] = useState("");
+  const [rejectReasonError, setRejectReasonError] = useState<string | null>(null);
 
   useEffect(() => {
     setPageIndex(0);
@@ -253,6 +254,7 @@ export const AdminSupplierTrustPage = () => {
 
   useEffect(() => {
     setRejectReason("");
+    setRejectReasonError(null);
   }, [recordId]);
 
   const reviewMutation = useMutation({
@@ -275,6 +277,27 @@ export const AdminSupplierTrustPage = () => {
     },
     onError: (error: Error) => toast.error(error.message),
   });
+
+  const submitReview = (
+    status: "APPROVED" | "REJECTED" | "CHANGES_REQUESTED",
+  ) => {
+    if (status === "APPROVED") {
+      reviewMutation.mutate({ status: "APPROVED" });
+      return;
+    }
+    const note = rejectReason.trim();
+    if (note.length < 3) {
+      const message =
+        status === "CHANGES_REQUESTED"
+          ? "توضیح اصلاحات را برای تأمین‌کننده بنویسید (حداقل ۳ کاراکتر)"
+          : "دلیل رد درخواست را برای تأمین‌کننده بنویسید (حداقل ۳ کاراکتر)";
+      setRejectReasonError(message);
+      toast.error(message);
+      return;
+    }
+    setRejectReasonError(null);
+    reviewMutation.mutate({ status, rejectReason: note });
+  };
 
   const setLevelMutation = useMutation({
     mutationFn: async (input: { businessId: number; trustLevel: number }) => {
@@ -326,6 +349,16 @@ export const AdminSupplierTrustPage = () => {
         header: "وضعیت",
         cell: ({ row }) => <AdminApprovalBadge status={row.original.status} />,
       },
+      {
+        id: "rejectReason",
+        header: "توضیح ادمین",
+        cell: ({ row }) => {
+          const reason = row.original.rejectReason?.trim();
+          if (!reason) return "—";
+          if (reason.length <= 48) return reason;
+          return `${reason.slice(0, 48)}…`;
+        },
+      },
       { accessorKey: "userPhone", header: "تماس" },
       {
         accessorKey: "createdAt",
@@ -370,7 +403,7 @@ export const AdminSupplierTrustPage = () => {
     <section className="space-y-4">
       <AdminPageHeader
         title="اعتبارسنجی تأمین‌کنندگان"
-        description="بررسی مدارک برای نشان سبز، و اختصاص نشان طلایی با امتیاز توسط ادمین."
+        description="بررسی مدارک برای نشان سبز؛ نشان طلایی (اولویت نمایش در فهرست) فقط از همین پنل توسط ادمین اختصاص داده می‌شود."
       />
 
       <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
@@ -456,7 +489,25 @@ export const AdminSupplierTrustPage = () => {
 
             {payload ? <SpecialtyPayloadView payload={payload} /> : null}
 
-            {detail.rejectReason ? (
+            {detail.rejectReason &&
+            (detail.status === "REJECTED" ||
+              detail.status === "CHANGES_REQUESTED") ? (
+              <div
+                className={cn(
+                  "rounded-xl border px-3.5 py-3 text-[13px] leading-6",
+                  detail.status === "REJECTED"
+                    ? "border-rose-200 bg-rose-50 text-rose-950"
+                    : "border-orange-200 bg-orange-50 text-orange-950",
+                )}
+              >
+                <p className="mb-1 text-[11px] font-bold">
+                  {detail.status === "REJECTED"
+                    ? "دلیل رد (نمایش داده شده به تأمین‌کننده)"
+                    : "توضیح اصلاحات (نمایش داده شده به تأمین‌کننده)"}
+                </p>
+                <p className="whitespace-pre-wrap">{detail.rejectReason}</p>
+              </div>
+            ) : detail.rejectReason ? (
               <InfoRow label="آخرین توضیح ادمین" value={detail.rejectReason} />
             ) : null}
 
@@ -476,8 +527,8 @@ export const AdminSupplierTrustPage = () => {
                 <div>
                   <p className="text-sm font-semibold">تنظیم سطح اعتبار (ادمین)</p>
                   <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
-                    می‌توانید نشان سبز یا طلایی را اختصاص دهید یا سطح را به حالت بدون نشان برگردانید.
-                    سطح فعلی:{" "}
+                    نشان سبز = تأیید مدارک. نشان طلایی = اولویت بالاتر در فهرست
+                    تأمین‌کنندگان (فعلاً فقط ادمین). سطح فعلی:{" "}
                     <span className="font-semibold text-foreground">
                       {TRUST_LEVEL_LABELS[currentLevel] ?? `سطح ${currentLevel}`}
                     </span>
@@ -524,16 +575,40 @@ export const AdminSupplierTrustPage = () => {
 
             {detail.status === "PENDING" ? (
               <div className="space-y-3 border-t pt-4">
-                <Textarea
-                  placeholder="دلیل رد یا توضیح اصلاحات"
-                  value={rejectReason}
-                  onChange={(e) => setRejectReason(e.target.value)}
-                  rows={2}
-                />
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="supplier-trust-reject-reason"
+                    className="text-[13px] font-semibold text-foreground"
+                  >
+                    دلیل رد / توضیح اصلاحات{" "}
+                    <span className="text-destructive">*</span>
+                  </label>
+                  <p className="text-[11px] leading-5 text-muted-foreground">
+                    این متن در پنل تأمین‌کننده، اعلان و صفحه تکمیل احراز هویت
+                    نمایش داده می‌شود.
+                  </p>
+                  <Textarea
+                    id="supplier-trust-reject-reason"
+                    placeholder="مثلاً: تصویر کارت ملی ناخوانا است — لطفاً با نور کافی دوباره بارگذاری کنید."
+                    value={rejectReason}
+                    onChange={(e) => {
+                      setRejectReason(e.target.value);
+                      if (rejectReasonError) setRejectReasonError(null);
+                    }}
+                    rows={3}
+                    className={cn(
+                      rejectReasonError &&
+                        "border-destructive focus-visible:ring-destructive/30",
+                    )}
+                  />
+                  {rejectReasonError ? (
+                    <p className="text-[12px] text-destructive">{rejectReasonError}</p>
+                  ) : null}
+                </div>
                 <div className="flex flex-col gap-2">
                   <Button
                     className="w-full"
-                    onClick={() => reviewMutation.mutate({ status: "APPROVED" })}
+                    onClick={() => submitReview("APPROVED")}
                     disabled={reviewMutation.isPending}
                   >
                     {reviewMutation.isPending ? (
@@ -549,12 +624,7 @@ export const AdminSupplierTrustPage = () => {
                     <Button
                       variant="outline"
                       className="flex-1"
-                      onClick={() =>
-                        reviewMutation.mutate({
-                          status: "CHANGES_REQUESTED",
-                          rejectReason: rejectReason || "لطفاً اطلاعات را اصلاح کنید",
-                        })
-                      }
+                      onClick={() => submitReview("CHANGES_REQUESTED")}
                       disabled={reviewMutation.isPending}
                     >
                       درخواست اصلاح
@@ -562,12 +632,7 @@ export const AdminSupplierTrustPage = () => {
                     <Button
                       variant="destructive"
                       className="flex-1"
-                      onClick={() =>
-                        reviewMutation.mutate({
-                          status: "REJECTED",
-                          rejectReason: rejectReason || "درخواست رد شد",
-                        })
-                      }
+                      onClick={() => submitReview("REJECTED")}
                       disabled={reviewMutation.isPending}
                     >
                       <X className="size-4" />

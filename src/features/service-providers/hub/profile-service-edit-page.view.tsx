@@ -54,10 +54,9 @@ import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { cn } from "@/lib/utils";
 
-const CATEGORY_PARAMS = CLIENT_SERVICE_CATEGORIES_PHASE0.map((c) => c.id) as [
-  ServiceCategoryPhase0,
-  ...ServiceCategoryPhase0[],
-];
+const CATEGORY_PARAMS = [
+  ...CLIENT_SERVICE_CATEGORIES_PHASE0,
+] as [ServiceCategoryPhase0, ...ServiceCategoryPhase0[]];
 
 const toListingVideo = (
   video: ServiceBusinessHubProfile["media"] extends infer M

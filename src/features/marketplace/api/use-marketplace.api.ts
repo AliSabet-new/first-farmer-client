@@ -182,6 +182,10 @@ export const useIncomingMarketplaceRequests = (
         items: rows,
         total: response.data?.pagination?.total ?? rows.length,
         quota: response.data?.quota ?? null,
+        requiresVerification: Boolean(
+          (response.data as { requiresVerification?: boolean } | undefined)
+            ?.requiresVerification,
+        ),
       };
     },
     staleTime: 30_000,

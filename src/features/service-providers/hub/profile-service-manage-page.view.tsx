@@ -47,6 +47,8 @@ import {
   serviceJobDetailPath,
   serviceManagePath,
 } from "@/features/service-providers/service-providers.routes";
+import { VerifyToAccessRequestsGate } from "@/features/trust/components/verify-to-access-requests-gate.view";
+import { TRUST_LEVEL } from "@/features/trust/trust.types";
 import {
   SERVICE_PRICING_BASIS_LABELS,
   SERVICE_REQUEST_STATUS_LABELS,
@@ -128,6 +130,8 @@ export const ProfileServiceManagePageView = () => {
 
   const config = category ? SERVICE_CATEGORY_CONFIG[category] : null;
   const supportsLivePresence = Boolean(config?.supportsLivePresence);
+  const serviceVerified =
+    (service?.trustLevel ?? TRUST_LEVEL.BASE) >= TRUST_LEVEL.VERIFIED;
 
   const requestsQuery = useServiceJobs("provider", {
     category: category ?? undefined,
@@ -153,12 +157,15 @@ export const ProfileServiceManagePageView = () => {
   const actionableRequests = allRequests.filter((row) =>
     ACTIONABLE_JOB_STATUSES.has(row.status),
   );
+  const directRequests = actionableRequests.filter((row) => isMine(row));
   const activeWork = allRequests.filter(
     (row) => ACTIVE_WORK_STATUSES.has(row.status) && isMine(row),
   );
 
   const tabCounts = {
-    requests: actionableRequests.length,
+    requests: serviceVerified
+      ? actionableRequests.length
+      : directRequests.length + activeWork.length,
     calendar: activeWork.length,
   };
   const isCalendarSection = tab === "calendar" || tab === "location";
@@ -401,14 +408,17 @@ export const ProfileServiceManagePageView = () => {
                 <Skeleton className="h-36 w-full rounded-2xl" />
                 <Skeleton className="h-36 w-full rounded-2xl" />
               </div>
-            ) : activeList.length === 0 && activeWork.length === 0 ? (
-              <EmptyState
-                icon={<Inbox className="size-5" />}
-                title="درخواستی ندارید"
-                subtitle="وقتی کشاورز درخواست خدمت بفرستد، اینجا می‌بینید و پیشنهاد قیمت می‌دهید."
-              />
             ) : (
               <div className="space-y-3">
+                {!serviceVerified ? (
+                  <VerifyToAccessRequestsGate
+                    variant="service"
+                    verifyHref={serviceEditPath(category ?? undefined)}
+                    trustLevel={service?.trustLevel}
+                    forceGate
+                  />
+                ) : null}
+
                 {activeWork.length > 0 ? (
                   <section className="space-y-2">
                     <h3 className="px-0.5 text-[12px] font-bold text-muted-foreground">
@@ -420,14 +430,32 @@ export const ProfileServiceManagePageView = () => {
                     ))}
                   </section>
                 ) : null}
-                {activeList.length > 0 ? (
+
+                {serviceVerified ? (
+                  activeList.length === 0 && activeWork.length === 0 ? (
+                    <EmptyState
+                      icon={<Inbox className="size-5" />}
+                      title="درخواستی ندارید"
+                      subtitle="وقتی کشاورز درخواست خدمت بفرستد، اینجا می‌بینید و پیشنهاد قیمت می‌دهید."
+                    />
+                  ) : activeList.length > 0 ? (
+                    <section className="space-y-2">
+                      {activeWork.length > 0 ? (
+                        <h3 className="px-0.5 text-[12px] font-bold text-muted-foreground">
+                          درخواست‌های باز
+                        </h3>
+                      ) : null}
+                      {activeList.map((request) => (
+                        <JobCard key={request.id} request={request} />
+                      ))}
+                    </section>
+                  ) : null
+                ) : directRequests.length > 0 ? (
                   <section className="space-y-2">
-                    {activeWork.length > 0 ? (
-                      <h3 className="px-0.5 text-[12px] font-bold text-muted-foreground">
-                        درخواست‌های باز
-                      </h3>
-                    ) : null}
-                    {activeList.map((request) => (
+                    <h3 className="px-0.5 text-[12px] font-bold text-muted-foreground">
+                      درخواست‌های مستقیم به شما
+                    </h3>
+                    {directRequests.map((request) => (
                       <JobCard key={request.id} request={request} />
                     ))}
                   </section>

@@ -567,6 +567,11 @@ export type ServiceBusinessHubProfile = BusinessChildProfile & {
   specialtyPayload?: Record<string, unknown>;
   defaultServiceRadiusKm?: number | null;
   trustLevel?: number;
+  contactPhone?: string | null;
+  whatsappPhone?: string | null;
+  websiteUrl?: string | null;
+  instagramUrl?: string | null;
+  telegramUrl?: string | null;
   categoryMeta?: Array<{
     id: string;
     slug: string;

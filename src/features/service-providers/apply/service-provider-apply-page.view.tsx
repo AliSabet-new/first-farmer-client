@@ -244,9 +244,7 @@ export const ServiceProviderApplyPageView = ({
         typeof payload?.coverageNotes === "string"
           ? payload.coverageNotes
           : (existing.coverageNotes ?? ""),
-      presenceSharingEnabled: Boolean(
-        payload?.presenceSharingEnabled ?? existing.presenceSharingEnabled,
-      ),
+      presenceSharingEnabled: Boolean(payload?.presenceSharingEnabled),
       termsAccepted: true,
     });
 

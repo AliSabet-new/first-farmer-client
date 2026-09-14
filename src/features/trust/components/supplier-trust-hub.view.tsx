@@ -49,7 +49,7 @@ export const SupplierTrustHub = ({
   businessId,
   trustLevel: trustLevelProp,
   onOpenSpecialty,
-  onOpenFeatured,
+  onOpenFeatured: _onOpenFeatured,
 }: SupplierTrustHubProps) => {
   const { data, isLoading } = useSupplierTrustSummary(businessId);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -63,7 +63,7 @@ export const SupplierTrustHub = ({
   const onCta = () => {
     if (!next || next.action !== "SUBMIT") return;
     if (next.kind === "SPECIALTY") onOpenSpecialty();
-    if (next.kind === "FEATURED") onOpenFeatured();
+    // Featured / gold is admin-only for now — never open supplier self-serve sheet.
   };
 
   if (isLoading) {
@@ -100,11 +100,11 @@ export const SupplierTrustHub = ({
 
       {level >= TRUST_LEVEL.FEATURED ? (
         <p className="mt-2 text-[12px] text-muted-foreground">بالاترین سطح اعتبار فعال است.</p>
-      ) : next?.action === "WAIT" ? (
+      ) : next?.action === "WAIT" && next.kind !== "FEATURED" ? (
         <p className="mt-2 text-[12px] leading-6 text-amber-800">
           {next.label}. نتیجه از طریق اعلان اعلام می‌شود.
         </p>
-      ) : next?.action === "SUBMIT" ? (
+      ) : next?.action === "SUBMIT" && next.kind === "SPECIALTY" ? (
         <button
           type="button"
           onClick={onCta}
