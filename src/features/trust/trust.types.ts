@@ -180,3 +180,69 @@ export const SUPPLIER_TRUST_STATUS_LABELS: Record<SupplierTrustVerificationStatu
   REJECTED: "رد شده",
   CHANGES_REQUESTED: "نیاز به اصلاح",
 };
+
+export type ServiceTrustVerification = {
+  id: number;
+  serviceProfileId: number;
+  userId: number;
+  status: SupplierTrustVerificationStatus;
+  kind: "SPECIALTY";
+  targetLevel: number;
+  targetLabel?: string | null;
+  nationalId?: string | null;
+  payload?: Record<string, unknown> | null;
+  documents: TrustDocument[];
+  videoPath?: string | null;
+  videoUrl?: string | null;
+  rejectReason?: string | null;
+  reviewedAt?: string | null;
+  reviewedBy?: number | null;
+  createdAt: string;
+  updatedAt?: string;
+  serviceName?: string | null;
+  currentTrustLevel?: number | null;
+  userPhone?: string | null;
+  userName?: string | null;
+};
+
+export type ServiceSpecialtyFormBlueprint = {
+  version: number;
+  domain: "SERVICE_PROVIDER";
+  title: string;
+  subtitle: string;
+  categories: string[];
+  categoryMeta?: Array<{ id: string; labelFa: string }>;
+  steps: SpecialtyFormStep[];
+  submit: { method: string; pathHint: string; contentType: string };
+};
+
+export type ServiceTrustSummary = {
+  trustLevel: number;
+  trustLabel: string;
+  specialtyReviewStatus: string;
+  specialtyRejectReason?: string | null;
+  specialtyCompletedAt?: string | null;
+  domain: "SERVICE_PROVIDER";
+  specialtyForm?: ServiceSpecialtyFormBlueprint;
+  prefill?: {
+    domain?: "SERVICE_PROVIDER";
+    categories?: string[];
+    shared?: Record<string, unknown>;
+  };
+  specialty: ServiceTrustVerification | null;
+  nextStep: { action: "SUBMIT" | "WAIT" | "DONE"; label: string };
+};
+
+export const SERVICE_TRUST_LEVEL_LABELS: Record<number, string> = {
+  1: "خدمات‌دهنده بدون نشان",
+  2: "خدمات‌دهنده تأییدشده",
+};
+
+export const SERVICE_TRUST_LEVEL_BENEFITS: Record<number, string[]> = {
+  1: ["پروفایل عمومی", "بدون نشان اعتبار"],
+  2: [
+    "نشان تأیید",
+    "دسترسی به درخواست‌های خدمات عمومی",
+    "ارسال پیشنهاد و پذیرش کار",
+  ],
+};

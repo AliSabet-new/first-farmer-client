@@ -2,14 +2,10 @@
 
 import { useMemo, useState } from "react";
 import {
-  Ban,
-  Briefcase,
   CalendarDays,
-  CheckCircle2,
   Loader2,
+  Sparkles,
   Trash2,
-  Wrench,
-  X,
 } from "lucide-react";
 
 import {
@@ -27,28 +23,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ServiceAvailabilityCalendar } from "@/features/service-providers/components/service-availability-calendar.view";
 import {
   compareYmd,
   formatJalaliYmdShort,
+  formatSlotWindowDetail,
   isoToJalaliYmd,
-  jalaliDayEndExclusiveIso,
-  jalaliDayStartIso,
   jalaliTodayStartIso,
   slotsTouchingYmd,
   type JalaliYmd,
 } from "@/features/service-providers/components/service-calendar.utils";
 import {
-  useCreateAvailabilitySlot,
-  useDeclareServiceOutage,
   useDeleteAvailabilitySlot,
   useMyServiceAvailabilitySlots,
-  useMyServiceOutages,
-  useResolveServiceOutage,
 } from "@/features/service-providers/api/use-service-manage.api";
-import { useServiceJobs } from "@/features/service-providers/api/use-service-jobs.api";
 import {
   ServiceCalendarJobControlCard,
   jobFromSlot,
@@ -59,8 +48,6 @@ import {
   type ServiceAvailabilitySlot,
 } from "@/features/service-providers/types";
 import { cn } from "@/lib/utils";
-
-type RangeAction = "FREE" | "BLOCKED" | "BOOKED";
 
 /** Date-only labels — no clock times on the private work calendar. */
 const formatDaysOnly = (from?: string | null, to?: string | null) => {
@@ -96,40 +83,22 @@ const isManualBooked = (slot: ServiceAvailabilitySlot) =>
   slot.status === "BOOKED" && slot.bookedByRequestId == null;
 
 const AGENDA_HORIZON_MS = 14 * 86400000;
-const ACTIVE_CALENDAR_STATUSES = new Set([
-  "ACCEPTED",
-  "DELAYED",
-  "IN_PROGRESS",
-]);
+const ACTIVE_CALENDAR_STATUSES = new Set(["ACCEPTED", "IN_PROGRESS"]);
 
 export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) => {
   const slotsQuery = useMyServiceAvailabilitySlots(
     { from: jalaliTodayStartIso(), limit: 366 },
     enabled,
   );
-  const outagesQuery = useMyServiceOutages(enabled);
-  const providerJobsQuery = useServiceJobs("provider", { enabled });
-  const createSlot = useCreateAvailabilitySlot();
   const deleteSlot = useDeleteAvailabilitySlot();
-  const declareOutage = useDeclareServiceOutage();
-  const resolveOutage = useResolveServiceOutage();
 
   const [selectedFrom, setSelectedFrom] = useState<JalaliYmd | null>(null);
   const [selectedTo, setSelectedTo] = useState<JalaliYmd | null>(null);
-  const [outageReason, setOutageReason] = useState("");
-  const [pendingAction, setPendingAction] = useState<RangeAction | null>(null);
-  const [outageDialogOpen, setOutageDialogOpen] = useState(false);
-  const [resolveTarget, setResolveTarget] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ServiceAvailabilitySlot | null>(
     null,
   );
 
   const slots = slotsQuery.data ?? [];
-  const outages = outagesQuery.data ?? [];
-  const activeOutages = useMemo(
-    () => outages.filter((o) => o.status === "ACTIVE"),
-    [outages],
-  );
   const editableSlots = useMemo(
     () =>
       slots.filter(
@@ -174,12 +143,6 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
     [selectedDayJobs],
   );
 
-  const delayedJobs = useMemo(
-    () =>
-      (providerJobsQuery.data ?? []).filter((job) => job.status === "DELAYED"),
-    [providerJobsQuery.data],
-  );
-
   const agendaJobs = useMemo(() => {
     const now = Date.now();
     const horizon = now + AGENDA_HORIZON_MS;
@@ -192,106 +155,34 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
       const start = new Date(slot.startsAt).getTime();
       const end = new Date(slot.endsAt).getTime();
       if (end < now - 86400000) continue;
-      if (start > horizon && job.status !== "DELAYED") continue;
+      if (start > horizon) continue;
       if (!byId.has(job.id)) byId.set(job.id, job);
     }
 
-    for (const job of delayedJobs) {
-      if (byId.has(job.id)) continue;
-      byId.set(job.id, {
-        id: job.id,
-        title: job.title,
-        status: job.status,
-        category: job.category,
-        jobLatitude: job.jobLatitude,
-        jobLongitude: job.jobLongitude,
-        conversationPublicId: job.conversationPublicId,
-        proposedRescheduleFrom: job.proposedRescheduleFrom,
-        proposedRescheduleTo: job.proposedRescheduleTo,
-        windowLabel: formatDaysOnly(job.windowFrom, job.windowTo),
-      });
-    }
-
     return [...byId.values()].sort((a, b) => {
-      const rank = (s: string) =>
-        s === "DELAYED" ? 0 : s === "IN_PROGRESS" ? 1 : 2;
+      const rank = (s: string) => (s === "IN_PROGRESS" ? 0 : 1);
       const d = rank(a.status) - rank(b.status);
       if (d !== 0) return d;
-      return a.title.localeCompare(b.title, "fa");
+      return (a.startsAt ?? "").localeCompare(b.startsAt ?? "");
     });
-  }, [jobSlots, delayedJobs]);
+  }, [jobSlots]);
 
-  const rangeLabel =
-    selectedFrom && selectedTo
-      ? `${formatJalaliYmdShort(selectedFrom)} تا ${formatJalaliYmdShort(selectedTo)}`
-      : selectedFrom
-        ? formatJalaliYmdShort(selectedFrom)
-        : "";
-
-  const impactedJobIds = useMemo(() => {
-    if (!selectedFrom) return [];
+  const rangeLabel = useMemo(() => {
+    if (!selectedFrom) return null;
     const to = selectedTo ?? selectedFrom;
-    const from = new Date(jalaliDayStartIso(selectedFrom)).getTime();
-    const end = new Date(jalaliDayEndExclusiveIso(to)).getTime();
-    const ids = new Set<number>();
-    for (const slot of slots) {
-      if (slot.status !== "BOOKED" || slot.bookedByRequestId == null) continue;
-      const start = new Date(slot.startsAt).getTime();
-      const finish = new Date(slot.endsAt).getTime();
-      if (start < end && finish > from) ids.add(slot.bookedByRequestId);
-    }
-    return [...ids];
-  }, [selectedFrom, selectedTo, slots]);
+    return compareYmd(selectedFrom, to) === 0
+      ? formatJalaliYmdShort(selectedFrom)
+      : `${formatJalaliYmdShort(selectedFrom)} تا ${formatJalaliYmdShort(to)}`;
+  }, [selectedFrom, selectedTo]);
 
   const clearSelection = () => {
     setSelectedFrom(null);
     setSelectedTo(null);
-    setOutageReason("");
-    setPendingAction(null);
   };
 
-  const applyRange = (action: RangeAction) => {
-    if (!selectedFrom) return;
-    const to = selectedTo ?? selectedFrom;
-    setPendingAction(action);
-    createSlot.mutate(
-      {
-        startsAt: jalaliDayStartIso(selectedFrom),
-        endsAt: jalaliDayEndExclusiveIso(to),
-        status: action,
-      },
-      {
-        onSettled: () => setPendingAction(null),
-        onSuccess: clearSelection,
-      },
-    );
-  };
+  const busy = deleteSlot.isPending;
 
-  const submitOutage = () => {
-    if (!selectedFrom) return;
-    const to = selectedTo ?? selectedFrom;
-    declareOutage.mutate(
-      {
-        startsAt: jalaliDayStartIso(selectedFrom),
-        endsAt: jalaliDayEndExclusiveIso(to),
-        reason: outageReason.trim() || undefined,
-      },
-      {
-        onSuccess: () => {
-          setOutageDialogOpen(false);
-          clearSelection();
-        },
-      },
-    );
-  };
-
-  const busy =
-    createSlot.isPending ||
-    declareOutage.isPending ||
-    deleteSlot.isPending ||
-    resolveOutage.isPending;
-
-  if (slotsQuery.isLoading || outagesQuery.isLoading) {
+  if (slotsQuery.isLoading) {
     return <Skeleton className="h-72 w-full rounded-3xl" />;
   }
 
@@ -308,16 +199,14 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
       <div>
         <h3 className="text-[14px] font-bold text-foreground">برنامه کاری</h3>
         <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
-          از اینجا کارها را شروع، تمام یا جابه‌جا کنید؛ روز را انتخاب کنید تا
-          ظرفیت (آزاد / مسدود / عدم دسترسی) را هم مدیریت کنید. این تقویم خصوصی
-          است.
+          روز را انتخاب کنید تا کارهای آن روز را ببینید. برای انصراف از کار، لغو
+          با دلیل کافی است.
         </p>
       </div>
 
       <ServiceAvailabilityCalendar
         mode="owner-edit"
         slots={slots}
-        outages={activeOutages}
         showStatusLabels
         className="border-black/[0.04] shadow-none"
         selectedFrom={selectedFrom}
@@ -328,117 +217,93 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
         }}
       />
 
-      {selectedFrom ? (
-        <div className="sticky bottom-3 z-20 max-h-[70dvh] space-y-3 overflow-y-auto rounded-2xl bg-white p-3.5 shadow-[0_8px_28px_rgba(15,40,20,0.12)] ring-1 ring-black/[0.06]">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[13px] font-bold text-foreground">
-              {selectedTo && compareYmd(selectedFrom, selectedTo) !== 0
+      <Dialog
+        open={selectedFrom != null}
+        onOpenChange={(open) => {
+          if (!open && !busy && deleteTarget == null) {
+            clearSelection();
+          }
+        }}
+      >
+        <DialogContent
+          className="flex max-h-[85dvh] max-w-md flex-col gap-0 overflow-hidden rounded-3xl p-0"
+          dir="rtl"
+        >
+          <DialogHeader className="shrink-0 space-y-1 border-b border-slate-100 px-4 py-3.5 text-right">
+            <DialogTitle className="text-[15px] font-extrabold text-slate-900">
+              مدیریت روز انتخاب‌شده
+            </DialogTitle>
+            <DialogDescription className="text-[13px] font-bold text-emerald-800">
+              {selectedFrom &&
+              selectedTo &&
+              compareYmd(selectedFrom, selectedTo) !== 0
                 ? `بازه: ${rangeLabel}`
-                : rangeLabel}
-            </p>
-            <button
-              type="button"
-              onClick={clearSelection}
-              className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
-              aria-label="انصراف"
-            >
-              <X className="size-4" />
-            </button>
-          </div>
+                : rangeLabel || "—"}
+            </DialogDescription>
+          </DialogHeader>
 
-          {impactedJobIds.length > 0 ? (
-            <p className="rounded-xl bg-amber-50 px-2.5 py-1.5 text-[11px] leading-5 text-amber-900 ring-1 ring-amber-200/80">
-              {impactedJobIds.length.toLocaleString("fa-IR")} کار پذیرفته‌شده در
-              این بازه دارید.
-            </p>
-          ) : null}
-
-          {selectedDayMarketplaceJobs.length > 0 ||
-          selectedDayManual.length > 0 ? (
-            <div className="space-y-2">
-              <p className="text-[11px] font-extrabold text-slate-700">
-                کارهای {formatJalaliYmdShort(selectedFrom)} (
-                {(
-                  selectedDayMarketplaceJobs.length + selectedDayManual.length
-                ).toLocaleString("fa-IR")}
-                )
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
+            {selectedDayMarketplaceJobs.length > 0 ||
+            selectedDayManual.length > 0 ? (
+              <div className="space-y-2">
+                {selectedDayMarketplaceJobs.map((job) => (
+                  <ServiceCalendarJobControlCard
+                    key={job.id}
+                    job={job}
+                    slots={slots}
+                    compact
+                    simple
+                  />
+                ))}
+                {selectedDayManual.map((slot) => {
+                  const detail = formatSlotWindowDetail(
+                    slot.startsAt,
+                    slot.endsAt,
+                  );
+                  return (
+                    <div
+                      key={slot.id}
+                      className="flex items-center justify-between gap-2 rounded-2xl border border-sky-200/80 bg-sky-50/80 px-3 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[12px] font-extrabold text-sky-950">
+                          کار دستی
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          {detail.shortLabel ? (
+                            <span className="rounded-full bg-sky-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                              {detail.shortLabel}
+                            </span>
+                          ) : null}
+                          <span className="text-[11px] font-bold text-sky-900/80">
+                            {detail.label ??
+                              formatDaysOnly(slot.startsAt, slot.endsAt)}
+                          </span>
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-9 shrink-0 rounded-xl border-emerald-200 bg-white text-[11px] font-bold text-emerald-800"
+                        disabled={busy}
+                        onClick={() => setDeleteTarget(slot)}
+                      >
+                        <Sparkles className="size-3.5" />
+                        آزاد کردن
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="rounded-2xl border border-slate-100 bg-slate-50 px-3 py-8 text-center text-[12px] leading-5 text-slate-600">
+                کاری در این روز نیست.
               </p>
-              {selectedDayMarketplaceJobs.map((job) => (
-                <ServiceCalendarJobControlCard
-                  key={job.id}
-                  job={job}
-                  slots={slots}
-                  outages={activeOutages}
-                  compact
-                />
-              ))}
-              {selectedDayManual.map((slot) => (
-                <div
-                  key={slot.id}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-bold text-slate-700"
-                >
-                  کار دستی — {formatDaysOnly(slot.startsAt, slot.endsAt)}
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 rounded-xl text-[12px] font-bold"
-              disabled={busy}
-              onClick={() => applyRange("FREE")}
-            >
-              {pendingAction === "FREE" ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <CheckCircle2 className="size-3.5" />
-              )}
-              آزاد
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 rounded-xl border-sky-200 bg-sky-50 text-[12px] font-bold text-sky-950"
-              disabled={busy}
-              onClick={() => applyRange("BOOKED")}
-            >
-              {pendingAction === "BOOKED" ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Briefcase className="size-3.5" />
-              )}
-              ثبت کار
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 rounded-xl text-[12px] font-bold"
-              disabled={busy}
-              onClick={() => applyRange("BLOCKED")}
-            >
-              {pendingAction === "BLOCKED" ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Ban className="size-3.5" />
-              )}
-              مسدود
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 rounded-xl border-rose-200 bg-rose-50 text-[12px] font-bold text-rose-900"
-              disabled={busy}
-              onClick={() => setOutageDialogOpen(true)}
-            >
-              <Wrench className="size-3.5" />
-              عدم دسترسی
-            </Button>
+            )}
           </div>
-        </div>
-      ) : null}
+        </DialogContent>
+      </Dialog>
 
       <section className="space-y-2">
         <div className="flex items-center gap-2 px-0.5">
@@ -464,45 +329,11 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
                 key={`agenda-${job.id}`}
                 job={job}
                 slots={slots}
-                outages={activeOutages}
               />
             ))}
           </div>
         )}
       </section>
-
-      {activeOutages.length > 0 ? (
-        <section className="space-y-2">
-          <h3 className="px-0.5 text-[12px] font-bold text-muted-foreground">
-            عدم دسترسی فعال ({activeOutages.length.toLocaleString("fa-IR")})
-          </h3>
-          {activeOutages.map((outage) => (
-            <div
-              key={outage.id}
-              className="flex items-start justify-between gap-2 rounded-2xl bg-rose-50/80 px-3.5 py-3 ring-1 ring-rose-200/70"
-            >
-              <div className="min-w-0">
-                <p className="text-[12px] font-bold text-rose-900">
-                  {formatDaysOnly(outage.startsAt, outage.endsAt)}
-                </p>
-                <p className="mt-0.5 text-[11px] leading-5 text-rose-800/80">
-                  {outage.reason || "دستگاه در دسترس نیست"}
-                </p>
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="shrink-0 rounded-xl bg-white text-[11px] font-bold"
-                disabled={busy}
-                onClick={() => setResolveTarget(outage.id)}
-              >
-                آماده شد
-              </Button>
-            </div>
-          ))}
-        </section>
-      ) : null}
 
       <Accordion
         type="single"
@@ -534,99 +365,6 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
       </Accordion>
 
       <Dialog
-        open={outageDialogOpen}
-        onOpenChange={(open) => {
-          if (!open && !declareOutage.isPending) setOutageDialogOpen(false);
-        }}
-      >
-        <DialogContent className="max-w-sm rounded-2xl" dir="rtl">
-          <DialogHeader className="text-right">
-            <DialogTitle className="text-base">اعلام عدم دسترسی</DialogTitle>
-            <DialogDescription className="text-xs leading-6">
-              {rangeLabel} به‌عنوان «در دسترس نیست» ثبت می‌شود.
-              {impactedJobIds.length > 0
-                ? ` ${impactedJobIds.length.toLocaleString("fa-IR")} کار پذیرفته‌شده به تأخیر می‌افتد.`
-                : ""}
-            </DialogDescription>
-          </DialogHeader>
-          <Input
-            placeholder="علت (اختیاری) — مثلاً تعمیر موتور"
-            value={outageReason}
-            onChange={(e) => setOutageReason(e.target.value)}
-            className="h-11 rounded-xl"
-            disabled={declareOutage.isPending}
-          />
-          <DialogFooter className="flex-row justify-end gap-2 sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-xl"
-              disabled={declareOutage.isPending}
-              onClick={() => setOutageDialogOpen(false)}
-            >
-              انصراف
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              className="rounded-xl"
-              disabled={declareOutage.isPending}
-              onClick={submitOutage}
-            >
-              {declareOutage.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : null}
-              ثبت عدم دسترسی
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        open={resolveTarget != null}
-        onOpenChange={(open) => {
-          if (!open && !resolveOutage.isPending) setResolveTarget(null);
-        }}
-      >
-        <DialogContent className="max-w-sm rounded-2xl" dir="rtl">
-          <DialogHeader className="text-right">
-            <DialogTitle className="text-base">دستگاه آماده شد؟</DialogTitle>
-            <DialogDescription className="text-xs leading-6">
-              محدودیت این بازه برداشته می‌شود و می‌توانید دوباره آن روزها را آزاد
-              کنید.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="flex-row justify-end gap-2 sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-xl"
-              disabled={resolveOutage.isPending}
-              onClick={() => setResolveTarget(null)}
-            >
-              انصراف
-            </Button>
-            <Button
-              type="button"
-              className="rounded-xl bg-emerald-600 hover:bg-emerald-700"
-              disabled={resolveOutage.isPending}
-              onClick={() => {
-                if (resolveTarget == null) return;
-                resolveOutage.mutate(resolveTarget, {
-                  onSuccess: () => setResolveTarget(null),
-                });
-              }}
-            >
-              {resolveOutage.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : null}
-              بله، آماده است
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
         open={deleteTarget != null}
         onOpenChange={(open) => {
           if (!open && !deleteSlot.isPending) setDeleteTarget(null);
@@ -634,12 +372,14 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
       >
         <DialogContent className="max-w-sm rounded-2xl" dir="rtl">
           <DialogHeader className="text-right">
-            <DialogTitle className="text-base">حذف این بازه؟</DialogTitle>
+            <DialogTitle className="text-base">آزاد کردن این بازه؟</DialogTitle>
             <DialogDescription className="text-xs leading-6">
               {deleteTarget
                 ? formatDaysOnly(deleteTarget.startsAt, deleteTarget.endsAt)
                 : ""}{" "}
-              از تقویم شما حذف می‌شود.
+              {deleteTarget && isManualBooked(deleteTarget)
+                ? "از کار دستی خارج می‌شود و ظرفیت دوباره آزاد می‌شود."
+                : "از تقویم شما حذف می‌شود."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-row justify-end gap-2 sm:justify-end">
@@ -667,7 +407,7 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
               {deleteSlot.isPending ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : null}
-              بله، حذف شود
+              بله، آزاد شود
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -696,6 +436,7 @@ const SlotRow = ({
         ? "border-rose-200/80 bg-rose-50/70"
         : "border-black/[0.04] bg-background";
 
+  const detail = formatSlotWindowDetail(slot.startsAt, slot.endsAt);
   const statusLabel = isManualBooked(slot)
     ? "کار دستی"
     : slot.job?.title
@@ -712,26 +453,21 @@ const SlotRow = ({
       <div className="min-w-0">
         <p className="truncate text-[12px] font-bold">{statusLabel}</p>
         <p className="mt-0.5 text-[11px] text-muted-foreground">
-          {formatDaysOnly(slot.startsAt, slot.endsAt)}
-          {slot.job?.status
-            ? ` · ${SERVICE_SLOT_STATUS_LABELS[slot.status] ?? slot.status}`
-            : ""}
+          {detail.label ?? formatDaysOnly(slot.startsAt, slot.endsAt)}
         </p>
       </div>
       {canDelete ? (
-        <button
+        <Button
           type="button"
+          size="icon"
+          variant="ghost"
+          className="size-8 shrink-0 text-rose-700"
           disabled={deleting}
           onClick={onDelete}
-          className="rounded-lg p-2 text-rose-600 hover:bg-rose-50 disabled:opacity-50"
           aria-label="حذف بازه"
         >
-          {deleting ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <Trash2 className="size-4" />
-          )}
-        </button>
+          <Trash2 className="size-3.5" />
+        </Button>
       ) : null}
     </div>
   );

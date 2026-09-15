@@ -43,6 +43,17 @@ type HeroSlide =
 
 const HERO_HEIGHT = "h-56";
 
+/** Absolute URL for external VOD posters (Arvan may send //cdn…). */
+const resolvePosterUrl = (value?: string | null): string | null => {
+  if (!value?.trim()) return null;
+  const trimmed = value.trim();
+  if (trimmed.startsWith("//")) return `https:${trimmed}`;
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    return trimmed;
+  }
+  return resolveStorageUrl(trimmed) || trimmed;
+};
+
 const toPlayableListing = (
   video: NonNullable<RawBusinessVideo>,
 ): ListingVideo | null => {
@@ -53,7 +64,7 @@ const toPlayableListing = (
     playerUrl: video.playerUrl ?? null,
     hlsUrl: video.hlsUrl ?? null,
     mp4Url: video.mp4Url ?? null,
-    thumbnailUrl: video.thumbnailUrl ?? null,
+    thumbnailUrl: resolvePosterUrl(video.thumbnailUrl),
     durationSec: video.durationSec ?? null,
   });
   if (!resolveListingStreamUrl(listing) && !resolveListingEmbedUrl(listing)) {
@@ -179,7 +190,7 @@ export const BusinessMediaHero = ({
                   <ListingVideoPlayer
                     video={slide.video}
                     layout="fill"
-                    objectFit="cover"
+                    objectFit="contain"
                     autoPlay
                     muted={false}
                     loop={false}
@@ -192,23 +203,21 @@ export const BusinessMediaHero = ({
                   <button
                     type="button"
                     onClick={() => setVideoPlaying(true)}
-                    className="absolute inset-0 cursor-pointer"
+                    className="absolute inset-0 cursor-pointer bg-black"
                     aria-label="پخش ویدیو"
                   >
                     {slide.poster ? (
-                      <Image
+                      // Native img: Arvan CDN hosts are outside next/image remotePatterns.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
                         src={slide.poster}
                         alt=""
-                        fill
-                        unoptimized
-                        aboveFold={index === 0}
-                        sizes="(max-width: 28rem) 100vw, 28rem"
-                        className="object-cover"
+                        className="absolute inset-0 h-full w-full object-contain"
+                        loading={index === 0 ? "eager" : "lazy"}
+                        decoding="async"
                       />
-                    ) : (
-                      <div className="absolute inset-0 bg-emerald-950" />
-                    )}
-                    <div className="absolute inset-0 bg-black/25" />
+                    ) : null}
+                    <div className="absolute inset-0 bg-black/20" />
                     <div className="absolute inset-0 flex items-center justify-center">
                       <span className="flex size-14 items-center justify-center rounded-full bg-white/95 text-primary shadow-lg ring-1 ring-black/5 transition active:scale-95">
                         <Play className="ml-0.5 size-7 fill-current" />

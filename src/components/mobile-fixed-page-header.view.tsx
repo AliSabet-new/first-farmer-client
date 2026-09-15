@@ -70,7 +70,7 @@ export const MobileFixedPageHeader = ({
               <p className="truncate text-[11px] text-muted-foreground">{subtitle}</p>
             ) : null}
           </div>
-          <div className="flex size-9 shrink-0 items-center justify-center justify-self-end">
+          <div className="flex size-9 shrink-0 items-center justify-center justify-self-end relative z-10">
             {right ?? <span className="size-9" aria-hidden />}
           </div>
         </>

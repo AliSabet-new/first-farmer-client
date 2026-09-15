@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, MapPin } from "lucide-react";
+import { toast } from "sonner";
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
 import {
@@ -225,11 +226,26 @@ export const ProfileServiceEditPageView = () => {
 
   const onSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (videoBusy) return;
-    if (!name.trim() || description.trim().length < 10) return;
-    if (!addressLine.trim()) return;
-    if (latitude == null || longitude == null) return;
-    if (!cityId) return;
+    if (videoBusy) {
+      toast.error("لطفاً تا اتمام آپلود ویدیو صبر کنید");
+      return;
+    }
+    if (!name.trim()) {
+      toast.error("نام نمایشی را وارد کنید");
+      return;
+    }
+    if (description.trim().length < 10) {
+      toast.error("معرفی باید حداقل ۱۰ کاراکتر باشد");
+      return;
+    }
+    if (!addressLine.trim()) {
+      toast.error("آدرس را وارد کنید");
+      return;
+    }
+    if (latitude == null || longitude == null) {
+      toast.error("موقعیت روی نقشه الزامی است");
+      return;
+    }
 
     updateProfile(
       {
@@ -243,7 +259,7 @@ export const ProfileServiceEditPageView = () => {
         addressLine: addressLine.trim(),
         latitude,
         longitude,
-        cityId,
+        cityId: cityId > 0 ? cityId : null,
         coverageNationwide,
         coverageProvinceIds: coverageNationwide ? [] : coverageProvinceIds,
         coverageNotes: coverageNationwide
@@ -262,7 +278,7 @@ export const ProfileServiceEditPageView = () => {
     );
   };
 
-  if (isLoading || (!prefilled && service)) {
+  if (isLoading) {
     return (
       <div
         className="mx-auto min-h-dvh max-w-md space-y-4 bg-muted/30 px-5 py-5"
@@ -275,11 +291,11 @@ export const ProfileServiceEditPageView = () => {
     );
   }
 
-  if (isError || !service || service.status !== "ACTIVE") {
+  if (isError || !service) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center" dir="rtl">
         <p className="text-sm text-muted-foreground">
-          پروفایل خدمات فعال یافت نشد
+          پروفایل خدمات یافت نشد
         </p>
         <Button
           variant="outline"
@@ -288,6 +304,19 @@ export const ProfileServiceEditPageView = () => {
         >
           بازگشت
         </Button>
+      </div>
+    );
+  }
+
+  if (!prefilled) {
+    return (
+      <div
+        className="mx-auto min-h-dvh max-w-md space-y-4 bg-muted/30 px-5 py-5"
+        dir="rtl"
+      >
+        <Skeleton className="h-10 w-full rounded-xl" />
+        <Skeleton className="h-28 w-full rounded-2xl" />
+        <Skeleton className="h-40 w-full rounded-2xl" />
       </div>
     );
   }
@@ -437,7 +466,7 @@ export const ProfileServiceEditPageView = () => {
 
         <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
           <MobileSearchPickerRow
-            label="موقعیت"
+            label="استان و شهر (اختیاری)"
             value={locationLabel}
             placeholder="انتخاب استان و شهر"
             icon={<MapPin className="h-5 w-5" />}

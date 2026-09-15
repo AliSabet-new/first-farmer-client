@@ -690,11 +690,6 @@ export const SUPPLIER_SPECIALTY_FIELDS: Partial<
   ],
   DISTRIBUTOR: [
     {
-      key: "distributionCoverage",
-      label: "محدوده توزیع",
-      placeholder: "مناطق تحت پوشش",
-    },
-    {
       key: "minOrder",
       label: "حداقل سفارش",
       placeholder: "مثلاً ۱ تن",

@@ -30,10 +30,12 @@ export { AdminSupplierApplicationsPage } from "@/features/admin/components/admin
 export { AdminMembershipApplicationDetailPage } from "@/features/admin/components/admin-membership-application-detail-page.view";
 export { AdminMembershipApplicationNewPage } from "@/features/admin/components/admin-membership-application-new-page.view";
 export { AdminMarketplaceRequestsPage } from "@/features/admin/components/admin-marketplace-requests-page.view";
+export { AdminServiceRequestsPage } from "@/features/admin/components/admin-service-requests-page.view";
 export {
   AdminSupplierTrustPage,
   AdminIdentityVerificationsPage,
 } from "@/features/admin/components/admin-identity-verifications-page.view";
+export { AdminServiceTrustPage } from "@/features/admin/components/admin-service-trust-page.view";
 export { AdminBusinessesPage } from "@/features/admin/components/admin-businesses-page.view";
 export { AdminEquipmentPage } from "@/features/admin/components/admin-equipment-page.view";
 export { AdminPromotionsPage } from "@/features/admin/components/admin-promotions-page.view";

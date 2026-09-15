@@ -54,6 +54,9 @@ const storageRemotePatterns = (() => {
   const patterns: NonNullable<NextConfig["images"]>["remotePatterns"] = [
     { protocol: "https", hostname: "avatar.iran.liara.run" },
     { protocol: "https", hostname: "picsum.photos", pathname: "/**" },
+    { protocol: "https", hostname: "**.arvanvod.ir", pathname: "/**" },
+    { protocol: "https", hostname: "**.arvancloud.ir", pathname: "/**" },
+    { protocol: "https", hostname: "**.arvancdn.com", pathname: "/**" },
   ];
 
   for (const candidate of [

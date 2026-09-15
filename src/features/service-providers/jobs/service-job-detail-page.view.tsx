@@ -4,13 +4,14 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  BadgePercent,
   Calendar,
-  CalendarClock,
   CalendarRange,
   CheckCircle2,
   Clock,
   ExternalLink,
   FileText,
+  HandCoins,
   Info,
   Loader2,
   MapPin,
@@ -40,17 +41,15 @@ import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api"
 import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
 import {
   useAcceptServiceQuote,
-  useConfirmServiceReschedule,
   useCreateServiceQuote,
   usePatchServiceJobStatus,
-  useProposeServiceReschedule,
   useRejectServiceQuote,
+  useRepostServiceJob,
   useServiceJobDetail,
   useWithdrawServiceQuote,
 } from "@/features/service-providers/api/use-service-jobs.api";
 import {
   useMyServiceAvailabilitySlots,
-  useMyServiceOutages,
 } from "@/features/service-providers/api/use-service-manage.api";
 import { ServiceAvailabilityCalendar } from "@/features/service-providers/components/service-availability-calendar.view";
 import {
@@ -61,7 +60,6 @@ import {
   jalaliRangeToPartWindow,
   jalaliTodayStartIso,
   isoRangeToInclusiveYmd,
-  shiftYmd,
   ymdRangesEqual,
   type JalaliYmd,
   type ServiceDayPart,
@@ -80,9 +78,12 @@ import {
   SERVICE_PRICING_BASIS_LABELS,
   SERVICE_QUOTE_STATUS_LABELS,
   SERVICE_REQUEST_STATUS_LABELS,
+  canRepostServiceJobClient,
   formatServiceDate,
+  formatServiceDeadlineRemaining,
   formatServiceWindow,
   isTargetedServiceRequest,
+  resolveServiceShowEndsAt,
   type ServiceJobQuote,
   type ServicePricingBasis,
   type ServiceRequestStatus,
@@ -91,7 +92,6 @@ import { useProfile } from "@/features/profile/api/use-profile.api";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { withReturnQuery } from "@/lib/auth-intent.utils";
-import { getJalaliToday } from "@/lib/persian-date.utils";
 import { cn } from "@/lib/utils";
 
 const ProductDetailMap = dynamic(
@@ -105,16 +105,7 @@ const ProductDetailMap = dynamic(
   },
 );
 
-/** Fast picks for a replacement window, relative to today. */
-const RESCHEDULE_PRESETS: Array<{
-  label: string;
-  offset: number;
-  days: number;
-}> = [
-  { label: "فردا", offset: 1, days: 1 },
-  { label: "۳ روز آینده", offset: 1, days: 3 },
-  { label: "هفته آینده", offset: 7, days: 7 },
-];
+/** Fast picks kept for quote window defaults only — reschedule/outage removed. */
 
 const PRICING_OPTIONS = Object.keys(
   SERVICE_PRICING_BASIS_LABELS,
@@ -124,9 +115,9 @@ type StatusTone = "success" | "warning" | "danger" | "info" | "neutral";
 
 const requestStatusTone = (status: ServiceRequestStatus): StatusTone => {
   if (status === "COMPLETED") return "success";
+  if (status === "PENDING_ADMIN") return "warning";
   if (status === "OPEN" || status === "QUOTED") return "warning";
   if (status === "ACCEPTED" || status === "IN_PROGRESS") return "info";
-  if (status === "DELAYED") return "warning";
   if (status === "CANCELLED" || status === "EXPIRED") return "danger";
   return "neutral";
 };
@@ -173,8 +164,7 @@ export const ServiceJobDetailPageView = ({
   const withdrawQuote = useWithdrawServiceQuote();
   const patchStatus = usePatchServiceJobStatus();
   const createQuote = useCreateServiceQuote();
-  const proposeReschedule = useProposeServiceReschedule();
-  const confirmReschedule = useConfirmServiceReschedule();
+  const repostJob = useRepostServiceJob();
 
   const [quotePrice, setQuotePrice] = useState("");
   const [quoteMessage, setQuoteMessage] = useState("");
@@ -182,18 +172,12 @@ export const ServiceJobDetailPageView = ({
   const [quoteFrom, setQuoteFrom] = useState<JalaliYmd | null>(null);
   const [quoteTo, setQuoteTo] = useState<JalaliYmd | null>(null);
   const [quoteDayPart, setQuoteDayPart] = useState<ServiceDayPart>("MORNING");
-  const [showQuoteTime, setShowQuoteTime] = useState(false);
-  const [rescheduleFrom, setRescheduleFrom] = useState<JalaliYmd | null>(null);
-  const [rescheduleTo, setRescheduleTo] = useState<JalaliYmd | null>(null);
-  const [rescheduleDayPart, setRescheduleDayPart] =
-    useState<ServiceDayPart>("MORNING");
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelReasonDraft, setCancelReasonDraft] = useState("");
   const [confirmQuoteAction, setConfirmQuoteAction] = useState<
     null | { type: "accept" | "reject" | "withdraw"; quoteId: number }
   >(null);
   const [confirmComplete, setConfirmComplete] = useState(false);
-  const [confirmRescheduleOpen, setConfirmRescheduleOpen] = useState(false);
   const quoteWindowSeededForJob = useRef<number | null>(null);
 
   const myServiceProfileId = resolveMyServiceProfileId(
@@ -209,12 +193,7 @@ export const ServiceJobDetailPageView = ({
     { from: jalaliTodayStartIso(), limit: 366 },
     isAuthenticated && serviceActive,
   );
-  const outagesQuery = useMyServiceOutages(isAuthenticated && serviceActive);
   const mySlots = slotsQuery.data ?? [];
-  const myOutages = useMemo(
-    () => (outagesQuery.data ?? []).filter((row) => row.status === "ACTIVE"),
-    [outagesQuery.data],
-  );
 
   const requestWindow = useMemo(
     () =>
@@ -229,7 +208,6 @@ export const ServiceJobDetailPageView = ({
     if (requestWindow) {
       setQuoteFrom(requestWindow.from);
       setQuoteTo(requestWindow.to);
-      setShowQuoteTime(true);
     }
   }, [request?.id, requestWindow, slotsQuery.isLoading]);
 
@@ -342,14 +320,22 @@ export const ServiceJobDetailPageView = ({
   const needsScheduling = isServiceCategoryPhase0(request.category)
     ? SERVICE_CATEGORY_CONFIG[request.category].needsScheduling
     : true;
-  const quoteWindowRequired = needsScheduling;
-  const showQuoteTimeUi = needsScheduling || showQuoteTime;
+  /** Bid/proposal time is always required; request preferred window is optional. */
+  const quoteWindowRequired = true;
+  const effectiveQuoteFrom = quoteFrom ?? quoteTo;
+  const effectiveQuoteTo = quoteTo ?? quoteFrom;
   const quoteIsoWindow =
-    quoteFrom && quoteTo
-      ? jalaliRangeToPartWindow(quoteFrom, quoteTo, quoteDayPart)
+    effectiveQuoteFrom && effectiveQuoteTo
+      ? jalaliRangeToPartWindow(
+          effectiveQuoteFrom,
+          effectiveQuoteTo,
+          quoteDayPart,
+        )
       : null;
   const quoteSingleDay = Boolean(
-    quoteFrom && quoteTo && compareYmd(quoteFrom, quoteTo) === 0,
+    effectiveQuoteFrom &&
+      effectiveQuoteTo &&
+      compareYmd(effectiveQuoteFrom, effectiveQuoteTo) === 0,
   );
   const quoteRangeBusy =
     canQuote &&
@@ -359,7 +345,6 @@ export const ServiceJobDetailPageView = ({
       quoteIsoWindow!.from,
       quoteIsoWindow!.to,
       mySlots,
-      myOutages,
     );
   const quoteMatchesRequest = ymdRangesEqual(
     requestWindow,
@@ -411,36 +396,13 @@ export const ServiceJobDetailPageView = ({
       : request.cancelledBy === "PROVIDER"
         ? "لغو توسط ارائه‌دهنده"
         : null;
-  const canProposeReschedule =
-    !isOwner && isAssignedProvider && request.status === "DELAYED";
-  const canConfirmReschedule = isOwner && request.status === "DELAYED";
-  const rescheduleWindowLabel = formatServiceWindow(
-    request.proposedRescheduleFrom,
-    request.proposedRescheduleTo,
-  );
-  const rescheduleIsoWindow =
-    rescheduleFrom && rescheduleTo
-      ? jalaliRangeToPartWindow(
-          rescheduleFrom,
-          rescheduleTo,
-          rescheduleDayPart,
-        )
-      : null;
-  const rescheduleSingleDay = Boolean(
-    rescheduleFrom &&
-      rescheduleTo &&
-      compareYmd(rescheduleFrom, rescheduleTo) === 0,
-  );
-  const rescheduleRangeBusy =
-    canProposeReschedule &&
-    !slotsQuery.isLoading &&
-    Boolean(rescheduleIsoWindow) &&
-    isoRangeConflictsWithBusy(
-      rescheduleIsoWindow!.from,
-      rescheduleIsoWindow!.to,
-      mySlots,
-      myOutages,
-    );
+  const showEndsAt = resolveServiceShowEndsAt(request);
+  const deadlineRemaining = formatServiceDeadlineRemaining(showEndsAt);
+  const showDeadlineBanner =
+    isOwner &&
+    ["OPEN", "QUOTED"].includes(request.status) &&
+    Boolean(showEndsAt);
+  const canRepost = isOwner && canRepostServiceJobClient(request);
   const chatHref = request.conversationPublicId
     ? `/chats/${request.conversationPublicId}`
     : "/chats";
@@ -467,8 +429,8 @@ export const ServiceJobDetailPageView = ({
     : null;
   const preferredWindow =
     formatServiceWindow(request.windowFrom, request.windowTo) ??
-    (!needsScheduling ? "زمان انعطاف‌پذیر" : null);
-  const stickyActions = showChatCta || canStart || canComplete;
+    (!needsScheduling ? "زمان انعطاف‌پذیر" : "با پیشنهاد قیمت توافق می‌شود");
+  const stickyActions = showChatCta || canStart || canComplete || canRepost;
   const statusLabel =
     SERVICE_REQUEST_STATUS_LABELS[request.status] ?? request.status;
   const statusToneValue = requestStatusTone(request.status);
@@ -494,17 +456,19 @@ export const ServiceJobDetailPageView = ({
   const submitQuote = () => {
     const price = Number(quotePrice);
     if (!Number.isFinite(price) || price <= 0) return;
-    const hasWindow = Boolean(quoteFrom && quoteTo && quoteIsoWindow);
-    if (quoteWindowRequired && !hasWindow) return;
-    if ((quoteFrom && !quoteTo) || (!quoteFrom && quoteTo)) return;
+    const from = quoteFrom ?? quoteTo;
+    const to = quoteTo ?? quoteFrom;
+    if (!from || !to) return;
+    if (!quoteFrom || !quoteTo) {
+      setQuoteFrom(from);
+      setQuoteTo(to);
+    }
+    const isoWindow = jalaliRangeToPartWindow(from, to, quoteDayPart);
     if (
-      hasWindow &&
-      quoteIsoWindow &&
       isoRangeConflictsWithBusy(
-        quoteIsoWindow.from,
-        quoteIsoWindow.to,
+        isoWindow.from,
+        isoWindow.to,
         mySlots,
-        myOutages,
       )
     ) {
       return;
@@ -517,12 +481,8 @@ export const ServiceJobDetailPageView = ({
         message: quoteMessage.trim() || undefined,
         pricingBasis: quoteBasis || undefined,
         offeringId: request.targetOfferingId ?? undefined,
-        ...(hasWindow && quoteIsoWindow
-          ? {
-              proposedWindowFrom: quoteIsoWindow.from,
-              proposedWindowTo: quoteIsoWindow.to,
-            }
-          : {}),
+        proposedWindowFrom: isoWindow.from,
+        proposedWindowTo: isoWindow.to,
       },
       {
         onSuccess: () => {
@@ -530,7 +490,6 @@ export const ServiceJobDetailPageView = ({
           setQuoteMessage("");
           setQuoteFrom(null);
           setQuoteTo(null);
-          if (!needsScheduling) setShowQuoteTime(false);
         },
       },
     );
@@ -561,11 +520,8 @@ export const ServiceJobDetailPageView = ({
             className="pointer-events-none absolute -bottom-6 -left-6 size-24 rounded-full bg-emerald-100/40 blur-xl"
             aria-hidden
           />
-          <h2 className="text-lg font-extrabold leading-tight text-slate-900">
-            {request.title}
-          </h2>
 
-          <div className="my-3 flex w-full items-center justify-between gap-2 rounded-2xl border border-emerald-100/80 bg-emerald-50/50 p-3.5">
+          <div className="flex w-full items-center justify-between gap-2 rounded-2xl border border-emerald-100/80 bg-emerald-50/50 p-3.5">
             <div className="min-w-0">
               <p className="text-xs font-medium text-slate-600">{kindLabel}</p>
               <p className="truncate text-sm font-extrabold text-slate-900">
@@ -574,6 +530,42 @@ export const ServiceJobDetailPageView = ({
             </div>
             <StatusPill label={statusLabel} tone={statusToneValue} />
           </div>
+
+          {request.status === "PENDING_ADMIN" ||
+          request.approvalStatus === "PENDING" ? (
+            <div className="mt-3 rounded-xl border border-amber-100 bg-amber-50/80 px-3 py-2.5 text-[12px] leading-5 text-amber-950">
+              <p className="font-semibold">در انتظار تأیید ادمین</p>
+              <p className="mt-1 text-amber-900/90">
+                پس از تأیید تیم اول کشاورز، این درخواست برای خدمات‌دهندگان نمایش داده
+                می‌شود.
+              </p>
+            </div>
+          ) : null}
+
+          {showDeadlineBanner ? (
+            <div className="mt-3 rounded-xl border border-sky-100 bg-sky-50/80 px-3 py-2.5 text-[12px] leading-5 text-sky-950">
+              <p className="font-semibold">مهلت نمایش برای پیشنهاد</p>
+              <p className="mt-1 text-sky-900/90">
+                {[
+                  showEndsAt ? formatServiceDate(showEndsAt) : null,
+                  deadlineRemaining,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </div>
+          ) : null}
+
+          {request.status === "EXPIRED" ? (
+            <div className="mt-3 rounded-xl border border-rose-100 bg-rose-50/70 px-3 py-2.5 text-[12px] leading-5 text-rose-950">
+              <p className="font-semibold">مهلت نمایش تمام شد</p>
+              <p className="mt-1 text-rose-900/90">
+                {canRepost
+                  ? "پیشنهادی ثبت نشده. می‌توانید همین درخواست را بدون تغییر برای ۷۲ ساعت دیگر منتشر کنید."
+                  : "این درخواست منقضی شده و دیگر به خدمات‌دهندگان نشان داده نمی‌شود."}
+              </p>
+            </div>
+          ) : null}
 
           {request.status === "CANCELLED" &&
           (request.cancelReason || cancelledByLabel) ? (
@@ -764,16 +756,12 @@ export const ServiceJobDetailPageView = ({
             <div className="border-b border-slate-100 pb-2.5">
               <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
                 <Wallet className="size-4 text-emerald-600" aria-hidden />
-                {needsScheduling
-                  ? "ثبت پیشنهاد قیمت + زمان"
-                  : "ثبت پیشنهاد قیمت"}
+                ثبت پیشنهاد قیمت + زمان
               </h3>
               <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-                {needsScheduling
-                  ? requestWindow
-                    ? "اول قیمت را بزنید؛ زمان ترجیحی کشاورز فقط پیشنهاد است — همان بازه یا نوبت دیگری را انتخاب کنید."
-                    : "اول قیمت را بزنید، بعد نوبت پیشنهادی را از برنامه کاری‌تان انتخاب کنید."
-                  : "برای آزمایشگاه معمولاً فقط قیمت کافی است. پیشنهاد زمان اختیاری است."}
+                {requestWindow
+                  ? "قیمت و زمان پیشنهادی هر دو الزامی است. زمان ترجیحی کشاورز فقط راهنماست — همان بازه یا نوبت دیگری را انتخاب کنید."
+                  : "قیمت و زمان پیشنهادی هر دو الزامی است — نوبت را از برنامه کاری‌تان انتخاب کنید."}
               </p>
             </div>
 
@@ -830,7 +818,6 @@ export const ServiceJobDetailPageView = ({
                     size="sm"
                     className="h-9 rounded-xl bg-amber-700 text-[11px] font-bold hover:bg-amber-800"
                     onClick={() => {
-                      setShowQuoteTime(true);
                       setQuoteFrom(requestWindow.from);
                       setQuoteTo(requestWindow.to);
                     }}
@@ -845,346 +832,127 @@ export const ServiceJobDetailPageView = ({
               </div>
             ) : null}
 
-            {!showQuoteTimeUi ? (
-              <button
-                type="button"
-                onClick={() => setShowQuoteTime(true)}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 text-[12px] font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/50"
-              >
-                <CalendarRange className="size-3.5 text-emerald-700" />
-                پیشنهاد زمان (اختیاری)
-              </button>
-            ) : (
-              <div className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-bold text-slate-800">
-                    {needsScheduling ? "زمان پیشنهادی" : "پیشنهاد زمان (اختیاری)"}
-                  </p>
-                  {!needsScheduling ? (
-                    <button
-                      type="button"
-                      className="text-[11px] font-semibold text-muted-foreground underline-offset-2 hover:underline"
-                      onClick={() => {
-                        setShowQuoteTime(false);
-                        setQuoteFrom(null);
-                        setQuoteTo(null);
-                      }}
-                    >
-                      حذف زمان
-                    </button>
-                  ) : null}
-                </div>
-
-                {quoteRangeBusy ? (
-                  <AlertBanner>
-                    این نوبت با کار پذیرفته‌شده یا بازه مسدود/عدم دسترسی هم‌پوشانی
-                    دارد — نوبت یا روز دیگری انتخاب کنید. می‌توانید چند کار در یک
-                    روز داشته باشید اگر نوبت‌ها روی هم نیفتند.
-                  </AlertBanner>
-                ) : null}
-
-                {slotsQuery.isLoading ? (
-                  <Skeleton className="h-64 w-full rounded-3xl" />
-                ) : (
-                  <ServiceAvailabilityCalendar
-                    mode="range-pick"
-                    slots={mySlots}
-                    outages={myOutages}
-                    disableOutageDays
-                    selectedFrom={quoteFrom}
-                    selectedTo={quoteTo}
-                    highlightFrom={requestWindow?.from ?? null}
-                    highlightTo={requestWindow?.to ?? null}
-                    focusDay={requestWindow?.from ?? null}
-                    onRangeChange={(from, to) => {
-                      setQuoteFrom(from);
-                      setQuoteTo(to);
-                    }}
-                  />
-                )}
-
-                {quoteFrom && quoteTo ? (
-                  <div className="space-y-2">
-                    <p className="text-[11px] font-semibold text-muted-foreground">
-                      {quoteSingleDay
-                        ? "نوبت این روز (چند کار در یک روز مجاز است)"
-                        : "برای بازه چندروزه فقط «تمام روز» ارسال می‌شود"}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {SERVICE_DAY_PARTS.map((part) => {
-                        const disabled = !quoteSingleDay && part !== "FULL_DAY";
-                        const active =
-                          (quoteSingleDay ? quoteDayPart : "FULL_DAY") ===
-                          part;
-                        return (
-                          <button
-                            key={part}
-                            type="button"
-                            disabled={disabled}
-                            onClick={() => setQuoteDayPart(part)}
-                            className={cn(
-                              "rounded-full px-3 py-1.5 text-[11px] font-bold ring-1 transition-colors disabled:opacity-40",
-                              active
-                                ? "bg-emerald-700 text-white ring-emerald-800"
-                                : "bg-white text-emerald-950 ring-emerald-200",
-                            )}
-                          >
-                            {SERVICE_DAY_PART_LABELS[part]}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {quoteIsoWindow ? (
-                      <p className="text-[11px] text-muted-foreground">
-                        پیشنهاد زمانی:{" "}
-                        <strong className="text-foreground">
-                          {formatServiceWindow(
-                            quoteIsoWindow.from,
-                            quoteIsoWindow.to,
-                          )}
-                        </strong>
-                      </p>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-            )}
-          </section>
-        ) : null}
-
-        {canProposeReschedule || canConfirmReschedule ? (
-          <section className="space-y-3 rounded-2xl border border-orange-200 bg-orange-50/60 p-4 shadow-sm">
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-white shadow-sm">
-                <CalendarClock className="size-4" aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-xs font-extrabold text-orange-950">
-                  زمان‌بندی مجدد
-                </h3>
-                <p className="mt-0.5 text-[11px] leading-5 text-orange-900/80">
-                  {request.delayNote ||
-                    "کار به‌خاطر عدم دسترسی دستگاه به تأخیر افتاده است."}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-xl bg-white/70 px-3 py-2">
-                <p className="text-[10px] font-bold text-orange-700/90">
-                  زمان قبلی
-                </p>
-                <p className="mt-0.5 text-[12px] font-bold text-orange-950/70 line-through">
-                  {preferredWindow || "—"}
-                </p>
-              </div>
-              <div
-                className={cn(
-                  "rounded-xl px-3 py-2",
-                  rescheduleWindowLabel
-                    ? "bg-emerald-600 text-white shadow-sm"
-                    : "bg-white/70",
-                )}
-              >
-                <p
-                  className={cn(
-                    "text-[10px] font-bold",
-                    rescheduleWindowLabel
-                      ? "text-emerald-50"
-                      : "text-orange-700/90",
-                  )}
-                >
-                  زمان جدید
-                </p>
-                <p
-                  className={cn(
-                    "mt-0.5 text-[12px] font-extrabold",
-                    rescheduleWindowLabel ? "text-white" : "text-orange-950/60",
-                  )}
-                >
-                  {rescheduleWindowLabel || "هنوز پیشنهاد نشده"}
-                </p>
-              </div>
-            </div>
-
-            {canProposeReschedule ? (
-              <>
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                  <span className="shrink-0 text-[11px] font-semibold text-orange-900/70">
-                    انتخاب سریع:
+            <div className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-bold text-slate-800">
+                  زمان پیشنهادی{" "}
+                  <span className="text-destructive" aria-hidden>
+                    *
                   </span>
-                  {RESCHEDULE_PRESETS.map((preset) => (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      onClick={() => {
-                        const start = shiftYmd(getJalaliToday(), preset.offset);
-                        setRescheduleFrom(start);
-                        setRescheduleTo(
-                          preset.days <= 1
-                            ? start
-                            : shiftYmd(start, preset.days - 1),
-                        );
-                      }}
-                      className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-orange-900 ring-1 ring-orange-200"
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
+                </p>
+              </div>
 
+              {quoteRangeBusy ? (
+                <AlertBanner>
+                  این نوبت با کار پذیرفته‌شده یا بازه مسدود هم‌پوشانی دارد — نوبت
+                  یا روز دیگری انتخاب کنید. می‌توانید چند کار در یک روز داشته
+                  باشید اگر نوبت‌ها روی هم نیفتند.
+                </AlertBanner>
+              ) : null}
+
+              {slotsQuery.isLoading ? (
+                <Skeleton className="h-64 w-full rounded-3xl" />
+              ) : (
                 <ServiceAvailabilityCalendar
                   mode="range-pick"
                   slots={mySlots}
-                  outages={myOutages}
-                  disableOutageDays
-                  selectedFrom={rescheduleFrom}
-                  selectedTo={rescheduleTo}
-                  focusDay={rescheduleFrom}
+                  selectedFrom={quoteFrom}
+                  selectedTo={quoteTo}
+                  highlightFrom={requestWindow?.from ?? null}
+                  highlightTo={requestWindow?.to ?? null}
+                  focusDay={requestWindow?.from ?? null}
                   onRangeChange={(from, to) => {
-                    setRescheduleFrom(from);
-                    setRescheduleTo(to);
+                    setQuoteFrom(from);
+                    setQuoteTo(to);
                   }}
                 />
+              )}
 
-                {rescheduleFrom && rescheduleTo ? (
-                  <div className="space-y-2">
-                    <p className="text-[11px] font-semibold text-orange-900/70">
-                      {rescheduleSingleDay
-                        ? "نوبت جایگزین در این روز"
-                        : "بازه چندروزه = تمام روز"}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {SERVICE_DAY_PARTS.map((part) => {
-                        const disabled =
-                          !rescheduleSingleDay && part !== "FULL_DAY";
-                        const active =
-                          (rescheduleSingleDay
-                            ? rescheduleDayPart
-                            : "FULL_DAY") === part;
-                        return (
-                          <button
-                            key={part}
-                            type="button"
-                            disabled={disabled}
-                            onClick={() => setRescheduleDayPart(part)}
-                            className={cn(
-                              "rounded-full px-3 py-1.5 text-[11px] font-bold ring-1 transition-colors disabled:opacity-40",
-                              active
-                                ? "bg-orange-600 text-white ring-orange-700"
-                                : "bg-white text-orange-950 ring-orange-200",
-                            )}
-                          >
-                            {SERVICE_DAY_PART_LABELS[part]}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : null}
-
-                {rescheduleRangeBusy ? (
-                  <AlertBanner>
-                    این نوبت با کار پذیرفته‌شده یا بازه مسدود/عدم دسترسی هم‌پوشانی
-                    دارد — نوبت یا روز دیگری انتخاب کنید.
-                  </AlertBanner>
-                ) : null}
-
-                <Button
-                  className="h-11 w-full rounded-xl bg-orange-600 font-bold hover:bg-orange-700"
-                  disabled={
-                    proposeReschedule.isPending ||
-                    rescheduleRangeBusy ||
-                    !rescheduleFrom ||
-                    !rescheduleTo ||
-                    !rescheduleIsoWindow
-                  }
-                  onClick={() => {
-                    if (!rescheduleIsoWindow) return;
-                    proposeReschedule.mutate({
-                      jobId: request.id,
-                      proposedWindowFrom: rescheduleIsoWindow.from,
-                      proposedWindowTo: rescheduleIsoWindow.to,
-                    });
-                  }}
-                >
-                  {proposeReschedule.isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : null}
-                  {rescheduleWindowLabel
-                    ? "ارسال زمان جدید (جایگزین پیشنهاد قبلی)"
-                    : "ارسال زمان جایگزین"}
-                </Button>
-                <p className="text-[11px] leading-5 text-orange-900/70">
-                  کشاورز باید این زمان را تأیید کند؛ تا آن موقع در برنامه کاری شما
-                  ثبت نمی‌شود.
-                </p>
-              </>
-            ) : null}
-
-            {canConfirmReschedule ? (
-              rescheduleWindowLabel ? (
-                <>
-                  <Button
-                    className="h-11 w-full rounded-xl bg-emerald-600 font-bold hover:bg-emerald-700"
-                    disabled={confirmReschedule.isPending}
-                    onClick={() => setConfirmRescheduleOpen(true)}
-                  >
-                    {confirmReschedule.isPending ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : null}
-                    تأیید زمان جدید
-                  </Button>
-                  {request.conversationPublicId ? (
-                    <Button
-                      asChild
-                      variant="outline"
-                      className="h-11 w-full rounded-xl bg-white text-[12px] font-bold"
-                    >
-                      <Link href={chatHref}>
-                        <MessageCircle className="size-4" />
-                        این زمان مناسب نیست — گفتگو
-                      </Link>
-                    </Button>
-                  ) : null}
-                </>
-              ) : (
+              {effectiveQuoteFrom && effectiveQuoteTo ? (
                 <div className="space-y-2">
-                  <p className="rounded-xl bg-white/70 px-3 py-2 text-[11px] leading-5 text-orange-900/80">
-                    منتظر زمان جایگزین از خدمات‌دهنده هستید. به‌محض ارسال، اینجا
-                    برای تأیید نمایش داده می‌شود.
+                  <p className="text-[11px] font-semibold text-muted-foreground">
+                    {quoteSingleDay
+                      ? "نوبت این روز (چند کار در یک روز مجاز است)"
+                      : "برای بازه چندروزه فقط «تمام روز» ارسال می‌شود"}
                   </p>
-                  {request.conversationPublicId ? (
-                    <Button
-                      asChild
-                      variant="outline"
-                      className="h-11 w-full rounded-xl bg-white text-[12px] font-bold"
-                    >
-                      <Link href={chatHref}>
-                        <MessageCircle className="size-4" />
-                        پیگیری در گفتگو
-                      </Link>
-                    </Button>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SERVICE_DAY_PARTS.map((part) => {
+                      const disabled = !quoteSingleDay && part !== "FULL_DAY";
+                      const active =
+                        (quoteSingleDay ? quoteDayPart : "FULL_DAY") === part;
+                      return (
+                        <button
+                          key={part}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => setQuoteDayPart(part)}
+                          className={cn(
+                            "rounded-full px-3 py-1.5 text-[11px] font-bold ring-1 transition-colors disabled:opacity-40",
+                            active
+                              ? "bg-emerald-700 text-white ring-emerald-800"
+                              : "bg-white text-emerald-950 ring-emerald-200",
+                          )}
+                        >
+                          {SERVICE_DAY_PART_LABELS[part]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {quoteIsoWindow ? (
+                    <p className="text-[11px] text-muted-foreground">
+                      پیشنهاد زمانی:{" "}
+                      <strong className="text-foreground">
+                        {formatServiceWindow(
+                          quoteIsoWindow.from,
+                          quoteIsoWindow.to,
+                        )}
+                      </strong>
+                    </p>
                   ) : null}
                 </div>
-              )
-            ) : null}
+              ) : (
+                <p className="text-[11px] text-amber-800">
+                  برای ارسال پیشنهاد، زمان را از تقویم انتخاب کنید.
+                </p>
+              )}
+            </div>
           </section>
         ) : null}
 
+        {/* Bids zone — visually separate from request details above */}
         {isOwner ? (
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-            <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                <Clock className="size-4 text-slate-600" aria-hidden />
-                پیشنهادهای دریافتی
-              </h3>
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500">
+          <section className="-mx-4 mt-6 border-y-2 border-emerald-200/90 bg-gradient-to-b from-emerald-50 via-[#f3faf6] to-slate-50 px-4 py-5 shadow-[inset_0_1px_0_rgba(16,185,129,0.12)]">
+            <div className="mb-4 flex items-start gap-3">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md shadow-emerald-600/25">
+                <HandCoins className="size-5" aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">
+                  بخش پیشنهادها
+                </p>
+                <h3 className="mt-0.5 text-[15px] font-extrabold text-slate-900">
+                  پیشنهادهای خدمات‌دهندگان
+                </h3>
+                <p className="mt-1 text-[12px] leading-5 text-slate-600">
+                  این بخش جدا از مشخصات درخواست است — قیمت و زمان پیشنهادی
+                  خدمات‌دهندگان را اینجا ببینید و یکی را بپذیرید.
+                </p>
+              </div>
+              <span className="shrink-0 rounded-full border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800 shadow-sm">
                 {quotes.length.toLocaleString("fa-IR")} پیشنهاد
               </span>
             </div>
+
             {quotes.length === 0 ? (
-              <EmptyState text="هنوز پیشنهاد قیمتی ثبت نشده." />
+              <div className="rounded-2xl border border-dashed border-emerald-200/80 bg-white/80 px-4 py-10 text-center">
+                <BadgePercent className="mx-auto size-8 text-emerald-400" aria-hidden />
+                <p className="mt-3 text-[13px] font-bold text-slate-800">
+                  هنوز پیشنهادی نیامده
+                </p>
+                <p className="mt-1 text-[12px] leading-5 text-slate-500">
+                  وقتی خدمات‌دهنده قیمت بفرستد، اینجا نمایش داده می‌شود.
+                </p>
+              </div>
             ) : (
               <ul className="space-y-3">
                 {quotes.map((quote) => {
@@ -1201,7 +969,7 @@ export const ServiceJobDetailPageView = ({
                         <div className="mt-2 flex gap-2">
                           <Button
                             size="sm"
-                            className="h-10 flex-1 rounded-xl bg-emerald-600 text-[13px] font-bold hover:bg-emerald-700"
+                            className="h-11 flex-1 rounded-xl bg-emerald-600 text-[13px] font-bold shadow-sm shadow-emerald-600/20 hover:bg-emerald-700"
                             disabled={accepting || rejecting}
                             onClick={() =>
                               setConfirmQuoteAction({
@@ -1213,12 +981,12 @@ export const ServiceJobDetailPageView = ({
                             {accepting ? (
                               <Loader2 className="size-4 animate-spin" />
                             ) : null}
-                            پذیرش
+                            پذیرش پیشنهاد
                           </Button>
                           <Button
                             size="sm"
                             variant="outline"
-                            className="h-10 flex-1 rounded-xl text-rose-600"
+                            className="h-11 flex-1 rounded-xl border-rose-200 bg-white text-rose-600 hover:bg-rose-50"
                             disabled={accepting || rejecting}
                             onClick={() =>
                               setConfirmQuoteAction({
@@ -1238,15 +1006,21 @@ export const ServiceJobDetailPageView = ({
             )}
           </section>
         ) : (
-          <section className="-mx-4 mt-2 border-y border-sky-200/80 bg-gradient-to-b from-sky-50 to-slate-50 px-4 py-5">
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold tracking-wide text-sky-700">
-                  پیشنهادهای من
+          <section className="-mx-4 mt-6 border-y-2 border-sky-200/90 bg-gradient-to-b from-sky-50 via-[#f0f7fc] to-slate-50 px-4 py-5">
+            <div className="mb-4 flex items-start gap-3">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-md shadow-sky-600/25">
+                <HandCoins className="size-5" aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-sky-700">
+                  بخش پیشنهادها
                 </p>
-                <h3 className="mt-0.5 text-sm font-extrabold text-slate-900">
+                <h3 className="mt-0.5 text-[15px] font-extrabold text-slate-900">
                   پیشنهاد ثبت‌شده توسط شما
                 </h3>
+                <p className="mt-1 text-[12px] leading-5 text-slate-600">
+                  جدا از جزئیات درخواست بالا — وضعیت پیشنهاد قیمت شما اینجاست.
+                </p>
               </div>
               {myPendingQuote ||
               quotes.some(
@@ -1258,13 +1032,13 @@ export const ServiceJobDetailPageView = ({
                 </span>
               ) : null}
             </div>
-            <div className="rounded-2xl border border-sky-100 bg-white p-3.5 shadow-sm">
+            <div className="rounded-2xl border border-sky-100 bg-white p-1 shadow-sm">
               {myPendingQuote ? (
-                <>
+                <div className="p-2.5">
                   <QuoteOfferCard quote={myPendingQuote} />
                   <button
                     type="button"
-                    className="mt-2 w-full py-1.5 text-[12px] font-medium text-rose-600"
+                    className="mt-2 w-full py-2 text-[12px] font-medium text-rose-600"
                     disabled={withdrawQuote.isPending}
                     onClick={() =>
                       setConfirmQuoteAction({
@@ -1279,7 +1053,7 @@ export const ServiceJobDetailPageView = ({
                       "لغو پیشنهاد"
                     )}
                   </button>
-                </>
+                </div>
               ) : (
                 (() => {
                   const mine = quotes.find(
@@ -1287,9 +1061,22 @@ export const ServiceJobDetailPageView = ({
                       (q.serviceProfileId ?? q.businessId) ===
                       myServiceProfileId,
                   );
-                  if (mine) return <QuoteOfferCard quote={mine} />;
+                  if (mine) {
+                    return (
+                      <div className="p-2.5">
+                        <QuoteOfferCard quote={mine} />
+                      </div>
+                    );
+                  }
                   return (
-                    <EmptyState text="هنوز پیشنهادی از طرف شما ثبت نشده." />
+                    <div className="px-4 py-8 text-center">
+                      <p className="text-[13px] font-bold text-slate-800">
+                        هنوز پیشنهادی نفرستاده‌اید
+                      </p>
+                      <p className="mt-1 text-[12px] text-slate-500">
+                        از فرم ثبت پیشنهاد بالاتر قیمت بفرستید.
+                      </p>
+                    </div>
                   );
                 })()
               )}
@@ -1313,8 +1100,8 @@ export const ServiceJobDetailPageView = ({
             ) : (
               <div className="space-y-3 rounded-xl border border-rose-100 bg-rose-50/60 p-3">
                 <p className="text-[12px] leading-5 text-rose-900/90">
-                  {["ACCEPTED", "DELAYED"].includes(request.status)
-                    ? "با لغو، توافق و زمان برنامه‌ریزی‌شده آزاد می‌شود و طرف مقابل مطلع می‌شود."
+                  {request.status === "ACCEPTED" || request.status === "DELAYED"
+                    ? "تا قبل از شروع کار، هر دو طرف می‌توانند لغو کنند. با لغو، توافق و زمان برنامه‌ریزی‌شده آزاد می‌شود و طرف مقابل مطلع می‌شود."
                     : "مطمئن هستید؟ بعد از لغو، پیشنهاد جدید پذیرفته نمی‌شود."}
                 </p>
                 {cancelReasonRequired ? (
@@ -1418,8 +1205,7 @@ export const ServiceJobDetailPageView = ({
               createQuote.isPending ||
               quoteRangeBusy ||
               !quotePrice ||
-              (quoteWindowRequired && (!quoteFrom || !quoteTo)) ||
-              Boolean(quoteFrom) !== Boolean(quoteTo)
+              (quoteWindowRequired && !(quoteFrom ?? quoteTo))
             }
             onClick={submitQuote}
           >
@@ -1434,13 +1220,25 @@ export const ServiceJobDetailPageView = ({
       {stickyActions && !canQuote ? (
         <div className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-md border-t border-slate-200 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg backdrop-blur-md">
           <div className="flex gap-2">
+            {canRepost ? (
+              <Button
+                className="h-12 flex-1 rounded-xl bg-emerald-600 text-[13px] font-bold hover:bg-emerald-700"
+                disabled={repostJob.isPending}
+                onClick={() => repostJob.mutate(request.id)}
+              >
+                {repostJob.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : null}
+                ثبت مجدد (۷۲ ساعت)
+              </Button>
+            ) : null}
             {showChatCta ? (
               <Button
                 asChild
-                variant={canStart || canComplete ? "outline" : "default"}
+                variant={canStart || canComplete || canRepost ? "outline" : "default"}
                 className={cn(
                   "h-12 flex-1 rounded-xl text-[13px] font-bold",
-                  !(canStart || canComplete) &&
+                  !(canStart || canComplete || canRepost) &&
                     "bg-emerald-600 hover:bg-emerald-700",
                 )}
               >
@@ -1649,52 +1447,6 @@ export const ServiceJobDetailPageView = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <Dialog
-        open={confirmRescheduleOpen}
-        onOpenChange={(open) => {
-          if (!open && !confirmReschedule.isPending) {
-            setConfirmRescheduleOpen(false);
-          }
-        }}
-      >
-        <DialogContent className="max-w-sm rounded-2xl" dir="rtl">
-          <DialogHeader className="text-right">
-            <DialogTitle className="text-base">تأیید زمان جدید؟</DialogTitle>
-            <DialogDescription className="text-xs leading-6">
-              کار برای «{rescheduleWindowLabel}» در برنامه کاری خدمات‌دهنده ثبت
-              می‌شود و وضعیت درخواست به «پذیرفته‌شده» برمی‌گردد.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="flex-row justify-end gap-2 sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-xl"
-              disabled={confirmReschedule.isPending}
-              onClick={() => setConfirmRescheduleOpen(false)}
-            >
-              انصراف
-            </Button>
-            <Button
-              type="button"
-              className="rounded-xl bg-emerald-600 hover:bg-emerald-700"
-              disabled={confirmReschedule.isPending}
-              onClick={() =>
-                confirmReschedule.mutate(
-                  { jobId: request.id },
-                  { onSuccess: () => setConfirmRescheduleOpen(false) },
-                )
-              }
-            >
-              {confirmReschedule.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : null}
-              بله، تأیید شود
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };
@@ -1796,15 +1548,15 @@ const QuoteOfferCard = ({
   const windowLabel = formatServiceWindow(
     quote.proposedWindowFrom,
     quote.proposedWindowTo,
-  ) ?? "زمان توافق نشده";
+  );
 
   return (
-    <div className="space-y-2 rounded-xl border border-slate-200/80 bg-slate-50 p-3">
-      <div className="flex items-center justify-between gap-2">
+    <article className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm ring-1 ring-emerald-500/5">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-3.5 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <span
             className={cn(
-              "size-2 shrink-0 rounded-full",
+              "size-2.5 shrink-0 rounded-full",
               quote.status === "ACCEPTED"
                 ? "bg-emerald-500"
                 : quote.status === "PENDING"
@@ -1813,8 +1565,8 @@ const QuoteOfferCard = ({
             )}
             aria-hidden
           />
-          <span className="truncate text-xs font-bold text-slate-800">
-            {showProviderName ? providerName : "پیشنهاد قیمت"}
+          <span className="truncate text-[13px] font-extrabold text-slate-900">
+            {showProviderName ? providerName : "پیشنهاد قیمت شما"}
           </span>
         </div>
         <StatusPill
@@ -1822,27 +1574,38 @@ const QuoteOfferCard = ({
           tone={quoteStatusTone(quote.status)}
         />
       </div>
-      <div className="grid grid-cols-2 gap-2 pt-1 text-[11px]">
-        <div>
-          <span className="text-slate-500">
-            قیمت پیشنهادی{basis ? ` / ${basis}` : ""}:
-          </span>{" "}
-          <span className="mr-1 font-bold text-slate-800">
+
+      <div className="space-y-2.5 p-3.5">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-2.5">
+          <span className="text-[11px] font-semibold text-emerald-800">
+            قیمت پیشنهادی{basis ? ` · ${basis}` : ""}
+          </span>
+          <span className="text-sm font-extrabold tabular-nums text-emerald-900">
             {formatPrice(quote.price)}
           </span>
         </div>
+
         {windowLabel ? (
-          <div>
-            <span className="text-slate-500">زمان:</span>{" "}
-            <span className="mr-1 font-medium text-slate-800">{windowLabel}</span>
+          <div className="flex items-start gap-2 text-[12px] leading-5 text-slate-600">
+            <CalendarRange className="mt-0.5 size-3.5 shrink-0 text-amber-500" />
+            <span>
+              <span className="text-slate-500">زمان پیشنهادی: </span>
+              <span className="font-bold text-slate-800">{windowLabel}</span>
+            </span>
           </div>
-        ) : null}
+        ) : (
+          <div className="flex items-start gap-2 text-[12px] leading-5 text-slate-500">
+            <CalendarRange className="mt-0.5 size-3.5 shrink-0 text-slate-400" />
+            زمان توافق نشده
+          </div>
+        )}
+
         {quote.message ? (
-          <div className="col-span-2 border-t border-slate-200/60 pt-1.5 text-slate-600">
+          <p className="rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2 text-[12px] leading-5 text-slate-600">
             {quote.message}
-          </div>
+          </p>
         ) : null}
       </div>
-    </div>
+    </article>
   );
 };

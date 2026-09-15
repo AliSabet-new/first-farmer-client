@@ -28,12 +28,36 @@ export const serviceProviderKeys = {
 const categoryPath = (category: ServiceCategoryPhase0) =>
   SERVICE_CATEGORY_CONFIG[category].slug;
 
+const toCoord = (value: string | number | null | undefined) => {
+  if (value == null || value === "") return null;
+  const num = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(num) ? num : null;
+};
+
+/** Fix legacy rows where latitude/longitude were stored in reverse order. */
+const normalizeIranCoords = (latitude: number, longitude: number) => {
+  const latLooksLikeIranLng = latitude >= 44 && latitude <= 63;
+  const lngLooksLikeIranLat = longitude >= 25 && longitude <= 40;
+  if (latLooksLikeIranLng && lngLooksLikeIranLat) {
+    return { latitude: longitude, longitude: latitude };
+  }
+  return { latitude, longitude };
+};
+
 const normalizeMarker = (marker: ServiceMarker): ServiceMarker => {
   const slug = marker.slug ?? marker.business?.slug ?? null;
   const name =
     marker.name ?? marker.businessName ?? marker.business?.name ?? marker.title;
+  const rawLat = toCoord(marker.latitude);
+  const rawLng = toCoord(marker.longitude);
+  const coords =
+    rawLat != null && rawLng != null
+      ? normalizeIranCoords(rawLat, rawLng)
+      : { latitude: rawLat, longitude: rawLng };
   return {
     ...marker,
+    latitude: coords.latitude ?? marker.latitude,
+    longitude: coords.longitude ?? marker.longitude,
     serviceProfileId: marker.serviceProfileId ?? marker.businessId ?? marker.id,
     businessId: marker.businessId ?? marker.serviceProfileId ?? marker.id,
     slug: slug ?? undefined,

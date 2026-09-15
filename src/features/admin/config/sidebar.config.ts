@@ -66,9 +66,19 @@ export const adminSidebarConfig: AppSidebarProps = {
       label: "خدمات‌دهندگان",
       items: [
         {
+          title: "درخواست‌های خدمات",
+          url: "/admin/service-requests",
+          icon: "ClipboardList",
+        },
+        {
           title: "عضویت خدمات",
           url: "/admin/service-applications",
           icon: "Wrench",
+        },
+        {
+          title: "اعتبار خدمات‌دهنده",
+          url: "/admin/service-trust-verifications",
+          icon: "Shield",
         },
       ],
     },

@@ -75,7 +75,6 @@ export const AdminProvisionServiceForm = ({
   const [categories, setCategories] = useState<string[]>(["DRONE"]);
   const [coverageNationwide, setCoverageNationwide] = useState(true);
   const [coverageNotes, setCoverageNotes] = useState("");
-  const [presenceSharingEnabled, setPresenceSharingEnabled] = useState(false);
   const [yearsOfExperience, setYearsOfExperience] = useState("");
   const [interestTags, setInterestTags] = useState("");
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
@@ -195,7 +194,9 @@ export const AdminProvisionServiceForm = ({
           coverageNationwide,
           coverageNotes: coverageNotes.trim() || null,
           defaultServiceRadiusKm: null,
-          presenceSharingEnabled,
+          presenceSharingEnabled: categories.some(
+            (id) => SERVICE_CATEGORY_CONFIG[id as keyof typeof SERVICE_CATEGORY_CONFIG]?.supportsLivePresence,
+          ),
           yearsOfExperience: Number.isFinite(years) ? years : null,
           interestTags: tags,
           specialtyPayload: {},
@@ -353,14 +354,6 @@ export const AdminProvisionServiceForm = ({
             />
             پوشش سراسری
           </label>
-          <label className="inline-flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={presenceSharingEnabled}
-              onChange={(e) => setPresenceSharingEnabled(e.target.checked)}
-            />
-            اشتراک موقعیت زنده
-          </label>
           <AdminTextField
             label="سابقه (سال)"
             value={yearsOfExperience}
@@ -390,7 +383,7 @@ export const AdminProvisionServiceForm = ({
           <p className="text-[11px] text-muted-foreground">
             {requiresHomeCity
               ? "برای آزمایشگاه / مراکز ثابت، شهر الزامی است."
-              : "برای خدمات متحرک لازم نیست؛ موقعیت زنده بعداً از اپ ارسال می‌شود."}
+              : "برای خدمات متحرک، اشتراک موقعیت زنده پس از ایجاد به‌صورت پیش‌فرض فعال است و از پروفایل قابل خاموش‌کردن است."}
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <AdminSelectField

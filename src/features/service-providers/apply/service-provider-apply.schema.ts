@@ -62,8 +62,6 @@ export const serviceProviderApplySchema = z
     coverageProvinceIds: z.array(z.number().int().positive()).default([]),
     coverageNationwide: z.boolean().default(false),
     coverageNotes: z.string().trim().max(2000).optional(),
-    /** LIVE categories only — share real-time map position after approval. */
-    presenceSharingEnabled: z.boolean().default(false),
     termsAccepted: z.boolean(),
   })
   .superRefine((data, ctx) => {

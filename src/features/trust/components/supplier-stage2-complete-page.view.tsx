@@ -419,8 +419,10 @@ export const SupplierStage2CompletePageView = ({
               </div>
 
               {roleSteps.length === 0 ? (
-                <div className="rounded-2xl border bg-white p-4 text-sm text-muted-foreground">
-                  زمینه فعالیتی برای این کسب‌وکار ثبت نشده است.
+                <div className="rounded-2xl border bg-white p-4 text-sm leading-7 text-muted-foreground">
+                  اطلاعات تکراری فرم عضویت (حوزه فعالیت، محصولات، پوشش جغرافیایی،
+                  سابقه و شرایط همکاری) اینجا دوباره پرسیده نمی‌شود. فقط احراز
+                  هویت و مدارک اختیاری باقی مانده — ادامه دهید.
                 </div>
               ) : (
                 roleSteps.map((step: SpecialtyFormStep) => (

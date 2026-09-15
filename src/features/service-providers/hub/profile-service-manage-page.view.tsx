@@ -43,10 +43,13 @@ import {
 } from "@/features/service-providers/service-category.registry";
 import {
   PROFILE_SERVICE_PATH,
+  serviceCompletePath,
   serviceEditPath,
   serviceJobDetailPath,
   serviceManagePath,
 } from "@/features/service-providers/service-providers.routes";
+import { useServiceTrustSummary } from "@/features/trust/api/use-service-trust.api";
+import { ServiceProfileCompletionPanel } from "@/features/trust/components/service-profile-completion-panel.view";
 import { VerifyToAccessRequestsGate } from "@/features/trust/components/verify-to-access-requests-gate.view";
 import { TRUST_LEVEL } from "@/features/trust/trust.types";
 import {
@@ -70,7 +73,7 @@ const CARD =
 
 const TERMINAL_JOB_STATUSES = new Set(["CANCELLED", "EXPIRED", "COMPLETED"]);
 const ACTIONABLE_JOB_STATUSES = new Set(["OPEN", "QUOTED"]);
-const ACTIVE_WORK_STATUSES = new Set(["DELAYED", "ACCEPTED", "IN_PROGRESS"]);
+const ACTIVE_WORK_STATUSES = new Set(["ACCEPTED", "IN_PROGRESS"]);
 
 const inboxRank = (status: string) => {
   if (status === "OPEN" || status === "QUOTED") return 0;
@@ -132,6 +135,7 @@ export const ProfileServiceManagePageView = () => {
   const supportsLivePresence = Boolean(config?.supportsLivePresence);
   const serviceVerified =
     (service?.trustLevel ?? TRUST_LEVEL.BASE) >= TRUST_LEVEL.VERIFIED;
+  const { data: trust, isLoading: trustLoading } = useServiceTrustSummary(Boolean(service));
 
   const requestsQuery = useServiceJobs("provider", {
     category: category ?? undefined,
@@ -263,21 +267,21 @@ export const ProfileServiceManagePageView = () => {
       dir="rtl"
     >
       <MobileFixedPageHeader
-        title="مدیریت خدمت"
+        title={tradeName}
+        subtitle={config.labelFa}
         onBack={goBack}
         centerTitle
         borderClassName="border-transparent"
         className="bg-[#fafbfa]/95"
         right={
           isActive ? (
-            <button
-              type="button"
-              onClick={() => router.push(serviceEditPath(category))}
-              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200"
+            <Link
+              href={serviceEditPath(category)}
+              className="relative z-10 flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200"
               aria-label="ویرایش پروفایل"
             >
               <Settings2 className="size-4" />
-            </button>
+            </Link>
           ) : (
             <span className="size-8 shrink-0" aria-hidden />
           )
@@ -286,30 +290,7 @@ export const ProfileServiceManagePageView = () => {
 
       <div className={cn(MOBILE_FIXED_HEADER_PT, "flex flex-col gap-4 px-4 pb-5")}>
         <section className="relative rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex min-w-0 flex-1 flex-col items-start pt-1">
-              <div className="mb-1 flex min-w-0 flex-wrap items-center gap-1.5">
-                <h1 className="text-xl font-extrabold text-slate-900">
-                  {tradeName}
-                </h1>
-                {service.status && service.status !== "ACTIVE" ? (
-                  <BusinessStatusBadge status={service.status} />
-                ) : null}
-              </div>
-              <p className="mb-3 text-xs font-medium leading-relaxed text-slate-500">
-                {config.labelFa}
-                {location ? ` · ${location}` : ""}
-              </p>
-              {contactPhone ? (
-                <a
-                  href={`tel:${contactPhone}`}
-                  className="inline-flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-600 transition hover:text-emerald-600"
-                >
-                  <Phone className="size-4 text-emerald-600" />
-                  <span dir="ltr">{contactPhone}</span>
-                </a>
-              ) : null}
-            </div>
+          <div className="flex items-start gap-4">
             <div className="relative size-20 shrink-0 overflow-hidden rounded-full border-2 border-slate-100 bg-slate-900 shadow-inner">
               {logo ? (
                 <Image
@@ -325,6 +306,29 @@ export const ProfileServiceManagePageView = () => {
                 </div>
               )}
             </div>
+            <div className="flex min-w-0 flex-1 flex-col items-stretch pt-1 text-right">
+              <div className="mb-1 flex min-w-0 flex-wrap items-center justify-start gap-1.5">
+                <h1 className="truncate text-xl font-extrabold text-slate-900">
+                  {tradeName}
+                </h1>
+                {service.status && service.status !== "ACTIVE" ? (
+                  <BusinessStatusBadge status={service.status} />
+                ) : null}
+              </div>
+              <p className="mb-3 text-xs font-medium leading-relaxed text-slate-500">
+                {config.labelFa}
+                {location ? ` · ${location}` : ""}
+              </p>
+              {contactPhone ? (
+                <a
+                  href={`tel:${contactPhone}`}
+                  className="inline-flex items-center justify-start gap-2 self-start text-sm font-semibold tracking-wide text-slate-600 transition hover:text-emerald-600"
+                >
+                  <Phone className="size-4 text-emerald-600" />
+                  <span dir="ltr">{contactPhone}</span>
+                </a>
+              ) : null}
+            </div>
           </div>
         </section>
 
@@ -332,6 +336,10 @@ export const ProfileServiceManagePageView = () => {
           <p className="rounded-2xl bg-amber-50 px-3.5 py-3 text-[12px] leading-6 text-amber-950 ring-1 ring-amber-200/80">
             این خدمت فعلاً فعال نیست. تا فعال شدن، درخواست جدید دریافت نمی‌کنید.
           </p>
+        ) : null}
+
+        {serviceActive ? (
+          <ServiceProfileCompletionPanel enabled={Boolean(service)} />
         ) : null}
 
         <nav className="sticky top-[53px] z-30 -mx-4 px-4 pb-1 pt-1 backdrop-blur-sm">
@@ -413,8 +421,11 @@ export const ProfileServiceManagePageView = () => {
                 {!serviceVerified ? (
                   <VerifyToAccessRequestsGate
                     variant="service"
-                    verifyHref={serviceEditPath(category ?? undefined)}
+                    verifyHref={serviceCompletePath()}
                     trustLevel={service?.trustLevel}
+                    reviewStatus={trust?.specialtyReviewStatus}
+                    rejectReason={trust?.specialtyRejectReason}
+                    isLoading={trustLoading}
                     forceGate
                   />
                 ) : null}
@@ -563,18 +574,13 @@ const JobCard = ({ request }: { request: ServiceJobRequest }) => {
   const unread = Boolean(request.providerUnread);
   const needsQuote =
     request.status === "OPEN" || request.status === "QUOTED";
-  const needsReschedule = request.status === "DELAYED";
   const descriptionSnippet = request.description?.trim()
     ? request.description.trim().length > 72
       ? `${request.description.trim().slice(0, 72)}…`
       : request.description.trim()
     : null;
 
-  const ctaLabel = needsReschedule
-    ? "پیشنهاد زمان جدید"
-    : needsQuote
-      ? "ارسال پیشنهاد"
-      : "مشاهده جزئیات";
+  const ctaLabel = needsQuote ? "ارسال پیشنهاد" : "مشاهده جزئیات";
 
   const metaRows: Array<{ icon: ReactNode; label: string; value: string }> =
     [];
@@ -620,9 +626,7 @@ const JobCard = ({ request }: { request: ServiceJobRequest }) => {
         "hover:border-emerald-200/80 hover:shadow-md active:scale-[0.99]",
         unread
           ? "border-emerald-300/80"
-          : needsReschedule
-            ? "border-orange-200/90"
-            : "border-slate-200/80",
+          : "border-slate-200/80",
       )}
     >
       <div className="space-y-3 p-3.5">
@@ -649,22 +653,12 @@ const JobCard = ({ request }: { request: ServiceJobRequest }) => {
             </div>
 
             <h3 className="mt-2 line-clamp-2 text-[14px] font-bold leading-6 text-slate-900">
-              {request.title}
+              {descriptionSnippet || "درخواست خدمت"}
             </h3>
-            {descriptionSnippet ? (
-              <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-slate-500">
-                {descriptionSnippet}
-              </p>
-            ) : null}
           </div>
 
           <span
-            className={cn(
-              "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl",
-              needsReschedule
-                ? "bg-orange-50 text-orange-700"
-                : "bg-emerald-50 text-emerald-800",
-            )}
+            className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800"
             aria-hidden
           >
             <Inbox className="size-4" />
@@ -690,12 +684,6 @@ const JobCard = ({ request }: { request: ServiceJobRequest }) => {
           </div>
         ) : null}
 
-        {needsReschedule && request.delayNote ? (
-          <p className="rounded-xl bg-orange-50 px-3 py-2 text-[11px] leading-5 text-orange-900 ring-1 ring-orange-100/80">
-            {request.delayNote}
-          </p>
-        ) : null}
-
         <div className="flex items-center justify-between gap-2 pt-0.5">
           <div className="min-w-0 text-[11px] text-slate-500">
             {quoteCount > 0 ? (
@@ -716,11 +704,9 @@ const JobCard = ({ request }: { request: ServiceJobRequest }) => {
           <span
             className={cn(
               "inline-flex shrink-0 items-center gap-0.5 rounded-full px-2.5 py-1 text-[11px] font-bold",
-              needsReschedule
-                ? "bg-orange-100 text-orange-800"
-                : needsQuote
-                  ? "bg-emerald-100 text-emerald-800"
-                  : "bg-slate-100 text-slate-700",
+              needsQuote
+                ? "bg-emerald-100 text-emerald-800"
+                : "bg-slate-100 text-slate-700",
             )}
           >
             {ctaLabel}

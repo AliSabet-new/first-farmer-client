@@ -70,7 +70,6 @@ const RequiredMark = () => (
 );
 
 type FormValues = {
-  title: string;
   description: string;
   latitude?: number;
   longitude?: number;
@@ -108,7 +107,6 @@ export const ServiceRequestPageView = ({
   );
   const [businessIdParam] = useQueryState("businessId", parseAsInteger);
   const [offeringId] = useQueryState("offeringId", parseAsInteger);
-  const [titleParam] = useQueryState("title", parseAsString);
   const [fromParam] = useQueryState("from", parseAsString);
   const [toParam] = useQueryState("to", parseAsString);
   const [latParam] = useQueryState("lat", parseAsFloat);
@@ -153,7 +151,6 @@ export const ServiceRequestPageView = ({
 
   const form = useForm<FormValues>({
     defaultValues: {
-      title: titleParam?.trim() ?? "",
       description: "",
       jobAddress: "",
       areaHectare: "",
@@ -172,12 +169,6 @@ export const ServiceRequestPageView = ({
   }, [form, latParam, lngParam, prefilledFromMap]);
 
   useEffect(() => {
-    const title = titleParam?.trim();
-    if (!title) return;
-    form.setValue("title", title, { shouldValidate: true });
-  }, [form, titleParam]);
-
-  useEffect(() => {
     if (!hasMounted || profileLoading) return;
     if (isAuthenticated) return;
     if (redirectedRef.current) return;
@@ -188,7 +179,6 @@ export const ServiceRequestPageView = ({
         serviceRequestPath(category, {
           targetServiceProfileId: serviceProfileId,
           targetOfferingId: offeringId,
-          title: titleParam,
           windowFrom: fromParam,
           windowTo: toParam,
           latitude: latParam,
@@ -208,7 +198,6 @@ export const ServiceRequestPageView = ({
     offeringId,
     profileLoading,
     serviceProfileId,
-    titleParam,
     toParam,
   ]);
 
@@ -219,13 +208,19 @@ export const ServiceRequestPageView = ({
       });
       return;
     }
-    if (needsScheduling) {
-      if (!rangeFrom || !rangeTo) {
+    const preferredFrom = rangeFrom ?? rangeTo ?? null;
+    const preferredTo = rangeTo ?? rangeFrom ?? null;
+
+    if (preferredFrom || preferredTo) {
+      if (!preferredFrom || !preferredTo) {
         setWindowError("زمان ترجیحی را انتخاب کنید");
         return;
       }
       const today = getJalaliToday();
-      if (compareYmd(rangeFrom, today) < 0 || compareYmd(rangeTo, today) < 0) {
+      if (
+        compareYmd(preferredFrom, today) < 0 ||
+        compareYmd(preferredTo, today) < 0
+      ) {
         setWindowError(
           "نمی‌توانید روز گذشته را انتخاب کنید — از امروز به بعد انتخاب کنید",
         );
@@ -258,15 +253,18 @@ export const ServiceRequestPageView = ({
         category,
         targetServiceProfileId: serviceProfileId ?? undefined,
         targetOfferingId: offeringId ?? undefined,
-        title: values.title.trim(),
         description: values.description.trim(),
         jobLatitude: values.latitude,
         jobLongitude: values.longitude,
         jobAddress: values.jobAddress?.trim() || undefined,
         windowFrom:
-          rangeFrom && rangeTo ? jalaliDayStartIso(rangeFrom) : undefined,
+          preferredFrom && preferredTo
+            ? jalaliDayStartIso(preferredFrom)
+            : undefined,
         windowTo:
-          rangeFrom && rangeTo ? jalaliDayEndExclusiveIso(rangeTo) : undefined,
+          preferredFrom && preferredTo
+            ? jalaliDayEndExclusiveIso(preferredTo)
+            : undefined,
         windowFlexible: true,
         areaHectare: values.areaHectare
           ? Number(values.areaHectare)
@@ -302,22 +300,22 @@ export const ServiceRequestPageView = ({
             <Check className="size-8" strokeWidth={2.5} />
           </div>
           <h1 className="mt-5 text-[20px] font-bold tracking-tight">
-            درخواست خدمت ثبت شد
+            {submitted.status === "PENDING_ADMIN" || submitted.approvalStatus === "PENDING"
+              ? "درخواست برای بررسی ارسال شد"
+              : "درخواست خدمت ثبت شد"}
           </h1>
           <p className="mt-2 text-[13px] leading-7 text-muted-foreground">
             {hasTarget
               ? lockedProviderName
                 ? `فقط «${lockedProviderName}» این درخواست را می‌بیند و پیشنهاد قیمت می‌فرستد.`
                 : "خدمات‌دهنده انتخاب‌شده به‌زودی پیشنهاد قیمت ارسال می‌کند."
-              : "ارائه‌دهندگان این دسته درخواست شما را می‌بینند و پیشنهاد می‌فرستند."}
+              : submitted.status === "PENDING_ADMIN" || submitted.approvalStatus === "PENDING"
+                ? "پس از تأیید تیم اول کشاورز، درخواست شما برای خدمات‌دهندگان این دسته نمایش داده می‌شود."
+                : "ارائه‌دهندگان این دسته درخواست شما را می‌بینند و پیشنهاد می‌فرستند."}
           </p>
 
           <div className="mt-8 rounded-2xl border border-border/70 bg-card p-4 text-right text-[13px] shadow-sm">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-muted-foreground">عنوان</span>
-              <span className="font-semibold">{submitted.title}</span>
-            </div>
-            <div className="mt-3 flex items-center justify-between gap-3">
               <span className="text-muted-foreground">دسته</span>
               <span className="font-semibold">{config.shortLabelFa}</span>
             </div>
@@ -362,7 +360,7 @@ export const ServiceRequestPageView = ({
             ? lockedProviderName
               ? `فقط برای «${lockedProviderName}»`
               : "ارسال به خدمات‌دهنده انتخاب‌شده"
-            : "انتشار برای ارائه‌دهندگان این دسته"
+            : "پس از تأیید ادمین برای ارائه‌دهندگان منتشر می‌شود"
         }
         onBack={goBack}
       />
@@ -383,26 +381,6 @@ export const ServiceRequestPageView = ({
                 <FileText className="size-4 text-emerald-600" aria-hidden />
                 مشخصات درخواست
               </h3>
-
-              <FormField
-                control={form.control}
-                name="title"
-                rules={{
-                  required: "عنوان الزامی است",
-                  minLength: { value: 3, message: "حداقل ۳ کاراکتر" },
-                }}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[13px]">
-                      عنوان <RequiredMark />
-                    </FormLabel>
-                    <FormControl>
-                      <Input {...field} className="h-11 rounded-xl" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
 
               <FormField
                 control={form.control}
@@ -462,10 +440,14 @@ export const ServiceRequestPageView = ({
                       className="size-4 text-emerald-600"
                       aria-hidden
                     />
-                    زمان ترجیحی <RequiredMark />
+                    زمان ترجیحی
+                    <span className="font-normal text-muted-foreground">
+                      — اختیاری
+                    </span>
                   </h3>
                   <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
-                    روز یا بازه موردنظر را از تقویم انتخاب کنید.
+                    اگر بازهٔ خاصی مدنظرتان است انتخاب کنید؛ خدمات‌دهنده زمان قطعی
+                    را در پیشنهاد قیمت اعلام می‌کند.
                   </p>
                 </div>
                 <ServiceAvailabilityCalendar
@@ -481,6 +463,19 @@ export const ServiceRequestPageView = ({
                     setWindowError(null);
                   }}
                 />
+                {rangeFrom || rangeTo ? (
+                  <button
+                    type="button"
+                    className="text-[12px] font-semibold text-muted-foreground underline-offset-2 hover:underline"
+                    onClick={() => {
+                      setRangeFrom(null);
+                      setRangeTo(null);
+                      setWindowError(null);
+                    }}
+                  >
+                    حذف زمان ترجیحی
+                  </button>
+                ) : null}
                 {windowError ? (
                   <p className="text-[12px] text-destructive">{windowError}</p>
                 ) : null}

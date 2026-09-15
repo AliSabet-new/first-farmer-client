@@ -34,6 +34,7 @@ import {
   type ServiceCategoryPhase0,
 } from "@/features/service-providers/service-category.registry";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import { ServiceProfileCompletionPanel } from "@/features/trust/components/service-profile-completion-panel.view";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { cn } from "@/lib/utils";
 
@@ -64,7 +65,6 @@ export const ProfileServicePageView = () => {
   const { data: applications = [], isLoading: appsLoading } =
     useMyServiceApplicationsList();
   const service = hub?.service ?? null;
-  const serviceActive = service?.status === "ACTIVE";
 
   const activeCategories = useMemo(
     () => (service?.categories ?? []).filter(isServiceCategoryPhase0),
@@ -76,27 +76,6 @@ export const ProfileServicePageView = () => {
   );
   const rejectedApps = applications.filter(
     (app) => app.status === "REJECTED" || app.status === "CHANGES_REQUESTED",
-  );
-
-  const blockedCategories = useMemo(() => {
-    const blocked = new Set<ServiceCategoryPhase0>();
-    for (const category of activeCategories) blocked.add(category);
-    for (const application of applications) {
-      const category = applicationCategory(application);
-      if (!category) continue;
-      if (
-        application.status === "PENDING" ||
-        application.status === "APPROVED" ||
-        application.status === "DRAFT"
-      ) {
-        blocked.add(category);
-      }
-    }
-    return blocked;
-  }, [activeCategories, applications]);
-
-  const availableApplyOptions = CLIENT_SERVICE_CATEGORIES_PHASE0.filter(
-    (category) => !blockedCategories.has(category),
   );
 
   const logo = resolveStorageUrl(service?.logoUrl ?? service?.logoPath ?? null);
@@ -174,6 +153,8 @@ export const ProfileServicePageView = () => {
       <MobileFixedPageHeader title="خدمات من" onBack={goBack} centerTitle />
 
       <div className={cn(MOBILE_FIXED_HEADER_PT, "space-y-6 px-4 pb-5")}>
+        {service ? <ServiceProfileCompletionPanel enabled={Boolean(service)} /> : null}
+
         {service && activeCategories.length > 0 ? (
           <MenuSection title="خدمات من">
             {activeCategories.map((category) => {
@@ -186,32 +167,6 @@ export const ProfileServicePageView = () => {
                   name={service.name?.trim() || config.labelFa}
                   location={location}
                   logo={logo}
-                />
-              );
-            })}
-          </MenuSection>
-        ) : null}
-
-        {availableApplyOptions.length > 0 ? (
-          <MenuSection title="افزودن خدمت">
-            {availableApplyOptions.map((category) => {
-              const config = SERVICE_CATEGORY_CONFIG[category];
-              return (
-                <MenuRow
-                  key={category}
-                  icon={
-                    <Image
-                      src={config.iconSrc}
-                      alt=""
-                      width={22}
-                      height={22}
-                      unoptimized
-                      className="size-[22px] object-contain"
-                    />
-                  }
-                  title={config.labelFa}
-                  subtitle="درخواست عضویت این خدمت"
-                  href={serviceApplyPath(category)}
                 />
               );
             })}
@@ -325,7 +280,7 @@ const CategoryRow = ({
           )}
         </span>
         <div className="min-w-0 flex-1 text-right">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-start gap-1.5">
             <span className="truncate text-[13px] font-semibold">
               {name}
             </span>
@@ -341,7 +296,7 @@ const CategoryRow = ({
       {status === "ACTIVE" ? (
         <Link
           href={serviceEditPath(category)}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          className="relative z-10 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
           aria-label="ویرایش پروفایل"
           title="ویرایش پروفایل"
         >
@@ -390,12 +345,14 @@ const ApplicationRow = ({
         <ClipboardList size={18} />
       </span>
       <div className="min-w-0 flex-1 text-right">
-        <div className="flex flex-wrap items-center justify-end gap-1.5">
-          <span className="text-[13px] font-semibold">{categoryLabel}</span>
+        <div className="flex flex-wrap items-center justify-start gap-1.5">
+          <span className="truncate text-[13px] font-semibold">
+            {application.displayName}
+          </span>
           <AdminApprovalBadge status={application.status} />
         </div>
         <span className="mt-0.5 block text-[11px] text-muted-foreground">
-          {application.displayName}
+          {categoryLabel}
           {canResubmit && application.rejectReason
             ? ` · ${application.rejectReason.split("\n")[0]}`
             : ""}

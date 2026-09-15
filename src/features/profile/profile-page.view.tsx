@@ -524,7 +524,10 @@ export const ProfilePageView = () => {
             {hasActiveService ? (
               <MenuItem
                 icon={<Headphones size={18} />}
-                title="داشبورد خدمات‌دهنده"
+                title={
+                  hub?.service?.name?.trim() ||
+                  "داشبورد خدمات‌دهنده"
+                }
                 subtitle="درخواست‌ها و تقویم"
                 href={PROFILE_SERVICE_PATH}
                 highlight
@@ -638,7 +641,7 @@ const SupplierApplicationStatusItem = ({
         <ClipboardList size={18} />
       </span>
       <div className="min-w-0 flex-1 text-right">
-        <div className="flex flex-wrap items-center justify-end gap-1.5">
+        <div className="flex flex-wrap items-center justify-start gap-1.5">
           <span className="text-[13px] font-semibold">
             {BUSINESS_KIND_SHORT_LABELS[kind]}
           </span>
@@ -703,12 +706,14 @@ const ServiceApplicationStatusItem = ({
         <ClipboardList size={18} />
       </span>
       <div className="min-w-0 flex-1 text-right">
-        <div className="flex flex-wrap items-center justify-end gap-1.5">
-          <span className="text-[13px] font-semibold">{categoryLabel}</span>
+        <div className="flex flex-wrap items-center justify-start gap-1.5">
+          <span className="truncate text-[13px] font-semibold">
+            {application.displayName}
+          </span>
           <AdminApprovalBadge status={application.status} />
         </div>
         <span className="mt-0.5 block text-[11px] text-muted-foreground">
-          {application.displayName}
+          {categoryLabel}
           {canResubmit && application.rejectReason
             ? ` · ${application.rejectReason.split("\n")[0]}`
             : ""}

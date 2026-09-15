@@ -19,7 +19,9 @@ import {
   compareYmd,
   eachYmdInRange,
   formatJalaliYmdShort,
+  formatSlotWindowDetail,
   isYmdInRange,
+  jalaliDaysCoveredByRange,
   shiftJalaliMonth,
   ymdKey,
   type JalaliYmd,
@@ -187,6 +189,29 @@ export const ServiceAvailabilityCalendar = ({
     [slots, outages],
   );
 
+  /** For BOOKED days: show day-part / clock chip under the day number. */
+  const daySlotHintMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const slot of slots) {
+      const status = String(slot.status ?? "")
+        .trim()
+        .toUpperCase();
+      if (status !== "BOOKED" && status !== "HELD") continue;
+      const detail = formatSlotWindowDetail(slot.startsAt, slot.endsAt);
+      const hint = detail.shortLabel ?? "کار";
+      for (const day of jalaliDaysCoveredByRange(slot.startsAt, slot.endsAt)) {
+        const key = ymdKey(day);
+        const prev = map.get(key);
+        if (!prev) {
+          map.set(key, hint);
+        } else if (prev !== hint) {
+          map.set(key, "چند نوبت");
+        }
+      }
+    }
+    return map;
+  }, [slots]);
+
   const requestRangeLabel = useMemo(() => {
     if (!highlightFrom) return null;
     if (!highlightTo || compareYmd(highlightFrom, highlightTo) === 0) {
@@ -234,41 +259,35 @@ export const ServiceAvailabilityCalendar = ({
     if (!canSelectDay(day, state)) return;
     if (!onRangeChange) return;
 
-    if (mode === "owner-edit") {
-      if (!selectedFrom) {
-        onRangeChange(day, day);
-        return;
-      }
-      const singleDay =
-        !selectedTo || compareYmd(selectedFrom, selectedTo) === 0;
-      if (singleDay) {
-        if (compareYmd(day, selectedFrom) === 0) {
-          onRangeChange(null, null);
-          return;
-        }
-        if (compareYmd(day, selectedFrom) < 0) {
-          onRangeChange(day, selectedFrom);
-          return;
-        }
-        onRangeChange(selectedFrom, day);
-        return;
-      }
+    // Shared range semantics for request + bid + owner paint:
+    // 1st click → that day is both start and end (single-day window).
+    // 2nd click on another day → extend inclusive range.
+    // 2nd click on same day → clear.
+    // Click after a multi-day range → start a new single-day selection.
+    if (!selectedFrom) {
       onRangeChange(day, day);
       return;
     }
 
-    if (!selectedFrom || (selectedFrom && selectedTo)) {
-      onRangeChange(day, null);
+    const singleDay =
+      !selectedTo || compareYmd(selectedFrom, selectedTo) === 0;
+
+    if (singleDay) {
+      if (compareYmd(day, selectedFrom) === 0) {
+        onRangeChange(null, null);
+        return;
+      }
+      const nextFrom =
+        compareYmd(day, selectedFrom) < 0 ? day : selectedFrom;
+      const nextTo =
+        compareYmd(day, selectedFrom) < 0 ? selectedFrom : day;
+      if (mode !== "owner-edit" && rangeHitsOutage(nextFrom, nextTo)) return;
+      onRangeChange(nextFrom, nextTo);
       return;
     }
 
-    const nextFrom =
-      compareYmd(day, selectedFrom) < 0 ? day : selectedFrom;
-    const nextTo =
-      compareYmd(day, selectedFrom) < 0 ? selectedFrom : day;
-    // Don't let a multi-day pick swallow an outage day in the middle.
-    if (rangeHitsOutage(nextFrom, nextTo)) return;
-    onRangeChange(nextFrom, nextTo);
+    // Already have a multi-day range — start fresh on this day.
+    onRangeChange(day, day);
   };
 
   return (
@@ -385,7 +404,9 @@ export const ServiceAvailabilityCalendar = ({
             state !== "UNSET" &&
             state !== "FREE" &&
             STATUS_LABEL[state]
-              ? STATUS_LABEL[state]
+              ? state === "BOOKED"
+                ? (daySlotHintMap.get(ymdKey(day)) ?? STATUS_LABEL.BOOKED)
+                : STATUS_LABEL[state]
               : null;
 
           return (
@@ -489,18 +510,33 @@ export const ServiceAvailabilityCalendar = ({
       (selectedFrom || selectedTo) &&
       !selectionMatchesRequest ? (
         <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl bg-emerald-50/80 px-3 py-2 text-xs text-emerald-950">
-          <span>
-            از تاریخ:{" "}
-            <strong>
-              {selectedFrom ? formatJalaliYmdShort(selectedFrom) : "—"}
-            </strong>
-          </span>
-          <span>
-            تا تاریخ:{" "}
-            <strong>
-              {selectedTo ? formatJalaliYmdShort(selectedTo) : "—"}
-            </strong>
-          </span>
+          {selectedFrom &&
+          selectedTo &&
+          compareYmd(selectedFrom, selectedTo) === 0 ? (
+            <span>
+              روز انتخاب‌شده:{" "}
+              <strong>{formatJalaliYmdShort(selectedFrom)}</strong>
+            </span>
+          ) : (
+            <>
+              <span>
+                از تاریخ:{" "}
+                <strong>
+                  {selectedFrom ? formatJalaliYmdShort(selectedFrom) : "—"}
+                </strong>
+              </span>
+              <span>
+                تا تاریخ:{" "}
+                <strong>
+                  {selectedTo
+                    ? formatJalaliYmdShort(selectedTo)
+                    : selectedFrom
+                      ? formatJalaliYmdShort(selectedFrom)
+                      : "—"}
+                </strong>
+              </span>
+            </>
+          )}
         </div>
       ) : null}
 
@@ -523,17 +559,10 @@ export const ServiceAvailabilityCalendar = ({
             </span>
           ) : null}
           <span className="inline-flex items-center gap-1.5">
-            <i className="size-3 rounded-sm bg-sky-400" />{" "}
-            {disableOutageDays
-              ? "کار (نوبت دیگر همان روز ممکن است)"
-              : "کار"}
+            <i className="size-3 rounded-sm bg-sky-400" /> کار
           </span>
           <span className="inline-flex items-center gap-1.5">
             <i className="size-3 rounded-sm bg-stone-300" /> مسدود
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <i className="size-3 rounded-sm bg-rose-400" />{" "}
-            {disableOutageDays ? "عدم دسترسی (غیرقابل انتخاب)" : "عدم دسترسی"}
           </span>
         </div>
       )}

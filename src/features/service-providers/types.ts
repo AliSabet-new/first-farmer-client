@@ -425,6 +425,8 @@ export type ServiceJobRequest = {
   cancelBlockedReason?: string | null;
   /** True when cancel needs an explicit reason (after accept). */
   cancelReasonRequired?: boolean;
+  /** Owner may reopen an expired no-bid request for another 72h. */
+  canRepost?: boolean;
 };
 
 /** True when the farmer targeted one provider (`targetServiceProfileId`). */
@@ -511,6 +513,42 @@ export const formatServiceDate = (iso?: string | null) => {
     month: "short",
     day: "numeric",
   });
+};
+
+export const resolveServiceShowEndsAt = (
+  request: Pick<ServiceJobRequest, "expiresAt" | "deadlineAt">,
+) => request.expiresAt ?? request.deadlineAt ?? null;
+
+export const formatServiceDeadlineRemaining = (iso?: string | null) => {
+  if (!iso) return null;
+  const end = new Date(iso);
+  if (Number.isNaN(end.getTime())) return null;
+  const ms = end.getTime() - Date.now();
+  if (ms <= 0) return "مهلت تمام شده";
+  const hours = Math.floor(ms / (60 * 60 * 1000));
+  const days = Math.floor(hours / 24);
+  if (days >= 1) {
+    const remHours = hours % 24;
+    return remHours > 0
+      ? `${days.toLocaleString("fa-IR")} روز و ${remHours.toLocaleString("fa-IR")} ساعت مانده`
+      : `${days.toLocaleString("fa-IR")} روز مانده`;
+  }
+  if (hours >= 1) {
+    return `${hours.toLocaleString("fa-IR")} ساعت مانده`;
+  }
+  const mins = Math.max(1, Math.ceil(ms / (60 * 1000)));
+  return `${mins.toLocaleString("fa-IR")} دقیقه مانده`;
+};
+
+export const canRepostServiceJobClient = (
+  request: Pick<ServiceJobRequest, "status" | "quoteCount" | "canRepost" | "expiresAt" | "deadlineAt">,
+) => {
+  if (typeof request.canRepost === "boolean") return request.canRepost;
+  if (Number(request.quoteCount ?? 0) > 0) return false;
+  if (request.status === "EXPIRED") return true;
+  const ends = resolveServiceShowEndsAt(request);
+  if (!ends || !["OPEN", "QUOTED"].includes(request.status)) return false;
+  return new Date(ends).getTime() <= Date.now();
 };
 
 const isLocalMidnight = (date: Date) =>

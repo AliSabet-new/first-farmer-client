@@ -149,7 +149,6 @@ type EditFormState = {
   coverageNotes: string;
   coverageNationwide: boolean;
   coverageExport: boolean;
-  presenceSharingEnabled: boolean;
   serviceCategories: string[];
 };
 
@@ -182,10 +181,6 @@ const toEditForm = (detail: SupplierApplication): EditFormState => {
       detail.coverageNationwide ?? payload?.coverageNationwide,
     ),
     coverageExport: Boolean(detail.coverageExport ?? payload?.coverageExport),
-    presenceSharingEnabled: Boolean(
-      detail.kindPayload?.presenceSharingEnabled ??
-        payload?.presenceSharingEnabled,
-    ),
     serviceCategories: categories,
   };
 };
@@ -463,7 +458,11 @@ export const AdminMembershipApplicationDetailPage = ({
         coverageNationwide: form.coverageNationwide,
         coverageNotes: form.coverageNotes.trim() || null,
         defaultServiceRadiusKm: null,
-        presenceSharingEnabled: form.presenceSharingEnabled,
+        presenceSharingEnabled: form.serviceCategories.some(
+          (id) =>
+            SERVICE_CATEGORY_CONFIG[id as keyof typeof SERVICE_CATEGORY_CONFIG]
+              ?.supportsLivePresence,
+        ),
         yearsOfExperience: Number.isFinite(years) ? years : null,
         interestTags: tags,
         specialtyPayload: existingPayload.specialtyPayload ?? {},
@@ -720,17 +719,6 @@ export const AdminMembershipApplicationDetailPage = ({
                 {coverageProvinceLabels ? (
                   <InfoRow label="استان‌های پوشش" value={coverageProvinceLabels} />
                 ) : null}
-                <InfoRow
-                  label="اشتراک موقعیت زنده"
-                  value={
-                    Boolean(
-                      detail.kindPayload?.presenceSharingEnabled ??
-                        kindPayload?.presenceSharingEnabled,
-                    )
-                      ? "فعال"
-                      : "غیرفعال"
-                  }
-                />
                 {(detail.coverageNotes || kindPayload?.coverageNotes) ? (
                   <InfoRow
                     label="یادداشت پوشش"
@@ -1212,19 +1200,7 @@ const EditPanel = ({
             />
             صادرات
           </label>
-        ) : (
-          <label className="inline-flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={form.presenceSharingEnabled}
-              onChange={(e) =>
-                patch({ presenceSharingEnabled: e.target.checked })
-              }
-              disabled={disabled}
-            />
-            اشتراک موقعیت زنده
-          </label>
-        )}
+        ) : null}
       </div>
 
       {kind === "SERVICE" ? (

@@ -61,7 +61,7 @@ export const ServicesRowCard = ({ item, onClick, disable = false }: ServicesRowC
         <div className="flex items-center justify-start gap-1.5">
           <p
             className={cn(
-              "min-w-0 flex-1 truncate text-right text-[13px] font-semibold",
+              "min-w-0 truncate text-[13px] font-semibold",
               isDisabled ? "text-muted-foreground" : "text-foreground",
             )}
           >
@@ -74,7 +74,7 @@ export const ServicesRowCard = ({ item, onClick, disable = false }: ServicesRowC
           ) : null}
         </div>
         {item.subtitle ? (
-          <p className="mt-0.5 truncate text-right text-[11px] text-muted-foreground">
+          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
             {item.subtitle}
           </p>
         ) : null}

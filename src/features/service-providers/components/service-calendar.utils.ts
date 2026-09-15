@@ -295,6 +295,113 @@ export const SERVICE_DAY_PART_LABELS: Record<ServiceDayPart, string> = {
   FULL_DAY: "تمام روز",
 };
 
+export const SERVICE_DAY_PART_SHORT_LABELS: Record<ServiceDayPart, string> = {
+  MORNING: "صبح",
+  AFTERNOON: "بعدازظهر",
+  FULL_DAY: "تمام روز",
+};
+
+/** Infer morning / afternoon / full-day from a stored slot window. */
+export const inferServiceDayPart = (
+  startsAt?: string | null,
+  endsAt?: string | null,
+): ServiceDayPart | null => {
+  const from = parseSlotInstant(startsAt ?? null);
+  const to = parseSlotInstant(endsAt ?? null);
+  if (!from || !to || to.getTime() <= from.getTime()) return null;
+
+  const sameLocalDay =
+    from.getFullYear() === to.getFullYear() &&
+    from.getMonth() === to.getMonth() &&
+    from.getDate() === to.getDate();
+
+  const exclusiveNextMidnight =
+    to.getHours() === 0 &&
+    to.getMinutes() === 0 &&
+    to.getSeconds() === 0 &&
+    to.getMilliseconds() === 0 &&
+    from.getHours() === 0 &&
+    from.getMinutes() === 0 &&
+    from.getSeconds() === 0 &&
+    from.getMilliseconds() === 0 &&
+    to.getTime() - from.getTime() === 86400000;
+
+  if (exclusiveNextMidnight) return "FULL_DAY";
+
+  if (!sameLocalDay) return null;
+
+  const startH = from.getHours() + from.getMinutes() / 60;
+  const endH = to.getHours() + to.getMinutes() / 60;
+
+  if (startH >= 5.5 && startH <= 6.5 && endH >= 11.5 && endH <= 12.5) {
+    return "MORNING";
+  }
+  if (startH >= 11.5 && startH <= 12.5 && endH >= 17.5 && endH <= 18.5) {
+    return "AFTERNOON";
+  }
+  if (startH === 0 && endH === 0 && to.getDate() === from.getDate() + 1) {
+    return "FULL_DAY";
+  }
+  return null;
+};
+
+/** Human label for a calendar slot: day-part or timed range. */
+export const formatSlotWindowDetail = (
+  startsAt?: string | null,
+  endsAt?: string | null,
+): { part: ServiceDayPart | null; label: string | null; shortLabel: string | null } => {
+  const part = inferServiceDayPart(startsAt, endsAt);
+  if (part) {
+    return {
+      part,
+      label: SERVICE_DAY_PART_LABELS[part],
+      shortLabel: SERVICE_DAY_PART_SHORT_LABELS[part],
+    };
+  }
+
+  const from = parseSlotInstant(startsAt ?? null);
+  const to = parseSlotInstant(endsAt ?? null);
+  if (!from || !to) return { part: null, label: null, shortLabel: null };
+
+  const dayFmt = (d: Date) =>
+    d.toLocaleDateString("fa-IR-u-ca-persian", {
+      month: "short",
+      day: "numeric",
+    });
+  const clockFmt = (d: Date) =>
+    d.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
+
+  const sameDay =
+    from.getFullYear() === to.getFullYear() &&
+    from.getMonth() === to.getMonth() &&
+    from.getDate() === to.getDate();
+
+  if (sameDay) {
+    const label = `${dayFmt(from)}، ${clockFmt(from)}–${clockFmt(to)}`;
+    return {
+      part: null,
+      label,
+      shortLabel: `${clockFmt(from)}–${clockFmt(to)}`,
+    };
+  }
+
+  // Exclusive midnight end → last included day
+  let endInclusive = to;
+  if (
+    to.getHours() === 0 &&
+    to.getMinutes() === 0 &&
+    to.getSeconds() === 0
+  ) {
+    endInclusive = new Date(
+      to.getFullYear(),
+      to.getMonth(),
+      to.getDate() - 1,
+    );
+  }
+  const label = `${dayFmt(from)} تا ${dayFmt(endInclusive)}`;
+  return { part: null, label, shortLabel: label };
+};
+
 /** Local wall-clock window for one Jalali day + day-part. */
 export const jalaliDayPartWindow = (
   ymd: JalaliYmd,

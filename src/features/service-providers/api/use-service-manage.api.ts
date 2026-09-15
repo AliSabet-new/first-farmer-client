@@ -10,7 +10,6 @@ import { serviceProviderKeys } from "@/features/service-providers/api/use-servic
 import type { ServiceCategoryPhase0 } from "@/features/service-providers/service-category.registry";
 import type {
   ServiceAvailabilitySlot,
-  ServiceEquipmentOutage,
   ServiceOffering,
   ServicePricingBasis,
 } from "@/features/service-providers/types";
@@ -184,7 +183,6 @@ export const serviceCalendarKeys = {
   all: ["service-calendar"] as const,
   slots: (params?: Record<string, unknown>) =>
     [...serviceCalendarKeys.all, "slots", params ?? {}] as const,
-  outages: () => [...serviceCalendarKeys.all, "outages"] as const,
 };
 
 export const useMyServiceAvailabilitySlots = (
@@ -274,7 +272,7 @@ export const useDeleteAvailabilitySlot = () => {
       await api.delete(`${ME}/calendar/slots/${id}`);
     },
     onSuccess: () => {
-      toast.success("بازه حذف شد");
+      toast.success("زمان آزاد شد");
       void queryClient.invalidateQueries({ queryKey: serviceCalendarKeys.all });
       void queryClient.invalidateQueries({ queryKey: serviceProviderKeys.all });
     },
@@ -284,68 +282,4 @@ export const useDeleteAvailabilitySlot = () => {
   });
 };
 
-export const useMyServiceOutages = (enabled = true) =>
-  useQuery({
-    queryKey: serviceCalendarKeys.outages(),
-    enabled,
-    queryFn: async () => {
-      const response = await api.get<
-        ApiResponse<{ data: ServiceEquipmentOutage[] } | ServiceEquipmentOutage[]>
-      >(`${ME}/outages`);
-      const payload = response.data;
-      if (Array.isArray(payload)) return payload;
-      return payload?.data ?? [];
-    },
-    staleTime: 15_000,
-  });
-
-export const useDeclareServiceOutage = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: {
-      startsAt: string;
-      endsAt: string;
-      reason?: string;
-    }) => {
-      const response = await api.post<ApiResponse<ServiceEquipmentOutage>, typeof body>(
-        `${ME}/outages`,
-        { body },
-      );
-      return response.data;
-    },
-    onSuccess: (data) => {
-      const delayed = data?.delayedJobIds?.length ?? 0;
-      toast.success(
-        delayed > 0
-          ? `عدم دسترسی ثبت شد؛ ${delayed.toLocaleString("fa-IR")} کار تأخیر خورد`
-          : "عدم دسترسی ثبت شد",
-      );
-      void queryClient.invalidateQueries({ queryKey: serviceCalendarKeys.all });
-      void queryClient.invalidateQueries({ queryKey: ["service-jobs"] });
-      void queryClient.invalidateQueries({ queryKey: serviceProviderKeys.all });
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || "ثبت عدم دسترسی ناموفق بود");
-    },
-  });
-};
-
-export const useResolveServiceOutage = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: number) => {
-      const response = await api.post<ApiResponse<ServiceEquipmentOutage>>(
-        `${ME}/outages/${id}/resolve`,
-      );
-      return response.data;
-    },
-    onSuccess: () => {
-      toast.success("اعلام خرابی بسته شد");
-      void queryClient.invalidateQueries({ queryKey: serviceCalendarKeys.all });
-      void queryClient.invalidateQueries({ queryKey: serviceProviderKeys.all });
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || "بستن اعلام خرابی ناموفق بود");
-    },
-  });
-};
+/* Outage APIs retired — cancel-with-reason is the only job exit path. */

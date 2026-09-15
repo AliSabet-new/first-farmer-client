@@ -1,11 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
-import MapGL, { Marker, type MapRef } from "react-map-gl/maplibre";
+import MapGL, {
+  Layer,
+  Marker,
+  Source,
+  type MapLayerMouseEvent,
+  type MapRef,
+} from "react-map-gl/maplibre";
+import type { FilterSpecification, GeoJSONSource } from "maplibre-gl";
+import type { FeatureCollection, Point } from "geojson";
 import {
   CheckCircle2,
   ChevronLeft,
@@ -44,16 +52,88 @@ import {
   acquireBestPosition,
   type UserGeoPosition,
 } from "@/features/map/map-geolocation";
-import { IRAN_CENTER, DEFAULT_MAP_STYLE } from "@/features/map/map.utils";
+import {
+  DEFAULT_MAP_STYLE,
+  IRAN_CENTER,
+  MAP_ON_PRIMARY,
+  MAP_PRIMARY,
+  MAP_PRIMARY_DEEP,
+  MAP_PRIMARY_SOFT,
+} from "@/features/map/map.utils";
 import { profileInitials, resolveStorageUrl } from "@/features/profile/profile.utils";
 import { formatCurrency } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 
-/** Below this zoom, markers stay icon-only (still fully clickable in browse). */
+/** Below this zoom, unclustered pins stay icon-only (no name labels). */
 const DETAIL_LABEL_MIN_ZOOM = 10.5;
 
-/** Soft zoom when focusing a provider pin (avoid jumping in too hard). */
-const PIN_FOCUS_ZOOM = 9.5;
+/** Match product map clustering — same separation / collapse behaviour. */
+const CLUSTER_MAX_ZOOM = 14;
+const CLUSTER_RADIUS = 58;
+
+/** Zoom past clusterMaxZoom so the selected pin is never inside a numbered cluster. */
+const PIN_FOCUS_ZOOM = CLUSTER_MAX_ZOOM + 0.5;
+
+/** Only paint numbered clusters when 2+ providers overlap. Singles stay unclustered → icon. */
+const CLUSTER_FILTER: FilterSpecification = [
+  "all",
+  ["has", "point_count"],
+  [">=", ["get", "point_count"], 2],
+];
+
+const CLUSTER_LAYER_ID = "service-map-clusters";
+const CLUSTER_GLOW_LAYER_ID = "service-map-clusters-glow";
+const CLUSTER_COUNT_LAYER_ID = "service-map-cluster-count";
+const UNCLUSTERED_HIT_LAYER_ID = "service-map-unclustered-hit";
+const MARKERS_SOURCE_ID = "service-map-markers";
+const INTERACTIVE_LAYER_IDS = [CLUSTER_LAYER_ID, UNCLUSTERED_HIT_LAYER_ID];
+
+const readNumberProp = (
+  feature: { properties?: Record<string, unknown> | null },
+  key: string,
+) => {
+  const value = feature.properties?.[key];
+  const num = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(num) ? num : null;
+};
+
+const toCoord = (value: string | number | null | undefined) => {
+  if (value == null || value === "") return null;
+  const num = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(num) ? num : null;
+};
+
+type VisibleMapPin = {
+  id: number;
+  latitude: number;
+  longitude: number;
+};
+
+const serviceMarkersToGeoJson = (
+  items: ServiceMarker[],
+): FeatureCollection<Point> => ({
+  type: "FeatureCollection",
+  features: items.flatMap((item) => {
+    const latitude = toCoord(item.latitude);
+    const longitude = toCoord(item.longitude);
+    if (latitude == null || longitude == null) return [];
+    return [
+      {
+        type: "Feature" as const,
+        geometry: {
+          type: "Point" as const,
+          coordinates: [longitude, latitude],
+        },
+        properties: {
+          id: item.id,
+          serviceProfileId: item.serviceProfileId ?? null,
+          title: item.title,
+          cityName: item.cityName ?? null,
+        },
+      },
+    ];
+  }),
+});
 
 const formatPriceAmount = (value?: string | number | null): string | null => {
   if (value == null || value === "") return null;
@@ -125,8 +205,12 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
   const [selected, setSelected] = useState<ServiceMarker | null>(null);
   const [locating, setLocating] = useState(false);
   const [mapZoom, setMapZoom] = useState(IRAN_CENTER.zoom);
+  const [visiblePinsOnMap, setVisiblePinsOnMap] = useState<VisibleMapPin[]>([]);
+  const [cursor, setCursor] = useState<"grab" | "pointer">("grab");
+  const [mapAnimating, setMapAnimating] = useState(false);
   const focusHandled = useRef(false);
   const lockRequestHandled = useRef(false);
+  const visiblePinsFrozenRef = useRef(false);
 
   const listHref = serviceListPath(category);
   const isLive = config.locationPolicy === "LIVE";
@@ -135,14 +219,144 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
   const isPickingFarm = mode === "pickFarm";
   const listPillLabel = `لیست ارائه‌دهندگان خدمات ${config.shortLabelFa}`;
   const showDetailLabels = mapZoom >= DETAIL_LABEL_MIN_ZOOM;
+  /** Hide numbered cluster bubbles while a pin card is open or the map is animating. */
+  const showClusterLayers = !selected && !mapAnimating;
 
   const markersQuery = useServiceMarkers(category, { limit: 1000 });
   const markers = useMemo(
     () => markersQuery.data?.markers ?? [],
     [markersQuery.data?.markers],
   );
+  const markersById = useMemo(() => {
+    const lookup = new Map<number, ServiceMarker>();
+    for (const marker of markers) lookup.set(marker.id, marker);
+    return lookup;
+  }, [markers]);
+  const geojson = useMemo(() => serviceMarkersToGeoJson(markers), [markers]);
+  const visiblePins = useMemo(() => {
+    const byId = new Map<number, VisibleMapPin & { marker: ServiceMarker }>();
+    for (const pin of visiblePinsOnMap) {
+      const marker = markersById.get(pin.id);
+      if (!marker) continue;
+      byId.set(pin.id, { ...pin, marker });
+    }
+    if (selected) {
+      const lat = toCoord(selected.latitude);
+      const lng = toCoord(selected.longitude);
+      if (lat != null && lng != null && !byId.has(selected.id)) {
+        byId.set(selected.id, {
+          id: selected.id,
+          latitude: lat,
+          longitude: lng,
+          marker: selected,
+        });
+      }
+    }
+    return [...byId.values()];
+  }, [markersById, selected, visiblePinsOnMap]);
   const isLoadingMarkers = markersQuery.isLoading;
   const isEmpty = !isLoadingMarkers && markers.length === 0;
+
+  const syncVisiblePins = useCallback(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (visiblePinsFrozenRef.current) return;
+
+    setMapZoom(map.getZoom());
+
+    try {
+      const mapInstance = map.getMap();
+      // Prefer rendered features (matches screen). During flyTo, tile cache from
+      // querySourceFeatures can briefly place drone icons on cluster bubbles.
+      let features = mapInstance.queryRenderedFeatures(undefined, {
+        layers: [UNCLUSTERED_HIT_LAYER_ID],
+      });
+      if (features.length === 0 && !visiblePinsFrozenRef.current) {
+        features = mapInstance.querySourceFeatures(MARKERS_SOURCE_ID, {
+          filter: ["!", ["has", "point_count"]],
+        });
+      }
+      const pins = new Map<number, VisibleMapPin>();
+      for (const feature of features) {
+        const id = readNumberProp(feature, "id");
+        if (id == null || pins.has(id)) continue;
+        const geometry = feature.geometry as Point;
+        if (geometry.type !== "Point") continue;
+        const [longitude, latitude] = geometry.coordinates;
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
+        pins.set(id, { id, latitude, longitude });
+      }
+      setVisiblePinsOnMap([...pins.values()]);
+    } catch {
+      /* keep last known pins — never fall back to all markers (overlaps clusters). */
+    }
+  }, []);
+
+  const focusMarkerOnMap = useCallback((marker: ServiceMarker) => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const longitude = toCoord(marker.longitude);
+    const latitude = toCoord(marker.latitude);
+    if (longitude == null || latitude == null) return;
+
+    visiblePinsFrozenRef.current = true;
+    setMapAnimating(true);
+
+    map.stop();
+    map.flyTo({
+      center: [longitude, latitude],
+      zoom: Math.max(map.getZoom(), PIN_FOCUS_ZOOM),
+      duration: 500,
+      essential: true,
+    });
+  }, []);
+
+  const handleMapClick = useCallback(
+    async (event: MapLayerMouseEvent) => {
+      if (isPickingFarm) return;
+
+      const feature = event.features?.[0];
+      if (!feature) {
+        setSelected(null);
+        return;
+      }
+
+      if (feature.layer?.id === CLUSTER_LAYER_ID) {
+        const clusterId = readNumberProp(feature, "cluster_id");
+        if (clusterId == null) return;
+
+        const map = mapRef.current;
+        const source = map?.getSource(MARKERS_SOURCE_ID) as
+          | GeoJSONSource
+          | undefined;
+        if (!map || !source) return;
+
+        try {
+          const nextZoom = await source.getClusterExpansionZoom(clusterId);
+          const [longitude, latitude] = (feature.geometry as Point).coordinates;
+          map.easeTo({
+            center: [longitude, latitude],
+            zoom: nextZoom,
+            duration: 600,
+          });
+        } catch {
+          /* ignore */
+        }
+        return;
+      }
+
+      if (feature.layer?.id === UNCLUSTERED_HIT_LAYER_ID) {
+        const id = readNumberProp(feature, "id");
+        if (id == null) return;
+        const marker = markersById.get(id);
+        if (!marker) return;
+        setSelected(marker);
+        focusMarkerOnMap(marker);
+      }
+    },
+    [focusMarkerOnMap, isPickingFarm, markersById],
+  );
 
   useEffect(() => {
     if (!focusId || focusHandled.current || !markers.length) return;
@@ -156,12 +370,8 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
     if (!target) return;
     focusHandled.current = true;
     setSelected(target);
-    mapRef.current?.flyTo({
-      center: [target.longitude, target.latitude],
-      zoom: Math.max(mapRef.current.getZoom(), PIN_FOCUS_ZOOM),
-      duration: 800,
-    });
-  }, [focusId, isPickingFarm, lockRequest, markers]);
+    focusMarkerOnMap(target);
+  }, [focusId, focusMarkerOnMap, isPickingFarm, lockRequest, markers]);
 
   const locateMe = async () => {
     setLocating(true);
@@ -187,11 +397,7 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
   const selectMarker = (marker: ServiceMarker) => {
     if (isPickingFarm) return;
     setSelected(marker);
-    mapRef.current?.flyTo({
-      center: [marker.longitude, marker.latitude],
-      zoom: Math.max(mapRef.current.getZoom(), PIN_FOCUS_ZOOM),
-      duration: 500,
-    });
+    focusMarkerOnMap(marker);
   };
 
   const startRequest = (target?: PendingRequestTarget | null) => {
@@ -297,22 +503,116 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
         mapStyle={DEFAULT_MAP_STYLE}
         style={{ width: "100%", height: "100%" }}
         attributionControl={false}
-        onLoad={() => {
-          const zoom = mapRef.current?.getZoom();
-          if (zoom != null) setMapZoom(zoom);
+        interactiveLayerIds={isPickingFarm || selected ? [] : INTERACTIVE_LAYER_IDS}
+        cursor={isPickingFarm ? "grab" : cursor}
+        onMouseEnter={() => {
+          if (!isPickingFarm) setCursor("pointer");
         }}
+        onMouseLeave={() => setCursor("grab")}
+        onLoad={syncVisiblePins}
         onMoveStart={() => {
-          if (isPickingFarm) setMapMoving(true);
+          if (isPickingFarm) {
+            setMapMoving(true);
+            return;
+          }
+          if (!visiblePinsFrozenRef.current) setMapAnimating(true);
         }}
         onMoveEnd={() => {
           setMapMoving(false);
-          const zoom = mapRef.current?.getZoom();
-          if (zoom != null) setMapZoom(zoom);
+          if (visiblePinsFrozenRef.current) {
+            visiblePinsFrozenRef.current = false;
+            setMapAnimating(false);
+          }
+          syncVisiblePins();
         }}
-        onClick={() => {
-          if (!isPickingFarm) setSelected(null);
+        onIdle={() => {
+          setMapAnimating(false);
+          visiblePinsFrozenRef.current = false;
+          syncVisiblePins();
         }}
+        onClick={handleMapClick}
       >
+        <Source
+          id={MARKERS_SOURCE_ID}
+          type="geojson"
+          data={geojson}
+          cluster
+          clusterMaxZoom={CLUSTER_MAX_ZOOM}
+          clusterRadius={CLUSTER_RADIUS}
+          clusterMinPoints={2}
+        >
+          <Layer
+            id={CLUSTER_GLOW_LAYER_ID}
+            type="circle"
+            filter={showClusterLayers ? CLUSTER_FILTER : ["literal", false]}
+            paint={{
+              "circle-color": MAP_PRIMARY_SOFT,
+              "circle-radius": [
+                "step",
+                ["get", "point_count"],
+                34,
+                8,
+                44,
+                20,
+                56,
+              ],
+              "circle-opacity": 0.2,
+              "circle-blur": 0.7,
+            }}
+          />
+          <Layer
+            id={CLUSTER_LAYER_ID}
+            type="circle"
+            filter={showClusterLayers ? CLUSTER_FILTER : ["literal", false]}
+            paint={{
+              "circle-color": [
+                "step",
+                ["get", "point_count"],
+                MAP_PRIMARY_SOFT,
+                8,
+                MAP_PRIMARY,
+                20,
+                MAP_PRIMARY_DEEP,
+              ],
+              "circle-radius": [
+                "step",
+                ["get", "point_count"],
+                22,
+                8,
+                28,
+                20,
+                36,
+              ],
+              "circle-stroke-width": 3,
+              "circle-stroke-color": "rgba(255,255,255,0.95)",
+              "circle-opacity": 0.96,
+            }}
+          />
+          <Layer
+            id={CLUSTER_COUNT_LAYER_ID}
+            type="symbol"
+            filter={showClusterLayers ? CLUSTER_FILTER : ["literal", false]}
+            layout={{
+              "text-field": ["get", "point_count_abbreviated"],
+              "text-size": 14,
+              "text-font": ["Open Sans Bold", "Arial Unicode MS Bold"],
+            }}
+            paint={{ "text-color": MAP_ON_PRIMARY }}
+          />
+          {/* Invisible hit targets only — unclustered points always use category icons. */}
+          <Layer
+            id={UNCLUSTERED_HIT_LAYER_ID}
+            type="circle"
+            filter={["!", ["has", "point_count"]]}
+            paint={{
+              "circle-radius": 22,
+              "circle-color": MAP_PRIMARY_DEEP,
+              "circle-opacity": 0,
+              "circle-stroke-width": 0,
+            }}
+          />
+        </Source>
+
         {gpsLocation ? (
           <Marker
             longitude={gpsLocation.longitude}
@@ -326,19 +626,20 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
           </Marker>
         ) : null}
 
-        {markers.map((marker) => {
-          const isSelected = !isPickingFarm && selected?.id === marker.id;
+        {visiblePins.map(({ id, latitude, longitude, marker }) => {
+          const isSelected = !isPickingFarm && selected?.id === id;
           const busy = isMarkerBusy(marker, isLive);
           const emphasize = isSelected || busy;
           return (
             <Marker
-              key={marker.id}
-              longitude={marker.longitude}
-              latitude={marker.latitude}
-              anchor="center"
+              key={id}
+              longitude={longitude}
+              latitude={latitude}
+              anchor="bottom"
               style={isPickingFarm ? { pointerEvents: "none" } : undefined}
               onClick={(event) => {
                 event.originalEvent.stopPropagation();
+                event.originalEvent.preventDefault();
                 selectMarker(marker);
               }}
             >
@@ -349,7 +650,7 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
                 emphasize={emphasize}
                 busy={busy}
                 compact={isPickingFarm || (!showDetailLabels && !emphasize)}
-                tiltClass={markerTiltClass(marker.id)}
+                tiltClass={markerTiltClass(id)}
               />
             </Marker>
           );
@@ -496,7 +797,10 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
                 if (!locked) return;
                 startRequest(locked);
               }}
-              onClose={() => setSelected(null)}
+              onClose={() => {
+                setSelected(null);
+                syncVisiblePins();
+              }}
             />
           ) : (
             <Button
@@ -561,6 +865,7 @@ const ServiceMapMarker = ({
   return (
     <div
       className={cn(
+        // Bottom of this stack is the geo point (MapLibre Marker anchor="bottom").
         "group relative flex cursor-pointer flex-col items-center",
         emphasize ? "z-20" : "z-10",
       )}

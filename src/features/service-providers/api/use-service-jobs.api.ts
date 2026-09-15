@@ -31,7 +31,8 @@ export type CreateServiceJobPayload = {
   kind?: ServiceRequestKind;
   targetServiceProfileId?: number;
   targetOfferingId?: number;
-  title: string;
+  /** Optional — server defaults from category when omitted. */
+  title?: string;
   description?: string;
   cityId?: number;
   jobLatitude?: number;
@@ -52,8 +53,8 @@ export type CreateServiceQuotePayload = {
   pricingBasis?: ServicePricingBasis;
   message?: string;
   offeringId?: number;
-  proposedWindowFrom?: string;
-  proposedWindowTo?: string;
+  proposedWindowFrom: string;
+  proposedWindowTo: string;
 };
 
 const invalidateJobs = (queryClient: ReturnType<typeof useQueryClient>) => {
@@ -126,9 +127,15 @@ export const useCreateServiceJob = () => {
       );
       return response.data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       invalidateJobs(queryClient);
-      toast.success("درخواست خدمت ثبت شد");
+      const awaitingAdmin =
+        data?.status === "PENDING_ADMIN" || data?.approvalStatus === "PENDING";
+      toast.success(
+        awaitingAdmin
+          ? "درخواست ثبت شد و پس از تأیید ادمین منتشر می‌شود"
+          : "درخواست خدمت ثبت شد",
+      );
     },
     onError: (error: Error) => {
       toast.error(error.message || "ثبت درخواست خدمت ناموفق بود");
@@ -156,9 +163,8 @@ export const useCreateServiceQuote = () => {
             pricingBasis,
             message,
             offeringId,
-            ...(proposedWindowFrom && proposedWindowTo
-              ? { proposedWindowFrom, proposedWindowTo }
-              : {}),
+            proposedWindowFrom,
+            proposedWindowTo,
           },
         },
       );
@@ -273,8 +279,10 @@ export const usePatchServiceJobStatus = () => {
       invalidateCalendar(queryClient);
       toast.success(
         variables.status === "CANCELLED"
-          ? "درخواست خدمت لغو شد"
-          : "وضعیت درخواست به‌روزرسانی شد",
+          ? "کار لغو شد — زمان آزاد شد و طرف مقابل مطلع شد"
+          : variables.status === "COMPLETED"
+            ? "کار تکمیل شد — زمان آزاد شد"
+            : "وضعیت درخواست به‌روزرسانی شد",
       );
     },
     onError: (error: Error) => {
@@ -283,71 +291,25 @@ export const usePatchServiceJobStatus = () => {
   });
 };
 
-export const useProposeServiceReschedule = () => {
+export const useRepostServiceJob = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({
-      jobId,
-      proposedWindowFrom,
-      proposedWindowTo,
-    }: {
-      jobId: number;
-      proposedWindowFrom: string;
-      proposedWindowTo: string;
-    }) => {
-      const response = await api.post<ApiResponse<unknown>>(
-        `/service-jobs/${jobId}/propose-reschedule`,
-        { body: { proposedWindowFrom, proposedWindowTo } },
-      );
-      return response.data;
-    },
-    onSuccess: (_data, variables) => {
-      invalidateJobs(queryClient);
-      void queryClient.invalidateQueries({
-        queryKey: serviceJobKeys.detail(variables.jobId),
-      });
-      invalidateCalendar(queryClient);
-      toast.success("زمان جایگزین پیشنهاد شد");
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || "پیشنهاد زمان جدید ناموفق بود");
-    },
-  });
-};
-
-export const useConfirmServiceReschedule = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({
-      jobId,
-      proposedWindowFrom,
-      proposedWindowTo,
-    }: {
-      jobId: number;
-      proposedWindowFrom?: string;
-      proposedWindowTo?: string;
-    }) => {
+    mutationFn: async (jobId: number) => {
       const response = await api.post<ApiResponse<ServiceJobRequest>>(
-        `/service-jobs/${jobId}/confirm-reschedule`,
-        {
-          body:
-            proposedWindowFrom && proposedWindowTo
-              ? { proposedWindowFrom, proposedWindowTo }
-              : {},
-        },
+        `/service-jobs/${jobId}/repost`,
+        { body: {} },
       );
       return response.data;
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: (_data, jobId) => {
       invalidateJobs(queryClient);
       void queryClient.invalidateQueries({
-        queryKey: serviceJobKeys.detail(variables.jobId),
+        queryKey: serviceJobKeys.detail(jobId),
       });
-      invalidateCalendar(queryClient);
-      toast.success("زمان جدید تأیید شد");
+      toast.success("درخواست دوباره برای ۷۲ ساعت منتشر شد");
     },
     onError: (error: Error) => {
-      toast.error(error.message || "تأیید زمان جدید ناموفق بود");
+      toast.error(error.message || "ثبت مجدد ناموفق بود");
     },
   });
 };

@@ -39,7 +39,7 @@ export type UpdateServiceProfilePayload = {
   clearLogo?: boolean;
 };
 
-const SERVICE_PROFILE_ENDPOINT = "/me/business/service";
+const SERVICE_PROFILE_ENDPOINT = "/me/service/profile";
 
 export const useUpdateServiceProfile = () => {
   const queryClient = useQueryClient();

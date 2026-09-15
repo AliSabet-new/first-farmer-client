@@ -283,7 +283,6 @@ const ServiceProviderCard = ({
       ? Number(provider.yearsOfExperience)
       : null;
   const trustLevel = provider.trustLevel ?? 0;
-  const isPremium = trustLevel >= 3;
   const isVerified = trustLevel >= 2;
   const description = provider.description?.trim() || null;
 
@@ -296,11 +295,7 @@ const ServiceProviderCard = ({
         <div
           className={cn(
             "relative size-14 shrink-0 overflow-hidden rounded-2xl bg-[#f4f4f0]",
-            isPremium
-              ? "ring-2 ring-amber-300/80"
-              : isVerified
-                ? "ring-2 ring-primary/25"
-                : "ring-1 ring-[#e5eae6]",
+            isVerified ? "ring-2 ring-primary/25" : "ring-1 ring-[#e5eae6]",
           )}
         >
           {avatarUrl ? (
@@ -329,12 +324,7 @@ const ServiceProviderCard = ({
                   {name}
                 </h3>
 
-                {isPremium ? (
-                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-200/80">
-                    <BadgeCheck className="size-3 fill-amber-500 text-amber-500" />
-                    برتر
-                  </span>
-                ) : isVerified ? (
+                {isVerified ? (
                   <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
                     <BadgeCheck className="size-3" />
                     تأیید شده

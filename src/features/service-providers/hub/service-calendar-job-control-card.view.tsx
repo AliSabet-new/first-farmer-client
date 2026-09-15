@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   CalendarClock,
   CheckCircle2,
@@ -14,21 +14,8 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ServiceAvailabilityCalendar } from "@/features/service-providers/components/service-availability-calendar.view";
-import {
-  SERVICE_DAY_PART_LABELS,
-  SERVICE_DAY_PARTS,
-  compareYmd,
-  formatJalaliYmdShort,
-  isoToJalaliYmd,
-  jalaliRangeToPartWindow,
-  type JalaliYmd,
-  type ServiceDayPart,
-} from "@/features/service-providers/components/service-calendar.utils";
-import {
-  usePatchServiceJobStatus,
-  useProposeServiceReschedule,
-} from "@/features/service-providers/api/use-service-jobs.api";
+import { formatSlotWindowDetail } from "@/features/service-providers/components/service-calendar.utils";
+import { usePatchServiceJobStatus } from "@/features/service-providers/api/use-service-jobs.api";
 import { serviceJobDetailPath } from "@/features/service-providers/service-providers.routes";
 import {
   SERVICE_CATEGORY_CONFIG,
@@ -36,9 +23,7 @@ import {
 } from "@/features/service-providers/service-category.registry";
 import {
   SERVICE_REQUEST_STATUS_LABELS,
-  formatServiceWindow,
   type ServiceAvailabilitySlot,
-  type ServiceEquipmentOutage,
   type ServiceRequestStatus,
 } from "@/features/service-providers/types";
 import { cn } from "@/lib/utils";
@@ -50,7 +35,6 @@ const parseCoord = (value?: string | number | null) => {
 };
 
 const statusTone = (status: string) => {
-  if (status === "DELAYED") return "bg-orange-100 text-orange-900";
   if (status === "IN_PROGRESS") return "bg-emerald-100 text-emerald-900";
   if (status === "ACCEPTED") return "bg-sky-100 text-sky-900";
   return "bg-slate-100 text-slate-700";
@@ -66,7 +50,12 @@ export type CalendarJobControlModel = {
   conversationPublicId?: string | null;
   proposedRescheduleFrom?: string | null;
   proposedRescheduleTo?: string | null;
+  /** Full window label including day-part / clock. */
   windowLabel?: string | null;
+  /** Short day-part chip e.g. صبح / بعدازظهر. */
+  slotPartLabel?: string | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
 };
 
 export const jobFromSlot = (
@@ -74,6 +63,7 @@ export const jobFromSlot = (
 ): CalendarJobControlModel | null => {
   if (slot.bookedByRequestId == null) return null;
   const job = slot.job;
+  const detail = formatSlotWindowDetail(slot.startsAt, slot.endsAt);
   return {
     id: slot.bookedByRequestId,
     title: job?.title?.trim() || `کار #${slot.bookedByRequestId}`,
@@ -84,72 +74,39 @@ export const jobFromSlot = (
     conversationPublicId: job?.conversationPublicId,
     proposedRescheduleFrom: job?.proposedRescheduleFrom,
     proposedRescheduleTo: job?.proposedRescheduleTo,
-    windowLabel: formatDaysOnly(slot.startsAt, slot.endsAt),
+    windowLabel: detail.label,
+    slotPartLabel: detail.shortLabel,
+    startsAt: slot.startsAt,
+    endsAt: slot.endsAt,
   };
-};
-
-const formatDaysOnly = (from?: string | null, to?: string | null) => {
-  const a = from ? isoToJalaliYmd(from) : null;
-  let b = to ? isoToJalaliYmd(to) : null;
-  if (!a && !b) return null;
-  if (to && b) {
-    const end = new Date(to);
-    if (
-      !Number.isNaN(end.getTime()) &&
-      end.getHours() === 0 &&
-      end.getMinutes() === 0 &&
-      end.getSeconds() === 0
-    ) {
-      const inclusive = new Date(
-        end.getFullYear(),
-        end.getMonth(),
-        end.getDate() - 1,
-      );
-      b = isoToJalaliYmd(inclusive.toISOString()) ?? b;
-    }
-  }
-  if (a && b) {
-    return compareYmd(a, b) === 0
-      ? formatJalaliYmdShort(a)
-      : `${formatJalaliYmdShort(a)} تا ${formatJalaliYmdShort(b)}`;
-  }
-  return formatJalaliYmdShort(a ?? b!);
 };
 
 type ServiceCalendarJobControlCardProps = {
   job: CalendarJobControlModel;
-  slots: ServiceAvailabilitySlot[];
-  outages: ServiceEquipmentOutage[];
+  /** @deprecated unused — kept for call-site compatibility */
+  slots?: ServiceAvailabilitySlot[];
   compact?: boolean;
+  /** Day-modal: cancel with reason only. */
+  simple?: boolean;
   className?: string;
 };
 
 export const ServiceCalendarJobControlCard = ({
   job,
-  slots,
-  outages,
   compact = false,
+  simple = false,
   className,
 }: ServiceCalendarJobControlCardProps) => {
   const patchStatus = usePatchServiceJobStatus();
-  const proposeReschedule = useProposeServiceReschedule();
-
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
-  const [rescheduleOpen, setRescheduleOpen] = useState(false);
-  const [rescheduleFrom, setRescheduleFrom] = useState<JalaliYmd | null>(null);
-  const [rescheduleTo, setRescheduleTo] = useState<JalaliYmd | null>(null);
-  const [rescheduleDayPart, setRescheduleDayPart] =
-    useState<ServiceDayPart>("MORNING");
 
   const status = job.status as ServiceRequestStatus | string;
-  const canStart = status === "ACCEPTED";
-  const canComplete = status === "IN_PROGRESS";
+  const canStart = !simple && status === "ACCEPTED";
+  const canComplete = !simple && status === "IN_PROGRESS";
+  /** Both sides may cancel only before «شروع کار» (ACCEPTED). After IN_PROGRESS, not cancelable. */
   const canCancel = status === "ACCEPTED" || status === "DELAYED";
-  const canPropose = status === "DELAYED";
-  const cancelReasonRequired = canCancel;
-  const cancelReady =
-    !cancelReasonRequired || cancelReason.trim().length >= 10;
+  const cancelReady = cancelReason.trim().length >= 10;
 
   const isLive =
     job.category != null &&
@@ -159,45 +116,30 @@ export const ServiceCalendarJobControlCard = ({
     parseCoord(job.jobLatitude) != null && parseCoord(job.jobLongitude) != null;
   const startBlocked = canStart && isLive && !hasJobPin;
 
-  const rescheduleSingleDay = Boolean(
-    rescheduleFrom &&
-      rescheduleTo &&
-      compareYmd(rescheduleFrom, rescheduleTo) === 0,
-  );
-  const rescheduleIso = useMemo(() => {
-    if (!rescheduleFrom || !rescheduleTo) return null;
-    return jalaliRangeToPartWindow(
-      rescheduleFrom,
-      rescheduleTo,
-      rescheduleDayPart,
-    );
-  }, [rescheduleFrom, rescheduleTo, rescheduleDayPart]);
-
-  const proposedLabel = formatServiceWindow(
-    job.proposedRescheduleFrom,
-    job.proposedRescheduleTo,
-  );
   const chatHref = job.conversationPublicId
     ? `/chats/${job.conversationPublicId}`
     : null;
-  const busy = patchStatus.isPending || proposeReschedule.isPending;
+  const busy = patchStatus.isPending;
   const statusLabel =
     SERVICE_REQUEST_STATUS_LABELS[status as ServiceRequestStatus] ?? status;
+  const categoryLabel =
+    job.category != null && isServiceCategoryPhase0(job.category)
+      ? SERVICE_CATEGORY_CONFIG[job.category].shortLabelFa
+      : null;
+  const jobCode = `#SVC-${job.id.toLocaleString("fa-IR")}`;
 
   return (
     <article
       className={cn(
         "rounded-xl border bg-white p-3 shadow-sm",
-        status === "DELAYED"
-          ? "border-orange-200"
-          : status === "IN_PROGRESS"
-            ? "border-emerald-200"
-            : "border-slate-200/80",
+        status === "IN_PROGRESS"
+          ? "border-emerald-200"
+          : "border-slate-200/80",
         className,
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-extrabold text-slate-900">
             {job.title}
           </p>
@@ -210,18 +152,28 @@ export const ServiceCalendarJobControlCard = ({
             >
               {statusLabel}
             </span>
-            {job.windowLabel ? (
-              <span className="text-[10px] font-medium text-slate-500">
-                {job.windowLabel}
+            {categoryLabel ? (
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                {categoryLabel}
               </span>
             ) : null}
+            <span className="text-[10px] font-medium text-slate-400">
+              {jobCode}
+            </span>
           </div>
-          {canPropose ? (
-            <p className="mt-1.5 text-[11px] leading-5 text-orange-800">
-              {proposedLabel
-                ? `پیشنهاد شما: ${proposedLabel} — منتظر تأیید کشاورز`
-                : "نیاز به پیشنهاد زمان جایگزین"}
-            </p>
+
+          {job.windowLabel || job.slotPartLabel ? (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-200/80 bg-amber-50/80 px-2.5 py-1.5">
+              <CalendarClock className="size-3.5 shrink-0 text-amber-700" />
+              {job.slotPartLabel ? (
+                <span className="rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                  {job.slotPartLabel}
+                </span>
+              ) : null}
+              <span className="text-[11px] font-bold leading-4 text-amber-950">
+                {job.windowLabel}
+              </span>
+            </div>
           ) : null}
         </div>
         <Link
@@ -233,13 +185,33 @@ export const ServiceCalendarJobControlCard = ({
         </Link>
       </div>
 
-      {!cancelOpen && !rescheduleOpen ? (
+      {!cancelOpen ? (
         <div
           className={cn(
             "mt-2.5 grid gap-1.5",
-            compact ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3",
+            simple
+              ? "grid-cols-1"
+              : compact
+                ? "grid-cols-2"
+                : "grid-cols-2 sm:grid-cols-3",
           )}
         >
+          {canCancel ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-9 rounded-xl border-rose-200 text-[11px] font-bold text-rose-700"
+              disabled={busy}
+              onClick={() => {
+                setCancelReason("");
+                setCancelOpen(true);
+              }}
+            >
+              <X className="size-3.5" />
+              لغو با دلیل
+            </Button>
+          ) : null}
           {canStart ? (
             <Button
               type="button"
@@ -289,40 +261,7 @@ export const ServiceCalendarJobControlCard = ({
               اتمام
             </Button>
           ) : null}
-          {canPropose ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-9 rounded-xl border-orange-200 bg-orange-50 text-[11px] font-bold text-orange-900"
-              disabled={busy}
-              onClick={() => {
-                setRescheduleOpen(true);
-                setCancelOpen(false);
-              }}
-            >
-              <CalendarClock className="size-3.5" />
-              {proposedLabel ? "ویرایش زمان" : "پیشنهاد زمان"}
-            </Button>
-          ) : null}
-          {canCancel ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-9 rounded-xl border-rose-200 text-[11px] font-bold text-rose-700"
-              disabled={busy}
-              onClick={() => {
-                setCancelReason("");
-                setCancelOpen(true);
-                setRescheduleOpen(false);
-              }}
-            >
-              <X className="size-3.5" />
-              لغو
-            </Button>
-          ) : null}
-          {chatHref ? (
+          {!simple && chatHref ? (
             <Button
               type="button"
               size="sm"
@@ -339,16 +278,23 @@ export const ServiceCalendarJobControlCard = ({
         </div>
       ) : null}
 
-      {startBlocked && !cancelOpen && !rescheduleOpen ? (
+      {startBlocked && !cancelOpen ? (
         <p className="mt-2 text-[10px] leading-4 text-amber-800">
           شروع کار روی نقشه نیاز به پین محل دارد — از صفحه جزئیات پیگیری کنید.
+        </p>
+      ) : null}
+
+      {status === "IN_PROGRESS" && !cancelOpen ? (
+        <p className="mt-2 text-[10px] leading-4 text-slate-500">
+          پس از شروع کار، لغو ممکن نیست.
         </p>
       ) : null}
 
       {cancelOpen ? (
         <div className="mt-2.5 space-y-2 rounded-xl border border-rose-100 bg-rose-50/70 p-2.5">
           <p className="text-[11px] leading-5 text-rose-900">
-            با لغو، زمان برنامه‌ریزی‌شده آزاد می‌شود و کشاورز مطلع می‌شود.
+            با لغو، زمان برنامه‌ریزی‌شده آزاد می‌شود و صاحب درخواست (کشاورز)
+            مطلع می‌شود.
           </p>
           <Textarea
             value={cancelReason}
@@ -396,90 +342,6 @@ export const ServiceCalendarJobControlCard = ({
               تأیید لغو
             </Button>
           </div>
-        </div>
-      ) : null}
-
-      {rescheduleOpen ? (
-        <div className="mt-2.5 space-y-2 rounded-xl border border-orange-100 bg-orange-50/60 p-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold text-orange-950">
-              پیشنهاد زمان جایگزین
-            </p>
-            <button
-              type="button"
-              className="text-[11px] font-semibold text-orange-800"
-              onClick={() => setRescheduleOpen(false)}
-            >
-              بستن
-            </button>
-          </div>
-          <ServiceAvailabilityCalendar
-            mode="range-pick"
-            slots={slots}
-            outages={outages}
-            disableOutageDays
-            selectedFrom={rescheduleFrom}
-            selectedTo={rescheduleTo}
-            onRangeChange={(from, to) => {
-              setRescheduleFrom(from);
-              setRescheduleTo(to);
-            }}
-            className="border-orange-100 shadow-none"
-          />
-          {rescheduleFrom && rescheduleTo ? (
-            <div className="flex flex-wrap gap-1">
-              {SERVICE_DAY_PARTS.map((part) => {
-                const disabled = !rescheduleSingleDay && part !== "FULL_DAY";
-                const active =
-                  (rescheduleSingleDay ? rescheduleDayPart : "FULL_DAY") ===
-                  part;
-                return (
-                  <button
-                    key={part}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => setRescheduleDayPart(part)}
-                    className={cn(
-                      "rounded-full px-2.5 py-1 text-[10px] font-bold ring-1 transition disabled:opacity-40",
-                      active
-                        ? "bg-orange-700 text-white ring-orange-800"
-                        : "bg-white text-orange-950 ring-orange-200",
-                    )}
-                  >
-                    {SERVICE_DAY_PART_LABELS[part]}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-          <Button
-            type="button"
-            size="sm"
-            className="h-9 w-full rounded-xl bg-orange-600 text-[11px] font-bold hover:bg-orange-700"
-            disabled={busy || !rescheduleIso}
-            onClick={() => {
-              if (!rescheduleIso) return;
-              proposeReschedule.mutate(
-                {
-                  jobId: job.id,
-                  proposedWindowFrom: rescheduleIso.from,
-                  proposedWindowTo: rescheduleIso.to,
-                },
-                {
-                  onSuccess: () => {
-                    setRescheduleOpen(false);
-                    setRescheduleFrom(null);
-                    setRescheduleTo(null);
-                  },
-                },
-              );
-            }}
-          >
-            {proposeReschedule.isPending ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : null}
-            ارسال پیشنهاد به کشاورز
-          </Button>
         </div>
       ) : null}
     </article>
