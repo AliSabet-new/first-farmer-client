@@ -261,9 +261,9 @@ export const ProfilePageView = () => {
   );
   const showBusinessSection =
     hasApprovedBusiness || openSupplierApplications.length > 0;
-  const hasActiveService = hub?.service?.status === "ACTIVE";
+  const hasServiceProfile = Boolean(hub?.service);
   const showServiceSection =
-    hasActiveService || openServiceApplications.length > 0;
+    hasServiceProfile || openServiceApplications.length > 0;
   const isAdmin = isAdminRole(profile?.role);
 
   useEffect(() => {
@@ -521,16 +521,20 @@ export const ProfilePageView = () => {
                 application={application}
               />
             ))}
-            {hasActiveService ? (
+            {hasServiceProfile ? (
               <MenuItem
                 icon={<Headphones size={18} />}
                 title={
                   hub?.service?.name?.trim() ||
                   "داشبورد خدمات‌دهنده"
                 }
-                subtitle="درخواست‌ها و تقویم"
+                subtitle={
+                  hub?.service?.status === "ACTIVE"
+                    ? "درخواست‌ها و تقویم"
+                    : "پروفایل غیرفعال — فقط مشاهده"
+                }
                 href={PROFILE_SERVICE_PATH}
-                highlight
+                highlight={hub?.service?.status === "ACTIVE"}
               />
             ) : (
               <MenuItem

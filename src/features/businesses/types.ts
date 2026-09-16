@@ -487,6 +487,8 @@ export type BusinessProfile = PromotionListingFields & {
 export type BusinessChildProfile = {
   businessId: number;
   status: "ACTIVE" | "INACTIVE";
+  /** Admin deactivate reason — shown to owner while inactive. */
+  statusReason?: string | null;
   name?: string | null;
   description?: string | null;
   logoPath?: string | null;
@@ -534,6 +536,8 @@ export type BusinessShell = {
   ownerUserId: number;
   slug: string;
   status: BusinessProfileStatus;
+  /** Admin deactivate reason — shown to owner while suspended. */
+  statusReason?: string | null;
   contactPhone?: string | null;
   whatsappPhone?: string | null;
   websiteUrl?: string | null;

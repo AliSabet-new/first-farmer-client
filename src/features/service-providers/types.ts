@@ -24,6 +24,8 @@ export type ServiceProfileMine = {
   businessId?: number;
   slug: string;
   status: "ACTIVE" | "INACTIVE" | string;
+  /** Admin deactivate reason — shown to owner while inactive. */
+  statusReason?: string | null;
   trustLevel?: number;
   categories: ServiceCategoryPhase0[];
   categoryMeta?: Array<{

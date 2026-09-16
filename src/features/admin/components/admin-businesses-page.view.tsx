@@ -3,74 +3,76 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
-import { Building2, Loader2, Power, Trash2 } from "lucide-react";
+import { Building2, Loader2, Power } from "lucide-react";
 import { toast } from "sonner";
 
 import { DataTable } from "@/components/table";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { useDebounce } from "@/hooks/use-debounce";
 import { adminApi } from "@/features/admin/api/admin.api";
 import { AdminDetailSheet } from "@/features/admin/components/admin-detail-sheet";
-import { AdminPromotionGrantPanel } from "@/features/admin/components/admin-promotion-grant-panel.view";
-import { AdminPromotionBadge } from "@/features/admin/components/admin-status-badges";
+import { AdminSelectField } from "@/features/admin/components/admin-form-fields.view";
 import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
-import { AdminSupplierMediaPreview } from "@/features/admin/components/admin-supplier-media-preview.view";
 import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-sheet";
-import { ADMIN_SEARCH_DEBOUNCE_MS, PAGE_SIZE } from "@/features/admin/utils/admin-format.utils";
-import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
 import {
-  businessServiceCategoryLabel,
-  resolveBusinessServiceCategory,
-  SUPPLIER_APPLICATION_CATEGORY_LABELS,
-} from "@/features/businesses/utils/marketplace-labels.utils";
-import type { BusinessProfile, SupplierApplicationCategory } from "@/features/businesses/types";
+  ADMIN_SEARCH_DEBOUNCE_MS,
+  PAGE_SIZE,
+} from "@/features/admin/utils/admin-format.utils";
+import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
 import { cn } from "@/lib/utils";
 
-const PAGE_COPY: Record<
-  SupplierApplicationCategory,
-  { title: string; description: string; empty: string }
-> = {
-  SUPPLIER: {
-    title: "کسب‌وکارهای تأمین‌کننده محصول",
-    description: "پروفایل‌های فعال تأمین عمده محصول",
-    empty: "تأمین‌کننده‌ای با این فیلتر نیست.",
-  },
-  DRONE: {
-    title: "کسب‌وکارهای خدمات پهپاد",
-    description: "پروفایل‌های فعال ارائه‌دهنده پهپاد",
-    empty: "کسب‌وکار پهپادی با این فیلتر نیست.",
-  },
-  COMBINE: {
-    title: "کسب‌وکارهای خدمات کمباین",
-    description: "پروفایل‌های فعال ارائه‌دهنده کمباین",
-    empty: "کسب‌وکار کمباینی با این فیلتر نیست.",
-  },
+type AdminBusinessRow = {
+  id: number;
+  slug: string;
+  status: "ACTIVE" | "INACTIVE" | "SUSPENDED" | string;
+  statusReason?: string | null;
+  name: string;
+  contactPhone?: string | null;
+  trustLevel?: number | null;
+  ownerPhone?: string | null;
+  ownerName?: string | null;
+  kinds?: string[];
 };
 
-type AdminBusinessesPageProps = {
-  category: SupplierApplicationCategory;
+const STATUS_OPTIONS = [
+  { value: "", label: "همه وضعیت‌ها" },
+  { value: "ACTIVE", label: "فعال" },
+  { value: "SUSPENDED", label: "غیرفعال (ادمین)" },
+  { value: "INACTIVE", label: "غیرفعال" },
+];
+
+const KIND_LABELS: Record<string, string> = {
+  PRODUCT: "محصول",
+  INPUTS: "نهاده",
+  EQUIPMENT: "تجهیزات",
 };
 
-export const AdminBusinessesPage = ({ category }: AdminBusinessesPageProps) => {
+export const AdminBusinessesPage = () => {
   const queryClient = useQueryClient();
   const { openEdit, mode, recordId } = useAdminUrlSheet();
   const [pageIndex, setPageIndex] = useState(0);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [reasonDraft, setReasonDraft] = useState("");
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
-  const copy = PAGE_COPY[category];
 
   useEffect(() => {
     setPageIndex(0);
-  }, [debouncedSearch, category]);
+  }, [debouncedSearch, statusFilter]);
+
+  useEffect(() => {
+    setReasonDraft("");
+  }, [recordId]);
 
   const listQuery = useQuery({
-    queryKey: ["admin", "businesses", category, pageIndex, debouncedSearch],
+    queryKey: ["admin", "businesses", pageIndex, debouncedSearch, statusFilter],
     queryFn: async () => {
-      const response = await adminApi.list<BusinessProfile>("businesses", {
+      const response = await adminApi.list<AdminBusinessRow>("businesses", {
         page: pageIndex,
         limit: PAGE_SIZE,
         search: debouncedSearch || undefined,
-        applicationCategory: category,
+        status: statusFilter || undefined,
       });
       return response.data;
     },
@@ -80,103 +82,97 @@ export const AdminBusinessesPage = ({ category }: AdminBusinessesPageProps) => {
     queryKey: ["admin", "businesses", "detail", recordId],
     enabled: mode === "edit" && recordId != null,
     queryFn: async () => {
-      const response = await adminApi.one<BusinessProfile>("businesses", recordId!);
+      const response = await adminApi.one<AdminBusinessRow & Record<string, unknown>>(
+        "businesses",
+        recordId!,
+      );
       return response.data;
     },
   });
 
-  const updateEquipment = useMutation({
+  const suspendMutation = useMutation({
     mutationFn: async ({
-      businessId,
-      equipmentId,
-      body,
+      id,
+      status,
+      reason,
     }: {
-      businessId: number;
-      equipmentId: number;
-      body: { status?: "ACTIVE" | "INACTIVE"; isAvailable?: boolean };
+      id: number;
+      status: "ACTIVE" | "SUSPENDED";
+      reason?: string;
     }) =>
-      adminApi.update<BusinessProfile, typeof body>(
-        `businesses/${businessId}/equipment`,
-        equipmentId,
-        body,
-      ),
-    onSuccess: async () => {
-      toast.success("وضعیت ماشین به‌روزرسانی شد");
+      adminApi.post<
+        AdminBusinessRow,
+        { status: "ACTIVE" | "SUSPENDED"; reason?: string }
+      >(`businesses/${id}/suspend`, { status, reason }),
+    onSuccess: async (_data, variables) => {
+      toast.success(
+        variables.status === "ACTIVE" ? "پروفایل فعال شد" : "پروفایل غیرفعال شد",
+      );
+      setReasonDraft("");
       await queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
     },
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const deleteEquipment = useMutation({
-    mutationFn: async ({
-      businessId,
-      equipmentId,
-    }: {
-      businessId: number;
-      equipmentId: number;
-    }) => adminApi.remove(`businesses/${businessId}/equipment`, equipmentId),
-    onSuccess: async () => {
-      toast.success("ماشین حذف شد");
-      await queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
-    },
-    onError: (error: Error) => toast.error(error.message),
-  });
-
-  const columns = useMemo<ColumnDef<BusinessProfile>[]>(
+  const columns = useMemo<ColumnDef<AdminBusinessRow>[]>(
     () => [
-      { accessorKey: "id", header: "شناسه" },
-      { accessorKey: "name", header: "نام" },
       {
-        accessorKey: "promotionTier",
-        header: "ارتقاء",
+        accessorKey: "name",
+        header: "نام",
         cell: ({ row }) => (
-          <AdminPromotionBadge
-            tier={row.original.promotionTier}
-            label={row.original.promotionBadgeLabel}
-          />
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{row.original.name}</p>
+            <p className="truncate text-xs text-muted-foreground" dir="ltr">
+              {row.original.ownerPhone ?? row.original.contactPhone ?? "—"}
+            </p>
+          </div>
         ),
+      },
+      {
+        accessorKey: "kinds",
+        header: "فعالیت",
+        cell: ({ row }) =>
+          (row.original.kinds ?? [])
+            .map((k) => KIND_LABELS[k] ?? k)
+            .join("، ") || "—",
       },
       {
         accessorKey: "status",
         header: "وضعیت",
-        cell: ({ row }) => <BusinessStatusBadge status={row.original.status} size="md" />,
-      },
-      { accessorKey: "contactPhone", header: "تماس" },
-      {
-        accessorKey: "createdAt",
-        header: "تاریخ",
-        cell: ({ row }) =>
-          row.original.createdAt
-            ? new Date(row.original.createdAt).toLocaleDateString("fa-IR")
-            : "—",
+        cell: ({ row }) => (
+          <BusinessStatusBadge status={row.original.status} size="md" />
+        ),
       },
     ],
     [],
   );
 
-  const rows = listQuery.data?.data ?? [];
-  const pagination = listQuery.data?.pagination;
   const detail = detailQuery.data;
-  const detailCategory = detail ? resolveBusinessServiceCategory(detail) : null;
-  const showEquipmentSection =
-    category === "DRONE" ||
-    category === "COMBINE" ||
-    detailCategory === "DRONE" ||
-    detailCategory === "COMBINE" ||
-    (detail?.equipmentOfferings?.length ?? 0) > 0;
-  const equipmentPending = updateEquipment.isPending || deleteEquipment.isPending;
+  const isLive = detail?.status === "ACTIVE";
+  const busy = suspendMutation.isPending;
+  const reasonReady = reasonDraft.trim().length >= 10;
 
   return (
-    <section className="space-y-4">
-      <AdminPageHeader title={copy.title} description={copy.description} />
+    <div className="space-y-6" dir="rtl">
+      <AdminPageHeader
+        title="پروفایل تأمین‌کنندگان"
+        description="فعال / غیرفعال کردن پروفایل — غیرفعال یعنی حذف از لیست و نقشه عمومی"
+      />
+
+      <AdminSelectField
+        label="فیلتر وضعیت"
+        value={statusFilter || null}
+        onChange={(value) => setStatusFilter(value ?? "")}
+        options={STATUS_OPTIONS}
+      />
 
       <DataTable
-        data={rows}
+        data={listQuery.data?.data ?? []}
         isLoading={listQuery.isLoading}
         config={{
           columns,
           search: {
-            placeholder: "جستجو در نام یا اسلاگ",
+            placeholder: "جستجو نام، تلفن، اسلاگ…",
             mode: "server",
             value: search,
             onChange: setSearch,
@@ -185,10 +181,10 @@ export const AdminBusinessesPage = ({ category }: AdminBusinessesPageProps) => {
             mode: "server",
             pageSize: PAGE_SIZE,
             pageIndex,
-            pageCount: pagination?.totalPages ?? 0,
-            totalItems: pagination?.total ?? 0,
-            hasNextPage: pagination?.hasNextPage ?? false,
-            hasPreviousPage: pagination?.hasPreviousPage ?? false,
+            pageCount: listQuery.data?.pagination?.totalPages ?? 0,
+            totalItems: listQuery.data?.pagination?.total ?? 0,
+            hasNextPage: listQuery.data?.pagination?.hasNextPage ?? false,
+            hasPreviousPage: listQuery.data?.pagination?.hasPreviousPage ?? false,
             onPageChange: setPageIndex,
           },
           onRowClick: (row) => {
@@ -196,191 +192,99 @@ export const AdminBusinessesPage = ({ category }: AdminBusinessesPageProps) => {
           },
           emptyState: {
             icon: Building2,
-            title: "کسب‌وکاری یافت نشد",
-            description: copy.empty,
+            title: "پروفایلی نیست",
+            description: "با این فیلتر تأمین‌کننده‌ای پیدا نشد.",
           },
         }}
       />
 
       <AdminDetailSheet
-        title={`مدیریت — ${SUPPLIER_APPLICATION_CATEGORY_LABELS[category]}`}
+        title="مدیریت پروفایل تأمین‌کننده"
         description={detail?.name}
         isLoading={detailQuery.isLoading}
       >
         {detail ? (
-          <div className="space-y-6 text-sm" dir="rtl">
+          <div className="space-y-5 text-sm" dir="rtl">
             <section className="rounded-xl border p-4">
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-bold">{detail.name}</p>
-                    <BusinessStatusBadge status={detail.status} size="md" />
-                  </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {businessServiceCategoryLabel(detail)}
-                    {detail.contactPhone ? ` · ${detail.contactPhone}` : ""}
-                  </p>
-                </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-bold">{detail.name}</p>
+                <BusinessStatusBadge status={detail.status} size="md" />
               </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {detail.ownerName ? `${detail.ownerName} · ` : ""}
+                <span dir="ltr">
+                  {detail.ownerPhone ?? detail.contactPhone ?? "—"}
+                </span>
+              </p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {(detail.kinds ?? [])
+                  .map((k) => KIND_LABELS[k] ?? k)
+                  .join("، ") || "بدون استک کالا"}
+              </p>
             </section>
 
-            <AdminSupplierMediaPreview
-              logoPath={detail.media?.logoUrl ?? detail.logoPath}
-              coverPath={detail.media?.coverUrl ?? detail.coverPath}
-              gallery={detail.media?.gallery}
-              galleryPaths={detail.galleryPaths}
-              video={detail.media?.video ?? detail.video}
-              title="رسانه پروفایل"
-            />
-
-            <AdminPromotionGrantPanel
-              entity="BUSINESS"
-              listingId={detail.id}
-              title={
-                category === "SUPPLIER"
-                  ? "ارتقاء پروفایل تأمین‌کننده"
-                  : category === "DRONE"
-                    ? "ارتقاء پروفایل پهپاد"
-                    : "ارتقاء پروفایل کمباین"
-              }
-              currentTier={detail.promotionTier}
-              currentBadge={detail.promotionBadgeLabel}
-              invalidateKeys={[["admin", "businesses"], ["admin", "businesses", "detail", String(detail.id)]]}
-            />
-
-            {showEquipmentSection ? (
-              <section className="space-y-3">
-                <div>
-                  <h3 className="font-bold">ماشین‌های این کسب‌وکار</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    بخشی از همین پروفایل خدماتی — فعال‌سازی، آماده‌به‌کار و حذف
+            <section
+              className={cn(
+                "rounded-xl border p-4",
+                isLive
+                  ? "border-emerald-200 bg-emerald-50/50"
+                  : "border-amber-200 bg-amber-50/60",
+              )}
+            >
+              <p className="text-[13px] font-semibold text-slate-900">
+                {isLive
+                  ? "پروفایل در لیست و نقشه عمومی نمایش داده می‌شود."
+                  : "پروفایل از لیست، نقشه و صفحه عمومی مخفی است. مدیریت مالک هم قفل می‌شود."}
+              </p>
+              {!isLive && detail.statusReason ? (
+                <p className="mt-2 rounded-lg bg-white/80 px-3 py-2 text-[12px] leading-6 text-amber-950">
+                  دلیل ثبت‌شده: {detail.statusReason}
+                </p>
+              ) : null}
+              {isLive ? (
+                <div className="mt-3 space-y-2">
+                  <label className="block text-[11px] font-semibold text-slate-700">
+                    دلیل غیرفعال‌سازی (الزامی)
+                  </label>
+                  <Textarea
+                    value={reasonDraft}
+                    onChange={(e) => setReasonDraft(e.target.value)}
+                    placeholder="مثلاً تخلف، مدارک ناقص، درخواست کاربر…"
+                    className="min-h-[88px] resize-none bg-white text-[13px]"
+                    maxLength={2000}
+                  />
+                  <p className="text-[10px] text-muted-foreground">
+                    حداقل ۱۰ نویسه
+                    {reasonDraft.trim().length > 0
+                      ? ` — ${reasonDraft.trim().length.toLocaleString("fa-IR")}`
+                      : ""}
                   </p>
                 </div>
-
-                {(detail.equipmentOfferings?.length ?? 0) === 0 ? (
-                  <div className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
-                    ماشینی برای این کسب‌وکار ثبت نشده است.
-                  </div>
+              ) : null}
+              <Button
+                type="button"
+                className="mt-3 w-full"
+                variant={isLive ? "destructive" : "default"}
+                disabled={busy || (isLive && !reasonReady)}
+                onClick={() =>
+                  suspendMutation.mutate({
+                    id: detail.id,
+                    status: isLive ? "SUSPENDED" : "ACTIVE",
+                    reason: isLive ? reasonDraft.trim() : undefined,
+                  })
+                }
+              >
+                {busy ? (
+                  <Loader2 className="size-4 animate-spin" />
                 ) : (
-                  <div className="space-y-3">
-                    {(detail.equipmentOfferings ?? []).map((equipment) => {
-                      const active = equipment.status !== "INACTIVE";
-                      const available = equipment.isAvailable !== false;
-                      return (
-                        <article key={equipment.id} className="rounded-xl border p-4">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="truncate font-semibold">{equipment.title}</p>
-                              <p className="mt-1 text-xs text-muted-foreground">
-                                {equipment.equipmentKind === "DRONE" ? "پهپاد" : "کمباین"}
-                                {equipment.cityName ? ` · ${equipment.cityName}` : ""}
-                              </p>
-                            </div>
-                            <div className="flex gap-1.5">
-                              <span
-                                className={cn(
-                                  "rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                                  active
-                                    ? "bg-emerald-50 text-emerald-700"
-                                    : "bg-muted text-muted-foreground",
-                                )}
-                              >
-                                {active ? "فعال" : "غیرفعال"}
-                              </span>
-                              <span
-                                className={cn(
-                                  "rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                                  available
-                                    ? "bg-sky-50 text-sky-700"
-                                    : "bg-amber-50 text-amber-700",
-                                )}
-                              >
-                                {available ? "آماده کار" : "مشغول"}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="mt-4 grid grid-cols-3 gap-2">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              disabled={equipmentPending}
-                              onClick={() =>
-                                updateEquipment.mutate({
-                                  businessId: detail.id,
-                                  equipmentId: equipment.id,
-                                  body: { status: active ? "INACTIVE" : "ACTIVE" },
-                                })
-                              }
-                            >
-                              {equipmentPending ? (
-                                <Loader2 className="size-3.5 animate-spin" />
-                              ) : (
-                                <Power className="size-3.5" />
-                              )}
-                              {active ? "غیرفعال" : "فعال"}
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              disabled={equipmentPending || !active}
-                              onClick={() =>
-                                updateEquipment.mutate({
-                                  businessId: detail.id,
-                                  equipmentId: equipment.id,
-                                  body: { isAvailable: !available },
-                                })
-                              }
-                            >
-                              {available ? "مشغول" : "آماده"}
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="destructive"
-                              disabled={equipmentPending}
-                              onClick={() => {
-                                if (!window.confirm(`«${equipment.title}» حذف شود؟`)) return;
-                                deleteEquipment.mutate({
-                                  businessId: detail.id,
-                                  equipmentId: equipment.id,
-                                });
-                              }}
-                            >
-                              <Trash2 className="size-3.5" />
-                              حذف
-                            </Button>
-                          </div>
-
-                          <AdminPromotionGrantPanel
-                            entity="EQUIPMENT_OFFERING"
-                            listingId={equipment.id}
-                            title={`ارتقاء «${equipment.title}»`}
-                            compact
-                            currentTier={equipment.promotionTier}
-                            currentBadge={equipment.promotionBadgeLabel}
-                            invalidateKeys={[
-                              ["admin", "businesses"],
-                              ["admin", "businesses", "detail", String(detail.id)],
-                              ["admin", "equipment"],
-                            ]}
-                          />
-                        </article>
-                      );
-                    })}
-                  </div>
+                  <Power className="size-4" />
                 )}
-              </section>
-            ) : (
-              <section className="rounded-xl border border-dashed p-5 text-center text-muted-foreground">
-                این کسب‌وکار ماشین پهپاد/کمباین ندارد.
-              </section>
-            )}
+                {isLive ? "غیرفعال کردن پروفایل" : "فعال کردن پروفایل"}
+              </Button>
+            </section>
           </div>
         ) : null}
       </AdminDetailSheet>
-    </section>
+    </div>
   );
 };

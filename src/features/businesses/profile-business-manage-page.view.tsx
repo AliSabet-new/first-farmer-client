@@ -390,7 +390,28 @@ export const ProfileBusinessManagePageView = ({
             kind={kind}
             compact
           />
-        ) : null}
+        ) : (
+          <div className="space-y-2 rounded-2xl bg-amber-50 px-3.5 py-3 text-[12px] leading-6 text-amber-950 ring-1 ring-amber-200/80">
+            <p>
+              {shell.status === "SUSPENDED"
+                ? "پروفایل شما توسط مدیریت غیرفعال شده است. از لیست و نقشه عمومی حذف شده‌اید و تا فعال‌سازی مجدد، درخواست‌ها، استعلام‌ها و افزودن محصول قفل است."
+                : "برای دریافت درخواست و مدیریت فهرست، کسب‌وکار باید فعال باشد."}
+            </p>
+            {shell.statusReason?.trim() ? (
+              <p className="rounded-xl bg-white/80 px-3 py-2 font-medium">
+                دلیل: {shell.statusReason.trim()}
+              </p>
+            ) : null}
+            {shell.status === "SUSPENDED" ? (
+              <Link
+                href="/support/tickets/new"
+                className="inline-flex font-bold text-emerald-800 underline underline-offset-2"
+              >
+                ثبت تیکت پشتیبانی
+              </Link>
+            ) : null}
+          </div>
+        )}
 
         <div className="space-y-3">
           <div className="flex items-center gap-1.5 rounded-2xl bg-slate-200/60 p-1.5">

@@ -2,10 +2,10 @@ export const SUPPORT_PHONE = "07133708211";
 export const SUPPORT_RUBIKA_URL = "https://rubika.ir/avalkeshavarz";
 
 export const ENAMAD_VERIFY_URL =
-  "https://trustseal.enamad.ir/?id=625729&Code=Co86cvbc6HlJDGzH8ccvMdDNtqcOExmu";
+  "https://trustseal.enamad.ir/?id=625729&code=Co86cvbc6HlJDGzH8ccvMdDNtqcOExmu";
 
 export const ENAMAD_LOGO_URL =
-  "https://trustseal.enamad.ir/logo.aspx?id=625729&Code=Co86cvbc6HlJDGzH8ccvMdDNtqcOExmu";
+  "https://trustseal.enamad.ir/logo.aspx?id=625729&code=Co86cvbc6HlJDGzH8ccvMdDNtqcOExmu";
 
 export const ECUNION_VERIFY_URL =
   "https://ecunion.ir/verify/avalkeshavarz.ir?token=112482768d39c9f807a8";

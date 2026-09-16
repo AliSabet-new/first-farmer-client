@@ -37,6 +37,7 @@ export {
 } from "@/features/admin/components/admin-identity-verifications-page.view";
 export { AdminServiceTrustPage } from "@/features/admin/components/admin-service-trust-page.view";
 export { AdminBusinessesPage } from "@/features/admin/components/admin-businesses-page.view";
+export { AdminServiceProfilesPage } from "@/features/admin/components/admin-service-profiles-page.view";
 export { AdminEquipmentPage } from "@/features/admin/components/admin-equipment-page.view";
 export { AdminPromotionsPage } from "@/features/admin/components/admin-promotions-page.view";
 export { AdminPromotionFeesPage } from "@/features/admin/components/admin-promotion-fees-page.view";

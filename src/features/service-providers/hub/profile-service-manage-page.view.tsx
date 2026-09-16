@@ -333,9 +333,24 @@ export const ProfileServiceManagePageView = () => {
         </section>
 
         {!serviceActive ? (
-          <p className="rounded-2xl bg-amber-50 px-3.5 py-3 text-[12px] leading-6 text-amber-950 ring-1 ring-amber-200/80">
-            این خدمت فعلاً فعال نیست. تا فعال شدن، درخواست جدید دریافت نمی‌کنید.
-          </p>
+          <div className="space-y-2 rounded-2xl bg-amber-50 px-3.5 py-3 text-[12px] leading-6 text-amber-950 ring-1 ring-amber-200/80">
+            <p>
+              پروفایل شما توسط مدیریت غیرفعال شده است. از لیست و نقشه عمومی حذف
+              شده‌اید و تا فعال‌سازی مجدد نمی‌توانید درخواست ببینید، پیشنهاد بدهید یا
+              تقویم را مدیریت کنید.
+            </p>
+            {service?.statusReason?.trim() ? (
+              <p className="rounded-xl bg-white/80 px-3 py-2 font-medium">
+                دلیل: {service.statusReason.trim()}
+              </p>
+            ) : null}
+            <Link
+              href="/support/tickets/new"
+              className="inline-flex font-bold text-emerald-800 underline underline-offset-2"
+            >
+              ثبت تیکت پشتیبانی
+            </Link>
+          </div>
         ) : null}
 
         {serviceActive ? (

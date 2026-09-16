@@ -41,6 +41,11 @@ export const adminSidebarConfig: AppSidebarProps = {
       label: "تأمین‌کنندگان",
       items: [
         {
+          title: "پروفایل تأمین‌کنندگان",
+          url: "/admin/businesses",
+          icon: "Store",
+        },
+        {
           title: "عضویت محصول",
           url: "/admin/supplier-applications",
           icon: "FileText",
@@ -66,6 +71,11 @@ export const adminSidebarConfig: AppSidebarProps = {
       label: "خدمات‌دهندگان",
       items: [
         {
+          title: "پروفایل خدمات‌دهندگان",
+          url: "/admin/service-profiles",
+          icon: "Wrench",
+        },
+        {
           title: "درخواست‌های خدمات",
           url: "/admin/service-requests",
           icon: "ClipboardList",
@@ -73,7 +83,7 @@ export const adminSidebarConfig: AppSidebarProps = {
         {
           title: "عضویت خدمات",
           url: "/admin/service-applications",
-          icon: "Wrench",
+          icon: "FileText",
         },
         {
           title: "اعتبار خدمات‌دهنده",
