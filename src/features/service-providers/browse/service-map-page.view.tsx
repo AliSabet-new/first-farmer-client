@@ -65,11 +65,14 @@ import { formatCurrency } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 
 /** Below this zoom, unclustered pins stay icon-only (no name labels). */
-const DETAIL_LABEL_MIN_ZOOM = 10.5;
+const DETAIL_LABEL_MIN_ZOOM = 9.5;
 
-/** Match product map clustering — same separation / collapse behaviour. */
-const CLUSTER_MAX_ZOOM = 14;
-const CLUSTER_RADIUS = 58;
+/**
+ * Stop clustering earlier so individual pins expand at outer (zoomed-out) levels.
+ * Lower max zoom → points leave numbered bubbles sooner while still zoomed out.
+ */
+const CLUSTER_MAX_ZOOM = 10;
+const CLUSTER_RADIUS = 42;
 
 /** Zoom past clusterMaxZoom so the selected pin is never inside a numbered cluster. */
 const PIN_FOCUS_ZOOM = CLUSTER_MAX_ZOOM + 0.5;

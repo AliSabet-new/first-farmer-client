@@ -5,8 +5,8 @@ import Link from "next/link";
 import {
   ChevronLeft,
   ClipboardList,
+  ExternalLink,
   Headphones,
-  Settings2,
 } from "lucide-react";
 
 import { Image } from "@/components/app-image";
@@ -24,8 +24,8 @@ import { useMyServiceApplicationsList } from "@/features/service-providers/api/u
 import {
   PROFILE_SERVICE_PATH,
   serviceApplyPath,
-  serviceEditPath,
   serviceManagePath,
+  serviceProviderPublicPath,
 } from "@/features/service-providers/service-providers.routes";
 import {
   CLIENT_SERVICE_CATEGORIES_PHASE0,
@@ -34,7 +34,6 @@ import {
   type ServiceCategoryPhase0,
 } from "@/features/service-providers/service-category.registry";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
-import { ServiceProfileCompletionPanel } from "@/features/trust/components/service-profile-completion-panel.view";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { cn } from "@/lib/utils";
 
@@ -153,8 +152,6 @@ export const ProfileServicePageView = () => {
       <MobileFixedPageHeader title="خدمات من" onBack={goBack} centerTitle />
 
       <div className={cn(MOBILE_FIXED_HEADER_PT, "space-y-6 px-4 pb-5")}>
-        {service ? <ServiceProfileCompletionPanel enabled={Boolean(service)} /> : null}
-
         {service && activeCategories.length > 0 ? (
           <MenuSection title="خدمات من">
             {activeCategories.map((category) => {
@@ -167,6 +164,7 @@ export const ProfileServicePageView = () => {
                   name={service.name?.trim() || config.labelFa}
                   location={location}
                   logo={logo}
+                  slug={service.slug ?? null}
                 />
               );
             })}
@@ -245,12 +243,14 @@ const CategoryRow = ({
   name,
   location,
   logo,
+  slug,
 }: {
   category: ServiceCategoryPhase0;
   status: string;
   name: string;
   location: string;
   logo: string | null;
+  slug: string | null;
 }) => {
   const config = SERVICE_CATEGORY_CONFIG[category];
   return (
@@ -293,14 +293,14 @@ const CategoryRow = ({
         </div>
         <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
       </Link>
-      {status === "ACTIVE" ? (
+      {slug ? (
         <Link
-          href={serviceEditPath(category)}
+          href={serviceProviderPublicPath(slug)}
           className="relative z-10 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
-          aria-label="ویرایش پروفایل"
-          title="ویرایش پروفایل"
+          aria-label="صفحه عمومی خدمات"
+          title="صفحه عمومی خدمات"
         >
-          <Settings2 className="size-4" />
+          <ExternalLink className="size-4" />
         </Link>
       ) : null}
     </div>

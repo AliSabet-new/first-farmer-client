@@ -51,7 +51,7 @@ export const formatInputsActivityLabel = (value?: string | null) => {
   return (
     INPUTS_ACTIVITY_CATEGORY_LABELS[value as InputsActivityCategory] ??
     LEGACY_INPUTS_ACTIVITY_CATEGORY_LABELS[value] ??
-    value
+    null
   );
 };
 
@@ -59,6 +59,16 @@ export const formatEquipmentActivityLabel = (value?: string | null) => {
   if (!value) return null;
   return (
     EQUIPMENT_ACTIVITY_CATEGORY_LABELS[value as EquipmentActivityCategory] ??
+    null
+  );
+};
+
+/** Prefer known Persian labels; never leak raw English enum codes when a label exists. */
+export const formatActivityCategoryLabel = (value?: string | null) => {
+  if (!value) return null;
+  return (
+    formatInputsActivityLabel(value) ??
+    formatEquipmentActivityLabel(value) ??
     value
   );
 };
@@ -69,9 +79,7 @@ export const formatCatalogSpecLine = (row: CatalogListingExtras): string | null 
       row.stackKind === "EQUIPMENT" ||
       Boolean(EQUIPMENT_SPEC_KEYS[row.activityCategory as EquipmentActivityCategory]);
     const parts: string[] = [];
-    const activity =
-      formatEquipmentActivityLabel(row.activityCategory) ??
-      formatInputsActivityLabel(row.activityCategory);
+    const activity = formatActivityCategoryLabel(row.activityCategory);
     if (activity) parts.push(activity);
     if (row.brand?.trim()) parts.push(row.brand.trim());
     if (row.packSize?.trim()) parts.push(row.packSize.trim());

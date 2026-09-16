@@ -524,15 +524,8 @@ export const ProfilePageView = () => {
             {hasServiceProfile ? (
               <MenuItem
                 icon={<Headphones size={18} />}
-                title={
-                  hub?.service?.name?.trim() ||
-                  "داشبورد خدمات‌دهنده"
-                }
-                subtitle={
-                  hub?.service?.status === "ACTIVE"
-                    ? "درخواست‌ها و تقویم"
-                    : "پروفایل غیرفعال — فقط مشاهده"
-                }
+                title="داشبورد خدمات‌دهنده"
+                subtitle="پهپاد، کمباین و آزمایشگاه"
                 href={PROFILE_SERVICE_PATH}
                 highlight={hub?.service?.status === "ACTIVE"}
               />

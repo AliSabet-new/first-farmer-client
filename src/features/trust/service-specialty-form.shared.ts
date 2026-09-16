@@ -47,7 +47,8 @@ export const buildServicePrefillShared = (
 ): ServiceSharedSpecialtyState => {
   const shared = trust?.prefill?.shared ?? {};
   return {
-    about: draft?.about ?? (typeof shared.about === "string" ? shared.about : ""),
+    about:
+      draft?.about ?? (typeof shared.about === "string" ? shared.about : ""),
     licensesNotes:
       draft?.licensesNotes ??
       (typeof shared.licensesNotes === "string" ? shared.licensesNotes : ""),
@@ -60,7 +61,9 @@ export const buildServicePrefillShared = (
     interestTags: Array.isArray(draft?.interestTags)
       ? draft.interestTags
       : Array.isArray(shared.interestTags)
-        ? shared.interestTags.filter((item): item is string => typeof item === "string")
+        ? shared.interestTags.filter(
+            (item): item is string => typeof item === "string",
+          )
         : [],
   };
 };
@@ -83,7 +86,8 @@ const identityFilledScore = (nationalId?: string, fatherName?: string) => {
   const id = (nationalId ?? "").trim();
   const father = (fatherName ?? "").trim();
   let score = 0;
-  if (id.length > 0 && !nationalIdLiveMessage(id) && id.length === 10) score += 60;
+  if (id.length > 0 && !nationalIdLiveMessage(id) && id.length === 10)
+    score += 60;
   else if (id.length > 0) score += 20;
   if (father.length >= 2) score += 40;
   else if (father.length > 0) score += 10;
@@ -162,7 +166,7 @@ export const computeServiceProfileProgress = (input: {
     statusLabel = "آماده ارسال";
     statusTone = "emerald";
   } else if (serviceReady) {
-    statusLabel = "احراز هویت باقی مانده";
+    statusLabel = "احراز هویت تکمیل شده";
     statusTone = "amber";
   } else if (percent > 0) {
     statusLabel = "در حال تکمیل";

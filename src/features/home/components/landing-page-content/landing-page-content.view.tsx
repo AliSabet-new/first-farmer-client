@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect } from "react";
 import dynamic from "next/dynamic";
 
 import { LandingTop } from "@/features/home/components/landing-top";
 import { LandingServices } from "@/features/home/components/landing-services";
 import { LandingLazySection } from "@/features/home/components/landing-lazy-section";
+import { LandingTrustSeals } from "@/features/home/components/landing-trust-seals";
 import {
   LandingBannerShimmer,
   LandingCarouselShimmer,
@@ -12,6 +14,7 @@ import {
   LandingMarketPricesShimmer,
   LandingNewsShimmer,
 } from "@/features/home/components/landing-shimmers";
+import { captureAppShellHint } from "@/lib/app-shell";
 
 const LandingBanner = dynamic(
   () =>
@@ -81,6 +84,10 @@ const LandingEvents = dynamic(
 );
 
 export const LandingPageContent = () => {
+  useEffect(() => {
+    captureAppShellHint();
+  }, []);
+
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-1 pt-14 pb-16">
       {/* Above the fold — load immediately */}
@@ -114,6 +121,9 @@ export const LandingPageContent = () => {
       <LandingLazySection fallback={<LandingHotSearchesShimmer />}>
         <LandingHotSearches />
       </LandingLazySection>
+
+      {/* Desktop browser only — hidden in PWA / TWA / narrow viewports */}
+      <LandingTrustSeals />
     </main>
   );
 };

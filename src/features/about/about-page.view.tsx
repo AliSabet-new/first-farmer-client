@@ -2,7 +2,6 @@
 
 import { ChevronRight } from "lucide-react";
 
-import { TrustSeals } from "@/components/app-header/components/trust-seals";
 import { Image } from "@/components/app-image";
 import {
   ABOUT_BODY,
@@ -51,11 +50,7 @@ export const AboutPageView = () => {
         </div>
       </div>
 
-      <div className="mt-auto w-full px-4 pb-4">
-        <TrustSeals className="border-t-0 pt-2" />
-      </div>
-
-      <div className="flex w-full items-center justify-center pb-4">
+      <div className="flex w-full items-center justify-center pb-4 pt-8">
         <span className="font-[550] text-gray-700">نسخه: {APP_VERSION}</span>
       </div>
     </div>

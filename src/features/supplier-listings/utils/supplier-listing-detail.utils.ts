@@ -1,8 +1,7 @@
 import type { SupplierListingDetail } from "@/features/supplier-listings/types";
 import {
+  formatActivityCategoryLabel,
   formatCatalogSpecLine,
-  formatEquipmentActivityLabel,
-  formatInputsActivityLabel,
   INPUTS_CONDITION_LABELS,
   INPUTS_ORIGIN_TYPE_LABELS,
 } from "@/features/supplier-products/utils/listing-display.utils";
@@ -70,9 +69,7 @@ export const buildSupplierListingSpecRows = (
     return rows;
   }
 
-  const activity =
-    formatEquipmentActivityLabel(listing.activityCategory) ??
-    formatInputsActivityLabel(listing.activityCategory);
+  const activity = formatActivityCategoryLabel(listing.activityCategory);
   pushRow(rows, "دسته", activity);
   pushRow(rows, "برند", listing.brand);
   pushRow(rows, "کشور سازنده", listing.originCountry);
@@ -172,8 +169,7 @@ export const buildSupplierListingSubtitle = (
     );
   }
   return (
-    formatEquipmentActivityLabel(listing.activityCategory) ??
-    formatInputsActivityLabel(listing.activityCategory) ??
+    formatActivityCategoryLabel(listing.activityCategory) ??
     listing.brand?.trim() ??
     null
   );

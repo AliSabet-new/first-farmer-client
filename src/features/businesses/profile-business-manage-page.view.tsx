@@ -53,7 +53,10 @@ import {
   SUPPLIER_LISTING_AVAILABILITY_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { BusinessStatusBadge } from "@/features/businesses/components/business-status-badge.view";
-import { formatCatalogSpecLine } from "@/features/supplier-products/utils/listing-display.utils";
+import {
+  formatActivityCategoryLabel,
+  formatCatalogSpecLine,
+} from "@/features/supplier-products/utils/listing-display.utils";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useSupplierProductVisibility } from "@/features/supplier-products/api/use-supplier-product-visibility.api";
 import { SupplierListingDeleteDialog } from "@/features/supplier-products/components/supplier-listing-delete-dialog.view";
@@ -66,7 +69,6 @@ import {
   useIncomingMarketplaceRequests,
   useMyMarketplaceOrders,
 } from "@/features/marketplace/api/use-marketplace.api";
-import { formatSupplyRequestType } from "@/features/marketplace/components/supply-request-form.shared";
 import { filterIncomingSupplierRfpItems } from "@/features/marketplace/marketplace-request.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { cn } from "@/lib/utils";
@@ -744,7 +746,7 @@ const OwnedProductRow = ({
   const isActive = product.status !== "INACTIVE";
   const brand = product.brand?.trim() || null;
   const categoryLabel =
-    formatSupplyRequestType(kind, product.activityCategory) ??
+    formatActivityCategoryLabel(product.activityCategory) ??
     businessKindCatalogSingularLabel(kind);
   const visibilityMutation = useSupplierProductVisibility(product.id, {
     businessId,

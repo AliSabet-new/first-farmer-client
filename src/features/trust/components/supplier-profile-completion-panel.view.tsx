@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { BadgeCheck, ChevronLeft, Loader2 } from "lucide-react";
+import { BadgeCheck, ChevronLeft, Loader2, Sparkles } from "lucide-react";
 
 import type { BusinessChildProfile, BusinessKind, BusinessShell } from "@/features/businesses/types";
 import { useSupplierTrustSummary } from "@/features/trust/api/use-supplier-trust.api";
@@ -21,6 +21,12 @@ type SupplierProfileCompletionPanelProps = {
   kind?: BusinessKind;
   compact?: boolean;
 };
+
+const SUPPLIER_COMPLETE_BENEFITS = [
+  "مشاهده درخواست‌های خرید عمومی (RFP)",
+  "ثبت پیشنهاد قیمت و رقابت با تأمین‌کنندگان دیگر",
+  "نشان سبز «تأمین‌کننده تأییدشده» و اولویت در جستجو",
+] as const;
 
 export const SupplierProfileCompletionPanel = ({
   businessId,
@@ -99,7 +105,7 @@ export const SupplierProfileCompletionPanel = ({
           className="flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 ring-1 ring-black/[0.04] transition active:scale-[0.99]"
         >
           <BadgeCheck className="size-4 shrink-0 text-emerald-600" />
-          <span className="min-w-0 flex-1 text-[12px] font-semibold">ارتقای پروفایل</span>
+          <span className="min-w-0 flex-1 text-[12px] font-semibold">تکمیل پروفایل</span>
           <span className="shrink-0 text-[11px] font-bold tabular-nums text-emerald-700">
             {specialtyCompletion.toLocaleString("fa-IR")}٪
           </span>
@@ -119,20 +125,29 @@ export const SupplierProfileCompletionPanel = ({
 
       <Link
         href={completeHref}
-        className="block rounded-3xl border border-emerald-100 bg-white px-4 py-4 shadow-sm ring-1 ring-black/[0.04] transition active:scale-[0.99]"
+        className="block rounded-2xl border border-emerald-100 bg-white px-4 py-4 shadow-sm ring-1 ring-black/[0.04] transition active:scale-[0.99]"
       >
         <div className="flex items-start gap-2.5">
           <BadgeCheck className="mt-0.5 size-5 shrink-0 text-emerald-600" />
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
-              <h2 className="text-[15px] font-bold">ارتقای پروفایل تأمین‌کننده</h2>
+              <h2 className="text-[15px] font-bold">تکمیل پروفایل</h2>
               <ChevronLeft className="size-4 shrink-0 text-emerald-600" />
             </div>
-            <p className="mt-1.5 text-[12px] leading-6 text-muted-foreground">
-              با تکمیل اطلاعات تخصصی، نشان «تأمین‌کننده تأییدشده» دریافت کنید و در نتایج جستجو
-              بالاتر دیده شوید.
-            </p>
-            <div className="mt-3">
+
+            <ul className="mt-3 space-y-2">
+              {SUPPLIER_COMPLETE_BENEFITS.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-start gap-2 text-[12px] leading-5 text-slate-600"
+                >
+                  <Sparkles className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-3.5">
               <div className="mb-1.5 flex items-center justify-between text-[11px]">
                 <span className="font-medium text-emerald-800">پیشرفت تکمیل</span>
                 <span className="font-bold tabular-nums text-emerald-700">

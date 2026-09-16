@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { BadgeCheck, ChevronLeft, Loader2 } from "lucide-react";
+import { BadgeCheck, ChevronLeft, Loader2, Sparkles } from "lucide-react";
 
 import { useServiceTrustSummary } from "@/features/trust/api/use-service-trust.api";
 import {
@@ -19,6 +19,12 @@ type ServiceProfileCompletionPanelProps = {
   compact?: boolean;
   enabled?: boolean;
 };
+
+const SERVICE_COMPLETE_BENEFITS = [
+  "مشاهده درخواست‌های خدمات عمومی در منطقه شما",
+  "ارسال پیشنهاد قیمت و پذیرش کار",
+  "نشان «خدمات‌دهنده تأییدشده» و اعتماد بیشتر کشاورزان",
+] as const;
 
 export const ServiceProfileCompletionPanel = ({
   compact = false,
@@ -123,7 +129,7 @@ export const ServiceProfileCompletionPanel = ({
         >
           <BadgeCheck className="size-4 shrink-0 text-emerald-600" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[12px] font-semibold">ارتقای پروفایل</span>
+            <span className="block text-[12px] font-semibold">تکمیل پروفایل</span>
             <span className={cn("block text-[10px] font-medium", toneClass)}>
               {progress.statusLabel}
             </span>
@@ -147,22 +153,33 @@ export const ServiceProfileCompletionPanel = ({
 
       <Link
         href={completeHref}
-        className="block rounded-3xl border border-emerald-100 bg-white px-4 py-4 shadow-sm ring-1 ring-black/[0.04] transition active:scale-[0.99]"
+        className="block rounded-2xl border border-emerald-100 bg-white px-4 py-4 shadow-sm ring-1 ring-black/[0.04] transition active:scale-[0.99]"
       >
         <div className="flex items-start gap-2.5">
           <BadgeCheck className="mt-0.5 size-5 shrink-0 text-emerald-600" />
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
-              <h2 className="text-[15px] font-bold">ارتقای پروفایل خدمات‌دهنده</h2>
+              <h2 className="text-[15px] font-bold">تکمیل پروفایل</h2>
               <ChevronLeft className="size-4 shrink-0 text-emerald-600" />
             </div>
-            <p className="mt-1.5 text-[12px] leading-6 text-muted-foreground">
-              با تکمیل اطلاعات تخصصی و ارسال مدارک، نشان «خدمات‌دهنده تأییدشده» دریافت
-              کنید و به درخواست‌های عمومی دسترسی پیدا کنید.
-            </p>
-            <div className="mt-3">
+
+            <ul className="mt-3 space-y-2">
+              {SERVICE_COMPLETE_BENEFITS.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-start gap-2 text-[12px] leading-5 text-slate-600"
+                >
+                  <Sparkles className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-3.5">
               <div className="mb-1.5 flex items-center justify-between text-[11px]">
-                <span className={cn("font-medium", toneClass)}>{progress.statusLabel}</span>
+                <span className={cn("font-medium", toneClass)}>
+                  {progress.statusLabel}
+                </span>
                 <span className={cn("font-bold tabular-nums", toneClass)}>
                   {progress.percent.toLocaleString("fa-IR")}٪
                 </span>

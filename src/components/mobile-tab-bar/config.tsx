@@ -4,10 +4,7 @@ import { RiApps2AiFill } from "react-icons/ri";
 import { IoIosChatbubbles } from "react-icons/io";
 
 import type { HubAction, TabItem } from "@/components/mobile-tab-bar/types";
-import {
-  APPLY_SUPPLIER_ICON,
-  PRODUCT_SUPPLIERS_ICON,
-} from "@/features/suppliers/supplier-marketplace-icons";
+import { APPLY_SUPPLIER_ICON } from "@/features/suppliers/supplier-marketplace-icons";
 import { APPLY_SERVICE_PROVIDER_ICON } from "@/features/service-providers/service-providers.icons";
 import { SERVICE_PROVIDERS_APPLY_PATH } from "@/features/service-providers/service-providers.routes";
 
@@ -90,16 +87,6 @@ export const DEFAULT_HUB_ACTIONS: HubAction[] = [
     tone: "amber",
   },
   {
-    id: "supply-request",
-    title: "درخواست تأمین",
-    description: "نیاز محصول یا نهاده",
-    requiresAuth: true,
-    iconSrc: PRODUCT_SUPPLIERS_ICON,
-    tone: "sky",
-    step: "request-kind",
-    disable: true,
-  },
-  {
     id: "apply-supplier",
     title: "ثبت‌نام تأمین‌کننده",
     description: "محصول، نهاده یا تجهیزات",
@@ -123,8 +110,7 @@ export const DEFAULT_HUB_ACTIONS: HubAction[] = [
 export const MOBILE_TAB_BAR_DEFAULTS = {
   fabLabel: "ثبت",
   fabIconSrc: "/icons/192.png",
-  fabAriaLabel:
-    "ثبت محصول، آگهی، درخواست تأمین، عضویت تأمین‌کننده یا خدمات‌دهنده",
+  fabAriaLabel: "ثبت محصول، آگهی، عضویت تأمین‌کننده یا خدمات‌دهنده",
   hubTitle: "فروش، تأمین و خدمات",
   hubDescription:
     "محصول یا آگهی عرضه کنید، تأمین‌کننده شوید یا خدمات‌دهنده ثبت‌نام کنید",
