@@ -319,8 +319,8 @@ export const ServiceManageCalendarPanel = ({ enabled }: { enabled: boolean }) =>
         </div>
         {agendaJobs.length === 0 ? (
           <div className="rounded-2xl bg-slate-50 px-4 py-5 text-center text-[12px] leading-6 text-muted-foreground ring-1 ring-black/[0.04]">
-            کار فعالی روی تقویم نیست. روزها را آزاد کنید یا از تب درخواست‌ها به
-            پیشنهادها پاسخ دهید.
+            کار فعالی روی تقویم نیست. از تب درخواست‌ها پیشنهادها را ببینید یا
+            منتظر پذیرش کار بمانید.
           </div>
         ) : (
           <div className="space-y-2">

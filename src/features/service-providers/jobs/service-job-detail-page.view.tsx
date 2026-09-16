@@ -48,9 +48,7 @@ import {
   useServiceJobDetail,
   useWithdrawServiceQuote,
 } from "@/features/service-providers/api/use-service-jobs.api";
-import {
-  useMyServiceAvailabilitySlots,
-} from "@/features/service-providers/api/use-service-manage.api";
+import { useMyServiceAvailabilitySlots } from "@/features/service-providers/api/use-service-manage.api";
 import { ServiceAvailabilityCalendar } from "@/features/service-providers/components/service-availability-calendar.view";
 import {
   SERVICE_DAY_PART_LABELS,
@@ -70,7 +68,7 @@ import {
 } from "@/features/service-providers/service-category.registry";
 import {
   PROFILE_SERVICE_PATH,
-  serviceEditPath,
+  serviceCompletePath,
   serviceManagePath,
 } from "@/features/service-providers/service-providers.routes";
 import { profileRequestsPath } from "@/features/marketplace/marketplace-urls.utils";
@@ -135,8 +133,7 @@ const resolveMyServiceProfileId = (
     serviceProfileId?: number;
     businessId?: number;
   } | null,
-) =>
-  service?.serviceProfileId ?? service?.id ?? service?.businessId ?? null;
+) => service?.serviceProfileId ?? service?.id ?? service?.businessId ?? null;
 
 const parseCoord = (value: number | string | null | undefined) => {
   if (value == null || value === "") return null;
@@ -154,10 +151,11 @@ export const ServiceJobDetailPageView = ({
   const { data: profile, isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
   const redirectedRef = useRef(false);
-  const { data: request, isLoading, isError } = useServiceJobDetail(
-    jobId,
-    isAuthenticated,
-  );
+  const {
+    data: request,
+    isLoading,
+    isError,
+  } = useServiceJobDetail(jobId, isAuthenticated);
   const { data: hub } = useMyBusinessHub(Boolean(profile?.id));
   const acceptQuote = useAcceptServiceQuote();
   const rejectQuote = useRejectServiceQuote();
@@ -174,9 +172,10 @@ export const ServiceJobDetailPageView = ({
   const [quoteDayPart, setQuoteDayPart] = useState<ServiceDayPart>("MORNING");
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelReasonDraft, setCancelReasonDraft] = useState("");
-  const [confirmQuoteAction, setConfirmQuoteAction] = useState<
-    null | { type: "accept" | "reject" | "withdraw"; quoteId: number }
-  >(null);
+  const [confirmQuoteAction, setConfirmQuoteAction] = useState<null | {
+    type: "accept" | "reject" | "withdraw";
+    quoteId: number;
+  }>(null);
   const [confirmComplete, setConfirmComplete] = useState(false);
   const quoteWindowSeededForJob = useRef<number | null>(null);
 
@@ -196,8 +195,7 @@ export const ServiceJobDetailPageView = ({
   const mySlots = slotsQuery.data ?? [];
 
   const requestWindow = useMemo(
-    () =>
-      isoRangeToInclusiveYmd(request?.windowFrom, request?.windowTo),
+    () => isoRangeToInclusiveYmd(request?.windowFrom, request?.windowTo),
     [request?.windowFrom, request?.windowTo],
   );
 
@@ -249,7 +247,11 @@ export const ServiceJobDetailPageView = ({
         className="mx-auto min-h-dvh w-full max-w-md bg-background"
         dir="rtl"
       >
-        <MobileFixedPageHeader title="درخواست خدمت" onBack={goBack} centerTitle />
+        <MobileFixedPageHeader
+          title="درخواست خدمت"
+          onBack={goBack}
+          centerTitle
+        />
         <div className={cn("space-y-4 px-4 py-5", MOBILE_FIXED_HEADER_PT)}>
           <Skeleton className="h-28 w-full rounded-2xl" />
           <Skeleton className="h-4 w-full" />
@@ -273,8 +275,7 @@ export const ServiceJobDetailPageView = ({
   }
 
   const isTargeted = isTargetedServiceRequest(request);
-  const isOwner =
-    profile?.id != null && request.requesterUserId === profile.id;
+  const isOwner = profile?.id != null && request.requesterUserId === profile.id;
   const quotes = request.quotes ?? [];
   const canManageQuotes =
     isOwner && (request.status === "OPEN" || request.status === "QUOTED");
@@ -298,8 +299,7 @@ export const ServiceJobDetailPageView = ({
     return quoteProfileId === myServiceProfileId;
   });
 
-  const serviceVerified =
-    (hub?.service?.trustLevel ?? 1) >= 2;
+  const serviceVerified = (hub?.service?.trustLevel ?? 1) >= 2;
   const providerQuoteEligible =
     !isOwner &&
     serviceActive &&
@@ -310,13 +310,10 @@ export const ServiceJobDetailPageView = ({
     (hub?.service?.categories == null ||
       !Array.isArray(hub.service.categories) ||
       hub.service.categories.includes(request.category as never));
-  const canQuote =
-    providerQuoteEligible && (isTargeted || serviceVerified);
+  const canQuote = providerQuoteEligible && (isTargeted || serviceVerified);
   const needsVerificationToQuote =
     providerQuoteEligible && !isTargeted && !serviceVerified;
-  const serviceVerifyHref = isServiceCategoryPhase0(request.category)
-    ? serviceEditPath(request.category)
-    : "/profile/service/edit";
+  const serviceVerifyHref = serviceCompletePath();
   const needsScheduling = isServiceCategoryPhase0(request.category)
     ? SERVICE_CATEGORY_CONFIG[request.category].needsScheduling
     : true;
@@ -334,8 +331,8 @@ export const ServiceJobDetailPageView = ({
       : null;
   const quoteSingleDay = Boolean(
     effectiveQuoteFrom &&
-      effectiveQuoteTo &&
-      compareYmd(effectiveQuoteFrom, effectiveQuoteTo) === 0,
+    effectiveQuoteTo &&
+    compareYmd(effectiveQuoteFrom, effectiveQuoteTo) === 0,
   );
   const quoteRangeBusy =
     canQuote &&
@@ -346,11 +343,7 @@ export const ServiceJobDetailPageView = ({
       quoteIsoWindow!.to,
       mySlots,
     );
-  const quoteMatchesRequest = ymdRangesEqual(
-    requestWindow,
-    quoteFrom,
-    quoteTo,
-  );
+  const quoteMatchesRequest = ymdRangesEqual(requestWindow, quoteFrom, quoteTo);
   const canStart =
     !isOwner &&
     myServiceProfileId != null &&
@@ -369,9 +362,8 @@ export const ServiceJobDetailPageView = ({
   const canCancel =
     typeof request.canCancel === "boolean"
       ? request.canCancel
-      : (["PENDING_ADMIN", "DRAFT", "OPEN", "QUOTED"].includes(request.status) &&
-          (isOwner ||
-            (["OPEN", "QUOTED"].includes(request.status) && isTargetedProvider))) ||
+      : (["PENDING_ADMIN", "OPEN", "QUOTED"].includes(request.status) &&
+          (isOwner || (request.status !== "PENDING_ADMIN" && isTargetedProvider))) ||
         (["ACCEPTED", "DELAYED"].includes(request.status) &&
           (isOwner || isAcceptedProvider));
   const cancelReasonRequired =
@@ -445,13 +437,13 @@ export const ServiceJobDetailPageView = ({
     (hasJobPin ? "پین روی نقشه" : null);
   const hasSpecGrid = Boolean(
     categoryLabel ||
-      locationValue ||
-      preferredWindow ||
-      request.areaHectare != null ||
-      request.budgetAmount != null ||
-      request.preferredPricingBasis ||
-      createdDate ||
-      request.windowFlexible,
+    locationValue ||
+    preferredWindow ||
+    request.areaHectare != null ||
+    request.budgetAmount != null ||
+    request.preferredPricingBasis ||
+    createdDate ||
+    request.windowFlexible,
   );
 
   const submitQuote = () => {
@@ -465,13 +457,7 @@ export const ServiceJobDetailPageView = ({
       setQuoteTo(to);
     }
     const isoWindow = jalaliRangeToPartWindow(from, to, quoteDayPart);
-    if (
-      isoRangeConflictsWithBusy(
-        isoWindow.from,
-        isoWindow.to,
-        mySlots,
-      )
-    ) {
+    if (isoRangeConflictsWithBusy(isoWindow.from, isoWindow.to, mySlots)) {
       return;
     }
     // Suggested window only — calendar BOOKED is created when farmer accepts.
@@ -537,8 +523,8 @@ export const ServiceJobDetailPageView = ({
             <div className="mt-3 rounded-xl border border-amber-100 bg-amber-50/80 px-3 py-2.5 text-[12px] leading-5 text-amber-950">
               <p className="font-semibold">در انتظار تأیید ادمین</p>
               <p className="mt-1 text-amber-900/90">
-                پس از تأیید تیم اول کشاورز، این درخواست برای خدمات‌دهندگان نمایش داده
-                می‌شود.
+                پس از تأیید تیم اول کشاورز، این درخواست برای خدمات‌دهندگان نمایش
+                داده می‌شود.
               </p>
             </div>
           ) : null}
@@ -575,7 +561,11 @@ export const ServiceJobDetailPageView = ({
                 <p className="font-semibold">{cancelledByLabel}</p>
               ) : null}
               {request.cancelReason ? (
-                <p className={cancelledByLabel ? "mt-1 text-rose-900/90" : undefined}>
+                <p
+                  className={
+                    cancelledByLabel ? "mt-1 text-rose-900/90" : undefined
+                  }
+                >
                   {request.cancelReason}
                 </p>
               ) : null}
@@ -620,19 +610,13 @@ export const ServiceJobDetailPageView = ({
                   <SpecCard
                     icon={<CalendarRange className="size-3.5 text-amber-500" />}
                     label={
-                      formatServiceWindow(
-                        request.windowFrom,
-                        request.windowTo,
-                      )
+                      formatServiceWindow(request.windowFrom, request.windowTo)
                         ? "زمان ترجیحی"
                         : "زمان"
                     }
                     value={preferredWindow}
                     hint={
-                      formatServiceWindow(
-                        request.windowFrom,
-                        request.windowTo,
-                      )
+                      formatServiceWindow(request.windowFrom, request.windowTo)
                         ? request.windowFlexible
                           ? "پیشنهاد کشاورز — هنوز توافق نشده"
                           : "ترجیح ثابت — هنوز توافق نشده"
@@ -807,10 +791,7 @@ export const ServiceJobDetailPageView = ({
                 <p className="flex-1 text-[11px] leading-5 text-amber-950">
                   زمان ترجیحی کشاورز:{" "}
                   <strong>
-                    {formatServiceWindow(
-                      request.windowFrom,
-                      request.windowTo,
-                    )}
+                    {formatServiceWindow(request.windowFrom, request.windowTo)}
                   </strong>
                 </p>
                 {!quoteMatchesRequest ? (
@@ -845,9 +826,9 @@ export const ServiceJobDetailPageView = ({
 
               {quoteRangeBusy ? (
                 <AlertBanner>
-                  این نوبت با کار پذیرفته‌شده یا بازه مسدود هم‌پوشانی دارد — نوبت
-                  یا روز دیگری انتخاب کنید. می‌توانید چند کار در یک روز داشته
-                  باشید اگر نوبت‌ها روی هم نیفتند.
+                  این نوبت با کار پذیرفته‌شده یا بازه مسدود هم‌پوشانی دارد —
+                  نوبت یا روز دیگری انتخاب کنید. می‌توانید چند کار در یک روز
+                  داشته باشید اگر نوبت‌ها روی هم نیفتند.
                 </AlertBanner>
               ) : null}
 
@@ -946,7 +927,10 @@ export const ServiceJobDetailPageView = ({
 
             {quotes.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-emerald-200/80 bg-white/80 px-4 py-10 text-center">
-                <BadgePercent className="mx-auto size-8 text-emerald-400" aria-hidden />
+                <BadgePercent
+                  className="mx-auto size-8 text-emerald-400"
+                  aria-hidden
+                />
                 <p className="mt-3 text-[13px] font-bold text-slate-800">
                   هنوز پیشنهادی نیامده
                 </p>
@@ -1103,9 +1087,7 @@ export const ServiceJobDetailPageView = ({
                 <p className="text-[12px] leading-5 text-rose-900/90">
                   {request.status === "ACCEPTED" || request.status === "DELAYED"
                     ? "تا قبل از شروع کار، هر دو طرف می‌توانند لغو کنند. با لغو، توافق و زمان برنامه‌ریزی‌شده آزاد می‌شود و طرف مقابل مطلع می‌شود."
-                    : request.status === "PENDING_ADMIN"
-                      ? "با لغو، درخواست از صف بررسی ادمین خارج می‌شود."
-                      : "مطمئن هستید؟ بعد از لغو، پیشنهاد جدید پذیرفته نمی‌شود."}
+                    : "مطمئن هستید؟ بعد از لغو، پیشنهاد جدید پذیرفته نمی‌شود."}
                 </p>
                 {cancelReasonRequired ? (
                   <div className="space-y-1.5">
@@ -1193,8 +1175,7 @@ export const ServiceJobDetailPageView = ({
           (isOwner || isAcceptedProvider) ? (
           <section className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 shadow-sm">
             <p className="text-center text-[12px] leading-5 text-slate-600">
-              {cancelHint ??
-                "پس از شروع کار، لغو از این مسیر ممکن نیست."}
+              {cancelHint ?? "پس از شروع کار، لغو از این مسیر ممکن نیست."}
             </p>
           </section>
         ) : null}
@@ -1238,7 +1219,9 @@ export const ServiceJobDetailPageView = ({
             {showChatCta ? (
               <Button
                 asChild
-                variant={canStart || canComplete || canRepost ? "outline" : "default"}
+                variant={
+                  canStart || canComplete || canRepost ? "outline" : "default"
+                }
                 className={cn(
                   "h-12 flex-1 rounded-xl text-[13px] font-bold",
                   !(canStart || canComplete || canRepost) &&
@@ -1414,8 +1397,8 @@ export const ServiceJobDetailPageView = ({
           <DialogHeader className="text-right">
             <DialogTitle className="text-base">تکمیل کار؟</DialogTitle>
             <DialogDescription className="text-xs leading-6">
-              با تأیید، این درخواست خدمت به‌عنوان تکمیل‌شده ثبت می‌شود و طرف مقابل
-              مطلع می‌گردد.
+              با تأیید، این درخواست خدمت به‌عنوان تکمیل‌شده ثبت می‌شود و طرف
+              مقابل مطلع می‌گردد.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-row justify-end gap-2 sm:justify-end">
@@ -1477,7 +1460,9 @@ const SpecCard = ({
       <p
         className={cn(
           "text-[10px]",
-          hintTone === "amber" ? "font-medium text-amber-700" : "text-slate-500",
+          hintTone === "amber"
+            ? "font-medium text-amber-700"
+            : "text-slate-500",
         )}
       >
         {hint}
@@ -1486,13 +1471,7 @@ const SpecCard = ({
   </div>
 );
 
-const StatusPill = ({
-  label,
-  tone,
-}: {
-  label: string;
-  tone: StatusTone;
-}) => (
+const StatusPill = ({ label, tone }: { label: string; tone: StatusTone }) => (
   <span
     className={cn(
       "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
@@ -1540,9 +1519,7 @@ const QuoteOfferCard = ({
 }) => {
   const basis =
     quote.pricingBasis &&
-    (SERVICE_PRICING_BASIS_LABELS[
-      quote.pricingBasis as ServicePricingBasis
-    ] ??
+    (SERVICE_PRICING_BASIS_LABELS[quote.pricingBasis as ServicePricingBasis] ??
       quote.pricingBasis);
   const providerName =
     quote.provider?.name ??
