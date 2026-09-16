@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import {
   Calendar,
   Clock,
+  Loader2,
   MapPin,
   Pin,
   Plus,
@@ -22,6 +24,7 @@ import {
   MARKETPLACE_ORDER_STATUS_LABELS,
   PRICE_UNIT_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
+import { useCancelMarketplaceRequest } from "@/features/marketplace/api/use-marketplace.api";
 import { formatSupplyRequestType } from "@/features/marketplace/components/supply-request-form.shared";
 import { marketplaceOrderStatusTone } from "@/features/marketplace/marketplace-order-status.utils";
 import {
@@ -37,6 +40,7 @@ import {
   resolveSupplyFulfillmentPhase,
   type MarketplaceRequestStatusTone,
 } from "@/features/marketplace/marketplace-request.utils";
+import { parseSupplyStack } from "@/features/marketplace/marketplace-urls.utils";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { cn } from "@/lib/utils";
 
@@ -182,6 +186,10 @@ type MarketplaceRequestCardProps = {
   unread?: boolean;
   onOpenDetails?: () => void;
   onPropose?: () => void;
+  /** History: open create form prefilled from this request. */
+  againHref?: string | null;
+  /** Active outgoing: show cancel control on the card. */
+  showCancel?: boolean;
 };
 
 export const MarketplaceRequestCard = ({
@@ -191,8 +199,18 @@ export const MarketplaceRequestCard = ({
   unread = false,
   onOpenDetails,
   onPropose,
+  againHref,
+  showCancel = false,
 }: MarketplaceRequestCardProps) => {
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const stack = parseSupplyStack(request.businessKind);
+  const cancelRequest = useCancelMarketplaceRequest(request.id, stack);
   const isInquiry = isPriceInquiryRequest(request);
+  const canCancel =
+    showCancel &&
+    mode === "outgoing" &&
+    !isInquiry &&
+    request.status === "OPEN";
   const quantity = formatRequestQuantity(request);
   const titlePrefix = isInquiry ? "استعلام قیمت" : "درخواست تأمین";
   const title = request.supplierProduct?.title ?? request.title;
@@ -479,6 +497,82 @@ export const MarketplaceRequestCard = ({
             جزئیات
           </Button>
         </div>
+      </article>
+    );
+  }
+
+  if (againHref || canCancel) {
+    const cancelLabel =
+      acceptedQty > 0 ? "بستن باقی‌مانده درخواست" : "لغو درخواست";
+    return (
+      <article className={shellClass}>
+        <Link href={href} className="block">
+          {content}
+        </Link>
+        {againHref ? (
+          <Button
+            asChild
+            variant="outline"
+            className="mt-1 h-auto w-full rounded-xl border-emerald-200 bg-emerald-50/70 py-3 text-sm font-bold text-emerald-800 hover:bg-emerald-50"
+          >
+            <Link href={againHref}>درخواست مجدد</Link>
+          </Button>
+        ) : null}
+        {canCancel ? (
+          confirmCancel ? (
+            <div className="mt-3 space-y-3 rounded-xl border border-rose-100 bg-rose-50/60 p-3">
+              <p className="text-[12px] leading-5 text-rose-900/90">
+                {acceptedQty > 0 ? (
+                  <>
+                    بخشی از این درخواست (
+                    <strong className="font-bold">
+                      {formatMarketplaceQuantity(acceptedQty, unitLabel)}
+                    </strong>
+                    ) قبلاً تأمین شده. با بستن باقی‌مانده، پیشنهادهای جدید
+                    پذیرفته نمی‌شوند؛ سفارش‌های قبلی پابرجا می‌مانند.
+                  </>
+                ) : (
+                  "مطمئن هستید؟ بعد از لغو، پیشنهاد جدید پذیرفته نمی‌شود."
+                )}
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex-1 bg-white"
+                  disabled={cancelRequest.isPending}
+                  onClick={() => setConfirmCancel(false)}
+                >
+                  انصراف
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  className="flex-1"
+                  disabled={cancelRequest.isPending}
+                  onClick={() =>
+                    cancelRequest.mutate(undefined, {
+                      onSuccess: () => setConfirmCancel(false),
+                    })
+                  }
+                >
+                  {cancelRequest.isPending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : null}
+                  {acceptedQty > 0 ? "تأیید بستن" : "تأیید لغو"}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="mt-2 w-full py-2 text-[13px] font-medium text-rose-600"
+              onClick={() => setConfirmCancel(true)}
+            >
+              {cancelLabel}
+            </button>
+          )
+        ) : null}
       </article>
     );
   }

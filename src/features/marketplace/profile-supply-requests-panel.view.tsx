@@ -17,86 +17,36 @@ import {
 } from "@/features/marketplace/marketplace-request.utils";
 import {
   buildRequestDetailHref,
+  parseProfileRequestsScope,
   parseSupplyStack,
-  profileRequestsPath,
+  profileSupplyRequestsPath,
+  supplyRequestAgainPath,
+  type ProfileRequestsScope,
 } from "@/features/marketplace/marketplace-urls.utils";
 import { cn } from "@/lib/utils";
 
-type StatusFilter =
-  | "all"
-  | "AWAITING"
-  | "IN_PROGRESS"
-  | "COMPLETED"
-  | "CLOSED"
-  | "CANCELLED"
-  | "EXPIRED";
-
-const STATUS_OPTIONS: Array<{ id: StatusFilter; label: string }> = [
-  { id: "all", label: "همه" },
-  { id: "AWAITING", label: "در انتظار تأمین" },
-  { id: "IN_PROGRESS", label: "در حال تأمین" },
-  { id: "COMPLETED", label: "تکمیل‌شده" },
-  { id: "CLOSED", label: "بسته" },
-  { id: "CANCELLED", label: "لغو‌شده" },
-  { id: "EXPIRED", label: "منقضی" },
+const SCOPE_OPTIONS: Array<{ id: ProfileRequestsScope; label: string }> = [
+  { id: "active", label: "فعال" },
+  { id: "history", label: "تاریخچه" },
 ];
 
-const parseStatus = (value: string | null): StatusFilter => {
-  if (
-    value === "AWAITING" ||
-    value === "IN_PROGRESS" ||
-    value === "COMPLETED" ||
-    value === "CLOSED" ||
-    value === "CANCELLED" ||
-    value === "EXPIRED" ||
-    value === "OPEN" ||
-    value === "ORDERED"
-  ) {
-    if (value === "OPEN") return "AWAITING";
-    if (value === "ORDERED") return "COMPLETED";
-    return value as StatusFilter;
-  }
-  return "all";
-};
-
-const matchesFilter = (item: MarketplaceRequest, filter: StatusFilter) => {
-  if (filter === "all") return true;
+const isSupplyActive = (item: MarketplaceRequest) => {
+  if (isMarketplaceRequestExpiredState(item)) return false;
+  if (item.status === "CANCELLED" || item.status === "CLOSED") return false;
   if (isPriceInquiryRequest(item)) {
-    if (filter === "CLOSED") {
-      return (
-        item.status === "CLOSED" ||
-        (item.proposalsCount ?? 0) > 0 ||
-        (item.proposals?.length ?? 0) > 0
-      );
-    }
-    if (filter === "CANCELLED") return item.status === "CANCELLED";
-    if (filter === "EXPIRED") return isMarketplaceRequestExpiredState(item);
-    if (filter === "AWAITING") {
-      return item.status === "OPEN" && !isMarketplaceRequestExpiredState(item);
-    }
-    return false;
+    return item.status === "OPEN";
   }
-
-  if (filter === "EXPIRED") return isMarketplaceRequestExpiredState(item);
-  if (filter === "CANCELLED") return item.status === "CANCELLED";
-  if (filter === "CLOSED") return item.status === "CLOSED";
-
   const phase = resolveSupplyFulfillmentPhase(item);
-  if (filter === "AWAITING") {
-    return phase === "AWAITING" && !isMarketplaceRequestExpiredState(item);
-  }
-  if (filter === "IN_PROGRESS") return phase === "IN_PROGRESS";
-  if (filter === "COMPLETED") {
-    return phase === "COMPLETED" || item.status === "ORDERED";
-  }
-  return false;
+  return phase === "AWAITING" || phase === "IN_PROGRESS";
 };
 
-/** Supply (تأمین) list + status chips for the unified requests hub. */
+const isSupplyHistory = (item: MarketplaceRequest) => !isSupplyActive(item);
+
+/** Supply (تأمین) list with Active | History only. */
 export const ProfileSupplyRequestsPanel = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const status = parseStatus(searchParams.get("status"));
+  const scope = parseProfileRequestsScope(searchParams.get("scope"));
 
   const outgoingProduct = useMyMarketplaceRequests("PRODUCT", "PRODUCT");
   const outgoingInputs = useMyMarketplaceRequests("PRODUCT", "INPUTS");
@@ -109,49 +59,33 @@ export const ProfileSupplyRequestsPanel = () => {
   }, [outgoingProduct.items, outgoingInputs.items]);
 
   const filteredItems = useMemo(() => {
-    return items.filter((item) => matchesFilter(item, status));
-  }, [items, status]);
+    return items.filter((item) =>
+      scope === "history" ? isSupplyHistory(item) : isSupplyActive(item),
+    );
+  }, [items, scope]);
 
   const counts = useMemo(() => {
-    const result = {
-      all: items.length,
-      AWAITING: 0,
-      IN_PROGRESS: 0,
-      COMPLETED: 0,
-      CLOSED: 0,
-      CANCELLED: 0,
-      EXPIRED: 0,
-    };
+    let active = 0;
+    let history = 0;
     for (const item of items) {
-      for (const key of [
-        "AWAITING",
-        "IN_PROGRESS",
-        "COMPLETED",
-        "CLOSED",
-        "CANCELLED",
-        "EXPIRED",
-      ] as const) {
-        if (matchesFilter(item, key)) result[key] += 1;
-      }
+      if (isSupplyActive(item)) active += 1;
+      else history += 1;
     }
-    return result;
+    return { active, history };
   }, [items]);
 
   const isLoading =
     outgoingProduct.isInitialLoading || outgoingInputs.isInitialLoading;
   const isError = outgoingProduct.isError || outgoingInputs.isError;
   const hasAny = items.length > 0;
-  const isFilterEmpty = !isLoading && !isError && hasAny && filteredItems.length === 0;
+  const isFilterEmpty =
+    !isLoading && !isError && hasAny && filteredItems.length === 0;
   const isTrulyEmpty = !isLoading && !isError && !hasAny;
 
-  const setStatus = (next: StatusFilter) => {
-    router.replace(
-      profileRequestsPath({
-        domain: "supply",
-        status: next === "all" ? undefined : next,
-      }),
-      { scroll: false },
-    );
+  const setScope = (next: ProfileRequestsScope) => {
+    router.replace(profileSupplyRequestsPath({ scope: next }), {
+      scroll: false,
+    });
   };
 
   const requestHref = (request: MarketplaceRequest) =>
@@ -161,30 +95,25 @@ export const ProfileSupplyRequestsPanel = () => {
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-1 overflow-x-auto scrollbar-none">
-        {STATUS_OPTIONS.filter(
-          (option) =>
-            option.id === "all" ||
-            counts[option.id] > 0 ||
-            status === option.id,
-        ).map((option) => {
-          const active = status === option.id;
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1">
+        {SCOPE_OPTIONS.map((option) => {
+          const active = scope === option.id;
           const count = counts[option.id];
           return (
             <button
               key={option.id}
               type="button"
-              onClick={() => setStatus(option.id)}
+              onClick={() => setScope(option.id)}
               className={cn(
-                "shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition",
+                "rounded-xl px-2 py-2.5 text-[13px] font-bold transition",
                 active
-                  ? "bg-foreground text-background"
-                  : "bg-muted/70 text-muted-foreground hover:bg-muted",
+                  ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-100"
+                  : "text-slate-500 hover:text-slate-700",
               )}
             >
               {option.label}
               <span className="ms-1 tabular-nums opacity-80">
-                {count.toLocaleString("fa-IR")}
+                ({count.toLocaleString("fa-IR")})
               </span>
             </button>
           );
@@ -237,19 +166,35 @@ export const ProfileSupplyRequestsPanel = () => {
       {!isLoading && isFilterEmpty ? (
         <section className="rounded-3xl border border-dashed border-border bg-card px-6 py-10 text-center shadow-sm">
           <h2 className="text-[15px] font-bold text-foreground">
-            موردی در این فیلتر نیست
+            {scope === "active"
+              ? "درخواست فعالی ندارید"
+              : "تاریخچه‌ای ثبت نشده"}
           </h2>
           <p className="mx-auto mt-2 max-w-xs text-[12px] leading-6 text-muted-foreground">
-            فیلتر را عوض کنید یا همه درخواست‌ها را ببینید.
+            {scope === "active"
+              ? "درخواست‌های تکمیل‌شده، لغو‌شده یا منقضی در تاریخچه هستند."
+              : "هنوز درخواست پایان‌یافته‌ای ندارید."}
           </p>
-          <Button
-            type="button"
-            variant="outline"
-            className="mt-4 rounded-2xl"
-            onClick={() => setStatus("all")}
-          >
-            نمایش همه
-          </Button>
+          {scope === "active" && counts.history > 0 ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-4 rounded-2xl"
+              onClick={() => setScope("history")}
+            >
+              مشاهده تاریخچه
+            </Button>
+          ) : null}
+          {scope === "history" && counts.active > 0 ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-4 rounded-2xl"
+              onClick={() => setScope("active")}
+            >
+              مشاهده فعال‌ها
+            </Button>
+          ) : null}
         </section>
       ) : null}
 
@@ -261,6 +206,15 @@ export const ProfileSupplyRequestsPanel = () => {
               request={request}
               href={requestHref(request)}
               mode="outgoing"
+              againHref={
+                scope === "history"
+                  ? supplyRequestAgainPath(
+                      request.id,
+                      parseSupplyStack(request.businessKind),
+                    )
+                  : null
+              }
+              showCancel={scope === "active"}
             />
           ))}
         </div>

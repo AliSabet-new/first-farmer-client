@@ -7,6 +7,7 @@ import {
   Calendar,
   Clock,
   Image as ImageIcon,
+  Loader2,
   MapPin,
   Tag,
 } from "lucide-react";
@@ -14,11 +15,19 @@ import {
 import { Image } from "@/components/app-image";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { formatMarketplaceDateTime } from "@/features/marketplace/marketplace-request.utils";
-import { profileRequestsPath } from "@/features/marketplace/marketplace-urls.utils";
+import {
+  parseProfileRequestsScope,
+  profileServiceRequestsPath,
+  type ProfileRequestsScope,
+} from "@/features/marketplace/marketplace-urls.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
-import { useServiceJobs } from "@/features/service-providers/api/use-service-jobs.api";
+import {
+  usePatchServiceJobStatus,
+  useServiceJobs,
+} from "@/features/service-providers/api/use-service-jobs.api";
 import {
   SERVICE_CATEGORY_CONFIG,
   isServiceCategoryPhase0,
@@ -27,10 +36,10 @@ import {
 import {
   SERVICE_PROVIDERS_HUB_PATH,
   serviceJobDetailPath,
+  serviceRequestAgainPath,
 } from "@/features/service-providers/service-providers.routes";
 import {
   SERVICE_REQUEST_STATUS_LABELS,
-  canRepostServiceJobClient,
   formatServiceDeadlineRemaining,
   formatServiceWindow,
   isTargetedServiceRequest,
@@ -42,67 +51,24 @@ import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { withReturnQuery } from "@/lib/auth-intent.utils";
 import { cn } from "@/lib/utils";
 
-type StatusFilter =
-  | "all"
-  | "AWAITING"
-  | "IN_PROGRESS"
-  | "COMPLETED"
-  | "CANCELLED"
-  | "EXPIRED";
-
-const STATUS_OPTIONS: Array<{ id: StatusFilter; label: string }> = [
-  { id: "all", label: "همه" },
-  { id: "AWAITING", label: "در انتظار" },
-  { id: "IN_PROGRESS", label: "در حال انجام" },
-  { id: "COMPLETED", label: "تکمیل‌شده" },
-  { id: "CANCELLED", label: "لغو‌شده" },
-  { id: "EXPIRED", label: "منقضی" },
+const SCOPE_OPTIONS: Array<{ id: ProfileRequestsScope; label: string }> = [
+  { id: "active", label: "فعال" },
+  { id: "history", label: "تاریخچه" },
 ];
 
-const AWAITING_STATUSES = new Set<ServiceRequestStatus>([
+const ACTIVE_STATUSES = new Set<ServiceRequestStatus>([
   "PENDING_ADMIN",
   "OPEN",
   "QUOTED",
-]);
-const IN_PROGRESS_STATUSES = new Set<ServiceRequestStatus>([
   "ACCEPTED",
   "DELAYED",
   "IN_PROGRESS",
 ]);
 
-const resolveStatusFilter = (value: string | null | undefined): StatusFilter => {
-  if (
-    value === "AWAITING" ||
-    value === "IN_PROGRESS" ||
-    value === "COMPLETED" ||
-    value === "CANCELLED" ||
-    value === "EXPIRED"
-  ) {
-    return value;
-  }
-  // Legacy filters from older service hub URLs
-  if (value === "ACCEPTED" || value === "accepted") return "IN_PROGRESS";
-  if (
-    value === "OPEN_REQUEST" ||
-    value === "DIRECT_INQUIRY" ||
-    value === "inquiry" ||
-    value === "direct" ||
-    value === "open"
-  ) {
-    return "all";
-  }
-  return "all";
-};
+const isServiceActive = (item: ServiceJobRequest) =>
+  ACTIVE_STATUSES.has(item.status);
 
-const matchesFilter = (item: ServiceJobRequest, filter: StatusFilter) => {
-  if (filter === "all") return true;
-  if (filter === "AWAITING") return AWAITING_STATUSES.has(item.status);
-  if (filter === "IN_PROGRESS") return IN_PROGRESS_STATUSES.has(item.status);
-  if (filter === "COMPLETED") return item.status === "COMPLETED";
-  if (filter === "CANCELLED") return item.status === "CANCELLED";
-  if (filter === "EXPIRED") return item.status === "EXPIRED";
-  return false;
-};
+const isServiceHistory = (item: ServiceJobRequest) => !isServiceActive(item);
 
 const serviceStatusTone = (
   status: ServiceRequestStatus,
@@ -116,7 +82,7 @@ const serviceStatusTone = (
   return "neutral";
 };
 
-/** Service (خدمت) mine list for the unified requests hub. */
+/** Service (خدمت) mine list — Active | History only. */
 export const ServiceMineRequestsPanel = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -128,15 +94,7 @@ export const ServiceMineRequestsPanel = () => {
   const { isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
   const redirectedRef = useRef(false);
-  const [status, setStatus] = useState<StatusFilter>(() =>
-    resolveStatusFilter(searchParams.get("filter") ?? searchParams.get("status")),
-  );
-
-  useEffect(() => {
-    setStatus(
-      resolveStatusFilter(searchParams.get("filter") ?? searchParams.get("status")),
-    );
-  }, [searchParams]);
+  const scope = parseProfileRequestsScope(searchParams.get("scope"));
 
   useEffect(() => {
     if (profileLoading) return;
@@ -144,7 +102,7 @@ export const ServiceMineRequestsPanel = () => {
     if (redirectedRef.current) return;
     redirectedRef.current = true;
     window.location.replace(
-      withReturnQuery("/auth/signin", profileRequestsPath({ domain: "service" })),
+      withReturnQuery("/auth/signin", profileServiceRequestsPath()),
     );
   }, [isAuthenticated, profileLoading]);
 
@@ -162,39 +120,27 @@ export const ServiceMineRequestsPanel = () => {
   }, [rawItems, categoryFromQuery]);
 
   const filteredItems = useMemo(
-    () => items.filter((item) => matchesFilter(item, status)),
-    [items, status],
+    () =>
+      items.filter((item) =>
+        scope === "history" ? isServiceHistory(item) : isServiceActive(item),
+      ),
+    [items, scope],
   );
 
   const counts = useMemo(() => {
-    const result = {
-      all: items.length,
-      AWAITING: 0,
-      IN_PROGRESS: 0,
-      COMPLETED: 0,
-      CANCELLED: 0,
-      EXPIRED: 0,
-    };
+    let active = 0;
+    let history = 0;
     for (const item of items) {
-      for (const key of [
-        "AWAITING",
-        "IN_PROGRESS",
-        "COMPLETED",
-        "CANCELLED",
-        "EXPIRED",
-      ] as const) {
-        if (matchesFilter(item, key)) result[key] += 1;
-      }
+      if (isServiceActive(item)) active += 1;
+      else history += 1;
     }
-    return result;
+    return { active, history };
   }, [items]);
 
-  const setFilter = (next: StatusFilter) => {
-    setStatus(next);
+  const setScope = (next: ProfileRequestsScope) => {
     router.replace(
-      profileRequestsPath({
-        domain: "service",
-        filter: next === "all" ? undefined : next,
+      profileServiceRequestsPath({
+        scope: next,
         category: categoryFromQuery ?? undefined,
       }),
       { scroll: false },
@@ -203,35 +149,31 @@ export const ServiceMineRequestsPanel = () => {
 
   const isLoading = profileLoading || !isAuthenticated || query.isLoading;
   const hasAny = items.length > 0;
-  const isFilterEmpty = !isLoading && !query.isError && hasAny && filteredItems.length === 0;
+  const isFilterEmpty =
+    !isLoading && !query.isError && hasAny && filteredItems.length === 0;
   const isTrulyEmpty = !isLoading && !query.isError && !hasAny;
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-1 overflow-x-auto scrollbar-none">
-        {STATUS_OPTIONS.filter(
-          (option) =>
-            option.id === "all" ||
-            counts[option.id] > 0 ||
-            status === option.id,
-        ).map((option) => {
-          const active = status === option.id;
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1">
+        {SCOPE_OPTIONS.map((option) => {
+          const active = scope === option.id;
           const count = counts[option.id];
           return (
             <button
               key={option.id}
               type="button"
-              onClick={() => setFilter(option.id)}
+              onClick={() => setScope(option.id)}
               className={cn(
-                "shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition",
+                "rounded-xl px-2 py-2.5 text-[13px] font-bold transition",
                 active
-                  ? "bg-foreground text-background"
-                  : "bg-muted/70 text-muted-foreground hover:bg-muted",
+                  ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-100"
+                  : "text-slate-500 hover:text-slate-700",
               )}
             >
               {option.label}
               <span className="ms-1 tabular-nums opacity-80">
-                {count.toLocaleString("fa-IR")}
+                ({count.toLocaleString("fa-IR")})
               </span>
             </button>
           );
@@ -285,19 +227,35 @@ export const ServiceMineRequestsPanel = () => {
       {!isLoading && isFilterEmpty ? (
         <section className="rounded-3xl border border-dashed border-border bg-card px-6 py-10 text-center shadow-sm">
           <h2 className="text-[15px] font-bold text-foreground">
-            موردی در این فیلتر نیست
+            {scope === "active"
+              ? "درخواست فعالی ندارید"
+              : "تاریخچه‌ای ثبت نشده"}
           </h2>
           <p className="mx-auto mt-2 max-w-xs text-[12px] leading-6 text-muted-foreground">
-            فیلتر را عوض کنید یا همه درخواست‌ها را ببینید.
+            {scope === "active"
+              ? "درخواست‌های تکمیل‌شده، لغو‌شده یا منقضی در تاریخچه هستند."
+              : "هنوز درخواست پایان‌یافته‌ای ندارید."}
           </p>
-          <Button
-            type="button"
-            variant="outline"
-            className="mt-4 rounded-2xl"
-            onClick={() => setFilter("all")}
-          >
-            نمایش همه
-          </Button>
+          {scope === "active" && counts.history > 0 ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-4 rounded-2xl"
+              onClick={() => setScope("history")}
+            >
+              مشاهده تاریخچه
+            </Button>
+          ) : null}
+          {scope === "history" && counts.active > 0 ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-4 rounded-2xl"
+              onClick={() => setScope("active")}
+            >
+              مشاهده فعال‌ها
+            </Button>
+          ) : null}
         </section>
       ) : null}
 
@@ -308,6 +266,10 @@ export const ServiceMineRequestsPanel = () => {
               key={request.id}
               request={request}
               href={serviceJobDetailPath(request.id)}
+              againHref={
+                scope === "history" ? serviceRequestAgainPath(request) : null
+              }
+              showCancel={scope === "active"}
             />
           ))}
         </div>
@@ -319,10 +281,33 @@ export const ServiceMineRequestsPanel = () => {
 const ServiceMineRequestCard = ({
   request,
   href,
+  againHref,
+  showCancel = false,
 }: {
   request: ServiceJobRequest;
   href: string;
+  againHref?: string | null;
+  showCancel?: boolean;
 }) => {
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [cancelReasonDraft, setCancelReasonDraft] = useState("");
+  const patchStatus = usePatchServiceJobStatus();
+
+  const canCancel =
+    showCancel &&
+    (typeof request.canCancel === "boolean"
+      ? request.canCancel
+      : ["PENDING_ADMIN", "OPEN", "QUOTED", "ACCEPTED", "DELAYED"].includes(
+          request.status,
+        ));
+  const cancelReasonRequired =
+    typeof request.cancelReasonRequired === "boolean"
+      ? request.cancelReasonRequired
+      : ["ACCEPTED", "DELAYED"].includes(request.status);
+  const cancelReasonTrimmed = cancelReasonDraft.trim();
+  const cancelReasonReady =
+    !cancelReasonRequired || cancelReasonTrimmed.length >= 10;
+
   const categoryLabel = isServiceCategoryPhase0(request.category)
     ? SERVICE_CATEGORY_CONFIG[request.category].shortLabelFa
     : request.category;
@@ -333,9 +318,7 @@ const ServiceMineRequestCard = ({
     SERVICE_REQUEST_STATUS_LABELS[request.status] ?? request.status;
   const statusTone = serviceStatusTone(request.status);
   const description = request.description?.trim() || null;
-  const displayTitle = description
-    ? `درخواست خدمت ${categoryLabel}`
-    : `درخواست خدمت ${categoryLabel}`;
+  const displayTitle = `درخواست خدمت ${categoryLabel}`;
   const subtitle = description;
   const imageUrl = resolveStorageUrl(
     request.media?.[0]?.url ?? request.media?.[0]?.path ?? null,
@@ -354,7 +337,6 @@ const ServiceMineRequestCard = ({
       : request.status === "EXPIRED"
         ? "منقضی"
         : null;
-  const canRepost = canRepostServiceJobClient(request);
   const quotesLabel =
     (request.quoteCount ?? 0) > 0
       ? `${(request.quoteCount ?? 0).toLocaleString("fa-IR")} پیشنهاد`
@@ -365,11 +347,8 @@ const ServiceMineRequestCard = ({
       ? `${Number(request.areaHectare).toLocaleString("fa-IR")} هکتار`
       : null;
 
-  return (
-    <Link
-      href={href}
-      className="relative block overflow-hidden rounded-3xl border border-slate-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md active:scale-[0.99]"
-    >
+  const body = (
+    <>
       <div className="mb-3.5 flex items-center justify-between gap-2">
         <div className="inline-flex items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600">
           <Tag className="size-3.5 text-slate-400" aria-hidden />
@@ -491,7 +470,9 @@ const ServiceMineRequestCard = ({
                 <Clock className="size-3.5 text-amber-500" aria-hidden />
                 <span className="font-medium">بازه زمانی:</span>
               </div>
-              <span className="text-left font-bold text-slate-800">{windowLabel}</span>
+              <span className="text-left font-bold text-slate-800">
+                {windowLabel}
+              </span>
             </div>
           ) : null}
           {deadlineHint ? (
@@ -516,17 +497,146 @@ const ServiceMineRequestCard = ({
                 <Calendar className="size-3.5 text-slate-400" aria-hidden />
                 <span className="font-medium">تاریخ ثبت:</span>
               </div>
-              <span className="text-left font-bold text-slate-800">{createdLabel}</span>
+              <span className="text-left font-bold text-slate-800">
+                {createdLabel}
+              </span>
             </div>
           ) : null}
         </div>
       )}
+    </>
+  );
 
-      {canRepost ? (
-        <p className="mt-3 rounded-2xl border border-emerald-100 bg-emerald-50/80 px-3 py-2 text-[11px] font-semibold text-emerald-900">
-          ثبت مجدد بدون تغییر — مهلت ۷۲ ساعته جدید
+  const cancelBlock = canCancel ? (
+    confirmCancel ? (
+      <div className="mt-3 space-y-3 rounded-xl border border-rose-100 bg-rose-50/60 p-3">
+        <p className="text-[12px] leading-5 text-rose-900/90">
+          {request.status === "ACCEPTED" || request.status === "DELAYED"
+            ? "تا قبل از شروع کار می‌توانید لغو کنید. با لغو، توافق آزاد می‌شود و طرف مقابل مطلع می‌شود."
+            : "مطمئن هستید؟ بعد از لغو، پیشنهاد جدید پذیرفته نمی‌شود."}
         </p>
-      ) : null}
+        {cancelReasonRequired ? (
+          <div className="space-y-1.5">
+            <label
+              htmlFor={`service-cancel-reason-${request.id}`}
+              className="block text-[11px] font-semibold text-rose-950"
+            >
+              دلیل لغو (الزامی)
+            </label>
+            <Textarea
+              id={`service-cancel-reason-${request.id}`}
+              value={cancelReasonDraft}
+              onChange={(e) => setCancelReasonDraft(e.target.value)}
+              placeholder="مثلاً تغییر برنامه، مشکل فنی، یا توافق طرفین…"
+              className="min-h-[88px] resize-none border-rose-200 bg-white text-[13px]"
+              maxLength={1000}
+            />
+            <p className="text-[10px] text-rose-800/80">
+              حداقل ۱۰ نویسه
+              {cancelReasonTrimmed.length > 0
+                ? ` — ${cancelReasonTrimmed.length.toLocaleString("fa-IR")}`
+                : ""}
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <label
+              htmlFor={`service-cancel-reason-optional-${request.id}`}
+              className="block text-[11px] font-medium text-slate-600"
+            >
+              توضیح (اختیاری)
+            </label>
+            <Textarea
+              id={`service-cancel-reason-optional-${request.id}`}
+              value={cancelReasonDraft}
+              onChange={(e) => setCancelReasonDraft(e.target.value)}
+              placeholder="در صورت تمایل دلیل را بنویسید…"
+              className="min-h-[72px] resize-none border-slate-200 bg-white text-[13px]"
+              maxLength={1000}
+            />
+          </div>
+        )}
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="flex-1 bg-white"
+            disabled={patchStatus.isPending}
+            onClick={() => {
+              setConfirmCancel(false);
+              setCancelReasonDraft("");
+            }}
+          >
+            انصراف
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            className="flex-1"
+            disabled={patchStatus.isPending || !cancelReasonReady}
+            onClick={() =>
+              patchStatus.mutate(
+                {
+                  jobId: request.id,
+                  status: "CANCELLED",
+                  cancelReason: cancelReasonTrimmed || undefined,
+                },
+                {
+                  onSuccess: () => {
+                    setConfirmCancel(false);
+                    setCancelReasonDraft("");
+                  },
+                },
+              )
+            }
+          >
+            {patchStatus.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : null}
+            تأیید لغو
+          </Button>
+        </div>
+      </div>
+    ) : (
+      <button
+        type="button"
+        className="mt-3 w-full py-2 text-[13px] font-medium text-rose-600"
+        onClick={() => {
+          setCancelReasonDraft("");
+          setConfirmCancel(true);
+        }}
+      >
+        لغو درخواست خدمت
+      </button>
+    )
+  ) : null;
+
+  if (againHref || canCancel) {
+    return (
+      <article className="relative overflow-hidden rounded-3xl border border-slate-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
+        <Link href={href} className="block active:scale-[0.99]">
+          {body}
+        </Link>
+        {againHref ? (
+          <Button
+            asChild
+            variant="outline"
+            className="mt-3 h-auto w-full rounded-xl border-emerald-200 bg-emerald-50/70 py-3 text-sm font-bold text-emerald-800 hover:bg-emerald-50"
+          >
+            <Link href={againHref}>درخواست مجدد</Link>
+          </Button>
+        ) : null}
+        {cancelBlock}
+      </article>
+    );
+  }
+
+  return (
+    <Link
+      href={href}
+      className="relative block overflow-hidden rounded-3xl border border-slate-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md active:scale-[0.99]"
+    >
+      {body}
     </Link>
   );
 };

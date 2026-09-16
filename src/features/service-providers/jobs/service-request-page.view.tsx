@@ -24,7 +24,10 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { SupplyDeliveryLocationField } from "@/features/marketplace/components/supply-delivery-location-field.view";
-import { useCreateServiceJob } from "@/features/service-providers/api/use-service-jobs.api";
+import {
+  useCreateServiceJob,
+  useServiceJobDetail,
+} from "@/features/service-providers/api/use-service-jobs.api";
 import { ServiceAvailabilityCalendar } from "@/features/service-providers/components/service-availability-calendar.view";
 import { ServiceRequestLockBanner } from "@/features/service-providers/components/service-request-lock-banner.view";
 import {
@@ -112,6 +115,14 @@ export const ServiceRequestPageView = ({
   const [latParam] = useQueryState("lat", parseAsFloat);
   const [lngParam] = useQueryState("lng", parseAsFloat);
   const [providerNameParam] = useQueryState("providerName", parseAsString);
+  const [againId] = useQueryState("again", parseAsInteger);
+  const priorJobQuery = useServiceJobDetail(againId ?? 0, againId != null && againId > 0);
+  const prefilledAgainRef = useRef(false);
+  const isPrefillingAgain =
+    againId != null &&
+    againId > 0 &&
+    priorJobQuery.isLoading &&
+    !prefilledAgainRef.current;
 
   const serviceProfileId =
     (serviceProfileIdParam != null && serviceProfileIdParam > 0
@@ -169,6 +180,46 @@ export const ServiceRequestPageView = ({
   }, [form, latParam, lngParam, prefilledFromMap]);
 
   useEffect(() => {
+    if (prefilledAgainRef.current) return;
+    if (againId == null || againId <= 0) return;
+    const prior = priorJobQuery.data;
+    if (!prior) return;
+    prefilledAgainRef.current = true;
+
+    form.reset({
+      description: prior.description?.trim() || "",
+      jobAddress: prior.jobAddress?.trim() || "",
+      areaHectare:
+        prior.areaHectare != null && Number(prior.areaHectare) > 0
+          ? String(prior.areaHectare)
+          : "",
+      latitude:
+        prior.jobLatitude != null && Number.isFinite(Number(prior.jobLatitude))
+          ? Number(prior.jobLatitude)
+          : undefined,
+      longitude:
+        prior.jobLongitude != null && Number.isFinite(Number(prior.jobLongitude))
+          ? Number(prior.jobLongitude)
+          : undefined,
+    });
+
+    if (prior.cityId != null && prior.cityId > 0) {
+      setLabCityId(prior.cityId);
+    }
+    if (prior.provinceId != null && prior.provinceId > 0) {
+      setLabProvinceId(prior.provinceId);
+    }
+
+    const today = getJalaliToday();
+    const from = prior.windowFrom ? isoToJalaliYmd(prior.windowFrom) : null;
+    const to = prior.windowTo ? isoToJalaliYmd(prior.windowTo) : from;
+    if (from && compareYmd(from, today) >= 0) {
+      setRangeFrom(from);
+      setRangeTo(to && compareYmd(to, today) >= 0 ? to : from);
+    }
+  }, [againId, form, priorJobQuery.data]);
+
+  useEffect(() => {
     if (!hasMounted || profileLoading) return;
     if (isAuthenticated) return;
     if (redirectedRef.current) return;
@@ -184,10 +235,12 @@ export const ServiceRequestPageView = ({
           latitude: latParam,
           longitude: lngParam,
           providerName: lockedProviderName,
+          againRequestId: againId,
         }),
       ),
     );
   }, [
+    againId,
     category,
     fromParam,
     hasMounted,
@@ -281,7 +334,7 @@ export const ServiceRequestPageView = ({
     );
   });
 
-  if (!hasMounted || profileLoading || !isAuthenticated) {
+  if (!hasMounted || profileLoading || !isAuthenticated || isPrefillingAgain) {
     return (
       <div className="mx-auto flex min-h-dvh max-w-md items-center justify-center bg-background">
         <Loader2 className="size-6 animate-spin text-primary" />
@@ -356,11 +409,13 @@ export const ServiceRequestPageView = ({
       <MobileFixedPageHeader
         title={`درخواست ${config.shortLabelFa}`}
         subtitle={
-          hasTarget
-            ? lockedProviderName
-              ? `فقط برای «${lockedProviderName}»`
-              : "ارسال به خدمات‌دهنده انتخاب‌شده"
-            : "پس از تأیید ادمین برای ارائه‌دهندگان منتشر می‌شود"
+          againId
+            ? "جزئیات از درخواست قبلی پر شده — در صورت نیاز ویرایش کنید"
+            : hasTarget
+              ? lockedProviderName
+                ? `فقط برای «${lockedProviderName}»`
+                : "ارسال به خدمات‌دهنده انتخاب‌شده"
+              : "پس از تأیید ادمین برای ارائه‌دهندگان منتشر می‌شود"
         }
         onBack={goBack}
       />

@@ -543,9 +543,15 @@ export const ProfilePageView = () => {
         <MenuSection title="درخواست و سفارش">
           <MenuItem
             icon={<ClipboardList size={18} />}
-            title="درخواست‌های من"
-            subtitle="تأمین و خدمت"
+            title="درخواست‌های تأمین"
+            subtitle="فعال و تاریخچه"
             href="/profile/requests"
+          />
+          <MenuItem
+            icon={<Headphones size={18} />}
+            title="درخواست‌های خدمت"
+            subtitle="فعال و تاریخچه"
+            href="/profile/requests/service"
           />
           <MenuItem
             icon={<Receipt size={18} />}

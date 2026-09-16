@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronRight, Loader2 } from "lucide-react";
+import { parseAsInteger, useQueryState } from "nuqs";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -16,7 +17,10 @@ import {
 import { Form } from "@/components/ui/form";
 import type { MarketplaceRequest } from "@/features/businesses/types";
 import { PRICE_UNIT_LABELS } from "@/features/businesses/utils/marketplace-labels.utils";
-import { useCreateMarketplaceRequest } from "@/features/marketplace/api/use-marketplace.api";
+import {
+  useCreateMarketplaceRequest,
+  useMarketplaceRequestDetail,
+} from "@/features/marketplace/api/use-marketplace.api";
 import type { SupplyStack } from "@/features/marketplace/api/use-marketplace.api";
 import {
   SupplyRequestFormFields,
@@ -33,6 +37,27 @@ import {
 import { buildRequestDetailHref } from "@/features/marketplace/marketplace-urls.utils";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
+
+const valuesFromPriorRequest = (
+  stack: SupplyStack,
+  prior: MarketplaceRequest,
+): SupplyRequestFormValues => {
+  const defaults = createSupplyRequestDefaultValues(stack);
+  const qty =
+    prior.quantity != null && prior.quantity !== ""
+      ? Number(prior.quantity)
+      : undefined;
+  return {
+    ...defaults,
+    title: prior.title?.trim() || defaults.title,
+    productType: prior.productType?.trim() || defaults.productType,
+    quantity: Number.isFinite(qty) ? qty : undefined,
+    unit: prior.unit ?? defaults.unit,
+    description: prior.description?.trim() || defaults.description,
+    provinceId: prior.provinceId ?? undefined,
+    cityId: prior.cityId ?? undefined,
+  };
+};
 
 export const SupplyRequestPageView = ({
   stack = "PRODUCT",
@@ -57,6 +82,18 @@ export const SupplyRequestPageView = ({
   const [submittedRequest, setSubmittedRequest] =
     useState<MarketplaceRequest | null>(null);
   const redirectedToSignInRef = useRef(false);
+  const prefilledAgainRef = useRef(false);
+
+  const [againId] = useQueryState("again", parseAsInteger);
+  const priorRequestQuery = useMarketplaceRequestDetail(
+    againId ?? 0,
+    stack,
+  );
+  const isPrefilling =
+    againId != null &&
+    againId > 0 &&
+    (priorRequestQuery.isLoading || priorRequestQuery.isFetching) &&
+    !prefilledAgainRef.current;
 
   const backToHub = useNavigateBack(copy.hubPath);
 
@@ -74,6 +111,15 @@ export const SupplyRequestPageView = ({
       );
     }
   }, [copy.signinBacklink, isAuthenticated, profileLoading]);
+
+  useEffect(() => {
+    if (prefilledAgainRef.current) return;
+    if (againId == null || againId <= 0) return;
+    const prior = priorRequestQuery.data;
+    if (!prior) return;
+    prefilledAgainRef.current = true;
+    form.reset(valuesFromPriorRequest(stack, prior));
+  }, [againId, form, priorRequestQuery.data, stack]);
 
   const onSubmit = form.handleSubmit(
     (values) => {
@@ -126,7 +172,7 @@ export const SupplyRequestPageView = ({
     },
   );
 
-  if (profileLoading || !isAuthenticated) {
+  if (profileLoading || !isAuthenticated || isPrefilling) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center bg-background">
         <Loader2 className="size-5 animate-spin text-muted-foreground" />
@@ -262,7 +308,11 @@ export const SupplyRequestPageView = ({
     <div className="mx-auto min-h-dvh w-full max-w-md bg-background" dir="rtl">
       <MobileFixedPageHeader
         title={copy.pageTitle}
-        subtitle={copy.pageSubtitle}
+        subtitle={
+          againId
+            ? "جزئیات از درخواست قبلی پر شده — در صورت نیاز ویرایش کنید"
+            : copy.pageSubtitle
+        }
         onBack={backToHub}
       />
 

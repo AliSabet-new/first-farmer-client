@@ -70,6 +70,7 @@ import {
   PROFILE_SERVICE_PATH,
   serviceCompletePath,
   serviceManagePath,
+  serviceRequestAgainPath,
 } from "@/features/service-providers/service-providers.routes";
 import { profileRequestsPath } from "@/features/marketplace/marketplace-urls.utils";
 import {
@@ -396,6 +397,13 @@ export const ServiceJobDetailPageView = ({
     ["OPEN", "QUOTED"].includes(request.status) &&
     Boolean(showEndsAt);
   const canRepost = isOwner && canRepostServiceJobClient(request);
+  const canRequestAgain =
+    isOwner &&
+    ["COMPLETED", "CANCELLED", "EXPIRED"].includes(request.status) &&
+    isServiceCategoryPhase0(request.category);
+  const againHref = canRequestAgain
+    ? serviceRequestAgainPath(request)
+    : null;
   const chatHref = request.conversationPublicId
     ? `/chats/${request.conversationPublicId}`
     : "/chats";
@@ -423,7 +431,8 @@ export const ServiceJobDetailPageView = ({
   const preferredWindow =
     formatServiceWindow(request.windowFrom, request.windowTo) ??
     (!needsScheduling ? "زمان انعطاف‌پذیر" : "با پیشنهاد قیمت توافق می‌شود");
-  const stickyActions = showChatCta || canStart || canComplete || canRepost;
+  const stickyActions =
+    showChatCta || canStart || canComplete || canRepost || Boolean(againHref);
   const statusLabel =
     SERVICE_REQUEST_STATUS_LABELS[request.status] ?? request.status;
   const statusToneValue = requestStatusTone(request.status);
@@ -1214,6 +1223,23 @@ export const ServiceJobDetailPageView = ({
                   <Loader2 className="size-4 animate-spin" />
                 ) : null}
                 ثبت مجدد (۷۲ ساعت)
+              </Button>
+            ) : null}
+            {againHref && !canRepost ? (
+              <Button
+                asChild
+                className="h-12 flex-1 rounded-xl bg-emerald-600 text-[13px] font-bold hover:bg-emerald-700"
+              >
+                <Link href={againHref}>درخواست مجدد</Link>
+              </Button>
+            ) : null}
+            {againHref && canRepost ? (
+              <Button
+                asChild
+                variant="outline"
+                className="h-12 flex-1 rounded-xl text-[13px] font-bold"
+              >
+                <Link href={againHref}>ویرایش و ثبت جدید</Link>
               </Button>
             ) : null}
             {showChatCta ? (

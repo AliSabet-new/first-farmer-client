@@ -1,5 +1,6 @@
 import {
   SERVICE_CATEGORY_CONFIG,
+  isServiceCategoryPhase0,
   type ServiceCategoryPhase0,
   serviceCategoryFromSlug,
 } from "@/features/service-providers/service-category.registry";
@@ -104,12 +105,11 @@ export const serviceJobsPath = (
   if (tab === "incoming") {
     return category ? serviceManagePath(category, "requests") : PROFILE_SERVICE_PATH;
   }
-  // Farmer mine list lives in the unified profile requests hub.
+  // Farmer mine list — dedicated service requests page.
   const params = new URLSearchParams();
-  params.set("domain", "service");
   if (category) params.set("category", category);
   const qs = params.toString();
-  return `/profile/requests?${qs}`;
+  return qs ? `/profile/requests/service?${qs}` : "/profile/requests/service";
 };
 
 export const serviceJobDetailPath = (id: number) => `/services/jobs/${id}`;
@@ -136,6 +136,8 @@ export const serviceRequestPath = (
     longitude?: number | null;
     /** Display name for locked (direct) provider on the request form. */
     providerName?: string | null;
+    /** Prefill create form from an existing job (`again` query). */
+    againRequestId?: number | null;
     /** @deprecated Ignored — targeting is optional on one request shape */
     kind?: ServiceRequestKind;
     /** @deprecated Ignored */
@@ -169,9 +171,25 @@ export const serviceRequestPath = (
     params.set("lat", String(opts.latitude));
     params.set("lng", String(opts.longitude));
   }
+  if (opts?.againRequestId != null && opts.againRequestId > 0) {
+    params.set("again", String(opts.againRequestId));
+  }
 
   const qs = params.toString();
   return qs ? `${base}?${qs}` : base;
+};
+
+/** Create-form URL that prefills from an existing service request. */
+export const serviceRequestAgainPath = (request: {
+  id: number;
+  category: string;
+}) => {
+  if (!isServiceCategoryPhase0(request.category)) {
+    return SERVICE_PROVIDERS_HUB_PATH;
+  }
+  return serviceRequestPath(request.category, {
+    againRequestId: request.id,
+  });
 };
 
 export const LEGACY_EQUIPMENT_SERVICE_REDIRECTS: Record<string, string> = {

@@ -15,5 +15,9 @@ export {
   buildRequestPromoteHref,
   buildSupplierContractsHref,
   profileRequestsPath,
+  profileSupplyRequestsPath,
+  profileServiceRequestsPath,
   parseProfileRequestsDomain,
+  parseProfileRequestsScope,
 } from "@/features/marketplace/marketplace-urls.utils";
+export { ProfileServiceRequestsHubView } from "@/features/marketplace/profile-service-requests-hub.view";

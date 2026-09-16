@@ -9,7 +9,8 @@ export type SupplyStack = BusinessKind;
 export type ContractViewerRole = "buyer" | "supplier";
 export type { BusinessManageTab };
 
-export type ProfileRequestsDomain = "supply" | "service";
+/** Farmer request lists: active work vs past outcomes. */
+export type ProfileRequestsScope = "active" | "history";
 
 const appendParams = (path: string, params: URLSearchParams) => {
   const qs = params.toString();
@@ -22,28 +23,79 @@ const serializeStack = (stack?: SupplyStack) => {
   return null;
 };
 
-/** Unified farmer requests hub: تأمین | خدمت */
+export const parseProfileRequestsScope = (
+  value: string | null | undefined,
+): ProfileRequestsScope => (value === "history" ? "history" : "active");
+
+/** Supply (تأمین) farmer requests — `/profile/requests` */
+export const profileSupplyRequestsPath = (opts?: {
+  scope?: ProfileRequestsScope;
+}) => {
+  const params = new URLSearchParams();
+  if (opts?.scope === "history") params.set("scope", "history");
+  return appendParams("/profile/requests", params);
+};
+
+/** Service (خدمت) farmer requests — `/profile/requests/service` */
+export const profileServiceRequestsPath = (opts?: {
+  scope?: ProfileRequestsScope;
+  category?: ServiceCategoryPhase0 | string;
+}) => {
+  const params = new URLSearchParams();
+  if (opts?.scope === "history") params.set("scope", "history");
+  if (opts?.category) params.set("category", opts.category);
+  return appendParams("/profile/requests/service", params);
+};
+
+/**
+ * @deprecated Prefer profileSupplyRequestsPath / profileServiceRequestsPath.
+ * Still resolves legacy `domain=service` and status/filter query shapes.
+ */
 export const profileRequestsPath = (opts?: {
-  domain?: ProfileRequestsDomain;
+  domain?: "supply" | "service";
+  scope?: ProfileRequestsScope;
   status?: string;
   filter?: string;
   category?: ServiceCategoryPhase0 | string;
 }) => {
-  const params = new URLSearchParams();
-  if (opts?.domain && opts.domain !== "supply") {
-    params.set("domain", opts.domain);
+  if (opts?.domain === "service") {
+    const legacy = opts.filter ?? opts.status;
+    const scope: ProfileRequestsScope | undefined =
+      opts.scope ??
+      (legacy === "COMPLETED" ||
+      legacy === "CANCELLED" ||
+      legacy === "EXPIRED" ||
+      legacy === "CLOSED" ||
+      legacy === "history"
+        ? "history"
+        : legacy
+          ? "active"
+          : undefined);
+    return profileServiceRequestsPath({
+      scope,
+      category: opts.category,
+    });
   }
-  if (opts?.status && opts.status !== "all") params.set("status", opts.status);
-  if (opts?.filter) params.set("filter", opts.filter);
-  if (opts?.category) params.set("category", opts.category);
-  return appendParams("/profile/requests", params);
+
+  const legacy = opts?.status ?? opts?.filter;
+  const scope: ProfileRequestsScope | undefined =
+    opts?.scope ??
+    (legacy === "COMPLETED" ||
+    legacy === "CANCELLED" ||
+    legacy === "EXPIRED" ||
+    legacy === "CLOSED" ||
+    legacy === "history"
+      ? "history"
+      : legacy && legacy !== "all"
+        ? "active"
+        : undefined);
+  return profileSupplyRequestsPath({ scope });
 };
 
 export const parseProfileRequestsDomain = (
   value: string | null | undefined,
-): ProfileRequestsDomain =>
+): "supply" | "service" =>
   value === "service" || value === "خدمت" ? "service" : "supply";
-
 
 /** PRODUCT is default — serialize INPUTS / EQUIPMENT when needed. */
 export const buildRequestDetailHref = (
@@ -100,6 +152,20 @@ export const parseSupplyStack = (value: string | null | undefined): SupplyStack 
   if (value === "INPUTS") return "INPUTS";
   if (value === "EQUIPMENT") return "EQUIPMENT";
   return "PRODUCT";
+};
+
+/** Create-form URL that prefills from an existing supply request (`again` query). */
+export const supplyRequestAgainPath = (
+  requestId: number,
+  stack: SupplyStack = "PRODUCT",
+) => {
+  const base =
+    stack === "INPUTS"
+      ? "/inputs-suppliers/request"
+      : stack === "EQUIPMENT"
+        ? "/equipment-suppliers/request"
+        : "/product-suppliers/request";
+  return `${base}?again=${requestId}`;
 };
 
 export const parseBusinessManageTab = (value: string | null | undefined): BusinessManageTab => {

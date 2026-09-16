@@ -1,65 +1,45 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronRight, Package, Wrench } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { ProfileSupplyRequestsPanel } from "@/features/marketplace/profile-supply-requests-panel.view";
 import {
   parseProfileRequestsDomain,
-  profileRequestsPath,
-  type ProfileRequestsDomain,
 } from "@/features/marketplace/marketplace-urls.utils";
-import { ServiceMineRequestsPanel } from "@/features/service-providers/jobs/service-mine-requests-panel.view";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { Z_INDEX } from "@/constants";
-import { cn } from "@/lib/utils";
 
-const DOMAIN_TABS: Array<{
-  id: ProfileRequestsDomain;
-  label: string;
-  icon: typeof Package;
-}> = [
-  {
-    id: "supply",
-    label: "درخواست تأمین",
-    icon: Package,
-  },
-  {
-    id: "service",
-    label: "درخواست خدمت",
-    icon: Wrench,
-  },
-];
-
-/** Farmer hub: درخواست‌های من with تأمین | خدمت tabs. */
+/** Farmer supply requests — Active | History. */
 export const ProfileRequestsHubView = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const goBack = useNavigateBack("/profile");
-  const domain = parseProfileRequestsDomain(searchParams.get("domain"));
 
-  const setDomain = (next: ProfileRequestsDomain) => {
-    router.replace(
-      profileRequestsPath({
-        domain: next,
-        // Drop cross-domain filters when switching.
-        filter:
-          next === "service"
-            ? (searchParams.get("filter") ?? undefined)
-            : undefined,
-        status:
-          next === "supply"
-            ? (searchParams.get("status") ?? undefined)
-            : undefined,
-        category:
-          next === "service"
-            ? (searchParams.get("category") ?? undefined)
-            : undefined,
-      }),
-      { scroll: false },
-    );
-  };
+  useEffect(() => {
+    // Legacy `?domain=service` → dedicated service page.
+    if (parseProfileRequestsDomain(searchParams.get("domain")) === "service") {
+      const params = new URLSearchParams();
+      const scope = searchParams.get("scope");
+      const filter = searchParams.get("filter") ?? searchParams.get("status");
+      const category = searchParams.get("category");
+      if (
+        scope === "history" ||
+        filter === "COMPLETED" ||
+        filter === "CANCELLED" ||
+        filter === "EXPIRED" ||
+        filter === "CLOSED" ||
+        filter === "history"
+      ) {
+        params.set("scope", "history");
+      }
+      if (category) params.set("category", category);
+      const qs = params.toString();
+      router.replace(qs ? `/profile/requests/service?${qs}` : "/profile/requests/service");
+    }
+  }, [router, searchParams]);
 
   return (
     <div
@@ -80,48 +60,14 @@ export const ProfileRequestsHubView = () => {
             <ChevronRight className="size-5" />
           </button>
           <h1 className="min-w-0 truncate text-center text-[15px] font-bold text-slate-900">
-            درخواست‌های من
+            درخواست‌های تأمین
           </h1>
           <div className="size-9 shrink-0" aria-hidden />
         </div>
-
-        <div className="px-3 pb-3">
-          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1">
-            {DOMAIN_TABS.map((tab) => {
-              const active = domain === tab.id;
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setDomain(tab.id)}
-                  className={cn(
-                    "flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-[12px] font-bold transition sm:text-[13px]",
-                    active
-                      ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-100"
-                      : "text-slate-500 hover:text-slate-700",
-                  )}
-                >
-                  <Icon
-                    className={cn(
-                      "size-3.5 shrink-0",
-                      active ? "text-emerald-600" : "text-slate-400",
-                    )}
-                  />
-                  <span className="truncate">{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </header>
 
-      <main className="space-y-3 px-4 py-4 pt-[calc(8rem+env(safe-area-inset-top))]">
-        {domain === "service" ? (
-          <ServiceMineRequestsPanel />
-        ) : (
-          <ProfileSupplyRequestsPanel />
-        )}
+      <main className="space-y-3 px-4 py-4 pt-[calc(4.75rem+env(safe-area-inset-top))]">
+        <ProfileSupplyRequestsPanel />
       </main>
 
       <MobileTabBarWithSuspense />
