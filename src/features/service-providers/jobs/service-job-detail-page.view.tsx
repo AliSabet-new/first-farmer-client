@@ -369,8 +369,9 @@ export const ServiceJobDetailPageView = ({
   const canCancel =
     typeof request.canCancel === "boolean"
       ? request.canCancel
-      : (["OPEN", "QUOTED"].includes(request.status) &&
-          (isOwner || isTargetedProvider)) ||
+      : (["PENDING_ADMIN", "DRAFT", "OPEN", "QUOTED"].includes(request.status) &&
+          (isOwner ||
+            (["OPEN", "QUOTED"].includes(request.status) && isTargetedProvider))) ||
         (["ACCEPTED", "DELAYED"].includes(request.status) &&
           (isOwner || isAcceptedProvider));
   const cancelReasonRequired =
@@ -1102,7 +1103,9 @@ export const ServiceJobDetailPageView = ({
                 <p className="text-[12px] leading-5 text-rose-900/90">
                   {request.status === "ACCEPTED" || request.status === "DELAYED"
                     ? "تا قبل از شروع کار، هر دو طرف می‌توانند لغو کنند. با لغو، توافق و زمان برنامه‌ریزی‌شده آزاد می‌شود و طرف مقابل مطلع می‌شود."
-                    : "مطمئن هستید؟ بعد از لغو، پیشنهاد جدید پذیرفته نمی‌شود."}
+                    : request.status === "PENDING_ADMIN"
+                      ? "با لغو، درخواست از صف بررسی ادمین خارج می‌شود."
+                      : "مطمئن هستید؟ بعد از لغو، پیشنهاد جدید پذیرفته نمی‌شود."}
                 </p>
                 {cancelReasonRequired ? (
                   <div className="space-y-1.5">
