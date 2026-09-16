@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Calendar,
+  ChevronLeft,
   Clock,
   Image as ImageIcon,
   Loader2,
@@ -350,9 +351,9 @@ const ServiceMineRequestCard = ({
   const body = (
     <>
       <div className="mb-3.5 flex items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600">
-          <Tag className="size-3.5 text-slate-400" aria-hidden />
-          <span className="max-w-[10rem] truncate">{categoryLabel}</span>
+        <div className="inline-flex min-w-0 items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600">
+          <Calendar className="size-3.5 shrink-0 text-slate-400" aria-hidden />
+          <span className="truncate">{createdLabel ?? "—"}</span>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           {isDirect ? (
@@ -365,6 +366,10 @@ const ServiceMineRequestCard = ({
               {quotesLabel}
             </span>
           ) : null}
+          <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-700">
+            مشاهده جزئیات
+            <ChevronLeft className="size-3.5" aria-hidden />
+          </span>
         </div>
       </div>
 
@@ -462,7 +467,7 @@ const ServiceMineRequestCard = ({
         </div>
       ) : null}
 
-      {(windowLabel || createdLabel || deadlineHint) && (
+      {(windowLabel || deadlineHint) && (
         <div className="flex flex-col gap-2 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 text-xs">
           {windowLabel ? (
             <div className="flex items-center justify-between gap-2 text-slate-600">
@@ -488,17 +493,6 @@ const ServiceMineRequestCard = ({
                 )}
               >
                 {deadlineHint}
-              </span>
-            </div>
-          ) : null}
-          {createdLabel ? (
-            <div className="flex items-center justify-between gap-2 text-slate-600">
-              <div className="flex items-center gap-1.5 text-slate-500">
-                <Calendar className="size-3.5 text-slate-400" aria-hidden />
-                <span className="font-medium">تاریخ ثبت:</span>
-              </div>
-              <span className="text-left font-bold text-slate-800">
-                {createdLabel}
               </span>
             </div>
           ) : null}

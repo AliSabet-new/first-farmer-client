@@ -73,7 +73,6 @@ import {
 import {
   buildBuyerContractsHref,
   buildContractDetailHref,
-  buildRequestPromoteHref,
   parseBusinessManageTab,
   parseSupplyStack,
 } from "@/features/marketplace/marketplace-urls.utils";
@@ -672,23 +671,21 @@ export const RequestDetailPageView = ({
           </section>
         ) : null}
 
-        {/* Bids zone — visually separate from request details above */}
+        {/* Bids zone — title sits above the section shell */}
         {isOwner ? (
-          <section className="-mx-4 mt-6 border-y-2 border-emerald-200/90 bg-gradient-to-b from-emerald-50 via-[#f3faf6] to-slate-50 px-4 py-5 shadow-[inset_0_1px_0_rgba(16,185,129,0.12)]">
+          <div className="mt-6">
+            <h3 className="mb-3 text-[15px] font-extrabold text-slate-900">
+              {isPriceInquiry
+                ? "پاسخ قیمت تأمین‌کننده"
+                : "پیشنهادهای تأمین‌کنندگان"}
+            </h3>
+            <section className="-mx-4 border-y-2 border-emerald-200/90 bg-gradient-to-b from-emerald-50 via-[#f3faf6] to-slate-50 px-4 py-5 shadow-[inset_0_1px_0_rgba(16,185,129,0.12)]">
             <div className="mb-4 flex items-start gap-3">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md shadow-emerald-600/25">
                 <HandCoins className="size-5" aria-hidden />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">
-                  بخش پیشنهادها
-                </p>
-                <h3 className="mt-0.5 text-[15px] font-extrabold text-slate-900">
-                  {isPriceInquiry
-                    ? "پاسخ قیمت تأمین‌کننده"
-                    : "پیشنهادهای تأمین‌کنندگان"}
-                </h3>
-                <p className="mt-1 text-[12px] leading-5 text-slate-600">
+                <p className="text-[12px] leading-5 text-slate-600">
                   این بخش جدا از مشخصات درخواست است — قیمت و شرایط پیشنهادی را
                   اینجا ببینید
                   {isPriceInquiry ? "." : " و یکی را بپذیرید."}
@@ -825,22 +822,21 @@ export const RequestDetailPageView = ({
               </ul>
             )}
           </section>
+          </div>
         ) : (
-          <section className="-mx-4 mt-6 border-y-2 border-sky-200/90 bg-gradient-to-b from-sky-50 via-[#f0f7fc] to-slate-50 px-4 py-5">
+          <div className="mt-6">
+            <h3 className="mb-3 text-[15px] font-extrabold text-slate-900">
+              {isPriceInquiry
+                ? "پاسخ شما به این استعلام"
+                : "پیشنهاد ثبت‌شده توسط شما"}
+            </h3>
+            <section className="-mx-4 border-y-2 border-sky-200/90 bg-gradient-to-b from-sky-50 via-[#f0f7fc] to-slate-50 px-4 py-5">
             <div className="mb-4 flex items-start gap-3">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-md shadow-sky-600/25">
                 <HandCoins className="size-5" aria-hidden />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-sky-700">
-                  بخش پیشنهادها
-                </p>
-                <h3 className="mt-0.5 text-[15px] font-extrabold text-slate-900">
-                  {isPriceInquiry
-                    ? "پاسخ شما به این استعلام"
-                    : "پیشنهاد ثبت‌شده توسط شما"}
-                </h3>
-                <p className="mt-1 text-[12px] leading-5 text-slate-600">
+                <p className="text-[12px] leading-5 text-slate-600">
                   جدا از جزئیات درخواست بالا — وضعیت پیشنهاد شما اینجاست.
                 </p>
               </div>
@@ -953,34 +949,13 @@ export const RequestDetailPageView = ({
               </p>
             ) : null}
           </section>
+          </div>
         )}
 
         {(canCancel ||
           canDeleteInquiry ||
-          (fulfilled && isOwner && !isPriceInquiry) ||
-          (isOwner &&
-            !isPriceInquiry &&
-            stack === "PRODUCT" &&
-            request.visibility !== "DIRECT" &&
-            (request.status === "OPEN" ||
-              request.status === "PENDING_ADMIN"))) && (
+          (fulfilled && isOwner && !isPriceInquiry)) && (
           <section className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-            {isOwner &&
-            !isPriceInquiry &&
-            stack === "PRODUCT" &&
-            request.visibility !== "DIRECT" &&
-            (request.status === "OPEN" ||
-              request.status === "PENDING_ADMIN") ? (
-              <Button
-                asChild
-                variant="outline"
-                className="h-11 w-full rounded-xl text-[13px] font-bold"
-              >
-                <Link href={buildRequestPromoteHref(request.id, stack)}>
-                  ارتقای درخواست (فوری / پین)
-                </Link>
-              </Button>
-            ) : null}
             {fulfilled && isOwner && !isPriceInquiry ? (
               <Button asChild variant="outline" className="w-full">
                 <Link href={buildBuyerContractsHref()}>مشاهده سفارشها</Link>

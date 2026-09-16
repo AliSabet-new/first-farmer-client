@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   Calendar,
+  ChevronLeft,
   Clock,
   Loader2,
   MapPin,
   Pin,
   Plus,
-  Tag,
   Zap,
 } from "lucide-react";
 
@@ -25,7 +25,6 @@ import {
   PRICE_UNIT_LABELS,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import { useCancelMarketplaceRequest } from "@/features/marketplace/api/use-marketplace.api";
-import { formatSupplyRequestType } from "@/features/marketplace/components/supply-request-form.shared";
 import { marketplaceOrderStatusTone } from "@/features/marketplace/marketplace-order-status.utils";
 import {
   formatMarketplaceDateTime,
@@ -221,17 +220,6 @@ export const MarketplaceRequestCard = ({
   const imageUrl =
     resolveStorageUrl(request.referenceImagePath) ??
     resolveStorageUrl(request.supplierProduct?.coverImagePath);
-  const categoryLabel =
-    request.productType
-      ? formatSupplyRequestType(
-          request.businessKind === "INPUTS"
-            ? "INPUTS"
-            : request.businessKind === "EQUIPMENT"
-              ? "EQUIPMENT"
-              : "PRODUCT",
-          request.productType,
-        )
-      : requestKindLabel(request);
   const expiresLabel = formatMarketplaceDateTime(
     request.expiresAt ?? request.deadlineAt,
   );
@@ -279,9 +267,9 @@ export const MarketplaceRequestCard = ({
   const content = (
     <>
       <div className="mb-3.5 flex items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600">
-          <Tag className="size-3.5 text-slate-400" aria-hidden />
-          <span className="max-w-[10rem] truncate">{categoryLabel}</span>
+        <div className="inline-flex min-w-0 items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600">
+          <Calendar className="size-3.5 shrink-0 text-slate-400" aria-hidden />
+          <span className="truncate">{createdLabel ?? "—"}</span>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           {promoLabel ? <RequestPromoBadge label={promoLabel} /> : null}
@@ -290,6 +278,10 @@ export const MarketplaceRequestCard = ({
               {proposalsLabel}
             </span>
           ) : null}
+          <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-700">
+            مشاهده جزئیات
+            <ChevronLeft className="size-3.5" aria-hidden />
+          </span>
         </div>
       </div>
 
@@ -430,32 +422,19 @@ export const MarketplaceRequestCard = ({
         </div>
       ) : null}
 
-      {(expiresLabel || createdLabel) && (
+      {expiresLabel ? (
         <div className="mb-4 flex flex-col gap-2 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 text-xs">
-          {expiresLabel ? (
-            <div className="flex items-center justify-between gap-2 text-slate-600">
-              <div className="flex items-center gap-1.5 text-slate-500">
-                <Clock className="size-3.5 text-amber-500" aria-hidden />
-                <span className="font-medium">مهلت پیشنهاد:</span>
-              </div>
-              <span className="text-left font-bold text-slate-800">
-                {expiresLabel}
-              </span>
+          <div className="flex items-center justify-between gap-2 text-slate-600">
+            <div className="flex items-center gap-1.5 text-slate-500">
+              <Clock className="size-3.5 text-amber-500" aria-hidden />
+              <span className="font-medium">مهلت پیشنهاد:</span>
             </div>
-          ) : null}
-          {createdLabel ? (
-            <div className="flex items-center justify-between gap-2 text-slate-600">
-              <div className="flex items-center gap-1.5 text-slate-500">
-                <Calendar className="size-3.5 text-slate-400" aria-hidden />
-                <span className="font-medium">تاریخ ثبت:</span>
-              </div>
-              <span className="text-left font-bold text-slate-800">
-                {createdLabel}
-              </span>
-            </div>
-          ) : null}
+            <span className="text-left font-bold text-slate-800">
+              {expiresLabel}
+            </span>
+          </div>
         </div>
-      )}
+      ) : null}
     </>
   );
 
