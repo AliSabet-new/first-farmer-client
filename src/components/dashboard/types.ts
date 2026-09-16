@@ -22,7 +22,8 @@ export type IconName =
   | "MessageSquareQuote"
   | "Shield"
   | "Search"
-  | "Wrench";
+  | "Wrench"
+  | "ClipboardList";
 
 export interface MenuItem {
   title: string;

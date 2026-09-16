@@ -27,6 +27,7 @@ import {
   Search,
   Shield,
   Wrench,
+  ClipboardList,
   type LucideIcon,
 } from "lucide-react";
 
@@ -70,6 +71,7 @@ const iconMap: Record<IconName, LucideIcon> = {
   Search,
   Shield,
   Wrench,
+  ClipboardList,
 };
 
 function Icon({ name, className }: { name: IconName; className?: string }) {
@@ -111,7 +113,9 @@ export function AppSidebar({
                     <Icon name={header.icon} className="size-4" />
                   </div>
                   <div className="grid flex-1 text-right text-sm leading-tight">
-                    <span className="truncate font-semibold">{header.title}</span>
+                    <span className="truncate font-semibold">
+                      {header.title}
+                    </span>
                     <span className="truncate text-xs">{header.subtitle}</span>
                   </div>
                 </Link>

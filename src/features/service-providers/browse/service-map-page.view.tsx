@@ -13,7 +13,7 @@ import MapGL, {
   type MapRef,
 } from "react-map-gl/maplibre";
 import type { FilterSpecification, GeoJSONSource } from "maplibre-gl";
-import type { FeatureCollection, Point } from "geojson";
+import type { Feature, FeatureCollection, Point } from "geojson";
 import {
   CheckCircle2,
   ChevronLeft,
@@ -268,13 +268,13 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
       const mapInstance = map.getMap();
       // Prefer rendered features (matches screen). During flyTo, tile cache from
       // querySourceFeatures can briefly place drone icons on cluster bubbles.
-      let features = mapInstance.queryRenderedFeatures(undefined, {
+      let features: Feature[] = mapInstance.queryRenderedFeatures(undefined, {
         layers: [UNCLUSTERED_HIT_LAYER_ID],
       });
       if (features.length === 0 && !visiblePinsFrozenRef.current) {
         features = mapInstance.querySourceFeatures(MARKERS_SOURCE_ID, {
           filter: ["!", ["has", "point_count"]],
-        });
+        }) as Feature[];
       }
       const pins = new Map<number, VisibleMapPin>();
       for (const feature of features) {
