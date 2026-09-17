@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSerwist } from "@serwist/turbopack";
 
 const parseOrigin = (raw?: string | null) => {
   if (!raw?.trim() || raw.startsWith("/")) return null;
@@ -147,4 +148,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSerwist(nextConfig);

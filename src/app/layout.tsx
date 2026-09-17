@@ -1,5 +1,6 @@
 import { Toaster } from "sonner";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
+import { SerwistProvider } from "@serwist/turbopack/react";
 
 import { NetworkStatusBanner } from "@/components/network-status-banner";
 import { QueryProvider } from "@/providers/query-provider";
@@ -32,25 +33,27 @@ export default async function RootLayout({
       <body
         className={`antialiased ${snapp.className} ${kalameh.className} ${iransans.className} font-[iransans]`}
       >
-        <SessionProvider initialHasSession={hasSession}>
-          <NuqsAdapter>
-            <QueryProvider>
-              <NavigationHistoryRoot>
-                <NetworkStatusBanner />
-                <AuthSessionBootstrap />
-                <AuthNetworkRecovery />
-                <AuthProfileWarmup />
-                <AuthSessionKeepAlive />
-                <SocketProvider>
-                  <ChatRealtimeProvider>
-                    {children}
-                    <Toaster position="top-right" />
-                  </ChatRealtimeProvider>
-                </SocketProvider>
-              </NavigationHistoryRoot>
-            </QueryProvider>
-          </NuqsAdapter>
-        </SessionProvider>
+        <SerwistProvider swUrl="/serwist/sw.js">
+          <SessionProvider initialHasSession={hasSession}>
+            <NuqsAdapter>
+              <QueryProvider>
+                <NavigationHistoryRoot>
+                  <NetworkStatusBanner />
+                  <AuthSessionBootstrap />
+                  <AuthNetworkRecovery />
+                  <AuthProfileWarmup />
+                  <AuthSessionKeepAlive />
+                  <SocketProvider>
+                    <ChatRealtimeProvider>
+                      {children}
+                      <Toaster position="top-right" />
+                    </ChatRealtimeProvider>
+                  </SocketProvider>
+                </NavigationHistoryRoot>
+              </QueryProvider>
+            </NuqsAdapter>
+          </SessionProvider>
+        </SerwistProvider>
       </body>
     </html>
   );

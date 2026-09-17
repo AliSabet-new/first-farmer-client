@@ -11,6 +11,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  applicationName: "اول‌کشاورز",
   title: "اول‌کشاورز",
   description: "اول‌کشاورز، پلتفرمی برای امروز، راه‌کاری برای آینده",
   manifest: "/manifest.json",
@@ -27,5 +28,8 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: "default",
     title: "اول‌کشاورز",
+  },
+  formatDetection: {
+    telephone: false,
   },
 };
