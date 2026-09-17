@@ -17,7 +17,7 @@ import { Image } from "@/components/app-image";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { formatMarketplaceDateTime } from "@/features/marketplace/marketplace-request.utils";
+import { formatMarketplaceDate } from "@/features/marketplace/marketplace-request.utils";
 import {
   parseProfileRequestsScope,
   profileServiceRequestsPath,
@@ -330,7 +330,7 @@ const ServiceMineRequestCard = ({
     [request.cityName, request.provinceName].filter(Boolean).join("، ") ||
     null;
   const windowLabel = formatServiceWindow(request.windowFrom, request.windowTo);
-  const createdLabel = formatMarketplaceDateTime(request.createdAt);
+  const createdLabel = formatMarketplaceDate(request.createdAt);
   const showEndsAt = resolveServiceShowEndsAt(request);
   const deadlineHint =
     ["OPEN", "QUOTED"].includes(request.status) && showEndsAt

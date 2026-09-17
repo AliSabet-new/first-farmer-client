@@ -27,7 +27,7 @@ import {
 import { useCancelMarketplaceRequest } from "@/features/marketplace/api/use-marketplace.api";
 import { marketplaceOrderStatusTone } from "@/features/marketplace/marketplace-order-status.utils";
 import {
-  formatMarketplaceDateTime,
+  formatMarketplaceDate,
   formatMarketplaceQuantity,
   getActiveRequestPromoLabel,
   getSupplyAcceptedQuantity,
@@ -220,10 +220,10 @@ export const MarketplaceRequestCard = ({
   const imageUrl =
     resolveStorageUrl(request.referenceImagePath) ??
     resolveStorageUrl(request.supplierProduct?.coverImagePath);
-  const expiresLabel = formatMarketplaceDateTime(
+  const expiresLabel = formatMarketplaceDate(
     request.expiresAt ?? request.deadlineAt,
   );
-  const createdLabel = formatMarketplaceDateTime(request.createdAt);
+  const createdLabel = formatMarketplaceDate(request.createdAt);
   const locationLabel =
     request.locationLabel?.trim() ||
     [request.cityName, request.provinceName].filter(Boolean).join("، ") ||
