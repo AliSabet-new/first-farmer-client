@@ -12,6 +12,7 @@ import {
   ClipboardList,
   Headphones,
   LayoutDashboard,
+  LockKeyhole,
   LogOut,
   Mail,
   MapPin,
@@ -70,6 +71,8 @@ type MenuItemProps = {
   onClick?: () => void;
   danger?: boolean;
   highlight?: boolean;
+  /** Show lock affordance and block navigation. */
+  locked?: boolean;
 };
 
 const MenuItem = ({
@@ -81,6 +84,7 @@ const MenuItem = ({
   onClick,
   danger = false,
   highlight = false,
+  locked = false,
 }: MenuItemProps) => {
   const content = (
     <>
@@ -88,8 +92,9 @@ const MenuItem = ({
         className={cn(
           "flex size-9 shrink-0 items-center justify-center rounded-lg",
           danger && "bg-red-50 text-red-500",
-          highlight && "bg-primary/10 text-primary",
-          !danger && !highlight && "bg-muted/80 text-foreground/70",
+          locked && "bg-amber-50 text-amber-700",
+          highlight && !locked && "bg-primary/10 text-primary",
+          !danger && !highlight && !locked && "bg-muted/80 text-foreground/70",
         )}
       >
         {icon}
@@ -100,9 +105,11 @@ const MenuItem = ({
             "block text-[13px] font-semibold",
             danger
               ? "text-red-600"
-              : highlight
-                ? "text-primary"
-                : "text-foreground",
+              : locked
+                ? "text-slate-700"
+                : highlight
+                  ? "text-primary"
+                  : "text-foreground",
           )}
         >
           {title}
@@ -118,14 +125,28 @@ const MenuItem = ({
           {badge > 99 ? "99+" : badge}
         </span>
       ) : null}
-      <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
+      {locked ? (
+        <LockKeyhole className="size-4 shrink-0 text-amber-600" aria-hidden />
+      ) : (
+        <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
+      )}
     </>
   );
 
   const className = cn(
     "flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors",
-    "hover:bg-muted/60 active:bg-muted",
+    locked
+      ? "cursor-not-allowed opacity-80"
+      : "hover:bg-muted/60 active:bg-muted",
   );
+
+  if (locked) {
+    return (
+      <div className={className} aria-disabled="true">
+        {content}
+      </div>
+    );
+  }
 
   if (href) {
     return (
@@ -550,8 +571,8 @@ export const ProfilePageView = () => {
           <MenuItem
             icon={<Headphones size={18} />}
             title="درخواست‌های خدمت"
-            subtitle="فعال و تاریخچه"
-            href="/profile/requests/service"
+            subtitle="به‌زودی"
+            locked
           />
           <MenuItem
             icon={<Receipt size={18} />}

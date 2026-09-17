@@ -104,7 +104,6 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     iconKey: "applyServiceProvider",
     action: "apply-service-category",
     badgeLabel: "جدید",
-    disable: true,
   },
   {
     id: "service-drone",
