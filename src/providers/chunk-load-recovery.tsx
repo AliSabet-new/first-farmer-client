@@ -5,7 +5,7 @@ import { useEffect } from "react";
 const RELOAD_KEY = "ff:chunk-reload";
 const RELOAD_WINDOW_MS = 15_000;
 
-const isChunkLoadError = (error: unknown) => {
+const isRecoverableNavError = (error: unknown) => {
   if (!error) return false;
   const name =
     typeof error === "object" && error !== null && "name" in error
@@ -21,7 +21,10 @@ const isChunkLoadError = (error: unknown) => {
     message.includes("ChunkLoadError") ||
     message.includes("Loading chunk") ||
     message.includes("Failed to load chunk") ||
-    message.includes("error loading dynamically imported module")
+    message.includes("error loading dynamically imported module") ||
+    message.includes("Importing a module script failed") ||
+    message.includes("Failed to fetch dynamically imported module") ||
+    message.includes("Loading CSS chunk")
   );
 };
 
@@ -39,8 +42,8 @@ const shouldReloadOnce = () => {
 };
 
 /**
- * After a deploy / `bun dev` restart / offline blip, the browser may still
- * reference stale Turbopack chunks. One hard reload recovers navigation.
+ * After a deploy / offline blip / slow network, the browser may fail to load
+ * route chunks. One hard reload recovers navigation.
  */
 export const ChunkLoadRecovery = () => {
   useEffect(() => {
@@ -50,14 +53,14 @@ export const ChunkLoadRecovery = () => {
     };
 
     const onError = (event: ErrorEvent) => {
-      if (isChunkLoadError(event.error) || isChunkLoadError(event.message)) {
+      if (isRecoverableNavError(event.error) || isRecoverableNavError(event.message)) {
         event.preventDefault();
         reload();
       }
     };
 
     const onRejection = (event: PromiseRejectionEvent) => {
-      if (isChunkLoadError(event.reason)) {
+      if (isRecoverableNavError(event.reason)) {
         event.preventDefault();
         reload();
       }
