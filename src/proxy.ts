@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import {
   ROUTES,
+  hasRefreshSessionCookie,
   matchesRoute,
   redirectTo,
   redirectToLogin,
@@ -16,6 +17,9 @@ import {
  * - If access JWT is missing/stale and refresh cookie exists → POST /auth/refresh
  * - Forward Set-Cookie (new access OR clears on dead refresh)
  * - hasSession stays true when refresh succeeded even if local JWT verify is unavailable
+ * - Transient refresh failure (slow network / timeout / 5xx) keeps a soft session when
+ *   a refresh cookie is still present — never bounce logged-in users to OTP
+ * - Only definitive refresh rejection (401/403 / cookie clears) forces login
  */
 export default async function proxy(req: NextRequest): Promise<NextResponse> {
   const { pathname } = req.nextUrl;
@@ -23,6 +27,10 @@ export default async function proxy(req: NextRequest): Promise<NextResponse> {
   let access = await verifyAccessCookie(req);
   const refreshedCookies: string[] = [];
   let refreshedAccessToken: string | null = null;
+  /** API rejected refresh — session is dead (cookies cleared or 401/403). */
+  let refreshRejected = false;
+  /** Refresh could not complete (timeout/network/5xx) but cookies may still be valid. */
+  let refreshTransient = false;
 
   if (!access && shouldAttemptSessionRefresh(req)) {
     const refreshed = await tryRefreshSession(req);
@@ -31,11 +39,19 @@ export default async function proxy(req: NextRequest): Promise<NextResponse> {
       if (refreshed.ok) {
         access = refreshed.access;
         refreshedAccessToken = refreshed.accessToken;
+      } else {
+        refreshRejected = true;
       }
+    } else if (hasRefreshSessionCookie(req)) {
+      // Had a refresh cookie but refresh returned null → treat as soft session.
+      refreshTransient = true;
     }
   }
 
-  const hasSession = Boolean(access) || Boolean(refreshedAccessToken);
+  const hasSoftSession = !refreshRejected && refreshTransient;
+  const hasSession =
+    Boolean(access) || Boolean(refreshedAccessToken) || hasSoftSession;
+
   const isPublicAuth = matchesRoute(pathname, ROUTES.publicAuth);
   const isProtected = matchesRoute(pathname, ROUTES.protected);
 

@@ -13,7 +13,14 @@ export type FormDataRequestOptions = RequestOptions & {
 
 export { ApiError, NetworkError, isNetworkFailure } from "@/lib/api-client/api-client.types";
 
-let refreshPromise: Promise<boolean> | null = null;
+/**
+ * - `"ok"` — new access cookie issued
+ * - `"denied"` — 401/403 refresh (session dead; auth:logout already dispatched)
+ * - `"transient"` — network/timeout/5xx (keep session; do not force re-login)
+ */
+export type RefreshAccessResult = "ok" | "denied" | "transient";
+
+let refreshPromise: Promise<RefreshAccessResult> | null = null;
 let suppressAuthRefresh = false;
 
 export const setSuppressAuthRefresh = (value: boolean) => {
@@ -58,21 +65,17 @@ const postRefresh = (apiBase: string, signal?: AbortSignal) =>
 
 /**
  * Single-flight refresh: concurrent 401s share one `/auth/refresh` call.
- * Returns true when a new access cookie was issued.
- *
- * - 401/403 from refresh → definitive logout (server clears cookies)
- * - 5xx / network → keep session; caller should not force re-login
  */
-export const refreshAccessToken = async (): Promise<boolean> => {
-  if (suppressAuthRefresh) return false;
+export const refreshAccessToken = async (): Promise<RefreshAccessResult> => {
+  if (suppressAuthRefresh) return "transient";
   if (refreshPromise) return refreshPromise;
 
   const apiBase = resolveApiBase();
-  if (!apiBase) return false;
+  if (!apiBase) return "transient";
 
-  refreshPromise = (async () => {
+  refreshPromise = (async (): Promise<RefreshAccessResult> => {
     try {
-      if (isBrowserOffline()) return false;
+      if (isBrowserOffline()) return "transient";
 
       let res = await postRefresh(apiBase).catch(() => null);
 
@@ -82,28 +85,27 @@ export const refreshAccessToken = async (): Promise<boolean> => {
         res = await postRefresh(apiBase).catch(() => null);
       }
 
-      if (!res) return false;
+      if (!res) return "transient";
 
       if (res.ok) {
         suppressAuthRefresh = false;
         if (typeof window !== "undefined") {
           window.dispatchEvent(new Event("auth:success"));
         }
-        return true;
+        return "ok";
       }
 
       // Invalid/expired refresh — cookies are cleared by the API Set-Cookie.
-      // Never treat offline blips as logout (network already returned null above).
       if (res.status === 401 || res.status === 403) {
         if (typeof window !== "undefined") {
           window.dispatchEvent(new Event("auth:logout"));
         }
-        return false;
+        return "denied";
       }
 
-      return false;
+      return "transient";
     } catch {
-      return false;
+      return "transient";
     } finally {
       refreshPromise = null;
     }
@@ -159,13 +161,14 @@ const request = async <T>(
 
   // Expired / missing access token → refresh once (shared) → retry.
   if (res.status === 401) {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) {
+    const refreshResult = await refreshAccessToken();
+    if (refreshResult === "ok") {
       res = await execute();
-    } else if (isBrowserOffline()) {
-      // Refresh failed because we're offline — do not surface a fake auth death.
+    } else if (refreshResult === "transient" || isBrowserOffline()) {
+      // Slow/offline refresh must not look like a definitive logout.
       throw new NetworkError();
     }
+    // "denied" — fall through; still 401 → ApiError (auth:logout already fired).
   }
 
   const body = await res.json().catch(() => null);

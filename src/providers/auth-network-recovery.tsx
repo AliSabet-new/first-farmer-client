@@ -30,8 +30,8 @@ export const AuthNetworkRecovery = () => {
 
       inFlightRef.current = true;
       try {
-        const ok = await refreshAccessToken();
-        if (ok) {
+        const result = await refreshAccessToken();
+        if (result === "ok") {
           hadSessionRef.current = true;
           setHasSession(true);
           void queryClient.invalidateQueries({
@@ -40,7 +40,9 @@ export const AuthNetworkRecovery = () => {
           return;
         }
 
-        // Refresh soft-failed (5xx) — still try profile if session flag is on.
+        // Soft-failed refresh (transient) — still try profile if session flag is on.
+        if (result === "denied") return;
+
         if (hasSession || hadSessionRef.current) {
           try {
             await queryClient.fetchQuery({

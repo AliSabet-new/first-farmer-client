@@ -369,6 +369,10 @@ export type RefreshSessionResult = {
   ok: boolean;
 };
 
+/** True when a refresh cookie is present on the request (recoverable session). */
+export const hasRefreshSessionCookie = (req: NextRequest): boolean =>
+  Boolean(getRefreshTokenFromRequest(req));
+
 export type RecoverSessionResult = {
   ok: boolean;
   setCookies: string[];
@@ -395,14 +399,15 @@ export const tryRefreshSession = async (
         Accept: "application/json",
       },
       cache: "no-store",
-      signal: AbortSignal.timeout(8000),
+      // Slow mobile networks need headroom; transient timeouts must not force logout.
+      signal: AbortSignal.timeout(12_000),
     });
 
     const setCookies = getSetCookieLines(response);
 
     if (!response.ok) {
-      // Forward clears from invalid refresh so browsers do not keep dead cookies.
-      if (setCookies.length > 0) {
+      // Definitive auth death (invalid/expired refresh) — usually includes cookie clears.
+      if (response.status === 401 || response.status === 403 || setCookies.length > 0) {
         return {
           setCookies,
           access: null,
@@ -410,6 +415,7 @@ export const tryRefreshSession = async (
           ok: false,
         };
       }
+      // Transient upstream failure (5xx without clears) — keep cookies, retry later.
       return null;
     }
 
@@ -441,7 +447,7 @@ export const tryRefreshSession = async (
       ok: true,
     };
   } catch {
-    // Transient network/502 — do not clear cookies or force logout.
+    // Transient network/timeout/502 — do not clear cookies or force logout.
     return null;
   }
 };

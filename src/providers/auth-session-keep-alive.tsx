@@ -36,8 +36,8 @@ export const AuthSessionKeepAlive = () => {
 
       inFlightRef.current = true;
       try {
-        const ok = await refreshAccessToken();
-        if (ok && !cancelled) {
+        const result = await refreshAccessToken();
+        if (result === "ok" && !cancelled) {
           void queryClient.invalidateQueries({ queryKey: ["profile"] });
         }
       } finally {

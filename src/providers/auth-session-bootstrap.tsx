@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { ApiError, NetworkError, refreshAccessToken } from "@/lib/api-client";
+import { ApiError, NetworkError } from "@/lib/api-client";
 import { isBrowserOffline } from "@/hooks/use-network-status";
 import { profileQueryOptions } from "@/features/profile/api/profile-query";
 import { useSession } from "@/providers/session-provider";

@@ -62,7 +62,7 @@ export const downloadAdminCrmExport = async (kind: AdminCrmExportKind, params: A
   let response = await execute();
   if (response.status === 401) {
     const refreshed = await refreshAccessToken();
-    if (refreshed) {
+    if (refreshed === "ok") {
       response = await execute();
     }
   }
