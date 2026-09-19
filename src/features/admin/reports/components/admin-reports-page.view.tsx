@@ -24,13 +24,55 @@ import { ConfirmDeleteDialog } from "@/features/admin/components/confirm-delete-
 import { ReportForm } from "@/features/admin/components/forms/report-form.view";
 import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-sheet";
 import {
+  APPROVAL_STATUS_LABELS,
+  CONTENT_STATUS_LABELS,
+  ENTITY_STATUS_LABELS,
   REPORT_ENTITY_TYPE_LABELS,
   REPORT_STATUS_LABELS,
 } from "@/features/admin/utils/admin-labels.utils";
 import { ADMIN_SEARCH_DEBOUNCE_MS, PAGE_SIZE, toPersianDate } from "@/features/admin/utils/admin-format.utils";
 
+type ReportEntityLink = {
+  href?: string | null;
+  label?: string | null;
+};
+
+type ReportEntitySummary = {
+  title?: string | null;
+  status?: string | null;
+  subtitle?: string | null;
+  href?: string | null;
+  adminHref?: string | null;
+  links?: ReportEntityLink[] | null;
+  missing?: boolean;
+};
+
+type ReportPersonSummary = {
+  userId: number;
+  name?: string | null;
+  phone?: string | null;
+  role?: string | null;
+  href?: string | null;
+};
+
 const truncate = (value: string, max = 72) =>
   value.length > max ? `${value.slice(0, max)}…` : value;
+
+const asRecord = (value: unknown): Record<string, unknown> | null =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+
+const localizeEntityStatus = (status: string | null | undefined) => {
+  if (!status) return "—";
+  return (
+    ENTITY_STATUS_LABELS[status] ??
+    APPROVAL_STATUS_LABELS[status] ??
+    CONTENT_STATUS_LABELS[status] ??
+    REPORT_STATUS_LABELS[status] ??
+    status
+  );
+};
 
 const buildEntityHref = (entityType: string, entityId: number) => {
   if (entityType === "CLASSIFIED") {
@@ -49,7 +91,43 @@ const buildEntityHref = (entityType: string, entityId: number) => {
     return [{ href: `/users/${entityId}`, label: "مشاهده کاربر" }];
   }
   if (entityType === "ARTICLE") {
-    return [{ href: `/articles/${entityId}`, label: "مشاهده مقاله" }];
+    return [{ href: `/blog/${entityId}`, label: "مشاهده مقاله" }];
+  }
+  if (entityType === "BUSINESS") {
+    return [{ href: `/admin/businesses?detail=${entityId}`, label: "تأمین‌کنندگان (ادمین)" }];
+  }
+  if (entityType === "SERVICE_PROFILE") {
+    return [{ href: `/admin/service-profiles?detail=${entityId}`, label: "خدمات‌دهندگان (ادمین)" }];
+  }
+  if (entityType === "PRODUCT_SUPPLY_REQUEST") {
+    return [
+      { href: `/profile/requests/${entityId}`, label: "مشاهده درخواست" },
+      { href: `/admin/marketplace-requests?detail=${entityId}`, label: "درخواست‌های تأمین (ادمین)" },
+    ];
+  }
+  if (entityType === "INPUTS_SUPPLY_REQUEST") {
+    return [
+      { href: `/profile/requests/${entityId}?stack=INPUTS`, label: "مشاهده درخواست" },
+      {
+        href: `/admin/inputs-marketplace-requests?detail=${entityId}`,
+        label: "درخواست‌های نهاده (ادمین)",
+      },
+    ];
+  }
+  if (entityType === "EQUIPMENT_SUPPLY_REQUEST") {
+    return [
+      { href: `/profile/requests/${entityId}?stack=EQUIPMENT`, label: "مشاهده درخواست" },
+      {
+        href: `/admin/equipment-marketplace-requests?detail=${entityId}`,
+        label: "درخواست‌های تجهیزات (ادمین)",
+      },
+    ];
+  }
+  if (entityType === "SERVICE_REQUEST") {
+    return [
+      { href: `/services/jobs/${entityId}`, label: "مشاهده درخواست خدمت" },
+      { href: `/admin/service-requests?detail=${entityId}`, label: "درخواست‌های خدمت (ادمین)" },
+    ];
   }
   return null;
 };
@@ -133,13 +211,20 @@ export const AdminReportsPage = () => {
           const type = String(row.original.entityType ?? "");
           const id = String(row.original.entityId ?? "—");
           const typeLabel = REPORT_ENTITY_TYPE_LABELS[type] ?? type;
+          const title = String(row.original.entityTitle ?? "").trim();
+          const missing = row.original.entityMissing === true;
           return (
-            <span className="text-xs">
-              <span className="font-medium">{typeLabel}</span>{" "}
-              <span dir="ltr" className="font-mono text-muted-foreground">
-                #{id}
-              </span>
-            </span>
+            <div className="min-w-0 space-y-0.5">
+              <div className="truncate text-xs font-medium">
+                {missing ? "یافت نشد" : title || typeLabel}
+              </div>
+              <div className="text-[11px] text-muted-foreground">
+                {typeLabel}{" "}
+                <span dir="ltr" className="font-mono">
+                  #{id}
+                </span>
+              </div>
+            </div>
           );
         },
       },
@@ -198,7 +283,35 @@ export const AdminReportsPage = () => {
   const report = detailQuery.data;
   const entityType = String(report?.entityType ?? "");
   const entityId = Number(report?.entityId ?? 0);
-  const entityLinks = Number.isFinite(entityId) && entityId > 0 ? buildEntityHref(entityType, entityId) : null;
+  const entitySummary = (asRecord(report?.reportedEntity) ??
+    asRecord(report?.entity)) as ReportEntitySummary | null;
+  const reportedPerson = asRecord(report?.reportedPerson) as ReportPersonSummary | null;
+  const fallbackLinks =
+    Number.isFinite(entityId) && entityId > 0 ? buildEntityHref(entityType, entityId) : null;
+  const summaryLinks = Array.isArray(entitySummary?.links)
+    ? entitySummary.links
+        .map((link) => {
+          const href = String(link?.href ?? "").trim();
+          const label = String(link?.label ?? "").trim();
+          if (!href || !label) return null;
+          return { href, label };
+        })
+        .filter((link): link is { href: string; label: string } => Boolean(link))
+    : [];
+  const entityLinks =
+    summaryLinks.length > 0
+      ? summaryLinks
+      : [
+          ...(entitySummary?.href
+            ? [{ href: String(entitySummary.href), label: "مشاهده موجودیت" }]
+            : []),
+          ...(entitySummary?.adminHref
+            ? [{ href: String(entitySummary.adminHref), label: "صفحه ادمین" }]
+            : []),
+          ...(!entitySummary?.href && !entitySummary?.adminHref && fallbackLinks
+            ? fallbackLinks
+            : []),
+        ];
 
   return (
     <section className="space-y-4">
@@ -292,35 +405,136 @@ export const AdminReportsPage = () => {
                     </span>
                   ),
                 },
-                {
-                  label: "گزارش‌دهنده",
-                  value:
-                    String(report.reporterName ?? "").trim() ||
-                    String(report.reporterPhone ?? "").trim() ||
-                    (report.reporterUserId != null ? `کاربر #${report.reporterUserId}` : "—"),
-                },
-                {
-                  label: "تلفن گزارش‌دهنده",
-                  value: report.reporterPhone != null ? String(report.reporterPhone) : "—",
-                },
                 { label: "تاریخ ثبت", value: toPersianDate(report.createdAt as string) },
               ]}
             />
 
-            {entityLinks ? (
-              <div className="flex flex-wrap gap-2">
-                {entityLinks.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    target="_blank"
-                    className="rounded-lg border px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/5"
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-              </div>
-            ) : null}
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-foreground">موجودیت گزارش‌شده</h3>
+              {entitySummary?.missing ? (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                  این مورد دیگر در سیستم یافت نشد (حذف‌شده یا نامعتبر).
+                </p>
+              ) : (
+                <AdminDetailInfo
+                  items={[
+                    {
+                      label: "عنوان",
+                      value: String(entitySummary?.title ?? "").trim() || `مورد #${entityId || "—"}`,
+                    },
+                    {
+                      label: "وضعیت موجودیت",
+                      value: localizeEntityStatus(
+                        entitySummary?.status ? String(entitySummary.status) : null,
+                      ),
+                    },
+                    {
+                      label: "جزئیات",
+                      value: entitySummary?.subtitle ? String(entitySummary.subtitle) : "—",
+                    },
+                  ]}
+                />
+              )}
+              {entityLinks.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {entityLinks.map((link) => (
+                    <Link
+                      key={`${link.href}-${link.label}`}
+                      href={link.href}
+                      target="_blank"
+                      className="rounded-lg border px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/5"
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-foreground">شخص گزارش‌شده</h3>
+              {reportedPerson ? (
+                <>
+                  <AdminDetailInfo
+                    items={[
+                      {
+                        label: "نقش",
+                        value: reportedPerson.role ? String(reportedPerson.role) : "—",
+                      },
+                      {
+                        label: "نام",
+                        value:
+                          String(reportedPerson.name ?? "").trim() ||
+                          `کاربر #${reportedPerson.userId}`,
+                      },
+                      {
+                        label: "تلفن",
+                        value: reportedPerson.phone ? String(reportedPerson.phone) : "—",
+                      },
+                      {
+                        label: "شناسه کاربر",
+                        value: (
+                          <span dir="ltr" className="font-mono text-xs">
+                            #{reportedPerson.userId}
+                          </span>
+                        ),
+                      },
+                    ]}
+                  />
+                  {reportedPerson.href ? (
+                    <Link
+                      href={String(reportedPerson.href)}
+                      target="_blank"
+                      className="inline-flex rounded-lg border px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/5"
+                    >
+                      مشاهده پروفایل
+                    </Link>
+                  ) : null}
+                </>
+              ) : (
+                <p className="rounded-xl border bg-muted/20 px-3 py-2 text-sm text-muted-foreground">
+                  شخص مرتبط با این گزارش مشخص نیست.
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-foreground">گزارش‌دهنده</h3>
+              <AdminDetailInfo
+                items={[
+                  {
+                    label: "نام",
+                    value:
+                      String(report.reporterName ?? "").trim() ||
+                      (report.reporterUserId != null ? `کاربر #${report.reporterUserId}` : "—"),
+                  },
+                  {
+                    label: "تلفن",
+                    value: report.reporterPhone != null ? String(report.reporterPhone) : "—",
+                  },
+                  {
+                    label: "شناسه کاربر",
+                    value:
+                      report.reporterUserId != null ? (
+                        <span dir="ltr" className="font-mono text-xs">
+                          #{String(report.reporterUserId)}
+                        </span>
+                      ) : (
+                        "—"
+                      ),
+                  },
+                ]}
+              />
+              {report.reporterUserId != null ? (
+                <Link
+                  href={`/users/${report.reporterUserId}`}
+                  target="_blank"
+                  className="inline-flex rounded-lg border px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/5"
+                >
+                  مشاهده گزارش‌دهنده
+                </Link>
+              ) : null}
+            </div>
 
             <div className="rounded-xl border bg-muted/20 p-4">
               <h3 className="text-sm font-medium text-foreground">شرح گزارش</h3>

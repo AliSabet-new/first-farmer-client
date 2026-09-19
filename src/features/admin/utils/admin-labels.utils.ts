@@ -43,6 +43,13 @@ export const REPORT_ENTITY_TYPE_LABELS: Record<string, string> = {
   REVIEW: "نظر",
   MESSAGE: "پیام",
   USER: "کاربر",
+  BUSINESS: "تأمین‌کننده",
+  PRODUCT_SUPPLY_REQUEST: "درخواست تأمین محصول",
+  INPUTS_SUPPLY_REQUEST: "درخواست تأمین نهاده",
+  EQUIPMENT_SUPPLY_REQUEST: "درخواست تأمین تجهیزات",
+  SERVICE_REQUEST: "درخواست خدمت",
+  SERVICE_OFFERING: "آگهی خدمت",
+  SERVICE_PROFILE: "خدمات‌دهنده",
 };
 
 export const TICKET_STATUS_LABELS: Record<string, string> = {

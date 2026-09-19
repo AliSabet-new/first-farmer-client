@@ -174,6 +174,13 @@ export const REPORT_ENTITY_TYPE_OPTIONS = [
   { value: "REVIEW", label: "نظر" },
   { value: "MESSAGE", label: "پیام" },
   { value: "USER", label: "کاربر" },
+  { value: "BUSINESS", label: "تأمین‌کننده" },
+  { value: "PRODUCT_SUPPLY_REQUEST", label: "درخواست تأمین محصول" },
+  { value: "INPUTS_SUPPLY_REQUEST", label: "درخواست تأمین نهاده" },
+  { value: "EQUIPMENT_SUPPLY_REQUEST", label: "درخواست تأمین تجهیزات" },
+  { value: "SERVICE_REQUEST", label: "درخواست خدمت" },
+  { value: "SERVICE_OFFERING", label: "آگهی خدمت" },
+  { value: "SERVICE_PROFILE", label: "خدمات‌دهنده" },
 ] as const;
 
 export const TICKET_STATUS_OPTIONS = [

@@ -8,12 +8,17 @@ import { useCreateReport } from "@/features/reports/api/use-create-report.api";
 import type { ReportEntityType } from "@/features/reports/api/report.types";
 
 type Options = {
-  entityType: Extract<ReportEntityType, "CLASSIFIED" | "OWNER_PRODUCT">;
+  entityType: ReportEntityType;
   entityId: number;
+  /** For BUSINESS reports: which supplier stack page the user reported from. */
+  entityKind?: "PRODUCT" | "INPUTS" | "EQUIPMENT";
   detailPath: string;
 };
 
-export const useListingReportDrawer = ({ entityType, entityId, detailPath }: Options) => {
+/** @deprecated Prefer useReportDrawer — same implementation. */
+export const useListingReportDrawer = (options: Options) => useReportDrawer(options);
+
+export const useReportDrawer = ({ entityType, entityId, entityKind, detailPath }: Options) => {
   const { isOpen, open, close, onOpenChange } = useUrlSheet("report");
   const { data: profile, isLoading: isProfileLoading } = useProfile();
   const createReport = useCreateReport();
@@ -70,6 +75,7 @@ export const useListingReportDrawer = ({ entityType, entityId, detailPath }: Opt
       await createReport.mutateAsync({
         entityType,
         entityId,
+        ...(entityType === "BUSINESS" && entityKind ? { entityKind } : {}),
         description: trimmed,
       });
       setBody("");
@@ -77,7 +83,16 @@ export const useListingReportDrawer = ({ entityType, entityId, detailPath }: Opt
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "خطا در ارسال گزارش");
     }
-  }, [body, close, createReport, entityId, entityType, profile?.id, redirectToSignIn]);
+  }, [
+    body,
+    close,
+    createReport,
+    entityId,
+    entityKind,
+    entityType,
+    profile?.id,
+    redirectToSignIn,
+  ]);
 
   return {
     isOpen: isOpen && Boolean(profile?.id),

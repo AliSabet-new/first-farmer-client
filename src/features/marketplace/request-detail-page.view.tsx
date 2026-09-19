@@ -73,11 +73,16 @@ import {
 import {
   buildBuyerContractsHref,
   buildContractDetailHref,
+  buildRequestDetailHref,
   parseBusinessManageTab,
   parseSupplyStack,
 } from "@/features/marketplace/marketplace-urls.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import { ListingReportDrawer } from "@/features/reports/components/listing-report-drawer.view";
+import { ReportEntityLinks } from "@/features/reports/components/report-entity-links.view";
+import { useReportDrawer } from "@/features/reports/hooks/use-listing-report-drawer";
+import { supplyStackToReportEntityType } from "@/features/reports/api/report.types";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { TRUST_LEVEL } from "@/features/trust/trust.types";
 import { cn } from "@/lib/utils";
@@ -123,6 +128,12 @@ export const RequestDetailPageView = ({
     isPending: withdrawing,
     variables: withdrawingVars,
   } = useWithdrawProposal(stack);
+
+  const report = useReportDrawer({
+    entityType: supplyStackToReportEntityType(stack),
+    entityId: requestId,
+    detailPath: buildRequestDetailHref(requestId, { stack }),
+  });
 
   const [proposeOpen, setProposeOpen] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -1080,6 +1091,10 @@ export const RequestDetailPageView = ({
             ) : null}
           </section>
         )}
+
+        {!isOwner ? (
+          <ReportEntityLinks onReport={report.open} showSafetyLink={false} />
+        ) : null}
       </main>
 
       {canPropose ? (
@@ -1139,6 +1154,18 @@ export const RequestDetailPageView = ({
           supplierProductId={request.supplierProductId}
           isPriceInquiry={isPriceInquiry}
           stack={stack}
+        />
+      ) : null}
+
+      {!isOwner ? (
+        <ListingReportDrawer
+          open={report.isOpen}
+          onOpenChange={report.onOpenChange}
+          body={report.body}
+          onBodyChange={report.setBody}
+          error={report.error}
+          isPending={report.isPending}
+          onSubmit={() => void report.submit()}
         />
       ) : null}
     </div>

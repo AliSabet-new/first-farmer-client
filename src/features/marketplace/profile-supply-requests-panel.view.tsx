@@ -50,13 +50,22 @@ export const ProfileSupplyRequestsPanel = () => {
 
   const outgoingProduct = useMyMarketplaceRequests("PRODUCT", "PRODUCT");
   const outgoingInputs = useMyMarketplaceRequests("PRODUCT", "INPUTS");
+  const outgoingEquipment = useMyMarketplaceRequests("PRODUCT", "EQUIPMENT");
 
   const items = useMemo(() => {
-    return [...outgoingProduct.items, ...outgoingInputs.items].sort(
+    return [
+      ...outgoingProduct.items,
+      ...outgoingInputs.items,
+      ...outgoingEquipment.items,
+    ].sort(
       (a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     );
-  }, [outgoingProduct.items, outgoingInputs.items]);
+  }, [
+    outgoingProduct.items,
+    outgoingInputs.items,
+    outgoingEquipment.items,
+  ]);
 
   const filteredItems = useMemo(() => {
     return items.filter((item) =>
@@ -75,8 +84,13 @@ export const ProfileSupplyRequestsPanel = () => {
   }, [items]);
 
   const isLoading =
-    outgoingProduct.isInitialLoading || outgoingInputs.isInitialLoading;
-  const isError = outgoingProduct.isError || outgoingInputs.isError;
+    outgoingProduct.isInitialLoading ||
+    outgoingInputs.isInitialLoading ||
+    outgoingEquipment.isInitialLoading;
+  const isError =
+    outgoingProduct.isError ||
+    outgoingInputs.isError ||
+    outgoingEquipment.isError;
   const hasAny = items.length > 0;
   const isFilterEmpty =
     !isLoading && !isError && hasAny && filteredItems.length === 0;
@@ -136,6 +150,7 @@ export const ProfileSupplyRequestsPanel = () => {
           <p className="mt-2 text-[12px] text-rose-700/80">
             {outgoingProduct.error?.message ||
               outgoingInputs.error?.message ||
+              outgoingEquipment.error?.message ||
               "لطفاً دوباره تلاش کنید."}
           </p>
         </section>
@@ -158,6 +173,9 @@ export const ProfileSupplyRequestsPanel = () => {
             </Button>
             <Button asChild variant="outline" className="rounded-2xl px-6">
               <Link href="/inputs-suppliers/request">درخواست نهاده</Link>
+            </Button>
+            <Button asChild variant="outline" className="rounded-2xl px-6">
+              <Link href="/equipment-suppliers/request">درخواست تجهیزات</Link>
             </Button>
           </div>
         </section>

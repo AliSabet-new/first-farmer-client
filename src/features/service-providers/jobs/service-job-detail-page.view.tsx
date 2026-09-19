@@ -69,6 +69,7 @@ import {
 import {
   PROFILE_SERVICE_PATH,
   serviceCompletePath,
+  serviceJobDetailPath,
   serviceManagePath,
   serviceRequestAgainPath,
 } from "@/features/service-providers/service-providers.routes";
@@ -88,6 +89,9 @@ import {
   type ServiceRequestStatus,
 } from "@/features/service-providers/types";
 import { useProfile } from "@/features/profile/api/use-profile.api";
+import { ListingReportDrawer } from "@/features/reports/components/listing-report-drawer.view";
+import { ReportEntityLinks } from "@/features/reports/components/report-entity-links.view";
+import { useReportDrawer } from "@/features/reports/hooks/use-listing-report-drawer";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { withReturnQuery } from "@/lib/auth-intent.utils";
@@ -164,6 +168,11 @@ export const ServiceJobDetailPageView = ({
   const patchStatus = usePatchServiceJobStatus();
   const createQuote = useCreateServiceQuote();
   const repostJob = useRepostServiceJob();
+  const report = useReportDrawer({
+    entityType: "SERVICE_REQUEST",
+    entityId: jobId,
+    detailPath: serviceJobDetailPath(jobId),
+  });
 
   const [quotePrice, setQuotePrice] = useState("");
   const [quoteMessage, setQuoteMessage] = useState("");
@@ -1186,6 +1195,10 @@ export const ServiceJobDetailPageView = ({
             </p>
           </section>
         ) : null}
+
+        {!isOwner ? (
+          <ReportEntityLinks onReport={report.open} showSafetyLink={false} />
+        ) : null}
       </main>
 
       {canQuote ? (
@@ -1457,6 +1470,18 @@ export const ServiceJobDetailPageView = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {!isOwner ? (
+        <ListingReportDrawer
+          open={report.isOpen}
+          onOpenChange={report.onOpenChange}
+          body={report.body}
+          onBodyChange={report.setBody}
+          error={report.error}
+          isPending={report.isPending}
+          onSubmit={() => void report.submit()}
+        />
+      ) : null}
     </div>
   );
 };

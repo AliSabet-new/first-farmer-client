@@ -46,8 +46,11 @@ import {
 } from "@/features/businesses/business-kind";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { useStartConversation } from "@/features/chat/api/use-chat-actions.api";
 import { useFollowBusiness } from "@/features/business-follows/api/use-follow-business.api";
+import { ListingReportDrawer } from "@/features/reports/components/listing-report-drawer.view";
+import { ReportEntityLinks } from "@/features/reports/components/report-entity-links.view";
+import { useReportDrawer } from "@/features/reports/hooks/use-listing-report-drawer";
+import { useStartConversation } from "@/features/chat/api/use-chat-actions.api";
 import {
   useBusinessBySlug,
   useBusinessEquipmentByBusiness,
@@ -273,6 +276,12 @@ export const BusinessDetailView = ({
     kind === "PRODUCT" && Boolean(business?.id),
   );
   const createReviewMutation = useCreateBusinessReview(business?.id ?? 0);
+  const report = useReportDrawer({
+    entityType: "BUSINESS",
+    entityId: business?.id ?? 0,
+    entityKind: kind === "INPUTS" || kind === "EQUIPMENT" || kind === "PRODUCT" ? kind : undefined,
+    detailPath: buildBusinessPublicHref(slug, kind),
+  });
   const {
     isFollowing,
     isPending: isFollowPending,
@@ -1435,6 +1444,12 @@ export const BusinessDetailView = ({
             </section>
           ) : null}
         </div>
+
+        {!isOwnBusiness && business.id > 0 ? (
+          <div className="px-4 pb-4">
+            <ReportEntityLinks onReport={report.open} />
+          </div>
+        ) : null}
       </main>
 
       {isOwnBusiness ? (
@@ -1507,6 +1522,18 @@ export const BusinessDetailView = ({
           businessName={businessName}
           businessId={business.id}
           stack={kind}
+        />
+      ) : null}
+
+      {!isOwnBusiness ? (
+        <ListingReportDrawer
+          open={report.isOpen}
+          onOpenChange={report.onOpenChange}
+          body={report.body}
+          onBodyChange={report.setBody}
+          error={report.error}
+          isPending={report.isPending}
+          onSubmit={() => void report.submit()}
         />
       ) : null}
     </div>

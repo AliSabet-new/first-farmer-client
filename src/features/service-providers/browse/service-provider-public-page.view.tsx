@@ -51,6 +51,9 @@ import {
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import { ListingReportDrawer } from "@/features/reports/components/listing-report-drawer.view";
+import { ReportEntityLinks } from "@/features/reports/components/report-entity-links.view";
+import { useReportDrawer } from "@/features/reports/hooks/use-listing-report-drawer";
 import { withReturnQuery } from "@/lib/auth-intent.utils";
 import { cn } from "@/lib/utils";
 
@@ -145,6 +148,11 @@ export const ServiceProviderPublicPageView = ({
   const { data: profile } = useProfile();
   const { data: hub } = useMyBusinessHub(Boolean(profile?.id));
   const isAuthenticated = useIsAuthenticated();
+  const report = useReportDrawer({
+    entityType: "SERVICE_PROFILE",
+    entityId: data?.serviceProfileId ?? data?.id ?? 0,
+    detailPath: serviceProviderPublicPath(slug),
+  });
   const [activeTab, setActiveTab] = useState<TabId>("about");
   const [titleNode, setTitleNode] = useState<HTMLHeadingElement | null>(null);
   const [isTitleHidden, setIsTitleHidden] = useState(false);
@@ -630,6 +638,12 @@ export const ServiceProviderPublicPageView = ({
             </section>
           ) : null}
         </div>
+
+        {!isOwner && serviceProfileId > 0 ? (
+          <div className="px-4 pb-4">
+            <ReportEntityLinks onReport={report.open} />
+          </div>
+        ) : null}
       </main>
 
       {isOwner ? (
@@ -649,6 +663,18 @@ export const ServiceProviderPublicPageView = ({
           </Button>
         </footer>
       )}
+
+      {!isOwner ? (
+        <ListingReportDrawer
+          open={report.isOpen}
+          onOpenChange={report.onOpenChange}
+          body={report.body}
+          onBodyChange={report.setBody}
+          error={report.error}
+          isPending={report.isPending}
+          onSubmit={() => void report.submit()}
+        />
+      ) : null}
     </div>
   );
 };

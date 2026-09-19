@@ -2,8 +2,8 @@
 
 import { Image } from "@/components/app-image";
 import Link from "next/link";
-import { useCallback } from "react";
-import { CalendarClock, Clock, Eye, UserRound } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { CalendarClock, Clock, Copy, Share2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { ArticlePageHeader } from "@/features/articles/components/article-page-header.view";
@@ -13,37 +13,75 @@ import { BlogRecommendedRow } from "@/features/blog/components/blog-recommended-
 import { useBlogPostDetail } from "@/features/blog/api/use-blog-post-detail.api";
 import { useBlogRecommended } from "@/features/blog/api/use-blog-recommended.api";
 import { blogPostDetailPath, blogTagPath } from "@/features/blog/api/blog.utils";
-import {
-  formatRelativeListingTime,
-  shouldShowListingTime,
-} from "@/features/ads/utils/format-relative-time";
 
 type BlogDetailViewProps = {
   postId: number;
+};
+
+const buildSharePayload = (title: string, excerpt: string | null, url: string) => {
+  const text = excerpt?.trim() ? `${title}\n${excerpt.trim()}` : title;
+  return { title, text, url };
 };
 
 export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
   const detailPath = blogPostDetailPath(postId);
   const { post, isLoading, isError } = useBlogPostDetail(postId);
   const { items: recommended } = useBlogRecommended(postId, 8);
+  const [shareOpen, setShareOpen] = useState(false);
 
-  const handleShare = useCallback(async () => {
+  useEffect(() => {
+    if (!shareOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShareOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [shareOpen]);
+
+  const getShareUrl = useCallback(() => {
+    if (typeof window === "undefined") return "";
+    return window.location.href.split("?")[0];
+  }, []);
+
+  const handleShare = useCallback(() => {
     if (!post) return;
+    setShareOpen(true);
+  }, [post]);
 
-    const url = window.location.href.split("?")[0];
-
+  const copyLink = useCallback(async () => {
+    const url = getShareUrl();
     try {
-      if (navigator.share) {
-        await navigator.share({ title: post.title, url });
-        return;
-      }
-
       await navigator.clipboard.writeText(url);
       toast.success("لینک مقاله کپی شد");
+      setShareOpen(false);
     } catch {
-      // cancelled
+      toast.error("کپی لینک ناموفق بود");
     }
-  }, [post]);
+  }, [getShareUrl]);
+
+  const shareWhatsApp = useCallback(() => {
+    if (!post) return;
+    const url = getShareUrl();
+    const { text } = buildSharePayload(post.title, post.excerpt, url);
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+    setShareOpen(false);
+  }, [getShareUrl, post]);
+
+  const shareTelegram = useCallback(() => {
+    if (!post) return;
+    const url = getShareUrl();
+    const { text } = buildSharePayload(post.title, post.excerpt, url);
+    window.open(
+      `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+    setShareOpen(false);
+  }, [getShareUrl, post]);
 
   if (isLoading) {
     return <BlogDetailShimmer />;
@@ -59,11 +97,6 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
       </div>
     );
   }
-
-  const relativeTime =
-    post.displayTime && shouldShowListingTime(post.displayTime)
-      ? formatRelativeListingTime(post.displayTime)
-      : null;
 
   return (
     <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-20">
@@ -114,7 +147,6 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
                 ))}
               </div>
             ) : null}
-            
           </div>
 
           <h2 className="mb-4 text-lg font-bold leading-8 text-gray-900">{post.title}</h2>
@@ -124,7 +156,7 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
               <Clock size={14} />
               {post.dateLabel}
             </span>
-            
+
             <span className="inline-flex items-center gap-1">
               <CalendarClock size={12} />
               {post.readingTimeMinutes.toLocaleString("fa-IR")} دقیقه مطالعه
@@ -153,6 +185,60 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
           </section>
         ) : null}
       </main>
+
+      {shareOpen ? (
+        <div className="fixed inset-0 z-[500] flex items-end justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
+          <button
+            type="button"
+            className="absolute inset-0 cursor-default"
+            aria-label="بستن"
+            onClick={() => setShareOpen(false)}
+          />
+          <div className="relative z-10 w-full max-w-md rounded-2xl bg-white p-4 shadow-xl">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Share2 size={16} className="text-newreezGreen" />
+                <p className="text-sm font-semibold text-gray-900">اشتراک‌گذاری مقاله</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShareOpen(false)}
+                className="rounded-full p-1.5 text-gray-500 hover:bg-gray-100"
+                aria-label="بستن"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="grid gap-2">
+              <button
+                type="button"
+                onClick={shareWhatsApp}
+                className="flex items-center justify-between rounded-xl bg-[#25D366]/10 px-4 py-3 text-sm font-semibold text-[#128C7E]"
+              >
+                واتساپ
+                <span className="text-xs font-medium opacity-80">WhatsApp</span>
+              </button>
+              <button
+                type="button"
+                onClick={shareTelegram}
+                className="flex items-center justify-between rounded-xl bg-[#229ED9]/10 px-4 py-3 text-sm font-semibold text-[#229ED9]"
+              >
+                تلگرام
+                <span className="text-xs font-medium opacity-80">Telegram</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void copyLink()}
+                className="flex items-center justify-between rounded-xl bg-gray-50 px-4 py-3 text-sm font-semibold text-gray-800"
+              >
+                کپی لینک
+                <Copy size={16} className="text-gray-500" />
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 };

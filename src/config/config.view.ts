@@ -10,7 +10,13 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const appOrigin =
+  process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
+  "https://avalkeshavarz.ir";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(appOrigin),
   applicationName: "اول‌کشاورز",
   title: "اول‌کشاورز",
   description: "اول‌کشاورز، پلتفرمی برای امروز، راه‌کاری برای آینده",
@@ -31,5 +37,19 @@ export const metadata: Metadata = {
   },
   formatDetection: {
     telephone: false,
+  },
+  openGraph: {
+    type: "website",
+    siteName: "اول‌کشاورز",
+    locale: "fa_IR",
+    title: "اول‌کشاورز",
+    description: "اول‌کشاورز، پلتفرمی برای امروز، راه‌کاری برای آینده",
+    images: [{ url: "/512.png", width: 512, height: 512, alt: "اول‌کشاورز" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "اول‌کشاورز",
+    description: "اول‌کشاورز، پلتفرمی برای امروز، راه‌کاری برای آینده",
+    images: ["/512.png"],
   },
 };
