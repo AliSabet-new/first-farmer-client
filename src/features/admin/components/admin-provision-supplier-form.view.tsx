@@ -437,6 +437,10 @@ export const AdminProvisionSupplierForm = ({
         },
         videoPublicId: videoPublicId || undefined,
       });
+      if (!logoFile) {
+        toast.error("لوگو الزامی است");
+        return;
+      }
       appendSupplierMediaFiles(formData, {
         logo: logoFile,
         gallery: galleryNewFiles(galleryItems),
@@ -887,8 +891,12 @@ export const AdminProvisionSupplierForm = ({
               onChange={setLogoFile}
               onClearExisting={() => undefined}
               disabled={formLocked}
-              label="لوگو کسب‌وکار"
+              label="لوگو کسب‌وکار *"
+              hint="لوگو الزامی است"
             />
+            {!logoFile ? (
+              <p className="text-[12px] text-destructive">لوگو الزامی است</p>
+            ) : null}
             <ImageGalleryPicker
               title="گالری تصاویر"
               description="عکس از انبار، محصول یا محل فعالیت — حداکثر ۱۲ تصویر"

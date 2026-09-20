@@ -246,6 +246,10 @@ export const ProfileServiceEditPageView = () => {
       toast.error("موقعیت روی نقشه الزامی است");
       return;
     }
+    if (!logoFile && !existingLogoUrl) {
+      toast.error("لوگو الزامی است");
+      return;
+    }
 
     updateProfile(
       {
@@ -268,7 +272,7 @@ export const ProfileServiceEditPageView = () => {
             null,
         presenceSharingEnabled: isLive ? presenceSharingEnabled : false,
         logo: logoFile,
-        clearLogo: !logoFile && !existingLogoUrl,
+        clearLogo: false,
         gallery: galleryNewFiles(galleryItems),
         keptGalleryPaths: galleryKeptPaths(galleryItems),
         videoPublicId: videoPublicId || undefined,
@@ -461,7 +465,12 @@ export const ProfileServiceEditPageView = () => {
             onChange={setLogoFile}
             onClearExisting={() => setExistingLogoUrl(null)}
             disabled={isPending}
+            label="لوگو / تصویر پروفایل *"
+            hint="لوگو الزامی است"
           />
+          {!logoFile && !existingLogoUrl ? (
+            <p className="text-[12px] text-destructive">لوگو الزامی است</p>
+          ) : null}
         </section>
 
         <section className="space-y-4 rounded-2xl border border-border bg-card p-4">

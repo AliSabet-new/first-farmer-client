@@ -151,6 +151,10 @@ export const AdminProvisionServiceForm = ({
       toast.error("شماره مالک معتبر نیست");
       return;
     }
+    if (!logoFile) {
+      toast.error("لوگو الزامی است");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -435,8 +439,12 @@ export const AdminProvisionServiceForm = ({
             existingUrl={null}
             onChange={setLogoFile}
             onClearExisting={() => undefined}
-            label="لوگو"
+            label="لوگو *"
+            hint="لوگو الزامی است"
           />
+          {!logoFile ? (
+            <p className="text-[12px] text-destructive">لوگو الزامی است</p>
+          ) : null}
           <ImageGalleryPicker
             title="گالری تصاویر"
             description="حداکثر ۱۲ تصویر"

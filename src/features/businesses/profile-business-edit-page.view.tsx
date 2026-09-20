@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, Loader2, MapPin } from "lucide-react";
+import { toast } from "sonner";
 
 import { MobileSearchPickerRow } from "@/components/mobile-search-picker";
 import {
@@ -210,6 +211,10 @@ export const ProfileBusinessEditPageView = ({
   const onSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (videoBusy) return;
+    if (!logoFile && !existingLogoUrl) {
+      toast.error("لوگو الزامی است");
+      return;
+    }
 
     updateBusiness(
       {
@@ -230,7 +235,7 @@ export const ProfileBusinessEditPageView = ({
         coverageNotes:
           coverageNotesFromProvinceIds(coverageProvinceIds, provinces) || null,
         logo: logoFile,
-        clearLogo: !logoFile && !existingLogoUrl,
+        clearLogo: false,
         gallery: galleryNewFiles(galleryItems),
         keptGalleryPaths: galleryKeptPaths(galleryItems),
         videoPublicId: videoPublicId || undefined,
@@ -383,7 +388,12 @@ export const ProfileBusinessEditPageView = ({
             onChange={setLogoFile}
             onClearExisting={() => setExistingLogoUrl(null)}
             disabled={isPending}
+            label="لوگو کسب‌وکار *"
+            hint="لوگو الزامی است"
           />
+          {!logoFile && !existingLogoUrl ? (
+            <p className="text-[12px] text-destructive">لوگو الزامی است</p>
+          ) : null}
         </section>
 
         <section className="space-y-4 rounded-2xl border border-border bg-card p-4">

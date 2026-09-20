@@ -432,6 +432,10 @@ export const AdminMembershipApplicationDetailPage = ({
       toast.error("شهر را انتخاب کنید");
       return;
     }
+    if (!media.logoFile && !media.existingLogoPath) {
+      toast.error("لوگو الزامی است");
+      return;
+    }
 
     const existingPayload = (asKindPayload(detail.kindPayload) ??
       {}) as BusinessKindPayload & Record<string, unknown>;
@@ -508,9 +512,6 @@ export const AdminMembershipApplicationDetailPage = ({
       formData.append("videoPublicId", "");
     }
 
-    if (!media.logoFile && !media.existingLogoPath) {
-      formData.append("logoPath", "");
-    }
     if (!media.coverFile && !media.existingCoverPath) {
       formData.append("coverPath", "");
     }
@@ -1245,7 +1246,8 @@ const EditPanel = ({
             onChange={(file) => patchMedia({ logoFile: file })}
             onClearExisting={() => patchMedia({ existingLogoPath: null })}
             disabled={disabled}
-            label="لوگو / تصویر پروفایل"
+            label="لوگو / تصویر پروفایل *"
+            hint="لوگو الزامی است"
           />
           {kind !== "SERVICE" ? (
             <LogoImagePicker

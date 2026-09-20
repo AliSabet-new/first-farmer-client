@@ -182,7 +182,9 @@ export const ServiceProviderApplyPageView = ({
 
   const canProceed =
     isServiceProviderApplyStepReady(currentStep.id, values, category) &&
-    !pending;
+    !pending &&
+    (currentStep.id !== "media" && currentStep.id !== "review" ||
+      Boolean(logoFile || logoUrl));
   const isLastStep = stepIndex >= SERVICE_PROVIDER_APPLY_STEPS.length - 1;
 
   useEffect(() => {
@@ -807,7 +809,7 @@ export const ServiceProviderApplyPageView = ({
             {currentStep.id === "media" ? (
               <>
                 <p className="text-[12px] text-muted-foreground">
-                  لوگو و گالری اختیاری‌اند.
+                  لوگو الزامی است؛ گالری اختیاری است.
                 </p>
                 <LogoImagePicker
                   value={logoFile}
@@ -815,8 +817,11 @@ export const ServiceProviderApplyPageView = ({
                   onChange={setLogoFile}
                   onClearExisting={() => setLogoUrl(null)}
                   disabled={pending}
-                  label="لوگو / تصویر پروفایل"
+                  label="لوگو / تصویر پروفایل *"
                 />
+                {!logoFile && !logoUrl ? (
+                  <p className="text-[12px] text-destructive">لوگو الزامی است</p>
+                ) : null}
                 <ImageGalleryPicker
                   title="گالری"
                   description="حداکثر ۱۲ تصویر"
