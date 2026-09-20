@@ -3,6 +3,26 @@
  * CKEditor content CSS (highlight, code blocks, tables…) is imported separately.
  */
 
+@font-face {
+  font-family: "B Nazanin";
+  src:
+    url("/fonts/bnazanin/BNazanin-Regular.woff2") format("woff2"),
+    url("/fonts/bnazanin/BNazanin-Regular.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "B Nazanin";
+  src:
+    url("/fonts/bnazanin/BNazanin-Bold.woff2") format("woff2"),
+    url("/fonts/bnazanin/BNazanin-Bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 .article-content {
   color: #374151;
   font-size: 0.875rem;

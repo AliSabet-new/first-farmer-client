@@ -494,7 +494,16 @@ export const AdminRichTextEditor = ({
         ],
       },
       fontSize: {
-        options: [10, 12, 14, "default", 18, 22, 28, 36],
+        options: [10, 12, 13, 14, "default", 18, 22, 28, 36],
+        supportAllValues: true,
+      },
+      fontFamily: {
+        options: [
+          "default",
+          "B Nazanin",
+          "Tahoma",
+          "Arial",
+        ],
         supportAllValues: true,
       },
       image: {
