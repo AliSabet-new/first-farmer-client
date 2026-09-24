@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { KeyRound, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
   useAdjustAdminUserWallet,
   useAdminUser,
+  useCreateAdminSupportOtp,
   useCreateAdminUser,
   useUpdateAdminUser,
   type AdminUserMutationInput,
@@ -15,6 +18,7 @@ import { AdminDetailSheet } from "@/features/admin/components/admin-detail-sheet
 import { AdminPriceField } from "@/features/admin/components/admin-form-fields.view";
 import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-sheet";
 import { toPersianPriceHint } from "@/features/admin/utils/admin-format.utils";
+import { saveAdminSupportLogin } from "@/features/admin/user/utils/admin-support-login.utils";
 import { profileDisplayName } from "@/features/profile/profile.utils";
 
 export const AdminUserDetailSheet = () => {
@@ -24,9 +28,14 @@ export const AdminUserDetailSheet = () => {
   const createMutation = useCreateAdminUser();
   const updateMutation = useUpdateAdminUser();
   const adjustWallet = useAdjustAdminUserWallet();
+  const supportOtp = useCreateAdminSupportOtp();
   const [walletAmount, setWalletAmount] = useState("");
   const walletAmountHint = toPersianPriceHint(walletAmount);
   const isPending = createMutation.isPending || updateMutation.isPending;
+
+  useEffect(() => {
+    setWalletAmount("");
+  }, [recordId]);
 
   const handleSave = (body: AdminUserMutationInput & { phone?: string }) => {
     if (isCreate) {
@@ -36,6 +45,40 @@ export const AdminUserDetailSheet = () => {
     }
     if (!user) return;
     updateMutation.mutate({ id: user.id, ...body }, { onSuccess: () => close() });
+  };
+
+  const handleCreateSupportOtp = () => {
+    if (!user) return;
+    supportOtp.mutate(user.id, {
+      onSuccess: (data) => {
+        if (!data?.otpSession || !data?.otpCode) {
+          toast.error("پاسخ سرور ناقص بود");
+          return;
+        }
+
+        saveAdminSupportLogin({
+          userId: data.userId,
+          phone: data.phone,
+          otpCode: data.otpCode,
+          otpSession: data.otpSession,
+          expiresAt:
+            typeof data.expiresAt === "string"
+              ? data.expiresAt
+              : new Date(data.expiresAt).toISOString(),
+        });
+
+        void navigator.clipboard.writeText(data.otpCode).then(
+          () => toast.success("کد در کلیپ‌بورد کپی شد — در حال انتقال…"),
+          () =>
+            toast.message("کد ساخته شد", {
+              description: data.otpCode,
+            }),
+        );
+
+        // Hard navigate so UrlSheet close / soft-nav cannot cancel the redirect.
+        window.location.assign("/admin/support-login");
+      },
+    });
   };
 
   return (
@@ -55,6 +98,31 @@ export const AdminUserDetailSheet = () => {
       {!isCreate && user ? (
         <div className="space-y-6">
           <AdminUserDetailInfo user={user} />
+
+          <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+            <div>
+              <h3 className="text-sm font-semibold text-amber-950">ورود پشتیبانی (بدون پیامک)</h3>
+             
+            </div>
+            <Button
+              type="button"
+              className="w-full bg-amber-900 text-amber-50 hover:bg-amber-950"
+              disabled={supportOtp.isPending || user.isBanned || user.status !== "ACTIVE"}
+              onClick={handleCreateSupportOtp}
+            >
+              {supportOtp.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <KeyRound className="size-4" />
+              )}
+              ساخت کد و رفتن به ورود پشتیبانی
+            </Button>
+            {user.isBanned || user.status !== "ACTIVE" ? (
+              <p className="text-[11px] text-rose-700">
+                برای کاربر مسدود یا غیرفعال نمی‌توان کد ورود ساخت.
+              </p>
+            ) : null}
+          </div>
 
           <div className="space-y-2 rounded-xl border p-4">
             <h3 className="text-sm font-medium">تنظیم کیف پول</h3>

@@ -80,7 +80,7 @@ export const AdminUsersPage = () => {
     <section className="space-y-4">
       <AdminPageHeader
         title="مدیریت کاربران"
-        description="افزودن، ویرایش، مسدودسازی و تنظیم کیف پول کاربران"
+        description="افزودن، ویرایش، مسدودسازی، کیف پول و ورود پشتیبانی بدون پیامک"
         action={<AdminAddButton label="افزودن کاربر" onClick={openCreate} />}
       />
 

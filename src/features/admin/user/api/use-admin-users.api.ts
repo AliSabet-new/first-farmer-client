@@ -133,6 +133,29 @@ export const useAdjustAdminUserWallet = () => {
   });
 };
 
+export type AdminSupportOtpResult = {
+  userId: number;
+  phone: string;
+  otpCode: string;
+  otpSession: string;
+  expiresAt: string;
+  expiresInSeconds: number;
+  smsSent: false;
+};
+
+export const useCreateAdminSupportOtp = () =>
+  useMutation({
+    mutationFn: async (id: number) => {
+      const response = await api.post<ApiResponse<AdminSupportOtpResult>>(
+        `${BASE}/${id}/support-otp`,
+        { body: {} },
+      );
+      return response.data;
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "خطا در ساخت کد ورود"),
+  });
+
 export const useDeleteAdminUser = () => {
   const queryClient = useQueryClient();
   return useMutation({
