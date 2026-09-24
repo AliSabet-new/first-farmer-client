@@ -127,6 +127,14 @@ const sections: DashboardSection[] = [
         href: "/admin/supplier-trust-verifications",
         countless: true,
       },
+      {
+        key: "supplier-listings",
+        title: "کاتالوگ تأمین‌کننده",
+        hint: "ثبت محصول، نهاده یا تجهیزات برای تأمین‌کننده",
+        icon: Package,
+        href: "/admin/supplier-listings/new",
+        countless: true,
+      },
     ],
   },
   {

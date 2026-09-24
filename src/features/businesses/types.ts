@@ -201,6 +201,11 @@ export type SupplierApplication = {
   videoPublicId?: string | null;
   rejectReason?: string | null;
   reviewedAt?: string | null;
+  /** Parent business profile id (goods applications). */
+  businessId?: number | null;
+  /** Service provider profile id (service applications). */
+  serviceProfileId?: number | null;
+  /** Alias used by some payloads for either profile id. */
   businessProfileId?: number | null;
   createdAt: string;
   updatedAt: string;

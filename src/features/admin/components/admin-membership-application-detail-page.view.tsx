@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Image } from "@/components/app-image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -12,6 +13,7 @@ import {
   FileText,
   Loader2,
   MapPin,
+  PackagePlus,
   PencilLine,
   Save,
   Wrench,
@@ -35,6 +37,11 @@ import {
   adminMembershipBasePath,
   type AdminMembershipKind,
 } from "@/features/admin/utils/admin-membership-kind";
+import {
+  adminSupplierCatalogAddLabel,
+  adminSupplierListingNewHref,
+} from "@/features/businesses/api/listing-owner-path";
+import { isBusinessKind } from "@/features/businesses/business-kind";
 import { buildServiceProviderCorrectionReason, SERVICE_PROVIDER_CORRECTION_SECTIONS } from "@/features/admin/utils/service-provider-correction.utils";
 import { buildServiceSpecialtyRows } from "@/features/admin/utils/service-specialty-display.utils";
 import { appendSupplierMediaFiles } from "@/features/businesses/api/use-create-supplier-application.api";
@@ -862,18 +869,96 @@ export const AdminMembershipApplicationDetailPage = ({
             </SectionCard>
           ) : null}
 
-          {detail.businessProfileId ? (
-            <SectionCard
-              title={kind === "SERVICE" ? "پروفایل خدمات مرتبط" : "کسب‌وکار مرتبط"}
-            >
-              <InfoRow
-                label={
-                  kind === "SERVICE" ? "شناسه پروفایل خدمات" : "شناسه کسب‌وکار"
+          {(() => {
+            const linkedProfileId =
+              kind === "SERVICE"
+                ? (detail.serviceProfileId ??
+                  detail.businessProfileId ??
+                  detail.businessId ??
+                  null)
+                : (detail.businessId ?? detail.businessProfileId ?? null);
+            if (linkedProfileId == null) return null;
+            return (
+              <SectionCard
+                title={
+                  kind === "SERVICE" ? "پروفایل خدمات مرتبط" : "کسب‌وکار مرتبط"
                 }
-                value={`#${detail.businessProfileId}`}
-              />
-            </SectionCard>
-          ) : null}
+              >
+                <InfoRow
+                  label={
+                    kind === "SERVICE"
+                      ? "شناسه پروفایل خدمات"
+                      : "شناسه کسب‌وکار"
+                  }
+                  value={`#${linkedProfileId}`}
+                />
+                {kind === "SERVICE" && detail.status === "APPROVED" ? (
+                  <div className="mt-3 space-y-2 rounded-lg border border-amber-200 bg-amber-50/70 p-3">
+                    <p className="text-[12px] font-semibold text-amber-950">
+                      حذف برای ثبت‌نام مجدد؟
+                    </p>
+                    <p className="text-[11px] leading-5 text-amber-900/90">
+                      اگر لازم است متقاضی از اول دوباره درخواست بدهد، از صفحه
+                      خدمات‌دهندگان پروفایل را حذف نرم کنید.
+                    </p>
+                    <Button
+                      asChild
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-8"
+                    >
+                      <Link
+                        href={`/admin/service-profiles?detail=${linkedProfileId}`}
+                      >
+                        مدیریت و حذف خدمات‌دهنده
+                      </Link>
+                    </Button>
+                  </div>
+                ) : null}
+                {kind !== "SERVICE" && detail.status === "APPROVED" ? (
+                  <div className="mt-3 space-y-2">
+                    {isBusinessKind(kind) ? (
+                      <Button asChild type="button" className="h-10 w-full gap-1.5">
+                        <Link
+                          href={adminSupplierListingNewHref(
+                            linkedProfileId,
+                            kind,
+                          )}
+                        >
+                          <PackagePlus className="size-4" />
+                          {adminSupplierCatalogAddLabel(kind)}
+                        </Link>
+                      </Button>
+                    ) : null}
+                    <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/70 p-3">
+                      <p className="text-[12px] font-semibold text-amber-950">
+                        تأیید اشتباه این نوع؟
+                      </p>
+                      <p className="text-[11px] leading-5 text-amber-900/90">
+                        اگر این درخواست با نوع اشتباه تأیید شده، از صفحه
+                        کسب‌وکارها همان نوع را لغو کنید؛ برای حذف کامل
+                        تأمین‌کننده هم همان‌جا حذف نرم بزنید.
+                      </p>
+                      <Button
+                        asChild
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-8"
+                      >
+                        <Link
+                          href={`/admin/businesses?detail=${linkedProfileId}`}
+                        >
+                          مدیریت کسب‌وکار / لغو نوع / حذف
+                        </Link>
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </SectionCard>
+            );
+          })()}
 
           {detail.rejectReason ? (
             <SectionCard title="یادداشت ادمین" className="lg:col-span-2">

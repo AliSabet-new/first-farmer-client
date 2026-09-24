@@ -46,6 +46,11 @@ export const adminSidebarConfig: AppSidebarProps = {
           icon: "Store",
         },
         {
+          title: "کاتالوگ تأمین‌کننده",
+          url: "/admin/supplier-listings/new",
+          icon: "Package",
+        },
+        {
           title: "عضویت محصول",
           url: "/admin/supplier-applications",
           icon: "FileText",

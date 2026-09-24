@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
-import { Loader2, Power, Wrench } from "lucide-react";
+import { Loader2, Power, Trash2, Wrench } from "lucide-react";
 import { toast } from "sonner";
 
 import { DataTable } from "@/components/table";
@@ -43,11 +43,13 @@ const STATUS_OPTIONS = [
 
 export const AdminServiceProfilesPage = () => {
   const queryClient = useQueryClient();
-  const { openEdit, mode, recordId } = useAdminUrlSheet();
+  const { openEdit, close, mode, recordId } = useAdminUrlSheet();
   const [pageIndex, setPageIndex] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [reasonDraft, setReasonDraft] = useState("");
+  const [deleteReason, setDeleteReason] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
 
   useEffect(() => {
@@ -56,6 +58,8 @@ export const AdminServiceProfilesPage = () => {
 
   useEffect(() => {
     setReasonDraft("");
+    setDeleteReason("");
+    setConfirmDelete(false);
   }, [recordId]);
 
   const listQuery = useQuery({
@@ -118,6 +122,24 @@ export const AdminServiceProfilesPage = () => {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  const softDeleteMutation = useMutation({
+    mutationFn: async ({ id, reason }: { id: number; reason: string }) =>
+      adminApi.post<{ id: number; deleted: true }, { reason: string }>(
+        `service-profiles/${id}/soft-delete`,
+        { reason },
+      ),
+    onSuccess: async () => {
+      toast.success("خدمات‌دهنده حذف شد؛ متقاضی می‌تواند دوباره درخواست بدهد");
+      setDeleteReason("");
+      setConfirmDelete(false);
+      close();
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "service-profiles"],
+      });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   const columns = useMemo<ColumnDef<AdminServiceProfileRow>[]>(
     () => [
       {
@@ -150,14 +172,15 @@ export const AdminServiceProfilesPage = () => {
 
   const detail = detailQuery.data;
   const isLive = detail?.status === "ACTIVE";
-  const busy = statusMutation.isPending;
+  const busy = statusMutation.isPending || softDeleteMutation.isPending;
   const reasonReady = reasonDraft.trim().length >= 10;
+  const deleteReasonReady = deleteReason.trim().length >= 10;
 
   return (
     <div className="space-y-6" dir="rtl">
       <AdminPageHeader
         title="پروفایل خدمات‌دهندگان"
-        description="فعال / غیرفعال کردن — غیرفعال یعنی حذف از لیست، نقشه و قفل مدیریت مالک"
+        description="فعال / غیرفعال، یا حذف کامل خدمات‌دهنده برای ثبت‌نام مجدد"
       />
 
       <AdminSelectField
@@ -273,13 +296,84 @@ export const AdminServiceProfilesPage = () => {
                   })
                 }
               >
-                {busy ? (
+                {statusMutation.isPending ? (
                   <Loader2 className="size-4 animate-spin" />
                 ) : (
                   <Power className="size-4" />
                 )}
                 {isLive ? "غیرفعال کردن پروفایل" : "فعال کردن پروفایل"}
               </Button>
+            </section>
+
+            <section className="rounded-xl border border-rose-200 bg-rose-50/50 p-4">
+              <p className="text-[13px] font-semibold text-rose-950">
+                حذف خدمات‌دهنده (حذف نرم)
+              </p>
+              <p className="mt-1 text-[11px] leading-5 text-rose-900/80">
+                پروفایل و پیشنهادهای خدمات حذف نرم می‌شوند و درخواست‌های باز رد می‌شوند.
+                مالک می‌تواند از اول دوباره درخواست عضویت بدهد.
+              </p>
+              {!confirmDelete ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-3 w-full border-rose-300 text-rose-800 hover:bg-rose-100"
+                  disabled={busy}
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  <Trash2 className="size-4" />
+                  حذف خدمات‌دهنده…
+                </Button>
+              ) : (
+                <div className="mt-3 space-y-2">
+                  <Textarea
+                    value={deleteReason}
+                    onChange={(e) => setDeleteReason(e.target.value)}
+                    placeholder="دلیل حذف (الزامی) — برای مالک ارسال می‌شود…"
+                    className="min-h-[88px] resize-none bg-white text-[13px]"
+                    maxLength={2000}
+                  />
+                  <p className="text-[10px] text-muted-foreground">
+                    حداقل ۱۰ نویسه
+                    {deleteReason.trim().length > 0
+                      ? ` — ${deleteReason.trim().length.toLocaleString("fa-IR")}`
+                      : ""}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      className="h-9 gap-1.5"
+                      disabled={busy || !deleteReasonReady}
+                      onClick={() =>
+                        softDeleteMutation.mutate({
+                          id: detail.id,
+                          reason: deleteReason.trim(),
+                        })
+                      }
+                    >
+                      {softDeleteMutation.isPending ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="size-4" />
+                      )}
+                      تأیید حذف خدمات‌دهنده
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-9"
+                      disabled={busy}
+                      onClick={() => {
+                        setConfirmDelete(false);
+                        setDeleteReason("");
+                      }}
+                    >
+                      انصراف
+                    </Button>
+                  </div>
+                </div>
+              )}
             </section>
           </div>
         ) : null}

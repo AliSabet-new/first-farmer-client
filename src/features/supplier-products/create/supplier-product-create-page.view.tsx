@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsInteger, parseAsStringLiteral, useQueryState } from "nuqs";
+import { useQuery } from "@tanstack/react-query";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ChevronRight, Loader2, Tag, Trash2 } from "lucide-react";
@@ -26,8 +27,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { type BusinessKind } from "@/features/businesses/business-kind";
-import { buildBusinessManageHref } from "@/features/businesses/business-kind";
+import { adminApi } from "@/features/admin/api/admin.api";
+import {
+  buildBusinessManageHref,
+  businessKindCatalogSingularLabel,
+  type BusinessKind,
+} from "@/features/businesses/business-kind";
 import { useMyBusinessById } from "@/features/businesses/api/use-my-business.api";
 import { findCategoryInTree } from "@/features/category/category-attribute-fields.utils";
 import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
@@ -77,6 +82,8 @@ export type SupplierProductCreatePageViewProps = {
   editProductId?: number;
   businessId?: number;
   kind?: BusinessKind;
+  /** Admin creates a listing on behalf of the supplier, same fields as the manager form. */
+  asAdmin?: boolean;
 };
 
 const selectClassName =
@@ -107,6 +114,7 @@ export const SupplierProductCreatePageView = ({
   editProductId,
   businessId: businessIdProp,
   kind: kindProp,
+  asAdmin = false,
 }: SupplierProductCreatePageViewProps = {}) => {
   const router = useRouter();
   const [businessIdParam] = useQueryState("businessId", parseAsInteger);
@@ -138,10 +146,21 @@ export const SupplierProductCreatePageView = ({
         : undefined;
   const isEditMode = Boolean(editProductId);
 
-  const { data: linkedBusiness } = useMyBusinessById(
+  const { data: _linkedBusiness } = useMyBusinessById(
     businessId ?? 0,
-    Boolean(businessId),
+    Boolean(businessId) && !asAdmin,
   );
+  const { data: adminBusiness } = useQuery({
+    queryKey: ["admin", "businesses", "detail", businessId],
+    enabled: asAdmin && Boolean(businessId),
+    queryFn: async () => {
+      const response = await adminApi.one<{
+        name?: string | null;
+        ownerPhone?: string | null;
+      }>("businesses", businessId!);
+      return response.data;
+    },
+  });
   const { data: categories = [], isLoading: categoriesLoading } =
     useProductCategories(copy.categoryDomain, { enabled: kind === "PRODUCT" });
   const {
@@ -161,10 +180,13 @@ export const SupplierProductCreatePageView = ({
 
   const manageHref = useMemo(() => {
     const target = businessId ?? editData?.businessId;
+    if (asAdmin) {
+      return target ? `/admin/businesses?detail=${target}` : "/admin/businesses";
+    }
     return target
       ? buildBusinessManageHref(target, kind, "catalog")
       : "/profile/business";
-  }, [businessId, editData?.businessId, kind]);
+  }, [asAdmin, businessId, editData?.businessId, kind]);
 
   const resolvedBusinessId = businessId ?? editData?.businessId ?? 0;
 
@@ -422,6 +444,7 @@ export const SupplierProductCreatePageView = ({
         videoPublicId,
         kind,
         businessId: resolvedBusinessId,
+        asAdmin,
       },
       {
         onSuccess: (data) => {
@@ -1040,6 +1063,20 @@ export const SupplierProductCreatePageView = ({
           مرحله {stepIndex + 1} از {CREATE_SUPPLIER_PRODUCT_STEPS.length} —{" "}
           {currentStep.label}
         </p>
+        {asAdmin ? (
+          <p className="px-4 pb-1 text-[11px] text-muted-foreground">
+            ثبت {businessKindCatalogSingularLabel(kind)} برای تأمین‌کننده{" "}
+            <span className="font-semibold text-foreground">
+              {adminBusiness?.name ?? (businessId ? `#${businessId}` : "")}
+            </span>
+            {adminBusiness?.ownerPhone ? (
+              <>
+                {" "}
+                · <span dir="ltr">{adminBusiness.ownerPhone}</span>
+              </>
+            ) : null}
+          </p>
+        ) : null}
         <div className="flex gap-1.5 px-4 pb-3">
           {CREATE_SUPPLIER_PRODUCT_STEPS.map((step, index) => (
             <div

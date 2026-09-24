@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { apiForm } from "@/lib/api-client";
 import { businessKeys } from "@/features/businesses/api/use-my-business.api";
-import { listingOwnerPath } from "@/features/businesses/api/listing-owner-path";
+import { listingOwnerPath, adminSupplierListingCreatePath } from "@/features/businesses/api/listing-owner-path";
 import { listingKeys } from "@/features/businesses/api/use-my-listings.api";
 import type { BusinessKind } from "@/features/businesses/business-kind";
 import type { CreateSupplierProductFormValues } from "@/features/supplier-products/create/api/create-supplier-product.schema";
@@ -26,6 +26,7 @@ export type CreateSupplierProductPayload = CreateSupplierProductFormValues & {
   videoPublicId?: string | null;
   businessId?: number;
   kind?: BusinessKind;
+  asAdmin?: boolean;
 };
 
 type CreateSupplierProductResponse = {
@@ -121,6 +122,17 @@ export const useCreateSupplierProduct = () => {
       );
 
       const kind = payload.kind ?? "PRODUCT";
+      if (payload.asAdmin) {
+        if (!payload.businessId) {
+          throw new Error("تأمین‌کننده انتخاب نشده است.");
+        }
+        formData.append("businessId", String(payload.businessId));
+        return apiForm.post<CreateSupplierProductResponse>(
+          adminSupplierListingCreatePath(kind),
+          { body: formData },
+        );
+      }
+
       return apiForm.post<CreateSupplierProductResponse>(
         listingOwnerPath(kind),
         {
@@ -142,6 +154,9 @@ export const useCreateSupplierProduct = () => {
         void queryClient.invalidateQueries({
           queryKey: supplierProductKeys.all,
         });
+        if (payload.asAdmin) {
+          void queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
+        }
         return;
       }
       toast.error(data.message);
