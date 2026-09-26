@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 
 import type { SocketConfig, UseSocketReturn } from "@/hooks/socket/types";
 
-import { SOCKET_URL } from "@/constants";
+import { resolveSocketUrl } from "@/lib/resolve-socket-url";
 
 /**
  * Keep socket lifecycle stable across renders.
@@ -26,7 +26,7 @@ export const useSocket = (config?: SocketConfig): UseSocketReturn => {
   configRef.current = config;
 
   const autoConnect = config?.autoConnect !== false;
-  const url = config?.url || SOCKET_URL || "";
+  const url = config?.url || resolveSocketUrl() || "";
   const connectionType = config?.connectionType || "broadcast";
   const roomId = config?.handshake?.roomId;
   const handshakeUserId = config?.handshake?.userId;
@@ -35,7 +35,7 @@ export const useSocket = (config?: SocketConfig): UseSocketReturn => {
 
   const buildSocketOptions = useCallback(() => {
     const current = configRef.current;
-    const resolvedUrl = current?.url || SOCKET_URL!;
+    const resolvedUrl = current?.url || resolveSocketUrl();
     const type = current?.connectionType || "broadcast";
 
     const baseOptions: Record<string, unknown> = {

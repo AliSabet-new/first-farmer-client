@@ -72,6 +72,7 @@ import {
 import { filterIncomingSupplierRfpItems } from "@/features/marketplace/marketplace-request.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 export type ProfileBusinessManagePageViewProps = {
   businessId: number;
@@ -744,6 +745,10 @@ const OwnedProductRow = ({
   const needsInquiry = availability === "INQUIRY";
   const isLimited = availability === "LIMITED";
   const isActive = product.status !== "INACTIVE";
+  const approvalStatus = product.approvalStatus ?? "APPROVED";
+  const isPendingApproval = approvalStatus === "PENDING";
+  const isRejected = approvalStatus === "REJECTED";
+  const canPublish = approvalStatus === "APPROVED";
   const brand = product.brand?.trim() || null;
   const categoryLabel =
     formatActivityCategoryLabel(product.activityCategory) ??
@@ -756,37 +761,50 @@ const OwnedProductRow = ({
   return (
     <article className="relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm transition-shadow hover:shadow-md">
       <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
-        <div className="inline-flex items-center gap-1">
+        {isPendingApproval || isRejected ? (
           <span
             className={cn(
-              "inline-block size-1.5 rounded-full",
-              !isActive
-                ? "bg-slate-400"
-                : needsInquiry
-                  ? "bg-amber-500"
-                  : isLimited
-                    ? "bg-orange-500"
-                    : "bg-emerald-500",
-            )}
-            aria-hidden
-          />
-          <span
-            className={cn(
-              "text-[10px] font-semibold tracking-wide",
-              !isActive
-                ? "text-slate-500"
-                : needsInquiry
-                  ? "text-amber-700"
-                  : isLimited
-                    ? "text-orange-700"
-                    : "text-emerald-700",
+              "rounded-full px-2 py-0.5 text-[10px] font-bold",
+              isRejected
+                ? "bg-destructive/10 text-destructive"
+                : "bg-amber-50 text-amber-800 ring-1 ring-amber-200/80",
             )}
           >
-            {!isActive
-              ? "غیرفعال"
-              : SUPPLIER_LISTING_AVAILABILITY_LABELS[availability]}
+            {isRejected ? "رد شده" : "در انتظار تأیید"}
           </span>
-        </div>
+        ) : (
+          <div className="inline-flex items-center gap-1">
+            <span
+              className={cn(
+                "inline-block size-1.5 rounded-full",
+                !isActive
+                  ? "bg-slate-400"
+                  : needsInquiry
+                    ? "bg-amber-500"
+                    : isLimited
+                      ? "bg-orange-500"
+                      : "bg-emerald-500",
+              )}
+              aria-hidden
+            />
+            <span
+              className={cn(
+                "text-[10px] font-semibold tracking-wide",
+                !isActive
+                  ? "text-slate-500"
+                  : needsInquiry
+                    ? "text-amber-700"
+                    : isLimited
+                      ? "text-orange-700"
+                      : "text-emerald-700",
+              )}
+            >
+              {!isActive
+                ? "غیرفعال"
+                : SUPPLIER_LISTING_AVAILABILITY_LABELS[availability]}
+            </span>
+          </div>
+        )}
         {brand ? (
           <>
             <span className="text-slate-300" aria-hidden>
@@ -847,12 +865,27 @@ const OwnedProductRow = ({
         </div>
         <button
           type="button"
-          onClick={() =>
-            visibilityMutation.mutate(isActive ? "INACTIVE" : "ACTIVE")
-          }
-          disabled={visibilityMutation.isPending}
+          onClick={() => {
+            if (!canPublish && !isActive) {
+              toast.error(
+                isRejected
+                  ? "این آگهی رد شده است — پس از ویرایش دوباره بررسی می‌شود"
+                  : "پس از تأیید ادمین قابل انتشار است",
+              );
+              return;
+            }
+            visibilityMutation.mutate(isActive ? "INACTIVE" : "ACTIVE");
+          }}
+          disabled={visibilityMutation.isPending || (!canPublish && !isActive)}
           className="shrink-0"
           aria-label={isActive ? "غیرفعال کردن" : "فعال کردن"}
+          title={
+            !canPublish
+              ? isRejected
+                ? "این آگهی رد شده است"
+                : "پس از تأیید ادمین قابل انتشار است"
+              : undefined
+          }
         >
           {visibilityMutation.isPending ? (
             <Loader2 className="size-4 animate-spin text-muted-foreground" />
@@ -863,6 +896,7 @@ const OwnedProductRow = ({
                 isActive
                   ? "border-emerald-500/30 bg-emerald-50 text-emerald-700"
                   : "border-slate-200 bg-slate-50 text-slate-600",
+                !canPublish && !isActive && "opacity-60",
               )}
             >
               <span
@@ -872,7 +906,13 @@ const OwnedProductRow = ({
                 )}
                 aria-hidden
               />
-              {isActive ? "فعال" : "غیرفعال"}
+              {isPendingApproval
+                ? "در انتظار تأیید"
+                : isRejected
+                  ? "رد شده"
+                  : isActive
+                    ? "فعال"
+                    : "غیرفعال"}
             </span>
           )}
         </button>

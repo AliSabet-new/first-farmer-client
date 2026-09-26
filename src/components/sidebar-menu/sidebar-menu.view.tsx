@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import {
   ChevronLeft,
   Download,
-  Handshake,
+  Gift,
   HelpCircle,
   Info,
   List,
@@ -14,13 +14,14 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
+import { openReferralInvite } from "@/features/referral/lib/open-referral-invite";
 
 import type { SidebarMenuProps } from "@/components/sidebar-menu/types";
 
 interface SidebarMenuItem {
   id: string;
   label: string;
-  icon: typeof Handshake;
+  icon: typeof Gift;
   subtitle?: string;
   highlight?: boolean;
   href?: string;
@@ -32,34 +33,19 @@ interface SidebarNavigateHelpers {
   onClose: () => void;
 }
 
-const shareDownloadLink = async ({ router, onClose }: SidebarNavigateHelpers) => {
+const openInviteFriends = ({ onClose }: SidebarNavigateHelpers) => {
   onClose();
-
-  const url = `${window.location.origin}/download`;
-
-  if (typeof navigator !== "undefined" && navigator.share) {
-    try {
-      await navigator.share({
-        title: "اول‌کشاورز",
-        text: "دانلود اپلیکیشن اول‌کشاورز",
-        url,
-      });
-      return;
-    } catch {
-      // User dismissed share sheet.
-    }
-  }
-
-  window.location.assign("/download");
+  window.setTimeout(() => openReferralInvite(), 180);
 };
 
 const GENERAL_MENU_ITEMS: SidebarMenuItem[] = [
   {
     id: "invite",
     label: "دعوت از دوستان",
-    subtitle: "لینک دانلود را به اشتراک بگذارید",
-    icon: Handshake,
-    onNavigate: shareDownloadLink,
+    subtitle: "کد دعوت و اعتبار تبلیغات",
+    icon: Gift,
+    highlight: true,
+    onNavigate: openInviteFriends,
   },
   {
     id: "hints",
@@ -72,7 +58,6 @@ const GENERAL_MENU_ITEMS: SidebarMenuItem[] = [
     label: "دانلود اپلیکیشن",
     subtitle: "نسخه اندروید",
     icon: Download,
-    highlight: true,
     href: "/download",
   },
 ];

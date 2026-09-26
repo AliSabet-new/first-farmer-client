@@ -25,5 +25,8 @@ export const normalizeIranPhone = (raw: string): string => {
   return digits;
 };
 
-export const isValidIranPhone = (raw: string): boolean =>
-  /^0\d{10,12}$/.test(normalizeIranPhone(raw));
+export const isValidIranPhone = (raw: string): boolean => {
+  const normalized = normalizeIranPhone(raw);
+  // Iranian mobiles are 11 digits starting with 09 (after normalize).
+  return /^09\d{9}$/.test(normalized);
+};

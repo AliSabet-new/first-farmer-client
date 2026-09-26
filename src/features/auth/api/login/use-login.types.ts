@@ -1,6 +1,7 @@
 export interface LoginRequest {
   phone: string;
   intent?: string;
+  meta?: Record<string, string>;
 }
 
 export interface LoginResponse {

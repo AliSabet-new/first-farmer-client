@@ -7,6 +7,8 @@ import { LandingTop } from "@/features/home/components/landing-top";
 import { LandingServices } from "@/features/home/components/landing-services";
 import { LandingLazySection } from "@/features/home/components/landing-lazy-section";
 import { LandingTrustSeals } from "@/features/home/components/landing-trust-seals";
+import { ReferralInviteBanner } from "@/features/referral/components/referral-invite-banner.view";
+import { captureReferralFromSearch } from "@/features/referral/api/use-referral.api";
 import {
   LandingBannerShimmer,
   LandingCarouselShimmer,
@@ -86,11 +88,13 @@ const LandingEvents = dynamic(
 export const LandingPageContent = () => {
   useEffect(() => {
     captureAppShellHint();
+    captureReferralFromSearch(window.location.search);
   }, []);
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-1 pt-14 pb-16">
-      {/* Above the fold — load immediately */}
+      {/* Auto-open invite promo modal (logged-in, remaining invites) */}
+      <ReferralInviteBanner />
       <LandingTop />
       <LandingBanner />
       <LandingServices />

@@ -6,8 +6,10 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ChevronRight,
+  Gift,
   Lock,
   Plus,
+  Sparkles,
   Wallet as WalletIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -33,7 +35,7 @@ import type {
   WalletTransactionType,
 } from "@/features/profile/wallet/api/wallet.types";
 
-const CREDIT_TYPES: WalletTransactionType[] = ["DEPOSIT", "REFUND"];
+const CREDIT_TYPES: WalletTransactionType[] = ["DEPOSIT", "REFUND", "BONUS_CREDIT"];
 
 const TYPE_LABELS: Record<WalletTransactionType, string> = {
   DEPOSIT: "شارژ کیف پول",
@@ -41,6 +43,11 @@ const TYPE_LABELS: Record<WalletTransactionType, string> = {
   PURCHASE: "خرید",
   REFUND: "بازگشت وجه",
   ADJUSTMENT: "تعدیل حساب",
+  HOLD: "امانت",
+  RELEASE: "آزادسازی امانت",
+  FORFEIT: "ضبط امانت",
+  PAYOUT: "واریز",
+  BONUS_CREDIT: "اعتبار هدیه",
 };
 
 const STATUS_META: Record<WalletTransactionStatus, { label: string; className: string }> = {
@@ -66,7 +73,10 @@ export const WalletPageView = () => {
     useWalletTransactions();
   const [topUpOpen, setTopUpOpen] = useState(false);
 
-  const balance = wallet?.balance ?? 0;
+  const cashBalance = wallet?.balance ?? 0;
+  const bonusBalance = wallet?.bonusBalance ?? 0;
+  const promoTotal =
+    wallet?.availableForPromo ?? cashBalance + bonusBalance;
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
@@ -88,42 +98,99 @@ export const WalletPageView = () => {
       </header>
 
       <main className="space-y-4 px-4 py-4">
-        <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-primary/80 p-5 text-primary-foreground shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2 text-xs font-medium text-primary-foreground/85">
+        <section className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-emerald-800 via-emerald-600 to-lime-500 p-5 text-white shadow-lg shadow-emerald-900/20">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -left-10 -top-12 size-36 rounded-full bg-white/15 blur-3xl"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -bottom-16 -right-8 size-40 rounded-full bg-lime-200/25 blur-3xl"
+          />
+
+          <div className="relative flex items-center justify-between gap-2">
+            <span className="flex items-center gap-2 text-xs font-medium text-emerald-50/90">
               <WalletIcon className="size-4" />
-              موجودی کیف پول
+              کیف پول من
             </span>
             {wallet?.isLocked ? (
-              <span className="flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px]">
+              <span className="flex items-center gap-1 rounded-full bg-black/20 px-2.5 py-0.5 text-[10px] backdrop-blur-sm">
                 <Lock className="size-3" />
                 قفل شده
               </span>
-            ) : null}
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-medium text-emerald-50 backdrop-blur-sm">
+                <Sparkles className="size-3" />
+                نقدی + هدیه
+              </span>
+            )}
           </div>
 
-          <div className="mt-4">
+          <div className="relative mt-4">
+            <p className="text-[11px] text-emerald-50/80">قابل استفاده برای ارتقای آگهی</p>
             {isWalletLoading ? (
-              <Skeleton className="h-9 w-40 bg-white/20" />
+              <Skeleton className="mt-2 h-9 w-44 bg-white/20" />
             ) : (
-              <p className="flex items-baseline gap-1.5">
+              <p className="mt-1 flex items-baseline gap-1.5">
                 <span className="text-3xl font-extrabold tracking-tight">
-                  {formatCurrency(balance)}
+                  {formatCurrency(promoTotal)}
                 </span>
-                <span className="text-sm text-primary-foreground/85">تومان</span>
+                <span className="text-sm text-emerald-50/90">تومان</span>
               </p>
             )}
           </div>
 
+          <div className="relative mt-4 grid grid-cols-2 gap-2">
+            <div className="rounded-2xl bg-white/15 px-3 py-3 ring-1 ring-white/15 backdrop-blur-sm">
+              <p className="flex items-center gap-1 text-[10px] text-emerald-50/85">
+                <WalletIcon className="size-3" />
+                موجودی نقدی
+              </p>
+              {isWalletLoading ? (
+                <Skeleton className="mt-2 h-6 w-20 bg-white/20" />
+              ) : (
+                <p className="mt-1.5 flex items-baseline gap-1">
+                  <span className="text-base font-bold tabular-nums">
+                    {formatCurrency(cashBalance)}
+                  </span>
+                  <span className="text-[10px] text-emerald-50/80">تومان</span>
+                </p>
+              )}
+              <p className="mt-1 text-[9px] leading-4 text-emerald-50/70">خرید و تبلیغات</p>
+            </div>
+
+            <div className="rounded-2xl bg-white/15 px-3 py-3 ring-1 ring-white/15 backdrop-blur-sm">
+              <p className="flex items-center gap-1 text-[10px] text-emerald-50/85">
+                <Gift className="size-3" />
+                اعتبار هدیه
+              </p>
+              {isWalletLoading ? (
+                <Skeleton className="mt-2 h-6 w-20 bg-white/20" />
+              ) : (
+                <p className="mt-1.5 flex items-baseline gap-1">
+                  <span className="text-base font-bold tabular-nums">
+                    {formatCurrency(bonusBalance)}
+                  </span>
+                  <span className="text-[10px] text-emerald-50/80">تومان</span>
+                </p>
+              )}
+              <p className="mt-1 text-[9px] leading-4 text-emerald-50/70">فقط ارتقای آگهی</p>
+            </div>
+          </div>
+
+          <p className="relative mt-3 text-[10px] leading-5 text-emerald-50/75">
+            اعتبار هدیه از دعوت دوستان است و برای خرید کالا قابل استفاده نیست.
+          </p>
+
           <Button
             type="button"
             variant="secondary"
-            className="mt-5 w-full gap-1.5 rounded-2xl bg-white text-primary hover:bg-white/90"
+            className="relative mt-4 w-full gap-1.5 rounded-2xl bg-white font-semibold text-emerald-800 hover:bg-white/90"
             onClick={() => setTopUpOpen(true)}
             disabled={wallet?.isLocked}
           >
             <Plus className="size-4" />
-            افزایش موجودی
+            افزایش موجودی نقدی
           </Button>
         </section>
 

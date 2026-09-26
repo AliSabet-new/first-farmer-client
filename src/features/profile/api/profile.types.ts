@@ -10,6 +10,15 @@ export type ProfileStats = {
 export type ProfileWallet = {
   id: number;
   balance: string | number;
+  bonusBalance?: string | number;
+  creditLimit?: string | number;
+  balanceHeld?: string | number;
+  availableToSpend?: string | number;
+  availableForPromo?: string | number;
+  debt?: string | number;
+  withdrawable?: string | number;
+  isLocked?: boolean;
+  lockReason?: string | null;
 };
 
 export type ProfileVendor = {

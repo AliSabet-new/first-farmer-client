@@ -1,19 +1,39 @@
-export type WalletTransactionType = "DEPOSIT" | "WITHDRAW" | "PURCHASE" | "REFUND" | "ADJUSTMENT";
+export type WalletTransactionType =
+  | "DEPOSIT"
+  | "WITHDRAW"
+  | "PURCHASE"
+  | "REFUND"
+  | "ADJUSTMENT"
+  | "HOLD"
+  | "RELEASE"
+  | "FORFEIT"
+  | "PAYOUT"
+  | "BONUS_CREDIT";
 export type WalletTransactionStatus = "PENDING" | "COMPLETED" | "FAILED" | "CANCELLED";
 
 export type Wallet = {
   id: number;
   balance: number;
+  bonusBalance: number;
+  creditLimit: number;
+  balanceHeld: number;
+  availableToSpend: number;
+  availableForPromo: number;
+  debt: number;
+  withdrawable: number;
   currencyCode: string;
   isLocked: boolean;
+  lockReason: string | null;
+  lockedAt: string | null;
 };
 
 export type WalletTransaction = {
   id: number;
   type: WalletTransactionType;
   status: WalletTransactionStatus;
-  amount: string;
-  balanceAfter: string | null;
+  amount: number | string;
+  balanceAfter: number | string | null;
+  bonusAfter?: number | string | null;
   referenceCode: string | null;
   description: string | null;
   processedAt: string | null;

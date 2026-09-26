@@ -8,6 +8,7 @@ import { HeaderBar } from "@/components/app-header/components/header-bar";
 import { SidebarDrawer } from "@/components/app-header/components/sidebar-drawer";
 import { SupportDrawer } from "@/components/app-header/components/support-drawer";
 import { APP_HEADER_DEFAULTS } from "@/components/app-header/config";
+import { ReferralInviteHost } from "@/features/referral/components/referral-invite-dialog.view";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useScrollDirection } from "@/hooks/use-scroll-direction";
 import { cn } from "@/lib/utils";
@@ -90,6 +91,7 @@ export const AppHeader = ({
         }}
       />
       <SupportDrawer open={isSupportOpen} onOpenChange={setIsSupportOpen} />
+      <ReferralInviteHost />
 
       {showFloatingSupport && (
         <SupportFab

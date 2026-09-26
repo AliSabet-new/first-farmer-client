@@ -17,6 +17,21 @@ export const loginSchema = z.object({
         .min(11, "شماره تلفن باید حداقل 11 رقم باشد")
         .max(13, "شماره تلفن نباید بیشتر از 13 رقم باشد"),
     ),
+  referralCode: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v.toUpperCase().replace(/[^A-Z0-9]/g, "") : ""))
+    .pipe(
+      z.union([
+        z.literal(""),
+        z
+          .string()
+          .min(4, "کد دعوت کوتاه است")
+          .max(16, "کد دعوت معتبر نیست")
+          .regex(/^[A-Z0-9]+$/, "کد دعوت فقط حروف و عدد است"),
+      ]),
+    ),
 });
 
 export type LoginFormValues = z.infer<typeof loginSchema>;

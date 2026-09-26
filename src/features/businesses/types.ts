@@ -303,6 +303,8 @@ export type SupplierCatalogProduct = SupplierCatalogListingCard & {
   capacityPeriod?: SupplierCapacityPeriod | string | null;
   kind?: "SUPPLIER_CATALOG";
   status?: string;
+  approvalStatus?: "PENDING" | "APPROVED" | "REJECTED" | string;
+  approvalRejectReason?: string | null;
   publishedAt?: string | null;
   category?: { id: number; name: string | null; slug: string | null } | null;
   variety?: string | null;

@@ -6,6 +6,7 @@ import { useAuthIntent } from "@/features/auth/api/login/use-login.util";
 import { useOtpSessionStore } from "@/store/otp-session.store";
 import { api } from "@/lib/api-client";
 import { withReturnQuery } from "@/lib/auth-intent.utils";
+import { peekStoredReferralCode, storeReferralCode } from "@/features/referral/api/use-referral.api";
 
 import type { LoginRequest, LoginResponse } from "@/features/auth/api/login/use-login.types";
 
@@ -16,8 +17,14 @@ export const useLogin = () => {
 
   return useMutation<LoginResponse, Error, LoginRequest>({
     mutationFn: async (data) => {
+      const fromBody = data.meta?.referralCode?.trim().toUpperCase();
+      const referralCode = fromBody || peekStoredReferralCode() || undefined;
+      if (referralCode) storeReferralCode(referralCode);
+      const meta = referralCode
+        ? { ...(data.meta ?? {}), referralCode }
+        : data.meta;
       return api.post<LoginResponse, LoginRequest>("/auth/otp-login", {
-        body: { ...data, intent: authIntent ?? undefined },
+        body: { ...data, intent: authIntent ?? undefined, meta },
       });
     },
     onSuccess: (data) => {
