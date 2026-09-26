@@ -4,22 +4,24 @@ import { Image } from "@/components/app-image";
 import {
   ECUNION_TRUST_LOGO_SRC,
   ECUNION_VERIFY_URL,
-  ENAMAD_LOGO_URL,
-  ENAMAD_VERIFY_URL,
   FARS_IT_SENF_URL,
 } from "@/components/app-header/config";
 import { LandingSectionHeader } from "@/features/home/components/landing-section-header.view";
 import { useShowDesktopTrustSeals } from "@/hooks/use-show-desktop-trust-seals";
 import { cn } from "@/lib/utils";
 
+const ENAMAD_HTML =
+  "<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=625729&Code=Co86cvbc6HlJDGzH8ccvMdDNtqcOExmu'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=625729&Code=Co86cvbc6HlJDGzH8ccvMdDNtqcOExmu' alt='' style='cursor:pointer' code='Co86cvbc6HlJDGzH8ccvMdDNtqcOExmu'></a>";
+
 type SealAction =
   | { kind: "link"; href: string }
-  | { kind: "popup"; href: string };
+  | { kind: "popup"; href: string }
+  | { kind: "enamad" };
 
 type SealItem = {
   id: string;
   alt: string;
-  src: string;
+  src?: string;
   action: SealAction;
 };
 
@@ -27,8 +29,7 @@ const SEALS: SealItem[] = [
   {
     id: "enamad",
     alt: "ای‌نماد",
-    src: ENAMAD_LOGO_URL,
-    action: { kind: "link", href: ENAMAD_VERIFY_URL },
+    action: { kind: "enamad" },
   },
   {
     id: "ecunion",
@@ -59,9 +60,21 @@ const sealClassName = cn(
 );
 
 function SealTile({ seal }: { seal: SealItem }) {
+  if (seal.action.kind === "enamad") {
+    return (
+      <div
+        className={cn(
+          sealClassName,
+          "[&_img]:size-[60px] [&_img]:object-contain",
+        )}
+        dangerouslySetInnerHTML={{ __html: ENAMAD_HTML }}
+      />
+    );
+  }
+
   const image = (
     <Image
-      src={seal.src}
+      src={seal.src!}
       alt={seal.alt}
       width={60}
       height={60}
@@ -89,7 +102,6 @@ function SealTile({ seal }: { seal: SealItem }) {
       href={seal.action.href}
       target="_blank"
       rel="noopener noreferrer"
-      referrerPolicy="origin"
       className={sealClassName}
       aria-label={seal.alt}
     >
