@@ -61,14 +61,23 @@ export function buildInviteSmsBody(input: {
   ].join("\n");
 }
 
-/** Opens the device SMS app with recipient + prefilled message (no server SMS). */
-export function openNativeSms(phone: string, body: string) {
+/**
+ * Opens the device SMS / Messages app with a prefilled body.
+ * Pass no phone → user picks contact(s) in the native app (best for PWA/TWA).
+ */
+export function openNativeSms(body: string, phone?: string | null) {
   if (typeof window === "undefined") return;
-  const digits = phone.replace(/\D/g, "");
+  const digits = phone ? phone.replace(/\D/g, "") : "";
   const encoded = encodeURIComponent(body);
-  const href = /iPhone|iPad|iPod/i.test(navigator.userAgent)
-    ? `sms:${digits}&body=${encoded}`
-    : `sms:${digits}?body=${encoded}`;
+  const isApple = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  // Empty recipient: Messages opens and user chooses contacts.
+  const href = digits
+    ? isApple
+      ? `sms:${digits}&body=${encoded}`
+      : `sms:${digits}?body=${encoded}`
+    : isApple
+      ? `sms:&body=${encoded}`
+      : `sms:?body=${encoded}`;
   window.location.href = href;
 }
 

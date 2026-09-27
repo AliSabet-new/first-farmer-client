@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, Copy, Gift, MessageSquare, Share2 } from "lucide-react";
+import { Check, ChevronDown, Copy, Gift, MessageSquare, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import {
 import { formatCurrency } from "@/lib/format-currency";
 import { normalizeIranPhone, sanitizePhoneInput } from "@/lib/phone";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
+import { cn } from "@/lib/utils";
 
 import {
   buildInviteSmsBody,
@@ -35,6 +36,7 @@ export const ReferralInviteDialog = ({ open, onOpenChange }: ReferralInviteDialo
   const checkInvitePhone = useCheckInvitePhone();
   const [copied, setCopied] = useState(false);
   const [invitePhone, setInvitePhone] = useState("");
+  const [showPhoneField, setShowPhoneField] = useState(false);
 
   useEffect(() => {
     if (open && isAuthenticated) {
@@ -52,6 +54,15 @@ export const ReferralInviteDialog = ({ open, onOpenChange }: ReferralInviteDialo
   const invitePhoneNormalized = normalizeIranPhone(invitePhone);
   const invitePhoneValid = /^09\d{9}$/.test(invitePhoneNormalized);
 
+  const inviteSmsBody = useMemo(() => {
+    if (!data?.code || !shareUrl) return "";
+    return buildInviteSmsBody({
+      code: data.code,
+      shareUrl,
+      bonusPerInvite: data.bonusPerInvite,
+    });
+  }, [data, shareUrl]);
+
   const copyCode = async () => {
     if (!data?.code) return;
     try {
@@ -65,27 +76,35 @@ export const ReferralInviteDialog = ({ open, onOpenChange }: ReferralInviteDialo
   };
 
   const shareInvite = async () => {
-    if (!data) return;
-    const text = buildInviteSmsBody({
-      code: data.code,
-      shareUrl,
-      bonusPerInvite: data.bonusPerInvite,
-    });
+    if (!data || !inviteSmsBody) return;
     try {
       if (navigator.share) {
-        await navigator.share({ title: "دعوت به اول کشاورز", text, url: shareUrl });
+        await navigator.share({ title: "دعوت به اول کشاورز", text: inviteSmsBody, url: shareUrl });
         return;
       }
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(inviteSmsBody);
       toast.success("متن دعوت کپی شد");
     } catch {
       // cancelled
     }
   };
 
-  /** Check phone is new, then open native SMS composer with prefilled message. */
-  const openPhoneSmsComposer = async () => {
-    if (!data?.code || !shareUrl) {
+  /** Open Messages with prefilled text — user picks contact(s) in the native app. */
+  const openSmsPickContact = () => {
+    if (!data?.code || !inviteSmsBody) {
+      toast.error("کد دعوت هنوز آماده نیست");
+      return;
+    }
+    if (data.invitesCompleted) {
+      toast.error("سقف دعوت‌های شما تکمیل شده است");
+      return;
+    }
+    openNativeSms(inviteSmsBody);
+  };
+
+  /** Optional: prefill a known number after checking it is not already registered. */
+  const openSmsToPhone = async () => {
+    if (!data?.code || !inviteSmsBody) {
       toast.error("کد دعوت هنوز آماده نیست");
       return;
     }
@@ -109,14 +128,7 @@ export const ReferralInviteDialog = ({ open, onOpenChange }: ReferralInviteDialo
       return;
     }
 
-    openNativeSms(
-      invitePhoneNormalized,
-      buildInviteSmsBody({
-        code: data.code,
-        shareUrl,
-        bonusPerInvite: data.bonusPerInvite,
-      }),
-    );
+    openNativeSms(inviteSmsBody, invitePhoneNormalized);
   };
 
   if (!isAuthenticated) {
@@ -194,36 +206,60 @@ export const ReferralInviteDialog = ({ open, onOpenChange }: ReferralInviteDialo
         </div>
 
         <div className="space-y-3 bg-background px-5 py-4">
-          <div className="space-y-2">
-            <p className="text-xs font-semibold text-foreground">دعوت با پیامک گوشی</p>
-            <div className="flex gap-2" dir="ltr">
-              <Input
-                type="tel"
-                inputMode="numeric"
-                placeholder="09123456789"
-                className="h-11 rounded-xl text-center font-mono"
-                value={invitePhone}
-                onChange={(e) => setInvitePhone(sanitizePhoneInput(e.target.value))}
-              />
-              <Button
-                type="button"
-                className="h-11 shrink-0 gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700"
-                disabled={
-                  !invitePhoneValid ||
-                  !data?.code ||
-                  data?.invitesCompleted ||
-                  checkInvitePhone.isPending
-                }
-                onClick={() => void openPhoneSmsComposer()}
-              >
-                <MessageSquare className="size-4" />
-                {checkInvitePhone.isPending ? "…" : "پیامک"}
-              </Button>
+          <Button
+            type="button"
+            className="h-12 w-full gap-2 rounded-2xl bg-emerald-600 text-[15px] font-bold hover:bg-emerald-700"
+            disabled={!data?.code || data?.invitesCompleted}
+            onClick={openSmsPickContact}
+          >
+            <MessageSquare className="size-4" />
+            ارسال با پیامک گوشی
+          </Button>
+          <p className="text-center text-[11px] leading-5 text-muted-foreground">
+            برنامه پیامک باز می‌شود؛ مخاطب را انتخاب کنید — متن دعوت از قبل نوشته شده است.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setShowPhoneField((v) => !v)}
+            className="flex w-full items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground transition hover:text-foreground"
+          >
+            ارسال به شماره مشخص
+            <ChevronDown
+              className={cn("size-3.5 transition", showPhoneField && "rotate-180")}
+            />
+          </button>
+
+          {showPhoneField ? (
+            <div className="space-y-2 rounded-2xl border border-border/70 bg-muted/30 p-3">
+              <div className="flex gap-2" dir="ltr">
+                <Input
+                  type="tel"
+                  inputMode="numeric"
+                  placeholder="09123456789"
+                  className="h-11 rounded-xl bg-background text-center font-mono"
+                  value={invitePhone}
+                  onChange={(e) => setInvitePhone(sanitizePhoneInput(e.target.value))}
+                />
+                <Button
+                  type="button"
+                  className="h-11 shrink-0 gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700"
+                  disabled={
+                    !invitePhoneValid ||
+                    !data?.code ||
+                    data?.invitesCompleted ||
+                    checkInvitePhone.isPending
+                  }
+                  onClick={() => void openSmsToPhone()}
+                >
+                  {checkInvitePhone.isPending ? "…" : "ارسال"}
+                </Button>
+              </div>
+              <p className="text-[11px] leading-5 text-muted-foreground" dir="rtl">
+                فقط شمارهٔ کاربران جدید — قبل از باز شدن پیامک بررسی می‌شود.
+              </p>
             </div>
-            <p className="text-[11px] leading-5 text-muted-foreground" dir="rtl">
-              فقط شمارهٔ کاربران جدید — پیامک از گوشی خودتان ارسال می‌شود.
-            </p>
-          </div>
+          ) : null}
 
           <Button
             type="button"

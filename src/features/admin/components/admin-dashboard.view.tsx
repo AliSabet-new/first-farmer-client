@@ -35,6 +35,8 @@ type DashboardCard = {
   hint: string;
   icon: ComponentType<{ className?: string }>;
   resource?: string;
+  /** Sum pending counts across several admin list resources. */
+  resources?: string[];
   countParams?: Record<string, string>;
   href: string;
   countless?: boolean;
@@ -129,11 +131,17 @@ const sections: DashboardSection[] = [
       },
       {
         key: "supplier-listings",
-        title: "کاتالوگ تأمین‌کننده",
-        hint: "ثبت محصول، نهاده یا تجهیزات برای تأمین‌کننده",
+        title: "تأیید کاتالوگ",
+        hint: "آگهی‌های در انتظار تأیید",
         icon: Package,
-        href: "/admin/supplier-listings/new",
-        countless: true,
+        resources: [
+          "product-supply/listings",
+          "inputs-supply/listings",
+          "equipment-supply/listings",
+        ],
+        countParams: { approvalStatus: "PENDING" },
+        href: "/admin/supplier-listings",
+        pending: true,
       },
     ],
   },
@@ -293,7 +301,7 @@ const sections: DashboardSection[] = [
 ];
 
 const countableCards = sections.flatMap((section) =>
-  section.cards.filter((card) => card.resource && !card.countless),
+  section.cards.filter((card) => (card.resource || card.resources?.length) && !card.countless),
 );
 
 export const AdminDashboard = () => {
@@ -301,12 +309,22 @@ export const AdminDashboard = () => {
     queries: countableCards.map((card) => ({
       queryKey: ["admin", "dashboard-count", card.key],
       queryFn: async () => {
-        const response = await adminApi.list(card.resource!, {
-          page: 0,
-          limit: 1,
-          ...card.countParams,
-        });
-        return response.data.pagination.total;
+        const paths = card.resources?.length
+          ? card.resources
+          : card.resource
+            ? [card.resource]
+            : [];
+        const totals = await Promise.all(
+          paths.map(async (resource) => {
+            const response = await adminApi.list(resource, {
+              page: 0,
+              limit: 1,
+              ...card.countParams,
+            });
+            return response.data.pagination.total;
+          }),
+        );
+        return totals.reduce((sum, value) => sum + value, 0);
       },
     })),
   });
@@ -336,7 +354,7 @@ export const AdminDashboard = () => {
             {section.cards.map((card) => {
               const total = countByKey[card.key];
               const Icon = card.icon;
-              const showCount = !card.countless && card.resource != null;
+              const showCount = !card.countless && (card.resource != null || Boolean(card.resources?.length));
               const hasPending = card.pending && typeof total === "number" && total > 0;
 
               return (
