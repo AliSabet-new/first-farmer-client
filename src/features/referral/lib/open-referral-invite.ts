@@ -3,13 +3,8 @@
 import {
   REFERRAL_PROMO_LEGACY_KEYS,
   REFERRAL_PROMO_NEVER_KEY,
+  REFERRAL_PROMO_VISIT_KEY,
 } from "@/features/referral/api/referral.types";
-
-/** Open the shared referral invite dialog (promo modal + hamburger menu). */
-export function openReferralInvite() {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent("referral:open-invite"));
-}
 
 export function isReferralPromoNeverHidden(): boolean {
   if (typeof window === "undefined") return false;
@@ -41,7 +36,25 @@ export function clearLegacyReferralPromoDismiss() {
   }
 }
 
-/** Only «never show again» hides permanently. A normal close shows it next visit. */
+/** Already shown in this tab. Refresh keeps it; closing the tab or app clears it. */
+export function isReferralPromoSeenThisVisit(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.sessionStorage.getItem(REFERRAL_PROMO_VISIT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function markReferralPromoSeenThisVisit() {
+  try {
+    window.sessionStorage.setItem(REFERRAL_PROMO_VISIT_KEY, "1");
+  } catch {
+    // ignore
+  }
+}
+
+/** Hidden for this tab session, or permanently if never-show was saved. */
 export function shouldShowReferralPromo(): boolean {
-  return !isReferralPromoNeverHidden();
+  return !isReferralPromoNeverHidden() && !isReferralPromoSeenThisVisit();
 }

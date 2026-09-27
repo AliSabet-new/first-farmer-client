@@ -93,7 +93,6 @@ export const LandingPageContent = () => {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-1 pt-14 pb-16">
-      {/* Auto-open invite promo modal (logged-in, remaining invites) */}
       <ReferralInviteBanner />
       <LandingTop />
       <LandingBanner />

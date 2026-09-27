@@ -14,8 +14,6 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
-import { openReferralInvite } from "@/features/referral/lib/open-referral-invite";
-
 import type { SidebarMenuProps } from "@/components/sidebar-menu/types";
 
 interface SidebarMenuItem {
@@ -33,11 +31,6 @@ interface SidebarNavigateHelpers {
   onClose: () => void;
 }
 
-const openInviteFriends = ({ onClose }: SidebarNavigateHelpers) => {
-  onClose();
-  window.setTimeout(() => openReferralInvite(), 180);
-};
-
 const GENERAL_MENU_ITEMS: SidebarMenuItem[] = [
   {
     id: "invite",
@@ -45,7 +38,7 @@ const GENERAL_MENU_ITEMS: SidebarMenuItem[] = [
     subtitle: "کد دعوت و اعتبار تبلیغات",
     icon: Gift,
     highlight: true,
-    onNavigate: openInviteFriends,
+    href: "/profile/invite",
   },
   {
     id: "hints",

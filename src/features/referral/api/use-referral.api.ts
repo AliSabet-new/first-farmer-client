@@ -7,6 +7,8 @@ import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { formatCurrency } from "@/lib/format-currency";
 
 import type {
+  ReferralInvitee,
+  ReferralInviteesApiResponse,
   ReferralMine,
   ReferralMineApiResponse,
 } from "@/features/referral/api/referral.types";
@@ -15,6 +17,7 @@ import { REFERRAL_STORAGE_KEY } from "@/features/referral/api/referral.types";
 export const referralKeys = {
   all: ["referral"] as const,
   mine: () => ["referral", "mine"] as const,
+  invitees: () => ["referral", "invitees"] as const,
 };
 
 export const useReferralMine = (enabled = true) => {
@@ -28,6 +31,20 @@ export const useReferralMine = (enabled = true) => {
     enabled: enabled && isAuthenticated,
     staleTime: 60_000,
     retry: 2,
+  });
+};
+
+/** Users who registered with the current account's invite code. */
+export const useReferralInvitees = (enabled = true) => {
+  const isAuthenticated = useIsAuthenticated();
+  return useQuery({
+    queryKey: referralKeys.invitees(),
+    queryFn: async () => {
+      const response = await api.get<ReferralInviteesApiResponse>("/referral/invitees");
+      return (response.data ?? []) as ReferralInvitee[];
+    },
+    enabled: enabled && isAuthenticated,
+    staleTime: 30_000,
   });
 };
 
@@ -51,7 +68,7 @@ export function buildInviteSmsBody(input: {
 }) {
   return [
     "سلام! بیا تو اول کشاورز ثبت‌نام کن 🌱",
-    `با ثبت‌نام، هر دو ${formatCurrency(input.bonusPerInvite)} تومان اعتبار تبلیغات هدیه می‌گیریم.`,
+    `با ثبت‌نام، تو و دوستت هر کدام ${formatCurrency(input.bonusPerInvite)} تومان اعتبار تبلیغات هدیه می‌گیرید.`,
     "",
     `لینک دعوت:`,
     input.shareUrl,

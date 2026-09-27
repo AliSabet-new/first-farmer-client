@@ -12,6 +12,58 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope;
 
+/**
+ * Same paths as `proxy.ts`. The worker must not answer these: `fetch()` inside
+ * the worker follows the login redirect and can leave the invite screen on screen
+ * while the address bar stays on the protected URL.
+ */
+const matchesProtectedPath = (pathname: string) => {
+  const routes = [
+    "/profile",
+    "/products/new",
+    "/supplier-products",
+    "/ads/new",
+    "/user/fun",
+    "/videos/new",
+    "/chats",
+    "/chat",
+    "/suppliers/apply",
+    "/suppliers/apply-intro",
+    "/product-suppliers/apply",
+    "/product-suppliers/request",
+    "/inputs-suppliers/apply",
+    "/inputs-suppliers/request",
+    "/equipment-suppliers/apply",
+    "/equipment-suppliers/request",
+  ];
+
+  if (routes.some((route) => pathname === route || pathname.startsWith(`${route}/`))) {
+    return true;
+  }
+
+  return /^\/(?:product|inputs|equipment)-suppliers\/[^/]+\/request(?:\/|$)/.test(pathname);
+};
+
+const isAuthGatedRequest = ({ request, url }: { request: Request; url: URL }) => {
+  if (!matchesProtectedPath(url.pathname)) return false;
+  return (
+    request.mode === "navigate" ||
+    request.destination === "document" ||
+    request.headers.get("RSC") === "1" ||
+    request.headers.get("Next-Router-Prefetch") === "1"
+  );
+};
+
+const skipAuthGated = (entry: RuntimeCaching): RuntimeCaching => ({
+  ...entry,
+  matcher: (context) => {
+    if (isAuthGatedRequest(context)) return false;
+    const { matcher } = entry;
+    if (typeof matcher === "function") return matcher(context);
+    return matcher.test(context.url.href);
+  },
+});
+
 /** Prefer cache after a short wait so RSC / document navigations cannot hang forever. */
 const navigationTimeoutCache: RuntimeCaching[] = [
   {
@@ -66,7 +118,7 @@ const serwist = new Serwist({
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
-  runtimeCaching: [...navigationTimeoutCache, ...defaultCache],
+  runtimeCaching: [...navigationTimeoutCache, ...defaultCache].map(skipAuthGated),
   fallbacks: {
     entries: [
       {
@@ -80,3 +132,23 @@ const serwist = new Serwist({
 });
 
 serwist.addEventListeners();
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const names = await caches.keys();
+      await Promise.all(
+        names.map(async (name) => {
+          const cache = await caches.open(name);
+          const keys = await cache.keys();
+          await Promise.all(
+            keys.map((cachedRequest) => {
+              const path = new URL(cachedRequest.url).pathname;
+              return matchesProtectedPath(path) ? cache.delete(cachedRequest) : undefined;
+            }),
+          );
+        }),
+      );
+    })(),
+  );
+});

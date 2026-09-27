@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { Gift, UserRound, Users, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -12,29 +9,30 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatCurrency } from "@/lib/format-currency";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
+import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 
 import {
   captureReferralFromSearch,
   useReferralMine,
 } from "@/features/referral/api/use-referral.api";
 import {
-  dismissReferralPromoForever,
-  openReferralInvite,
   clearLegacyReferralPromoDismiss,
+  dismissReferralPromoForever,
+  markReferralPromoSeenThisVisit,
   shouldShowReferralPromo,
 } from "@/features/referral/lib/open-referral-invite";
 
 const OPEN_DELAY_MS = 650;
+const fa = (value: number) => value.toLocaleString("fa-IR");
 
 /**
- * Auto-opens as a home promo modal for logged-in users with remaining invites.
- * Close / later = only for this visit · «دیگر نشان نده» = permanent on this device.
+ * Short home teaser for everyone. Opens once per browser tab.
+ * The invite page itself stays protected and sends guests to sign-in.
  */
 export const ReferralInviteBanner = () => {
   const isAuthenticated = useIsAuthenticated();
-  const { data, isLoading, isError } = useReferralMine(isAuthenticated);
+  const { data, isLoading } = useReferralMine(isAuthenticated);
   const [open, setOpen] = useState(false);
   const [eligible, setEligible] = useState(false);
 
@@ -45,170 +43,159 @@ export const ReferralInviteBanner = () => {
   }, []);
 
   useEffect(() => {
-    if (!isAuthenticated || !eligible || isLoading || isError || !data) return;
-    if (data.invitesCompleted) return;
+    if (!eligible) return;
+    if (isAuthenticated && isLoading) return;
+    if (data?.invitesCompleted) return;
 
-    const timer = window.setTimeout(() => setOpen(true), OPEN_DELAY_MS);
+    const timer = window.setTimeout(() => {
+      markReferralPromoSeenThisVisit();
+      setOpen(true);
+    }, OPEN_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [isAuthenticated, eligible, isLoading, isError, data]);
+  }, [eligible, isAuthenticated, isLoading, data]);
 
-  const closePromo = (permanent: boolean) => {
-    if (permanent) dismissReferralPromoForever();
-    // Plain close: hide only while staying on this page — shows again next home visit.
+  const closeForVisit = () => {
     setEligible(false);
     setOpen(false);
   };
 
-  const handleOpenChange = (next: boolean) => {
-    if (next) {
-      setOpen(true);
-      return;
-    }
-    closePromo(false);
-  };
-
   const goInvite = () => {
-    closePromo(false);
-    window.setTimeout(() => openReferralInvite(), 200);
+    closeForVisit();
+    navigateToProtectedRoute("/profile/invite");
   };
 
-  if (!isAuthenticated || !data || data.invitesCompleted) return null;
+  const neverAgain = () => {
+    dismissReferralPromoForever();
+    closeForVisit();
+  };
 
-  const bonusLabel = formatCurrency(data.bonusPerInvite);
-  const remaining = data.remainingInvites;
+  if (data?.invitesCompleted) return null;
+  if (isAuthenticated && isLoading) return null;
+  if (!open) return null;
+
+  const bonus = data?.bonusPerInvite ?? 50_000;
+  const giftCap = (data?.maxInvites ?? 5) * bonus;
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          setOpen(true);
+          return;
+        }
+        closeForVisit();
+      }}
+    >
       <DialogContent
         showCloseButton={false}
-        className="max-w-[min(20.5rem,calc(100%-1.75rem))] gap-0 overflow-hidden rounded-[1.85rem] border border-border/40 bg-background p-0 shadow-[0_28px_80px_-24px_rgba(6,78,59,0.55)]"
+        className="max-h-[92dvh] max-w-[420px] gap-0 overflow-y-auto rounded-[32px] border border-emerald-100 bg-white p-5 shadow-[0_20px_40px_-15px_rgba(16,50,28,0.25)] sm:max-w-[420px]"
         dir="rtl"
       >
-        {/* Soft top wash */}
-        <div className="relative overflow-hidden bg-[radial-gradient(120%_90%_at_50%_-10%,#d1fae5_0%,#f0fdf4_42%,#ffffff_78%)] px-5 pb-2 pt-4">
-          <button
-            type="button"
-            onClick={() => closePromo(false)}
-            className="absolute left-3 top-3 z-10 flex size-8 items-center justify-center rounded-full bg-white/80 text-muted-foreground shadow-sm ring-1 ring-black/5 transition hover:bg-white hover:text-foreground"
-            aria-label="بستن"
-          >
-            <X className="size-3.5" />
-          </button>
+        <button
+          type="button"
+          aria-label="بستن پنجره"
+          onClick={closeForVisit}
+          className="absolute left-4 top-4 z-20 flex size-9 items-center justify-center rounded-full bg-neutral-100 text-neutral-500 transition-colors hover:bg-neutral-200 hover:text-neutral-800"
+        >
+          <svg className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+            <path d="M6 18L18 6M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
 
-          {/* Dual gift scene */}
-          <div className="relative mx-auto mt-2 flex h-[7.25rem] w-full max-w-[15rem] items-end justify-center">
-            <motion.span
-              aria-hidden
-              className="absolute left-[18%] top-2 size-2 rounded-full bg-amber-400/80"
-              animate={{ y: [0, -8, 0], opacity: [0.5, 1, 0.5] }}
-              transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-            />
-            <motion.span
-              aria-hidden
-              className="absolute right-[22%] top-5 size-1.5 rounded-full bg-emerald-500/70"
-              animate={{ y: [0, -6, 0], opacity: [0.4, 1, 0.4] }}
-              transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
-            />
-            <motion.span
-              aria-hidden
-              className="absolute left-1/2 top-0 size-1.5 -translate-x-1/2 rounded-full bg-rose-400/70"
-              animate={{ y: [0, -10, 0], opacity: [0.35, 0.95, 0.35] }}
-              transition={{ duration: 3.1, repeat: Infinity, ease: "easeInOut", delay: 0.2 }}
-            />
+        <div className="relative flex items-center justify-center pb-2 pt-3">
+          <span className="absolute right-10 top-2 size-3 animate-pulse rounded-full bg-amber-400" />
+          <span className="absolute left-12 top-8 size-2 rounded-full bg-rose-400" />
+          <span className="absolute bottom-3 right-8 size-2.5 rounded-full bg-emerald-400" />
+          <span className="absolute right-1/3 top-0 text-sm text-amber-400">✦</span>
+          <span className="absolute left-1/3 top-6 text-xs text-emerald-400">✦</span>
 
-            <motion.div
-              initial={{ x: 18, opacity: 0, rotate: -8 }}
-              animate={{ x: 0, opacity: 1, rotate: -6 }}
-              transition={{ type: "spring", stiffness: 220, damping: 16 }}
-              className="relative z-[1] -ml-2 flex size-[4.25rem] items-center justify-center rounded-[1.35rem] bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-lg shadow-emerald-700/30 ring-4 ring-white"
-            >
-              <UserRound className="absolute -top-1.5 right-1 size-4 rounded-full bg-white p-0.5 text-emerald-700" />
-              <Gift className="size-8" strokeWidth={1.6} />
-            </motion.div>
-
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.15, type: "spring", stiffness: 300, damping: 14 }}
-              className="relative z-[2] -mx-1 mb-6 flex size-8 items-center justify-center rounded-full bg-amber-400 text-xs font-black text-amber-950 shadow-md ring-2 ring-white"
-            >
-              +
-            </motion.div>
-
-            <motion.div
-              initial={{ x: -18, opacity: 0, rotate: 8 }}
-              animate={{ x: 0, opacity: 1, rotate: 6 }}
-              transition={{ type: "spring", stiffness: 220, damping: 16, delay: 0.05 }}
-              className="relative z-[1] -mr-2 flex size-[4.25rem] items-center justify-center rounded-[1.35rem] bg-gradient-to-br from-lime-400 to-emerald-500 text-white shadow-lg shadow-lime-600/25 ring-4 ring-white"
-            >
-              <Users className="absolute -top-1.5 left-1 size-4 rounded-full bg-white p-0.5 text-emerald-700" />
-              <Gift className="size-8" strokeWidth={1.6} />
-            </motion.div>
-          </div>
-
-          <DialogHeader className="mt-1 space-y-2 text-center">
-            <DialogTitle className="text-center text-[1.4rem] font-black leading-snug tracking-tight text-foreground">
-              دعوت کن، هر دو برنده شو
-            </DialogTitle>
-            <DialogDescription className="mx-auto max-w-[16rem] text-center text-[13px] leading-6 text-muted-foreground">
-              با هر دوست جدید، هر دو نفر اعتبار ارتقای آگهی هدیه می‌گیرید.
-            </DialogDescription>
-          </DialogHeader>
-        </div>
-
-        <div className="space-y-3 px-5 pb-5 pt-1">
-          {/* Reward highlight */}
-          <div className="rounded-[1.35rem] bg-emerald-50/90 px-4 py-3.5 text-center ring-1 ring-emerald-100">
-            <p className="text-[11px] font-medium text-emerald-700/80">اعتبار هدیه برای هر نفر</p>
-            <p className="mt-1 flex items-baseline justify-center gap-1.5">
-              <span className="text-[2rem] font-black tracking-tight text-emerald-800">
-                {bonusLabel}
+          <div className="relative flex items-center justify-center gap-3">
+            <div className="flex size-12 -rotate-6 items-center justify-center rounded-2xl border border-amber-200 bg-amber-100 text-xl shadow-sm">
+              👍
+            </div>
+            <div className="relative flex flex-col items-center">
+              <span className="absolute -top-3.5 z-10 whitespace-nowrap rounded-full bg-rose-500 px-3 py-0.5 text-[11px] font-bold text-white shadow-sm">
+                هدیه دوطرفه
               </span>
-              <span className="text-sm font-semibold text-emerald-700/80">تومان</span>
-            </p>
-            <div className="mt-2.5 flex items-center justify-center gap-2 text-[11px] text-emerald-700/75">
-              <span className="rounded-full bg-white px-2.5 py-1 font-medium shadow-sm ring-1 ring-emerald-100">
-                تو {bonusLabel}
-              </span>
-              <span className="text-emerald-500">+</span>
-              <span className="rounded-full bg-white px-2.5 py-1 font-medium shadow-sm ring-1 ring-emerald-100">
-                دوستت {bonusLabel}
-              </span>
+              <div className="flex size-24 flex-col items-center justify-center rounded-3xl border border-emerald-200/80 bg-gradient-to-b from-emerald-50 to-emerald-100/90 pt-2 shadow-inner">
+                <svg className="size-12 drop-shadow-md" viewBox="0 0 64 64" fill="none" aria-hidden>
+                  <rect x="8" y="24" width="48" height="34" rx="7" fill="#059669" />
+                  <rect x="27" y="24" width="10" height="34" fill="#FBBF24" />
+                  <rect x="5" y="16" width="54" height="12" rx="4" fill="#10B981" />
+                  <rect x="27" y="16" width="10" height="12" fill="#FBBF24" />
+                  <path d="M24 16C24 10 17 8 17 12C17 16 27 16 27 16Z" fill="#F59E0B" />
+                  <path d="M40 16C40 10 47 8 47 12C47 16 37 16 37 16Z" fill="#F59E0B" />
+                  <circle cx="32" cy="16" r="3.5" fill="#D97706" />
+                </svg>
+                <span className="mt-1 rounded-md border border-amber-300 bg-amber-100/90 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-800">
+                  ٪۱۰۰ رایگان
+                </span>
+              </div>
+            </div>
+            <div className="flex size-12 rotate-6 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-100 text-xl shadow-sm">
+              🤝
             </div>
           </div>
+        </div>
 
-          <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
-            <Users className="size-3.5 text-emerald-600" />
-            <span>
-              {remaining} دعوت باقی‌مانده از {data.maxInvites}
+        <DialogHeader className="mb-4 mt-2.5 space-y-0 text-center sm:text-center">
+          <div className="mx-auto mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100 px-3 py-1">
+            <span className="size-2 animate-pulse rounded-full bg-amber-400" />
+            <span className="text-[11px] font-extrabold text-amber-800">فرصت ویژه کاربران اول کشاورز</span>
+          </div>
+          <DialogTitle className="text-center text-xl font-black leading-snug tracking-tight text-neutral-900">
+            با دعوت از دوستان، هدیه بگیرید!
+          </DialogTitle>
+          <DialogDescription className="mx-auto mt-2 max-w-xs text-center text-xs font-normal leading-relaxed text-neutral-600">
+            دوستان کشاورز و فعالان این حوزه را به اپلیکیشن اول کشاورز دعوت کنید و با اعتبار هدیه، آگهی و محصولاتتان را رایگان ارتقا دهید.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="mb-3.5 rounded-2xl border border-[#CDEEDF] bg-[#F0FBF6] p-3.5 text-center">
+          <p className="mb-1 flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-800">
+            <span aria-hidden>🎁</span>
+            <span>تا {fa(giftCap)} تومان مجموع اعتبار هدیه</span>
+          </p>
+          <p className="my-1.5 flex items-center justify-center gap-1.5">
+            <span className="text-3xl font-black tracking-tight text-emerald-700">{fa(bonus * 2)}</span>
+            <span className="text-xs font-extrabold text-emerald-800">تومان به ازای هر دوست</span>
+          </p>
+          <div className="mt-2 flex items-center justify-center gap-2 border-t border-[#CDEEDF] pt-2">
+            <span className="rounded-xl border border-[#C3EAD7] bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800">
+              سهم شما: {fa(bonus)} ت
+            </span>
+            <span className="text-xs font-extrabold text-emerald-500">+</span>
+            <span className="rounded-xl border border-[#C3EAD7] bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800">
+              سهم دوست: {fa(bonus)} ت
             </span>
           </div>
-
-          <Button
-            type="button"
-            className="h-12 w-full rounded-2xl bg-emerald-600 text-[15px] font-bold shadow-lg shadow-emerald-700/25 hover:bg-emerald-700"
-            onClick={goInvite}
-          >
-            دریافت کد دعوت
-          </Button>
-
-          <div className="flex flex-col items-center gap-1.5 pt-0.5">
-            <button
-              type="button"
-              onClick={() => closePromo(false)}
-              className="text-sm font-medium text-muted-foreground transition hover:text-foreground"
-            >
-              بعداً می‌بینم
-            </button>
-            <button
-              type="button"
-              onClick={() => closePromo(true)}
-              className="text-[11px] text-muted-foreground/70 underline-offset-2 transition hover:text-muted-foreground hover:underline"
-            >
-              دیگر این پیشنهاد را نشان نده
-            </button>
-          </div>
         </div>
+
+        <button
+          type="button"
+          onClick={goInvite}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 text-sm font-extrabold text-white shadow-[0_10px_25px_-5px_rgba(22,163,74,0.45)] transition hover:bg-emerald-700 active:scale-[0.98]"
+        >
+          <span>ورود به بخش دعوت از دوستان</span>
+          <svg className="size-5 rotate-180" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+            <path d="M5 12h14M12 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          onClick={closeForVisit}
+          className="mt-3 w-full py-1 text-center text-xs font-medium text-neutral-400 transition-colors hover:text-neutral-600"
+        >
+          بعداً یادآوری کن
+        </button>
+        <button
+          type="button"
+          onClick={neverAgain}
+          className="w-full pb-0.5 text-center text-[11px] text-neutral-400 transition hover:text-neutral-600 hover:underline"
+        >
+          دیگر این پیشنهاد را نشان نده
+        </button>
       </DialogContent>
     </Dialog>
   );
