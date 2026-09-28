@@ -43,7 +43,6 @@ export const LoginForm = ({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       phone: "",
-      referralCode: "",
       ...defaultValues,
       referralCode: initialReferral,
     },

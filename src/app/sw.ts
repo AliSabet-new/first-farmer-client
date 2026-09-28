@@ -60,6 +60,7 @@ const skipAuthGated = (entry: RuntimeCaching): RuntimeCaching => ({
     if (isAuthGatedRequest(context)) return false;
     const { matcher } = entry;
     if (typeof matcher === "function") return matcher(context);
+    if (typeof matcher === "string") return context.url.href.includes(matcher);
     return matcher.test(context.url.href);
   },
 });

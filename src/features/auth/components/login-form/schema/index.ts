@@ -20,8 +20,7 @@ export const loginSchema = z.object({
   referralCode: z
     .string()
     .trim()
-    .optional()
-    .transform((v) => (v ? v.toUpperCase().replace(/[^A-Z0-9]/g, "") : ""))
+    .transform((value) => (value ? value.toUpperCase().replace(/[^A-Z0-9]/g, "") : ""))
     .pipe(
       z.union([
         z.literal(""),

@@ -4,7 +4,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
-import { formatCurrency } from "@/lib/format-currency";
 
 import type {
   ReferralInvitee,
@@ -66,15 +65,18 @@ export function buildInviteSmsBody(input: {
   shareUrl: string;
   bonusPerInvite: number;
 }) {
+  const amount = input.bonusPerInvite.toLocaleString("fa-IR");
   return [
-    "سلام! بیا تو اول کشاورز ثبت‌نام کن 🌱",
-    `با ثبت‌نام، تو و دوستت هر کدام ${formatCurrency(input.bonusPerInvite)} تومان اعتبار تبلیغات هدیه می‌گیرید.`,
+    "جات تو اول کشاورز خالیه! ✨",
     "",
-    `لینک دعوت:`,
+    "سلام، دعوتت می‌کنم به «اول کشاورز»، بازار تخصصی محصولات و خدمات کشاورزی بپیوندی.",
+    "",
+    `می‌تونی از خدمات متنوع «اول کشاورز» مثل بازار محصولات، تأمین‌کنندگان و خدمات کشاورزی استفاده کنی و با ثبت‌نام اولیه، تا سقف ${amount} تومان شارژ کیف پول هدیه می‌گیری.`,
+    "",
+    "🔗 نصب برنامه و ورود:",
     input.shareUrl,
     "",
-    `کد دعوت: ${input.code}`,
-    "(اگر لینک باز نشد، همین کد را موقع ورود وارد کن)",
+    `🔑 راستی، وقتی وارد شدی کد دعوت منو وارد کن: ${input.code}`,
   ].join("\n");
 }
 
