@@ -19,7 +19,6 @@ import {
 import {
   clearLegacyReferralPromoDismiss,
   dismissReferralPromoForever,
-  markReferralPromoSeenThisVisit,
   shouldShowReferralPromo,
 } from "@/features/referral/lib/open-referral-invite";
 
@@ -27,8 +26,8 @@ const OPEN_DELAY_MS = 650;
 const fa = (value: number) => value.toLocaleString("fa-IR");
 
 /**
- * Short home teaser for everyone. Opens once per browser tab.
- * The invite page itself stays protected and sends guests to sign-in.
+ * Home invite offer. Shown once on this device.
+ * Closing it, or opening the invite page from it, hides it for good.
  */
 export const ReferralInviteBanner = () => {
   const isAuthenticated = useIsAuthenticated();
@@ -48,25 +47,20 @@ export const ReferralInviteBanner = () => {
     if (data?.invitesCompleted) return;
 
     const timer = window.setTimeout(() => {
-      markReferralPromoSeenThisVisit();
       setOpen(true);
     }, OPEN_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [eligible, isAuthenticated, isLoading, data]);
 
-  const closeForVisit = () => {
+  const dismiss = () => {
+    dismissReferralPromoForever();
     setEligible(false);
     setOpen(false);
   };
 
   const goInvite = () => {
-    closeForVisit();
+    dismiss();
     navigateToProtectedRoute("/profile/invite");
-  };
-
-  const neverAgain = () => {
-    dismissReferralPromoForever();
-    closeForVisit();
   };
 
   if (data?.invitesCompleted) return null;
@@ -84,7 +78,7 @@ export const ReferralInviteBanner = () => {
           setOpen(true);
           return;
         }
-        closeForVisit();
+        dismiss();
       }}
     >
       <DialogContent
@@ -95,7 +89,7 @@ export const ReferralInviteBanner = () => {
         <button
           type="button"
           aria-label="بستن پنجره"
-          onClick={closeForVisit}
+          onClick={dismiss}
           className="absolute left-4 top-4 z-20 flex size-9 items-center justify-center rounded-full bg-neutral-100 text-neutral-500 transition-colors hover:bg-neutral-200 hover:text-neutral-800"
         >
           <svg
@@ -112,7 +106,6 @@ export const ReferralInviteBanner = () => {
             />
           </svg>
         </button>
-
         <div className="relative flex items-center justify-center pb-2 pt-3">
           <span className="absolute right-10 top-2 size-3 animate-pulse rounded-full bg-amber-400" />
           <span className="absolute left-12 top-8 size-2 rounded-full bg-rose-400" />
@@ -123,15 +116,11 @@ export const ReferralInviteBanner = () => {
           <span className="absolute left-1/3 top-6 text-xs text-emerald-400">
             ✦
           </span>
-
           <div className="relative flex items-center justify-center gap-3">
             <div className="flex size-12 -rotate-6 items-center justify-center rounded-2xl border border-amber-200 bg-amber-100 text-xl shadow-sm">
               👍
             </div>
             <div className="relative flex flex-col items-center">
-              {/* <span className="absolute -top-3.5 z-10 whitespace-nowrap rounded-full bg-rose-500 px-3 py-0.5 text-[11px] font-bold text-white shadow-sm">
-                هدیه دوطرفه
-              </span> */}
               <div className="flex size-24 flex-col items-center justify-center rounded-3xl border border-emerald-200/80 bg-gradient-to-b from-emerald-50 to-emerald-100/90 pt-2 shadow-inner">
                 <svg
                   className="size-12 drop-shadow-md"
@@ -167,9 +156,6 @@ export const ReferralInviteBanner = () => {
                   />
                   <circle cx="32" cy="16" r="3.5" fill="#D97706" />
                 </svg>
-                {/* <span className="mt-1 rounded-md border border-amber-300 bg-amber-100/90 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-800">
-                  ٪۱۰۰ رایگان
-                </span> */}
               </div>
             </div>
             <div className="flex size-12 rotate-6 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-100 text-xl shadow-sm">
@@ -177,7 +163,6 @@ export const ReferralInviteBanner = () => {
             </div>
           </div>
         </div>
-
         <DialogHeader className="mb-4 mt-2.5 space-y-0 text-center sm:text-center">
           <div className="mx-auto mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100 px-3 py-1">
             <span className="size-2 animate-pulse rounded-full bg-amber-400" />
@@ -193,28 +178,14 @@ export const ReferralInviteBanner = () => {
             و با اعتبار هدیه، آگهی و محصولاتتان را رایگان ارتقا دهید.
           </DialogDescription>
         </DialogHeader>
-
         <div className="mb-3.5 rounded-2xl border border-[#CDEEDF] bg-[#F0FBF6] p-3.5 text-center">
           <p className="mb-1 flex items-center justify-center gap-1.5 text-base font-bold text-emerald-800">
             <span aria-hidden>🎁</span>
             <span>تا {fa(giftCap)} تومان مجموع اعتبار هدیه</span>
           </p>
           <p className="my-1.5 flex items-center justify-center gap-1.5">
-            {/* <span className="text-3xl font-black tracking-tight text-emerald-700">
-              {fa(bonus * 2)}
-            </span>
-            <span className="text-xs font-extrabold text-emerald-800">
-              تومان به ازای هر دوست
-            </span> */}
           </p>
           <div className="mt-2 flex items-center justify-center gap-2 border-t border-[#CDEEDF] pt-2">
-            {/* <span className="rounded-xl border border-[#C3EAD7] bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800">
-              سهم شما: {fa(bonus)} ت
-            </span>
-            <span className="text-xs font-extrabold text-emerald-500">+</span>
-            <span className="rounded-xl border border-[#C3EAD7] bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800">
-              سهم دوست: {fa(bonus)} ت
-            </span> */}
           </div>
         </div>
 
@@ -240,15 +211,8 @@ export const ReferralInviteBanner = () => {
         </button>
         <button
           type="button"
-          onClick={closeForVisit}
-          className="mt-3 w-full py-1 text-center text-xs font-medium text-neutral-400 transition-colors hover:text-neutral-600"
-        >
-          بعداً یادآوری کن
-        </button>
-        <button
-          type="button"
-          onClick={neverAgain}
-          className="w-full pb-0.5 text-center text-[11px] text-neutral-400 transition hover:text-neutral-600 hover:underline"
+          onClick={dismiss}
+          className="mt-3 w-full pb-0.5 text-center text-[11px] text-neutral-400 transition hover:text-neutral-600 hover:underline"
         >
           دیگر این پیشنهاد را نشان نده
         </button>

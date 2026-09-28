@@ -1,0 +1,295 @@
+"use client";
+
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+import { DropZone } from "@/components/drop-zone";
+import { Image } from "@/components/app-image";
+import { PersianDateTimePicker } from "@/components/persian-datetime-picker/persian-datetime-picker.view";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { apiForm } from "@/lib/api-client";
+import { adminApi } from "@/features/admin/api/admin.api";
+import { resolveStorageUrl } from "@/features/profile/profile.utils";
+
+type PopupItem = {
+  id: string;
+  title?: string | null;
+  imagePath?: string | null;
+  linkUrl?: string | null;
+  sortOrder?: number;
+  isActive?: boolean;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  delaySeconds?: number;
+  visibleSeconds?: number;
+  maxShows?: number;
+};
+
+type PopupDraft = {
+  title: string;
+  linkUrl: string;
+  sortOrder: string;
+  delaySeconds: string;
+  visibleSeconds: string;
+  maxShows: string;
+  startsAt: string;
+  endsAt: string;
+};
+
+const emptyDraft = (): PopupDraft => ({
+  title: "",
+  linkUrl: "",
+  sortOrder: "0",
+  delaySeconds: "1",
+  visibleSeconds: "0",
+  maxShows: "1",
+  startsAt: "",
+  endsAt: "",
+});
+
+const toIso = (value?: string | null) => {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
+};
+
+const draftFromItem = (item: PopupItem): PopupDraft => ({
+  title: item.title ?? "",
+  linkUrl: item.linkUrl ?? "",
+  sortOrder: String(item.sortOrder ?? 0),
+  delaySeconds: String(item.delaySeconds ?? 1),
+  visibleSeconds: String(item.visibleSeconds ?? 0),
+  maxShows: String(item.maxShows ?? 1),
+  startsAt: toIso(item.startsAt),
+  endsAt: toIso(item.endsAt),
+});
+
+export const AdminLandingPopups = () => {
+  const queryClient = useQueryClient();
+  const [draft, setDraft] = useState<PopupDraft>(emptyDraft);
+  const [file, setFile] = useState<File | null>(null);
+  const [active, setActive] = useState(true);
+  const [edits, setEdits] = useState<Record<string, PopupDraft>>({});
+
+  const query = useQuery({
+    queryKey: ["admin", "platform-settings", "landing-popups"],
+    queryFn: async () => {
+      const response = await adminApi.get<{ value?: { items?: PopupItem[] } }>("platform-settings/landing-popups");
+      return response.data;
+    },
+  });
+
+  const items = Array.isArray(query.data?.value?.items) ? query.data.value.items : [];
+
+  const refresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["admin", "platform-settings", "landing-popups"] });
+    await queryClient.invalidateQueries({ queryKey: ["landing", "popups"] });
+  };
+
+  const createMutation = useMutation({
+    mutationFn: async () => {
+      if (!file) throw new Error("تصویر پاپ‌آپ الزامی است.");
+      const formData = new FormData();
+      formData.append("image", file);
+      if (draft.title.trim()) formData.append("title", draft.title.trim());
+      if (draft.linkUrl.trim()) formData.append("linkUrl", draft.linkUrl.trim());
+      formData.append("sortOrder", String(Number(draft.sortOrder) || 0));
+      formData.append("delaySeconds", String(Number(draft.delaySeconds) || 0));
+      formData.append("visibleSeconds", String(Number(draft.visibleSeconds) || 0));
+      formData.append("maxShows", String(Math.max(1, Number(draft.maxShows) || 1)));
+      formData.append("isActive", String(active));
+      if (draft.startsAt) formData.append("startsAt", draft.startsAt);
+      if (draft.endsAt) formData.append("endsAt", draft.endsAt);
+      return apiForm.post("/admin/platform-settings/landing-popups", { body: formData });
+    },
+    onSuccess: async () => {
+      toast.success("پاپ‌آپ صفحه اصلی اضافه شد.");
+      setFile(null);
+      setDraft(emptyDraft());
+      setActive(true);
+      await refresh();
+    },
+    onError: (error: Error) => toast.error(error.message || "افزودن پاپ‌آپ انجام نشد"),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ itemId, body }: { itemId: string; body: Record<string, unknown> }) =>
+      adminApi.patch(`platform-settings/landing-popups/${itemId}`, body),
+    onSuccess: async () => {
+      toast.success("پاپ‌آپ به‌روزرسانی شد.");
+      await refresh();
+    },
+    onError: (error: Error) => toast.error(error.message || "به‌روزرسانی پاپ‌آپ انجام نشد"),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (itemId: string) => adminApi.remove("platform-settings/landing-popups", itemId),
+    onSuccess: async () => {
+      toast.success("پاپ‌آپ و تصویر آن حذف شد.");
+      await refresh();
+    },
+  });
+
+  const editOf = (item: PopupItem) => edits[item.id] ?? draftFromItem(item);
+
+  return (
+    <div className="space-y-4 rounded-lg border p-4">
+      <div>
+        <h3 className="font-medium">پاپ‌آپ صفحه اصلی</h3>
+        <p className="text-sm text-muted-foreground">
+          تصویر، لینک مقصد، زمان شروع و پایان، تأخیر نمایش، مدت ماندن، و تعداد دفعات نمایش برای هر دستگاه.
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          برای پیشنهاد دعوت، لینک را `/profile/invite` بگذارید. اگر حداکثر نمایش ۱ باشد، بعد از یک بار دیدن دیگر نشان داده نمی‌شود.
+          مدت ماندن ۰ یعنی تا وقتی کاربر خودش ببندد.
+        </p>
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-[220px_1fr]">
+        <DropZone value={file} onChange={setFile} label="تصویر پاپ‌آپ" accept="image/*" previewHeight="h-40" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1">
+            <Label>عنوان</Label>
+            <Input value={draft.title} onChange={(event) => setDraft((prev) => ({ ...prev, title: event.target.value }))} placeholder="اختیاری" />
+          </div>
+          <div className="space-y-1">
+            <Label>لینک مقصد</Label>
+            <Input value={draft.linkUrl} onChange={(event) => setDraft((prev) => ({ ...prev, linkUrl: event.target.value }))} placeholder="/profile/invite" dir="ltr" />
+          </div>
+          <div className="space-y-1">
+            <Label>تأخیر نمایش (ثانیه)</Label>
+            <Input value={draft.delaySeconds} onChange={(event) => setDraft((prev) => ({ ...prev, delaySeconds: event.target.value }))} dir="ltr" />
+          </div>
+          <div className="space-y-1">
+            <Label>مدت ماندن (ثانیه)</Label>
+            <Input value={draft.visibleSeconds} onChange={(event) => setDraft((prev) => ({ ...prev, visibleSeconds: event.target.value }))} dir="ltr" />
+          </div>
+          <div className="space-y-1">
+            <Label>حداکثر دفعات برای هر کاربر</Label>
+            <Input value={draft.maxShows} onChange={(event) => setDraft((prev) => ({ ...prev, maxShows: event.target.value }))} dir="ltr" />
+          </div>
+          <div className="space-y-1">
+            <Label>ترتیب</Label>
+            <Input value={draft.sortOrder} onChange={(event) => setDraft((prev) => ({ ...prev, sortOrder: event.target.value }))} dir="ltr" />
+          </div>
+          <PersianDateTimePicker label="شروع نمایش" value={draft.startsAt || null} onChange={(iso) => setDraft((prev) => ({ ...prev, startsAt: iso }))} onClear={() => setDraft((prev) => ({ ...prev, startsAt: "" }))} />
+          <PersianDateTimePicker label="پایان نمایش" value={draft.endsAt || null} onChange={(iso) => setDraft((prev) => ({ ...prev, endsAt: iso }))} onClear={() => setDraft((prev) => ({ ...prev, endsAt: "" }))} />
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <Switch checked={active} onCheckedChange={setActive} />
+        <span className="text-sm">فعال باشد</span>
+        <Button type="button" onClick={() => createMutation.mutate()} disabled={createMutation.isPending || !file}>
+          افزودن پاپ‌آپ
+        </Button>
+      </div>
+
+      <div className="space-y-3">
+        {items.length === 0 ? (
+          <p className="text-sm text-muted-foreground">پاپ‌آپی ثبت نشده است.</p>
+        ) : (
+          items.map((item) => {
+            const edit = editOf(item);
+            const image = resolveStorageUrl(String(item.imagePath ?? "")) ?? "";
+            return (
+              <div key={item.id} className="space-y-3 rounded-lg border p-3">
+                <div className="flex flex-wrap gap-3">
+                  <div className="relative h-28 w-24 overflow-hidden rounded border">
+                    <Image src={image} alt={item.title || "popup"} fill unoptimized className="object-contain" />
+                  </div>
+                  <div className="grid min-w-64 flex-1 gap-2 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs">عنوان</Label>
+                      <Input value={edit.title} onChange={(event) => setEdits((prev) => ({ ...prev, [item.id]: { ...edit, title: event.target.value } }))} placeholder="عنوان" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">لینک مقصد</Label>
+                      <Input value={edit.linkUrl} onChange={(event) => setEdits((prev) => ({ ...prev, [item.id]: { ...edit, linkUrl: event.target.value } }))} placeholder="/profile/invite" dir="ltr" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">تأخیر نمایش (ثانیه)</Label>
+                      <Input value={edit.delaySeconds} onChange={(event) => setEdits((prev) => ({ ...prev, [item.id]: { ...edit, delaySeconds: event.target.value } }))} dir="ltr" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">مدت ماندن (ثانیه)</Label>
+                      <Input value={edit.visibleSeconds} onChange={(event) => setEdits((prev) => ({ ...prev, [item.id]: { ...edit, visibleSeconds: event.target.value } }))} dir="ltr" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">حداکثر دفعات</Label>
+                      <Input value={edit.maxShows} onChange={(event) => setEdits((prev) => ({ ...prev, [item.id]: { ...edit, maxShows: event.target.value } }))} dir="ltr" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">ترتیب</Label>
+                      <Input value={edit.sortOrder} onChange={(event) => setEdits((prev) => ({ ...prev, [item.id]: { ...edit, sortOrder: event.target.value } }))} dir="ltr" />
+                    </div>
+                  </div>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <PersianDateTimePicker
+                    label="شروع"
+                    value={edit.startsAt || null}
+                    onChange={(iso) => setEdits((prev) => ({ ...prev, [item.id]: { ...edit, startsAt: iso } }))}
+                    onClear={() => setEdits((prev) => ({ ...prev, [item.id]: { ...edit, startsAt: "" } }))}
+                  />
+                  <PersianDateTimePicker
+                    label="پایان"
+                    value={edit.endsAt || null}
+                    onChange={(iso) => setEdits((prev) => ({ ...prev, [item.id]: { ...edit, endsAt: iso } }))}
+                    onClear={() => setEdits((prev) => ({ ...prev, [item.id]: { ...edit, endsAt: "" } }))}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={updateMutation.isPending}
+                    onClick={() =>
+                      updateMutation.mutate({
+                        itemId: item.id,
+                        body: {
+                          title: edit.title.trim() || null,
+                          linkUrl: edit.linkUrl.trim() || null,
+                          sortOrder: Number(edit.sortOrder) || 0,
+                          delaySeconds: Number(edit.delaySeconds) || 0,
+                          visibleSeconds: Number(edit.visibleSeconds) || 0,
+                          maxShows: Math.max(1, Number(edit.maxShows) || 1),
+                          startsAt: edit.startsAt || null,
+                          endsAt: edit.endsAt || null,
+                        },
+                      })
+                    }
+                  >
+                    ذخیره
+                  </Button>
+                  <Switch
+                    checked={Boolean(item.isActive)}
+                    disabled={updateMutation.isPending}
+                    onCheckedChange={(next) => updateMutation.mutate({ itemId: item.id, body: { isActive: next } })}
+                  />
+                  <span className="text-sm">{item.isActive ? "فعال" : "غیرفعال"}</span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    disabled={deleteMutation.isPending}
+                    onClick={() => {
+                      if (!window.confirm("پاپ‌آپ و فایل تصویر حذف شود؟")) return;
+                      deleteMutation.mutate(item.id);
+                    }}
+                  >
+                    حذف
+                  </Button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+};

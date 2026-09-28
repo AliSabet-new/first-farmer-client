@@ -32,15 +32,14 @@ export type ReferralInviteesApiResponse = {
 };
 
 export const REFERRAL_STORAGE_KEY = "ff_referral_code";
-/** This browser tab / app session only. Survives refresh, clears when the tab or app is closed. */
-export const REFERRAL_PROMO_VISIT_KEY = "ff_referral_promo_visit";
 /** Permanent: never show home promo again on this device. */
 export const REFERRAL_PROMO_NEVER_KEY = "ff_referral_promo_never_v3";
-/** Legacy keys (incl. old session dismiss) — cleaned up on hydrate. */
+/** Legacy keys (incl. old once-per-visit dismiss) — cleaned up on hydrate. */
 export const REFERRAL_PROMO_LEGACY_KEYS = [
   "ff_referral_banner_dismissed",
   "ff_referral_promo_session",
   "ff_referral_promo_never",
   "ff_referral_promo_session_v2",
   "ff_referral_promo_never_v2",
+  "ff_referral_promo_visit",
 ] as const;

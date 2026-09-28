@@ -6,8 +6,9 @@ import dynamic from "next/dynamic";
 import { LandingTop } from "@/features/home/components/landing-top";
 import { LandingServices } from "@/features/home/components/landing-services";
 import { LandingLazySection } from "@/features/home/components/landing-lazy-section";
+import { LandingAbout } from "@/features/home/components/landing-about";
 import { LandingTrustSeals } from "@/features/home/components/landing-trust-seals";
-import { ReferralInviteBanner } from "@/features/referral/components/referral-invite-banner.view";
+import { LandingPopup } from "@/features/home/components/landing-popup";
 import { captureReferralFromSearch } from "@/features/referral/api/use-referral.api";
 import {
   LandingBannerShimmer,
@@ -93,7 +94,7 @@ export const LandingPageContent = () => {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-1 pt-14 pb-16">
-      <ReferralInviteBanner />
+      <LandingPopup />
       <LandingTop />
       <LandingBanner />
       <LandingServices />
@@ -126,6 +127,7 @@ export const LandingPageContent = () => {
       </LandingLazySection>
 
       {/* Desktop browser only — hidden in PWA / TWA / narrow viewports */}
+      <LandingAbout />
       <LandingTrustSeals />
     </main>
   );

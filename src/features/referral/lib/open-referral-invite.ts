@@ -3,7 +3,6 @@
 import {
   REFERRAL_PROMO_LEGACY_KEYS,
   REFERRAL_PROMO_NEVER_KEY,
-  REFERRAL_PROMO_VISIT_KEY,
 } from "@/features/referral/api/referral.types";
 
 export function isReferralPromoNeverHidden(): boolean {
@@ -24,7 +23,7 @@ export function dismissReferralPromoForever() {
   }
 }
 
-/** Drop old session/forever keys so a plain close never sticks. */
+/** Drop old dismiss keys so only the current permanent choice remains. */
 export function clearLegacyReferralPromoDismiss() {
   try {
     for (const key of REFERRAL_PROMO_LEGACY_KEYS) {
@@ -36,25 +35,7 @@ export function clearLegacyReferralPromoDismiss() {
   }
 }
 
-/** Already shown in this tab. Refresh keeps it; closing the tab or app clears it. */
-export function isReferralPromoSeenThisVisit(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.sessionStorage.getItem(REFERRAL_PROMO_VISIT_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-export function markReferralPromoSeenThisVisit() {
-  try {
-    window.sessionStorage.setItem(REFERRAL_PROMO_VISIT_KEY, "1");
-  } catch {
-    // ignore
-  }
-}
-
-/** Hidden for this tab session, or permanently if never-show was saved. */
+/** Hidden for good on this device after the offer is closed. */
 export function shouldShowReferralPromo(): boolean {
-  return !isReferralPromoNeverHidden() && !isReferralPromoSeenThisVisit();
+  return !isReferralPromoNeverHidden();
 }
