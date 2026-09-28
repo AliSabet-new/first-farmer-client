@@ -2,10 +2,7 @@ import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, setSuppressAuthRefresh } from "@/lib/api-client";
-import {
-  navigateAfterAuth,
-  normalizeServerRedirect,
-} from "@/lib/auth-navigation";
+import { navigateAfterAuth } from "@/lib/auth-navigation";
 import { prefetchProfile } from "@/features/profile/api/use-profile.api";
 import { useOtpSessionStore } from "@/store/otp-session.store";
 import { sanitizeReturnPath } from "@/lib/auth-intent.utils";
@@ -38,7 +35,7 @@ export const useVerify = () => {
         const redirectTarget =
           sanitizeReturnPath(data.data?.intent) ??
           authIntent ??
-          normalizeServerRedirect(data.data?.intent);
+          "/";
 
         navigateAfterAuth(redirectTarget);
       } else {
