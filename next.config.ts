@@ -79,6 +79,7 @@ const storageRemotePatterns = (() => {
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.1.2"],
+  serverExternalPackages: ["tailwindcss", "@tailwindcss/node", "lightningcss"],
 
   async rewrites() {
     return [

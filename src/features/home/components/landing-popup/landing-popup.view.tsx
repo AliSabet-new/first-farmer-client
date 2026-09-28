@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 
-import { useLandingPopups, type LandingPopup } from "@/features/home/components/landing-popup/api/use-landing-popups.api";
+import { useLandingPopups, type LandingPopup as LandingPopupItem } from "@/features/home/components/landing-popup/api/use-landing-popups.api";
+import { compilePopupCss } from "@/features/home/components/landing-popup/compile-popup-css";
+import { PopupHtml } from "@/features/home/components/landing-popup/popup-html.view";
 
 const STORAGE_KEY = "ff_landing_popup_shows_v1";
 
@@ -30,7 +32,7 @@ const recordShow = (id: string) => {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(counts));
 };
 
-const pickPopup = (items: LandingPopup[]) => {
+const pickPopup = (items: LandingPopupItem[]) => {
   const counts = readCounts();
   return (
     [...items]
@@ -40,17 +42,19 @@ const pickPopup = (items: LandingPopup[]) => {
 };
 
 const openLink = (href: string) => {
-  if (/^https?:\/\//i.test(href)) {
+  if (/^(https?:|mailto:|tel:)/i.test(href)) {
     window.location.assign(href);
     return;
   }
+  if (href.startsWith("#")) return;
   navigateToProtectedRoute(href);
 };
 
 export const LandingPopup = () => {
   const { data: items = [] } = useLandingPopups();
-  const [popup, setPopup] = useState<LandingPopup | null>(null);
+  const [popup, setPopup] = useState<LandingPopupItem | null>(null);
   const [open, setOpen] = useState(false);
+  const [htmlCss, setHtmlCss] = useState("");
   const recordedRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -74,6 +78,22 @@ export const LandingPopup = () => {
   }, [popup]);
 
   useEffect(() => {
+    setHtmlCss(popup?.htmlCss ?? "");
+    if (!popup?.html || popup.htmlCss) return;
+
+    let cancelled = false;
+    compilePopupCss(popup.html)
+      .then((css) => {
+        if (!cancelled) setHtmlCss(css);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [popup]);
+
+  useEffect(() => {
     if (!open || !popup || popup.visibleSeconds <= 0) return;
     const timer = window.setTimeout(() => setOpen(false), popup.visibleSeconds * 1000);
     return () => window.clearTimeout(timer);
@@ -89,13 +109,39 @@ export const LandingPopup = () => {
       >
         <DialogTitle className="sr-only">{popup.title}</DialogTitle>
         <DialogDescription className="sr-only">پیشنهاد صفحه اصلی</DialogDescription>
-        {popup.linkUrl ? (
-          <button type="button" className="block w-full" onClick={() => openLink(popup.linkUrl!)}>
-            <img src={popup.imageUrl} alt={popup.title} className="max-h-[78dvh] w-full rounded-2xl object-contain" />
-          </button>
-        ) : (
-          <img src={popup.imageUrl} alt={popup.title} className="max-h-[78dvh] w-full rounded-2xl object-contain" />
-        )}
+        <div className="flex flex-col gap-2">
+          {popup.imageUrl ? (
+            popup.linkUrl && !popup.html ? (
+              <button type="button" className="block w-full" onClick={() => openLink(popup.linkUrl!)}>
+                <img src={popup.imageUrl} alt={popup.title} className="max-h-[78dvh] w-full rounded-2xl object-contain" />
+              </button>
+            ) : (
+              <img
+                src={popup.imageUrl}
+                alt={popup.title}
+                className={popup.html ? "max-h-[40dvh] w-full rounded-2xl object-contain" : "max-h-[78dvh] w-full rounded-2xl object-contain"}
+              />
+            )
+          ) : null}
+          {popup.html ? (
+            <div
+              onClick={(event) => {
+                const anchor = (event.target as HTMLElement).closest("a");
+                if (anchor) {
+                  const href = anchor.getAttribute("href");
+                  if (!href || href.startsWith("#")) return;
+                  event.preventDefault();
+                  openLink(href);
+                  return;
+                }
+                if ((event.target as HTMLElement).closest("button")) return;
+                if (popup.linkUrl) openLink(popup.linkUrl);
+              }}
+            >
+              <PopupHtml html={popup.html} css={htmlCss} />
+            </div>
+          ) : null}
+        </div>
       </DialogContent>
     </Dialog>
   );

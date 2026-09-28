@@ -11,14 +11,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { apiForm } from "@/lib/api-client";
 import { adminApi } from "@/features/admin/api/admin.api";
+import { compilePopupCss } from "@/features/home/components/landing-popup/compile-popup-css";
+import { PopupHtmlPreview } from "@/features/home/components/landing-popup/popup-html.view";
+import { sanitizePopupHtml } from "@/features/home/components/landing-popup/sanitize-popup-html";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 
 type PopupItem = {
   id: string;
   title?: string | null;
   imagePath?: string | null;
+  html?: string | null;
+  htmlCss?: string | null;
   linkUrl?: string | null;
   sortOrder?: number;
   isActive?: boolean;
@@ -31,6 +37,7 @@ type PopupItem = {
 
 type PopupDraft = {
   title: string;
+  html: string;
   linkUrl: string;
   sortOrder: string;
   delaySeconds: string;
@@ -42,6 +49,7 @@ type PopupDraft = {
 
 const emptyDraft = (): PopupDraft => ({
   title: "",
+  html: "",
   linkUrl: "",
   sortOrder: "0",
   delaySeconds: "1",
@@ -59,6 +67,7 @@ const toIso = (value?: string | null) => {
 
 const draftFromItem = (item: PopupItem): PopupDraft => ({
   title: item.title ?? "",
+  html: item.html ?? "",
   linkUrl: item.linkUrl ?? "",
   sortOrder: String(item.sortOrder ?? 0),
   delaySeconds: String(item.delaySeconds ?? 1),
@@ -92,9 +101,14 @@ export const AdminLandingPopups = () => {
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      if (!file) throw new Error("تصویر پاپ‌آپ الزامی است.");
+      const markup = await markupPayload(draft.html);
+      if (!file && !markup.html) throw new Error("تصویر یا HTML پاپ‌آپ الزامی است.");
       const formData = new FormData();
-      formData.append("image", file);
+      if (file) formData.append("image", file);
+      if (markup.html) {
+        formData.append("html", markup.html);
+        formData.append("htmlCss", markup.htmlCss ?? "");
+      }
       if (draft.title.trim()) formData.append("title", draft.title.trim());
       if (draft.linkUrl.trim()) formData.append("linkUrl", draft.linkUrl.trim());
       formData.append("sortOrder", String(Number(draft.sortOrder) || 0));
@@ -136,12 +150,19 @@ export const AdminLandingPopups = () => {
 
   const editOf = (item: PopupItem) => edits[item.id] ?? draftFromItem(item);
 
+const markupPayload = async (html: string) => {
+  const safe = sanitizePopupHtml(html);
+  if (!safe) return { html: null, htmlCss: null };
+  return { html: safe, htmlCss: await compilePopupCss(safe) };
+};
+
   return (
     <div className="space-y-4 rounded-lg border p-4">
       <div>
         <h3 className="font-medium">پاپ‌آپ صفحه اصلی</h3>
         <p className="text-sm text-muted-foreground">
-          تصویر، لینک مقصد، زمان شروع و پایان، تأخیر نمایش، مدت ماندن، و تعداد دفعات نمایش برای هر دستگاه.
+          تصویر یا HTML، لینک مقصد، زمان شروع و پایان، تأخیر نمایش، مدت ماندن، و تعداد دفعات نمایش برای هر دستگاه.
+          کلاس‌های Tailwind مثل bg-primary و text-white داخل HTML کار می‌کنند.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           برای پیشنهاد دعوت، لینک را `/profile/invite` بگذارید. اگر حداکثر نمایش ۱ باشد، بعد از یک بار دیدن دیگر نشان داده نمی‌شود.
@@ -181,10 +202,25 @@ export const AdminLandingPopups = () => {
         </div>
       </div>
 
+      <div className="space-y-2">
+        <Label>HTML</Label>
+        <Textarea
+          value={draft.html}
+          onChange={(event) => setDraft((prev) => ({ ...prev, html: event.target.value }))}
+          dir="ltr"
+          className="min-h-28 font-mono text-xs"
+          placeholder={'<div class="rounded-2xl bg-primary p-6 text-center text-white">\n  <p class="text-lg font-bold">هدیه دعوت</p>\n</div>'}
+        />
+        <p className="text-[11px] text-muted-foreground">
+          اسکریپت اجرا نمی‌شود. برای دعوت، لینک را `/profile/invite` بگذارید یا خودتان یک تگ a بسازید.
+        </p>
+        <PopupHtmlPreview html={draft.html} />
+      </div>
+
       <div className="flex items-center gap-3">
         <Switch checked={active} onCheckedChange={setActive} />
         <span className="text-sm">فعال باشد</span>
-        <Button type="button" onClick={() => createMutation.mutate()} disabled={createMutation.isPending || !file}>
+        <Button type="button" onClick={() => createMutation.mutate()} disabled={createMutation.isPending || (!file && !draft.html.trim())}>
           افزودن پاپ‌آپ
         </Button>
       </div>
@@ -199,9 +235,11 @@ export const AdminLandingPopups = () => {
             return (
               <div key={item.id} className="space-y-3 rounded-lg border p-3">
                 <div className="flex flex-wrap gap-3">
-                  <div className="relative h-28 w-24 overflow-hidden rounded border">
-                    <Image src={image} alt={item.title || "popup"} fill unoptimized className="object-contain" />
-                  </div>
+                  {image ? (
+                    <div className="relative h-28 w-24 overflow-hidden rounded border">
+                      <Image src={image} alt={item.title || "popup"} fill unoptimized className="object-contain" />
+                    </div>
+                  ) : null}
                   <div className="grid min-w-64 flex-1 gap-2 sm:grid-cols-2">
                     <div className="space-y-1">
                       <Label className="text-xs">عنوان</Label>
@@ -243,16 +281,40 @@ export const AdminLandingPopups = () => {
                     onClear={() => setEdits((prev) => ({ ...prev, [item.id]: { ...edit, endsAt: "" } }))}
                   />
                 </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">HTML</Label>
+                  <Textarea
+                    value={edit.html}
+                    onChange={(event) => setEdits((prev) => ({ ...prev, [item.id]: { ...edit, html: event.target.value } }))}
+                    dir="ltr"
+                    className="min-h-24 font-mono text-xs"
+                    placeholder="<div class=&quot;bg-primary p-4 text-white&quot;>متن</div>"
+                  />
+                  <PopupHtmlPreview html={edit.html} css={item.htmlCss ?? ""} />
+                </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     size="sm"
                     disabled={updateMutation.isPending}
-                    onClick={() =>
+                    onClick={async () => {
+                      if (!item.imagePath && !edit.html.trim()) {
+                        toast.error("تصویر یا HTML پاپ‌آپ الزامی است.");
+                        return;
+                      }
+                      let markup: { html: string | null; htmlCss: string | null };
+                      try {
+                        markup = await markupPayload(edit.html);
+                      } catch (error) {
+                        toast.error(error instanceof Error ? error.message : "ساخت استایل انجام نشد");
+                        return;
+                      }
                       updateMutation.mutate({
                         itemId: item.id,
                         body: {
                           title: edit.title.trim() || null,
+                          html: markup.html,
+                          htmlCss: markup.htmlCss,
                           linkUrl: edit.linkUrl.trim() || null,
                           sortOrder: Number(edit.sortOrder) || 0,
                           delaySeconds: Number(edit.delaySeconds) || 0,
@@ -261,8 +323,8 @@ export const AdminLandingPopups = () => {
                           startsAt: edit.startsAt || null,
                           endsAt: edit.endsAt || null,
                         },
-                      })
-                    }
+                      });
+                    }}
                   >
                     ذخیره
                   </Button>
