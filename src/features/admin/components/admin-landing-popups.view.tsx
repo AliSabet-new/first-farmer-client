@@ -33,6 +33,7 @@ type PopupItem = {
   delaySeconds?: number;
   visibleSeconds?: number;
   maxShows?: number;
+  audience?: "public" | "authenticated" | null;
 };
 
 type PopupDraft = {
@@ -45,6 +46,7 @@ type PopupDraft = {
   maxShows: string;
   startsAt: string;
   endsAt: string;
+  audience: "public" | "authenticated";
 };
 
 const emptyDraft = (): PopupDraft => ({
@@ -57,6 +59,7 @@ const emptyDraft = (): PopupDraft => ({
   maxShows: "1",
   startsAt: "",
   endsAt: "",
+  audience: "public",
 });
 
 const toIso = (value?: string | null) => {
@@ -75,6 +78,7 @@ const draftFromItem = (item: PopupItem): PopupDraft => ({
   maxShows: String(item.maxShows ?? 1),
   startsAt: toIso(item.startsAt),
   endsAt: toIso(item.endsAt),
+  audience: item.audience === "authenticated" ? "authenticated" : "public",
 });
 
 export const AdminLandingPopups = () => {
@@ -116,6 +120,7 @@ export const AdminLandingPopups = () => {
       formData.append("visibleSeconds", String(Number(draft.visibleSeconds) || 0));
       formData.append("maxShows", String(Math.max(1, Number(draft.maxShows) || 1)));
       formData.append("isActive", String(active));
+      formData.append("audience", draft.audience);
       if (draft.startsAt) formData.append("startsAt", draft.startsAt);
       if (draft.endsAt) formData.append("endsAt", draft.endsAt);
       return apiForm.post("/admin/platform-settings/landing-popups", { body: formData });
@@ -162,7 +167,7 @@ const markupPayload = async (html: string) => {
         <h3 className="font-medium">پاپ‌آپ صفحه اصلی</h3>
         <p className="text-sm text-muted-foreground">
           تصویر یا HTML، لینک مقصد، زمان شروع و پایان، تأخیر نمایش، مدت ماندن، و تعداد دفعات نمایش برای هر دستگاه.
-          کلاس‌های Tailwind مثل bg-primary و text-white داخل HTML کار می‌کنند.
+          کلاس‌های Tailwind مثل bg-primary و text-white داخل HTML کار می‌کنند. مخاطب می‌تواند همه کاربران یا فقط کاربران واردشده باشد.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           برای پیشنهاد دعوت، لینک را `/profile/invite` بگذارید. اگر حداکثر نمایش ۱ باشد، بعد از یک بار دیدن دیگر نشان داده نمی‌شود.
@@ -196,6 +201,22 @@ const markupPayload = async (html: string) => {
           <div className="space-y-1">
             <Label>ترتیب</Label>
             <Input value={draft.sortOrder} onChange={(event) => setDraft((prev) => ({ ...prev, sortOrder: event.target.value }))} dir="ltr" />
+          </div>
+          <div className="space-y-1">
+            <Label>مخاطب</Label>
+            <select
+              value={draft.audience}
+              onChange={(event) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  audience: event.target.value === "authenticated" ? "authenticated" : "public",
+                }))
+              }
+              className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+            >
+              <option value="public">همه کاربران</option>
+              <option value="authenticated">فقط کاربران واردشده</option>
+            </select>
           </div>
           <PersianDateTimePicker label="شروع نمایش" value={draft.startsAt || null} onChange={(iso) => setDraft((prev) => ({ ...prev, startsAt: iso }))} onClear={() => setDraft((prev) => ({ ...prev, startsAt: "" }))} />
           <PersianDateTimePicker label="پایان نمایش" value={draft.endsAt || null} onChange={(iso) => setDraft((prev) => ({ ...prev, endsAt: iso }))} onClear={() => setDraft((prev) => ({ ...prev, endsAt: "" }))} />
@@ -265,6 +286,25 @@ const markupPayload = async (html: string) => {
                       <Label className="text-xs">ترتیب</Label>
                       <Input value={edit.sortOrder} onChange={(event) => setEdits((prev) => ({ ...prev, [item.id]: { ...edit, sortOrder: event.target.value } }))} dir="ltr" />
                     </div>
+                    <div className="space-y-1 sm:col-span-2">
+                      <Label className="text-xs">مخاطب</Label>
+                      <select
+                        value={edit.audience}
+                        onChange={(event) =>
+                          setEdits((prev) => ({
+                            ...prev,
+                            [item.id]: {
+                              ...edit,
+                              audience: event.target.value === "authenticated" ? "authenticated" : "public",
+                            },
+                          }))
+                        }
+                        className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+                      >
+                        <option value="public">همه کاربران</option>
+                        <option value="authenticated">فقط کاربران واردشده</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -320,6 +360,7 @@ const markupPayload = async (html: string) => {
                           delaySeconds: Number(edit.delaySeconds) || 0,
                           visibleSeconds: Number(edit.visibleSeconds) || 0,
                           maxShows: Math.max(1, Number(edit.maxShows) || 1),
+                          audience: edit.audience,
                           startsAt: edit.startsAt || null,
                           endsAt: edit.endsAt || null,
                         },

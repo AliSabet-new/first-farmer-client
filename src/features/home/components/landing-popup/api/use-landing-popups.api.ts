@@ -14,6 +14,7 @@ export type LandingPopup = {
   visibleSeconds: number;
   maxShows: number;
   sortOrder: number;
+  audience: "public" | "authenticated";
 };
 
 type LandingPopupApiItem = {
@@ -27,6 +28,7 @@ type LandingPopupApiItem = {
   visibleSeconds?: number;
   maxShows?: number;
   sortOrder?: number;
+  audience?: string | null;
 };
 
 const resolveImageUrl = (value?: string | null): string | null => {
@@ -68,6 +70,7 @@ export const useLandingPopups = () => {
           visibleSeconds: clamp(Number(item.visibleSeconds), 0, 300, 0),
           maxShows: clamp(Number(item.maxShows), 1, 100, 1),
           sortOrder: Number(item.sortOrder) || 0,
+          audience: item.audience === "authenticated" ? "authenticated" : "public",
         });
 
         return items;

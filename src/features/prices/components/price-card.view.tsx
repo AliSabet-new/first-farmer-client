@@ -141,11 +141,11 @@ export const PriceCard = ({ item, isExpired = false }: PriceCardProps) => {
         <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs">
           <div className="mb-2 flex items-center justify-between font-semibold">
             <span>حداقل قیمت میدان:</span>
-            <span className="font-bold text-newreezGreen">{formatPriceAmount(item.minPrice)}</span>
+            <span className="font-bold text-black">{formatPriceAmount(item.minPrice)}</span>
           </div>
           <div className="flex items-center justify-between font-semibold">
             <span>حداکثر قیمت میدان:</span>
-            <span className="font-bold text-newreezGreen">{formatPriceAmount(item.maxPrice)}</span>
+            <span className="font-bold text-black">{formatPriceAmount(item.maxPrice)}</span>
           </div>
         </div>
       </div>

@@ -47,8 +47,8 @@ export const DownloadInstallGuide = () => {
               className={cn(
                 "rounded-full px-4 py-1.5 text-[12px] font-bold transition",
                 active
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted/60 text-muted-foreground hover:text-foreground",
+                  ? "bg-gray-600 text-white"
+                  : "bg-gray-100 text-gray-500 hover:text-gray-800",
               )}
             >
               {tab.label}
@@ -60,7 +60,7 @@ export const DownloadInstallGuide = () => {
       <ol className="space-y-3 pt-1">
         {steps.map((step, index) => (
           <li key={step} className="flex items-start gap-3 text-[12px] leading-6">
-            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary tabular-nums">
+            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-gray-200 text-[10px] font-bold text-gray-700 tabular-nums">
               {index + 1}
             </span>
             <span className="min-w-0 flex-1 text-foreground">{step}</span>

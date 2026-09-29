@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 
 import { useLandingPopups, type LandingPopup as LandingPopupItem } from "@/features/home/components/landing-popup/api/use-landing-popups.api";
@@ -32,12 +33,15 @@ const recordShow = (id: string) => {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(counts));
 };
 
-const pickPopup = (items: LandingPopupItem[]) => {
+const pickPopup = (items: LandingPopupItem[], isAuthenticated: boolean) => {
   const counts = readCounts();
   return (
     [...items]
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))
-      .find((item) => (counts[item.id] ?? 0) < item.maxShows) ?? null
+      .find((item) => {
+        if (item.audience === "authenticated" && !isAuthenticated) return false;
+        return (counts[item.id] ?? 0) < item.maxShows;
+      }) ?? null
   );
 };
 
@@ -51,6 +55,7 @@ const openLink = (href: string) => {
 };
 
 export const LandingPopup = () => {
+  const isAuthenticated = useIsAuthenticated();
   const { data: items = [] } = useLandingPopups();
   const [popup, setPopup] = useState<LandingPopupItem | null>(null);
   const [open, setOpen] = useState(false);
@@ -58,11 +63,14 @@ export const LandingPopup = () => {
   const recordedRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const next = pickPopup(items);
-    setPopup(next);
+    const next = pickPopup(items, isAuthenticated);
+    setPopup((current) => (current?.id === next?.id ? current : next));
+  }, [items, isAuthenticated]);
+
+  useEffect(() => {
     setOpen(false);
     recordedRef.current = null;
-  }, [items]);
+  }, [popup?.id]);
 
   useEffect(() => {
     if (!popup) return;
