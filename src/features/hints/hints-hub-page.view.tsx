@@ -13,8 +13,8 @@ export const HintsHubPageView = () => {
       contentClassName="space-y-5 px-3 py-4"
     >
       <p className="px-1 text-sm font-medium leading-7 text-muted-foreground">
-        در این بخش می‌توانید راهنمای ثبت، جستجو، مدیریت و ویرایش محصول و آگهی را
-        ببینید.
+        در این بخش می‌توانید راهنمای ثبت محصول و آگهی، عضویت تأمین‌کننده و خدمات‌دهنده،
+        درخواست تأمین و خدمت، و استعلام قیمت را ببینید.
       </p>
 
       <div className="flex flex-col gap-2">
