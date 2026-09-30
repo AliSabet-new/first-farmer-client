@@ -1,8 +1,11 @@
 import "server-only";
 
-import { compile } from "@tailwindcss/node";
+import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
+import { compile } from "tailwindcss";
+
+const require = createRequire(path.join(process.cwd(), "package.json"));
 
 const POPUP_SCOPE = ".landing-popup-html";
 
@@ -29,6 +32,18 @@ function themeBlock() {
   return "";
 }
 
+async function loadStylesheet(id: string, base: string) {
+  const resolved = id.startsWith(".")
+    ? path.resolve(base, id)
+    : require.resolve(id, { paths: [base, process.cwd()] });
+
+  return {
+    path: resolved,
+    base: path.dirname(resolved),
+    content: fs.readFileSync(resolved, "utf8"),
+  };
+}
+
 function getCompiler() {
   if (!compilerPromise) {
     const base = path.join(process.cwd(), "src/app");
@@ -39,7 +54,7 @@ ${themeBlock()}
 `;
     compilerPromise = compile(input, {
       base,
-      onDependency() {},
+      loadStylesheet,
     });
   }
 

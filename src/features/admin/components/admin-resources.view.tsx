@@ -65,6 +65,7 @@ import {
   VIDEO_STATUS_OPTIONS,
 } from "@/features/admin/components/admin-form-fields.view";
 import { AdminLandingPopups } from "@/features/admin/components/admin-landing-popups.view";
+import { AdminMediaUpload } from "@/features/admin/components/admin-media-upload.view";
 import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
 import { AdminRowActions } from "@/features/admin/components/admin-row-actions";
 import { AdminResourceView } from "@/features/admin/components/admin-resource.view";
@@ -978,6 +979,8 @@ export const AdminPlatformSettingsPage = () => {
           )}
         </div>
       </div>
+
+      <AdminMediaUpload />
 
       <AdminLandingPopups />
     </section>

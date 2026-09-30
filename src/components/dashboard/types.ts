@@ -23,7 +23,10 @@ export type IconName =
   | "Shield"
   | "Search"
   | "Wrench"
-  | "ClipboardList";
+  | "ClipboardList"
+  | "Wallet"
+  | "Receipt"
+  | "Lock";
 
 export interface MenuItem {
   title: string;

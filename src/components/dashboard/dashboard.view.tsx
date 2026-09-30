@@ -28,6 +28,9 @@ import {
   Shield,
   Wrench,
   ClipboardList,
+  Wallet,
+  Receipt,
+  Lock,
   type LucideIcon,
 } from "lucide-react";
 
@@ -72,6 +75,9 @@ const iconMap: Record<IconName, LucideIcon> = {
   Shield,
   Wrench,
   ClipboardList,
+  Wallet,
+  Receipt,
+  Lock,
 };
 
 function Icon({ name, className }: { name: IconName; className?: string }) {

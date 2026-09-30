@@ -45,3 +45,8 @@ export { AdminPromotionsPage } from "@/features/admin/components/admin-promotion
 export { AdminPromotionFeesPage } from "@/features/admin/components/admin-promotion-fees-page.view";
 export { AdminPromotionStyleBadgesPage } from "@/features/admin/components/admin-promotion-style-badges-page.view";
 export { AdminSearchSuggestionsPage } from "@/features/admin/components/admin-search-suggestions-page.view";
+export { AdminBillingOverviewPage } from "@/features/admin/billing/components/admin-billing-overview.view";
+export { AdminBillingPaymentsPage } from "@/features/admin/billing/components/admin-billing-payments.view";
+export { AdminBillingTransactionsPage } from "@/features/admin/billing/components/admin-billing-transactions.view";
+export { AdminBillingHoldsPage } from "@/features/admin/billing/components/admin-billing-holds.view";
+export { AdminBillingInvoicesPage } from "@/features/admin/billing/components/admin-billing-invoices.view";

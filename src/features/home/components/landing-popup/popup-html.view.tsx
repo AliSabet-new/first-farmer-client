@@ -16,7 +16,7 @@ export const PopupHtml = ({ html, css }: { html: string; css: string }) => {
   if (!safeHtml) return null;
 
   return (
-    <div className="landing-popup-html max-h-[78dvh] overflow-auto rounded-2xl bg-background text-foreground" dir="rtl">
+    <div className="landing-popup-html max-h-[83dvh] overflow-y-auto rounded-2xl bg-background text-foreground [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden" dir="rtl">
       {css ? <style>{css}</style> : null}
       <div dangerouslySetInnerHTML={{ __html: safeHtml }} />
     </div>

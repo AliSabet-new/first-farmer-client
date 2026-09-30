@@ -125,6 +125,16 @@ export const adminSidebarConfig: AppSidebarProps = {
       ],
     },
     {
+      label: "مالی و حسابداری",
+      items: [
+        { title: "داشبورد مالی", url: "/admin/billing", icon: "Wallet" },
+        { title: "پرداخت‌های درگاه", url: "/admin/billing/payments", icon: "Receipt" },
+        { title: "دفتر کل کیف پول", url: "/admin/billing/transactions", icon: "Wallet" },
+        { title: "وجوه بلوکه", url: "/admin/billing/holds", icon: "Lock" },
+        { title: "صورتحساب‌ها", url: "/admin/billing/invoices", icon: "Receipt" },
+      ],
+    },
+    {
       label: "تنظیمات",
       items: [
         {
