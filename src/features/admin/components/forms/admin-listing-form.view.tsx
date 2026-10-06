@@ -231,6 +231,7 @@ export const AdminListingForm = ({
       PRE_SALE_DAYS_DEFAULT,
   );
   const [publishedAt, setPublishedAt] = useState(toIsoStringOrEmpty(record?.publishedAt));
+  const [expiresAt, setExpiresAt] = useState(toIsoStringOrEmpty(record?.expiresAt));
   const [attributes, setAttributes] = useState<Record<string, unknown>>(
     record?.attributes && typeof record.attributes === "object"
       ? (record.attributes as Record<string, unknown>)
@@ -317,6 +318,7 @@ export const AdminListingForm = ({
       Number((record as { preSaleDays?: number | null }).preSaleDays) || PRE_SALE_DAYS_DEFAULT,
     );
     setPublishedAt(toIsoStringOrEmpty(record.publishedAt));
+    setExpiresAt(toIsoStringOrEmpty(record.expiresAt));
     setAttributes(
       record.attributes && typeof record.attributes === "object"
         ? (record.attributes as Record<string, unknown>)
@@ -552,6 +554,10 @@ export const AdminListingForm = ({
         toast.error("وقتی قیمت توافقی نیست، قیمت باید بیشتر از صفر باشد");
         return;
       }
+      if (!expiresAt) {
+        toast.error(kind === "classified" ? "زمان انقضای این آگهی را وارد کنید" : "زمان انقضای این محصول را وارد کنید");
+        return;
+      }
       const contactPhone = resolveFormContactPhone(phone, ownerPhone, record);
       const body: Record<string, unknown> = {
         title: title.trim(),
@@ -599,6 +605,7 @@ export const AdminListingForm = ({
       }
       if (videoPublicId.trim()) body.videoPublicId = videoPublicId.trim();
       if (publishedAt) body.publishedAt = publishedAt;
+      body.expiresAt = expiresAt || null;
       onSave(body, mediaFiles);
       return;
     }
@@ -612,6 +619,10 @@ export const AdminListingForm = ({
 
     if (!isNegotiable && !(Number(price) > 0)) {
       toast.error("وقتی قیمت توافقی نیست، قیمت باید بیشتر از صفر باشد");
+      return;
+    }
+    if (!expiresAt) {
+      toast.error(kind === "classified" ? "زمان انقضای این آگهی را وارد کنید" : "زمان انقضای این محصول را وارد کنید");
       return;
     }
 
@@ -629,6 +640,7 @@ export const AdminListingForm = ({
       isNegotiable,
       isExchangeable,
       publishedAt: publishedAt || undefined,
+      expiresAt: expiresAt || null,
       attributes: Object.keys(attributes).length ? attributes : undefined,
       contactPhone:
         kind === "classified" ? resolveFormContactPhone(phone, ownerPhone, record) : undefined,
@@ -833,6 +845,19 @@ export const AdminListingForm = ({
               />
               <p className="text-xs text-muted-foreground">
                 خالی = انتشار فوری. با زمان آینده، آگهی/محصول تا آن لحظه در سایت دیده نمی‌شود.
+              </p>
+            </div>
+            <div className={`space-y-1 ${formLocked ? "pointer-events-none opacity-50" : ""}`}>
+              <PersianDateTimePicker
+                label={kind === "classified" ? "زمان انقضای این آگهی *" : "زمان انقضای این محصول *"}
+                value={expiresAt || null}
+                onChange={setExpiresAt}
+                onClear={() => setExpiresAt("")}
+                disabled={formLocked}
+                minuteStep={1}
+              />
+              <p className="text-xs text-muted-foreground">
+                فقط برای همین مورد است. هر آگهی و هر محصول زمان جدا دارد. بعد از این زمان نشان قرمز «منقضی» می‌آید.
               </p>
             </div>
             <AdminTextField
@@ -1435,6 +1460,18 @@ export const AdminListingForm = ({
             />
             <p className="text-xs text-muted-foreground">
               با زمان آینده، حتی پس از تأیید تا آن لحظه در سایت دیده نمی‌شود.
+            </p>
+          </div>
+          <div className="space-y-1">
+            <PersianDateTimePicker
+              label={kind === "classified" ? "زمان انقضای این آگهی *" : "زمان انقضای این محصول *"}
+              value={expiresAt || null}
+              onChange={setExpiresAt}
+              onClear={() => setExpiresAt("")}
+              minuteStep={1}
+            />
+            <p className="text-xs text-muted-foreground">
+              فقط برای همین مورد است. هر آگهی و هر محصول زمان جدا دارد. بعد از این زمان نشان قرمز «منقضی» می‌آید.
             </p>
           </div>
           <AdminSelectField
