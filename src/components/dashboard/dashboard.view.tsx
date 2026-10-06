@@ -31,6 +31,7 @@ import {
   Wallet,
   Receipt,
   Lock,
+  Ban,
   type LucideIcon,
 } from "lucide-react";
 
@@ -78,6 +79,7 @@ const iconMap: Record<IconName, LucideIcon> = {
   Wallet,
   Receipt,
   Lock,
+  Ban,
 };
 
 function Icon({ name, className }: { name: IconName; className?: string }) {

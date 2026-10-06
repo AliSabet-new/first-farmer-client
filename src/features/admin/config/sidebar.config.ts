@@ -15,6 +15,7 @@ export const adminSidebarConfig: AppSidebarProps = {
         { title: "داشبورد", url: "/admin", icon: "LayoutDashboard" },
         { title: "گزارش کاربران و ثبت‌ها", url: "/admin/crm", icon: "BarChart3" },
         { title: "کاربران", url: "/admin/users", icon: "Users" },
+        { title: "شماره‌های ممنوع", url: "/admin/blocked-phones", icon: "Ban" },
       ],
     },
     {

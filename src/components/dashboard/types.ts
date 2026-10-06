@@ -26,7 +26,8 @@ export type IconName =
   | "ClipboardList"
   | "Wallet"
   | "Receipt"
-  | "Lock";
+  | "Lock"
+  | "Ban";
 
 export interface MenuItem {
   title: string;

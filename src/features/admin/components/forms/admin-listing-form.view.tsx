@@ -442,11 +442,11 @@ export const AdminListingForm = ({
       if (items.length > 0) {
         toast.success(`${items.length.toLocaleString("fa-IR")} ${listingLabel} یافت شد`);
       }
-    } catch {
+    } catch (error) {
       setPhoneSearchItems([]);
       setPhoneSearchUser(null);
       setIsPhoneSearched(false);
-      toast.error("خطا در جستجوی شماره تلفن");
+      toast.error(error instanceof Error ? error.message : "خطا در جستجوی شماره تلفن");
     } finally {
       setPhoneSearchLoading(false);
     }
