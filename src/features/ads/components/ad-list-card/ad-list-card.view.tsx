@@ -14,10 +14,7 @@ import {
   formatRelativeListingTime,
   shouldShowListingTime,
 } from "@/features/ads/utils/format-relative-time";
-import {
-  AD_PRICE_INQUIRY_LABEL,
-  isAdExpired,
-} from "@/features/ads/utils/ad-listing-expiry";
+import { ListingExpiredBadge } from "@/features/listings/components/listing-expired-mark.view";
 import { getAdsListingTypeStyle } from "@/features/ads/utils/ads-listing-type.utils";
 import { PROMOTION_TIER } from "@/lib/listing-promotion";
 import { useSavedItem } from "@/features/saved-items/api/use-saved-item.api";
@@ -68,10 +65,7 @@ export const AdListCard = ({ item, priority = false }: AdListCardProps) => {
     toggle();
   };
 
-  const expired = isAdExpired(item.createdAt, item.publishedAt, new Date(now));
-  const priceNode = expired ? (
-    <p className="text-base font-bold text-primary">{AD_PRICE_INQUIRY_LABEL}</p>
-  ) : item.isShopInquiry ? (
+  const priceNode = item.isShopInquiry ? (
     <p className="text-base font-bold text-primary">تماس بگیرید</p>
   ) : item.isNegotiable ? (
     <p className="text-base font-bold text-primary">توافقی</p>
@@ -123,6 +117,10 @@ export const AdListCard = ({ item, priority = false }: AdListCardProps) => {
                 <Play size={22} className="fill-white text-white" />
               </span>
             </div>
+          ) : null}
+
+          {item.isListingExpired ? (
+            <ListingExpiredBadge className="absolute bottom-1.5 left-1.5" />
           ) : null}
 
           <ListingImageCountBadge

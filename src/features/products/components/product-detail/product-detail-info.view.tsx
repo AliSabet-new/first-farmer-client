@@ -6,6 +6,7 @@ import { TrendingUp } from "lucide-react";
 import { PROMOTION_TIER } from "@/lib/listing-promotion";
 import { cn } from "@/lib/utils";
 import { formatListingPublishTime } from "@/features/ads/utils/format-relative-time";
+import { ListingExpiredNotice } from "@/features/listings/components/listing-expired-mark.view";
 
 import type { ProductDetail } from "@/features/products/api/product-detail.types";
 import { ListingDetailCodeBadge } from "@/features/listing-detail/components/listing-detail-code-badge.view";
@@ -140,6 +141,7 @@ export const ProductDetailInfo = ({ product }: ProductDetailInfoProps) => {
             preSaleDays: product.preSaleDays,
           })}
         />
+        {product.isListingExpired ? <ListingExpiredNotice kind="product" /> : null}
         {product.processStatusExpired ? (
           <div className="mb-3 w-full rounded-lg border border-red-200 bg-gradient-to-r from-red-50 to-rose-50 p-4 shadow-sm">
             <p className="text-center text-xs font-semibold text-red-800">

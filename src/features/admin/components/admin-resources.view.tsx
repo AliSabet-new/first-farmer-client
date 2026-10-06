@@ -735,6 +735,13 @@ export const AdminPlatformSettingsPage = () => {
     });
   };
 
+  useEffect(() => {
+    if (!listingExpiryQuery.isSuccess) return;
+    syncListingExpiryDraft();
+    // Reload the fields when the saved setting arrives, not on every keystroke.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listingExpiryQuery.dataUpdatedAt, listingExpiryQuery.isSuccess]);
+
   return (
     <section className="space-y-4">
       <AdminPageHeader title="تنظیمات پلتفرم" description="مدیریت UI محور مثل meydan: بنر، مقادیر و وضعیت فعال/غیرفعال" />
@@ -772,7 +779,9 @@ export const AdminPlatformSettingsPage = () => {
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="font-medium">انقضای آگهی و محصول</h3>
-              <p className="text-sm text-muted-foreground">تعیین تعداد روز نمایش و پاک‌سازی</p>
+              <p className="text-sm text-muted-foreground">
+                فقط از داشبورد ادمین. بعد از این تعداد روز، آگهی و محصول منقضی می‌شوند و نشان قرمز «منقضی» روی آن‌ها می‌آید. فروشنده این زمان را تنظیم نمی‌کند.
+              </p>
             </div>
             <Button type="button" variant="outline" onClick={syncListingExpiryDraft}>
               بارگذاری مقدار فعلی

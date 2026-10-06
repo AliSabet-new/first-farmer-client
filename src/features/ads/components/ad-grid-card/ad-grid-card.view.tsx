@@ -20,10 +20,7 @@ import {
   formatRelativeListingTime,
   shouldShowListingTime,
 } from "@/features/ads/utils/format-relative-time";
-import {
-  AD_PRICE_INQUIRY_LABEL,
-  isAdExpired,
-} from "@/features/ads/utils/ad-listing-expiry";
+import { ListingExpiredBadge } from "@/features/listings/components/listing-expired-mark.view";
 
 import type { AdGridCardProps } from "@/features/ads/components/ad-grid-card/types";
 
@@ -96,7 +93,7 @@ export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
     : null;
   const showTime = shouldShowListingTime(item.publishedAt);
   const timeLabel = formatRelativeListingTime(item.publishedAt);
-  const expired = isAdExpired(item.createdAt, item.publishedAt, new Date(now));
+  const expired = item.isListingExpired;
 
   return (
     <Link
@@ -123,6 +120,8 @@ export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
           )}
 
           <ListingImageCountBadge count={item.imageCount} />
+
+          {expired ? <ListingExpiredBadge className="absolute bottom-1.5 left-1.5" /> : null}
 
           {hasDiscount && (
             <span className="absolute bottom-1.5 right-1.5 z-10 rounded-md bg-red-500 px-1.5 py-0.5 text-[9px] font-bold text-white shadow tabular-nums">
@@ -174,11 +173,7 @@ export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
             )}
 
             <div className="text-left">
-              {expired ? (
-                <span className="text-[10px] font-bold text-gray-600">
-                  {AD_PRICE_INQUIRY_LABEL}
-                </span>
-              ) : item.isShopInquiry ? (
+              {item.isShopInquiry ? (
                 <span className="text-[10px] font-bold text-gray-600">
                   استعلام
                 </span>

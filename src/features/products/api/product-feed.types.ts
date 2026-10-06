@@ -21,6 +21,7 @@ export type ProductFeedApiItem = {
   categoryName: string | null;
   publishedAt: string | null;
   createdAt: string;
+  isExpired?: boolean;
   promotionTier?: number | null;
   promotionBadgeLabel?: string | null;
   promotionUntil?: string | null;
@@ -78,6 +79,7 @@ export type ProductFeedItem = {
   processStatus: string | null;
   processStatusLabel: string | null;
   processStatusExpired: boolean;
+  isListingExpired: boolean;
   harvestedAt: string | null;
   preSaleDays: number | null;
   sellerBadges: SellerBadge[];

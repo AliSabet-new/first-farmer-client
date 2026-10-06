@@ -6,10 +6,7 @@ import { TrendingUp } from "lucide-react";
 import { PROMOTION_TIER } from "@/lib/listing-promotion";
 import { cn } from "@/lib/utils";
 import { formatListingPublishTime } from "@/features/ads/utils/format-relative-time";
-import {
-  AD_PRICE_INQUIRY_LABEL,
-  isAdExpired,
-} from "@/features/ads/utils/ad-listing-expiry";
+import { ListingExpiredNotice } from "@/features/listings/components/listing-expired-mark.view";
 import type { AdDetail } from "@/features/ads/api/ad-detail.types";
 import { ListingDetailCodeBadge } from "@/features/listing-detail/components/listing-detail-code-badge.view";
 import { SellerBadgeChips } from "@/features/listing-detail/components/seller-badge-chips.view";
@@ -51,11 +48,7 @@ export const AdDetailInfo = ({ ad }: AdDetailInfoProps) => {
   const displayTime = ad.publishedAt ?? ad.createdAt;
   const showUpgradeText = shouldShowUpgradeText(ad);
   const publishTime = formatListingPublishTime(displayTime);
-  const expired = isAdExpired(ad.createdAt, ad.publishedAt);
-
-  const priceValue = expired ? (
-    <span className="text-gray-500">{AD_PRICE_INQUIRY_LABEL}</span>
-  ) : ad.isNegotiable ? (
+  const priceValue = ad.isNegotiable ? (
     <span className="text-gray-500">توافقی</span>
   ) : ad.discountPercent != null && ad.discountPercent > 0 && ad.discountedPriceLabel ? (
     <span className="flex flex-col items-end gap-1">
@@ -116,13 +109,7 @@ export const AdDetailInfo = ({ ad }: AdDetailInfoProps) => {
       <div className="mt-2 px-1">
         <SpecRow label="نوع آگهی" value={ad.listingTypeLabel} valueClassName="text-emerald-700" />
         <SpecRow label="قیمت" value={priceValue} />
-        {expired ? (
-          <div className="mb-3 w-full rounded-lg border border-red-200 bg-gradient-to-r from-red-50 to-rose-50 p-4 shadow-sm">
-            <p className="text-center text-xs font-semibold text-red-800">
-              برای استعلام قیمت با فروشنده تماس بگیرید
-            </p>
-          </div>
-        ) : null}
+        {ad.isListingExpired ? <ListingExpiredNotice kind="ad" /> : null}
         <SpecRow
           label="قابل معاوضه"
           value={ad.isExchangeable ? "بله" : "خیر"}

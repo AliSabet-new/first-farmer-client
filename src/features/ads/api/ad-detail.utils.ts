@@ -33,6 +33,7 @@ function mapAdApiToProductApi(item: AdDetailApiItem): ProductDetailApiItem {
     categoryId: item.categoryId,
     cityId: item.cityId,
     publishedAt: item.publishedAt,
+    isExpired: item.isExpired,
     plantedAt: null,
     harvestedAt: null,
     processStatus: null,

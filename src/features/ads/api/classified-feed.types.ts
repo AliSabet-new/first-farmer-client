@@ -19,6 +19,7 @@ export type ClassifiedFeedApiItem = {
   listingType?: string | null;
   publishedAt: string | null;
   createdAt: string;
+  isExpired?: boolean;
   promotionTier?: number | null;
   promotionBadgeLabel?: string | null;
   promotionUntil?: string | null;
@@ -65,6 +66,7 @@ export type ClassifiedFeedItem = {
   listingType?: string | null;
   publishedAt: string | null;
   createdAt: string | null;
+  isListingExpired: boolean;
   promotionTier: number | null;
   promotionBadgeLabel: string | null;
   promotionUntil: string | null;

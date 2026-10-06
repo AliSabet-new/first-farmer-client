@@ -6,6 +6,7 @@ import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { Fragment, useMemo, useState } from "react";
 
+import { ListingExpiredBadge } from "@/features/listings/components/listing-expired-mark.view";
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
 import { SellerBadgeChips } from "@/features/listing-detail/components/seller-badge-chips.view";
 import { getPromotionBadgeTone, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
@@ -233,6 +234,10 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
             )}
 
             <ListingImageCountBadge count={item.imageCount} />
+
+            {item.isListingExpired ? (
+              <ListingExpiredBadge className="absolute bottom-1.5 left-1.5" />
+            ) : null}
 
             {promotionMeta.showUpgradeBadge && item.promotionBadgeLabel && (
               <div className="absolute right-1.5 top-1.5 z-10">

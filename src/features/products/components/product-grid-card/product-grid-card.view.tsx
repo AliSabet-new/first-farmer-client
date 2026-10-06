@@ -5,6 +5,7 @@ import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { ListingExpiredBadge } from "@/features/listings/components/listing-expired-mark.view";
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
 import {
   getPromotionBadgeTone,
@@ -85,6 +86,10 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
             count={item.imageCount}
             hasVideo={item.hasVideo}
           />
+
+          {item.isListingExpired ? (
+            <ListingExpiredBadge className="absolute bottom-1.5 left-1.5" />
+          ) : null}
 
           {item.promotionBadgeLabel &&
             badgeTone &&

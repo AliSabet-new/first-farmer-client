@@ -200,6 +200,7 @@ export const normalizeProductDetail = (
     preSaleDays: item.preSaleDays ?? null,
     processStatusLabel: statusDisplay.showOnCard ? statusDisplay.primaryText : null,
     processStatusExpired: statusDisplay.isExpired,
+    isListingExpired: Boolean(item.isExpired),
     viewCount: item.viewCount,
     createdAt: item.createdAt,
     promotionTier: item.promotionTier ?? PROMOTION_TIER.NONE,

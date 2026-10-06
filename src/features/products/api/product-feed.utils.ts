@@ -87,6 +87,7 @@ export const normalizeProductFeedItem = (item: ProductFeedApiItem): ProductFeedI
     processStatus: item.processStatus ?? null,
     processStatusLabel: statusDisplay.showOnCard ? statusDisplay.primaryText : null,
     processStatusExpired: statusDisplay.isExpired,
+    isListingExpired: Boolean(item.isExpired),
     harvestedAt: item.harvestedAt ?? null,
     preSaleDays: item.preSaleDays ?? null,
     sellerBadges: item.sellerBadges ?? [],

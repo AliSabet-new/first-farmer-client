@@ -26,6 +26,7 @@ export type ProductDetailApiItem = {
   categoryId: number | null;
   cityId: number | null;
   publishedAt: string | null;
+  isExpired?: boolean;
   plantedAt: string | null;
   harvestedAt: string | null;
   processStatus?: string | null;
@@ -120,6 +121,7 @@ export type ProductDetail = {
   preSaleDays: number | null;
   processStatusLabel: string | null;
   processStatusExpired: boolean;
+  isListingExpired: boolean;
   viewCount: number;
   createdAt: string;
   promotionTier: number;
