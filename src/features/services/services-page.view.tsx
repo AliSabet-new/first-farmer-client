@@ -83,7 +83,6 @@ export const ServicesPageView = () => {
                     key={item.id}
                     item={item}
                     featured
-                    showCount
                     onSelect={
                       item.action
                         ? () => openSheetForAction(item.action)
@@ -104,7 +103,6 @@ export const ServicesPageView = () => {
                   <ServicesGridCard
                     key={item.id}
                     item={item}
-                    showCount
                     onSelect={
                       item.action
                         ? () => openSheetForAction(item.action)
