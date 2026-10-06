@@ -50,3 +50,4 @@ export { AdminBillingPaymentsPage } from "@/features/admin/billing/components/ad
 export { AdminBillingTransactionsPage } from "@/features/admin/billing/components/admin-billing-transactions.view";
 export { AdminBillingHoldsPage } from "@/features/admin/billing/components/admin-billing-holds.view";
 export { AdminBillingInvoicesPage } from "@/features/admin/billing/components/admin-billing-invoices.view";
+export { AdminSmsBroadcastPage } from "@/features/admin/components/admin-sms-broadcast-page.view";
