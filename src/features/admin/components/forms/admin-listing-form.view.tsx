@@ -554,10 +554,6 @@ export const AdminListingForm = ({
         toast.error("وقتی قیمت توافقی نیست، قیمت باید بیشتر از صفر باشد");
         return;
       }
-      if (!expiresAt) {
-        toast.error(kind === "classified" ? "زمان انقضای این آگهی را وارد کنید" : "زمان انقضای این محصول را وارد کنید");
-        return;
-      }
       const contactPhone = resolveFormContactPhone(phone, ownerPhone, record);
       const body: Record<string, unknown> = {
         title: title.trim(),
@@ -619,10 +615,6 @@ export const AdminListingForm = ({
 
     if (!isNegotiable && !(Number(price) > 0)) {
       toast.error("وقتی قیمت توافقی نیست، قیمت باید بیشتر از صفر باشد");
-      return;
-    }
-    if (!expiresAt) {
-      toast.error(kind === "classified" ? "زمان انقضای این آگهی را وارد کنید" : "زمان انقضای این محصول را وارد کنید");
       return;
     }
 
@@ -849,7 +841,7 @@ export const AdminListingForm = ({
             </div>
             <div className={`space-y-1 ${formLocked ? "pointer-events-none opacity-50" : ""}`}>
               <PersianDateTimePicker
-                label={kind === "classified" ? "زمان انقضای این آگهی *" : "زمان انقضای این محصول *"}
+                label={kind === "classified" ? "زمان انقضای این آگهی" : "زمان انقضای این محصول"}
                 value={expiresAt || null}
                 onChange={setExpiresAt}
                 onClear={() => setExpiresAt("")}
@@ -857,7 +849,7 @@ export const AdminListingForm = ({
                 minuteStep={1}
               />
               <p className="text-xs text-muted-foreground">
-                فقط برای همین مورد است. هر آگهی و هر محصول زمان جدا دارد. بعد از این زمان نشان قرمز «منقضی» می‌آید.
+                اختیاری است و فقط ادمین آن را می‌بیند. خالی یعنی مهلت پیش‌فرض تنظیمات. اگر پر شود، بعد از آن زمان نشان قرمز «منقضی» می‌آید.
               </p>
             </div>
             <AdminTextField
@@ -1464,14 +1456,14 @@ export const AdminListingForm = ({
           </div>
           <div className="space-y-1">
             <PersianDateTimePicker
-              label={kind === "classified" ? "زمان انقضای این آگهی *" : "زمان انقضای این محصول *"}
+              label={kind === "classified" ? "زمان انقضای این آگهی" : "زمان انقضای این محصول"}
               value={expiresAt || null}
               onChange={setExpiresAt}
               onClear={() => setExpiresAt("")}
               minuteStep={1}
             />
             <p className="text-xs text-muted-foreground">
-              فقط برای همین مورد است. هر آگهی و هر محصول زمان جدا دارد. بعد از این زمان نشان قرمز «منقضی» می‌آید.
+              اختیاری است و فقط ادمین آن را می‌بیند. خالی یعنی مهلت پیش‌فرض تنظیمات. اگر پر شود، بعد از آن زمان نشان قرمز «منقضی» می‌آید.
             </p>
           </div>
           <AdminSelectField
