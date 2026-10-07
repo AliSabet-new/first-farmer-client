@@ -52,6 +52,7 @@ export const BannerCarousel = ({ items }: BannerCarouselProps) => {
               sizes={BANNER_IMAGE_SIZES}
               aboveFold={index === 0}
               priority={index < 2}
+              unoptimized={item.imageUrl.split("?")[0].toLowerCase().endsWith(".gif")}
               className="object-cover object-center"
             />
           );
