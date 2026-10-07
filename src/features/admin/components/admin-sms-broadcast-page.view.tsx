@@ -15,7 +15,7 @@ import { PAGE_SIZE } from "@/features/admin/utils/admin-format.utils";
 import { apiForm } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
-type BroadcastKind = "classified" | "owner-product";
+type BroadcastKind = "classified" | "owner-product" | "inputs-equipment" | "product-supplier";
 type StatusFilter = "" | "SENT" | "FAILED";
 
 type BroadcastRow = {
@@ -38,6 +38,8 @@ type BroadcastResult = {
 const KINDS: Array<{ kind: BroadcastKind; title: string; hint: string }> = [
   { kind: "classified", title: "آگهی", hint: "الگوی جدا برای آگهی" },
   { kind: "owner-product", title: "محصول", hint: "الگوی جدا برای محصول" },
+  { kind: "inputs-equipment", title: "دعوت نهاده و تجهیزات", hint: "دعوت کسب‌وکار تأمین‌کننده نهاده و تجهیزات" },
+  { kind: "product-supplier", title: "دعوت تأمین‌کننده محصول", hint: "دعوت به ثبت‌نام تأمین‌کننده محصول" },
 ];
 
 const STATUS_FILTERS: Array<{ value: StatusFilter; label: string }> = [
@@ -128,7 +130,7 @@ export const AdminSmsBroadcastPage = () => {
     <section className="space-y-6">
       <AdminPageHeader
         title="ارسال پیامک"
-        description="اکسل با ستون‌های شماره و عنوان. آگهی و محصول الگوی جدا دارند. نتیجه همین ارسال پایین صفحه می‌ماند."
+        description="اکسل با ستون‌های شماره و عنوان. هر نوع الگوی جدا دارد و عنوان با متغیر title می‌رود."
       />
 
       <div className="grid gap-3 sm:grid-cols-2">
