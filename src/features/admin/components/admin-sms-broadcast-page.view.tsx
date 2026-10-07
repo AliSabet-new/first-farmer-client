@@ -38,8 +38,8 @@ type BroadcastResult = {
 const KINDS: Array<{ kind: BroadcastKind; title: string; hint: string }> = [
   { kind: "classified", title: "آگهی", hint: "الگوی جدا برای آگهی" },
   { kind: "owner-product", title: "محصول", hint: "الگوی جدا برای محصول" },
-  { kind: "inputs-equipment", title: "دعوت نهاده و تجهیزات", hint: "دعوت کسب‌وکار تأمین‌کننده نهاده و تجهیزات" },
-  { kind: "product-supplier", title: "دعوت تأمین‌کننده محصول", hint: "دعوت به ثبت‌نام تأمین‌کننده محصول" },
+  { kind: "inputs-equipment", title: "دعوت نهاده و تجهیزات", hint: "همان اکسل شماره و عنوان. هر دو داخل الگو می‌روند." },
+  { kind: "product-supplier", title: "دعوت تأمین‌کننده محصول", hint: "همان اکسل شماره و عنوان. هر دو داخل الگو می‌روند." },
 ];
 
 const STATUS_FILTERS: Array<{ value: StatusFilter; label: string }> = [
@@ -173,7 +173,11 @@ export const AdminSmsBroadcastPage = () => {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0 space-y-2">
             <p className="font-medium">فایل اکسل {activeKind.title}</p>
-            <p className="text-sm text-muted-foreground">ستون‌ها: شماره و عنوان. عنوان داخل الگو با متغیر title می‌رود.</p>
+            <p className="text-sm text-muted-foreground">
+              {kind === "inputs-equipment" || kind === "product-supplier"
+                ? "ستون‌ها: شماره و عنوان. عنوان و شماره هر دو داخل الگو می‌روند."
+                : "ستون‌ها: شماره و عنوان. عنوان داخل الگو با متغیر title می‌رود."}
+            </p>
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-dashed px-3 py-2 text-sm hover:bg-muted/40">
               <FileSpreadsheet className="size-4" />
               <span className="truncate">{file ? file.name : "انتخاب فایل xlsx"}</span>
