@@ -47,14 +47,14 @@ const ProfileRailCard = ({
 }) => (
   <Link href={href} className="block h-full no-underline">
     <article className="flex h-full flex-col overflow-hidden rounded-xl bg-card">
-      <div className="relative aspect-square w-full bg-muted">
+      <div className="relative aspect-[5/4] w-full bg-muted">
         {imageUrl ? (
           <Image src={imageUrl} alt="" fill sizes="40vw" className="object-cover" />
         ) : null}
       </div>
-      <div className="px-2 py-2">
-        <h3 className="line-clamp-2 text-[12px] font-medium leading-4 text-foreground">{title}</h3>
-        <p className="mt-1 truncate text-[11px] text-muted-foreground">{price}</p>
+      <div className="flex min-h-16 flex-col justify-center px-2 py-2">
+        <h3 className="line-clamp-2 text-[13px] font-medium leading-5 text-foreground">{title}</h3>
+        <p className="mt-1 truncate text-[12px] text-muted-foreground">{price}</p>
       </div>
     </article>
   </Link>
