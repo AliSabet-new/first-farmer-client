@@ -28,6 +28,8 @@ type ListingOwnerCardProps = {
   className?: string;
   label?: string;
   business?: SellerBusinessPreview | null;
+  /** Ads and products open the public profile instead of following from the listing. */
+  profileLink?: boolean;
 };
 
 export const ListingOwnerCard = ({
@@ -36,6 +38,7 @@ export const ListingOwnerCard = ({
   className,
   label = "فروشنده",
   business,
+  profileLink = false,
 }: ListingOwnerCardProps) => {
   const profileLike = {
     firstName: owner.firstName,
@@ -122,7 +125,17 @@ export const ListingOwnerCard = ({
           <SellerBadgeChips badges={badges} max={2} className="mt-1" />
         </div>
 
-        {!isSelf ? (
+        {profileLink || isSelf ? (
+          <Button
+            asChild
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-9 shrink-0 rounded-lg px-3 text-xs"
+          >
+            <Link href={profileHref}>مشاهده پروفایل</Link>
+          </Button>
+        ) : (
           <Button
             type="button"
             size="sm"
@@ -138,10 +151,6 @@ export const ListingOwnerCard = ({
             )}
             {isFollowing ? "دنبال‌شده" : "دنبال کردن"}
           </Button>
-        ) : (
-          <Link href={profileHref} className="text-xs font-medium text-primary">
-            پروفایل
-          </Link>
         )}
       </div>
     </section>

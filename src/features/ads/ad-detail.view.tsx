@@ -94,6 +94,7 @@ export const AdDetailView = ({ adId }: AdDetailViewProps) => {
           backlink={detailPath}
           label="آگهی‌دهنده"
           business={ad.sellerBusiness}
+          profileLink
         />
       ) : null}
       {hasMapCoords ? (

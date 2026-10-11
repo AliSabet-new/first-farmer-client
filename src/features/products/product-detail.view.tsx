@@ -96,6 +96,7 @@ export const ProductDetailView = ({ productId }: ProductDetailViewProps) => {
           owner={product.owner}
           backlink={detailPath}
           business={product.sellerBusiness}
+          profileLink
         />
       ) : null}
       {hasMapCoords ? (

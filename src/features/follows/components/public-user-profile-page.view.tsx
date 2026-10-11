@@ -1,18 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BadgeCheck, ChevronRight, UserCheck, UserPlus } from "lucide-react";
+import { BadgeCheck, ChevronRight, Share2, UserCheck, UserPlus } from "lucide-react";
+import { Image } from "@/components/app-image";
+import { toast } from "sonner";
+import { FreeMode } from "swiper/modules";
+import { Swiper, SwiperSlide } from "swiper/react";
+
+import "swiper/css";
+import "swiper/css/free-mode";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AdGridCard } from "@/features/ads/components/ad-grid-card";
 import { useClassifiedFeed } from "@/features/ads/api/use-classified-feed.api";
 import { useFollowUser } from "@/features/follows/api/use-follow-user.api";
 import { usePublicUserProfile } from "@/features/follows/api/use-follow-list.api";
-import { ProductListCard } from "@/features/products/components/product-list-card";
 import { useProductFeed } from "@/features/products/api/use-product-feed.api";
 import {
   profileDisplayName,
@@ -20,19 +25,83 @@ import {
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
-import { cn } from "@/lib/utils";
 
 type PublicUserProfilePageViewProps = {
   userId: number;
 };
 
-type TabId = "products" | "ads";
+const scrollToSection = (id: string) => {
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+const ProfileRailCard = ({
+  href,
+  title,
+  imageUrl,
+  price,
+}: {
+  href: string;
+  title: string;
+  imageUrl: string;
+  price: string;
+}) => (
+  <Link href={href} className="block h-full no-underline">
+    <article className="flex h-full flex-col overflow-hidden rounded-xl bg-card">
+      <div className="relative aspect-square w-full bg-muted">
+        {imageUrl ? (
+          <Image src={imageUrl} alt="" fill sizes="40vw" className="object-cover" />
+        ) : null}
+      </div>
+      <div className="px-2 py-2">
+        <h3 className="line-clamp-2 text-[12px] font-medium leading-4 text-foreground">{title}</h3>
+        <p className="mt-1 truncate text-[11px] text-muted-foreground">{price}</p>
+      </div>
+    </article>
+  </Link>
+);
+
+const ProfileRail = ({
+  loading,
+  emptyLabel,
+  children,
+}: {
+  loading: boolean;
+  emptyLabel?: string;
+  children: ReactNode;
+}) => {
+  if (loading) {
+    return (
+      <div className="flex gap-3 overflow-hidden">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <Skeleton key={index} className="h-40 w-[40%] shrink-0 rounded-xl" />
+        ))}
+      </div>
+    );
+  }
+  if (emptyLabel) {
+    return (
+      <p className="rounded-2xl bg-muted/40 py-8 text-center text-xs text-muted-foreground">
+        {emptyLabel}
+      </p>
+    );
+  }
+  return (
+    <Swiper
+      modules={[FreeMode]}
+      dir="rtl"
+      freeMode={{ enabled: true, momentumRatio: 0.6 }}
+      spaceBetween={8}
+      slidesPerView={2.45}
+    >
+      {children}
+    </Swiper>
+  );
+};
 
 export const PublicUserProfilePageView = ({ userId }: PublicUserProfilePageViewProps) => {
   const router = useRouter();
   const goBack = useNavigateBack("/profile");
   const backlink = `/users/${userId}`;
-  const [tab, setTab] = useState<TabId>("products");
 
   const { data: profile, isLoading, isError } = usePublicUserProfile(userId);
   const { isFollowing, isPending, isSelf, toggle } = useFollowUser(
@@ -84,7 +153,20 @@ export const PublicUserProfilePageView = ({ userId }: PublicUserProfilePageViewP
 
   const displayName = profileDisplayName(profile);
   const avatarUrl = resolveStorageUrl(profile.avatar);
-  const activeFeed = tab === "products" ? products : ads;
+
+  const shareProfile = async () => {
+    const url = `${window.location.origin}/users/${userId}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: displayName, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      toast.success("لینک پروفایل کپی شد");
+    } catch {
+      // The share sheet was closed.
+    }
+  };
 
   return (
     <div className="mx-auto min-h-dvh max-w-md bg-background pb-10" dir="rtl">
@@ -97,7 +179,15 @@ export const PublicUserProfilePageView = ({ userId }: PublicUserProfilePageViewP
         >
           <ChevronRight className="size-5" />
         </button>
-        <h1 className="text-sm font-semibold text-foreground">پروفایل</h1>
+        <h1 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">پروفایل</h1>
+        <button
+          type="button"
+          onClick={() => void shareProfile()}
+          className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground"
+          aria-label="اشتراک‌گذاری پروفایل"
+        >
+          <Share2 className="size-4" />
+        </button>
       </header>
 
       <div className="px-4 py-5">
@@ -137,13 +227,13 @@ export const PublicUserProfilePageView = ({ userId }: PublicUserProfilePageViewP
         </div>
 
         <div className="mt-5 flex items-center justify-around border-y border-border py-3 text-center text-xs text-muted-foreground">
-          <button type="button" onClick={() => setTab("products")} className="hover:text-foreground">
+          <button type="button" onClick={() => scrollToSection("profile-products")} className="hover:text-foreground">
             <p className="text-sm font-semibold tabular-nums text-foreground">
               {profile.stats.productsCount.toLocaleString("fa-IR")}
             </p>
             <p className="mt-0.5">محصولات</p>
           </button>
-          <button type="button" onClick={() => setTab("ads")} className="hover:text-foreground">
+          <button type="button" onClick={() => scrollToSection("profile-ads")} className="hover:text-foreground">
             <p className="text-sm font-semibold tabular-nums text-foreground">
               {profile.stats.adsCount.toLocaleString("fa-IR")}
             </p>
@@ -175,69 +265,88 @@ export const PublicUserProfilePageView = ({ userId }: PublicUserProfilePageViewP
         </div>
       </div>
 
-      <div className="flex border-b border-border px-4">
-        {(
-          [
-            { id: "products" as const, label: "محصولات" },
-            { id: "ads" as const, label: "آگهی‌ها" },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id)}
-            className={cn(
-              "flex-1 border-b-2 py-2.5 text-sm font-medium transition",
-              tab === item.id
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground",
-            )}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <section id="profile-products" className="scroll-mt-4 px-4 pt-2">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="text-sm font-semibold text-foreground">محصولات</h2>
+          <span className="text-[11px] text-muted-foreground">
+            {profile.stats.productsCount.toLocaleString("fa-IR")}
+          </span>
+        </div>
+        <ProfileRail
+          loading={products.isInitialLoading}
+          emptyLabel={products.isEmpty ? "محصولی ثبت نشده" : undefined}
+        >
+          {products.items.map((item) => (
+            <SwiperSlide key={item.id} className="h-auto!">
+              <ProfileRailCard
+                href={`/products/${item.id}`}
+                title={item.title}
+                imageUrl={item.coverImageUrl}
+                price={
+                  item.isNegotiable
+                    ? "توافقی"
+                    : item.discountedPriceLabel || item.priceLabel
+                      ? `${item.discountedPriceLabel || item.priceLabel} تومان`
+                      : "—"
+                }
+              />
+            </SwiperSlide>
+          ))}
+          {products.hasNextPage ? (
+            <SwiperSlide className="h-auto!">
+              <button
+                type="button"
+                disabled={products.isFetchingNextPage}
+                onClick={() => void products.fetchNextPage()}
+                className="flex h-full min-h-40 w-full items-center justify-center rounded-xl bg-muted/50 text-[11px] font-medium text-muted-foreground"
+              >
+                {products.isFetchingNextPage ? "…" : "بیشتر"}
+              </button>
+            </SwiperSlide>
+          ) : null}
+        </ProfileRail>
+      </section>
 
-      <div className="px-3 py-3">
-        {activeFeed.isInitialLoading ? (
-          <div className="space-y-2">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} className="h-28 w-full rounded-xl" />
-            ))}
-          </div>
-        ) : activeFeed.isEmpty ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            {tab === "products" ? "محصولی ثبت نشده" : "آگهی‌ای ثبت نشده"}
-          </p>
-        ) : tab === "products" ? (
-          <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-            {products.items.map((item) => (
-              <ProductListCard key={item.id} item={item} />
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-2.5">
-            {ads.items.map((item) => (
-              <AdGridCard key={item.id} item={item} />
-            ))}
-          </div>
-        )}
-
-        {activeFeed.canLoadMore ? (
-          <div className="mt-4 flex justify-center">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="rounded-lg"
-              disabled={activeFeed.isFetchingNextPage}
-              onClick={() => void activeFeed.fetchNextPage()}
-            >
-              {activeFeed.isFetchingNextPage ? "…" : "بیشتر"}
-            </Button>
-          </div>
-        ) : null}
-      </div>
+      <section id="profile-ads" className="scroll-mt-4 px-4 pt-7">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="text-sm font-semibold text-foreground">آگهی‌ها</h2>
+          <span className="text-[11px] text-muted-foreground">
+            {profile.stats.adsCount.toLocaleString("fa-IR")}
+          </span>
+        </div>
+        <ProfileRail loading={ads.isInitialLoading} emptyLabel={ads.isEmpty ? "آگهی‌ای ثبت نشده" : undefined}>
+          {ads.items.map((item) => (
+            <SwiperSlide key={item.id} className="h-auto!">
+              <ProfileRailCard
+                href={`/ads/${item.id}`}
+                title={item.title}
+                imageUrl={item.coverImageUrl}
+                price={
+                  item.isShopInquiry
+                    ? "استعلام"
+                    : item.isNegotiable
+                      ? "توافقی"
+                      : item.discountedPriceLabel || item.priceLabel
+                        ? `${item.discountedPriceLabel || item.priceLabel} تومان`
+                        : "—"
+                }
+              />
+            </SwiperSlide>
+          ))}
+          {ads.hasNextPage ? (
+            <SwiperSlide className="h-auto!">
+              <button
+                type="button"
+                disabled={ads.isFetchingNextPage}
+                onClick={() => void ads.fetchNextPage()}
+                className="flex h-full min-h-40 w-full items-center justify-center rounded-xl bg-muted/50 text-[11px] font-medium text-muted-foreground"
+              >
+                {ads.isFetchingNextPage ? "…" : "بیشتر"}
+              </button>
+            </SwiperSlide>
+          ) : null}
+        </ProfileRail>
+      </section>
     </div>
   );
 };
