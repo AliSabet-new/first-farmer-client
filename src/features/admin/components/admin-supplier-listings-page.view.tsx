@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { Image } from "@/components/app-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,6 +22,7 @@ import { AdminApprovalBadge, AdminEntityBadge } from "@/features/admin/component
 import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
 import type { BusinessKind } from "@/features/businesses/business-kind";
 import { BUSINESS_KIND_SHORT_LABELS } from "@/features/businesses/business-kind";
+import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { cn } from "@/lib/utils";
 
 type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED";
@@ -34,6 +36,7 @@ type SupplierListingRow = {
   approvalRejectReason?: string | null;
   createdAt?: string;
   coverImage?: string | null;
+  media?: Array<{ filePath?: string | null; mediaKind?: string | null }>;
 };
 
 const KINDS: BusinessKind[] = ["PRODUCT", "INPUTS", "EQUIPMENT"];
@@ -180,18 +183,33 @@ export const AdminSupplierListingsPage = () => {
           <p className="py-16 text-center text-sm text-muted-foreground">آگهی‌ای با این فیلتر نیست.</p>
         ) : (
           <ul className="divide-y divide-border">
-            {rows.map((row) => (
+            {rows.map((row) => {
+              const thumb = resolveStorageUrl(
+                row.media?.find((item) => (item.mediaKind ?? "IMAGE") === "IMAGE")?.filePath ??
+                  row.coverImage,
+              );
+              return (
               <li key={row.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{row.title}</p>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    شناسه کسب‌وکار {row.businessId.toLocaleString("fa-IR")} · آگهی{" "}
-                    {row.id.toLocaleString("fa-IR")}
-                  </p>
-                  {row.approvalStatus === "REJECTED" && row.approvalRejectReason ? (
-                    <p className="mt-1 text-[11px] text-rose-700">دلیل رد: {row.approvalRejectReason}</p>
-                  ) : null}
-                </div>
+                <Link
+                  href={`/admin/supplier-listings/${kind}/${row.id}`}
+                  className="flex min-w-0 flex-1 items-center gap-3"
+                >
+                  <div className="relative size-16 shrink-0 overflow-hidden rounded-xl border border-border bg-muted/40">
+                    {thumb ? (
+                      <Image src={thumb} alt="" fill unoptimized className="object-contain" />
+                    ) : null}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{row.title}</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      شناسه کسب‌وکار {row.businessId.toLocaleString("fa-IR")} · آگهی{" "}
+                      {row.id.toLocaleString("fa-IR")}
+                    </p>
+                    {row.approvalStatus === "REJECTED" && row.approvalRejectReason ? (
+                      <p className="mt-1 text-[11px] text-rose-700">دلیل رد: {row.approvalRejectReason}</p>
+                    ) : null}
+                  </div>
+                </Link>
                 <div className="flex flex-wrap items-center gap-2">
                   <AdminApprovalBadge status={row.approvalStatus} />
                   <AdminEntityBadge status={row.status} />
@@ -227,7 +245,8 @@ export const AdminSupplierListingsPage = () => {
                   </Button>
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </div>

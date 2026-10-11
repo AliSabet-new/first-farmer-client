@@ -39,6 +39,7 @@ export { AdminServiceTrustPage } from "@/features/admin/components/admin-service
 export { AdminBusinessesPage } from "@/features/admin/components/admin-businesses-page.view";
 export { AdminSupplierListingCreatePage } from "@/features/admin/components/admin-supplier-listing-create-page.view";
 export { AdminSupplierListingsPage } from "@/features/admin/components/admin-supplier-listings-page.view";
+export { AdminSupplierListingDetailPage } from "@/features/admin/components/admin-supplier-listing-detail-page.view";
 export { AdminServiceProfilesPage } from "@/features/admin/components/admin-service-profiles-page.view";
 export { AdminEquipmentPage } from "@/features/admin/components/admin-equipment-page.view";
 export { AdminPromotionsPage } from "@/features/admin/components/admin-promotions-page.view";

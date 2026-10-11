@@ -5,7 +5,10 @@ import { toast } from "sonner";
 
 import { apiForm } from "@/lib/api-client";
 import { businessKeys } from "@/features/businesses/api/use-my-business.api";
-import { listingOwnerPath } from "@/features/businesses/api/listing-owner-path";
+import {
+  adminSupplierListingCreatePath,
+  listingOwnerPath,
+} from "@/features/businesses/api/listing-owner-path";
 import { listingKeys } from "@/features/businesses/api/use-my-listings.api";
 import type { BusinessKind } from "@/features/businesses/business-kind";
 import type { CreateSupplierProductFormValues } from "@/features/supplier-products/create/api/create-supplier-product.schema";
@@ -28,6 +31,8 @@ export type UpdateSupplierProductPayload = CreateSupplierProductFormValues & {
   clearVideo?: boolean;
   businessId?: number;
   kind?: BusinessKind;
+  /** Admin edit of a supplier listing. Approval is left unchanged. */
+  asAdmin?: boolean;
   /** When true, clears capacity fields on the server. */
   clearCapacity?: boolean;
   clearBasePrice?: boolean;
@@ -79,7 +84,7 @@ export const useUpdateSupplierProduct = (productId: number) => {
         appendIfPresent(formData, "originType", payload.originType);
         appendIfPresent(formData, "originCountry", payload.originCountry);
         appendIfPresent(formData, "packSize", payload.packSize);
-        formData.append("itemCondition", "NEW");
+        appendIfPresent(formData, "itemCondition", payload.itemCondition);
         formData.append(
           "specs",
           JSON.stringify(
@@ -131,7 +136,10 @@ export const useUpdateSupplierProduct = (productId: number) => {
       }
 
       const kind = payload.kind ?? "PRODUCT";
-      return apiForm.patch(`${listingOwnerPath(kind)}/${productId}`, {
+      const path = payload.asAdmin
+        ? `${adminSupplierListingCreatePath(kind)}/${productId}`
+        : `${listingOwnerPath(kind)}/${productId}`;
+      return apiForm.patch(path, {
         body: formData,
       });
     },
@@ -149,6 +157,9 @@ export const useUpdateSupplierProduct = (productId: number) => {
       void queryClient.invalidateQueries({
         queryKey: supplierProductKeys.mineOne(productId),
       });
+      if (payload.asAdmin) {
+        void queryClient.invalidateQueries({ queryKey: ["admin", "supplier-listings"] });
+      }
     },
     onError: (error: Error) => {
       toast.error(error.message || "ویرایش انجام نشد");

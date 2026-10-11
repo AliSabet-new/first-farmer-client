@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Image } from "@/components/app-image";
 import { Clapperboard } from "lucide-react";
 
@@ -44,6 +45,10 @@ export const AdminSupplierMediaPreview = ({
   )
     .map((path) => resolveStorageUrl(path))
     .filter((url): url is string => Boolean(url));
+  const imageUrls = [...new Set([...(coverUrl ? [coverUrl] : []), ...galleryUrls])];
+  const [selectedUrl, setSelectedUrl] = useState<string | null>(null);
+  const activeUrl =
+    selectedUrl && imageUrls.includes(selectedUrl) ? selectedUrl : (imageUrls[0] ?? null);
   const listingVideo = video?.publicId
     ? ({
         publicId: video.publicId,
@@ -57,7 +62,7 @@ export const AdminSupplierMediaPreview = ({
       } satisfies ListingVideo)
     : null;
   const hasVideo = listingVideo ? hasLinkedListingVideo(listingVideo) : false;
-  const hasAny = Boolean(logoUrl || coverUrl || galleryUrls.length || hasVideo);
+  const hasAny = Boolean(logoUrl || imageUrls.length || hasVideo);
 
   if (!hasAny) {
     return (
@@ -68,7 +73,7 @@ export const AdminSupplierMediaPreview = ({
         )}
       >
         {showCover
-          ? "لوگو، کاور، گالری یا ویدیویی ثبت نشده است."
+          ? "لوگو، تصویر یا ویدیویی ثبت نشده است."
           : "لوگو، گالری یا ویدیویی ثبت نشده است."}
       </div>
     );
@@ -78,84 +83,57 @@ export const AdminSupplierMediaPreview = ({
     <div className={cn("space-y-4", className)}>
       {title ? <p className="text-[13px] font-semibold">{title}</p> : null}
 
-      {(logoUrl || coverUrl || hasVideo) && (
-        <div
-          className={cn(
-            "grid gap-3",
-            logoUrl && (coverUrl || hasVideo)
-              ? "sm:grid-cols-[8rem_minmax(0,1fr)]"
-              : "grid-cols-1",
-          )}
-        >
-          {logoUrl ? (
-            <div className="space-y-1.5">
-              <p className="text-[11px] font-medium text-muted-foreground">
-                تصویر پروفایل
-              </p>
-              <div className="relative mx-auto aspect-square w-full max-w-[8rem] overflow-hidden rounded-2xl border border-border/80 bg-muted/30 sm:mx-0">
-                <Image
-                  src={logoUrl}
-                  alt="لوگو"
-                  fill
-                  unoptimized
-                  className="object-cover"
-                />
-              </div>
-            </div>
-          ) : null}
-
-          {coverUrl ? (
-            <div className="space-y-1.5">
-              <p className="text-[11px] font-medium text-muted-foreground">کاور</p>
-              <div className="relative aspect-[2.4/1] overflow-hidden rounded-2xl border border-border/80 bg-muted/30">
-                <Image
-                  src={coverUrl}
-                  alt="کاور"
-                  fill
-                  unoptimized
-                  className="object-cover"
-                />
-              </div>
-            </div>
-          ) : hasVideo && listingVideo ? (
-            <div className="space-y-1.5">
-              <p className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-                <Clapperboard className="size-3.5" />
-                ویدیوی معرفی
-              </p>
-              <ListingVideoPlayer
-                video={listingVideo}
-                layout="intrinsic"
-                className="overflow-hidden rounded-2xl border border-border/80"
-              />
-            </div>
-          ) : null}
-        </div>
-      )}
-
-      {galleryUrls.length > 0 ? (
-        <div className="space-y-2">
-          <p className="text-[11px] font-medium text-muted-foreground">
-            گالری ({galleryUrls.length.toLocaleString("fa-IR")})
-          </p>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {galleryUrls.map((url) => (
-              <a
-                key={url}
-                href={url}
-                target="_blank"
-                rel="noreferrer"
-                className="relative aspect-square overflow-hidden rounded-xl border border-border/80 bg-muted/30 transition hover:opacity-90"
-              >
-                <Image src={url} alt="" fill unoptimized className="object-cover" />
-              </a>
-            ))}
-          </div>
+      {logoUrl ? (
+        <div className="space-y-1.5">
+          <p className="text-[11px] font-medium text-muted-foreground">تصویر پروفایل</p>
+          <a
+            href={logoUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="relative block aspect-square w-full max-w-[8rem] overflow-hidden rounded-2xl border border-border/80 bg-muted/30"
+          >
+            <Image src={logoUrl} alt="لوگو" fill unoptimized className="object-contain" />
+          </a>
         </div>
       ) : null}
 
-      {/* Video below when cover is also shown */}
-      {hasVideo && listingVideo && coverUrl ? (
+      {activeUrl ? (
+        <div className="space-y-2">
+          <p className="text-[11px] font-medium text-muted-foreground">
+            تصاویر ({imageUrls.length.toLocaleString("fa-IR")})
+          </p>
+          <a
+            href={activeUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="relative flex h-72 w-full items-center justify-center overflow-hidden rounded-2xl border border-border/80 bg-muted/30 sm:h-96"
+          >
+            <Image src={activeUrl} alt="" fill unoptimized className="object-contain" />
+          </a>
+          {imageUrls.length > 1 ? (
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+              {imageUrls.map((url) => {
+                const selected = url === activeUrl;
+                return (
+                  <button
+                    key={url}
+                    type="button"
+                    onClick={() => setSelectedUrl(url)}
+                    className={cn(
+                      "relative aspect-square overflow-hidden rounded-xl border bg-muted/30",
+                      selected ? "border-emerald-600 ring-2 ring-emerald-600/30" : "border-border/80",
+                    )}
+                  >
+                    <Image src={url} alt="" fill unoptimized className="object-contain" />
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {hasVideo && listingVideo ? (
         <div className="space-y-1.5">
           <p className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
             <Clapperboard className="size-3.5" />
@@ -164,6 +142,7 @@ export const AdminSupplierMediaPreview = ({
           <ListingVideoPlayer
             video={listingVideo}
             layout="intrinsic"
+            objectFit="contain"
             className="overflow-hidden rounded-2xl border border-border/80"
           />
         </div>

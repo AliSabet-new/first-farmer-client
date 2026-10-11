@@ -53,7 +53,11 @@ import {
   galleryItemsToNewFiles,
 } from "@/features/products/create/components/listing-image-gallery.types";
 import { mapListingMediaToGalleryItems } from "@/features/products/create/utils/listing-image-gallery.utils";
-import { useMySupplierProduct } from "@/features/supplier-products/api/use-my-supplier-product.api";
+import {
+  useMySupplierProduct,
+  type MySupplierProductDetail,
+} from "@/features/supplier-products/api/use-my-supplier-product.api";
+import { adminSupplierListingCreatePath } from "@/features/businesses/api/listing-owner-path";
 import {
   CREATE_SUPPLIER_PRODUCT_STEP_FIELDS,
   CREATE_SUPPLIER_PRODUCT_STEPS,
@@ -150,27 +154,42 @@ export const SupplierProductCreatePageView = ({
     businessId ?? 0,
     Boolean(businessId) && !asAdmin,
   );
+  const { data: categories = [], isLoading: categoriesLoading } =
+    useProductCategories(copy.categoryDomain, { enabled: kind === "PRODUCT" });
+  const ownerEdit = useMySupplierProduct(editProductId ?? 0, {
+    businessId,
+    kind,
+    enabled: isEditMode && !asAdmin,
+  });
+  const adminListingResource = adminSupplierListingCreatePath(kind).replace(
+    /^\/admin\//,
+    "",
+  );
+  const adminEdit = useQuery({
+    queryKey: ["admin", "supplier-listings", kind, editProductId ?? 0],
+    enabled: isEditMode && asAdmin && (editProductId ?? 0) > 0,
+    queryFn: async () => {
+      const response = await adminApi.one<MySupplierProductDetail>(
+        adminListingResource,
+        editProductId!,
+      );
+      return response.data;
+    },
+  });
+  const editData = asAdmin ? adminEdit.data : ownerEdit.data;
+  const editLoading = asAdmin ? adminEdit.isLoading : ownerEdit.isLoading;
+  const editLoadError = asAdmin ? adminEdit.isError : ownerEdit.isError;
+  const linkedBusinessId = businessId ?? editData?.businessId;
   const { data: adminBusiness } = useQuery({
-    queryKey: ["admin", "businesses", "detail", businessId],
-    enabled: asAdmin && Boolean(businessId),
+    queryKey: ["admin", "businesses", "detail", linkedBusinessId],
+    enabled: asAdmin && Boolean(linkedBusinessId),
     queryFn: async () => {
       const response = await adminApi.one<{
         name?: string | null;
         ownerPhone?: string | null;
-      }>("businesses", businessId!);
+      }>("businesses", linkedBusinessId!);
       return response.data;
     },
-  });
-  const { data: categories = [], isLoading: categoriesLoading } =
-    useProductCategories(copy.categoryDomain, { enabled: kind === "PRODUCT" });
-  const {
-    data: editData,
-    isLoading: editLoading,
-    isError: editLoadError,
-  } = useMySupplierProduct(editProductId ?? 0, {
-    businessId,
-    kind,
-    enabled: isEditMode,
   });
   const { mutate: createProduct, isPending: isCreating } =
     useCreateSupplierProduct();
@@ -180,13 +199,16 @@ export const SupplierProductCreatePageView = ({
 
   const manageHref = useMemo(() => {
     const target = businessId ?? editData?.businessId;
+    if (asAdmin && editProductId) {
+      return `/admin/supplier-listings/${kind}/${editProductId}`;
+    }
     if (asAdmin) {
       return target ? `/admin/businesses?detail=${target}` : "/admin/businesses";
     }
     return target
       ? buildBusinessManageHref(target, kind, "catalog")
       : "/profile/business";
-  }, [asAdmin, businessId, editData?.businessId, kind]);
+  }, [asAdmin, businessId, editData?.businessId, editProductId, kind]);
 
   const resolvedBusinessId = businessId ?? editData?.businessId ?? 0;
 
@@ -423,6 +445,7 @@ export const SupplierProductCreatePageView = ({
           businessId: resolvedBusinessId,
           clearCapacity: !hasCapacity,
           clearBasePrice: !hasBasePrice,
+          asAdmin,
         },
         {
           onSuccess: () => {
@@ -1065,7 +1088,8 @@ export const SupplierProductCreatePageView = ({
         </p>
         {asAdmin ? (
           <p className="px-4 pb-1 text-[11px] text-muted-foreground">
-            ثبت {businessKindCatalogSingularLabel(kind)} برای تأمین‌کننده{" "}
+            {isEditMode ? "ویرایش" : "ثبت"}{" "}
+            {businessKindCatalogSingularLabel(kind)} برای تأمین‌کننده{" "}
             <span className="font-semibold text-foreground">
               {adminBusiness?.name ?? (businessId ? `#${businessId}` : "")}
             </span>
@@ -1136,7 +1160,7 @@ export const SupplierProductCreatePageView = ({
           </form>
         </Form>
 
-        {isEditMode && editProductId && resolvedBusinessId > 0 ? (
+        {isEditMode && !asAdmin && editProductId && resolvedBusinessId > 0 ? (
           <section className="px-4 pb-6">
             <button
               type="button"
@@ -1157,7 +1181,7 @@ export const SupplierProductCreatePageView = ({
           </section>
         ) : null}
 
-        {isEditMode && editProductId && resolvedBusinessId > 0 ? (
+        {isEditMode && !asAdmin && editProductId && resolvedBusinessId > 0 ? (
           <SupplierListingDeleteDialog
             open={deleteOpen}
             onOpenChange={setDeleteOpen}

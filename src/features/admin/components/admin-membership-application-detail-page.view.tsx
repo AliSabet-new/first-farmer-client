@@ -843,7 +843,7 @@ export const AdminMembershipApplicationDetailPage = ({
             </SectionCard>
           ) : null}
 
-          <SectionCard title="رسانه" className="lg:col-span-2">
+          <SectionCard title="تصاویر و ویدیو" className="lg:col-span-2">
             <AdminSupplierMediaPreview
               logoPath={detail.media?.logoUrl ?? detail.logoPath}
               coverPath={
@@ -1110,21 +1110,26 @@ const DocumentPreview = ({ doc }: { doc: SupplierDocument }) => {
       href={url ?? undefined}
       target="_blank"
       rel="noreferrer"
-      className="flex items-center gap-2 rounded-xl border border-border bg-muted/30 p-2 transition hover:border-primary/30"
+      className="overflow-hidden rounded-xl border border-border bg-muted/30 transition hover:border-primary/30"
     >
-      <div className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-background">
-        {isImage && url ? (
-          <Image src={url} alt="" fill unoptimized className="object-cover" />
-        ) : (
-          <FileText className="size-5 text-muted-foreground" />
+      {isImage && url ? (
+        <div className="relative h-48 w-full bg-muted/40">
+          <Image src={url} alt={name} fill unoptimized className="object-contain" />
+        </div>
+      ) : null}
+      <div className="flex items-center gap-2 p-2">
+        {isImage ? null : (
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-background">
+            <FileText className="size-5 text-muted-foreground" />
+          </div>
         )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-xs font-medium">{name}</p>
-        <p className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
-          <ExternalLink className="size-3" />
-          باز کردن
-        </p>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-medium">{name}</p>
+          <p className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
+            <ExternalLink className="size-3" />
+            باز کردن
+          </p>
+        </div>
       </div>
     </a>
   );
