@@ -148,6 +148,27 @@ const text = (value?: string | number | null) => {
   return trimmed || null;
 };
 
+const specRecord = (value: unknown): Record<string, string> => {
+  let current = value;
+  for (let attempt = 0; attempt < 2 && typeof current === "string"; attempt += 1) {
+    const trimmed = current.trim();
+    if (!trimmed.startsWith("{")) break;
+    try {
+      current = JSON.parse(trimmed) as unknown;
+    } catch {
+      return {};
+    }
+  }
+  if (!current || typeof current !== "object" || Array.isArray(current)) return {};
+  const record: Record<string, string> = {};
+  for (const [key, item] of Object.entries(current)) {
+    if (item == null || typeof item === "object") continue;
+    const next = String(item).trim();
+    if (next) record[key] = next;
+  }
+  return record;
+};
+
 const specLabel = (key: string) => {
   const inputs = INPUTS_SPEC_FIELD_META as Record<string, { label: string }>;
   const equipment = EQUIPMENT_SPEC_FIELD_META as Record<string, { label: string }>;
@@ -231,7 +252,7 @@ export const AdminSupplierListingDetailPage = ({
   const capacity = listing
     ? formatSupplierCapacity(listing.capacityAmount, listing.capacityUnit, listing.capacityPeriod)
     : null;
-  const specs = Object.entries(listing?.specs ?? {}).filter(([, value]) => text(value));
+  const specs = Object.entries(specRecord(listing?.specs)).filter(([, value]) => text(value));
 
   const imageUrls = [
     ...images.map((item) => resolveStorageUrl(item.filePath)),

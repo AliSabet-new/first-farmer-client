@@ -288,9 +288,20 @@ export const CatalogListingSpecFields = ({
                 <FormLabel>{meta.label}</FormLabel>
                 <FormControl>
                   {meta.textarea ? (
-                    <Textarea rows={2} placeholder={meta.placeholder} {...field} />
+                    <Textarea
+                      rows={3}
+                      placeholder={meta.placeholder}
+                      disabled={disabled}
+                      {...field}
+                      value={typeof field.value === "string" ? field.value : ""}
+                    />
                   ) : (
-                    <Input placeholder={meta.placeholder} {...field} />
+                    <Input
+                      placeholder={meta.placeholder}
+                      disabled={disabled}
+                      {...field}
+                      value={typeof field.value === "string" ? field.value : ""}
+                    />
                   )}
                 </FormControl>
                 <FormMessage />
