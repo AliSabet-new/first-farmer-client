@@ -52,4 +52,5 @@ export { AdminBillingTransactionsPage } from "@/features/admin/billing/component
 export { AdminBillingHoldsPage } from "@/features/admin/billing/components/admin-billing-holds.view";
 export { AdminBillingInvoicesPage } from "@/features/admin/billing/components/admin-billing-invoices.view";
 export { AdminSmsBroadcastPage } from "@/features/admin/components/admin-sms-broadcast-page.view";
+export { AdminWebPushPage } from "@/features/admin/components/admin-web-push-page.view";
 export { AdminBlockedPhonesPage } from "@/features/admin/components/admin-blocked-phones-page.view";

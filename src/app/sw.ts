@@ -134,6 +134,39 @@ const serwist = new Serwist({
 
 serwist.addEventListeners();
 
+type PushMessage = {
+  title?: string;
+  body?: string;
+  url?: string;
+};
+
+self.addEventListener("push", (event) => {
+  let data: PushMessage = {};
+  try {
+    data = event.data?.json() ?? {};
+  } catch {
+    data = { body: event.data?.text() };
+  }
+  const title = data.title?.trim() || "اول‌کشاورز";
+  const body = data.body?.trim() || "یک پیام جدید دارید.";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      dir: "rtl",
+      lang: "fa",
+      data: { url: data.url || "/" },
+      tag: data.url || title,
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const raw = (event.notification.data as { url?: string } | undefined)?.url || "/";
+  const target = new URL(raw, self.location.origin).href;
+  event.waitUntil(self.clients.openWindow(target));
+});
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {

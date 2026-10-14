@@ -12,6 +12,7 @@ import { AuthProfileWarmup } from "@/providers/auth-profile-warmup";
 import { SocketProvider } from "@/providers/socket-provider";
 import { NavigationHistoryRoot } from "@/providers/navigation-history-root";
 import { ChatRealtimeProvider } from "@/features/chat/hooks/chat-realtime-provider";
+import { PushPermissionPrompt } from "@/features/push/push-permission-prompt.view";
 import { getServerHasSession } from "@/lib/auth-session.server";
 
 import { snapp, kalameh, iransans } from "@/lib/fonts";
@@ -46,6 +47,7 @@ export default async function RootLayout({
                   <SocketProvider>
                     <ChatRealtimeProvider>
                       {children}
+                      <PushPermissionPrompt />
                       <Toaster position="top-right" />
                     </ChatRealtimeProvider>
                   </SocketProvider>

@@ -104,6 +104,7 @@ export const adminSidebarConfig: AppSidebarProps = {
         { title: "آگهی‌ها", url: "/admin/classified-listings", icon: "FileText" },
         { title: "محصولات", url: "/admin/owner-products", icon: "Package" },
         { title: "ارسال پیامک", url: "/admin/sms-broadcast", icon: "MessageSquareQuote" },
+        { title: "اعلان مرورگر", url: "/admin/web-push", icon: "Bell" },
         { title: "ویدیوها", url: "/admin/videos", icon: "Video" },
         { title: "مقالات", url: "/admin/articles", icon: "Newspaper" },
         { title: "رویدادها", url: "/admin/events", icon: "Calendar" },
