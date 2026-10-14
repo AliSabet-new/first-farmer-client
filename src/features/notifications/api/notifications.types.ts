@@ -27,6 +27,7 @@ export type NotificationApiItem = {
   title: string;
   message: string;
   actionUrl: string | null;
+  imageUrl: string | null;
   metadata: Record<string, unknown> | null;
   readAt: string | null;
   createdAt: string;

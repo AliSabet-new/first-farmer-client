@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatRelativeListingTime } from "@/features/ads/utils/format-relative-time";
+import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import {
   useBulkDeleteNotifications,
   useDeleteNotification,
@@ -174,6 +175,7 @@ const NotificationRow = ({
   const isUnread = item.status === "UNREAD";
   const timeLabel = formatRelativeListingTime(item.createdAt);
   const hasAction = Boolean(item.actionUrl);
+  const imageSrc = resolveStorageUrl(item.imageUrl);
 
   const content = (
     <>
@@ -198,7 +200,6 @@ const NotificationRow = ({
         <span className="mt-1 block whitespace-pre-line text-xs leading-6 text-muted-foreground">
           {item.message}
         </span>
-
         <div className="mt-1.5 flex items-center justify-between gap-3">
           {timeLabel ? (
             <span className="text-[11px] text-muted-foreground/70">{timeLabel}</span>
@@ -217,6 +218,9 @@ const NotificationRow = ({
             </span>
           ) : null}
         </div>
+        {imageSrc ? (
+          <img src={imageSrc} alt="" className="mt-2 max-h-44 w-full rounded-xl object-cover" />
+        ) : null}
       </div>
     </>
   );

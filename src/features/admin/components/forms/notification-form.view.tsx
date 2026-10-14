@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { adminApi } from "@/features/admin/api/admin.api";
+import { apiForm } from "@/lib/api-client";
 import {
   AdminSelectField,
   AdminTextareaField,
@@ -27,6 +29,8 @@ export const NotificationForm = ({ record, isPending, mode, onSave }: Notificati
   const [title, setTitle] = useState(String(record?.title ?? ""));
   const [message, setMessage] = useState(String(record?.message ?? ""));
   const [actionUrl, setActionUrl] = useState(String(record?.actionUrl ?? ""));
+  const [imageUrl, setImageUrl] = useState(String(record?.imageUrl ?? ""));
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [userId, setUserId] = useState(String(record?.userId ?? ""));
   const [scope, setScope] = useState<"public" | "private">(record?.userId ? "private" : "public");
   const [userPickerOpen, setUserPickerOpen] = useState(false);
@@ -66,6 +70,7 @@ export const NotificationForm = ({ record, isPending, mode, onSave }: Notificati
     setTitle(String(record?.title ?? ""));
     setMessage(String(record?.message ?? ""));
     setActionUrl(String(record?.actionUrl ?? ""));
+    setImageUrl(String(record?.imageUrl ?? ""));
     setUserId(record?.userId != null ? String(record.userId) : "");
     setScope(record?.userId ? "private" : "public");
     setSelectedUserLabel("");
@@ -78,11 +83,28 @@ export const NotificationForm = ({ record, isPending, mode, onSave }: Notificati
       title: title.trim(),
       message: message.trim(),
       actionUrl: actionUrl.trim() || null,
+      imageUrl: imageUrl.trim() || null,
     };
     if (mode === "create") {
       payload.userId = scope === "private" && userId.trim() ? Number(userId) : null;
     }
     onSave(payload);
+  };
+
+  const uploadImage = async (file: File) => {
+    setUploadingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+      const response = await apiForm.post<{ data?: string }>("/admin/platform-settings/media", { body: formData });
+      const link = typeof response.data === "string" ? response.data.trim() : "";
+      if (!link) throw new Error("لینک تصویر برنگشت.");
+      setImageUrl(link);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "آپلود تصویر انجام نشد");
+    } finally {
+      setUploadingImage(false);
+    }
   };
 
   return (
@@ -130,11 +152,46 @@ export const NotificationForm = ({ record, isPending, mode, onSave }: Notificati
       ) : null}
       <AdminTextField label="عنوان" value={title} onChange={setTitle} />
       <AdminTextareaField label="پیام" value={message} onChange={setMessage} rows={5} />
+      <div className="space-y-2">
+        <p className="text-sm font-medium">تصویر (اختیاری)</p>
+        {imageUrl ? (
+          <div className="overflow-hidden rounded-xl border">
+            <img src={imageUrl} alt="" className="max-h-48 w-full object-cover" />
+          </div>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <label className="inline-flex h-9 cursor-pointer items-center rounded-md border px-3 text-sm">
+            {uploadingImage ? "در حال آپلود..." : imageUrl ? "تعویض تصویر" : "انتخاب تصویر"}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className="hidden"
+              disabled={uploadingImage || isPending}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) void uploadImage(file);
+              }}
+            />
+          </label>
+          {imageUrl ? (
+            <Button type="button" variant="outline" onClick={() => setImageUrl("")}>
+              حذف تصویر
+            </Button>
+          ) : null}
+        </div>
+      </div>
       <AdminTextField label="لینک اقدام (اختیاری)" value={actionUrl} onChange={setActionUrl} dir="ltr" />
       <Button
         type="submit"
         className="w-full"
-        disabled={isPending || !title.trim() || !message.trim() || (mode === "create" && scope === "private" && !userId)}
+        disabled={
+          isPending ||
+          uploadingImage ||
+          !title.trim() ||
+          !message.trim() ||
+          (mode === "create" && scope === "private" && !userId)
+        }
       >
         {isPending ? "در حال ذخیره..." : mode === "create" ? "ارسال اعلان" : "ذخیره تغییرات"}
       </Button>

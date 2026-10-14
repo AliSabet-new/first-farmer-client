@@ -71,7 +71,6 @@ const saveSubscription = async (registration: ServiceWorkerRegistration) => {
 export const PushPermissionPrompt = () => {
   const { hasSession } = useSession();
   const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
   const [copy, setCopy] = useState<PromptSettings>(fallbackPrompt);
 
   useEffect(() => {
@@ -130,20 +129,14 @@ export const PushPermissionPrompt = () => {
   };
 
   const enable = async () => {
-    setPending(true);
+    setOpen(false);
     try {
       const permission = await Notification.requestPermission();
-      if (permission !== "granted") {
-        dismiss();
-        return;
-      }
+      if (permission !== "granted") return;
       const registration = await navigator.serviceWorker.ready;
-      const saved = await saveSubscription(registration);
-      if (saved) setOpen(false);
+      await saveSubscription(registration);
     } catch {
-      setOpen(false);
-    } finally {
-      setPending(false);
+      // The card is already closed. A later visit retries when permission is still open.
     }
   };
 
@@ -179,11 +172,10 @@ export const PushPermissionPrompt = () => {
         <div className="flex gap-2 px-3.5 pt-3 pb-3.5">
           <button
             type="button"
-            disabled={pending}
             onClick={() => void enable()}
-            className="h-11 flex-1 rounded-xl bg-emerald-600 text-[13px] font-extrabold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+            className="h-11 flex-1 rounded-xl bg-emerald-600 text-[13px] font-extrabold text-white transition hover:bg-emerald-700"
           >
-            {pending ? "در حال روشن کردن..." : copy.promptAcceptLabel}
+            {copy.promptAcceptLabel}
           </button>
           <button
             type="button"

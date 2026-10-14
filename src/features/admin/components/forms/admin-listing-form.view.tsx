@@ -839,19 +839,6 @@ export const AdminListingForm = ({
                 خالی = انتشار فوری. با زمان آینده، آگهی/محصول تا آن لحظه در سایت دیده نمی‌شود.
               </p>
             </div>
-            <div className={`space-y-1 ${formLocked ? "pointer-events-none opacity-50" : ""}`}>
-              <PersianDateTimePicker
-                label={kind === "classified" ? "زمان انقضای این آگهی" : "زمان انقضای این محصول"}
-                value={expiresAt || null}
-                onChange={setExpiresAt}
-                onClear={() => setExpiresAt("")}
-                disabled={formLocked}
-                minuteStep={1}
-              />
-              <p className="text-xs text-muted-foreground">
-                اختیاری است و فقط ادمین آن را می‌بیند. خالی یعنی مهلت پیش‌فرض تنظیمات. اگر پر شود، بعد از آن زمان نشان قرمز «منقضی» می‌آید.
-              </p>
-            </div>
             <AdminTextField
               label="عنوان"
               value={title}
@@ -1199,6 +1186,20 @@ export const AdminListingForm = ({
               </div>
             )}
           </div>
+          <div className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-3">
+            <p className="text-sm font-semibold text-amber-950">مهلت نمایش، جدا از زمان انتشار</p>
+            <PersianDateTimePicker
+              label={kind === "classified" ? "زمان انقضای این آگهی" : "زمان انقضای این محصول"}
+              value={expiresAt || null}
+              onChange={setExpiresAt}
+              onClear={() => setExpiresAt("")}
+              disabled={formLocked}
+              minuteStep={1}
+            />
+            <p className="text-xs text-amber-900/80">
+              اختیاری است و فقط ادمین آن را می‌بیند. خالی یعنی مهلت پیش‌فرض تنظیمات. اگر پر شود، بعد از آن زمان نشان قرمز «منقضی» می‌آید.
+            </p>
+          </div>
           </div>
         </>
       ) : (
@@ -1454,18 +1455,6 @@ export const AdminListingForm = ({
               با زمان آینده، حتی پس از تأیید تا آن لحظه در سایت دیده نمی‌شود.
             </p>
           </div>
-          <div className="space-y-1">
-            <PersianDateTimePicker
-              label={kind === "classified" ? "زمان انقضای این آگهی" : "زمان انقضای این محصول"}
-              value={expiresAt || null}
-              onChange={setExpiresAt}
-              onClear={() => setExpiresAt("")}
-              minuteStep={1}
-            />
-            <p className="text-xs text-muted-foreground">
-              اختیاری است و فقط ادمین آن را می‌بیند. خالی یعنی مهلت پیش‌فرض تنظیمات. اگر پر شود، بعد از آن زمان نشان قرمز «منقضی» می‌آید.
-            </p>
-          </div>
           <AdminSelectField
             label="وضعیت تأیید (ادمین)"
             value={approvalStatus}
@@ -1493,6 +1482,19 @@ export const AdminListingForm = ({
               {String(record.status) === "ACTIVE" ? " (وضعیت فعلی: فعال)" : " (وضعیت فعلی: غیرفعال)"}
             </p>
           ) : null}
+          <div className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-3">
+            <p className="text-sm font-semibold text-amber-950">مهلت نمایش، جدا از زمان انتشار</p>
+            <PersianDateTimePicker
+              label={kind === "classified" ? "زمان انقضای این آگهی" : "زمان انقضای این محصول"}
+              value={expiresAt || null}
+              onChange={setExpiresAt}
+              onClear={() => setExpiresAt("")}
+              minuteStep={1}
+            />
+            <p className="text-xs text-amber-900/80">
+              اختیاری است و فقط ادمین آن را می‌بیند. خالی یعنی مهلت پیش‌فرض تنظیمات. اگر پر شود، بعد از آن زمان نشان قرمز «منقضی» می‌آید.
+            </p>
+          </div>
         </>
       )}
 
