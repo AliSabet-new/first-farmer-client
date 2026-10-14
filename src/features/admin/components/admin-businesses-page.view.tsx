@@ -47,6 +47,7 @@ type AdminBusinessRow = {
   ownerPhone?: string | null;
   ownerName?: string | null;
   kinds?: string[];
+  listingMode?: "INQUIRY" | "BUY_LINK" | null;
   stacks?: BusinessStack[];
   product?: { name: string; status: string } | null;
   inputs?: { name: string; status: string } | null;
@@ -191,6 +192,25 @@ export const AdminBusinessesPage = () => {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  const listingModeMutation = useMutation({
+    mutationFn: async ({
+      id,
+      listingMode,
+    }: {
+      id: number;
+      listingMode: "INQUIRY" | "BUY_LINK";
+    }) =>
+      adminApi.patch<AdminBusinessRow, { listingMode: "INQUIRY" | "BUY_LINK" }>(
+        `businesses/${id}/listing-mode`,
+        { listingMode },
+      ),
+    onSuccess: async () => {
+      toast.success("نحوه فروش ذخیره شد");
+      await queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   const softDeleteMutation = useMutation({
     mutationFn: async ({ id, reason }: { id: number; reason: string }) =>
       adminApi.post<{ id: number; deleted: true }, { reason: string }>(
@@ -249,7 +269,8 @@ export const AdminBusinessesPage = () => {
   const busy =
     suspendMutation.isPending ||
     revokeMutation.isPending ||
-    softDeleteMutation.isPending;
+    softDeleteMutation.isPending ||
+    listingModeMutation.isPending;
 
   return (
     <div className="space-y-6" dir="rtl">
@@ -315,6 +336,42 @@ export const AdminBusinessesPage = () => {
                   {detail.ownerPhone ?? detail.contactPhone ?? "—"}
                 </span>
               </p>
+            </section>
+
+            <section className="space-y-3 rounded-xl border p-4">
+              <div>
+                <p className="text-[13px] font-semibold">نحوه فروش</p>
+                <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                  استعلام برای تأمین‌کننده عادی است. لینک خرید مخصوص فروشگاه
+                  آنلاین است و هنگام ثبت کالا لینک می‌خواهد.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    ["INQUIRY", "استعلام"],
+                    ["BUY_LINK", "لینک خرید"],
+                  ] as const
+                ).map(([value, label]) => {
+                  const selected = (detail.listingMode ?? "INQUIRY") === value;
+                  return (
+                    <Button
+                      key={value}
+                      type="button"
+                      variant={selected ? "default" : "outline"}
+                      disabled={busy || selected}
+                      onClick={() =>
+                        listingModeMutation.mutate({
+                          id: detail.id,
+                          listingMode: value,
+                        })
+                      }
+                    >
+                      {label}
+                    </Button>
+                  );
+                })}
+              </div>
             </section>
 
             <section className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">

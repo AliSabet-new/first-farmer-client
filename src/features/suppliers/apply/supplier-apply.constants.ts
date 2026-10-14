@@ -396,7 +396,11 @@ export const normalizeSupplierRoles = (roles: readonly string[]): string[] => {
 export const labelSupplierRole = (role: string): string => {
   const normalized = normalizeSupplierRole(role);
   return (
-    SUPPLIER_ROLE_LABELS[normalized] ?? SUPPLIER_ROLE_LABELS[role] ?? "سایر"
+    SUPPLIER_ROLE_LABELS[normalized] ??
+    SUPPLIER_ROLE_LABELS[role] ??
+    EQUIPMENT_SUPPLIER_ROLE_LABELS[normalized as EquipmentSupplierRole] ??
+    INPUTS_SUPPLIER_ROLE_LABELS[normalized as InputsSupplierRole] ??
+    "سایر"
   );
 };
 

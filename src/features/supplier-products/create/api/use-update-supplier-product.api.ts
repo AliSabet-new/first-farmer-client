@@ -107,6 +107,7 @@ export const useUpdateSupplierProduct = (productId: number) => {
         formData.append("packagingNotes", payload.packagingNotes?.trim() ?? "");
       }
       appendIfPresent(formData, "minOrderQty", payload.minOrderQty);
+      appendIfPresent(formData, "buyUrl", payload.buyUrl);
 
       if (payload.clearBasePrice) {
         formData.append("basePrice", "null");

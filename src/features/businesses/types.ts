@@ -267,6 +267,7 @@ export type BusinessProduct = {
   originCountry?: string | null;
   availabilityStatus?: "READY" | "INQUIRY" | "LIMITED" | string | null;
   averageScore?: number | null;
+  hasBuyLink?: boolean;
 };
 
 export type SupplierCatalogListingCard = {
@@ -283,11 +284,16 @@ export type SupplierCatalogListingCard = {
   capacityPeriod?: SupplierCapacityPeriod | string | null;
   brand?: string | null;
   packSize?: string | null;
+  activityCategory?: string | null;
+  itemCondition?: string | null;
+  originType?: string | null;
+  specs?: Record<string, string> | null;
   availabilityStatus?: "READY" | "INQUIRY" | "LIMITED" | string | null;
   coverImage?: string | null;
   averageScore?: number | null;
   priceOnRequest?: boolean;
   kind: "SUPPLIER_CATALOG";
+  hasBuyLink?: boolean;
 };
 
 /** Full owner/manage shape; public profile embeds {@link SupplierCatalogListingCard} only. */
@@ -399,6 +405,7 @@ export type BusinessProfile = PromotionListingFields & {
   videoPublicId?: string | null;
   hasVideo?: boolean;
   contactPhone?: string | null;
+  listingMode?: "INQUIRY" | "BUY_LINK" | null;
   contactEmail?: string | null;
   websiteUrl?: string | null;
   instagramUrl?: string | null;
@@ -561,6 +568,7 @@ export type BusinessShell = {
   longitude?: number | string | null;
   trustLevel?: number | null;
   trustScore?: number | null;
+  listingMode?: "INQUIRY" | "BUY_LINK" | null;
   equipmentCapabilities?: Array<"DRONE" | "COMBINE">;
   applicationCategory?: SupplierApplicationCategory;
   publishedAt?: string | null;

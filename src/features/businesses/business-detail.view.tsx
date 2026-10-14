@@ -35,6 +35,7 @@ import {
   MOBILE_FIXED_HEADER_PT,
   MobileFixedPageHeader,
 } from "@/components/mobile-fixed-page-header.view";
+import { supplierListingBuyHref } from "@/features/businesses/api/listing-owner-path";
 import {
   buildBusinessManageHref,
   buildBusinessPublicHref,
@@ -439,8 +440,13 @@ export const BusinessDetailView = ({
     Boolean(profile?.id) &&
     (mergedBusiness.ownerUserId === profile?.id || owner?.id === profile?.id);
 
-  const contactPhone = mergedBusiness.contactPhone?.trim() || null;
-  const whatsappPhone = mergedBusiness.whatsappPhone?.trim() || null;
+  const isBuyLinkBusiness = mergedBusiness.listingMode === "BUY_LINK";
+  const contactPhone = isBuyLinkBusiness
+    ? null
+    : mergedBusiness.contactPhone?.trim() || null;
+  const whatsappPhone = isBuyLinkBusiness
+    ? null
+    : mergedBusiness.whatsappPhone?.trim() || null;
   const instagramUrl = mergedBusiness.instagramUrl?.trim() || null;
   const websiteUrl = mergedBusiness.websiteUrl?.trim() || null;
   const telegramUrl = mergedBusiness.telegramUrl?.trim() || null;
@@ -727,6 +733,11 @@ export const BusinessDetailView = ({
                 >
                   {businessName}
                 </h1>
+                {isBuyLinkBusiness ? (
+                  <span className="inline-flex shrink-0 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-800 ring-1 ring-sky-200/80">
+                    فروشگاه آنلاین
+                  </span>
+                ) : null}
                 {isVerified ? (
                   <BadgeCheck
                     className={cn(
@@ -872,9 +883,11 @@ export const BusinessDetailView = ({
                       : "محصولات قابل تأمین"
                 }
                 subtitle={
-                  isEquipmentBusiness
-                    ? "ماشین‌آلات و خدمات قابل رزرو"
-                    : "موجودی، ظرفیت و شرایط تأمین این کسب‌وکار"
+                  isBuyLinkBusiness
+                    ? "خرید آنلاین از فروشگاه، بدون استعلام"
+                    : isEquipmentBusiness
+                      ? "ماشین‌آلات و خدمات قابل رزرو"
+                      : "موجودی، ظرفیت و شرایط تأمین این کسب‌وکار"
                 }
                 action={
                   (isEquipmentBusiness ? equipmentTotal : productsCount) > 0 ? (
@@ -956,7 +969,9 @@ export const BusinessDetailView = ({
                     هنوز {catalogSingular} ثبت نشده
                   </p>
                   <p className="mt-1 text-[11px] leading-5 text-[#7a877e]">
-                    برای اطلاع از موجودی، مستقیماً با تأمین‌کننده گفتگو کنید.
+                    {isBuyLinkBusiness
+                      ? "هنوز کالایی با لینک خرید ثبت نشده است."
+                      : "برای اطلاع از موجودی، مستقیماً با تأمین‌کننده گفتگو کنید."}
                   </p>
                 </div>
               ) : (
@@ -965,10 +980,12 @@ export const BusinessDetailView = ({
                     <SupplyProductCard
                       key={product.id}
                       product={product}
+                      kind={kind}
+                      businessName={businessName}
                       aboveFold={index === 0}
                       onInquire={openInquiry}
                       onOpenDetail={openListingDetail}
-                      canInquire={!isOwnBusiness}
+                      canInquire={!isOwnBusiness && !isBuyLinkBusiness}
                     />
                   ))}
                 </div>
@@ -1052,7 +1069,7 @@ export const BusinessDetailView = ({
                 </p>
               ) : null}
 
-              {mergedBusiness.status === "ACTIVE" ? (
+              {mergedBusiness.status === "ACTIVE" && !isBuyLinkBusiness ? (
                 <div className="flex items-center gap-3 rounded-2xl border border-primary/15 bg-white px-4 py-3.5 shadow-[0_8px_24px_rgba(26,61,39,0.04)]">
                   <span className="relative flex size-2.5 shrink-0">
                     <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary/40" />
@@ -1412,7 +1429,11 @@ export const BusinessDetailView = ({
             <section>
               <SectionHeading
                 title="راه‌های ارتباطی"
-                subtitle="برای هماهنگی، استعلام موجودی یا همکاری مستقیم"
+                subtitle={
+                  isBuyLinkBusiness
+                    ? "خرید از لینک هر کالا انجام می‌شود"
+                    : "برای هماهنگی، استعلام موجودی یا همکاری مستقیم"
+                }
               />
               <div className={cn(CARD, "space-y-4 p-4")}>
                 {hasMap ? (
@@ -1460,7 +1481,7 @@ export const BusinessDetailView = ({
             </Link>
           </Button>
         </footer>
-      ) : isEquipmentBusiness ? (
+      ) : isBuyLinkBusiness ? null : isEquipmentBusiness ? (
         <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-[#bdcabd]/25 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
           <Button
             className="h-12 w-full rounded-xl bg-primary text-sm font-bold shadow-[0_8px_20px_rgba(0,106,55,0.22)] transition active:scale-[0.99]"
@@ -1542,12 +1563,16 @@ export const BusinessDetailView = ({
 
 const SupplyProductCard = ({
   product,
+  kind,
+  businessName,
   aboveFold,
   onInquire,
   onOpenDetail,
   canInquire,
 }: {
   product: BusinessProductCardItem;
+  kind: BusinessKind;
+  businessName: string;
   aboveFold?: boolean;
   onInquire: (product: BusinessProductCardItem) => void;
   onOpenDetail: (product: BusinessProductCardItem) => void;
@@ -1561,11 +1586,12 @@ const SupplyProductCard = ({
     },
   );
   const statusLabel = SUPPLIER_LISTING_AVAILABILITY_LABELS[availability];
-  const needsInquiry = availability === "INQUIRY";
-  const isLimited = availability === "LIMITED";
+  const needsInquiry = !product.hasBuyLink && availability === "INQUIRY";
+  const isLimited = !product.hasBuyLink && availability === "LIMITED";
   const brand = product.brand?.trim() || null;
   const packSize = product.packSize?.trim() || null;
   const priceValue = product.priceFromValue?.replace(/\s*تومان\s*$/, "") ?? null;
+  const specLine = product.specLine?.trim() || null;
 
   return (
     <article
@@ -1622,17 +1648,15 @@ const SupplyProductCard = ({
             <h4 className="mt-0.5 line-clamp-2 text-[14px] font-bold leading-snug text-slate-900">
               {product.title}
             </h4>
+            {specLine ? (
+              <p className="mt-0.5 line-clamp-2 text-[11px] leading-5 text-slate-500">
+                {specLine}
+              </p>
+            ) : null}
           </div>
 
           <div className="mt-2 space-y-1 text-xs">
-            {needsInquiry ? (
-              <div className="flex items-baseline gap-1 text-slate-800">
-                <span className="text-[11px] text-slate-500">نرخ:</span>
-                <span className="text-[12px] font-bold text-slate-700">
-                  تماس با کارشناس
-                </span>
-              </div>
-            ) : (
+            {priceValue ? (
               <div className="flex items-baseline gap-1 text-slate-900">
                 <span className="text-[11px] text-slate-500">قیمت از:</span>
                 <span className="text-[13px] font-extrabold text-emerald-800">
@@ -1640,8 +1664,15 @@ const SupplyProductCard = ({
                 </span>
                 <span className="text-[10px] text-slate-500">تومان</span>
               </div>
-            )}
-            {(product.minOrderValue || product.weightLabel) && (
+            ) : needsInquiry ? (
+              <div className="flex items-baseline gap-1 text-slate-800">
+                <span className="text-[11px] text-slate-500">نرخ:</span>
+                <span className="text-[12px] font-bold text-slate-700">
+                  تماس با کارشناس
+                </span>
+              </div>
+            ) : null}
+            {!product.hasBuyLink && (product.minOrderValue || product.weightLabel) && (
               <div className="flex flex-wrap items-center gap-1 text-[11px] text-slate-500">
                 {product.minOrderValue ? (
                   <>
@@ -1693,7 +1724,20 @@ const SupplyProductCard = ({
         </div>
       </button>
 
-      {canInquire ? (
+      {product.hasBuyLink ? (
+        <div className="px-3.5 pb-3">
+          <a
+            href={supplierListingBuyHref(kind, product.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-full min-w-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition-all hover:bg-emerald-100 active:scale-[0.99]"
+          >
+            <span className="truncate">
+              خرید از {businessName.trim() || "فروشگاه"}
+            </span>
+          </a>
+        </div>
+      ) : canInquire ? (
         <div className="px-3.5 pb-3">
           <button
             type="button"

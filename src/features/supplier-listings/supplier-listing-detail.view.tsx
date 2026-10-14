@@ -20,6 +20,7 @@ import {
   MobileFixedPageHeader,
 } from "@/components/mobile-fixed-page-header.view";
 import { Image } from "@/components/app-image";
+import { supplierListingBuyHref } from "@/features/businesses/api/listing-owner-path";
 import {
   buildBusinessManageHref,
   buildBusinessPublicHref,
@@ -168,16 +169,21 @@ export const SupplierListingDetailView = ({
     if (!listing) return [] as Array<{ label: string; value: string; accent?: boolean }>;
     const rows: Array<{ label: string; value: string; accent?: boolean }> = [];
     const basePriceValue = formatSupplierBasePriceValue(listing.basePrice);
-    if (basePriceValue) {
+    if (listing.hasBuyLink) {
+      if (basePriceValue) {
+        rows.push({ label: "قیمت", value: basePriceValue });
+      }
+    } else if (basePriceValue) {
       rows.push({ label: "قیمت پایه", value: basePriceValue });
     } else {
       rows.push({ label: "قیمت پایه", value: "با درخواست / استعلام" });
     }
-    if (minOrderValue) {
+    if (!listing.hasBuyLink && minOrderValue) {
       rows.push({ label: "حداقل سفارش", value: minOrderValue });
     }
     for (const tile of tiles) {
       if (tile.id === "minOrder") continue;
+      if (listing.hasBuyLink && tile.id === "capacity") continue;
       rows.push({
         label: tile.label,
         value: String(tile.value),
@@ -312,7 +318,11 @@ export const SupplierListingDetailView = ({
               )}
             >
               <span
-                className={cn("size-2 rounded-full", tone.dot, availability === "READY" && "animate-pulse")}
+                className={cn(
+                  "size-2 rounded-full",
+                  tone.dot,
+                  availability === "READY" && "animate-pulse",
+                )}
                 aria-hidden
               />
               {availabilityLabel}
@@ -334,7 +344,7 @@ export const SupplierListingDetailView = ({
           <div className="flex items-center justify-between rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50/70 via-slate-50/50 to-white p-3.5">
             <div>
               <span className="block text-[11px] font-medium text-slate-500">
-                قیمت پایه هر واحد
+                {listing.hasBuyLink ? "قیمت" : "قیمت پایه هر واحد"}
               </span>
               {hasNumericPrice ? (
                 <div className="mt-0.5 flex items-baseline gap-1">
@@ -347,11 +357,11 @@ export const SupplierListingDetailView = ({
                 </div>
               ) : (
                 <p className="mt-0.5 text-lg font-black text-emerald-700">
-                  با درخواست
+                  {listing.hasBuyLink ? "قیمت در فروشگاه" : "با درخواست"}
                 </p>
               )}
             </div>
-            {minOrderValue ? (
+            {!listing.hasBuyLink && minOrderValue ? (
               <div className="rounded-lg border border-slate-100 bg-white px-3 py-1.5 text-left shadow-xs">
                 <span className="block text-[11px] font-medium text-slate-400">
                   حداقل سفارش
@@ -364,6 +374,7 @@ export const SupplierListingDetailView = ({
           </div>
         </section>
 
+        {commerceRows.length > 0 ? (
         <section className={CARD}>
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <div className="flex size-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
@@ -392,6 +403,7 @@ export const SupplierListingDetailView = ({
             ))}
           </dl>
         </section>
+        ) : null}
 
         {hasDescription || hasDetailSpecs ? (
           <section className={cn(CARD, "space-y-3.5")}>
@@ -480,7 +492,7 @@ export const SupplierListingDetailView = ({
                 {listing.business.name}
               </h3>
               <p className="mt-0.5 truncate text-xs text-slate-500">
-                {BUSINESS_KIND_SUBTITLES[kind]}
+                {listing.hasBuyLink ? "فروشگاه آنلاین" : BUSINESS_KIND_SUBTITLES[kind]}
               </p>
               {locationLine ? (
                 <p className="mt-1 text-[11px] text-slate-400">{locationLine}</p>
@@ -504,9 +516,9 @@ export const SupplierListingDetailView = ({
               شفاف‌سازی و سلب مسئولیت معامله
             </h4>
             <p className="mt-0.5 text-justify text-[11px] leading-4 text-slate-500">
-              مسئولیت اصالت کالا، قیمت‌گذاری و شرایط تحویل مستقیماً بر عهده
-              فروشنده/تأمین‌کننده بوده و «اول کشاورز» بستر معرفی و ثبت استعلام
-              می‌باشد.
+              {listing.hasBuyLink
+                ? "فروشنده این فروشگاه است و خرید در سایت خودش انجام می‌شود."
+                : "مسئولیت اصالت کالا، قیمت‌گذاری و شرایط تحویل مستقیماً بر عهده فروشنده/تأمین‌کننده بوده و «اول کشاورز» بستر معرفی و ثبت استعلام می‌باشد."}
             </p>
           </div>
         </section>
@@ -529,6 +541,17 @@ export const SupplierListingDetailView = ({
                 مدیریت در پنل کسب‌وکار
               </Link>
             </Button>
+          ) : listing.hasBuyLink ? (
+            <a
+              href={supplierListingBuyHref(kind, listing.id)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3.5 text-sm font-bold text-white shadow-md shadow-emerald-700/20 transition active:scale-[0.98] hover:bg-emerald-700"
+            >
+              <span className="truncate">
+                خرید از {listing.business.name.trim() || "فروشگاه"}
+              </span>
+            </a>
           ) : (
             <>
               <button
@@ -553,7 +576,7 @@ export const SupplierListingDetailView = ({
         </div>
       </aside>
 
-      {!isOwnListing ? (
+      {!isOwnListing && !listing.hasBuyLink ? (
         <PriceInquirySheet
           open={inquiryOpen}
           onOpenChange={setInquiryOpen}

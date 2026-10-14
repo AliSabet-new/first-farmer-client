@@ -407,6 +407,7 @@ export const createSupplierProductSchema = (kind: BusinessKind) => {
       specs: specsWithDefault,
       availabilityStatus: z.enum(AVAILABILITY_STATUSES).default("READY"),
       status: z.enum(PRODUCT_STATUSES).default("ACTIVE"),
+      buyUrl: z.string().trim().max(512).optional(),
     })
     .superRefine((data, ctx) => {
       if (kind === "PRODUCT" && !(data.categoryId && data.categoryId > 0)) {
@@ -485,6 +486,7 @@ export const CREATE_SUPPLIER_PRODUCT_STEP_FIELDS: Record<
     "capacityUnit",
     "capacityPeriod",
     "capacityNotes",
+    "buyUrl",
     "seasonalityNotes",
     "packagingNotes",
     "moistureNotes",
@@ -658,6 +660,7 @@ export function isSupplierProductStepReady(
   values: CreateSupplierProductFormValues,
   galleryCount: number,
   kind: BusinessKind,
+  buyLink = false,
 ): boolean {
   switch (stepId) {
     case "media":
@@ -667,6 +670,7 @@ export function isSupplierProductStepReady(
       if (kind === "PRODUCT") return (values.categoryId ?? 0) > 0;
       return Boolean(values.activityCategory);
     case "capacity": {
+      if (buyLink && !values.buyUrl?.trim().startsWith("https://")) return false;
       if (values.capacityAmount != null) {
         return Boolean(values.capacityUnit && values.capacityPeriod);
       }

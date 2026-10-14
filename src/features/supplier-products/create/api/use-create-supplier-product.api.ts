@@ -70,6 +70,7 @@ export const useCreateSupplierProduct = () => {
       appendIfPresent(formData, "capacityUnit", payload.capacityUnit);
       appendIfPresent(formData, "capacityPeriod", payload.capacityPeriod);
       appendIfPresent(formData, "capacityNotes", payload.capacityNotes);
+      appendIfPresent(formData, "buyUrl", payload.buyUrl);
 
       if (payload.kind === "INPUTS") {
         appendIfPresent(formData, "activityCategory", payload.activityCategory);

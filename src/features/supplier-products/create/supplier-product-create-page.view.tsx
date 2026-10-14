@@ -33,7 +33,7 @@ import {
   businessKindCatalogSingularLabel,
   type BusinessKind,
 } from "@/features/businesses/business-kind";
-import { useMyBusinessById } from "@/features/businesses/api/use-my-business.api";
+import { useMyBusiness, useMyBusinessById } from "@/features/businesses/api/use-my-business.api";
 import { findCategoryInTree } from "@/features/category/category-attribute-fields.utils";
 import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
 import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
@@ -150,10 +150,11 @@ export const SupplierProductCreatePageView = ({
         : undefined;
   const isEditMode = Boolean(editProductId);
 
-  const { data: _linkedBusiness } = useMyBusinessById(
+  const { data: linkedBusiness } = useMyBusinessById(
     businessId ?? 0,
     Boolean(businessId) && !asAdmin,
   );
+  const { data: ownBusiness } = useMyBusiness(!asAdmin && !businessId);
   const { data: categories = [], isLoading: categoriesLoading } =
     useProductCategories(copy.categoryDomain, { enabled: kind === "PRODUCT" });
   const ownerEdit = useMySupplierProduct(editProductId ?? 0, {
@@ -187,6 +188,7 @@ export const SupplierProductCreatePageView = ({
       const response = await adminApi.one<{
         name?: string | null;
         ownerPhone?: string | null;
+        listingMode?: "INQUIRY" | "BUY_LINK" | null;
       }>("businesses", linkedBusinessId!);
       return response.data;
     },
@@ -196,6 +198,11 @@ export const SupplierProductCreatePageView = ({
   const { mutate: updateProduct, isPending: isUpdating } =
     useUpdateSupplierProduct(editProductId ?? 0);
   const isPending = isCreating || isUpdating;
+  const isBuyLink =
+    (asAdmin
+      ? adminBusiness?.listingMode
+      : linkedBusiness?.listingMode ?? ownBusiness?.listingMode) ===
+      "BUY_LINK" || editData?.listingMode === "BUY_LINK";
 
   const manageHref = useMemo(() => {
     const target = businessId ?? editData?.businessId;
@@ -269,6 +276,7 @@ export const SupplierProductCreatePageView = ({
       specs: { ...emptySpecs },
       availabilityStatus: "INQUIRY",
       status: "ACTIVE",
+      buyUrl: "",
     },
     mode: "onChange",
   });
@@ -287,6 +295,7 @@ export const SupplierProductCreatePageView = ({
       watchedValues,
       galleryItems.length,
       kind,
+      isBuyLink,
     );
 
   useEffect(() => {
@@ -356,6 +365,7 @@ export const SupplierProductCreatePageView = ({
             ? "READY"
             : "INQUIRY",
       status: editData.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
+      buyUrl: editData.buyUrl ?? "",
     });
     setPriceOnRequest(!(Number.isFinite(basePrice) && (basePrice as number) > 0));
 
@@ -393,6 +403,16 @@ export const SupplierProductCreatePageView = ({
       }
       setMediaError(null);
       return true;
+    }
+
+    if (currentStep.id === "capacity" && isBuyLink) {
+      const url = form.getValues("buyUrl")?.trim() ?? "";
+      if (!url.startsWith("https://")) {
+        form.setError("buyUrl", {
+          message: "لینک خرید باید با https شروع شود.",
+        });
+        return false;
+      }
     }
 
     const fields = CREATE_SUPPLIER_PRODUCT_STEP_FIELDS[currentStep.id];
@@ -700,6 +720,34 @@ export const SupplierProductCreatePageView = ({
         return (
           <section className="space-y-4">
             <div className="space-y-4 rounded-2xl border border-border bg-card p-4">
+              {isBuyLink ? (
+                <FormField
+                  control={form.control}
+                  name="buyUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        لینک خرید
+                        <RequiredMark />
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          value={field.value ?? ""}
+                          dir="ltr"
+                          disabled={isPending}
+                          placeholder="https://"
+                        />
+                      </FormControl>
+                      <p className="text-[11px] leading-5 text-muted-foreground">
+                        خریدار با این لینک به فروشگاه می‌رود. استعلام برای این
+                        کسب‌وکار بسته است.
+                      </p>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              ) : null}
               <FormField
                 control={form.control}
                 name="basePrice"
@@ -806,6 +854,8 @@ export const SupplierProductCreatePageView = ({
                 )}
               />
 
+              {!isBuyLink ? (
+              <>
               <FormField
                 control={form.control}
                 name="minOrderQty"
@@ -936,6 +986,8 @@ export const SupplierProductCreatePageView = ({
                   </FormItem>
                 )}
               />
+              </>
+              ) : null}
             </div>
 
             <div className="space-y-4 rounded-2xl border border-border bg-card p-4">

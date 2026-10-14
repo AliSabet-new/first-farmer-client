@@ -34,6 +34,7 @@ export type BusinessProductCardItem = {
   packSize?: string | null;
   availabilityStatus?: "READY" | "INQUIRY" | "LIMITED" | string | null;
   averageScore?: number | null;
+  hasBuyLink?: boolean;
 };
 
 export const buildDirectSupplyRequestHref = (
@@ -103,6 +104,7 @@ type BusinessProductCardSource = Pick<
   | "packSize"
   | "availabilityStatus"
   | "averageScore"
+  | "hasBuyLink"
 > & {
   price?: BusinessProduct["price"];
 };
@@ -150,6 +152,7 @@ export const normalizeBusinessProductToCardItem = (
       product.availabilityStatus ??
       (catalog && !fromPrice ? "INQUIRY" : catalog ? "READY" : null),
     averageScore: product.averageScore ?? null,
+    hasBuyLink: Boolean(product.hasBuyLink),
   };
 };
 
@@ -180,6 +183,7 @@ export const normalizeSupplierCatalogProductToCardItem = (
       packSize: product.packSize,
       availabilityStatus: product.availabilityStatus,
       averageScore: product.averageScore ?? null,
+      hasBuyLink: product.hasBuyLink,
     },
     location,
   );

@@ -10,6 +10,7 @@ import {
   SheetDescription,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { supplierListingBuyHref } from "@/features/businesses/api/listing-owner-path";
 import type { BusinessProductCardItem } from "@/features/businesses/utils/business-product-card.utils";
 import type { SupplyStack } from "@/features/marketplace/api/use-marketplace.api";
 import { cn } from "@/lib/utils";
@@ -86,7 +87,14 @@ export const SupplyProductSheet = ({
               ] as const)
             : []),
         ] as const
-      ).filter((tile) => Boolean(tile.value))
+      ).filter(
+        (tile) =>
+          Boolean(tile.value) &&
+          !(
+            product.hasBuyLink &&
+            (tile.id === "minOrder" || tile.id === "capacity")
+          ),
+      )
     : [];
 
   const specItems = parseSpecLine(product?.specLine);
@@ -185,13 +193,19 @@ export const SupplyProductSheet = ({
                 <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-linear-to-l from-emerald-50 to-lime-50/50 px-4 py-3.5">
                   <div className="min-w-0">
                     <p className="text-[10px] font-bold text-emerald-700/70">
-                      {product.priceLabel ? "قیمت پایه" : "قیمت"}
+                      {product.hasBuyLink
+                        ? "قیمت"
+                        : product.priceLabel
+                          ? "قیمت پایه"
+                          : "قیمت"}
                     </p>
                     <p className="mt-1 truncate text-[17px] font-black leading-7 text-[#123a22]">
-                      {product.priceLabel ?? "توافقی"}
+                      {product.hasBuyLink && !product.priceFromValue
+                        ? "در فروشگاه"
+                        : product.priceLabel ?? "توافقی"}
                     </p>
                   </div>
-                  {product.isNegotiable ? (
+                  {product.isNegotiable && !product.hasBuyLink ? (
                     <span className="shrink-0 rounded-full bg-white/80 px-2.5 py-1 text-[10px] font-bold text-amber-700 ring-1 ring-amber-200/70">
                       قابل مذاکره
                     </span>
@@ -261,7 +275,7 @@ export const SupplyProductSheet = ({
                   </div>
                 ) : null}
 
-                {canInquire ? (
+                {canInquire && !product.hasBuyLink ? (
                   <p className="mt-4 rounded-2xl bg-[#fbfaf5] px-4 py-3 text-[11px] leading-6 text-[#8b8578] ring-1 ring-amber-100/70">
                     قیمت و موجودی این{" "}
                     {stack === "INPUTS"
@@ -277,7 +291,22 @@ export const SupplyProductSheet = ({
               </div>
             </div>
 
-            {canInquire ? (
+            {product.hasBuyLink ? (
+              <div
+                dir="rtl"
+                className="shrink-0 border-t border-emerald-950/7 bg-white px-4 pb-4 pt-3"
+              >
+                <Button asChild className="h-12 w-full truncate rounded-2xl bg-primary text-[13px] font-extrabold shadow-[0_8px_20px_rgba(0,106,55,0.2)]">
+                  <a
+                    href={supplierListingBuyHref(stack, product.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    خرید از {businessName.trim() || "فروشگاه"}
+                  </a>
+                </Button>
+              </div>
+            ) : canInquire ? (
               <div
                 dir="rtl"
                 className="shrink-0 border-t border-emerald-950/7 bg-white px-4 pb-4 pt-3"

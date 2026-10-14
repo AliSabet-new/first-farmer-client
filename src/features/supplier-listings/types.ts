@@ -31,6 +31,7 @@ export type SupplierListingBusiness = {
   ownerUserId: number;
   /** 1 = base, 2+ = verified supplier */
   trustLevel?: number | null;
+  listingMode?: "INQUIRY" | "BUY_LINK" | null;
 };
 
 export type SupplierListingDetail = {
@@ -64,6 +65,7 @@ export type SupplierListingDetail = {
   coverImage?: string | null;
   averageScore?: number | null;
   priceOnRequest?: boolean;
+  hasBuyLink?: boolean;
   kind?: "SUPPLIER_CATALOG";
   media?: SupplierListingMediaItem[];
   images?: SupplierListingImage[];

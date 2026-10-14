@@ -50,6 +50,8 @@ export type MySupplierProductDetail = {
     sortOrder: number;
   }>;
   video?: ListingVideo | null;
+  listingMode?: "INQUIRY" | "BUY_LINK" | null;
+  buyUrl?: string | null;
 };
 
 export const useMySupplierProduct = (

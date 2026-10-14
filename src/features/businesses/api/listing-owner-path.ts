@@ -7,6 +7,16 @@ import {
 
 export const listingOwnerPath = (kind: BusinessKind) => businessOwnerListingsPath(kind);
 
+export const supplierListingBuyHref = (kind: BusinessKind, listingId: number) => {
+  const base =
+    kind === "INPUTS"
+      ? "/inputs-supply"
+      : kind === "EQUIPMENT"
+        ? "/equipment-supply"
+        : "/product-supply";
+  return `/api/v1${base}/listings/${listingId}/buy`;
+};
+
 export const adminSupplierListingCreatePath = (kind: BusinessKind) => {
   if (kind === "INPUTS") return "/admin/inputs-supply/listings";
   if (kind === "EQUIPMENT") return "/admin/equipment-supply/listings";

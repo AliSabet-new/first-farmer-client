@@ -23,6 +23,7 @@ import {
   normalizeSupplierCatalogProductToCardItem,
   type BusinessProductCardItem,
 } from "@/features/businesses/utils/business-product-card.utils";
+import { formatCatalogSpecLine } from "@/features/supplier-products/utils/listing-display.utils";
 
 export type BusinessDetail = BusinessProfile & {
   products?: BusinessProduct[];
@@ -121,6 +122,16 @@ export const useBusinessBySlug = (
         coverImage: item.coverImage ?? null,
         averageScore: item.averageScore ?? null,
         priceOnRequest: item.priceOnRequest ?? item.basePrice == null,
+        hasBuyLink: item.hasBuyLink === true,
+        activityCategory: item.activityCategory ?? null,
+        specLine: formatCatalogSpecLine({
+          activityCategory: item.activityCategory,
+          packSize: item.packSize,
+          originType: item.originType,
+          itemCondition: item.itemCondition,
+          specs: item.specs,
+          stackKind: kind,
+        }),
       }));
       return {
         ...data,
