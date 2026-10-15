@@ -21,6 +21,8 @@ import { hasLinkedListingVideo } from "@/features/video/utils/listing-video.util
 type ListingVideoUploaderProps = {
   disabled?: boolean;
   channel?: VideoUploadChannel;
+  /** Upload API prefix. Admin stories use `/admin/videos`. */
+  basePath?: string;
   title?: string;
   size?: "default" | "compact";
   initialVideo?: ListingVideo | null;
@@ -33,6 +35,7 @@ type ListingVideoUploaderProps = {
 export const ListingVideoUploader = ({
   disabled = false,
   channel = "general",
+  basePath,
   title,
   size = "default",
   initialVideo = null,
@@ -58,7 +61,7 @@ export const ListingVideoUploader = ({
     isBusy,
     isReady,
     isFailed,
-  } = useVideoUpload(channel);
+  } = useVideoUpload(channel, { basePath });
 
   const showingAttached = Boolean(!file && initialVideo?.publicId && !attachedDismissed);
   const activePublicId = videoPublicId ?? (showingAttached ? initialVideo?.publicId ?? null : null);

@@ -39,7 +39,11 @@ const initialState: VideoUploadState = {
   error: null,
 };
 
-export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
+export const useVideoUpload = (
+  channel: VideoUploadChannel = "general",
+  options?: { basePath?: string },
+) => {
+  const basePath = options?.basePath ?? "/videos";
   const { socket } = useSocketContext();
   const uploadRef = useRef<tus.Upload | null>(null);
   /** Bumped on clear/cancel so in-flight startUpload ignores late results. */
@@ -60,7 +64,7 @@ export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
   const pollStatus = useCallback(
     async (publicId: string) => {
       try {
-        const res = await api.get<VideoStatusResponse>(`/videos/${publicId}/status`);
+        const res = await api.get<VideoStatusResponse>(`${basePath}/${publicId}/status`);
         if (res.status === "success" && res.data) {
           applyVideo(res.data);
           return res.data.status;
@@ -70,7 +74,7 @@ export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
       }
       return null;
     },
-    [applyVideo],
+    [applyVideo, basePath],
   );
 
   // Socket push when transcoding finishes (primary real-time path).
@@ -151,7 +155,7 @@ export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
       if (isCancelled()) return;
 
       try {
-        const init = await api.post<InitVideoUploadResponse>("/videos/init", {
+        const init = await api.post<InitVideoUploadResponse>(`${basePath}/init`, {
           body: {
             filename: file.name,
             filetype: file.type,
@@ -203,7 +207,7 @@ export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
 
         uploadRef.current = null;
 
-        const finalize = await api.post<VideoStatusResponse>(`/videos/finalize/${publicId}`, {
+        const finalize = await api.post<VideoStatusResponse>(`${basePath}/finalize/${publicId}`, {
           body: dimensions ?? undefined,
         });
 
@@ -229,7 +233,7 @@ export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
         setState((prev) => ({ ...prev, status: "failed", error: message }));
       }
     },
-    [channel, pollStatus],
+    [basePath, channel, pollStatus],
   );
 
   const clear = useCallback(() => {
@@ -244,11 +248,11 @@ export const useVideoUpload = (channel: VideoUploadChannel = "general") => {
         prev.publicId &&
         (prev.status === "converting" || prev.status === "ready" || prev.status === "failed" || prev.status === "uploading")
       ) {
-        void api.delete(`/videos/${prev.publicId}`).catch(() => {});
+        void api.delete(`${basePath}/${prev.publicId}`).catch(() => {});
       }
       return initialState;
     });
-  }, []);
+  }, [basePath]);
 
   const retryWithFile = useCallback(
     async (file: File, options?: { title?: string }) => {

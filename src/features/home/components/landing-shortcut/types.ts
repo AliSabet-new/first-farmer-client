@@ -81,21 +81,18 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     title: "تأمین‌کننده محصول   ",
     href: "/product-suppliers",
     iconKey: "productSuppliers",
-    badgeLabel: "جدید",
   },
   {
     id: "inputs-suppliers",
     title: "تأمین‌کننده نهاده",
     href: "/inputs-suppliers",
     iconKey: "inputsSuppliers",
-    badgeLabel: "جدید",
   },
   {
     id: "equipment-suppliers",
     title: "تأمین‌کننده تجهیزات",
     href: "/equipment-suppliers",
     iconKey: "equipmentSuppliers",
-    badgeLabel: "جدید",
   },
   {
     id: "apply-service-provider",

@@ -65,6 +65,7 @@ import {
   VIDEO_STATUS_OPTIONS,
 } from "@/features/admin/components/admin-form-fields.view";
 import { AdminLandingPopups } from "@/features/admin/components/admin-landing-popups.view";
+import { AdminLandingStories } from "@/features/admin/components/admin-landing-stories.view";
 import { AdminMediaUpload } from "@/features/admin/components/admin-media-upload.view";
 import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
 import { AdminRowActions } from "@/features/admin/components/admin-row-actions";
@@ -821,6 +822,8 @@ export const AdminPlatformSettingsPage = () => {
           </Button>
         </div>
       </div>
+
+      <AdminLandingStories />
 
       <div className="rounded-lg border p-4 space-y-4">
         <div className="flex items-center justify-between gap-3">
