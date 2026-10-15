@@ -45,6 +45,7 @@ export type UpdateBusinessPayload = {
   keptGalleryPaths?: string[];
   clearLogo?: boolean;
   clearVideo?: boolean;
+  businessId?: number;
 };
 
 const normalizeContactPayload = (payload: UpdateBusinessPayload) => ({
@@ -109,6 +110,7 @@ export const useUpdateBusiness = (_businessId?: number) => {
         if (payload.clearVideo) childBody.videoPublicId = null;
         else if (payload.videoPublicId)
           childBody.videoPublicId = payload.videoPublicId;
+        if (payload.businessId) childBody.businessId = payload.businessId;
 
         if (Object.keys(childBody).length > 0) {
           await api.patch<ApiResponse<MyBusinessHub>, Record<string, unknown>>(
@@ -155,6 +157,7 @@ export const useUpdateBusiness = (_businessId?: number) => {
           body: {
             ...contact,
             status: payload.status,
+            businessId: payload.businessId,
           },
         });
         return response.data ?? null;

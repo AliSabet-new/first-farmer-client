@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
-import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
+import { useMyBusinessHubById } from "@/features/businesses/api/use-my-business.api";
 import { useUpdateBusiness } from "@/features/businesses/api/use-update-business.api";
 import {
   galleryKeptPaths,
@@ -84,7 +84,7 @@ export const ProfileBusinessEditPageView = ({
   const kind = (kindParam ?? "PRODUCT") as BusinessKind;
   const manageHref = buildBusinessManageHref(businessId, kind);
   const goBack = useNavigateBack(manageHref);
-  const { data: hub, isLoading, isError } = useMyBusinessHub();
+  const { data: hub, isLoading, isError } = useMyBusinessHubById(businessId);
   const shell = hub?.business?.id === businessId ? hub.business : null;
   const child = businessKindChildFromHub(hub, kind) as
     | BusinessChildProfile
@@ -240,6 +240,7 @@ export const ProfileBusinessEditPageView = ({
         keptGalleryPaths: galleryKeptPaths(galleryItems),
         videoPublicId: videoPublicId || undefined,
         clearVideo: !videoPublicId && Boolean(initialVideoPublicId),
+        businessId,
       },
       { onSuccess: () => router.replace(manageHref) },
     );

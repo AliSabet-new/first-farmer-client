@@ -139,6 +139,9 @@ export const AdminProvisionSupplierForm = ({
   kind,
   onSuccess,
 }: AdminProvisionSupplierFormProps) => {
+  const [platformOwned, setPlatformOwned] = useState(false);
+  const [listingMode, setListingMode] = useState<"INQUIRY" | "BUY_LINK">("INQUIRY");
+  const [supportPhone, setSupportPhone] = useState("");
   const [ownerPhone, setOwnerPhone] = useState("");
   const [ownerFirstName, setOwnerFirstName] = useState("");
   const [ownerLastName, setOwnerLastName] = useState("");
@@ -220,7 +223,7 @@ export const AdminProvisionSupplierForm = ({
   const kindLabel = BUSINESS_KIND_LABELS[kind];
   const alreadyActive = Boolean(lookup?.child);
   const searched = lookup !== null;
-  const formLocked = !searched || alreadyActive || submitting;
+  const formLocked = submitting || (!platformOwned && (!searched || alreadyActive));
 
   const productOptions = useMemo(
     () =>
@@ -380,34 +383,38 @@ export const AdminProvisionSupplierForm = ({
 
   const submitValues = async (values: SupplierApplyFormValues) => {
     const phone = normalizeIranPhone(ownerPhone);
-    if (!isValidIranPhone(phone)) {
-      toast.error("شماره موبایل معتبر نیست");
-      return;
-    }
-    if (!searched) {
-      toast.error("ابتدا شماره را جستجو کنید");
-      return;
-    }
-    if (alreadyActive) {
-      toast.error(`این شماره از قبل ${kindLabel} فعال دارد`);
-      return;
+    if (!platformOwned) {
+      if (!isValidIranPhone(phone)) {
+        toast.error("شماره موبایل معتبر نیست");
+        return;
+      }
+      if (!searched) {
+        toast.error("ابتدا شماره را جستجو کنید");
+        return;
+      }
+      if (alreadyActive) {
+        toast.error(`این شماره از قبل ${kindLabel} فعال دارد`);
+        return;
+      }
     }
 
     setSubmitting(true);
     try {
       const formData = new FormData();
-      formData.append("ownerPhone", phone);
-      if (!lookup?.user) {
-        if (ownerFirstName.trim())
-          formData.append("ownerFirstName", ownerFirstName.trim());
-        if (ownerLastName.trim())
-          formData.append("ownerLastName", ownerLastName.trim());
+      if (!platformOwned) {
+        formData.append("ownerPhone", phone);
+        if (!lookup?.user) {
+          if (ownerFirstName.trim())
+            formData.append("ownerFirstName", ownerFirstName.trim());
+          if (ownerLastName.trim())
+            formData.append("ownerLastName", ownerLastName.trim());
+        }
       }
       appendBusinessApplicationFields(formData, {
         kind,
         displayName: values.displayName,
         description: values.description || undefined,
-        contactPhone: values.contactPhone || phone,
+        contactPhone: platformOwned ? "09120000000" : values.contactPhone || phone,
         websiteUrl: values.websiteUrl || undefined,
         instagramUrl: values.instagramUrl || undefined,
         telegramUrl: values.telegramUrl || undefined,
@@ -445,10 +452,30 @@ export const AdminProvisionSupplierForm = ({
         logo: logoFile,
         gallery: galleryNewFiles(galleryItems),
       });
-      await apiForm.post("/admin/business-applications/provision", {
-        body: formData,
-      });
-      toast.success(`${kindLabel} برای این شماره فعال شد`);
+      if (platformOwned) {
+        formData.delete("contactPhone");
+        formData.append("listingMode", listingMode);
+        const support = supportPhone.trim();
+        if (support) {
+          const normalized = normalizeIranPhone(support);
+          if (!isValidIranPhone(normalized)) {
+            toast.error("شماره پشتیبانی معتبر نیست");
+            return;
+          }
+          formData.append("supportPhone", normalized);
+        }
+      }
+      await apiForm.post(
+        platformOwned
+          ? "/admin/business-applications/provision-platform"
+          : "/admin/business-applications/provision",
+        { body: formData },
+      );
+      toast.success(
+        platformOwned
+          ? `${kindLabel} تحت مدیریت پلتفرم فعال شد`
+          : `${kindLabel} برای این شماره فعال شد`,
+      );
       onSuccess();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "ثبت ناموفق بود");
@@ -460,10 +487,70 @@ export const AdminProvisionSupplierForm = ({
   return (
     <div className="space-y-4" dir="rtl">
       <p className="text-sm text-muted-foreground">
-        همه جزئیات درخواست کاربر را اینجا پر کنید. با شماره موبایل، کاربر پیدا
-        یا ساخته می‌شود و {kindLabel} بلافاصله تأیید می‌شود.
+        {platformOwned
+          ? "این تأمین‌کننده بدون شماره ساخته می‌شود و تا زمان اتصال شماره، تحت مدیریت پلتفرم می‌ماند."
+          : `همه جزئیات درخواست کاربر را اینجا پر کنید. با شماره موبایل، کاربر پیدا یا ساخته می‌شود و ${kindLabel} بلافاصله تأیید می‌شود.`}
       </p>
 
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          variant={platformOwned ? "outline" : "default"}
+          onClick={() => {
+            setPlatformOwned(false);
+            if (form.getValues("contactPhone") === "09120000000") {
+              form.setValue("contactPhone", "");
+            }
+          }}
+        >
+          با شماره
+        </Button>
+        <Button
+          type="button"
+          variant={platformOwned ? "default" : "outline"}
+          onClick={() => {
+            setPlatformOwned(true);
+            if (!form.getValues("contactPhone").trim()) {
+              form.setValue("contactPhone", "09120000000");
+            }
+          }}
+        >
+          بدون شماره
+        </Button>
+      </div>
+
+      {platformOwned ? (
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            type="button"
+            variant={listingMode === "INQUIRY" ? "default" : "outline"}
+            onClick={() => setListingMode("INQUIRY")}
+          >
+            استعلام
+          </Button>
+          <Button
+            type="button"
+            variant={listingMode === "BUY_LINK" ? "default" : "outline"}
+            onClick={() => setListingMode("BUY_LINK")}
+          >
+          لینک خرید
+        </Button>
+      </div>
+      ) : null}
+
+      {platformOwned ? (
+        <AdminTextField
+          label="شماره پشتیبانی"
+          value={supportPhone}
+          onChange={(value) => setSupportPhone(sanitizePhoneInput(value))}
+          dir="ltr"
+          placeholder="09123456789"
+          disabled={formLocked}
+        />
+      ) : null}
+
+      {platformOwned ? null : (
+      <>
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
           <AdminTextField
@@ -531,6 +618,8 @@ export const AdminProvisionSupplierForm = ({
           />
         </div>
       ) : null}
+      </>
+      )}
 
       <Form {...form}>
         <fieldset disabled={formLocked} className="space-y-4">
@@ -636,19 +725,21 @@ export const AdminProvisionSupplierForm = ({
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="contactPhone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>شماره تماس متقاضی *</FormLabel>
-                  <FormControl>
-                    <Input dir="ltr" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {platformOwned ? null : (
+              <FormField
+                control={form.control}
+                name="contactPhone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>شماره تماس متقاضی *</FormLabel>
+                    <FormControl>
+                      <Input dir="ltr" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
           </Section>
 
           <Section title="حوزه و نوع فعالیت" hint="همان فیلدهای درخواست کاربر">

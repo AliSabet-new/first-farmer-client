@@ -441,6 +441,7 @@ export const BusinessDetailView = ({
     (mergedBusiness.ownerUserId === profile?.id || owner?.id === profile?.id);
 
   const isBuyLinkBusiness = mergedBusiness.listingMode === "BUY_LINK";
+  const supportPhone = mergedBusiness.supportPhone?.trim() || null;
   const contactPhone = isBuyLinkBusiness
     ? null
     : mergedBusiness.contactPhone?.trim() || null;
@@ -497,11 +498,24 @@ export const BusinessDetailView = ({
     : null;
 
   const hasContactLinks = Boolean(
-    contactPhone || whatsappPhone || instagramUrl || websiteUrl || telegramUrl,
+    supportPhone || contactPhone || whatsappPhone || instagramUrl || websiteUrl || telegramUrl,
   );
 
   const contactLinks = (
     <div className="grid grid-cols-1 gap-2.5">
+      {supportPhone ? (
+        <a href={`tel:${supportPhone}`} className={contactLinkClass}>
+          <span className={contactIconClass}>
+            <Phone className="size-4" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[10px] font-semibold text-[#6e7a6f]">
+              پشتیبانی
+            </span>
+            <span dir="ltr">{supportPhone}</span>
+          </span>
+        </a>
+      ) : null}
       {contactPhone ? (
         <a href={`tel:${contactPhone}`} className={contactLinkClass}>
           <span className={contactIconClass}>

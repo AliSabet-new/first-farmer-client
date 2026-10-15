@@ -28,7 +28,6 @@ import {
   buildApplyKindHref,
   buildBusinessManageHref,
   buildBusinessPublicHref,
-  businessKindChildFromHub,
   resolveKindLogoSource,
   resolveKindTradeName,
   type BusinessKind,
@@ -64,23 +63,9 @@ export const ProfileBusinessPageView = () => {
     useMySupplierApplicationsList();
   const { data: hub, isLoading: bizLoading } = useMyBusinessHub();
   const shell = hub?.business ?? null;
-  const productActive = hub?.product?.status === "ACTIVE";
-  const inputsActive = hub?.inputs?.status === "ACTIVE";
-  const equipmentActive = hub?.equipment?.status === "ACTIVE";
-  const kindRows: Array<{ kind: BusinessKind; status: string }> = [];
-  if (shell && hub?.product)
-    kindRows.push({ kind: "PRODUCT", status: hub.product.status });
-  if (shell && hub?.inputs)
-    kindRows.push({ kind: "INPUTS", status: hub.inputs.status });
-  if (shell && hub?.equipment)
-    kindRows.push({ kind: "EQUIPMENT", status: hub.equipment.status });
   const visibleApplications = applications.filter(
     (app) => app.kind !== "SERVICE",
   );
-  const hasProductChild = productActive;
-  const hasInputsChild = inputsActive;
-  const hasEquipmentChild = equipmentActive;
-
   const isLoading = appsLoading || bizLoading;
   // Hidden for now — drone / combine equipment count
   // const totalEquipment = businesses.reduce((sum, b) => sum + (b.equipmentCount ?? 0), 0);
@@ -98,14 +83,36 @@ export const ProfileBusinessPageView = () => {
         blocked.add(kind);
       }
     }
-    if (hub?.product) blocked.add("PRODUCT");
-    if (hub?.inputs) blocked.add("INPUTS");
-    if (hub?.equipment) blocked.add("EQUIPMENT");
+    const owned = hub?.businesses?.length
+      ? hub.businesses
+      : hub
+        ? [hub]
+        : [];
+    for (const item of owned) {
+      if (item.product) blocked.add("PRODUCT");
+      if (item.inputs) blocked.add("INPUTS");
+      if (item.equipment) blocked.add("EQUIPMENT");
+    }
     return blocked;
   }, [applications, hub]);
 
   const availableApplyOptions = CATEGORY_APPLY_OPTIONS.filter(
     (option) => !blockedKinds.has(option.category),
+  );
+
+  const ownedRows = (hub?.businesses?.length ? hub.businesses : shell ? [{ ...shell, name: shell.slug, product: hub?.product, inputs: hub?.inputs, equipment: hub?.equipment }] : []).flatMap(
+    (item) => {
+      const rows: Array<{
+        kind: BusinessKind;
+        status: string;
+        shell: BusinessShell;
+        child: BusinessChildProfile | { name: string; status: string; logoPath?: string | null } | null;
+      }> = [];
+      if (item.product) rows.push({ kind: "PRODUCT", status: item.product.status, shell: item, child: item.product });
+      if (item.inputs) rows.push({ kind: "INPUTS", status: item.inputs.status, shell: item, child: item.inputs });
+      if (item.equipment) rows.push({ kind: "EQUIPMENT", status: item.equipment.status, shell: item, child: item.equipment });
+      return rows;
+    },
   );
 
   const pendingApps = visibleApplications.filter(
@@ -129,7 +136,7 @@ export const ProfileBusinessPageView = () => {
     );
   }
 
-  if (visibleApplications.length === 0 && kindRows.length === 0) {
+  if (visibleApplications.length === 0 && ownedRows.length === 0) {
     return (
       <div
         className="mx-auto min-h-dvh w-full max-w-md bg-background pb-28"
@@ -179,21 +186,18 @@ export const ProfileBusinessPageView = () => {
       />
 
       <div className={cn(MOBILE_FIXED_HEADER_PT, "space-y-6 px-4 pb-5")}>
-        {kindRows.length > 0 && shell ? (
+        {ownedRows.length > 0 ? (
           <MenuSection title="کسب‌وکارهای من">
-            {kindRows.map((row) => {
-              const child = businessKindChildFromHub(hub, row.kind);
-              return (
-                <BusinessKindRow
-                  key={row.kind}
-                  kind={row.kind}
-                  status={row.status}
-                  shell={shell}
-                  child={child}
-                  tradeName={resolveKindTradeName(child)}
-                />
-              );
-            })}
+            {ownedRows.map((row) => (
+              <BusinessKindRow
+                key={`${row.shell.id}-${row.kind}`}
+                kind={row.kind}
+                status={row.status}
+                shell={row.shell}
+                child={row.child}
+                tradeName={resolveKindTradeName(row.child)}
+              />
+            ))}
           </MenuSection>
         ) : null}
 
@@ -273,7 +277,10 @@ const BusinessKindRow = ({
   kind: BusinessKind;
   status: string;
   shell: BusinessShell;
-  child?: BusinessChildProfile | null;
+  child?:
+    | BusinessChildProfile
+    | { name?: string | null; status?: string; logoPath?: string | null }
+    | null;
   tradeName: string;
 }) => {
   const location = [shell.cityName, shell.provinceName]

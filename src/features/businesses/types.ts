@@ -405,6 +405,7 @@ export type BusinessProfile = PromotionListingFields & {
   videoPublicId?: string | null;
   hasVideo?: boolean;
   contactPhone?: string | null;
+  supportPhone?: string | null;
   listingMode?: "INQUIRY" | "BUY_LINK" | null;
   contactEmail?: string | null;
   websiteUrl?: string | null;
@@ -553,6 +554,7 @@ export type BusinessShell = {
   /** Admin deactivate reason — shown to owner while suspended. */
   statusReason?: string | null;
   contactPhone?: string | null;
+  supportPhone?: string | null;
   whatsappPhone?: string | null;
   websiteUrl?: string | null;
   instagramUrl?: string | null;
@@ -600,12 +602,20 @@ export type ServiceBusinessHubProfile = BusinessChildProfile & {
   }>;
 };
 
+export type OwnedBusinessCard = BusinessShell & {
+  name?: string | null;
+  product?: { name: string; status: string; logoPath?: string | null } | null;
+  inputs?: { name: string; status: string; logoPath?: string | null } | null;
+  equipment?: { name: string; status: string; logoPath?: string | null } | null;
+};
+
 export type MyBusinessHub = {
   business: BusinessShell | null;
   product: BusinessChildProfile | null;
   inputs: BusinessChildProfile | null;
   equipment: BusinessChildProfile | null;
   service: ServiceBusinessHubProfile | null;
+  businesses?: OwnedBusinessCard[];
 };
 
 export type MarketplaceRequest = {

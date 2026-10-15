@@ -25,7 +25,7 @@ import {
   MobileFixedPageHeader,
 } from "@/components/mobile-fixed-page-header.view";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
-import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
+import { useMyBusinessHubById } from "@/features/businesses/api/use-my-business.api";
 import { useMyListings } from "@/features/businesses/api/use-my-listings.api";
 import {
   buildBusinessManageHref,
@@ -139,8 +139,8 @@ export const ProfileBusinessManagePageView = ({
         shallow: true,
       }),
   );
-  const { data: hub, isLoading, isError } = useMyBusinessHub();
-  const shell = hub?.business?.id === businessId ? hub.business : null;
+  const { data: hub, isLoading, isError } = useMyBusinessHubById(businessId);
+  const shell = hub?.business ?? null;
   const hasProduct = hub?.product?.status === "ACTIVE";
   const hasInputs = hub?.inputs?.status === "ACTIVE";
   const hasEquipment = hub?.equipment?.status === "ACTIVE";
