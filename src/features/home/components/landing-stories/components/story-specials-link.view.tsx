@@ -8,7 +8,7 @@ export const StorySpecialsLink = () => {
   return (
     <Link
       href="/special-sales"
-      className="group flex max-w-34 shrink-0 flex-col items-start gap-0.5 text-right transition-opacity active:opacity-80"
+      className="group flex flex-col items-center gap-0.5 text-center transition-opacity active:opacity-80"
     >
       <span className="text-[12px] font-medium leading-snug text-foreground">
         بهترین‌های بازار رو ببین

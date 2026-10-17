@@ -16,6 +16,8 @@ type ListingVideoPlayerProps = {
   video: ListingVideo;
   className?: string;
   autoPlay?: boolean;
+  /** Pause native playback while true, then resume when it becomes false. */
+  paused?: boolean;
   muted?: boolean;
   loop?: boolean;
   controls?: boolean;
@@ -42,6 +44,7 @@ export const ListingVideoPlayer = ({
   video,
   className,
   autoPlay = false,
+  paused = false,
   muted = false,
   loop = false,
   controls = true,
@@ -52,6 +55,8 @@ export const ListingVideoPlayer = ({
   objectFit = "contain",
 }: ListingVideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
   const intrinsic = layout === "intrinsic";
   const fitClass = objectFit === "cover" ? "object-cover" : "object-contain";
 
@@ -100,7 +105,7 @@ export const ListingVideoPlayer = ({
           if (cancelled) return;
           window.clearTimeout(failTimer);
           setHlsReady(true);
-          if (autoPlay) element.play().catch(() => {});
+          if (autoPlay && !pausedRef.current) element.play().catch(() => {});
         });
         hls.on(Hls.Events.ERROR, (_event, data) => {
           if (!data.fatal) return;
@@ -124,6 +129,16 @@ export const ListingVideoPlayer = ({
     };
   }, [autoPlay, hlsUrl, useHlsJs]);
 
+  useEffect(() => {
+    const element = videoRef.current;
+    if (!element) return;
+    if (paused) {
+      element.pause();
+      return;
+    }
+    if (autoPlay) void element.play().catch(() => {});
+  }, [autoPlay, paused, playbackKey, hlsReady]);
+
   const shellClass = intrinsic
     ? cn("relative block w-full overflow-hidden rounded-lg bg-black", className)
     : cn("relative isolate h-full w-full min-h-40 overflow-hidden bg-black", className);
@@ -138,6 +153,7 @@ export const ListingVideoPlayer = ({
     return (
       <div className={shellClass}>
         <video
+          ref={videoRef}
           src={mp4Url}
           controls={controls}
           autoPlay={autoPlay}
