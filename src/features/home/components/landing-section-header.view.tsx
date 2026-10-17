@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 
 type LandingSectionHeaderProps = {
   title: ReactNode;
+  /** Muted label on the opposite side of the title. */
+  caption?: string;
   href?: string;
   linkLabel?: string;
   className?: string;
@@ -12,6 +14,7 @@ type LandingSectionHeaderProps = {
 
 export const LandingSectionHeader = ({
   title,
+  caption,
   href,
   linkLabel = "مشاهده همه",
   className,
@@ -36,6 +39,8 @@ export const LandingSectionHeader = ({
           >
             {linkLabel}
           </Link>
+        ) : caption ? (
+          <span className="shrink-0 text-[9px] font-normal text-muted-foreground">{caption}</span>
         ) : null}
       </div>
     </div>

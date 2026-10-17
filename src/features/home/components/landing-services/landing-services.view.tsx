@@ -25,7 +25,10 @@ export const LandingServices = () => {
 
   return (
     <section aria-label="خدمات تجاری و میدانی کشاورزی" className="mx-auto w-full max-w-md py-2">
-      <LandingSectionHeader title="خدمات تجاری و میدانی کشاورزی" />
+      <LandingSectionHeader
+        title="خدمات تجاری و میدانی کشاورزی"
+        caption="تأمین‌کنندگان و خدمات تخصصی"
+      />
       <div className="mt-2.5 grid grid-cols-4 gap-y-1.5">
         {items.map((item, index) => (
           <ShortcutItem
