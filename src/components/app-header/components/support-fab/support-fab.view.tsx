@@ -1,6 +1,5 @@
 import { X } from "lucide-react";
 import { motion } from "framer-motion";
-import { BiSupport } from "react-icons/bi";
 
 import { cn } from "@/lib/utils";
 
@@ -32,14 +31,7 @@ export const SupportFab = ({
             animate={isOpen ? { opacity: 0, scale: 0.75, rotate: -90 } : { opacity: 1, scale: 1, rotate: 0 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
           >
-            {/* <Image
-              src="/support/support.png"
-              alt="پشتیبانی"
-              width={32}
-              height={32}
-              className="size-8"
-            /> */}
-            <BiSupport className="size-6 text-muted-foreground" />
+            <img src="/support/support.png" alt="" className="size-11 object-contain" />
           </motion.span>
           <motion.span
             className="absolute inset-0 flex items-center justify-center"

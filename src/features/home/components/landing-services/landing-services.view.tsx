@@ -16,8 +16,10 @@ const sheetForAction = (
   return null;
 };
 
+const KNOWLEDGE_IDS = new Set(["products-map", "analytics", "articles", "videos"]);
+
 export const LandingServices = () => {
-  const items = resolveLandingServiceItems();
+  const items = resolveLandingServiceItems().filter((item) => !KNOWLEDGE_IDS.has(item.id));
   const [sheet, setSheet] = useState<SheetKind | null>(null);
 
   return (

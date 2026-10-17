@@ -5,6 +5,8 @@ import dynamic from "next/dynamic";
 
 import { LandingTop } from "@/features/home/components/landing-top";
 import { LandingServices } from "@/features/home/components/landing-services";
+import { LandingNewestSuppliers } from "@/features/home/components/landing-newest-suppliers";
+import { LandingKnowledge } from "@/features/home/components/landing-knowledge";
 import { LandingLazySection } from "@/features/home/components/landing-lazy-section";
 import { LandingAbout } from "@/features/home/components/landing-about";
 import { LandingTrustSeals } from "@/features/home/components/landing-trust-seals";
@@ -98,6 +100,8 @@ export const LandingPageContent = () => {
       <LandingTop />
       <LandingBanner />
       <LandingServices />
+      <LandingNewestSuppliers />
+      <LandingKnowledge />
 
       {/* Below the fold — code-split + viewport-gated fetch */}
       <LandingLazySection fallback={<LandingCarouselShimmer />}>

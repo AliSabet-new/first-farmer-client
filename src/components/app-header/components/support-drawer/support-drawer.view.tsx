@@ -1,6 +1,6 @@
 "use client";
 
-import { Headphones, Phone, Sparkles, X } from "lucide-react";
+import { Phone, X } from "lucide-react";
 
 import {
   SUPPORT_PHONE,
@@ -53,8 +53,8 @@ export const SupportDrawer = ({ open, onOpenChange }: SupportDrawerProps) => {
               className="pointer-events-none absolute -bottom-10 -right-6 size-32 rounded-full bg-teal-100/40 blur-2xl"
             />
 
-            <div className="relative mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-white shadow-[0_8px_24px_rgba(16,185,129,0.15)] ring-1 ring-emerald-100">
-              <Headphones className="size-8 text-emerald-600" strokeWidth={1.75} />
+            <div className="relative mx-auto mb-4 flex size-16 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-[0_8px_24px_rgba(16,185,129,0.15)] ring-1 ring-emerald-100">
+              <img src="/support/support.png" alt="" className="size-14 object-contain" />
             </div>
 
             <p className="relative text-sm font-semibold text-emerald-700">پشتیبانی اول کشاورز</p>

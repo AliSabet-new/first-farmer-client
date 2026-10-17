@@ -254,6 +254,35 @@ export const LandingMarketPricesShimmer = () => (
   </section>
 );
 
+export const LandingNewestSuppliersShimmer = () => (
+  <section className="mx-auto w-full max-w-md py-3" aria-hidden>
+    <LandingSectionHeaderShimmer />
+    <div className="mt-3 flex gap-3 overflow-hidden px-3">
+      {Array.from({ length: 2 }).map((_, index) => (
+        <div
+          key={index}
+          className="w-[88%] shrink-0 rounded-[1.35rem] border border-border/70 bg-white p-3"
+        >
+          <div className="flex items-center gap-2">
+            <LandingPulse rounded="xl" className="size-12" delayMs={index * 80} />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <LandingPulse className="h-3 w-28" rounded="full" delayMs={index * 80 + 30} />
+              <LandingPulse className="h-2.5 w-16" rounded="full" delayMs={index * 80 + 50} />
+            </div>
+          </div>
+          <div className="mt-3 flex items-center gap-2.5 rounded-2xl bg-emerald-50/50 p-1.5">
+            <LandingPulse className="h-[6.75rem] w-16 shrink-0" rounded="xl" delayMs={index * 80 + 40} />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <LandingPulse className="h-3 w-24" rounded="full" delayMs={index * 80 + 60} />
+              <LandingPulse className="h-3 w-16" rounded="full" delayMs={index * 80 + 80} />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+);
+
 export const LandingNewsShimmer = () => (
   <section className="mx-auto w-full max-w-md py-3" aria-hidden>
     <LandingSectionHeaderShimmer />
