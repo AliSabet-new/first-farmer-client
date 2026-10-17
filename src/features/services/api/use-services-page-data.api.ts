@@ -11,22 +11,13 @@ const pick = (items: LandingShortcutItem[], ids: string[]) =>
     return item ? [item] : [];
   });
 
-const FEATURED_IDS = [
-  "apply-supplier",
-  "product-suppliers",
-  "inputs-suppliers",
-  "equipment-suppliers",
-];
-
-/** Featured tiles first, then the rest of the services grid. */
+/** Tasks this page is for. Discovery links stay on the home page. */
 export const useServicesPageData = () =>
   useMemo(() => {
     const items = resolveLandingServiceItems();
-    const featuredItems = pick(items, FEATURED_IDS);
-    const featured = new Set(FEATURED_IDS);
     return {
-      featuredItems,
-      otherItems: items.filter((item) => !featured.has(item.id)),
-      isFeaturedLoading: false,
+      buy: pick(items, ["product-suppliers", "inputs-suppliers", "equipment-suppliers"]),
+      join: pick(items, ["apply-supplier", "apply-service-provider"]),
+      field: pick(items, ["service-drone", "service-combine", "service-lab"]),
     };
   }, []);

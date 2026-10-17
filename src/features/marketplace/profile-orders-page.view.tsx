@@ -78,7 +78,7 @@ const matchesStatusFilter = (order: MarketplaceOrder, filter: StatusFilter) => {
 export const ProfileOrdersPageView = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const goBack = useNavigateBack("/profile");
+  const goBack = useNavigateBack("/");
   const status = parseStatus(searchParams.get("status"));
   const { items, isInitialLoading } = useMyMarketplaceOrders("buyer");
 

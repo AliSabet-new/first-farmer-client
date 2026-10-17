@@ -1,11 +1,15 @@
 import { Suspense } from "react";
 
-import { ServicesPageView } from "@/features/services";
+import { CreateHubPage } from "@/features/create/create-hub.view";
+import { ServicesApplyQuery } from "@/features/services/services-apply-query.view";
 
 export default function ServicesPage() {
   return (
-    <Suspense fallback={null}>
-      <ServicesPageView />
-    </Suspense>
+    <>
+      <CreateHubPage />
+      <Suspense fallback={null}>
+        <ServicesApplyQuery />
+      </Suspense>
+    </>
   );
 }

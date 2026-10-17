@@ -298,11 +298,16 @@ const navigationPathOnly = (entry: string): string => {
 
 const SUPPLIER_APPLY_PATH = /^\/suppliers\/apply/;
 const PROFILE_BUSINESS_HUB_PATH = /^\/profile\/business$/;
+const ORDERS_LIST_PATH = /^\/profile\/orders$/;
+const PROFILE_HOME_PATH = /^\/profile$/;
 
 /** Back from business hub must not re-enter the supplier apply wizard. */
 const shouldSkipBackNavigation = (from: string, to: string): boolean => {
   const fromPath = navigationPathOnly(from);
   const toPath = navigationPathOnly(to);
+  if (ORDERS_LIST_PATH.test(fromPath) && PROFILE_HOME_PATH.test(toPath)) {
+    return true;
+  }
   return (
     PROFILE_BUSINESS_HUB_PATH.test(fromPath) && SUPPLIER_APPLY_PATH.test(toPath)
   );

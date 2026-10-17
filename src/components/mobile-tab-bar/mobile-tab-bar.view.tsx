@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useMemo, useState } from "react";
+import { Suspense, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 
@@ -10,11 +10,10 @@ import {
   BOTTOM_NAV_RESERVE_CLASS,
   BOTTOM_NAV_WRAPPER_CLASS,
 } from "@/components/mobile-tab-bar/constants";
-import { CreateHubSheet } from "@/components/mobile-tab-bar/components/create-hub-sheet";
 import { NavCreateButton } from "@/components/mobile-tab-bar/components/nav-create-button";
+import { CREATE_HUB_HREF } from "@/features/create/create-hub.config";
 import { TabBarItem } from "@/components/mobile-tab-bar/components/tab-item";
 import {
-  DEFAULT_HUB_ACTIONS,
   DEFAULT_TAB_ITEMS,
   MOBILE_TAB_BAR_DEFAULTS,
 } from "@/components/mobile-tab-bar/config";
@@ -42,22 +41,15 @@ const splitTabItems = (items: MobileTabBarProps["items"]) => {
 
 export const MobileTabBar = ({
   items = DEFAULT_TAB_ITEMS,
-  hubActions = DEFAULT_HUB_ACTIONS,
   dark = false,
   reserveSpace = true,
   maxWidth = MOBILE_TAB_BAR_DEFAULTS.maxWidth,
   fabLabel = MOBILE_TAB_BAR_DEFAULTS.fabLabel,
   fabAriaLabel = MOBILE_TAB_BAR_DEFAULTS.fabAriaLabel,
-  hubTitle = MOBILE_TAB_BAR_DEFAULTS.hubTitle,
-  hubDescription = MOBILE_TAB_BAR_DEFAULTS.hubDescription,
   className,
 }: MobileTabBarProps) => {
   const pathname = usePathname();
   const hideTabBar = isMobileTabBarHidden(pathname);
-  // Kept in local state (not the URL) so navigating from the hub sheet doesn't
-  // leave a history entry that would re-open the sheet when the user goes back.
-  const [hubOpenPath, setHubOpenPath] = useState<string | null>(null);
-  const hubOpen = hubOpenPath === pathname;
   const { hasSession } = useSession();
   const isClient = useIsClient();
   const authStatus = useAuthStatus();
@@ -70,14 +62,6 @@ export const MobileTabBar = ({
   const isFloatNavVisible = useFloatNav((state) => state.isVisible);
 
   const { startItems, endItems } = useMemo(() => splitTabItems(items), [items]);
-
-  const openHubSheet = useCallback(() => {
-    setHubOpenPath(pathname);
-  }, [pathname]);
-
-  const closeHubSheet = useCallback(() => {
-    setHubOpenPath(null);
-  }, []);
 
   const getBadgeCount = (badgeKey?: string) => {
     if (badgeKey === "unseen-messages") {
@@ -94,14 +78,18 @@ export const MobileTabBar = ({
     return null;
   }
 
-  const showNavChrome = isFloatNavVisible && !hubOpen;
+  const showNavChrome = isFloatNavVisible;
 
   const renderTabGroup = (tabItems: NonNullable<MobileTabBarProps["items"]>) =>
     tabItems.map((item) => (
       <TabBarItem
         key={item.id}
         item={item}
-        active={pathname === item.href}
+        active={
+          pathname === item.href ||
+          (item.href === "/profile/orders" &&
+            pathname.startsWith("/profile/orders/"))
+        }
         badgeCount={getBadgeCount(item.badgeKey)}
         authStatus={authStatus}
       />
@@ -128,24 +116,12 @@ export const MobileTabBar = ({
           <NavCreateButton
             label={fabLabel}
             ariaLabel={fabAriaLabel}
-            onClick={openHubSheet}
+            href={CREATE_HUB_HREF}
           />
 
           {renderTabGroup(endItems)}
         </div>
       </div>
-
-      <CreateHubSheet
-        open={hubOpen}
-        onOpenChange={(open) => {
-          if (!open) {
-            closeHubSheet();
-          }
-        }}
-        actions={hubActions}
-        title={hubTitle}
-        description={hubDescription}
-      />
 
       {reserveSpace ? (
         <div className={BOTTOM_NAV_RESERVE_CLASS} aria-hidden />

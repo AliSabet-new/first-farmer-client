@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 
 import { Plus } from "lucide-react";
 
@@ -8,7 +9,8 @@ type NavCreateButtonProps = {
   label: string;
   ariaLabel?: string;
   icon?: ReactNode;
-  onClick: () => void;
+  href?: string;
+  onClick?: () => void;
   disabled?: boolean;
 };
 
@@ -16,22 +18,18 @@ export const NavCreateButton = ({
   label,
   ariaLabel,
   icon,
+  href,
   onClick,
   disabled = false,
 }: NavCreateButtonProps) => {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={ariaLabel ?? label}
-      style={{ WebkitTapHighlightColor: "transparent" }}
-      className={cn(
-        "flex min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1",
-        "transition-transform duration-100 active:scale-95",
-        disabled && "cursor-not-allowed opacity-50 active:scale-100",
-      )}
-    >
+  const className = cn(
+    "flex min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1",
+    "transition-transform duration-100 active:scale-95",
+    disabled && "pointer-events-none cursor-not-allowed opacity-50 active:scale-100",
+  );
+
+  const content = (
+    <>
       {/* Icon slot matches the height of sibling tab icons so the label stays aligned.
           The circle is anchored to the slot bottom and grows upward, overflowing the
           top of the bar without covering the label. */}
@@ -44,6 +42,34 @@ export const NavCreateButton = ({
       <span className="mt-0.5 max-w-19 truncate text-center text-[10px] font-bold leading-none text-primary">
         {label}
       </span>
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        prefetch
+        aria-label={ariaLabel ?? label}
+        aria-disabled={disabled}
+        style={{ WebkitTapHighlightColor: "transparent" }}
+        className={className}
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={ariaLabel ?? label}
+      style={{ WebkitTapHighlightColor: "transparent" }}
+      className={cn(className, disabled && "cursor-not-allowed")}
+    >
+      {content}
     </button>
   );
 };
