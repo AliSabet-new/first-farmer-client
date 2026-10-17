@@ -27,6 +27,7 @@ export const ServicesGridCard = ({
   const isDisabled = resolveDisabled(disable || item.disable);
   const hasCount = showCount && item.count != null;
   const badge = item.badgeLabel?.trim();
+  const showBadgeRing = Boolean(item.badgeRing || badge);
 
   const icon = featured ? (
     <span className="rounded-full bg-linear-to-tr from-primary via-emerald-400 to-lime-300 p-[2px] shadow-[0_6px_16px_-12px_rgba(0,140,69,0.7)] transition duration-200 group-hover:scale-[1.03]">
@@ -54,7 +55,13 @@ export const ServicesGridCard = ({
       onClick={onSelect}
       className="group mx-auto flex w-full max-w-[5.25rem] flex-col items-center gap-1.5 text-center transition-transform active:scale-[0.97]"
     >
-      {badge ? <ShortcutTileRingBadge label={badge}>{icon}</ShortcutTileRingBadge> : icon}
+      {showBadgeRing ? (
+        <ShortcutTileRingBadge label={badge} color={item.badgeColor}>
+          {icon}
+        </ShortcutTileRingBadge>
+      ) : (
+        icon
+      )}
 
       <span
         className={cn(

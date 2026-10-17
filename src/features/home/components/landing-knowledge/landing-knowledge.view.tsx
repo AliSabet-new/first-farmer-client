@@ -25,7 +25,7 @@ export const LandingKnowledge = () => {
       </div>
       <div className="grid grid-cols-4 gap-2">
         {items.map((item) => (
-          <ShortcutItem key={item.id} item={item} variant="tile" />
+          <ShortcutItem key={item.id} item={item} variant="tile" tone="knowledge" />
         ))}
       </div>
     </section>

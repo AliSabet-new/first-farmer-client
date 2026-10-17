@@ -30,8 +30,12 @@ export type LandingShortcutItem = {
   iconKey: LandingShortcutIconKey;
   description?: string | null;
   count?: number | null;
-  /** Small corner badge on tile cards (e.g. جدید) */
+  /** Small pill on the icon ring (e.g. جدید). Empty leaves the ring unlabeled. */
   badgeLabel?: string | null;
+  /** Colored ring around the icon. Also turns on when a badge label is set. */
+  badgeRing?: boolean;
+  /** Tailwind class (`bg-sky-500`) or CSS color (`#0ea5e9`). Empty keeps orange. */
+  badgeColor?: string | null;
   /** Disable the item */
   disable?: boolean;
   /** Open category drawers instead of navigating to a choice page. */
@@ -75,24 +79,32 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     href: "/services?apply=supplier",
     iconKey: "applySupplier",
     action: "apply-kind",
+    badgeRing: true,
+    badgeColor: "bg-emerald-500",
   },
   {
     id: "product-suppliers",
     title: "تأمین‌کننده محصول   ",
     href: "/product-suppliers",
     iconKey: "productSuppliers",
+    badgeRing: true,
+    badgeColor: "bg-amber-500",
   },
   {
     id: "inputs-suppliers",
     title: "تأمین‌کننده نهاده",
     href: "/inputs-suppliers",
     iconKey: "inputsSuppliers",
+    badgeRing: true,
+    badgeColor: "bg-sky-500",
   },
   {
     id: "equipment-suppliers",
     title: "تأمین‌کننده تجهیزات",
     href: "/equipment-suppliers",
     iconKey: "equipmentSuppliers",
+    badgeRing: true,
+    badgeColor: "bg-violet-500",
   },
   {
     id: "apply-service-provider",

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { ApplyCategorySheet } from "@/features/businesses/components/apply-category-sheet.view";
+import { LandingSectionHeader } from "@/features/home/components/landing-section-header.view";
 import { ShortcutItem } from "@/features/home/components/landing-shortcut/components/shortcut-item";
 import { resolveLandingServiceItems } from "@/features/home/components/landing-shortcut/landing-services-items";
 
@@ -23,8 +24,9 @@ export const LandingServices = () => {
   const [sheet, setSheet] = useState<SheetKind | null>(null);
 
   return (
-    <section aria-label="دسترسی سریع" className="mx-auto w-full max-w-md">
-      <div className="grid grid-cols-4 gap-1.5 px-3 py-2">
+    <section aria-label="خدمات تجاری و میدانی کشاورزی" className="mx-auto w-full max-w-md py-2">
+      <LandingSectionHeader title="خدمات تجاری و میدانی کشاورزی" />
+      <div className="mt-2.5 grid grid-cols-4 gap-y-1.5">
         {items.map((item, index) => (
           <ShortcutItem
             key={item.id}

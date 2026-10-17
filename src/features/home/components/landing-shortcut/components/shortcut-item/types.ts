@@ -8,6 +8,8 @@ export type ShortcutItemProps = {
   priority?: boolean;
   /** Quiet circle grid, or square tile cards (3-up home services) */
   variant?: "default" | "minimal" | "tile";
+  /** Soft green wash used by the map and knowledge tiles. */
+  tone?: "plain" | "knowledge";
   disable?: boolean;
   onSelect?: () => void;
 };

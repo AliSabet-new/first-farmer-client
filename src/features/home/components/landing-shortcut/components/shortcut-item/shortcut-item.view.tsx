@@ -22,6 +22,7 @@ export const ShortcutItem = ({
   variant = "default",
   disable = false,
   onSelect,
+  tone = "plain",
 }: ShortcutItemProps) => {
   const { resolveDisabled } = useComingSoonServiceDisabled();
   const isDisabled = resolveDisabled(disable || item.disable);
@@ -32,6 +33,7 @@ export const ShortcutItem = ({
 
   if (isTile) {
     const tileBadge = item.badgeLabel?.trim();
+    const showBadgeRing = Boolean(item.badgeRing || tileBadge);
 
     const icon = (
       <span className="relative block size-9 overflow-hidden rounded-full bg-muted/25">
@@ -44,13 +46,35 @@ export const ShortcutItem = ({
         href={item.href}
         isDisabled={isDisabled}
         onClick={onSelect}
-        className="group flex w-full flex-col items-center justify-center gap-1.5 rounded-xl bg-card px-0.5 py-1.5 shadow-[0_3px_10px_-6px_rgba(15,23,42,0.18)] ring-1 ring-border/60 transition duration-200 hover:ring-primary/25 active:scale-[0.97]"
+        className={cn(
+          "group mx-auto flex aspect-square w-[88%] flex-col items-center justify-center gap-2 rounded-xl px-1 py-2 transition duration-200 active:scale-[0.97]",
+          tone === "knowledge"
+            ? "border-0 bg-emerald-50/50 shadow-none ring-0"
+            : "bg-card shadow-[0_3px_10px_-6px_rgba(15,23,42,0.18)] ring-1 ring-border/60 hover:ring-primary/25",
+        )}
       >
-        {tileBadge ? (
-          <ShortcutTileRingBadge label={tileBadge}>{icon}</ShortcutTileRingBadge>
+        {showBadgeRing ? (
+          <ShortcutTileRingBadge label={tileBadge} color={item.badgeColor}>
+            {icon}
+          </ShortcutTileRingBadge>
         ) : (
-          <div className="relative size-9  shrink-0 overflow-hidden rounded-sm">
-            <ShortcutIcon iconKey={item.iconKey} alt={item.title} className="object-contain" priority={priority} />
+          <div
+            className={cn(
+              "relative size-10 shrink-0 overflow-hidden rounded-lg",
+              tone === "knowledge" && item.iconKey !== "videos"
+                ? item.iconKey === "productsMap"
+                  ? "bg-teal-50"
+                  : "bg-emerald-50"
+                : undefined,
+            )}
+          >
+            <ShortcutIcon
+              iconKey={item.iconKey}
+              alt={item.title}
+              className={tone === "knowledge" ? "object-contain p-1" : "object-contain"}
+              priority={priority}
+              unoptimized={item.iconKey === "videos"}
+            />
           </div>
         )}
 

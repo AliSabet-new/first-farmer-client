@@ -63,6 +63,8 @@ type ShortcutIconProps = {
   className?: string;
   /** Prefetch for above-the-fold story icons (LCP). */
   priority?: boolean;
+  /** Keep the file's transparency. The optimizer otherwise paints those pixels white. */
+  unoptimized?: boolean;
 };
 
 export const ShortcutIcon = ({
@@ -70,6 +72,7 @@ export const ShortcutIcon = ({
   alt,
   className,
   priority = false,
+  unoptimized = false,
 }: ShortcutIconProps) => {
   const src = ICONS[iconKey] ?? ICONS.product;
   const isPaddedLineIcon = PADDED_LINE_ICON_KEYS.has(iconKey);
@@ -82,6 +85,7 @@ export const ShortcutIcon = ({
       sizes="56px"
       aboveFold={priority}
       priority={priority}
+      unoptimized={unoptimized}
       className={cn(
         "transition duration-200",
         isPaddedLineIcon
