@@ -299,7 +299,7 @@ export const CreateHubPage = () => {
             <div className="space-y-2.5">
               <ActionRow
                 href="/videos/new"
-                title="ارسال ویدئو و گزارش باغ"
+                title="ارسال ویدئو"
                 description="اشتراک ویدیوهای تجربه کاشت، برداشت و عملکرد تجهیزات"
                 iconKey="videos"
                 surface="border-sky-100 bg-[#fbfdff] hover:border-sky-500 hover:bg-sky-50/50"
