@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, ChevronLeft, MapPin } from "lucide-react";
+import { BadgeCheck, ChevronLeft } from "lucide-react";
 import { FreeMode } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 
@@ -18,21 +18,21 @@ import {
   type LandingNewestSupplierKind,
 } from "@/features/home/components/landing-newest-suppliers/api/use-landing-newest-suppliers.api";
 
-const KIND_TONE: Record<LandingNewestSupplierKind, { chip: string; ring: string; wash: string }> = {
+const KIND_TONE: Record<
+  LandingNewestSupplierKind,
+  { avatar: string; catalog: string }
+> = {
   PRODUCT: {
-    chip: "bg-emerald-50 text-emerald-800 ring-emerald-200",
-    ring: "ring-emerald-200",
-    wash: "from-emerald-50/80",
+    avatar: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    catalog: "border-emerald-200/60 bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
   },
   INPUTS: {
-    chip: "bg-amber-50 text-amber-800 ring-amber-200",
-    ring: "ring-amber-200",
-    wash: "from-amber-50/80",
+    avatar: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    catalog: "border-emerald-200/60 bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
   },
   EQUIPMENT: {
-    chip: "bg-sky-50 text-sky-800 ring-sky-200",
-    ring: "ring-sky-200",
-    wash: "from-sky-50/80",
+    avatar: "border-blue-200 bg-blue-50 text-blue-800",
+    catalog: "border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100",
   },
 };
 
@@ -49,74 +49,109 @@ const ListingPhoto = ({ src, title, className }: { src: string | null; title: st
   </span>
 );
 
+const PriceLine = ({ label }: { label: string }) => {
+  const suffix = " تومان";
+  const hasToman = label.endsWith(suffix);
+  const amount = hasToman ? label.slice(0, -suffix.length) : label;
+  return (
+    <span className="flex min-w-0 items-baseline gap-0.5 whitespace-nowrap">
+      <span className="truncate text-[11px] font-black text-emerald-700">{amount}</span>
+      {hasToman ? <span className="shrink-0 text-[9px] font-medium text-gray-500">تومان</span> : null}
+    </span>
+  );
+};
+
 const SupplierCard = ({ stall }: { stall: LandingNewestSupplier }) => {
   const tone = KIND_TONE[stall.kind] ?? KIND_TONE.PRODUCT;
-  const single = stall.listings.length === 1;
+  const catalogCount = stall.listingCount || stall.listings.length;
   return (
-    <Link
-      href={stall.href}
-      className="group flex h-full w-full flex-col rounded-[1.35rem] border border-border/70 bg-white p-3 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.45)] transition duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-[0_16px_32px_-18px_rgba(16,185,129,0.55)]"
-    >
-      <span className="flex items-center gap-2.5">
-        <span className="relative shrink-0">
-          <span className={cn("flex size-12 items-center justify-center overflow-hidden rounded-2xl bg-white ring-1", tone.ring)}>
-            {stall.logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={stall.logoUrl} alt="" className="size-full object-cover" />
-            ) : (
-              <span className="text-base font-black text-emerald-800">{stall.name.slice(0, 1)}</span>
-            )}
+    <article className="flex h-full w-full flex-col justify-between rounded-2xl border border-gray-200/90 bg-white p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="relative shrink-0">
+            <span className={cn("flex size-10 items-center justify-center overflow-hidden rounded-full border text-base font-bold", tone.avatar)}>
+              {stall.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={stall.logoUrl} alt="" className="size-full object-cover" />
+              ) : (
+                stall.name.slice(0, 1)
+              )}
+            </span>
+            <span className="absolute -right-1 -bottom-1 flex items-center justify-center rounded-full border border-white bg-emerald-600 p-0.5 text-white">
+              <BadgeCheck className="size-2.5" />
+            </span>
           </span>
-          <span className="absolute -end-1 -bottom-1 flex size-[18px] items-center justify-center rounded-full bg-emerald-600 text-white ring-2 ring-white">
-            <BadgeCheck className="size-3" />
-          </span>
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] leading-5 font-black text-foreground">{stall.name}</span>
-          <span className="mt-1 flex items-center gap-1.5">
-            <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold ring-1", tone.chip)}>{stall.kindLabel}</span>
-            {stall.cityName ? (
-              <span className="inline-flex min-w-0 items-center gap-0.5 text-[10px] text-muted-foreground">
-                <MapPin className="size-3 shrink-0" />
-                <span className="truncate">{stall.cityName}</span>
+          <div className="min-w-0 text-right">
+            <div className="flex items-center gap-1.5">
+              <span className="truncate text-[13px] font-bold text-gray-900">{stall.name}</span>
+              <span className="shrink-0 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[8px] font-bold text-emerald-700">
+                تأیید رسمی
               </span>
-            ) : null}
-          </span>
-        </span>
-        <ChevronLeft className="size-4 shrink-0 text-emerald-700/70 transition group-hover:text-emerald-700" />
-      </span>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px] leading-4 text-gray-600">
+              {stall.cityName ? (
+                <>
+                  <span className="truncate">{stall.cityName}</span>
+                  <span>•</span>
+                </>
+              ) : null}
+              <span className="truncate">تأمین‌کننده {stall.kindLabel}</span>
+              {stall.averageScore != null ? (
+                <>
+                  <span>•</span>
+                  <span className="font-bold text-amber-600">★ {stall.averageScore.toLocaleString("fa-IR")}</span>
+                </>
+              ) : null}
+              {(stall.reviewCount ?? 0) > 0 ? (
+                <span className="text-gray-400">({stall.reviewCount.toLocaleString("fa-IR")} نظر)</span>
+              ) : (
+                <span className="text-gray-400">بدون نظر</span>
+              )}
+            </div>
+          </div>
+        </div>
+        <Link
+          href={stall.href}
+          className="mt-0.5 flex shrink-0 items-center text-[11px] font-bold whitespace-nowrap text-emerald-700 hover:text-emerald-800"
+        >
+          
+          <ChevronLeft className="size-3.5" />
+        </Link>
+      </div>
 
-      {single ? (
-        <span className={cn("mt-3 flex flex-1 items-stretch gap-2.5 rounded-2xl bg-linear-to-l p-1.5 to-transparent", tone.wash)}>
-          <ListingPhoto src={stall.listings[0]!.imageUrl} title={stall.listings[0]!.title} className="w-16 shrink-0 self-stretch rounded-xl" />
-          <span className="min-w-0 flex-1 py-0.5">
-            <span className="block truncate text-xs font-bold text-foreground">{stall.listings[0]!.title}</span>
-            <span className="mt-1 block text-[12px] font-extrabold text-emerald-700">{stall.listings[0]!.priceLabel}</span>
-            {stall.listings[0]!.qtyLabel ? (
-              <span className="mt-1 inline-flex rounded-md bg-white/80 px-1.5 py-0.5 text-[10px] text-muted-foreground ring-1 ring-border/60">
-                {stall.listings[0]!.qtyLabel}
-              </span>
-            ) : null}
-          </span>
-        </span>
-      ) : (
-        <span
+      <div className="mb-2 grid grid-cols-3 items-stretch gap-2">
+        {stall.listings.map((item) => (
+          <div key={item.id} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white">
+            <ListingPhoto src={item.imageUrl} title={item.title} className="h-16 w-full shrink-0 bg-gray-50" />
+            <div className="flex min-w-0 flex-1 flex-col justify-between gap-1 px-1.5 py-1.5">
+              <span className="truncate text-[11px] leading-4 font-bold text-gray-900">{item.title}</span>
+              <div className="min-w-0">
+                {item.qtyLabel ? <div className="truncate text-[10px] leading-4 text-gray-500">{item.qtyLabel}</div> : null}
+                <PriceLine label={item.priceLabel} />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center gap-2 border-t border-gray-100 pt-2">
+        <Link
+          href={stall.href}
           className={cn(
-            "mt-3 grid gap-1.5 rounded-2xl bg-linear-to-b p-1.5 to-transparent",
-            tone.wash,
-            stall.listings.length === 2 ? "grid-cols-2" : "grid-cols-3",
+            "flex min-h-9 flex-1 items-center justify-center rounded-xl border px-2 py-2 text-center text-[11px] leading-tight font-bold transition active:scale-95",
+            tone.catalog,
           )}
         >
-          {stall.listings.map((item) => (
-            <span key={item.id} className="flex min-w-0 flex-col rounded-xl bg-white p-1 ring-1 ring-border/60">
-              <ListingPhoto src={item.imageUrl} title={item.title} className="h-16 rounded-lg" />
-              <span className="mt-1 truncate px-0.5 text-[10px] font-bold text-foreground">{item.title}</span>
-              <span className="truncate px-0.5 pb-0.5 text-[10px] font-extrabold text-emerald-700">{item.priceLabel}</span>
-            </span>
-          ))}
-        </span>
-      )}
-    </Link>
+          مشاهده کاتالوگ ({catalogCount.toLocaleString("fa-IR")} کالا)
+        </Link>
+        <Link
+          href={stall.href}
+          className="flex min-h-9 flex-1 items-center justify-center rounded-xl bg-emerald-600 px-2 py-2 text-center text-xs leading-tight font-bold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95"
+        >
+          استعلام قیمت 
+        </Link>
+      </div>
+    </article>
   );
 };
 

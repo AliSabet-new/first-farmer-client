@@ -441,6 +441,7 @@ export const BusinessDetailView = ({
     (mergedBusiness.ownerUserId === profile?.id || owner?.id === profile?.id);
 
   const isBuyLinkBusiness = mergedBusiness.listingMode === "BUY_LINK";
+  const ownerPhone = mergedBusiness.owner?.phone?.trim() || null;
   const supportPhone = mergedBusiness.supportPhone?.trim() || null;
   const contactPhone = isBuyLinkBusiness
     ? null
@@ -1000,6 +1001,7 @@ export const BusinessDetailView = ({
                       onInquire={openInquiry}
                       onOpenDetail={openListingDetail}
                       canInquire={!isOwnBusiness && !isBuyLinkBusiness}
+                      callPhone={ownerPhone || supportPhone || contactPhone}
                     />
                   ))}
                 </div>
@@ -1583,6 +1585,7 @@ const SupplyProductCard = ({
   onInquire,
   onOpenDetail,
   canInquire,
+  callPhone,
 }: {
   product: BusinessProductCardItem;
   kind: BusinessKind;
@@ -1591,6 +1594,7 @@ const SupplyProductCard = ({
   onInquire: (product: BusinessProductCardItem) => void;
   onOpenDetail: (product: BusinessProductCardItem) => void;
   canInquire: boolean;
+  callPhone?: string | null;
 }) => {
   const availability = resolveSupplierListingAvailability(
     product.availabilityStatus,
@@ -1752,28 +1756,35 @@ const SupplyProductCard = ({
           </a>
         </div>
       ) : canInquire ? (
-        <div className="px-3.5 pb-3">
+        <div className="flex items-center gap-2 px-3.5 pb-3">
           <button
             type="button"
             onClick={() => onInquire(product)}
             className={cn(
-              "flex w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs transition-all active:scale-[0.99]",
+              "flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs transition-all active:scale-[0.99]",
               needsInquiry
                 ? "border-slate-200 bg-slate-50 font-medium text-slate-700 hover:bg-slate-100"
                 : "border-emerald-200/80 bg-emerald-50 font-semibold text-emerald-800 hover:bg-emerald-100",
             )}
           >
             {needsInquiry ? (
-              <Clock3 className="size-4 text-slate-500" />
+              <Clock3 className="size-4 shrink-0 text-slate-500" />
             ) : (
-              <MessageCircle className="size-4 text-emerald-600" />
+              <MessageCircle className="size-4 shrink-0 text-emerald-600" />
             )}
-            <span>
+            <span className="truncate">
               {needsInquiry
                 ? "استعلام زمان و قیمت بار جدید"
                 : "استعلام قیمت و موجودی"}
             </span>
           </button>
+          <a
+            href={callPhone ? `tel:${callPhone}` : undefined}
+            className="flex h-9 shrink-0 items-center justify-center gap-1 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white transition hover:bg-emerald-700 active:scale-[0.99]"
+          >
+            <Phone className="size-3.5" />
+            تماس
+          </a>
         </div>
       ) : null}
     </article>

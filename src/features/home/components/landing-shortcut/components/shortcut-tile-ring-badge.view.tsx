@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 const CSS_COLOR = /^(#|rgb|hsl|hwb|lab|lch|oklab|oklch|color\()/i;
 
 /** `bg-sky-500` stays a class. `#0ea5e9` stays a CSS color. */
-const resolveBadgePaint = (color?: string | null) => {
+export const resolveBadgePaint = (color?: string | null) => {
   const value = color?.trim();
   if (!value) return {};
   if (CSS_COLOR.test(value)) return { css: value };
@@ -36,7 +36,7 @@ export const ShortcutTileRingBadge = ({
   const paint = resolveBadgePaint(color);
 
   return (
-    <div className={cn("relative inline-flex", text && "pb-1", className)}>
+    <div className={cn("relative inline-flex max-w-full flex-col items-center", className)}>
       <span
         className={cn("rounded-full p-0.5", paint.className ?? "bg-[#ff8f6b]")}
         style={paint.css ? { backgroundColor: paint.css } : undefined}
@@ -47,11 +47,10 @@ export const ShortcutTileRingBadge = ({
       {text ? (
         <span
           className={cn(
-            "absolute bottom-0 left-1/2 z-10 -translate-x-1/2 translate-y-[35%] whitespace-nowrap rounded-[5px] px-[7px] py-[3px] text-[9px] font-bold leading-none text-white shadow-[0_1px_3px_rgba(0,0,0,0.12)] ring-[2.5px] ring-card",
+            "relative z-10 -mt-2 max-w-full truncate rounded-[5px] px-1.5 py-0.5 text-[9px] font-bold leading-none text-white shadow-[0_1px_3px_rgba(0,0,0,0.12)] ring-[2.5px] ring-card",
             paint.className ?? "bg-[#ff5722]",
           )}
           style={paint.css ? { backgroundColor: paint.css } : undefined}
-          aria-hidden
         >
           {text}
         </span>

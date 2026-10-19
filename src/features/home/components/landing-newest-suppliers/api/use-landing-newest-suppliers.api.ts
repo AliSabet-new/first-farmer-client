@@ -21,6 +21,9 @@ export type LandingNewestSupplier = {
   href: string;
   logoUrl: string | null;
   cityName: string | null;
+  listingCount: number;
+  reviewCount: number;
+  averageScore: number | null;
   listings: LandingNewestSupplierListing[];
 };
 

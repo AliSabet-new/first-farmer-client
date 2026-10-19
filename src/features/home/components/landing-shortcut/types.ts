@@ -79,24 +79,32 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     href: "/services?apply=supplier",
     iconKey: "applySupplier",
     action: "apply-kind",
+    badgeRing: true,
+    badgeColor: "bg-primary/60",
   },
   {
     id: "product-suppliers",
     title: "تأمین‌کننده محصول   ",
     href: "/product-suppliers",
     iconKey: "productSuppliers",
+    badgeRing: true,
+    badgeColor: "bg-primary/60",
   },
   {
     id: "inputs-suppliers",
     title: "تأمین‌کننده نهاده",
     href: "/inputs-suppliers",
     iconKey: "inputsSuppliers",
+    badgeRing: true,
+    badgeColor: "bg-primary/60",
   },
   {
     id: "equipment-suppliers",
     title: "تأمین‌کننده تجهیزات",
     href: "/equipment-suppliers",
     iconKey: "equipmentSuppliers",
+    badgeRing: true,
+    badgeColor: "bg-primary/60",
   },
   {
     id: "apply-service-provider",
@@ -105,6 +113,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     iconKey: "applyServiceProvider",
     action: "apply-service-category",
     badgeLabel: "جدید",
+    badgeColor: "bg-primary/60",
   },
   {
     id: "service-drone",
@@ -113,6 +122,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     iconKey: "equipmentDrone",
     disable: true,
     badgeLabel: "به زودی",
+    badgeColor: "#ea580c",
   },
   {
     id: "service-combine",
@@ -121,6 +131,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     iconKey: "equipmentCombine",
     disable: true,
     badgeLabel: "به زودی",
+    badgeColor: "#ea580c",
   },
   {
     id: "service-lab",
@@ -129,5 +140,6 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     iconKey: "equipmentLab",
     disable: true,
     badgeLabel: "به زودی",
+    badgeColor: "#ea580c",
   },
 ];

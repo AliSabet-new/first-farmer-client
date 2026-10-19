@@ -29,7 +29,7 @@ export const LandingServices = () => {
         title="خدمات تجاری و میدانی کشاورزی"
         caption="تأمین‌کنندگان و خدمات تخصصی"
       />
-      <div className="mt-2.5 grid grid-cols-4 gap-y-1.5">
+      <div className="mt-2.5 grid grid-cols-4 gap-2 px-3 [grid-auto-rows:1fr]">
         {items.map((item, index) => (
           <ShortcutItem
             key={item.id}

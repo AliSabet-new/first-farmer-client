@@ -468,9 +468,6 @@ const PlatformBusinessEditSection = ({
       if (trimmedName.length < 3) throw new Error("نام کسب‌وکار باید حداقل ۳ کاراکتر باشد");
       const support = supportPhone.trim();
       const whatsapp = whatsappPhone.trim();
-      if (support && !isValidIranPhone(normalizeIranPhone(support))) {
-        throw new Error("شماره پشتیبانی معتبر نیست");
-      }
       if (whatsapp && !isValidIranPhone(normalizeIranPhone(whatsapp))) {
         throw new Error("شماره واتساپ معتبر نیست");
       }
@@ -485,7 +482,7 @@ const PlatformBusinessEditSection = ({
       const formData = new FormData();
       formData.append("name", trimmedName);
       formData.append("description", description.trim());
-      formData.append("supportPhone", support ? normalizeIranPhone(support) : "");
+      formData.append("supportPhone", support);
       formData.append("whatsappPhone", whatsapp ? normalizeIranPhone(whatsapp) : "");
       formData.append("websiteUrl", websiteUrl.trim());
       formData.append("instagramUrl", instagramUrl.trim());
@@ -1046,11 +1043,11 @@ export const AdminBusinessesPage = () => {
         {detail ? (
           <div className="space-y-5 text-sm" dir="rtl">
             <section className="rounded-xl border p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="font-bold">{detail.name}</p>
-                <BusinessStatusBadge status={detail.status} size="md" />
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-bold">{detail.name}</p>
+                    <BusinessStatusBadge status={detail.status} size="md" />
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
                 {detail.ownerUserId == null ? (
                   "تحت مدیریت پلتفرم"
                 ) : (
@@ -1125,13 +1122,13 @@ export const AdminBusinessesPage = () => {
             </section>
 
             <section className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
-              <div>
+                <div>
                 <p className="text-[13px] font-semibold">کاتالوگ این تأمین‌کننده</p>
                 <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
                   همان فرم مدیر کسب‌وکار: محصول برای تأمین‌کننده محصول، نهاده برای
                   نهاده، تجهیزات برای تجهیزات.
-                </p>
-              </div>
+                  </p>
+                </div>
               {stacks.length === 0 ? (
                 <p className="text-[12px] text-muted-foreground">
                   هنوز نوع فعالیتی تأیید نشده؛ اول عضویت را تأیید کنید.
@@ -1182,7 +1179,7 @@ export const AdminBusinessesPage = () => {
                   اگر نوع اشتباه تأیید شده (مثلاً نهاده به‌جای محصول)، همان نوع را لغو
                   کنید؛ سپس از صفحه عضویت مربوطه دوباره ثبت کنید.
                 </p>
-              </div>
+                  </div>
               {stacks.length === 0 ? (
                 <p className="text-[12px] text-muted-foreground">
                   هیچ استک کالایی فعال نیست.
@@ -1191,21 +1188,21 @@ export const AdminBusinessesPage = () => {
                 <div className="space-y-2">
                   {stacks.map((stack) => {
                     const isRevokingThis = revokeKind === stack.kind;
-                    return (
+                      return (
                       <div
                         key={stack.kind}
                         className="rounded-lg border border-border/80 bg-muted/20 px-3 py-2.5"
                       >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="min-w-0">
+                            <div className="min-w-0">
                             <p className="text-[13px] font-semibold">
                               {KIND_LABELS[stack.kind]}
                             </p>
                             <p className="truncate text-[11px] text-muted-foreground">
                               {stack.name} ·{" "}
                               {stack.status === "ACTIVE" ? "فعال" : "غیرفعال"}
-                            </p>
-                          </div>
+                              </p>
+                            </div>
                           <Button
                             type="button"
                             size="sm"
@@ -1278,11 +1275,11 @@ export const AdminBusinessesPage = () => {
                 {(["PRODUCT", "INPUTS", "EQUIPMENT"] as GoodsKind[])
                   .filter((kind) => !stacks.some((stack) => stack.kind === kind))
                   .map((kind) => (
-                    <Button
+                            <Button
                       key={kind}
                       asChild
-                      type="button"
-                      size="sm"
+                              type="button"
+                              size="sm"
                       variant="ghost"
                       className="h-8 text-[11px]"
                     >
@@ -1337,7 +1334,7 @@ export const AdminBusinessesPage = () => {
                 className="mt-3 w-full"
                 variant={isLive ? "destructive" : "default"}
                 disabled={busy || (isLive && !reasonReady)}
-                onClick={() =>
+                              onClick={() =>
                   suspendMutation.mutate({
                     id: detail.id,
                     status: isLive ? "SUSPENDED" : "ACTIVE",
@@ -1351,7 +1348,7 @@ export const AdminBusinessesPage = () => {
                   <Power className="size-4" />
                 )}
                 {isLive ? "غیرفعال کردن کل پروفایل" : "فعال کردن پروفایل"}
-              </Button>
+                            </Button>
             </section>
 
             <section className="rounded-xl border border-rose-200 bg-rose-50/50 p-4">
@@ -1364,9 +1361,9 @@ export const AdminBusinessesPage = () => {
                 «لغو تأیید» بالا استفاده کنید.
               </p>
               {!confirmDelete ? (
-                <Button
-                  type="button"
-                  variant="outline"
+                            <Button
+                              type="button"
+                              variant="outline"
                   className="mt-3 w-full border-rose-300 text-rose-800 hover:bg-rose-100"
                   disabled={busy}
                   onClick={() => setConfirmDelete(true)}
@@ -1395,7 +1392,7 @@ export const AdminBusinessesPage = () => {
                       variant="destructive"
                       className="h-9 gap-1.5"
                       disabled={busy || !deleteReasonReady}
-                      onClick={() =>
+                              onClick={() =>
                         softDeleteMutation.mutate({
                           id: detail.id,
                           reason: deleteReason.trim(),
@@ -1408,23 +1405,23 @@ export const AdminBusinessesPage = () => {
                         <Trash2 className="size-4" />
                       )}
                       تأیید حذف تأمین‌کننده
-                    </Button>
-                    <Button
-                      type="button"
+                            </Button>
+                            <Button
+                              type="button"
                       variant="ghost"
                       className="h-9"
                       disabled={busy}
-                      onClick={() => {
+                              onClick={() => {
                         setConfirmDelete(false);
                         setDeleteReason("");
                       }}
                     >
                       انصراف
-                    </Button>
+                            </Button>
+                          </div>
                   </div>
-                </div>
-              )}
-            </section>
+                )}
+              </section>
           </div>
         ) : null}
       </AdminDetailSheet>

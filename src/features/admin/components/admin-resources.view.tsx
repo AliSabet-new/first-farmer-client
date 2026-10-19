@@ -9,6 +9,7 @@ import {
   Download,
   FileSpreadsheet,
   ChevronDown,
+  ChevronUp,
   Eye,
   EyeOff,
   History,
@@ -1418,6 +1419,10 @@ type AdminMarketPriceProductCardProps = {
     isActive?: boolean;
     displayOrder?: number;
   }) => void;
+  onMove: (direction: -1 | 1) => void;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  isReordering: boolean;
   onDelete: () => void;
   isUpdating: boolean;
   isDeleting: boolean;
@@ -1430,6 +1435,10 @@ const AdminMarketPriceProductCard = ({
   onToggleExpand,
   onDraftChange,
   onUpdateTracked,
+  onMove,
+  canMoveUp,
+  canMoveDown,
+  isReordering,
   onDelete,
   isUpdating,
   isDeleting,
@@ -1462,9 +1471,10 @@ const AdminMarketPriceProductCard = ({
       )}
     >
       <div className="flex flex-col gap-3 p-3 sm:p-4">
+        <div className="flex items-start gap-2">
         <button
           type="button"
-          className="flex w-full items-start gap-3 text-right transition-colors hover:opacity-90"
+          className="flex min-w-0 flex-1 items-start gap-3 text-right transition-colors hover:opacity-90"
           onClick={onToggleExpand}
         >
           {item.commodityIcon ? (
@@ -1516,6 +1526,31 @@ const AdminMarketPriceProductCard = ({
             )}
           />
         </button>
+          <div className="flex shrink-0 flex-col gap-1">
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              className="size-8"
+              disabled={!canMoveUp || isReordering || isUpdating}
+              aria-label="انتقال به بالا"
+              onClick={() => onMove(-1)}
+            >
+              <ChevronUp className="size-4" />
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              className="size-8"
+              disabled={!canMoveDown || isReordering || isUpdating}
+              aria-label="انتقال به پایین"
+              onClick={() => onMove(1)}
+            >
+              <ChevronDown className="size-4" />
+            </Button>
+          </div>
+        </div>
 
         <div
           className="grid grid-cols-1 gap-2 border-t pt-3 sm:grid-cols-2"
@@ -1564,8 +1599,8 @@ const AdminMarketPriceProductCard = ({
             onClick={(event) => event.stopPropagation()}
           >
             <div className="min-w-0">
-              <p className="text-xs font-medium">ترتیب در لندینگ</p>
-              <p className="text-[10px] text-muted-foreground">عدد کمتر = زودتر در کاروسل</p>
+              <p className="text-xs font-medium">ترتیب در صفحه قیمت</p>
+              <p className="text-[10px] text-muted-foreground">عدد کمتر، بالاتر در لیست قیمت</p>
             </div>
             <Input
               value={orderDraft}
@@ -1581,7 +1616,7 @@ const AdminMarketPriceProductCard = ({
               dir="ltr"
               inputMode="numeric"
               className="h-8 w-20 text-center"
-              aria-label="ترتیب در لندینگ"
+              aria-label="ترتیب در صفحه قیمت"
             />
           </div>
         </div>
@@ -1894,6 +1929,21 @@ export const AdminMarketPricesPage = () => {
     },
   });
 
+  const reorderTrackedMutation = useMutation({
+    mutationFn: async (orderedIds: number[]) => {
+      if (!selectedHubId) throw new Error("ابتدا یک هاب انتخاب کنید.");
+      return adminApi.post(`market-prices/hubs/${selectedHubId}/tracked-items/order`, { orderedIds });
+    },
+    onSuccess: async () => {
+      toast.success("ترتیب صفحه قیمت ذخیره شد.");
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "market-prices", "tracked-items", selectedHubId],
+      });
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "ذخیره ترتیب انجام نشد"),
+  });
+
   const deleteTrackedMutation = useMutation({
     mutationFn: async (trackedItemId: number) =>
       adminApi.remove("market-prices/tracked-items", trackedItemId),
@@ -1996,6 +2046,22 @@ export const AdminMarketPricesPage = () => {
       return name.includes(normalizedTrackedSearch) || variant.includes(normalizedTrackedSearch);
     });
   }, [trackedItems, normalizedTrackedSearch]);
+
+  const moveTrackedItem = (itemId: number, direction: -1 | 1) => {
+    const visibleIndex = visibleTrackedItems.findIndex((item) => item.id === itemId);
+    const neighbor = visibleTrackedItems[visibleIndex + direction];
+    if (visibleIndex < 0 || !neighbor) return;
+
+    const orderedIds = trackedItems.map((item) => item.id);
+    const from = orderedIds.indexOf(itemId);
+    const to = orderedIds.indexOf(neighbor.id);
+    if (from < 0 || to < 0) return;
+
+    orderedIds.splice(from, 1);
+    orderedIds.splice(to, 0, itemId);
+    reorderTrackedMutation.mutate(orderedIds);
+  };
+
   const normalizedHubSearch = toLatinDigits(hubSearch.trim()).toLowerCase();
   const visibleHubs = useMemo(() => {
     if (!normalizedHubSearch) return hubs;
@@ -2586,14 +2652,14 @@ export const AdminMarketPricesPage = () => {
                       {trackedItemSearch.trim()
                         ? ` از ${trackedItems.length.toLocaleString("fa-IR")} محصول`
                         : " محصول"}{" "}
-                      — نمایش در بازار را مستقیم از کارت تغییر دهید.
+                      — با دکمه‌های بالا و پایین، ترتیب نمایش در صفحه قیمت را عوض کنید.
                     </p>
                     {visibleTrackedItems.length === 0 ? (
                       <div className="rounded-xl border border-dashed px-4 py-10 text-center">
                         <p className="text-sm text-muted-foreground">محصولی با این جستجو پیدا نشد.</p>
                       </div>
                     ) : (
-                      visibleTrackedItems.map((item) => {
+                      visibleTrackedItems.map((item, index) => {
                       const draft = gridDrafts[item.id] ?? {
                         min: "",
                         max: "",
@@ -2618,6 +2684,10 @@ export const AdminMarketPricesPage = () => {
                               ...patch,
                             })
                           }
+                          onMove={(direction) => moveTrackedItem(item.id, direction)}
+                          canMoveUp={index > 0}
+                          canMoveDown={index < visibleTrackedItems.length - 1}
+                          isReordering={reorderTrackedMutation.isPending}
                           onDelete={() => deleteTrackedMutation.mutate(item.id)}
                           isUpdating={
                             updateTrackedMutation.isPending &&

@@ -1,11 +1,9 @@
 import type { ReactNode } from "react";
-import Image from "next/image";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { ShortcutIcon } from "@/features/home/components/landing-shortcut/utils/shortcut-icons";
 import type { LandingShortcutIconKey } from "@/features/home/components/landing-shortcut/types";
 import { cn } from "@/lib/utils";
-import Link from "next/link";
 
 const HubIcon = ({
   iconKey,
@@ -16,12 +14,19 @@ const HubIcon = ({
   alt: string;
   className?: string;
 }) => (
-  <span className={cn("relative block shrink-0 overflow-hidden rounded-xl", className)}>
-    {iconKey && <ShortcutIcon
-      iconKey={iconKey}
-      alt={alt}
-      unoptimized={iconKey === "videos"}
-    />}
+  <span
+    className={cn(
+      "relative block shrink-0 overflow-hidden rounded-xl",
+      className,
+    )}
+  >
+    {iconKey && (
+      <ShortcutIcon
+        iconKey={iconKey}
+        alt={alt}
+        unoptimized={iconKey === "videos"}
+      />
+    )}
   </span>
 );
 
@@ -104,6 +109,39 @@ const ActionRow = ({
   </a>
 );
 
+const SectionHeading = ({
+  title,
+  badge,
+  badgeClass,
+  subtitle,
+}: {
+  title: string;
+  badge?: string;
+  badgeClass: string;
+  subtitle?: string;
+}) => (
+  <div className="mb-2 px-0.5 text-right">
+    <div className="flex items-center justify-start gap-2">
+      <h2 className="text-sm font-bold text-slate-800">{title}</h2>
+      {badge && (
+        <span
+          className={cn(
+            "rounded border px-1.5 py-0.5 text-[10px] font-medium",
+            badgeClass,
+          )}
+        >
+          {badge}
+        </span>
+      )}
+    </div>
+    {subtitle && (
+      <p className="mt-0.5 text-[11px] font-light leading-4 text-slate-500">
+        {subtitle}
+      </p>
+    )}
+  </div>
+);
+
 const MiniTile = ({
   href,
   title,
@@ -119,11 +157,13 @@ const MiniTile = ({
     href={href}
     className="group flex flex-col items-center rounded-xl border border-amber-200/70 bg-[#fffdfb] p-2.5 text-center shadow-sm transition active:scale-95 hover:border-amber-500"
   >
-    {iconKey && <HubIcon
-      iconKey={iconKey}
-      alt=""
-      className="mb-1.5 size-9 transition group-hover:scale-105"
-    />}
+    {iconKey && (
+      <HubIcon
+        iconKey={iconKey}
+        alt=""
+        className="mb-1.5 size-9 transition group-hover:scale-105"
+      />
+    )}
     <span className="text-[11px] font-bold leading-4 text-slate-800 group-hover:text-amber-700">
       {title}
     </span>
@@ -134,56 +174,33 @@ const MiniTile = ({
 export const CreateHubPage = () => {
   return (
     <>
-      <div dir="rtl" className="mx-auto min-h-dvh w-full max-w-md bg-[#f8fafc] text-right text-slate-800">
-        <header className="sticky top-0 z-20 border-b border-slate-100 bg-white/80 px-5 pt-3 pb-3 backdrop-blur-md">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="flex size-8 items-center justify-center overflow-hidden rounded-lg bg-primary shadow-sm">
-              <Image
-                src="/icons/active-logo.webp"
-                alt=""
-                width={32}
-                height={32}
-                priority
-                className="size-8 object-cover"
-              />
-            </span>
-            <span className="text-xs font-bold text-emerald-800">
-              اول کشاورز
-            </span>
-          </Link>
-          <div className="mt-2.5">
-            <h1 className="flex items-center gap-1.5 text-xl font-extrabold tracking-tight text-slate-900">
-              <span className="inline-block h-5 w-1.5 rounded-full bg-primary" />
-              مرکز جامع خدمات کشاورزی
-            </h1>
-            <p className="mt-1 mr-3 text-[12px] leading-5 text-slate-500">
-              برای شروع، یکی از درگاه‌های تخصصی زیر را انتخاب نمایید:
-            </p>
-          </div>
+      <div
+        dir="rtl"
+        className="mx-auto min-h-dvh w-full max-w-md bg-[#f8fafc] text-right text-slate-800"
+      >
+        <header className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-md border-b border-slate-100 bg-white/95 px-5 py-3 backdrop-blur-md">
+          <h1 className="flex items-center gap-1.5 text-xl font-extrabold tracking-tight text-slate-900">
+            <span className="inline-block h-5 w-1.5 rounded-full bg-primary" />
+            مرکز جامع خدمات کشاورزی
+          </h1>
+          <p className="mt-1 mr-3 text-[12px] leading-5 text-slate-500">
+            برای شروع، یکی از درگاه‌های تخصصی زیر را انتخاب نمایید:
+          </p>
         </header>
 
-        <main className="space-y-4 px-4 py-3.5 pb-8">
-          <section className="relative overflow-hidden rounded-2xl border border-emerald-100 bg-white p-3.5 shadow-sm">
-            <div className="pointer-events-none absolute -top-12 -left-12 size-28 rounded-full bg-emerald-100 opacity-60 blur-2xl" />
-            <div className="mb-3 w-full border-b border-slate-100 pb-2.5 text-right">
-              <span className="block w-full text-right">
-                <span className="flex w-full items-center justify-start gap-2">
-                  <span className="text-sm font-bold text-slate-800">
-                    بازار و معاملات کشاورزی
-                  </span>
-                  <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
-                    بخش اصلی
-                  </span>
-                </span>
-                <span className="mt-0.5 block w-full text-right text-[11px] font-light text-slate-500">
-                  خرید، فروش و کشف محصولات زراعی و باغی
-                </span>
-              </span>
-            </div>
-            <div className="space-y-2.5">
+        <main className="space-y-4 px-4 pt-[5.5rem] pb-8">
+          <section>
+            <SectionHeading
+              title="بازار و معاملات کشاورزی"
+              // badge="خرید و فروش"
+              badgeClass="border-emerald-200 bg-emerald-50 text-emerald-700"
+              subtitle="خرید، فروش و کشف محصولات زراعی و باغی"
+            />
+            <div className="relative space-y-2.5 overflow-hidden rounded-2xl border border-emerald-100 bg-white p-3.5 shadow-sm">
+              <div className="pointer-events-none absolute -top-12 -left-12 size-28 rounded-full bg-emerald-100 opacity-60 blur-2xl" />
               <ActionRow
                 href="/products/new"
-                title="ثبت محصول جدید"
+                title="درخواست ثبت محصول  "
                 description="معرفی و فروش بار و دسترنج باغی/زراعی در بازار سراسری"
                 iconKey="product"
                 surface="border-emerald-100/80 bg-[#fbfdfc] hover:border-emerald-500 hover:bg-emerald-50/50"
@@ -191,7 +208,7 @@ export const CreateHubPage = () => {
               />
               <ActionRow
                 href="/ads/new"
-                title="ثبت آگهی نیازمندی"
+                title=" درخواست ثبت آگهی "
                 description="درج آگهی فروش ادوات، زمین، اجاره ماشین‌آلات بدون کارمزد"
                 iconKey="ads"
                 surface="border-emerald-100/80 bg-[#fbfdfc] hover:border-emerald-500 hover:bg-emerald-50/50"
@@ -200,107 +217,84 @@ export const CreateHubPage = () => {
             </div>
           </section>
 
-          <section className="relative overflow-hidden rounded-2xl border border-amber-100 bg-white p-3.5 shadow-sm">
-            <div className="pointer-events-none absolute -top-12 -left-12 size-28 rounded-full bg-amber-100 opacity-50 blur-2xl" />
-            <div className="mb-3 w-full border-b border-slate-100 pb-2.5 text-right">
-              <span className="block w-full text-right">
-                <span className="flex w-full items-center justify-start gap-2">
-                  <span className="text-sm font-bold text-slate-800">
-                    تأمین و خدمات کشاورزی
+          <section>
+            <SectionHeading
+              title="تأمین و خدمات کشاورزی"
+              badgeClass="border-amber-200 bg-amber-50 text-amber-800"
+              subtitle="اتصال مستقیم به تأمین‌کنندگان معتبر و مجریان خدمات مکانیزه"
+            />
+            <div className="space-y-3.5">
+              <div>
+                <div className="mb-2 flex w-full items-center justify-between px-0.5 text-right">
+                  <span className="flex items-center justify-start gap-1.5 text-right text-xs font-bold text-amber-950">
+                    <span className="h-3 w-1.5 rounded-full bg-amber-600" />
+                    بخش اول: تأمین کالا و نهاده‌ها
                   </span>
-                  <span className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
-                    تخصصی میدانی
+                </div>
+                <div className="grid grid-cols-3 gap-2 rounded-2xl border border-amber-100 bg-white p-3 shadow-sm">
+                  <MiniTile
+                    href="/product-suppliers/request"
+                    title="درخواست تامین محصول"
+                    hint="خرید بار عمده"
+                    iconKey="productSuppliers"
+                  />
+                  <MiniTile
+                    href="/inputs-suppliers/request"
+                    title="درخواست تامین نهاده"
+                    hint="کود، سم، بذر"
+                    iconKey="inputsSuppliers"
+                  />
+                  <MiniTile
+                    href="/equipment-suppliers/request"
+                    title="درخواست تامین ادوات"
+                    hint="لوله، پمپ، ابزار"
+                    iconKey="equipmentSuppliers"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-2 flex w-full items-center justify-between px-0.5 text-right">
+                  <span className="flex items-center justify-start gap-1.5 text-right text-xs font-bold text-amber-950">
+                    <span className="h-3 w-1.5 rounded-full bg-amber-600" />
+                    بخش دوم: خدمات مکانیزه و مهندسی
                   </span>
-                </span>
-                <span className="mt-0.5 block w-full text-right text-[11px] font-light text-slate-500">
-                  اتصال مستقیم به تأمین‌کنندگان معتبر و مجریان خدمات مکانیزه
-                </span>
-              </span>
-            </div>
-
-            <div className="mb-3.5">
-              <div className="mb-2 flex w-full items-center justify-between px-1 text-right">
-                <span className="flex items-center justify-start gap-1.5 text-right text-xs font-bold text-amber-950">
-                  <span className="h-3 w-1.5 rounded-full bg-amber-600" />
-                  بخش اول: تأمین کالا و نهاده‌ها
-                </span>
-                <span className="text-[10px] text-slate-400">ثبت درخواست</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <MiniTile
-                  href="/product-suppliers/request"
-                  title="درخواست تامین محصول"
-                  hint="خرید بار عمده"
-                  iconKey="productSuppliers"
-                />
-                <MiniTile
-                  href="/inputs-suppliers/request"
-                  title="درخواست تامین نهاده"
-                  hint="کود، سم، بذر"
-                  iconKey="inputsSuppliers"
-                />
-                <MiniTile
-                  href="/equipment-suppliers/request"
-                  title="درخواست تامین ادوات"
-                  hint="لوله، پمپ، ابزار"
-                  iconKey="equipmentSuppliers"
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-2 flex w-full items-center justify-between px-1 text-right">
-                <span className="flex items-center justify-start gap-1.5 text-right text-xs font-bold text-amber-950">
-                  <span className="h-3 w-1.5 rounded-full bg-amber-600" />
-                  بخش دوم: خدمات مکانیزه و مهندسی
-                </span>
-                <span className="text-[10px] text-slate-400">ثبت درخواست</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <MiniTile
-                  href="/services/drone/request"
-                  title="درخواست پهپاد"
-                  hint="محلول‌پاشی هوایی"
-                  iconKey="equipmentDrone"
-                />
-                <MiniTile
-                  href="/services/combine/request"
-                  title="درخواست کمباین"
-                  hint="برداشت مکانیزه"
-                  iconKey="equipmentCombine"
-                />
-                <MiniTile
-                  href="/services/lab/request"
-                  title="درخواست آزمایشگاه"
-                  hint="آنالیز آب و برگ"
-                  iconKey="equipmentLab"
-                />
+                </div>
+                <div className="grid grid-cols-3 gap-2 rounded-2xl border border-amber-100 bg-white p-3 shadow-sm">
+                  <MiniTile
+                    href="/services/drone/request"
+                    title="درخواست پهپاد"
+                    hint="محلول‌پاشی هوایی"
+                    iconKey="equipmentDrone"
+                  />
+                  <MiniTile
+                    href="/services/combine/request"
+                    title="درخواست کمباین"
+                    hint="برداشت مکانیزه"
+                    iconKey="equipmentCombine"
+                  />
+                  <MiniTile
+                    href="/services/lab/request"
+                    title="درخواست آزمایشگاه"
+                    hint="آنالیز آب و برگ"
+                    iconKey="equipmentLab"
+                  />
+                </div>
               </div>
             </div>
           </section>
 
-          <section className="relative overflow-hidden rounded-2xl border border-sky-100 bg-white p-3.5 shadow-sm">
-            <div className="pointer-events-none absolute -top-12 -left-12 size-28 rounded-full bg-sky-100 opacity-50 blur-2xl" />
-            <div className="mb-3 w-full border-b border-slate-100 pb-2.5 text-right">
-              <span className="block w-full text-right">
-                <span className="flex w-full items-center justify-start gap-2">
-                  <span className="text-sm font-bold text-slate-800">
-                    رسانه و دانش کشاورزی
-                  </span>
-                  <span className="rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">
-                    آموزش و تجربه
-                  </span>
-                </span>
-                <span className="mt-0.5 block w-full text-right text-[11px] font-light text-slate-500">
-                  مشارکت در ارتقای دانش، مقالات تجربی و مستندات
-                </span>
-              </span>
-            </div>
-            <div className="space-y-2.5">
+          <section>
+            <SectionHeading
+              title="رسانه و دانش کشاورزی"
+              badgeClass="border-sky-200 bg-sky-50 text-sky-700"
+            />
+            <div className="relative overflow-hidden rounded-2xl border border-sky-100 bg-white p-3.5 shadow-sm">
+              <div className="pointer-events-none absolute -top-12 -left-12 size-28 rounded-full bg-sky-100 opacity-50 blur-2xl" />
               <ActionRow
                 href="/videos/new"
                 title="ارسال ویدئو"
-                description="اشتراک ویدیوهای تجربه کاشت، برداشت و عملکرد تجهیزات"
+                description="اشتراک ویدیوهای تجربه کاشت، برداشت و عملکرد تجهیزات در اول‌کشاورز"
                 iconKey="videos"
                 surface="border-sky-100 bg-[#fbfdff] hover:border-sky-500 hover:bg-sky-50/50"
                 tone="sky"

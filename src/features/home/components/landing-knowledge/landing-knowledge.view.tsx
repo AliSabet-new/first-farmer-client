@@ -14,19 +14,20 @@ export const LandingKnowledge = () => {
   if (items.length === 0) return null;
 
   return (
-    <section aria-label="دانش، نقشه و تحلیل بازار" className="mx-auto w-full max-w-md px-3 py-2">
-      <div className="mb-2.5 flex items-center gap-2">
-        <span className="h-px flex-1 bg-border/80" />
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-black text-emerald-800">
-          <span className="size-1.5 rounded-full bg-teal-500" />
-          دانش، نقشه و تحلیل بازار
-        </span>
-        <span className="h-px flex-1 bg-border/80" />
-      </div>
-      <div className="grid grid-cols-4 gap-2">
-        {items.map((item) => (
-          <ShortcutItem key={item.id} item={item} variant="tile" tone="knowledge" />
-        ))}
+    <section aria-label="دانش، نقشه و تحلیل بازار" className="mx-auto w-full max-w-md px-3 pt-2">
+      <div className="rounded-2xl border border-emerald-100 bg-[#f2f9f6] p-3">
+        <div className="mb-2.5 flex items-center justify-between px-0.5">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="h-3.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
+            <h2 className="truncate text-xs font-black tracking-tight text-emerald-950">دانش، نقشه و تحلیل بازار</h2>
+          </div>
+          <span className="shrink-0 text-[9px] font-medium text-gray-500">آموزش و آمار روز</span>
+        </div>
+        <div className="grid grid-cols-4 gap-2 [grid-auto-rows:1fr]">
+          {items.map((item) => (
+            <ShortcutItem key={item.id} item={item} variant="tile" tone="knowledge" />
+          ))}
+        </div>
       </div>
     </section>
   );

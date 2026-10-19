@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { DownloadFeatureStrip } from "@/features/download/components/download-feature-strip.view";
@@ -12,42 +12,24 @@ import { useFloatNav } from "@/store/use-float-nav";
 
 export const DownloadPageView = () => {
   const setFloatNavVisible = useFloatNav((state) => state.setIsVisible);
-  const guideRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setFloatNavVisible(true);
   }, [setFloatNavVisible]);
 
-  const scrollToGuide = useCallback(() => {
-    guideRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, []);
-
   return (
     <>
       <InfoPageShell
         title="دانلود اپلیکیشن"
-        subtitle="نسخه اندروید و نصب وب‌اپ"
+        subtitle="نسخه اندروید و وب‌اپلیکیشن (PWA)"
         backHref="/services"
-        className="pb-28"
-        contentClassName="space-y-7 px-0 pb-0"
+        className="bg-[#f8faf8] pb-28"
+        contentClassName="space-y-5 px-0 pb-6"
         fixedHeader
       >
-        <DownloadHero onOpenGuide={scrollToGuide} />
-
-        <div className="space-y-7 px-4 pb-5">
-          <DownloadFeatureStrip />
-
-          <div ref={guideRef} className="scroll-mt-20">
-            <DownloadInstallGuide />
-          </div>
-
-         <div className="border rounded-md bg-muted">
-         <p className="text-center text-[11px] leading-6 text-muted-foreground">
-            پس از به‌روزرسانی، اگر دو برنامه اول‌کشاورز روی گوشی دیدید، نسخه قدیمی
-            را حذف کنید.
-          </p>
-         </div>
-        </div>
+        <DownloadHero />
+        <DownloadFeatureStrip />
+        <DownloadInstallGuide />
       </InfoPageShell>
 
       <MobileTabBarWithSuspense reserveSpace={false} />

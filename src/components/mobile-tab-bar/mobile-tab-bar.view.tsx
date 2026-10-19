@@ -4,6 +4,8 @@ import { Suspense, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 
+import { Image } from "@/components/app-image";
+
 import {
   BOTTOM_NAV_BAR_CLASS,
   BOTTOM_NAV_BAR_DARK_CLASS,
@@ -45,6 +47,7 @@ export const MobileTabBar = ({
   reserveSpace = true,
   maxWidth = MOBILE_TAB_BAR_DEFAULTS.maxWidth,
   fabLabel = MOBILE_TAB_BAR_DEFAULTS.fabLabel,
+  fabIconSrc = MOBILE_TAB_BAR_DEFAULTS.fabIconSrc,
   fabAriaLabel = MOBILE_TAB_BAR_DEFAULTS.fabAriaLabel,
   className,
 }: MobileTabBarProps) => {
@@ -58,7 +61,9 @@ export const MobileTabBar = ({
     queryFn: () => getUnseenMessages(),
     enabled: hasSession && isClient,
   });
-  const { data: inquiryUnread } = usePriceInquiryUnreadCount(hasSession && isClient);
+  const { data: inquiryUnread } = usePriceInquiryUnreadCount(
+    hasSession && isClient,
+  );
   const isFloatNavVisible = useFloatNav((state) => state.isVisible);
 
   const { startItems, endItems } = useMemo(() => splitTabItems(items), [items]);
@@ -117,6 +122,15 @@ export const MobileTabBar = ({
             label={fabLabel}
             ariaLabel={fabAriaLabel}
             href={CREATE_HUB_HREF}
+            icon={
+              <Image
+                src={fabIconSrc}
+                alt=""
+                width={22}
+                height={22}
+                className="size-[22px] object-contain"
+              />
+            }
           />
 
           {renderTabGroup(endItems)}

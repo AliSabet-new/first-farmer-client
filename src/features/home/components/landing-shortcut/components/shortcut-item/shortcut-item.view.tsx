@@ -1,13 +1,25 @@
 "use client";
 
 import { ShortcutDisabledLink } from "@/features/home/components/landing-shortcut/components/shortcut-disabled-link.view";
-import { ShortcutTileRingBadge } from "@/features/home/components/landing-shortcut/components/shortcut-tile-ring-badge.view";
+import { resolveBadgePaint } from "@/features/home/components/landing-shortcut/components/shortcut-tile-ring-badge.view";
 import { formatCountLabel } from "@/features/home/components/landing-shortcut/utils/format-count-label";
 import { ShortcutIcon } from "@/features/home/components/landing-shortcut/utils/shortcut-icons";
 import { useComingSoonServiceDisabled } from "@/features/services/hooks/use-coming-soon-service-disabled";
 import { cn } from "@/lib/utils";
 
 import type { ShortcutItemProps } from "@/features/home/components/landing-shortcut/components/shortcut-item/types";
+import type { LandingShortcutIconKey } from "@/features/home/components/landing-shortcut/types";
+
+const SERVICE_RING: Partial<Record<LandingShortcutIconKey, string>> = {
+  applySupplier: "#f97316",
+  productSuppliers: "#16a34a",
+  inputsSuppliers: "#0f766e",
+  equipmentSuppliers: "#2563eb",
+  applyServiceProvider: "#059669",
+  equipmentDrone: "#d97706",
+  equipmentCombine: "#c2410c",
+  equipmentLab: "#0284c7",
+};
 
 const formatCompactCount = (n: number) => {
   const full = formatCountLabel(n);
@@ -33,59 +45,78 @@ export const ShortcutItem = ({
 
   if (isTile) {
     const tileBadge = item.badgeLabel?.trim();
-    const showBadgeRing = Boolean(item.badgeRing || tileBadge);
+    const isKnowledge = tone === "knowledge";
+    const showRing = !isKnowledge;
+    const paint = resolveBadgePaint(item.badgeColor);
+    const fallbackColor = !paint.className && !paint.css ? SERVICE_RING[item.iconKey] || "#16a34a" : paint.css;
+    const pillFallback = tileBadge === "به زودی" ? "#d97706" : "#ef4444";
 
-    const icon = (
-      <span className="relative block size-9 overflow-hidden rounded-full bg-muted/25">
-        <ShortcutIcon iconKey={item.iconKey} alt={item.title} className="object-contain" priority={priority} />
-      </span>
-    );
-
-    return (
-      <ShortcutDisabledLink
-        href={item.href}
-        isDisabled={isDisabled}
-        onClick={onSelect}
-        className={cn(
-          "group mx-auto flex aspect-square w-[88%] flex-col items-center justify-center gap-2 rounded-xl px-1 py-2 transition duration-200 active:scale-[0.97]",
-          tone === "knowledge"
-            ? "border-0 bg-emerald-50/50 shadow-none ring-0"
-            : "bg-card shadow-[0_3px_10px_-6px_rgba(15,23,42,0.18)] ring-1 ring-border/60 hover:ring-primary/25",
-        )}
-      >
-        {showBadgeRing ? (
-          <ShortcutTileRingBadge label={tileBadge} color={item.badgeColor}>
-            {icon}
-          </ShortcutTileRingBadge>
-        ) : (
-          <div
-            className={cn(
-              "relative size-10 shrink-0 overflow-hidden rounded-lg",
-              tone === "knowledge" && item.iconKey !== "videos"
-                ? item.iconKey === "productsMap"
-                  ? "bg-teal-50"
-                  : "bg-emerald-50"
-                : undefined,
-            )}
-          >
-            <ShortcutIcon
-              iconKey={item.iconKey}
-              alt={item.title}
-              className={tone === "knowledge" ? "object-contain p-1" : "object-contain"}
-              priority={priority}
-              unoptimized={item.iconKey === "videos"}
-            />
-          </div>
-        )}
-
+    const card = (
+      <>
+        <span className="relative flex shrink-0 flex-col items-center">
+          <span className={cn("relative block", showRing ? "size-11" : "size-9")}>
+            {showRing ? (
+              <span
+                aria-hidden
+                className={cn("absolute inset-0 rounded-full", paint.className)}
+                style={fallbackColor ? { backgroundColor: fallbackColor } : undefined}
+              />
+            ) : null}
+            {showRing ? <span aria-hidden className="absolute inset-[2.5px] rounded-full bg-white" /> : null}
+            <span className={cn("absolute overflow-hidden rounded-full", showRing ? "inset-[5px]" : "inset-0", isDisabled && "opacity-60")}>
+              <span className="relative block size-full">
+                <ShortcutIcon
+                  iconKey={item.iconKey}
+                  alt={item.title}
+                  className="object-contain scale-100 mix-blend-multiply group-hover:scale-100"
+                  priority={priority}
+                  unoptimized
+                />
+              </span>
+            </span>
+          </span>
+          {tileBadge ? (
+            <span
+              className={cn(
+                "relative z-10 -mt-2 max-w-full truncate rounded-[5px] px-1 py-px text-[8px] font-bold leading-none text-white shadow-sm ring-2 ring-white",
+                paint.className,
+              )}
+              style={!paint.className ? { backgroundColor: paint.css || pillFallback } : undefined}
+            >
+              {tileBadge}
+            </span>
+          ) : null}
+        </span>
         <span
           className={cn(
-            "line-clamp-2 w-full text-center text-[10px] font-semibold leading-snug transition-colors",
-            isDisabled ? "text-muted-foreground" : "text-foreground group-hover:text-primary",
+            "line-clamp-2 w-full text-center text-[11px] font-extrabold leading-4",
+            isDisabled ? "text-gray-500" : "text-gray-800",
           )}
         >
           {item.title}
         </span>
+      </>
+    );
+
+    const cardClass = cn(
+      "group flex h-full w-full flex-col items-center gap-1.5 text-center transition duration-200",
+      isKnowledge
+        ? "rounded-xl border border-gray-200/80 bg-white px-1 pt-1.5 pb-1.5 shadow-sm hover:border-emerald-300"
+        : "rounded-xl border border-gray-200 bg-white px-1 pt-2 pb-1.5 shadow-sm hover:border-emerald-400",
+      isDisabled && "cursor-not-allowed hover:border-gray-200",
+    );
+
+    if (isDisabled) {
+      return (
+        <div aria-disabled="true" className={cardClass}>
+          {card}
+        </div>
+      );
+    }
+
+    return (
+      <ShortcutDisabledLink href={item.href} isDisabled={false} onClick={onSelect} className={cn(cardClass, "active:scale-95")}>
+        {card}
       </ShortcutDisabledLink>
     );
   }

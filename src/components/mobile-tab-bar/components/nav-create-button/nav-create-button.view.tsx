@@ -9,6 +9,8 @@ type NavCreateButtonProps = {
   label: string;
   ariaLabel?: string;
   icon?: ReactNode;
+  /** Logo fills the raised circle. Accent keeps the green plus button. */
+  appearance?: "accent" | "logo";
   href?: string;
   onClick?: () => void;
   disabled?: boolean;
@@ -18,6 +20,7 @@ export const NavCreateButton = ({
   label,
   ariaLabel,
   icon,
+  appearance = "accent",
   href,
   onClick,
   disabled = false,
@@ -34,7 +37,14 @@ export const NavCreateButton = ({
           The circle is anchored to the slot bottom and grows upward, overflowing the
           top of the bar without covering the label. */}
       <span className="relative flex h-[21px] w-10 items-center justify-center">
-        <span className="absolute bottom-0 left-1/2 flex size-10 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-white shadow-md shadow-primary/30 ring-4 ring-white">
+        <span
+          className={cn(
+            "absolute bottom-0 left-1/2 flex size-10 -translate-x-1/2 items-center justify-center rounded-full ring-4 ring-white",
+            appearance === "logo"
+              ? "overflow-hidden bg-white shadow-md shadow-black/10"
+              : "bg-primary text-white shadow-md shadow-primary/30",
+          )}
+        >
           {icon ?? <Plus size={20} strokeWidth={2.5} />}
         </span>
       </span>

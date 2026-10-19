@@ -1,7 +1,7 @@
-import { Image } from "@/components/app-image";
+import { FaHouse } from "react-icons/fa6";
 import { FaUser } from "react-icons/fa6";
 import { IoIosChatbubbles } from "react-icons/io";
-import { HiClipboardDocumentList  } from "react-icons/hi2";
+import { HiClipboardDocumentList } from "react-icons/hi2";
 
 import type { HubAction, TabItem } from "@/components/mobile-tab-bar/types";
 import { APPLY_SUPPLIER_ICON } from "@/features/suppliers/supplier-marketplace-icons";
@@ -12,35 +12,38 @@ const INACTIVE_ICON_COLOR = "#64748b";
 const ACTIVE_ICON_COLOR = "#15803d";
 const ICON_SIZE = 21;
 
-const HomeLogoIcon = ({ active = false }: { active?: boolean }) => (
-  <Image
-    src={active ? "/icons/active-logo.webp" : "/icons/not-active-logo.webp"}
-    alt=""
-    width={ICON_SIZE}
-    height={ICON_SIZE}
-    className={
-      active
-        ? "size-6.25 rounded-full object-cover"
-        : "size-6.25 rounded-full object-cover opacity-80"
-    }
-    priority
-  />
-);
-
 export const DEFAULT_TAB_ITEMS: TabItem[] = [
   {
     id: "home",
     label: "خانه",
     href: "/",
-    icon: <HomeLogoIcon />,
-    activeIcon: <HomeLogoIcon active />,
+    icon: (
+      <FaHouse
+        size={ICON_SIZE}
+        fill={INACTIVE_ICON_COLOR}
+        stroke={INACTIVE_ICON_COLOR}
+        strokeWidth={1.5}
+      />
+    ),
+    activeIcon: (
+      <FaHouse
+        size={ICON_SIZE}
+        fill={ACTIVE_ICON_COLOR}
+        stroke={ACTIVE_ICON_COLOR}
+        strokeWidth={1.5}
+      />
+    ),
   },
   {
     id: "orders",
     label: "سفارش‌ها",
     href: "/profile/orders",
-    icon: <HiClipboardDocumentList  size={ICON_SIZE} fill={INACTIVE_ICON_COLOR} />,
-    activeIcon: <HiClipboardDocumentList  size={ICON_SIZE} fill={ACTIVE_ICON_COLOR} />,
+    icon: (
+      <HiClipboardDocumentList size={ICON_SIZE} fill={INACTIVE_ICON_COLOR} />
+    ),
+    activeIcon: (
+      <HiClipboardDocumentList size={ICON_SIZE} fill={ACTIVE_ICON_COLOR} />
+    ),
     requiresAuth: true,
   },
   {
@@ -64,8 +67,7 @@ export const DEFAULT_TAB_ITEMS: TabItem[] = [
 
 /** BottomNavigationPlus — home, orders, profile only (no search). */
 export const BOTTOM_NAV_PLUS_TAB_ITEMS: TabItem[] = DEFAULT_TAB_ITEMS.filter(
-  (item) =>
-    item.id === "home" || item.id === "orders" || item.id === "profile",
+  (item) => item.id === "home" || item.id === "orders" || item.id === "profile",
 );
 
 export const DEFAULT_HUB_ACTIONS: HubAction[] = [
@@ -109,13 +111,12 @@ export const DEFAULT_HUB_ACTIONS: HubAction[] = [
 ];
 
 export const MOBILE_TAB_BAR_DEFAULTS = {
-  fabLabel: "ثبت",
-  fabIconSrc: "/icons/192.png",
+  fabLabel: "ثبت درخواست",
+  fabIconSrc: "/icons/active-logo.webp",
   fabAriaLabel: "مرکز جامع خدمات کشاورزی",
   hubTitle: "فروش، تأمین و خدمات",
   hubDescription:
     "محصول یا آگهی عرضه کنید، تأمین‌کننده شوید یا خدمات‌دهنده ثبت‌نام کنید",
   hubQueryKey: "hub",
   maxWidth: "max-w-md",
-
 } as const;

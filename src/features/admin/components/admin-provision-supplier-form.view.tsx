@@ -456,14 +456,7 @@ export const AdminProvisionSupplierForm = ({
         formData.delete("contactPhone");
         formData.append("listingMode", listingMode);
         const support = supportPhone.trim();
-        if (support) {
-          const normalized = normalizeIranPhone(support);
-          if (!isValidIranPhone(normalized)) {
-            toast.error("شماره پشتیبانی معتبر نیست");
-            return;
-          }
-          formData.append("supportPhone", normalized);
-        }
+        if (support) formData.append("supportPhone", support);
       }
       await apiForm.post(
         platformOwned
