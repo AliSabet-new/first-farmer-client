@@ -69,7 +69,7 @@ const SupplierCard = ({ stall }: { stall: LandingNewestSupplier }) => {
       <div className="mb-2 flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="relative shrink-0">
-            <span className={cn("flex size-10 items-center justify-center overflow-hidden rounded-full border text-base font-bold", tone.avatar)}>
+            <span className={cn("flex size-11 items-center justify-center overflow-hidden rounded-lg border text-base font-bold", tone.avatar)}>
               {stall.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={stall.logoUrl} alt="" className="size-full object-cover" />

@@ -8,18 +8,6 @@ import { useComingSoonServiceDisabled } from "@/features/services/hooks/use-comi
 import { cn } from "@/lib/utils";
 
 import type { ShortcutItemProps } from "@/features/home/components/landing-shortcut/components/shortcut-item/types";
-import type { LandingShortcutIconKey } from "@/features/home/components/landing-shortcut/types";
-
-const SERVICE_RING: Partial<Record<LandingShortcutIconKey, string>> = {
-  applySupplier: "#f97316",
-  productSuppliers: "#16a34a",
-  inputsSuppliers: "#0f766e",
-  equipmentSuppliers: "#2563eb",
-  applyServiceProvider: "#059669",
-  equipmentDrone: "#d97706",
-  equipmentCombine: "#c2410c",
-  equipmentLab: "#0284c7",
-};
 
 const formatCompactCount = (n: number) => {
   const full = formatCountLabel(n);
@@ -46,63 +34,60 @@ export const ShortcutItem = ({
   if (isTile) {
     const tileBadge = item.badgeLabel?.trim();
     const isKnowledge = tone === "knowledge";
-    const showRing = !isKnowledge;
     const paint = resolveBadgePaint(item.badgeColor);
-    const fallbackColor = !paint.className && !paint.css ? SERVICE_RING[item.iconKey] || "#16a34a" : paint.css;
     const pillFallback = tileBadge === "به زودی" ? "#d97706" : "#ef4444";
 
-    const card = (
+    const card = isKnowledge ? (
       <>
-        <span className="relative flex shrink-0 flex-col items-center">
-          <span className={cn("relative block", showRing ? "size-11" : "size-9")}>
-            {showRing ? (
-              <span
-                aria-hidden
-                className={cn("absolute inset-0 rounded-full", paint.className)}
-                style={fallbackColor ? { backgroundColor: fallbackColor } : undefined}
-              />
-            ) : null}
-            {showRing ? <span aria-hidden className="absolute inset-[2.5px] rounded-full bg-white" /> : null}
-            <span className={cn("absolute overflow-hidden rounded-full", showRing ? "inset-[5px]" : "inset-0", isDisabled && "opacity-60")}>
-              <span className="relative block size-full">
-                <ShortcutIcon
-                  iconKey={item.iconKey}
-                  alt={item.title}
-                  className="object-contain scale-100 mix-blend-multiply group-hover:scale-100"
-                  priority={priority}
-                  unoptimized
-                />
-              </span>
-            </span>
-          </span>
-          {tileBadge ? (
-            <span
-              className={cn(
-                "relative z-10 -mt-2 max-w-full truncate rounded-[5px] px-1 py-px text-[8px] font-bold leading-none text-white shadow-sm ring-2 ring-white",
-                paint.className,
-              )}
-              style={!paint.className ? { backgroundColor: paint.css || pillFallback } : undefined}
-            >
-              {tileBadge}
-            </span>
-          ) : null}
+        <span className="relative block size-9 shrink-0">
+          <ShortcutIcon
+            iconKey={item.iconKey}
+            alt={item.title}
+            className="object-contain scale-100 group-hover:scale-100"
+            priority={priority}
+            unoptimized
+          />
         </span>
-        <span
-          className={cn(
-            "line-clamp-2 w-full text-center text-[11px] font-extrabold leading-4",
-            isDisabled ? "text-gray-500" : "text-gray-800",
-          )}
-        >
+        <span className="line-clamp-2 w-full text-center text-[11px] font-extrabold leading-4 text-gray-800">
+          {item.title}
+        </span>
+      </>
+    ) : (
+      <>
+        {tileBadge ? (
+          <span
+            className={cn(
+              "absolute top-1.5 left-1.5 z-10 max-w-[calc(100%-0.75rem)] truncate rounded px-1.5 py-px text-[7px] font-bold leading-none text-white shadow-xs",
+              paint.className,
+            )}
+            style={!paint.className ? { backgroundColor: paint.css || pillFallback } : undefined}
+          >
+            {tileBadge}
+          </span>
+        ) : null}
+        <span className="relative mt-0.5 flex size-13 items-center justify-center">
+          <span className="relative block size-12">
+            <ShortcutIcon
+              iconKey={item.iconKey}
+              alt={item.title}
+              className="object-contain scale-100 group-hover:scale-100"
+              priority={priority}
+              unoptimized
+            />
+          </span>
+        </span>
+        <span className="line-clamp-2 w-full text-center text-[9.5px] font-extrabold leading-tight text-gray-800">
           {item.title}
         </span>
       </>
     );
 
     const cardClass = cn(
-      "group flex h-full w-full flex-col items-center gap-1.5 text-center transition duration-200",
+      "group flex h-full w-full flex-col items-center text-center transition duration-200",
       isKnowledge
-        ? "rounded-xl border border-gray-200/80 bg-white px-1 pt-1.5 pb-1.5 shadow-sm hover:border-emerald-300"
-        : "rounded-xl border border-gray-200 bg-white px-1 pt-2 pb-1.5 shadow-sm hover:border-emerald-400",
+        ? "gap-1.5 rounded-xl border border-gray-200/80 bg-white px-1 pt-1.5 pb-1.5 shadow-sm hover:border-emerald-300"
+        : "relative aspect-[1/1.12] justify-between overflow-hidden rounded-xl border border-gray-200 bg-white p-2 shadow-xs hover:border-emerald-500",
+      !isKnowledge && tileBadge === "به زودی" && "hover:border-orange-500",
       isDisabled && "cursor-not-allowed hover:border-gray-200",
     );
 
