@@ -1682,6 +1682,12 @@ const SupplyProductCard = ({
                 </span>
                 <span className="text-[10px] text-slate-500">تومان</span>
               </div>
+            ) : product.hasBuyLink ? (
+              <div className="flex items-baseline gap-1 text-slate-900">
+                <span className="text-[12px] font-extrabold text-sky-800">
+                  خرید آنلاین
+                </span>
+              </div>
             ) : needsInquiry ? (
               <div className="flex items-baseline gap-1 text-slate-800">
                 <span className="text-[11px] text-slate-500">نرخ:</span>

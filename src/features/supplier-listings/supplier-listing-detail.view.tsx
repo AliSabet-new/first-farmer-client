@@ -357,7 +357,7 @@ export const SupplierListingDetailView = ({
                 </div>
               ) : (
                 <p className="mt-0.5 text-lg font-black text-emerald-700">
-                  {listing.hasBuyLink ? "قیمت در فروشگاه" : "با درخواست"}
+                  {listing.hasBuyLink ? "خرید آنلاین" : "با درخواست"}
                 </p>
               )}
             </div>

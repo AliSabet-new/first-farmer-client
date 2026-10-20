@@ -136,7 +136,9 @@ export const normalizeBusinessProductToCardItem = (
           product.capacityPeriod,
         )
       : null,
-    priceLabel: catalog ? fromPrice ?? "قیمت با درخواست" : null,
+    priceLabel: catalog
+      ? fromPrice ?? (product.hasBuyLink ? "خرید آنلاین" : "قیمت با درخواست")
+      : null,
     priceFromValue: catalog ? priceFromValue : null,
     minOrderValue,
     isNegotiable: catalog ? !fromPrice : Boolean(product.isNegotiable),
