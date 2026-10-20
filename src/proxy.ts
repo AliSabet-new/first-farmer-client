@@ -82,6 +82,7 @@ export const config = {
     "/ads/new",
     "/ads/new/:path*",
     "/user/fun",
+    "/video/new",
     "/videos/new",
     "/chats/:path*",
     "/chat/:path*",

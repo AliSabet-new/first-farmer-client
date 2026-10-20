@@ -24,6 +24,7 @@ const matchesProtectedPath = (pathname: string) => {
     "/supplier-products",
     "/ads/new",
     "/user/fun",
+    "/video/new",
     "/videos/new",
     "/chats",
     "/chat",

@@ -84,13 +84,17 @@ export const VideoUploadPageView = () => {
             <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 text-center">
               <CheckCircle2 className="mx-auto mb-2 size-8 text-primary" />
               <p className="text-sm font-semibold text-foreground">
-                ویدیو آماده نمایش است
+                ویدیو دریافت شد و منتظر تأیید مدیریت است
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                پس از بررسی و انتشار توسط ادمین، در صفحه ویدیوها نمایش داده می‌شود.
               </p>
               <Button
                 className="mt-4 w-full"
+                variant="outline"
                 onClick={() => router.push("/videos")}
               >
-                مشاهده در صفحه ویدیوها
+                بازگشت به ویدیوها
               </Button>
             </div>
           ) : null}

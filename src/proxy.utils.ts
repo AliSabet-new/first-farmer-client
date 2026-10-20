@@ -97,6 +97,7 @@ export const ROUTES = {
     "/supplier-products",
     "/ads/new",
     "/user/fun",
+    "/video/new",
     "/videos/new",
     "/chats",
     "/chat",

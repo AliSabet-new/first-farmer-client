@@ -274,11 +274,34 @@ export const AdminVideosPage = () => {
   const [pageIndex, setPageIndex] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-  const [publishFilter, setPublishFilter] = useState("");
+  /** Default to drafts so user uploads awaiting review are visible first. */
+  const [publishFilter, setPublishFilter] = useState("draft");
   const [selectedPublicIds, setSelectedPublicIds] = useState<string[]>([]);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [editPublicId, setEditPublicId] = useState<string | null>(null);
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
+
+  const userVideoQuery = useQuery({
+    queryKey: ["admin", "platform-settings", "user_video_upload"],
+    queryFn: async () => {
+      const response = await adminApi.one<{ value?: { enabled?: boolean } }>("platform-settings", "user_video_upload");
+      return response.data;
+    },
+  });
+
+  const userVideoEnabled = Boolean(
+    userVideoQuery.data?.value &&
+      typeof userVideoQuery.data.value === "object" &&
+      userVideoQuery.data.value.enabled,
+  );
+
+  const userVideoToggleMutation = useMutation({
+    mutationFn: async (enabled: boolean) => adminApi.patch("platform-settings/user_video_upload", { enabled }),
+    onSuccess: async () => {
+      toast.success("دسترسی آپلود کاربران به‌روز شد.");
+      await queryClient.invalidateQueries({ queryKey: ["admin", "platform-settings", "user_video_upload"] });
+    },
+  });
 
   const editVideoQuery = useQuery({
     queryKey: ["admin", "videos", "detail", editPublicId],
@@ -300,7 +323,17 @@ export const AdminVideosPage = () => {
       });
       const rows = response.data.data;
       if (!debouncedSearch.trim()) return response.data;
-      const filtered = rows.filter((row) => String(row.title ?? "").includes(debouncedSearch));
+      const needle = debouncedSearch.trim();
+      const filtered = rows.filter((row) => {
+        const title = String(row.title ?? "");
+        const uploader = row.uploader as
+          | { phone?: string; firstName?: string | null; lastName?: string | null }
+          | null
+          | undefined;
+        const phone = String(uploader?.phone ?? "");
+        const name = [uploader?.firstName, uploader?.lastName].filter(Boolean).join(" ");
+        return title.includes(needle) || phone.includes(needle) || name.includes(needle);
+      });
       return { ...response.data, data: filtered };
     },
   });
@@ -359,6 +392,28 @@ export const AdminVideosPage = () => {
       },
       { accessorKey: "title", header: "عنوان" },
       {
+        id: "uploader",
+        header: "کاربر",
+        cell: ({ row }) => {
+          const uploader = row.original.uploader as
+            | { phone?: string; firstName?: string | null; lastName?: string | null }
+            | null
+            | undefined;
+          if (!uploader) {
+            return <span className="text-xs text-muted-foreground">—</span>;
+          }
+          const name = [uploader.firstName, uploader.lastName].filter(Boolean).join(" ");
+          return (
+            <div className="space-y-0.5">
+              <p className="text-xs font-medium" dir="ltr">
+                {uploader.phone ?? "—"}
+              </p>
+              {name ? <p className="text-[11px] text-muted-foreground">{name}</p> : null}
+            </div>
+          );
+        },
+      },
+      {
         accessorKey: "publishedAt",
         header: "نمایش",
         cell: ({ row }) => {
@@ -387,7 +442,7 @@ export const AdminVideosPage = () => {
           }
           return (
             <Badge variant="outline" className="border-slate-300 text-slate-700">
-              در کتابخانه
+              در انتظار انتشار
             </Badge>
           );
         },
@@ -441,15 +496,15 @@ export const AdminVideosPage = () => {
           return (
             <div className="flex items-center gap-1">
               {isReady && isDraft && publicId ? (
-          <Button
+                <Button
                   type="button"
-            size="sm"
+                  size="sm"
                   variant="secondary"
                   className="h-8 text-xs"
                   onClick={() => setEditPublicId(publicId)}
                 >
                   انتشار
-          </Button>
+                </Button>
               ) : null}
               <AdminRowActions
                 onEdit={isReady ? () => setEditPublicId(publicId) : undefined}
@@ -470,7 +525,7 @@ export const AdminVideosPage = () => {
     <section className="space-y-4">
       <AdminPageHeader
         title="مدیریت ویدیوها"
-        description="ویدیوها را آپلود کنید، زمان انتشار تنظیم کنید، یا در کتابخانه نگه دارید. ترتیب فهرست: زمان‌بندی‌شده، سپس کتابخانه، سپس منتشرشده."
+        description="ویدیوهای کاربران ابتدا در کتابخانه می‌مانند؛ پس از بررسی، منتشر یا حذف‌شان کنید. ترتیب فهرست: زمان‌بندی‌شده، سپس در انتظار انتشار، سپس منتشرشده."
         action={
           <Button
             variant="destructive"
@@ -481,6 +536,20 @@ export const AdminVideosPage = () => {
           </Button>
         }
       />
+
+      <div className="flex items-center justify-between gap-3 rounded-lg border p-4">
+        <div>
+          <h3 className="font-medium">آپلود ویدیو توسط کاربر</h3>
+          <p className="text-sm text-muted-foreground">
+            وقتی فعال باشد کاربران از مسیر /videos/new می‌توانند ویدیو بفرستند؛ انتشار فقط از همین صفحه است.
+          </p>
+        </div>
+        <Switch
+          checked={userVideoEnabled}
+          onCheckedChange={(next) => userVideoToggleMutation.mutate(next)}
+          disabled={userVideoToggleMutation.isPending || userVideoQuery.isLoading}
+        />
+      </div>
 
       <AdminVideoUploadPanel
         onComplete={async () => {
@@ -502,7 +571,7 @@ export const AdminVideosPage = () => {
           options={[
             { value: "", label: "همه" },
             { value: "scheduled", label: "زمان‌بندی‌شده" },
-            { value: "draft", label: "در کتابخانه (منتشر نشده)" },
+            { value: "draft", label: "در انتظار انتشار" },
             { value: "published", label: "منتشر شده" },
           ]}
         />
@@ -514,7 +583,7 @@ export const AdminVideosPage = () => {
         config={{
           columns,
           search: {
-            placeholder: "جستجو عنوان...",
+            placeholder: "جستجو عنوان یا موبایل کاربر...",
             mode: "server",
             value: search,
             onChange: setSearch,
@@ -532,7 +601,9 @@ export const AdminVideosPage = () => {
           emptyState: {
             icon: Video,
             title: "ویدیویی یافت نشد",
-            description: "فیلترها را تغییر دهید.",
+            description: publishFilter === "draft"
+              ? "ویدیوی در انتظار انتشاری نیست. فیلتر را روی «همه» بگذارید."
+              : "فیلترها را تغییر دهید.",
           },
         }}
       />
@@ -557,7 +628,7 @@ export const AdminVideosPage = () => {
                 ? "ویرایش ویدیو"
                 : isAdminListingScheduled(editVideoQuery.data?.publishedAt)
                   ? "ویرایش زمان‌بندی ویدیو"
-                  : "انتشار ویدیو"}
+                  : "بررسی و انتشار ویدیو"}
             </DialogTitle>
             <DialogDescription>
               {isAdminListingLive(editVideoQuery.data?.publishedAt)

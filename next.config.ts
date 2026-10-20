@@ -95,10 +95,10 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      // Legacy video upload paths (avalkeshavarz-4) → /user/fun
-      { source: "/video/new", destination: "/user/fun", permanent: true },
-      { source: "/fun/user", destination: "/user/fun", permanent: true },
-      { source: "/videos/new", destination: "/user/fun", permanent: true },
+      // Legacy singular / fun paths → /videos/new (keep /user/fun as a live alias page —
+      // some clients may still have an old permanent redirect of /videos/new → /user/fun).
+      { source: "/video/new", destination: "/videos/new", permanent: false },
+      { source: "/fun/user", destination: "/videos/new", permanent: false },
       // Old browse / apply paths → *-suppliers
       {
         source: "/tajhizat",
