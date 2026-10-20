@@ -729,12 +729,6 @@ const SupplierCard = ({
                   {name}
                 </h3>
 
-                {business.listingMode === "BUY_LINK" ? (
-                  <span className="inline-flex shrink-0 items-center rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-800 ring-1 ring-sky-200/80">
-                    فروشگاه آنلاین
-                  </span>
-                ) : null}
-
                 {isPremium ? (
                   <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-200/80">
                     <BadgeCheck className="size-3 fill-amber-500 text-amber-500" />
@@ -761,6 +755,12 @@ const SupplierCard = ({
                     <MapPin className="size-3.5 shrink-0 opacity-70" />
                     <span className="truncate">{location}</span>
                   </span>
+                ) : null}
+                {business.listingMode === "BUY_LINK" ? (
+                  <>
+                    {location ? <span className="text-[#c5cbc5]">·</span> : null}
+                    <span className="shrink-0 font-extrabold text-sky-800">فروشگاه آنلاین</span>
+                  </>
                 ) : null}
                 {location && showRating ? (
                   <span className="text-[#c5cbc5]">·</span>

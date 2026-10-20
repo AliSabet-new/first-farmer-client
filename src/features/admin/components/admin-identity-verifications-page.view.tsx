@@ -20,6 +20,7 @@ import { toast } from "sonner";
 
 import { DataTable } from "@/components/table";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useDebounce } from "@/hooks/use-debounce";
 import { adminApi } from "@/features/admin/api/admin.api";
@@ -60,13 +61,14 @@ import {
 import { cn } from "@/lib/utils";
 
 type AdminTrustListItem = {
-  id: number;
+  id: number | null;
   businessId: number;
-  userId: number;
-  kind?: SupplierTrustVerificationKind;
-  targetLevel: number;
+  userId?: number | null;
+  platformOwned?: boolean;
+  kind?: SupplierTrustVerificationKind | null;
+  targetLevel?: number | null;
   targetLabel?: string | null;
-  status: SupplierTrustVerificationStatus;
+  status?: SupplierTrustVerificationStatus | null;
   rejectReason?: string | null;
   reviewedAt?: string | null;
   createdAt: string;
@@ -495,6 +497,7 @@ export const AdminSupplierTrustPage = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("PENDING");
   const [kindFilter, setKindFilter] = useState("");
+  const [directBusiness, setDirectBusiness] = useState<AdminTrustListItem | null>(null);
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
   const [rejectReason, setRejectReason] = useState("");
   const [rejectReasonError, setRejectReasonError] = useState<string | null>(
@@ -535,7 +538,7 @@ export const AdminSupplierTrustPage = () => {
         limit: PAGE_SIZE,
         search: debouncedSearch || undefined,
         status: statusFilter || undefined,
-        kind: kindFilter || undefined,
+        kind: statusFilter ? kindFilter || undefined : undefined,
       });
       return response.data;
     },
@@ -641,13 +644,22 @@ export const AdminSupplierTrustPage = () => {
         `سطح اعتبار به «${TRUST_LEVEL_LABELS[variables.trustLevel] ?? variables.trustLevel}» تغییر کرد`,
       );
       await queryClient.invalidateQueries({ queryKey: ["admin", RESOURCE] });
+      setDirectBusiness((current) =>
+        current && current.businessId === variables.businessId
+          ? { ...current, trustLevel: variables.trustLevel }
+          : current,
+      );
     },
     onError: (error: Error) => toast.error(error.message),
   });
 
   const columns = useMemo<ColumnDef<AdminTrustListItem>[]>(
     () => [
-      { accessorKey: "id", header: "شناسه" },
+      {
+        accessorKey: "id",
+        header: "شناسه",
+        cell: ({ row }) => row.original.id ?? "—",
+      },
       {
         id: "business",
         header: "کسب‌وکار",
@@ -658,11 +670,13 @@ export const AdminSupplierTrustPage = () => {
         id: "user",
         header: "مالک",
         cell: ({ row }) =>
-          row.original.userName ||
-          [row.original.userFirstName, row.original.userLastName]
-            .filter(Boolean)
-            .join(" ") ||
-          `کاربر #${row.original.userId}`,
+          row.original.platformOwned
+            ? "تحت مدیریت پلتفرم"
+            : row.original.userName ||
+              [row.original.userFirstName, row.original.userLastName]
+                .filter(Boolean)
+                .join(" ") ||
+              (row.original.userId ? `کاربر #${row.original.userId}` : "—"),
       },
       {
         accessorKey: "kind",
@@ -674,16 +688,31 @@ export const AdminSupplierTrustPage = () => {
         accessorKey: "targetLevel",
         header: "سطح هدف",
         cell: ({ row }) =>
-          row.original.targetLabel ||
-          TRUST_LEVEL_LABELS[row.original.targetLevel] ||
-          `سطح ${row.original.targetLevel}`,
+          row.original.targetLevel == null
+            ? "—"
+            : row.original.targetLabel ||
+              TRUST_LEVEL_LABELS[row.original.targetLevel] ||
+              `سطح ${row.original.targetLevel}`,
+      },
+      {
+        id: "trustLevel",
+        header: "نشان",
+        cell: ({ row }) => {
+          const level = row.original.trustLevel ?? TRUST_LEVEL.BASE;
+          return TRUST_LEVEL_LABELS[level] ?? `سطح ${level}`;
+        },
       },
       {
         accessorKey: "status",
         header: "وضعیت",
-        cell: ({ row }) => (
-          <AdminApprovalBadge status={row.original.status} />
-        ),
+        cell: ({ row }) => {
+          if (row.original.status) return <AdminApprovalBadge status={row.original.status} />;
+          const level = row.original.trustLevel ?? TRUST_LEVEL.BASE;
+          if (level >= TRUST_LEVEL.VERIFIED) {
+            return <span className="font-medium text-emerald-800">تأیید شده توسط ادمین</span>;
+          }
+          return <span className="text-muted-foreground">بدون درخواست</span>;
+        },
       },
       {
         id: "rejectReason",
@@ -746,7 +775,7 @@ export const AdminSupplierTrustPage = () => {
     <section className="space-y-4">
       <AdminPageHeader
         title="اعتبارسنجی تأمین‌کنندگان"
-        description="بررسی هویت و مدارک برای نشان سبز؛ نشان طلایی فقط از همین پنل توسط ادمین اختصاص داده می‌شود."
+        description="در «همه وضعیت‌ها» همه تأمین‌کننده‌ها، حتی بدون درخواست و بدون نشان، دیده می‌شوند. نشان را می‌توان از همین‌جا داد، از جمله برای فروشگاه‌های تحت مدیریت پلتفرم."
       />
 
       <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
@@ -758,9 +787,10 @@ export const AdminSupplierTrustPage = () => {
         />
         <AdminSelectField
           label="نوع درخواست"
-          value={kindFilter || null}
+          value={statusFilter ? kindFilter || null : null}
           onChange={(value) => setKindFilter(value ?? "")}
           options={KIND_OPTIONS}
+          disabled={!statusFilter}
         />
       </div>
 
@@ -786,12 +816,20 @@ export const AdminSupplierTrustPage = () => {
             onPageChange: setPageIndex,
           },
           onRowClick: (row) => {
-            if (typeof row.id === "number") openEdit(row.id);
+            if (typeof row.id === "number") {
+              setDirectBusiness(null);
+              openEdit(row.id);
+              return;
+            }
+            close();
+            setDirectBusiness(row);
           },
           emptyState: {
             icon: Shield,
-            title: "درخواستی یافت نشد",
-            description: "درخواست اعتباری با این فیلتر نیست.",
+            title: statusFilter ? "درخواستی یافت نشد" : "تأمین‌کننده‌ای یافت نشد",
+            description: statusFilter
+              ? "درخواست اعتباری با این فیلتر نیست."
+              : "تأمین‌کننده‌ای با این جستجو نیست.",
           },
         }}
       />
@@ -1108,6 +1146,90 @@ export const AdminSupplierTrustPage = () => {
           </div>
         ) : null}
       </AdminDetailSheet>
+
+      <Sheet
+        open={directBusiness != null}
+        onOpenChange={(open) => {
+          if (!open) setDirectBusiness(null);
+        }}
+      >
+        <SheetContent side="left" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+          <SheetHeader className="border-b px-6 py-5 text-right">
+            <SheetTitle className="text-lg">تنظیم نشان بدون درخواست</SheetTitle>
+            <SheetDescription>
+              {directBusiness?.businessName ||
+                (directBusiness ? `کسب‌وکار #${directBusiness.businessId}` : "")}
+            </SheetDescription>
+          </SheetHeader>
+          {directBusiness ? (
+            <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5 text-sm">
+              <SectionCard title="این تأمین‌کننده" icon={<Building2 className="size-4" />}>
+                <InfoRow
+                  label="مالک"
+                  value={
+                    directBusiness.platformOwned
+                      ? "تحت مدیریت پلتفرم"
+                      : directBusiness.userName || "—"
+                  }
+                />
+                <InfoRow label="تماس" value={directBusiness.userPhone || "—"} mono />
+                <InfoRow
+                  label="سطح فعلی"
+                  value={
+                    TRUST_LEVEL_LABELS[directBusiness.trustLevel ?? TRUST_LEVEL.BASE] ??
+                    `سطح ${directBusiness.trustLevel ?? TRUST_LEVEL.BASE}`
+                  }
+                />
+                <p className="text-[12px] leading-5 text-muted-foreground">
+                  درخواست اعتباری ثبت نشده است. نشان را از اینجا بدهید.
+                </p>
+              </SectionCard>
+              <SectionCard
+                title="تنظیم سطح اعتبار"
+                description="برای فروشگاه‌های ساخته‌شده توسط ادمین هم همین دکمه‌ها نشان را فعال می‌کنند."
+                icon={<BadgeCheck className="size-4" />}
+              >
+                <div className="grid gap-2">
+                  {levelActions.map((action) => {
+                    const isCurrent = (directBusiness.trustLevel ?? TRUST_LEVEL.BASE) === action.level;
+                    return (
+                      <Button
+                        key={action.level}
+                        type="button"
+                        variant="outline"
+                        className={cn(
+                          "h-auto justify-start gap-2 px-3 py-2.5 text-right",
+                          action.className,
+                          isCurrent && "ring-2 ring-offset-1 ring-primary/30",
+                        )}
+                        disabled={setLevelMutation.isPending || isCurrent}
+                        onClick={() =>
+                          setLevelMutation.mutate({
+                            businessId: directBusiness.businessId,
+                            trustLevel: action.level,
+                          })
+                        }
+                      >
+                        {setLevelMutation.isPending ? (
+                          <Loader2 className="size-4 shrink-0 animate-spin" />
+                        ) : (
+                          <BadgeCheck className="size-4 shrink-0" />
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[13px] font-semibold">{action.label}</span>
+                          <span className="block text-[10px] opacity-80">
+                            {isCurrent ? "سطح فعلی" : action.hint}
+                          </span>
+                        </span>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </SectionCard>
+            </div>
+          ) : null}
+        </SheetContent>
+      </Sheet>
     </section>
   );
 };
