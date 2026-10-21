@@ -846,33 +846,16 @@ const SupplierCard = ({
 
                 <div className="mt-auto min-w-0 space-y-1 overflow-hidden pt-1.5">
                   {card.priceFromValue ? (
-                    <p className="truncate text-center text-[10px] leading-4 tabular-nums">
-                      <span className="text-[#8a928a]">قیمت از: </span>
-                      <span className="font-bold text-[#006a37]">
-                        {card.priceFromValue}
-                      </span>
-                    </p>
-                  ) : isCatalog &&
-                    (card.hasBuyLink || business.listingMode === "BUY_LINK") ? (
-                    <p className="truncate text-center text-[10px] font-extrabold leading-4 text-sky-800">
-                      خرید آنلاین
-                    </p>
-                  ) : isCatalog && !card.hasBuyLink ? (
-                    <p className="truncate text-center text-[10px] leading-4 text-[#8a928a]">
-                      قیمت با درخواست
+                    <p className="truncate text-center text-[10px] font-extrabold leading-4 tabular-nums text-primary">
+                      {card.priceFromValue}
                     </p>
                   ) : ownerPriceLabel ? (
-                    <p className="truncate text-center text-[10px] font-bold leading-4 tabular-nums text-[#006a37]">
+                    <p className="truncate text-center text-[10px] font-extrabold leading-4 tabular-nums text-primary">
                       {ownerPriceLabel}
                     </p>
-                  ) : null}
-
-                  {card.minOrderValue ? (
-                    <p className="truncate text-center text-[10px] leading-4">
-                      <span className="text-[#8a928a]">حداقل سفارش: </span>
-                      <span className="font-semibold text-[#1a1c1a]">
-                        {card.minOrderValue}
-                      </span>
+                  ) : isCatalog && !card.hasBuyLink && business.listingMode !== "BUY_LINK" ? (
+                    <p className="truncate text-center text-[10px] leading-4 text-[#8a928a]">
+                      قیمت با درخواست
                     </p>
                   ) : null}
                 </div>

@@ -15,10 +15,7 @@ import {
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  MOBILE_FIXED_HEADER_PT,
-  MobileFixedPageHeader,
-} from "@/components/mobile-fixed-page-header.view";
+import { MobileFixedPageHeader } from "@/components/mobile-fixed-page-header.view";
 import { Image } from "@/components/app-image";
 import { supplierListingBuyHref } from "@/features/businesses/api/listing-owner-path";
 import {
@@ -41,8 +38,6 @@ import {
 } from "@/features/supplier-listings/utils/supplier-listing-detail.utils";
 import { normalizeSupplierCatalogProductToCardItem } from "@/features/businesses/utils/business-product-card.utils";
 import {
-  formatSupplierBasePriceValue,
-  formatSupplierMinOrderValue,
   PRICE_UNIT_LABELS,
   resolveSupplierListingAvailability,
   SUPPLIER_LISTING_AVAILABILITY_LABELS,
@@ -158,29 +153,11 @@ export const SupplierListingDetailView = ({
     [listing],
   );
   const priceLabel = listing ? buildSupplierListingPriceLabel(listing) : null;
-  const minOrderValue = listing
-    ? formatSupplierMinOrderValue(
-        listing.minOrderQty,
-        listing.minOrderUnit ?? listing.unit,
-      )
-    : null;
 
   const commerceRows = useMemo(() => {
     if (!listing) return [] as Array<{ label: string; value: string; accent?: boolean }>;
     const rows: Array<{ label: string; value: string; accent?: boolean }> = [];
-    const basePriceValue = formatSupplierBasePriceValue(listing.basePrice);
-    if (listing.hasBuyLink) {
-      if (basePriceValue) {
-        rows.push({ label: "قیمت", value: basePriceValue });
-      }
-    } else if (basePriceValue) {
-      rows.push({ label: "قیمت پایه", value: basePriceValue });
-    } else {
-      rows.push({ label: "قیمت پایه", value: "با درخواست / استعلام" });
-    }
-    if (!listing.hasBuyLink && minOrderValue) {
-      rows.push({ label: "حداقل سفارش", value: minOrderValue });
-    }
+    // Price + min order stay in the hero price card only — not repeated here.
     for (const tile of tiles) {
       if (tile.id === "minOrder") continue;
       if (listing.hasBuyLink && tile.id === "capacity") continue;
@@ -196,7 +173,7 @@ export const SupplierListingDetailView = ({
       rows.push({ label: "نوع بسته‌بندی", value: listing.packagingNotes.trim() });
     }
     return rows;
-  }, [listing, minOrderValue, tiles]);
+  }, [listing, tiles]);
 
   const handleShare = async () => {
     const url = window.location.href.split("?")[0];
@@ -302,13 +279,10 @@ export const SupplierListingDetailView = ({
         }
       />
 
-      <main className={cn(MOBILE_FIXED_HEADER_PT, "space-y-4 px-4 pt-3.5")}>
-        <section className="flex flex-col items-center rounded-2xl border border-slate-100 bg-white p-3 shadow-[0_2px_14px_-2px_rgba(0,0,0,0.04)]">
-          <div className="relative w-full overflow-hidden rounded-xl bg-slate-50">
-            <SupplierListingGallery listing={listing} variant="contained" />
-          </div>
-        </section>
+      {/* Full-bleed gallery like products/ads — clears the fixed header via mt-14. */}
+      <SupplierListingGallery listing={listing} />
 
+      <main className="space-y-4 px-4 pt-3.5">
         <section className={cn(CARD, "space-y-3.5")}>
           <div className="flex flex-wrap items-center gap-2">
             <span
@@ -335,42 +309,30 @@ export const SupplierListingDetailView = ({
           </div>
 
           <div>
-            <h1 className="text-xl font-black leading-snug text-slate-900">
+            <h1 className="text-lg font-bold leading-snug text-slate-900">
               {listing.title}
             </h1>
             <p className="mt-1 text-xs font-normal text-slate-400">{subtitle}</p>
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50/70 via-slate-50/50 to-white p-3.5">
-            <div>
-              <span className="block text-[11px] font-medium text-slate-500">
-                {listing.hasBuyLink ? "قیمت" : "قیمت پایه هر واحد"}
-              </span>
-              {hasNumericPrice ? (
-                <div className="mt-0.5 flex items-baseline gap-1">
-                  <span className="text-2xl font-black tracking-tight text-emerald-700 tabular-nums">
-                    {formatCurrency(priceNumber)}
-                  </span>
-                  <span className="text-xs font-semibold text-slate-600">
-                    تومان{unitLabel ? ` / ${unitLabel}` : ""}
-                  </span>
-                </div>
-              ) : (
-                <p className="mt-0.5 text-lg font-black text-emerald-700">
-                  {listing.hasBuyLink ? "خرید آنلاین" : "با درخواست"}
-                </p>
-              )}
-            </div>
-            {!listing.hasBuyLink && minOrderValue ? (
-              <div className="rounded-lg border border-slate-100 bg-white px-3 py-1.5 text-left shadow-xs">
-                <span className="block text-[11px] font-medium text-slate-400">
-                  حداقل سفارش
+          <div className="rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50/70 via-slate-50/50 to-white p-3.5">
+            <span className="block text-[11px] font-medium text-slate-500">
+              {listing.hasBuyLink ? "قیمت" : "قیمت پایه هر واحد"}
+            </span>
+            {hasNumericPrice ? (
+              <div className="mt-0.5 flex items-baseline gap-1">
+                <span className="text-2xl font-black tracking-tight text-emerald-700 tabular-nums">
+                  {formatCurrency(priceNumber)}
                 </span>
-                <span className="text-xs font-bold text-slate-800">
-                  {minOrderValue}
+                <span className="text-xs font-semibold text-slate-600">
+                  تومان{unitLabel ? ` / ${unitLabel}` : ""}
                 </span>
               </div>
-            ) : null}
+            ) : (
+              <p className="mt-0.5 text-lg font-black text-emerald-700">
+                {listing.hasBuyLink ? "استعلام آنلاین" : "با درخواست"}
+              </p>
+            )}
           </div>
         </section>
 

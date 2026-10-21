@@ -200,9 +200,7 @@ export const SupplyProductSheet = ({
                           : "قیمت"}
                     </p>
                     <p className="mt-1 truncate text-[17px] font-black leading-7 text-[#123a22]">
-                      {product.hasBuyLink && !product.priceFromValue
-                        ? "خرید آنلاین"
-                        : product.priceLabel ?? "توافقی"}
+                      {product.priceFromValue || product.priceLabel || "توافقی"}
                     </p>
                   </div>
                   {product.isNegotiable && !product.hasBuyLink ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Image } from "@/components/app-image";
 import { Package, Play } from "lucide-react";
 import { PhotoSlider } from "react-photo-view";
@@ -15,29 +15,27 @@ import {
   resolveListingStreamUrl,
   toListingVideo,
 } from "@/features/video/utils/listing-video.utils";
+import { MOBILE_FIXED_HEADER_PT } from "@/components/mobile-fixed-page-header.view";
+import { useGalleryUrlSync } from "@/hooks/use-gallery-url-sync";
 import { cn } from "@/lib/utils";
 
 import "swiper/css";
 import "react-photo-view/dist/react-photo-view.css";
 
+/** Match owner-product / classified detail gallery height. */
+const GALLERY_HEIGHT = "h-[322px]";
+
+/** Clear the fixed mobile header (incl. safe-area) — same offset products use as mt-14. */
+const GALLERY_TOP_CLEARANCE = MOBILE_FIXED_HEADER_PT.replace(/^pt-/, "mt-");
+
 type SupplierListingGalleryProps = {
   listing: SupplierListingDetail;
-  /** Soft card hero (object-contain) vs full-bleed storefront gallery. */
-  variant?: "default" | "contained";
 };
 
-export const SupplierListingGallery = ({
-  listing,
-  variant = "default",
-}: SupplierListingGalleryProps) => {
-  const contained = variant === "contained";
-  const galleryHeight = contained
-    ? "aspect-square max-h-[320px] h-auto"
-    : "h-[322px]";
+export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [swiperRef, setSwiperRef] = useState<SwiperType | null>(null);
   const [videoPlaying, setVideoPlaying] = useState(false);
-  const [lightboxIndex, setLightboxIndex] = useState(-1);
 
   const imageUrls = useMemo(() => {
     const fromImages = (listing.images ?? [])
@@ -91,9 +89,21 @@ export const SupplierListingGallery = ({
   );
 
   const hasVideo = Boolean(listingVideo);
+  const hasPhotos = imageUrls.length > 0;
   const slideCount = imageUrls.length + (hasVideo ? 1 : 0);
-  const photoSlideOffset = hasVideo ? 1 : 0;
   const videoCover = listingVideo?.thumbnailUrl ?? imageUrls[0] ?? null;
+
+  const { visiblePhotoIndex, openPhoto, onPhotoIndexChange, closePhoto } = useGalleryUrlSync({
+    photoCount: imageUrls.length,
+  });
+
+  const syncSwiperToPhotoIndex = useCallback(
+    (photoIndex: number) => {
+      const swiperIndex = hasVideo ? photoIndex + 1 : photoIndex;
+      swiperRef?.slideTo(swiperIndex);
+    },
+    [hasVideo, swiperRef],
+  );
 
   const stopVideoPlayback = useCallback(() => {
     setVideoPlaying(false);
@@ -105,9 +115,15 @@ export const SupplierListingGallery = ({
     setVideoPlaying(true);
   }, [hasVideo, swiperRef]);
 
+  useEffect(() => {
+    if (visiblePhotoIndex >= 0) {
+      syncSwiperToPhotoIndex(visiblePhotoIndex);
+    }
+  }, [visiblePhotoIndex, syncSwiperToPhotoIndex]);
+
   if (slideCount === 0) {
     return (
-      <div className={cn("relative w-full bg-slate-100", galleryHeight)}>
+      <div className={cn("relative w-full bg-slate-100", GALLERY_TOP_CLEARANCE, GALLERY_HEIGHT)}>
         <div className="flex size-full flex-col items-center justify-center gap-2 text-emerald-800/25">
           <Package className="size-10" />
           <span className="text-[10px] font-bold">بدون تصویر</span>
@@ -118,9 +134,9 @@ export const SupplierListingGallery = ({
 
   return (
     <>
-      <div className="relative w-full">
+      <div className={cn("relative w-full", GALLERY_TOP_CLEARANCE)}>
         <Swiper
-          className={cn("w-full", galleryHeight)}
+          className={cn("w-full", GALLERY_HEIGHT)}
           onSwiper={setSwiperRef}
           onSlideChange={(swiper) => {
             setActiveIndex(swiper.activeIndex);
@@ -129,12 +145,12 @@ export const SupplierListingGallery = ({
         >
           {hasVideo && listingVideo ? (
             <SwiperSlide>
-              <div className={cn("relative size-full bg-black", galleryHeight)}>
+              <div className={cn("relative size-full bg-black", GALLERY_HEIGHT)}>
                 {videoPlaying && activeIndex === 0 ? (
                   <ListingVideoPlayer
                     video={listingVideo}
                     layout="fill"
-                    objectFit="contain"
+                    objectFit="cover"
                     autoPlay
                     muted={false}
                     loop={false}
@@ -175,66 +191,75 @@ export const SupplierListingGallery = ({
             <SwiperSlide key={`image-${index}`}>
               <button
                 type="button"
-                className={cn(
-                  "relative block size-full cursor-zoom-in bg-slate-50",
-                  contained && "p-2",
-                )}
-                onClick={() => setLightboxIndex(index)}
+                className={cn("relative block size-full cursor-zoom-in bg-slate-50", GALLERY_HEIGHT)}
+                onClick={() => openPhoto(index)}
+                aria-label={`${listing.title} - ${index + 1}`}
               >
                 <Image
                   src={url}
                   alt={listing.title}
                   fill
                   unoptimized
+                  aboveFold={index === 0}
                   sizes="(max-width: 28rem) 100vw, 448px"
-                  className={cn(
-                    contained
-                      ? "object-contain transition-transform duration-300 hover:scale-105"
-                      : "object-cover",
-                  )}
+                  className="object-cover transition-transform hover:scale-[1.02]"
                 />
               </button>
             </SwiperSlide>
           ))}
         </Swiper>
 
-        {slideCount > 1 ? (
-          <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center gap-1.5">
-            {Array.from({ length: slideCount }).map((_, index) => (
-              <button
-                key={index}
-                type="button"
-                aria-label={`اسلاید ${index + 1}`}
-                onClick={() => swiperRef?.slideTo(index)}
-                className={cn(
-                  "h-1.5 rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.2)] transition-all",
-                  activeIndex === index ? "w-5 bg-white" : "w-1.5 bg-white/60",
-                )}
-              />
-            ))}
+        {(hasVideo || hasPhotos) && (
+          <div className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2">
+            <div className="flex gap-1 rounded-full border border-white/10 bg-black/60 px-1 py-0.5 shadow-lg backdrop-blur-md">
+              {hasVideo ? (
+                <button
+                  type="button"
+                  onClick={startVideoPlayback}
+                  className={cn(
+                    "rounded-full px-4 py-0.5 text-[11px] font-medium transition-all duration-300",
+                    activeIndex === 0 || videoPlaying
+                      ? "scale-105 bg-white text-black shadow-sm"
+                      : "bg-transparent text-white/85 hover:scale-105 hover:bg-white/15 hover:text-white",
+                  )}
+                >
+                  ویدیو
+                </button>
+              ) : null}
+              {hasPhotos ? (
+                <button
+                  type="button"
+                  onClick={() => swiperRef?.slideTo(hasVideo ? 1 : 0)}
+                  className={cn(
+                    "rounded-full px-4 py-0.5 text-[11px] font-medium transition-all duration-300",
+                    (hasVideo && activeIndex > 0) || (!hasVideo && activeIndex >= 0)
+                      ? "scale-105 bg-white text-black shadow-sm"
+                      : "bg-transparent text-white/85 hover:scale-105 hover:bg-white/15 hover:text-white",
+                  )}
+                >
+                  {hasVideo
+                    ? activeIndex > 0
+                      ? `عکس ${activeIndex}/${imageUrls.length}`
+                      : `عکس ${imageUrls.length}`
+                    : `عکس ${activeIndex + 1}/${imageUrls.length}`}
+                </button>
+              ) : null}
+            </div>
           </div>
-        ) : null}
-
-        {imageUrls.length > 1 ? (
-          <span className="absolute left-4 top-4 z-10 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur">
-            {hasVideo && activeIndex > 0
-              ? `عکس ${activeIndex - photoSlideOffset + 1}/${imageUrls.length}`
-              : hasVideo
-                ? `${imageUrls.length.toLocaleString("fa-IR")} تصویر`
-                : `${activeIndex + 1}/${imageUrls.length}`}
-          </span>
-        ) : null}
+        )}
       </div>
 
       <PhotoSlider
         images={sliderImages}
-        visible={lightboxIndex >= 0}
-        index={lightboxIndex >= 0 ? lightboxIndex : 0}
+        visible={visiblePhotoIndex >= 0}
+        index={visiblePhotoIndex >= 0 ? visiblePhotoIndex : 0}
         onIndexChange={(index) => {
-          setLightboxIndex(index);
-          swiperRef?.slideTo(index + photoSlideOffset);
+          onPhotoIndexChange(index);
+          syncSwiperToPhotoIndex(index);
         }}
-        onClose={() => setLightboxIndex(-1)}
+        onClose={closePhoto}
+        maskOpacity={0.92}
+        bannerVisible={false}
       />
     </>
   );

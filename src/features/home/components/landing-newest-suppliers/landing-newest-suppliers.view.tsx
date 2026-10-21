@@ -54,9 +54,23 @@ const PriceLine = ({ label }: { label: string }) => {
   const hasToman = label.endsWith(suffix);
   const amount = hasToman ? label.slice(0, -suffix.length) : label;
   return (
-    <span className="flex min-w-0 items-baseline gap-0.5 whitespace-nowrap">
-      <span className="truncate text-[11px] font-black text-emerald-700">{amount}</span>
-      {hasToman ? <span className="shrink-0 text-[9px] font-medium text-gray-500">تومان</span> : null}
+    <span
+      className={cn(
+        "flex min-w-0 items-baseline gap-0.5 whitespace-nowrap",
+        !hasToman && "w-full justify-center text-center",
+      )}
+    >
+      <span
+        className={cn(
+          "truncate text-[11px] tabular-nums",
+          hasToman ? "font-black text-primary" : "font-extrabold text-sky-800",
+        )}
+      >
+        {amount}
+      </span>
+      {hasToman ? (
+        <span className="shrink-0 text-[9px] font-semibold text-primary/80">تومان</span>
+      ) : null}
     </span>
   );
 };
@@ -125,10 +139,11 @@ const SupplierCard = ({ stall }: { stall: LandingNewestSupplier }) => {
             <ListingPhoto src={item.imageUrl} title={item.title} className="h-16 w-full shrink-0 bg-gray-50" />
             <div className="flex min-w-0 flex-1 flex-col justify-between gap-1 px-1.5 py-1.5">
               <span className="truncate text-[11px] leading-4 font-bold text-gray-900">{item.title}</span>
-              <div className="min-w-0">
-                {item.qtyLabel ? <div className="truncate text-[10px] leading-4 text-gray-500">{item.qtyLabel}</div> : null}
-                <PriceLine label={item.priceLabel} />
-              </div>
+              {item.priceLabel?.trim() ? (
+                <div className="min-w-0">
+                  <PriceLine label={item.priceLabel} />
+                </div>
+              ) : null}
             </div>
           </div>
         ))}

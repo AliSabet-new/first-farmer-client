@@ -1604,125 +1604,83 @@ const SupplyProductCard = ({
     },
   );
   const statusLabel = SUPPLIER_LISTING_AVAILABILITY_LABELS[availability];
-  const needsInquiry = !product.hasBuyLink && availability === "INQUIRY";
-  const isLimited = !product.hasBuyLink && availability === "LIMITED";
+  const isInquiryStatus = availability === "INQUIRY";
+  const isLimited = availability === "LIMITED";
+  /** Inquiry CTA only for non–buy-link stalls. */
+  const needsInquiryCta = !product.hasBuyLink && isInquiryStatus;
+  const priceValue = product.priceFromValue?.replace(/\s*تومان\s*$/, "") ?? null;
+  const isBuyLink = Boolean(product.hasBuyLink);
   const brand = product.brand?.trim() || null;
   const packSize = product.packSize?.trim() || null;
-  const priceValue = product.priceFromValue?.replace(/\s*تومان\s*$/, "") ?? null;
-  const specLine = product.specLine?.trim() || null;
+  const detailBits = [
+    brand,
+    packSize,
+    product.weightLabel?.trim() || null,
+    !isBuyLink && product.minOrderValue ? `حداقل ${product.minOrderValue}` : null,
+  ].filter(Boolean) as string[];
 
   return (
     <article
       className={cn(
         "overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-[0_2px_14px_-2px_rgba(0,0,0,0.05)] transition-all hover:border-slate-200",
-        (needsInquiry || isLimited) && "opacity-90",
+        (isInquiryStatus || isLimited) && !isBuyLink && "opacity-90",
       )}
     >
       <button
         type="button"
         onClick={() => onOpenDetail(product)}
-        className="flex w-full gap-3.5 p-3.5 text-right"
+        className="flex w-full gap-3 p-3.5 text-right"
         aria-label={`جزئیات ${product.title}`}
       >
-        <div className="flex min-w-0 flex-1 flex-col justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <div className="inline-flex items-center gap-1">
-                <span
-                  className={cn(
-                    "inline-block size-1.5 rounded-full",
-                    needsInquiry
-                      ? "bg-amber-500"
-                      : isLimited
-                        ? "bg-orange-500"
-                        : "bg-emerald-500",
-                  )}
-                  aria-hidden
-                />
-                <span
-                  className={cn(
-                    "text-[10px] font-semibold tracking-wide",
-                    needsInquiry
-                      ? "text-amber-700"
-                      : isLimited
-                        ? "text-orange-700"
-                        : "text-emerald-700",
-                  )}
-                >
-                  {statusLabel}
-                </span>
-              </div>
-              {brand ? (
-                <>
-                  <span className="text-slate-300" aria-hidden>
-                    •
-                  </span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700">
-                    {brand}
-                  </span>
-                </>
-              ) : null}
-            </div>
-            <h4 className="mt-0.5 line-clamp-2 text-[14px] font-bold leading-snug text-slate-900">
-              {product.title}
-            </h4>
-            {specLine ? (
-              <p className="mt-0.5 line-clamp-2 text-[11px] leading-5 text-slate-500">
-                {specLine}
-              </p>
-            ) : null}
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+          <div className="inline-flex items-center gap-1">
+            <span
+              className={cn(
+                "inline-block size-1.5 rounded-full",
+                isInquiryStatus
+                  ? "bg-amber-500"
+                  : isLimited
+                    ? "bg-orange-500"
+                    : "bg-emerald-500",
+              )}
+              aria-hidden
+            />
+            <span
+              className={cn(
+                "text-[10px] font-semibold tracking-wide",
+                isInquiryStatus
+                  ? "text-amber-700"
+                  : isLimited
+                    ? "text-orange-700"
+                    : "text-emerald-700",
+              )}
+            >
+              {statusLabel}
+            </span>
           </div>
 
-          <div className="mt-2 space-y-1 text-xs">
-            {priceValue ? (
-              <div className="flex items-baseline gap-1 text-slate-900">
-                <span className="text-[11px] text-slate-500">قیمت از:</span>
-                <span className="text-[13px] font-extrabold text-emerald-800">
-                  {priceValue}
-                </span>
-                <span className="text-[10px] text-slate-500">تومان</span>
-              </div>
-            ) : product.hasBuyLink ? (
-              <div className="flex items-baseline gap-1 text-slate-900">
-                <span className="text-[12px] font-extrabold text-sky-800">
-                  خرید آنلاین
-                </span>
-              </div>
-            ) : needsInquiry ? (
-              <div className="flex items-baseline gap-1 text-slate-800">
-                <span className="text-[11px] text-slate-500">نرخ:</span>
-                <span className="text-[12px] font-bold text-slate-700">
-                  تماس با کارشناس
-                </span>
-              </div>
-            ) : null}
-            {!product.hasBuyLink && (product.minOrderValue || product.weightLabel) && (
-              <div className="flex flex-wrap items-center gap-1 text-[11px] text-slate-500">
-                {product.minOrderValue ? (
-                  <>
-                    <span>حداقل سفارش:</span>
-                    <span className="font-medium text-slate-700">
-                      {product.minOrderValue}
-                    </span>
-                  </>
-                ) : null}
-                {product.minOrderValue && product.weightLabel ? (
-                  <span className="text-slate-300" aria-hidden>
-                    •
-                  </span>
-                ) : null}
-                {product.weightLabel ? (
-                  <span>ظرفیت: {product.weightLabel}</span>
-                ) : null}
-              </div>
-            )}
-          </div>
+          <h4 className="line-clamp-2 text-[14px] font-bold leading-snug text-slate-900">
+            {product.title}
+          </h4>
+
+          {detailBits.length > 0 ? (
+            <p className="line-clamp-1 text-[11px] text-slate-500">
+              {detailBits.join(" · ")}
+            </p>
+          ) : null}
+
+          {priceValue ? (
+            <div className="flex items-baseline gap-1 tabular-nums">
+              <span className="text-[13px] font-black text-primary">{priceValue}</span>
+              <span className="text-[10px] font-semibold text-primary/80">تومان</span>
+            </div>
+          ) : null}
         </div>
 
         <div
           className={cn(
-            "relative size-24 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50",
-            needsInquiry && "grayscale-[30%]",
+            "relative size-20 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50",
+            needsInquiryCta && "grayscale-[30%]",
           )}
         >
           {product.coverImageUrl ? (
@@ -1732,7 +1690,7 @@ const SupplyProductCard = ({
               fill
               unoptimized
               aboveFold={aboveFold}
-              sizes="96px"
+              sizes="80px"
               className="object-cover object-center"
             />
           ) : (
@@ -1740,15 +1698,10 @@ const SupplyProductCard = ({
               <Package className="size-6" />
             </div>
           )}
-          {packSize ? (
-            <span className="absolute right-1 bottom-1 rounded bg-black/60 px-1 text-[9px] font-medium text-white backdrop-blur-[1px]">
-              {packSize}
-            </span>
-          ) : null}
         </div>
       </button>
 
-      {product.hasBuyLink ? (
+      {isBuyLink ? (
         <div className="px-3.5 pb-3">
           <a
             href={supplierListingBuyHref(kind, product.id)}
@@ -1768,18 +1721,18 @@ const SupplyProductCard = ({
             onClick={() => onInquire(product)}
             className={cn(
               "flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs transition-all active:scale-[0.99]",
-              needsInquiry
+              needsInquiryCta
                 ? "border-slate-200 bg-slate-50 font-medium text-slate-700 hover:bg-slate-100"
                 : "border-emerald-200/80 bg-emerald-50 font-semibold text-emerald-800 hover:bg-emerald-100",
             )}
           >
-            {needsInquiry ? (
+            {needsInquiryCta ? (
               <Clock3 className="size-4 shrink-0 text-slate-500" />
             ) : (
               <MessageCircle className="size-4 shrink-0 text-emerald-600" />
             )}
             <span className="truncate">
-              {needsInquiry
+              {needsInquiryCta
                 ? "استعلام زمان و قیمت بار جدید"
                 : "استعلام قیمت و موجودی"}
             </span>
