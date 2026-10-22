@@ -46,6 +46,9 @@ export const useLandingNewestSuppliers = () => {
       );
       return response.data?.items ?? [];
     },
-    staleTime: 30_000,
+    // Keep the shuffled order stable across soft navigations in a session.
+    staleTime: 10 * 60_000,
+    gcTime: 30 * 60_000,
+    refetchOnWindowFocus: false,
   });
 };
