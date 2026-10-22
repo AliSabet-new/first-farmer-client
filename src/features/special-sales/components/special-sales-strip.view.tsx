@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Image } from "@/components/app-image";
+import { ListingImage } from "@/components/app-image";
 import Link from "next/link";
 import { ChevronLeft, MapPin } from "lucide-react";
 import { Autoplay } from "swiper/modules";
@@ -298,7 +298,8 @@ const SpecialSalePortraitCard = ({
         className="relative shrink-0 overflow-hidden rounded-t bg-gray-50"
         style={{ height: CARD_IMAGE_HEIGHT }}
       >
-        <Image
+        <ListingImage
+          kind={item.href.includes("/ads/") ? "ad" : "product"}
           src={item.coverImageUrl}
           alt={item.title}
           fill

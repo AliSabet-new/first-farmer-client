@@ -2,7 +2,7 @@
 
 import { Boxes, MapPin, Package, Scale, Sprout, X } from "lucide-react";
 
-import { Image } from "@/components/app-image";
+import { Image, ListingImage } from "@/components/app-image";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -155,7 +155,8 @@ export const SupplyProductSheet = ({
               <div className="px-4 pt-1">
                 <div className="relative aspect-[16/11] w-full overflow-hidden rounded-[1.35rem] bg-[#eef4ec] ring-1 ring-emerald-950/8">
                   {product.coverImageUrl ? (
-                    <Image
+                    <ListingImage
+                      kind="product"
                       src={product.coverImageUrl}
                       alt={product.title}
                       fill

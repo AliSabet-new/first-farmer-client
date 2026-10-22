@@ -1,6 +1,6 @@
 "use client";
 
-import { Image } from "@/components/app-image";
+import { ListingImage } from "@/components/app-image";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -141,7 +141,15 @@ export const ListingManagePageView = ({
 
           <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-muted">
             {cover?.url ? (
-              <Image src={cover.url} alt={detail.title} fill className="object-cover" sizes="448px" priority />
+              <ListingImage
+                kind={kind === "ads" ? "ad" : "product"}
+                src={cover.url}
+                alt={detail.title}
+                fill
+                className="object-cover"
+                sizes="448px"
+                priority
+              />
             ) : (
               <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
                 بدون تصویر

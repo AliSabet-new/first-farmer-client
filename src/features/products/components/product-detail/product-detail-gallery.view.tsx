@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Image } from "@/components/app-image";
+import { ListingImage, type ListingImageKind } from "@/components/app-image";
 import { ListingVideoPlayBadge } from "@/features/listing-detail/components/listing-video-play-badge.view";
 import { PhotoSlider } from "react-photo-view";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -15,7 +15,10 @@ import {
 } from "@/lib/listing-promotion";
 import { cn } from "@/lib/utils";
 
-import { NO_PRODUCT_IMAGE } from "@/features/ads/api/listing-media.utils";
+import {
+  NO_ADS_IMAGE,
+  NO_PRODUCT_IMAGE,
+} from "@/features/ads/api/listing-media.utils";
 import type { ProductDetail } from "@/features/products/api/product-detail.types";
 import { ListingVideoPlayer } from "@/features/video/components/listing-video-player.view";
 import {
@@ -34,6 +37,9 @@ type ProductDetailGalleryProps = {
   placeholderImage?: string;
 };
 
+const galleryKind = (placeholderImage: string): ListingImageKind =>
+  placeholderImage === NO_ADS_IMAGE ? "ad" : "product";
+
 function shouldShowGalleryBadge(product: ProductDetail) {
   const tier = product.promotionTier;
   if (!tier || tier === PROMOTION_TIER.NONE || tier === PROMOTION_TIER.UPGRADE) return false;
@@ -48,6 +54,7 @@ export const ProductDetailGallery = ({
   product,
   placeholderImage = NO_PRODUCT_IMAGE,
 }: ProductDetailGalleryProps) => {
+  const kind = galleryKind(placeholderImage);
   const [activeIndex, setActiveIndex] = useState(0);
   const [swiperRef, setSwiperRef] = useState<SwiperType | null>(null);
   const [videoPlaying, setVideoPlaying] = useState(false);
@@ -202,7 +209,8 @@ export const ProductDetailGallery = ({
                       aria-label="پخش ویدیو"
                     >
                       {videoCover ? (
-                        <Image
+                        <ListingImage
+                          kind={kind}
                           src={videoCover}
                           alt="کاور ویدیو"
                           fill
@@ -232,7 +240,8 @@ export const ProductDetailGallery = ({
                     className={cn("relative w-full cursor-zoom-in", GALLERY_HEIGHT)}
                     aria-label={`${product.title} - ${index + 1}`}
                   >
-                    <Image
+                    <ListingImage
+                      kind={kind}
                       src={url}
                       alt={`${product.title} - ${index + 1}`}
                       fill
@@ -246,7 +255,8 @@ export const ProductDetailGallery = ({
             ) : hasNoMedia ? (
               <SwiperSlide>
                 <div className={cn("relative w-full", GALLERY_HEIGHT)}>
-                  <Image
+                  <ListingImage
+                    kind={kind}
                     src={placeholderImage}
                     alt={product.title}
                     fill

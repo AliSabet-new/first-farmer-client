@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Image } from "@/components/app-image";
+import { Image, ListingImage } from "@/components/app-image";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -1698,7 +1698,8 @@ const SupplyProductCard = ({
 
         <div className="relative size-20 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
           {product.coverImageUrl ? (
-            <Image
+            <ListingImage
+              kind="product"
               src={product.coverImageUrl}
               alt={product.title}
               fill

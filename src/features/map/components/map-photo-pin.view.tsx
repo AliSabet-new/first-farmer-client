@@ -1,6 +1,6 @@
 "use client";
 
-import { Image } from "@/components/app-image";
+import { ListingImage } from "@/components/app-image";
 
 import { cn } from "@/lib/utils";
 import { resolveMapMarkerCoverUrl } from "@/features/ads/api/listing-media.utils";
@@ -76,7 +76,8 @@ export const MapPhotoPin = ({
                 : "ring-2 ring-white",
             )}
           >
-            <Image
+            <ListingImage
+              kind={item.kind}
               src={resolveMapMarkerCoverUrl(item.coverImage, item.kind)}
               alt=""
               fill

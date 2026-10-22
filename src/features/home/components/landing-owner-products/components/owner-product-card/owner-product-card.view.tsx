@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft } from "lucide-react";
-import { Image } from "@/components/app-image";
+import { ListingImage } from "@/components/app-image";
 import Link from "next/link";
 
 import { ListingVideoPlayBadge } from "@/features/listing-detail/components/listing-video-play-badge.view";
@@ -41,7 +41,8 @@ export const OwnerProductCard = ({
     >
       <div className="flex items-stretch gap-3">
         <div className="relative w-34 h-28 shrink-0 overflow-hidden rounded-xl bg-muted">
-          <Image
+          <ListingImage
+            kind="product"
             src={item.coverImageUrl}
             alt={item.title}
             fill

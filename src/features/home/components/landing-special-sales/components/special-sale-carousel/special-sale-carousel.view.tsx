@@ -1,7 +1,7 @@
 "use client";
 
 import { MapPin } from "lucide-react";
-import { Image } from "@/components/app-image";
+import { ListingImage } from "@/components/app-image";
 import Link from "next/link";
 import { FreeMode } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -38,7 +38,8 @@ export const SpecialSaleCarousel = ({ items }: SpecialSaleCarouselProps) => {
               className="group flex h-full flex-col overflow-hidden rounded-xl bg-card ring-1 ring-border/60 transition duration-200 hover:-translate-y-0.5 hover:ring-primary/30 hover:shadow-[0_16px_32px_-20px_rgba(0,140,69,0.55)]"
             >
               <div className="relative aspect-[2.25/1] overflow-hidden bg-muted">
-                  <Image
+                  <ListingImage
+                  kind={item.href.startsWith("/ads") ? "ad" : "product"}
                   src={item.coverImageUrl}
                   alt={item.title}
                   fill

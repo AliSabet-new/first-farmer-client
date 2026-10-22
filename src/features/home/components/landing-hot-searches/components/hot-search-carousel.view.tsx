@@ -1,6 +1,6 @@
 "use client";
 
-import { Image } from "@/components/app-image";
+import { ListingImage } from "@/components/app-image";
 import Link from "next/link";
 import { ChevronLeft, MapPin } from "lucide-react";
 import { Autoplay, FreeMode } from "swiper/modules";
@@ -42,7 +42,8 @@ export const HotSearchCarousel = ({ items }: HotSearchCarouselProps) => {
             className="group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition active:scale-[0.99]"
           >
             <div className="relative aspect-square overflow-hidden bg-muted">
-              <Image
+              <ListingImage
+                kind={item.entityType === "CLASSIFIED" ? "ad" : "product"}
                 src={item.coverImageUrl}
                 alt={item.title}
                 fill

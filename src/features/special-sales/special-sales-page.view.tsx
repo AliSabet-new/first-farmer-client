@@ -18,7 +18,7 @@ import {
   useQueryState,
 } from "nuqs";
 
-import { Image } from "@/components/app-image";
+import { Image, ListingImage } from "@/components/app-image";
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { cn } from "@/lib/utils";
@@ -197,7 +197,8 @@ const SpecialSaleProductCard = ({ item }: SpecialSaleProductCardProps) => {
       className="block overflow-hidden rounded-md border border-border/70 bg-card shadow-[0_8px_22px_rgba(0,0,0,0.07)]"
     >
       <div className="relative aspect-[1/0.76] w-full overflow-hidden bg-muted">
-        <Image
+        <ListingImage
+          kind="product"
           src={item.coverImageUrl}
           alt={item.title}
           fill
@@ -302,7 +303,8 @@ const SpecialSaleAdCard = ({ item }: SpecialSaleAdCardProps) => {
       className="block overflow-hidden rounded-md border border-border/70 bg-card shadow-[0_8px_22px_rgba(0,0,0,0.07)]"
     >
       <div className="relative aspect-[1/0.76] w-full overflow-hidden bg-muted">
-        <Image
+        <ListingImage
+          kind="ad"
           src={item.coverImageUrl}
           alt={item.title}
           fill

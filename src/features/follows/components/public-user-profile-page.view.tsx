@@ -4,7 +4,7 @@ import { useEffect, useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, ChevronRight, Share2, UserCheck, UserPlus } from "lucide-react";
-import { Image } from "@/components/app-image";
+import { ListingImage } from "@/components/app-image";
 import { toast } from "sonner";
 import { FreeMode } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -49,7 +49,14 @@ const ProfileRailCard = ({
     <article className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
       <div className="relative aspect-[5/4] w-full bg-muted">
         {imageUrl ? (
-          <Image src={imageUrl} alt="" fill sizes="40vw" className="object-cover" />
+          <ListingImage
+            kind={href.includes("/ads/") ? "ad" : "product"}
+            src={imageUrl}
+            alt=""
+            fill
+            sizes="40vw"
+            className="object-cover"
+          />
         ) : null}
       </div>
       <div className="flex min-h-16 flex-col justify-center border-t border-border/70 px-2.5 py-2">

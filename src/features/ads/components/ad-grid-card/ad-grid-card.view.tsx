@@ -1,7 +1,7 @@
 "use client";
 
 import { MapPin, TrendingUp, Zap } from "lucide-react";
-import { Image } from "@/components/app-image";
+import { ListingImage } from "@/components/app-image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -105,7 +105,8 @@ export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
     >
       <article className="flex h-full flex-col overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:border-gray-300 hover:shadow-md">
         <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-gray-100">
-          <Image
+          <ListingImage
+            kind="ad"
             src={item.coverImageUrl}
             alt={item.title}
             fill

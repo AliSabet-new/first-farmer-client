@@ -1,7 +1,7 @@
 "use client";
 
 import { MapPin, Scale, TrendingUp, Zap } from "lucide-react";
-import { Image } from "@/components/app-image";
+import { ListingImage } from "@/components/app-image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -75,7 +75,8 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
     >
       <article className="flex h-full flex-col overflow-hidden rounded-lg border border-gray-100 bg-white shadow-sm">
         <div className="relative h-32 w-full shrink-0 overflow-hidden bg-gray-100">
-          <Image
+          <ListingImage
+            kind="product"
             src={item.coverImageUrl}
             alt={item.title}
             fill

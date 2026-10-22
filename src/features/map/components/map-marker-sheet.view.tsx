@@ -1,6 +1,6 @@
 "use client";
 
-import { Image } from "@/components/app-image";
+import { ListingImage } from "@/components/app-image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -108,7 +108,8 @@ export const MapMarkerSheet = ({
             className="pointer-events-auto w-full max-w-md overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-[0_16px_60px_rgba(0,0,0,0.15)]"
           >
             <div className="relative h-44 w-full overflow-hidden">
-              <Image
+              <ListingImage
+                kind={item.kind}
                 src={
                   coverImage ??
                   resolveMapMarkerCoverUrl(item.coverImage, item.kind)

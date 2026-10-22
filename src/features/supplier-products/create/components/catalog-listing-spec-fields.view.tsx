@@ -25,7 +25,6 @@ import {
 import {
   EQUIPMENT_SPEC_FIELD_META,
   EQUIPMENT_SPEC_KEYS,
-  INPUTS_ORIGIN_TYPE_OPTIONS,
   INPUTS_SPEC_FIELD_META,
   INPUTS_SPEC_KEYS,
   LEGACY_INPUTS_SPEC_KEYS,
@@ -171,36 +170,6 @@ export const CatalogListingSpecFields = ({
           </FormItem>
         )}
       />
-
-      {!isEquipment ? (
-        <FormField
-          control={control}
-          name="originType"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>منشأ</FormLabel>
-              <FormControl>
-                <select
-                  className={selectClassName}
-                  value={field.value ?? ""}
-                  onChange={(event) =>
-                    field.onChange(event.target.value || undefined)
-                  }
-                  disabled={disabled}
-                >
-                  <option value="">انتخاب کنید</option>
-                  {INPUTS_ORIGIN_TYPE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      ) : null}
 
       <FormField
         control={control}

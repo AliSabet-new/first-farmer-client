@@ -2,7 +2,7 @@
 
 import { Star, TrendingUp, Zap } from "lucide-react";
 import { productProcessStatusBadgeClass } from "@/features/products/utils/product-process-status-display";
-import { Image } from "@/components/app-image";
+import { ListingImage } from "@/components/app-image";
 import Link from "next/link";
 import { Fragment, useMemo, useState } from "react";
 
@@ -220,7 +220,8 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
 
         <div className="flex shrink-0 items-end gap-0.5">
           <div className={`relative ${CARD_IMAGE_SIZE} overflow-hidden bg-gray-100`}>
-            <Image
+            <ListingImage
+              kind="product"
               src={item.coverImageUrl}
               alt={item.title}
               width={133}

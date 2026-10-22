@@ -1,7 +1,7 @@
 "use client";
 
 import { Heart, MapPin, TrendingUp } from "lucide-react";
-import { Image } from "@/components/app-image";
+import { ListingImage } from "@/components/app-image";
 import Link from "next/link";
 import { useMemo, useState, type MouseEvent } from "react";
 
@@ -103,7 +103,8 @@ export const AdListCard = ({ item, priority = false }: AdListCardProps) => {
     >
       <article className="flex h-32 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:border-gray-200 hover:shadow-md">
         <div className="relative w-1/3 shrink-0">
-          <Image
+          <ListingImage
+            kind="ad"
             src={item.coverImageUrl}
             alt={item.title}
             fill

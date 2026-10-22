@@ -19,15 +19,11 @@ import {
   LEGACY_INPUTS_ACTIVITY_CATEGORY_LABELS,
 } from "@/features/suppliers/apply/supplier-apply.constants";
 import {
-  INPUTS_ORIGIN_TYPE_OPTIONS,
   INPUTS_SPEC_FIELD_META,
   INPUTS_SPEC_KEYS,
   LEGACY_INPUTS_SPEC_KEYS,
   type CreateSupplierProductFormValues,
 } from "@/features/supplier-products/create/api/create-supplier-product.schema";
-
-const selectClassName =
-  "flex h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 type InputsListingSpecFieldsProps = {
   control: Control<CreateSupplierProductFormValues>;
@@ -96,52 +92,25 @@ export const InputsListingSpecFields = ({
         )}
       />
 
-      <div className="grid grid-cols-2 gap-2">
-        <FormField
-          control={control}
-          name="originType"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>منشأ</FormLabel>
-              <FormControl>
-                <select
-                  {...field}
-                  value={field.value ?? ""}
-                  disabled={disabled}
-                  className={selectClassName}
-                >
-                  <option value="">انتخاب کنید</option>
-                  {INPUTS_ORIGIN_TYPE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={control}
-          name="packSize"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>بسته‌بندی</FormLabel>
-              <FormControl>
-                <Input
-                  {...field}
-                  value={field.value ?? ""}
-                  disabled={disabled}
-                  placeholder="مثلاً کیسه ۲۵ کیلویی"
-                  maxLength={80}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
+      <FormField
+        control={control}
+        name="packSize"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>بسته‌بندی</FormLabel>
+            <FormControl>
+              <Input
+                {...field}
+                value={field.value ?? ""}
+                disabled={disabled}
+                placeholder="مثلاً کیسه ۲۵ کیلویی"
+                maxLength={80}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
 
       {specKeys.map((key) => {
         const meta = INPUTS_SPEC_FIELD_META[key];

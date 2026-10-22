@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Image as ImageIcon, ImagePlus, Loader2, Trash2, X } from "lucide-react";
 
-import { Image } from "@/components/app-image";
+import { Image, ListingImage } from "@/components/app-image";
 import { SearchSelect } from "@/components/search-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -261,7 +261,8 @@ export const PriceInquirySheet = ({
           <div className="flex shrink-0 items-center gap-3 border-b border-border/60 px-4 py-3">
             <div className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-muted">
               {selectedProduct.coverImageUrl ? (
-                <Image
+                <ListingImage
+                  kind="product"
                   src={selectedProduct.coverImageUrl}
                   alt=""
                   fill

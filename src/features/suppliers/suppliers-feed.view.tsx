@@ -1,6 +1,6 @@
 "use client";
 
-import { Image } from "@/components/app-image";
+import { Image, ListingImage } from "@/components/app-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -726,7 +726,8 @@ const SupplierCard = ({
 
         <div className="relative mt-1.5 aspect-4/3 overflow-hidden rounded-xl bg-[#f4f4f0] ring-1 ring-[#e5eae6]/80">
           {cover ? (
-            <Image
+            <ListingImage
+              kind="product"
               src={cover}
               alt=""
               fill

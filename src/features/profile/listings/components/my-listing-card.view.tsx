@@ -1,6 +1,6 @@
 "use client";
 
-import { Image } from "@/components/app-image";
+import { ListingImage } from "@/components/app-image";
 import { ChevronLeft, MapPin } from "lucide-react";
 
 import { Link } from "@/components/link";
@@ -22,6 +22,7 @@ type MyListingCardProps = {
 
 export const MyListingCard = ({ item, href }: MyListingCardProps) => {
   const dateLabel = formatListingDate(item.publishedAt ?? item.createdAt);
+  const kind = href.includes("/ads") ? "ad" : "product";
 
   return (
     <Link
@@ -29,7 +30,8 @@ export const MyListingCard = ({ item, href }: MyListingCardProps) => {
       className="flex min-w-0 items-start gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition hover:border-primary/20 hover:bg-muted/20 active:scale-[0.99]"
     >
       <div className="relative size-[88px] shrink-0 overflow-hidden rounded-xl bg-muted">
-        <Image
+        <ListingImage
+          kind={kind}
           src={item.coverImageUrl}
           alt={item.title}
           fill

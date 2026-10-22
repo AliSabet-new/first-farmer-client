@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Image } from "@/components/app-image";
+import { ListingImage } from "@/components/app-image";
 import { Package } from "lucide-react";
 import { ListingVideoPlayBadge } from "@/features/listing-detail/components/listing-video-play-badge.view";
 import { PhotoSlider } from "react-photo-view";
@@ -169,7 +169,8 @@ export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps)
                     aria-label="پخش ویدیو"
                   >
                     {videoCover ? (
-                      <Image
+                      <ListingImage
+                        kind="product"
                         src={videoCover}
                         alt=""
                         fill
@@ -194,7 +195,8 @@ export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps)
                 onClick={() => openPhoto(index)}
                 aria-label={`${listing.title} - ${index + 1}`}
               >
-                <Image
+                <ListingImage
+                  kind="product"
                   src={url}
                   alt={listing.title}
                   fill

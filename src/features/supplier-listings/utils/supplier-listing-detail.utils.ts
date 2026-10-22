@@ -3,7 +3,6 @@ import {
   formatActivityCategoryLabel,
   formatCatalogSpecLine,
   INPUTS_CONDITION_LABELS,
-  INPUTS_ORIGIN_TYPE_LABELS,
 } from "@/features/supplier-products/utils/listing-display.utils";
 import {
   EQUIPMENT_SPEC_FIELD_META,
@@ -69,8 +68,7 @@ export const buildSupplierListingSpecRows = (
     return rows;
   }
 
-  const activity = formatActivityCategoryLabel(listing.activityCategory);
-  pushRow(rows, "دسته", activity);
+  // Category already appears under the title subtitle — don't repeat as «دسته».
   pushRow(rows, "برند", listing.brand);
   pushRow(rows, "کشور سازنده", listing.originCountry);
   pushRow(rows, "بسته‌بندی", listing.packSize);
@@ -127,37 +125,6 @@ export const buildSupplierListingPriceLabel = (listing: SupplierListingDetail) =
   return formatSupplierBasePrice(listing.basePrice, priceUnit) ?? null;
 };
 
-export const buildSupplierListingOriginBadge = (
-  listing: SupplierListingDetail,
-): string | null => {
-  if (listing.stackKind === "PRODUCT") {
-    return listing.originRegion?.trim() || null;
-  }
-
-  const parts: string[] = [];
-  if (
-    listing.originType &&
-    listing.originType in INPUTS_ORIGIN_TYPE_LABELS
-  ) {
-    parts.push(
-      INPUTS_ORIGIN_TYPE_LABELS[
-        listing.originType as keyof typeof INPUTS_ORIGIN_TYPE_LABELS
-      ],
-    );
-  }
-  if (listing.originCountry?.trim()) {
-    parts.push(listing.originCountry.trim());
-  } else if (listing.brand?.trim() && listing.stackKind !== "INPUTS") {
-    parts.push(listing.brand.trim());
-  }
-
-  if (parts.length === 0) {
-    return listing.brand?.trim() || null;
-  }
-  if (parts.length === 1) return parts[0]!;
-  return `${parts[0]} - ${parts[1]}`;
-};
-
 export const buildSupplierListingSubtitle = (
   listing: SupplierListingDetail,
 ): string | null => {
@@ -175,26 +142,8 @@ export const buildSupplierListingSubtitle = (
   );
 };
 
-const resolveListingOriginValue = (listing: SupplierListingDetail) => {
-  if (listing.stackKind === "PRODUCT") {
-    return listing.originRegion?.trim() || null;
-  }
-  if (listing.stackKind === "INPUTS") {
-    if (listing.originType && listing.originType in INPUTS_ORIGIN_TYPE_LABELS) {
-      return INPUTS_ORIGIN_TYPE_LABELS[
-        listing.originType as keyof typeof INPUTS_ORIGIN_TYPE_LABELS
-      ];
-    }
-    return listing.originRegion?.trim() || null;
-  }
-  return null;
-};
-
 export const buildSupplierListingTiles = (listing: SupplierListingDetail) => {
   const minOrderUnit = listing.minOrderUnit ?? listing.unit;
-  const originValue = resolveListingOriginValue(listing);
-  const showOrigin =
-    listing.stackKind === "PRODUCT" || listing.stackKind === "INPUTS";
 
   return (
     [
@@ -212,15 +161,6 @@ export const buildSupplierListingTiles = (listing: SupplierListingDetail) => {
           listing.capacityPeriod,
         ),
       },
-      ...(showOrigin
-        ? [
-            {
-              id: "origin" as const,
-              label: listing.stackKind === "INPUTS" ? "منشأ" : "مبدأ",
-              value: originValue,
-            },
-          ]
-        : []),
     ] as const
   ).filter((tile) => Boolean(tile.value));
 };

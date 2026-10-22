@@ -28,7 +28,6 @@ import {
 import { useSupplierListingDetail } from "@/features/supplier-listings/api/use-supplier-listing-detail.api";
 import { SupplierListingGallery } from "@/features/supplier-listings/components/supplier-listing-gallery.view";
 import {
-  buildSupplierListingOriginBadge,
   buildSupplierListingPriceLabel,
   buildSupplierListingSpecRows,
   buildSupplierListingSubtitle,
@@ -235,7 +234,6 @@ export const SupplierListingDetailView = ({
   );
   const availabilityLabel = SUPPLIER_LISTING_AVAILABILITY_LABELS[availability];
   const tone = availabilityTone(availability);
-  const originBadge = buildSupplierListingOriginBadge(listing);
   const subtitle =
     buildSupplierListingSubtitle(listing) ||
     `${businessKindCatalogSingularLabel(kind)} تخصصی`;
@@ -298,11 +296,6 @@ export const SupplierListingDetailView = ({
               />
               {availabilityLabel}
             </span>
-            {originBadge ? (
-              <span className="inline-flex items-center rounded-full border border-slate-200/80 bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-                {originBadge}
-              </span>
-            ) : null}
           </div>
 
           <div className="mt-3 border-b border-slate-100 pb-3">

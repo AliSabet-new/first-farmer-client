@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft } from "lucide-react";
-import { Image } from "@/components/app-image";
+import { Image, ListingImage } from "@/components/app-image";
 import Link from "next/link";
 
 import { ListingVideoPlayBadge } from "@/features/listing-detail/components/listing-video-play-badge.view";
@@ -25,7 +25,8 @@ export const AdCard = ({ item, priority = false }: AdCardProps) => {
       className="group flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_6px_20px_-10px_rgba(15,23,42,0.28)] ring-1 ring-black/5 transition duration-200 active:scale-[0.99]"
     >
       <div className="relative aspect-[2.35/1] overflow-hidden bg-muted">
-        <Image
+        <ListingImage
+          kind="ad"
           src={item.coverImageUrl}
           alt={item.title}
           fill
