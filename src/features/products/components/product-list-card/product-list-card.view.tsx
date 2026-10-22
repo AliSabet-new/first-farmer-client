@@ -1,6 +1,6 @@
 "use client";
 
-import { Play, Star, TrendingUp, Zap } from "lucide-react";
+import { Star, TrendingUp, Zap } from "lucide-react";
 import { productProcessStatusBadgeClass } from "@/features/products/utils/product-process-status-display";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
@@ -8,6 +8,7 @@ import { Fragment, useMemo, useState } from "react";
 
 import { ListingExpiredBadge } from "@/features/listings/components/listing-expired-mark.view";
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
+import { ListingVideoPlayBadge } from "@/features/listing-detail/components/listing-video-play-badge.view";
 import { SellerBadgeChips } from "@/features/listing-detail/components/seller-badge-chips.view";
 import { getPromotionBadgeTone, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
 import { PRODUCTS_LIST_SCROLL, saveListScrollBeforeDetail } from "@/lib/list-scroll-session";
@@ -227,11 +228,11 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
 
-            {item.hasVideo && (
-              <div className="absolute left-1.5 top-1.5 rounded-full bg-black/60 p-1">
-                <Play size={12} className="fill-white text-white" />
+            {item.hasVideo ? (
+              <div className="absolute left-1.5 top-1.5 z-10">
+                <ListingVideoPlayBadge size="sm" />
               </div>
-            )}
+            ) : null}
 
             <ListingImageCountBadge count={item.imageCount} />
 

@@ -1,11 +1,12 @@
 "use client";
 
-import { Heart, MapPin, Play, TrendingUp } from "lucide-react";
+import { Heart, MapPin, TrendingUp } from "lucide-react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useMemo, useState, type MouseEvent } from "react";
 
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
+import { ListingVideoPlayBadge } from "@/features/listing-detail/components/listing-video-play-badge.view";
 import {
   ADS_LIST_SCROLL,
   saveListScrollBeforeDetail,
@@ -112,10 +113,8 @@ export const AdListCard = ({ item, priority = false }: AdListCardProps) => {
           />
 
           {item.hasVideo ? (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/15">
-              <span className="flex size-10 items-center justify-center rounded-full bg-black/50">
-                <Play size={22} className="fill-white text-white" />
-              </span>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <ListingVideoPlayBadge size="md" />
             </div>
           ) : null}
 

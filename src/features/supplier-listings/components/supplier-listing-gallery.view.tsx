@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Image } from "@/components/app-image";
-import { Package, Play } from "lucide-react";
+import { Package } from "lucide-react";
+import { ListingVideoPlayBadge } from "@/features/listing-detail/components/listing-video-play-badge.view";
 import { PhotoSlider } from "react-photo-view";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperType } from "swiper";
@@ -22,8 +23,8 @@ import { cn } from "@/lib/utils";
 import "swiper/css";
 import "react-photo-view/dist/react-photo-view.css";
 
-/** Match owner-product / classified detail gallery height. */
-const GALLERY_HEIGHT = "h-[322px]";
+/** Square full-bleed gallery for supplier listing detail. */
+const GALLERY_FRAME = "aspect-square w-full";
 
 /** Clear the fixed mobile header (incl. safe-area) — same offset products use as mt-14. */
 const GALLERY_TOP_CLEARANCE = MOBILE_FIXED_HEADER_PT.replace(/^pt-/, "mt-");
@@ -123,7 +124,7 @@ export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps)
 
   if (slideCount === 0) {
     return (
-      <div className={cn("relative w-full bg-slate-100", GALLERY_TOP_CLEARANCE, GALLERY_HEIGHT)}>
+      <div className={cn("relative bg-slate-100", GALLERY_TOP_CLEARANCE, GALLERY_FRAME)}>
         <div className="flex size-full flex-col items-center justify-center gap-2 text-emerald-800/25">
           <Package className="size-10" />
           <span className="text-[10px] font-bold">بدون تصویر</span>
@@ -134,9 +135,9 @@ export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps)
 
   return (
     <>
-      <div className={cn("relative w-full", GALLERY_TOP_CLEARANCE)}>
+      <div className={cn("relative", GALLERY_TOP_CLEARANCE, GALLERY_FRAME)}>
         <Swiper
-          className={cn("w-full", GALLERY_HEIGHT)}
+          className="size-full! [&_.swiper-wrapper]:h-full [&_.swiper-slide]:h-full"
           onSwiper={setSwiperRef}
           onSlideChange={(swiper) => {
             setActiveIndex(swiper.activeIndex);
@@ -144,8 +145,8 @@ export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps)
           }}
         >
           {hasVideo && listingVideo ? (
-            <SwiperSlide>
-              <div className={cn("relative size-full bg-black", GALLERY_HEIGHT)}>
+            <SwiperSlide className="h-full!">
+              <div className="relative size-full bg-black">
                 {videoPlaying && activeIndex === 0 ? (
                   <ListingVideoPlayer
                     video={listingVideo}
@@ -173,13 +174,11 @@ export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps)
                         alt=""
                         fill
                         unoptimized
-                        className="object-cover opacity-80"
+                        className="object-cover object-center opacity-80"
                       />
                     ) : null}
-                    <span className="absolute inset-0 flex items-center justify-center bg-black/25">
-                      <span className="flex size-14 items-center justify-center rounded-full bg-white/90 text-primary shadow-lg">
-                        <Play className="size-7 fill-current" />
-                      </span>
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <ListingVideoPlayBadge size="lg" />
                     </span>
                   </button>
                 )}
@@ -188,10 +187,10 @@ export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps)
           ) : null}
 
           {imageUrls.map((url, index) => (
-            <SwiperSlide key={`image-${index}`}>
+            <SwiperSlide key={`image-${index}`} className="h-full!">
               <button
                 type="button"
-                className={cn("relative block size-full cursor-zoom-in bg-slate-50", GALLERY_HEIGHT)}
+                className="relative block size-full cursor-zoom-in bg-slate-50"
                 onClick={() => openPhoto(index)}
                 aria-label={`${listing.title} - ${index + 1}`}
               >
@@ -202,25 +201,25 @@ export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps)
                   unoptimized
                   aboveFold={index === 0}
                   sizes="(max-width: 28rem) 100vw, 448px"
-                  className="object-cover transition-transform hover:scale-[1.02]"
+                  className="object-cover object-center transition-transform hover:scale-[1.02]"
                 />
               </button>
             </SwiperSlide>
           ))}
         </Swiper>
 
-        {(hasVideo || hasPhotos) && (
+        {(hasVideo || hasPhotos) && !videoPlaying ? (
           <div className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2">
-            <div className="flex gap-1 rounded-full border border-white/10 bg-black/60 px-1 py-0.5 shadow-lg backdrop-blur-md">
+            <div className="flex gap-1 rounded-full bg-[#717274] px-1 py-0.5 shadow-lg">
               {hasVideo ? (
                 <button
                   type="button"
                   onClick={startVideoPlayback}
                   className={cn(
-                    "rounded-full px-4 py-0.5 text-[11px] font-medium transition-all duration-300",
-                    activeIndex === 0 || videoPlaying
-                      ? "scale-105 bg-white text-black shadow-sm"
-                      : "bg-transparent text-white/85 hover:scale-105 hover:bg-white/15 hover:text-white",
+                    "rounded-full px-4 text-[11px] font-medium transition-all duration-300",
+                    activeIndex === 0
+                      ? "scale-105 bg-[#dfe0d2] text-slate-800 shadow-sm"
+                      : "bg-transparent text-white/90 hover:scale-105",
                   )}
                 >
                   ویدیو
@@ -231,10 +230,10 @@ export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps)
                   type="button"
                   onClick={() => swiperRef?.slideTo(hasVideo ? 1 : 0)}
                   className={cn(
-                    "rounded-full px-4 py-0.5 text-[11px] font-medium transition-all duration-300",
+                    "rounded-full px-4  text-[11px] font-medium transition-all duration-300",
                     (hasVideo && activeIndex > 0) || (!hasVideo && activeIndex >= 0)
-                      ? "scale-105 bg-white text-black shadow-sm"
-                      : "bg-transparent text-white/85 hover:scale-105 hover:bg-white/15 hover:text-white",
+                      ? "scale-105 bg-[#dfe0d2] text-slate-800 shadow-sm"
+                      : "bg-transparent text-white/90 hover:scale-105",
                   )}
                 >
                   {hasVideo
@@ -246,7 +245,7 @@ export const SupplierListingGallery = ({ listing }: SupplierListingGalleryProps)
               ) : null}
             </div>
           </div>
-        )}
+        ) : null}
       </div>
 
       <PhotoSlider

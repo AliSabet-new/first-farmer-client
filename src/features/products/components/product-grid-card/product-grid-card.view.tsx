@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 
 import { ListingExpiredBadge } from "@/features/listings/components/listing-expired-mark.view";
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
+import { ListingVideoPlayBadge } from "@/features/listing-detail/components/listing-video-play-badge.view";
 import {
   getPromotionBadgeTone,
   promotionBadgeClassName,
@@ -81,6 +82,12 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
             sizes={GRID_IMAGE_SIZES}
             className="object-cover"
           />
+
+          {item.hasVideo ? (
+            <div className="absolute left-1.5 top-1.5 z-10">
+              <ListingVideoPlayBadge size="sm" />
+            </div>
+          ) : null}
 
           <ListingImageCountBadge
             count={item.imageCount}

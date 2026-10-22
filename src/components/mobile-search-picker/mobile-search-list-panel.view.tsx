@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronRight, Search } from "lucide-react";
+import { Check, ChevronRight, ImageIcon, Search } from "lucide-react";
 
+import { Image } from "@/components/app-image";
 import { Shimmer } from "@/components/ui/shimmer";
 import { MobileSearchListShimmer } from "@/components/mobile-search-picker/mobile-search-list-shimmer.view";
 import { toLatinDigits } from "@/lib/phone";
@@ -107,6 +108,7 @@ export const MobileSearchListPanel = ({
           <ul className="space-y-1">
             {filteredOptions.map((option) => {
               const isSelected = String(option.id) === String(selectedId);
+              const showThumb = option.imageUrl !== undefined;
 
               return (
                 <li key={String(option.id)}>
@@ -114,13 +116,34 @@ export const MobileSearchListPanel = ({
                     type="button"
                     onClick={() => onSelect(option)}
                     className={cn(
-                      "flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-right transition active:scale-[0.99]",
+                      "flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-right transition active:scale-[0.99]",
                       isSelected
                         ? "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200"
                         : "text-gray-800 active:bg-gray-50",
                     )}
                   >
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{option.label}</span>
+                    <span className="flex min-w-0 flex-1 items-center gap-3">
+                      {showThumb ? (
+                        <span className="relative size-11 shrink-0 overflow-hidden rounded-xl bg-muted">
+                          {option.imageUrl ? (
+                            <Image
+                              src={option.imageUrl}
+                              alt=""
+                              fill
+                              unoptimized
+                              className="object-cover"
+                            />
+                          ) : (
+                            <span className="flex size-full items-center justify-center text-muted-foreground">
+                              <ImageIcon className="size-4" />
+                            </span>
+                          )}
+                        </span>
+                      ) : null}
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                        {option.label}
+                      </span>
+                    </span>
                     <span
                       className={cn(
                         "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition",

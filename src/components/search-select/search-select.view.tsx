@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ImageIcon } from "lucide-react";
 
+import { Image } from "@/components/app-image";
 import { MobileSearchListPanel } from "@/components/mobile-search-picker";
 import { Shimmer } from "@/components/ui/shimmer";
 import {
@@ -61,6 +62,11 @@ export const SearchSelect = <TItem, TValueKey extends keyof TItem>({
     return raw == null || raw === "" ? null : String(raw);
   }, [displayLabelOverride, selectedItem, config]);
 
+  const showImages = Boolean(config.getOptionImageUrl);
+  const selectedImageUrl = selectedItem
+    ? config.getOptionImageUrl?.(selectedItem) ?? null
+    : null;
+
   const options = useMemo(
     () =>
       data.map((item) => ({
@@ -68,6 +74,9 @@ export const SearchSelect = <TItem, TValueKey extends keyof TItem>({
         label: config.getOptionLabel
           ? String(config.getOptionLabel(item) ?? item[config.valueField])
           : String(item[config.valueField]),
+        imageUrl: config.getOptionImageUrl
+          ? (config.getOptionImageUrl(item) ?? null)
+          : undefined,
       })),
     [data, config],
   );
@@ -82,26 +91,45 @@ export const SearchSelect = <TItem, TValueKey extends keyof TItem>({
             type="button"
             disabled={disabled}
             className={cn(
-              "flex w-full items-center justify-between gap-3 rounded-2xl border bg-white px-4 py-3.5 text-right shadow-sm transition active:scale-[0.99]",
+              "flex w-full items-center justify-between gap-3 rounded-2xl border bg-white px-3 py-2.5 text-right shadow-sm transition active:scale-[0.99]",
               disabled
                 ? "cursor-not-allowed border-gray-100 opacity-60"
                 : "border-gray-100 hover:border-emerald-200 active:bg-gray-50/80",
               displayLabel && !disabled && "border-emerald-100",
             )}
           >
-            <span className="min-w-0 flex-1">
-              {isLoading && !open ? (
-                <Shimmer className="h-4 w-32" aria-hidden />
-              ) : (
-                <span
-                  className={cn(
-                    "block truncate text-sm font-semibold",
-                    displayLabel ? "text-gray-900" : "text-gray-400",
+            <span className="flex min-w-0 flex-1 items-center gap-3">
+              {showImages ? (
+                <span className="relative size-10 shrink-0 overflow-hidden rounded-xl bg-muted">
+                  {selectedImageUrl ? (
+                    <Image
+                      src={selectedImageUrl}
+                      alt=""
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  ) : (
+                    <span className="flex size-full items-center justify-center text-muted-foreground">
+                      <ImageIcon className="size-4" />
+                    </span>
                   )}
-                >
-                  {displayLabel ?? placeholder}
                 </span>
-              )}
+              ) : null}
+              <span className="min-w-0 flex-1">
+                {isLoading && !open ? (
+                  <Shimmer className="h-4 w-32" aria-hidden />
+                ) : (
+                  <span
+                    className={cn(
+                      "block truncate text-sm font-semibold",
+                      displayLabel ? "text-gray-900" : "text-gray-400",
+                    )}
+                  >
+                    {displayLabel ?? placeholder}
+                  </span>
+                )}
+              </span>
             </span>
             <ChevronLeft className="h-5 w-5 shrink-0 text-gray-300" />
           </button>

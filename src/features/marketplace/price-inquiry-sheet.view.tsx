@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Image as ImageIcon, ImagePlus, Loader2, Trash2, X } from "lucide-react";
 
 import { Image } from "@/components/app-image";
+import { SearchSelect } from "@/components/search-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,16 +22,28 @@ import { supplyRequestCopy } from "@/features/marketplace/components/supply-requ
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { cn } from "@/lib/utils";
 
+export type PriceInquiryListingOption = {
+  id: number;
+  title: string;
+  unit?: PriceUnit | string | null;
+  minOrderUnit?: PriceUnit | string | null;
+  coverImageUrl?: string | null;
+};
+
+const inquiryListingSelectConfig = {
+  valueField: "id" as const,
+  searchFields: ["title" as const],
+  getOptionLabel: (item: PriceInquiryListingOption) => item.title,
+  getOptionImageUrl: (item: PriceInquiryListingOption) =>
+    item.coverImageUrl?.trim() || null,
+};
+
 type PriceInquirySheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  product: {
-    id: number;
-    title: string;
-    unit?: PriceUnit | string | null;
-    minOrderUnit?: PriceUnit | string | null;
-    coverImageUrl?: string | null;
-  } | null;
+  product: PriceInquiryListingOption | null;
+  /** When set, the sheet lets the user pick (or change) a listing from this supplier. */
+  listingOptions?: PriceInquiryListingOption[];
   businessSlug: string;
   businessName: string;
   businessId: number;
@@ -39,13 +52,11 @@ type PriceInquirySheetProps = {
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
-const buildTemplate = (productTitle: string, stack: SupplyStack) =>
-  supplyRequestCopy(stack).inquiryTemplate(productTitle);
-
 export const PriceInquirySheet = ({
   open,
   onOpenChange,
   product,
+  listingOptions = [],
   businessSlug,
   businessName,
   businessId,
@@ -58,6 +69,7 @@ export const PriceInquirySheet = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
 
+  const [selectedId, setSelectedId] = useState<number | null>(product?.id ?? null);
   const [quantity, setQuantity] = useState("");
   const [description, setDescription] = useState("");
   const [brand, setBrand] = useState("");
@@ -70,7 +82,12 @@ export const PriceInquirySheet = ({
   const [draggingImage, setDraggingImage] = useState(false);
   const [followSupplier, setFollowSupplier] = useState(false);
 
-  const quantityUnit = product?.minOrderUnit ?? product?.unit;
+  const canPickListing = listingOptions.length > 0;
+  const selectedProduct = canPickListing
+    ? (listingOptions.find((item) => item.id === selectedId) ?? null)
+    : (product ?? null);
+
+  const quantityUnit = selectedProduct?.minOrderUnit ?? selectedProduct?.unit;
   const unitLabel =
     quantityUnit && quantityUnit in PRICE_UNIT_LABELS
       ? PRICE_UNIT_LABELS[quantityUnit as PriceUnit]
@@ -79,9 +96,11 @@ export const PriceInquirySheet = ({
         : "";
 
   useEffect(() => {
-    if (!open || !product) return;
+    if (!open) return;
+    // Only pre-select when the caller passed an explicit product; otherwise leave empty.
+    setSelectedId(product?.id ?? null);
     setQuantity("");
-    setDescription(buildTemplate(product.title, stack));
+    setDescription("");
     setBrand("");
     setPackSize("");
     setProvinceId(undefined);
@@ -90,19 +109,15 @@ export const PriceInquirySheet = ({
     setAttachmentPreview(null);
     setImageError(null);
     setFollowSupplier(false);
-  }, [open, product, stack]);
+  }, [open, product?.id]);
 
   useEffect(() => {
     if (!open) return;
     const timer = window.setTimeout(() => {
-      const el = descriptionRef.current;
-      if (!el) return;
-      el.focus();
-      const end = el.value.length;
-      el.setSelectionRange(end, end);
+      descriptionRef.current?.focus();
     }, 180);
     return () => window.clearTimeout(timer);
-  }, [open, product?.id]);
+  }, [open]);
 
   useEffect(() => {
     if (!attachment) {
@@ -132,7 +147,7 @@ export const PriceInquirySheet = ({
   };
 
   const canSend = Boolean(
-    product &&
+    selectedProduct &&
       quantity &&
       description.trim() &&
       cityId &&
@@ -140,12 +155,17 @@ export const PriceInquirySheet = ({
   );
 
   const handleSubmit = async () => {
-    if (!product || !canSend || cityId == null) return;
+    if (!selectedProduct || !canSend || cityId == null) return;
 
     if (!profile?.id) {
-      router.push(
-        `/auth/signin?backlink=${encodeURIComponent(`/businesses/${businessSlug}`)}`,
-      );
+      const backlink = `/${
+        stack === "INPUTS"
+          ? "inputs-suppliers"
+          : stack === "EQUIPMENT"
+            ? "equipment-suppliers"
+            : "product-suppliers"
+      }/${businessSlug}?inquiry=1`;
+      router.push(`/auth/signin?backlink=${encodeURIComponent(backlink)}`);
       return;
     }
 
@@ -167,7 +187,7 @@ export const PriceInquirySheet = ({
 
     createInquiry.mutate(
       {
-        listingId: product.id,
+        listingId: selectedProduct.id,
         quantity: qty,
         message: message || undefined,
         cityId,
@@ -217,12 +237,32 @@ export const PriceInquirySheet = ({
           به: <span className="font-semibold text-foreground">{businessName}</span>
         </div>
 
-        {product ? (
+        {canPickListing ? (
+          <div className="shrink-0 border-b border-border/60 px-4 py-3">
+            <SearchSelect
+              label="انتخاب کالا"
+              placeholder="انتخاب کنید…"
+              searchPlaceholder="جستجوی کالا..."
+              emptyState="کالایی یافت نشد"
+              data={listingOptions}
+              value={selectedId}
+              config={inquiryListingSelectConfig}
+              onChange={(value) => {
+                setSelectedId(typeof value === "number" ? value : null);
+              }}
+            />
+            {selectedProduct ? (
+              <p className="mt-2 truncate text-[12px] text-muted-foreground">
+                {copy.inquirySubtitle}
+              </p>
+            ) : null}
+          </div>
+        ) : selectedProduct ? (
           <div className="flex shrink-0 items-center gap-3 border-b border-border/60 px-4 py-3">
             <div className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-muted">
-              {product.coverImageUrl ? (
+              {selectedProduct.coverImageUrl ? (
                 <Image
-                  src={product.coverImageUrl}
+                  src={selectedProduct.coverImageUrl}
                   alt=""
                   fill
                   unoptimized
@@ -235,7 +275,9 @@ export const PriceInquirySheet = ({
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-semibold text-foreground">{product.title}</p>
+              <p className="truncate text-[13px] font-semibold text-foreground">
+                {selectedProduct.title}
+              </p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">{copy.inquirySubtitle}</p>
             </div>
           </div>

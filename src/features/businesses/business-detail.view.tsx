@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Image } from "@/components/app-image";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   BadgeCheck,
   Boxes,
@@ -109,6 +109,11 @@ export type BusinessDetailViewProps = {
 
 type TabId = "products" | "about" | "reviews" | "contact";
 
+const TAB_IDS: TabId[] = ["products", "about", "reviews", "contact"];
+
+const parseTabId = (value: string | null): TabId | null =>
+  value && TAB_IDS.includes(value as TabId) ? (value as TabId) : null;
+
 const SURFACE = "#f3f7f2";
 const CARD =
   "rounded-3xl border border-emerald-950/8 bg-white shadow-[0_10px_32px_rgba(26,61,39,0.055)]";
@@ -212,6 +217,7 @@ export const BusinessDetailView = ({
   kind = "PRODUCT",
 }: BusinessDetailViewProps) => {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const goBack = useNavigateBack(businessKindFeedPath(kind));
   const { data: profile } = useProfile();
   const { data: business, isLoading, isError } = useBusinessBySlug(slug, kind);
@@ -225,9 +231,12 @@ export const BusinessDetailView = ({
     [productCategoryTree],
   );
   const [requestOpen, setRequestOpen] = useState(false);
+  const [inquiryOpen, setInquiryOpen] = useState(false);
   const [inquiryProduct, setInquiryProduct] =
     useState<BusinessProductCardItem | null>(null);
-  const [activeTab, setActiveTab] = useState<TabId>("products");
+  const [activeTab, setActiveTab] = useState<TabId>(
+    () => parseTabId(searchParams.get("tab")) ?? "products",
+  );
   const [reviewScore, setReviewScore] = useState(0);
   const [reviewBody, setReviewBody] = useState("");
   const [reviewHover, setReviewHover] = useState(0);
@@ -315,6 +324,29 @@ export const BusinessDetailView = ({
       ),
     [business?.products, business?.cityName, business?.provinceName],
   );
+
+  useEffect(() => {
+    const tab = parseTabId(searchParams.get("tab"));
+    if (tab) setActiveTab(tab);
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (searchParams.get("inquiry") !== "1") return;
+    if (isLoading || !business) return;
+    const owned = myBusinesses.some(
+      (item) =>
+        item.id === business.id || (item.slug && item.slug === business.slug),
+    );
+    if (owned) return;
+    const equipmentLike =
+      kind !== "EQUIPMENT" &&
+      (business.kind === "DRONE" ||
+        business.kind === "COMBINE" ||
+        business.applicationCategory === "DRONE" ||
+        business.applicationCategory === "COMBINE");
+    if (equipmentLike) return;
+    setInquiryOpen(true);
+  }, [searchParams, isLoading, business, myBusinesses, kind]);
 
   if (isLoading) {
     return (
@@ -660,8 +692,20 @@ export const BusinessDetailView = ({
 
   const openTab = (id: TabId) => setActiveTab(id);
 
-  const openInquiry = (product: BusinessProductCardItem) => {
-    setInquiryProduct(product);
+  const clearInquiryQuery = () => {
+    if (searchParams.get("inquiry") !== "1") return;
+    router.replace(buildBusinessPublicHref(slug, kind), { scroll: false });
+  };
+
+  const openInquiry = (product?: BusinessProductCardItem) => {
+    setInquiryProduct(product ?? null);
+    setInquiryOpen(true);
+  };
+
+  const closeInquiry = () => {
+    setInquiryOpen(false);
+    setInquiryProduct(null);
+    clearInquiryQuery();
   };
 
   const openListingDetail = (product: BusinessProductCardItem) => {
@@ -693,12 +737,10 @@ export const BusinessDetailView = ({
   const sectionTabs: Array<{
     id: TabId;
     label: string;
-    count?: number | null;
   }> = [
     {
       id: "products",
       label: isEquipmentBusiness ? "ماشین‌ها" : catalogPlural,
-      count: isEquipmentBusiness ? equipmentTotal : productsCount,
     },
     { id: "about", label: "درباره ما" },
     { id: "reviews", label: "نظرات" },
@@ -859,10 +901,6 @@ export const BusinessDetailView = ({
         >
           {sectionTabs.map((tab) => {
             const selected = activeTab === tab.id;
-            const showCount =
-              tab.id === "products" &&
-              tab.count != null &&
-              tab.count > 0;
             return (
               <button
                 key={tab.id}
@@ -876,11 +914,6 @@ export const BusinessDetailView = ({
                 )}
               >
                 <span>{tab.label}</span>
-                {showCount ? (
-                  <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-black text-emerald-700">
-                    {faNumber(tab.count ?? 0)}
-                  </span>
-                ) : null}
               </button>
             );
           })}
@@ -903,20 +936,6 @@ export const BusinessDetailView = ({
                     : isEquipmentBusiness
                       ? "ماشین‌آلات و خدمات قابل رزرو"
                       : "موجودی، ظرفیت و شرایط تأمین این کسب‌وکار"
-                }
-                action={
-                  (isEquipmentBusiness ? equipmentTotal : productsCount) > 0 ? (
-                    <span className="rounded-md border border-emerald-200/70 bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">
-                      {faNumber(
-                        isEquipmentBusiness ? equipmentTotal : productsCount,
-                      )}{" "}
-                      {isEquipmentBusiness
-                        ? "ماشین موجود"
-                        : kind === "INPUTS"
-                          ? "نهاده موجود"
-                          : "محصول موجود"}
-                    </span>
-                  ) : null
                 }
               />
 
@@ -1550,11 +1569,13 @@ export const BusinessDetailView = ({
 
       {!isOwnBusiness && !isEquipmentBusiness ? (
         <PriceInquirySheet
-          open={Boolean(inquiryProduct)}
+          open={inquiryOpen}
           onOpenChange={(open) => {
-            if (!open) setInquiryProduct(null);
+            if (!open) closeInquiry();
+            else setInquiryOpen(true);
           }}
           product={inquiryProduct}
+          listingOptions={products}
           businessSlug={slug}
           businessName={businessName}
           businessId={business.id}
@@ -1591,7 +1612,7 @@ const SupplyProductCard = ({
   kind: BusinessKind;
   businessName: string;
   aboveFold?: boolean;
-  onInquire: (product: BusinessProductCardItem) => void;
+  onInquire: (product?: BusinessProductCardItem) => void;
   onOpenDetail: (product: BusinessProductCardItem) => void;
   canInquire: boolean;
   callPhone?: string | null;
@@ -1606,8 +1627,6 @@ const SupplyProductCard = ({
   const statusLabel = SUPPLIER_LISTING_AVAILABILITY_LABELS[availability];
   const isInquiryStatus = availability === "INQUIRY";
   const isLimited = availability === "LIMITED";
-  /** Inquiry CTA only for non–buy-link stalls. */
-  const needsInquiryCta = !product.hasBuyLink && isInquiryStatus;
   const priceValue = product.priceFromValue?.replace(/\s*تومان\s*$/, "") ?? null;
   const isBuyLink = Boolean(product.hasBuyLink);
   const brand = product.brand?.trim() || null;
@@ -1677,12 +1696,7 @@ const SupplyProductCard = ({
           ) : null}
         </div>
 
-        <div
-          className={cn(
-            "relative size-20 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50",
-            needsInquiryCta && "grayscale-[30%]",
-          )}
-        >
+        <div className="relative size-20 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
           {product.coverImageUrl ? (
             <Image
               src={product.coverImageUrl}
@@ -1719,23 +1733,10 @@ const SupplyProductCard = ({
           <button
             type="button"
             onClick={() => onInquire(product)}
-            className={cn(
-              "flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs transition-all active:scale-[0.99]",
-              needsInquiryCta
-                ? "border-slate-200 bg-slate-50 font-medium text-slate-700 hover:bg-slate-100"
-                : "border-emerald-200/80 bg-emerald-50 font-semibold text-emerald-800 hover:bg-emerald-100",
-            )}
+            className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition-all hover:bg-emerald-100 active:scale-[0.99]"
           >
-            {needsInquiryCta ? (
-              <Clock3 className="size-4 shrink-0 text-slate-500" />
-            ) : (
-              <MessageCircle className="size-4 shrink-0 text-emerald-600" />
-            )}
-            <span className="truncate">
-              {needsInquiryCta
-                ? "استعلام زمان و قیمت بار جدید"
-                : "استعلام قیمت و موجودی"}
-            </span>
+            <MessageCircle className="size-4 shrink-0 text-emerald-600" />
+            <span className="truncate">استعلام قیمت و موجودی</span>
           </button>
           <a
             href={callPhone ? `tel:${callPhone}` : undefined}

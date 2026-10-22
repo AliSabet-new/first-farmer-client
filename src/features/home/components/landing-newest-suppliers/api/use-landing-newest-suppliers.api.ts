@@ -21,6 +21,9 @@ export type LandingNewestSupplier = {
   href: string;
   logoUrl: string | null;
   cityName: string | null;
+  listingMode?: "INQUIRY" | "BUY_LINK" | null;
+  /** Shop homepage domain for online stores (BUY_LINK). */
+  storeUrl?: string | null;
   listingCount: number;
   reviewCount: number;
   averageScore: number | null;

@@ -277,7 +277,7 @@ export const BusinessMediaHero = ({
 
         {(hasVideo || photoUrls.length > 1) && !videoPlaying ? (
           <div className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2">
-            <div className="flex gap-1 rounded-full border border-white/10 bg-black/60 px-1 py-0.5 shadow-lg backdrop-blur-md">
+            <div className="flex gap-1 rounded-full bg-[#717274] px-1  shadow-lg">
               {hasVideo ? (
                 <button
                   type="button"
@@ -286,10 +286,10 @@ export const BusinessMediaHero = ({
                     setVideoPlaying(true);
                   }}
                   className={cn(
-                    "rounded-full px-4 py-0.5 text-[11px] font-medium transition-all duration-300",
+                    "rounded-full px-5  text-[11px] font-medium transition-all duration-300",
                     activeIndex === 0
-                      ? "scale-105 bg-white text-black shadow-sm"
-                      : "bg-transparent text-white/85",
+                      ? "scale-105 bg-[#dfe0d2] text-slate-800 shadow-sm"
+                      : "bg-transparent text-white/90",
                   )}
                 >
                   ویدیو
@@ -300,10 +300,10 @@ export const BusinessMediaHero = ({
                   type="button"
                   onClick={() => swiperRef?.slideTo(photoSlideOffset)}
                   className={cn(
-                    "rounded-full px-4 py-0.5 text-[11px] font-medium transition-all duration-300",
+                    "rounded-full px-4  text-[11px] font-medium transition-all duration-300",
                     (hasVideo && activeIndex > 0) || (!hasVideo && activeIndex >= 0)
-                      ? "scale-105 bg-white text-black shadow-sm"
-                      : "bg-transparent text-white/85",
+                      ? "scale-105 bg-[#dfdedd] text-slate-800 shadow-sm"
+                      : "bg-transparent text-white/90",
                   )}
                 >
                   {photoCountLabel()}

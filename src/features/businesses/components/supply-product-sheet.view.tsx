@@ -22,7 +22,7 @@ type SupplyProductSheetProps = {
   businessName: string;
   businessLogoUrl?: string | null;
   canInquire: boolean;
-  onInquire: (product: BusinessProductCardItem) => void;
+  onInquire: (product?: BusinessProductCardItem) => void;
   stack?: SupplyStack;
 };
 

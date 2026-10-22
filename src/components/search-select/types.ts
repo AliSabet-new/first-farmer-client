@@ -17,6 +17,8 @@ export type SearchSelectConfig<TItem, TValueKey extends keyof TItem> = {
   valueField: TValueKey;
   searchFields: Array<keyof TItem>;
   getOptionLabel?: (item: TItem) => ReactNode;
+  /** When set, list rows show a thumbnail beside the label. */
+  getOptionImageUrl?: (item: TItem) => string | null | undefined;
   renderDisplayValue?: (
     args: RenderDisplayValueArgs<TItem, TValueKey>
   ) => ReactNode;

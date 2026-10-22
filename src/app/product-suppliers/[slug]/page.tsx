@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 import { BusinessDetailView } from "@/features/businesses";
 
 type PageProps = {
@@ -6,5 +8,9 @@ type PageProps = {
 
 export default async function ProductSupplierBusinessPage({ params }: PageProps) {
   const { slug } = await params;
-  return <BusinessDetailView slug={slug} kind="PRODUCT" />;
+  return (
+    <Suspense fallback={null}>
+      <BusinessDetailView slug={slug} kind="PRODUCT" />
+    </Suspense>
+  );
 }

@@ -3,6 +3,8 @@ import { ReactNode } from "react";
 export type MobileSearchPickerOption = {
   id: number | string;
   label: string;
+  /** Optional thumbnail shown beside the label in the list. */
+  imageUrl?: string | null;
 };
 
 export type MobileSearchListPanelProps = {

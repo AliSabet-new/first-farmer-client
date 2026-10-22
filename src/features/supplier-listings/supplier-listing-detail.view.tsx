@@ -7,10 +7,8 @@ import {
   AlertTriangle,
   BadgeCheck,
   CheckSquare,
-  FileText,
   MessageCircle,
   Share2,
-  Store,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -254,7 +252,6 @@ export const SupplierListingDetailView = ({
     .join("، ");
   const isVerifiedSupplier = (listing.business.trustLevel ?? 1) >= 2;
   const hasDescription = Boolean(listing.description?.trim());
-  const hasDetailSpecs = parsedSpecs.length > 0;
 
   return (
     <div
@@ -283,7 +280,7 @@ export const SupplierListingDetailView = ({
       <SupplierListingGallery listing={listing} />
 
       <main className="space-y-4 px-4 pt-3.5">
-        <section className={cn(CARD, "space-y-3.5")}>
+        <section className="rounded-2xl border border-slate-100 bg-white px-4 py-4 shadow-[0_2px_14px_-2px_rgba(0,0,0,0.04)]">
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
@@ -308,106 +305,73 @@ export const SupplierListingDetailView = ({
             ) : null}
           </div>
 
-          <div>
+          <div className="mt-3 border-b border-slate-100 pb-3">
             <h1 className="text-lg font-bold leading-snug text-slate-900">
               {listing.title}
             </h1>
             <p className="mt-1 text-xs font-normal text-slate-400">{subtitle}</p>
           </div>
 
-          <div className="rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50/70 via-slate-50/50 to-white p-3.5">
-            <span className="block text-[11px] font-medium text-slate-500">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-100 py-3">
+            <span className="text-xs font-bold text-slate-700">
               {listing.hasBuyLink ? "قیمت" : "قیمت پایه هر واحد"}
             </span>
             {hasNumericPrice ? (
-              <div className="mt-0.5 flex items-baseline gap-1">
-                <span className="text-2xl font-black tracking-tight text-emerald-700 tabular-nums">
+              <span className="inline-flex items-baseline gap-1 text-left">
+                <span className="text-[15px] font-black tabular-nums text-emerald-700">
                   {formatCurrency(priceNumber)}
                 </span>
-                <span className="text-xs font-semibold text-slate-600">
+                <span className="text-[11px] font-semibold text-slate-600">
                   تومان{unitLabel ? ` / ${unitLabel}` : ""}
                 </span>
-              </div>
+              </span>
             ) : (
-              <p className="mt-0.5 text-lg font-black text-emerald-700">
+              <span className="text-sm font-bold text-emerald-700">
                 {listing.hasBuyLink ? "استعلام آنلاین" : "با درخواست"}
-              </p>
+              </span>
             )}
           </div>
-        </section>
 
-        {commerceRows.length > 0 ? (
-        <section className={CARD}>
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-            <div className="flex size-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-              <FileText className="size-4" />
-            </div>
-            <h2 className="text-sm font-bold text-slate-900">
-              اطلاعات و شرایط عرضه
-            </h2>
-          </div>
-          <dl className="divide-y divide-slate-100/90 text-xs">
-            {commerceRows.map((row) => (
-              <div
-                key={`${row.label}-${row.value}`}
-                className="flex items-center justify-between gap-3 py-2.5"
+          {commerceRows.map((row) => (
+            <div
+              key={`${row.label}-${row.value}`}
+              className="flex items-center justify-between gap-3 border-b border-slate-100 py-2.5"
+            >
+              <span className="text-xs font-bold text-slate-700">{row.label}</span>
+              <span
+                className={cn(
+                  "max-w-[65%] text-left text-[13px] font-semibold",
+                  row.accent ? "text-emerald-700" : "text-slate-900",
+                )}
               >
-                <dt className="font-medium text-slate-500">{row.label}</dt>
-                <dd
-                  className={cn(
-                    "max-w-[65%] text-left font-semibold",
-                    row.accent ? "text-emerald-700" : "text-slate-800",
-                  )}
-                >
-                  {row.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-        ) : null}
+                {row.value}
+              </span>
+            </div>
+          ))}
 
-        {hasDescription || hasDetailSpecs ? (
-          <section className={cn(CARD, "space-y-3.5")}>
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <div className="flex size-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                <Store className="size-4" />
-              </div>
-              <h2 className="text-sm font-bold text-slate-900">
+          {parsedSpecs.map((row) => (
+            <div
+              key={`detail-${row.label}-${row.value}`}
+              className="flex items-center justify-between gap-3 border-b border-slate-100 py-2.5"
+            >
+              <span className="text-xs font-bold text-slate-700">{row.label}</span>
+              <span className="max-w-[65%] text-left text-[13px] font-semibold text-slate-900">
+                {row.value}
+              </span>
+            </div>
+          ))}
+
+          {hasDescription ? (
+            <div className="pt-3">
+              <h2 className="text-xs font-bold text-slate-700">
                 {descriptionSectionTitle(kind)}
               </h2>
-            </div>
-
-            {hasDescription ? (
-              <p className="text-justify text-xs leading-relaxed text-slate-600 whitespace-pre-line">
+              <p className="mt-2 text-justify text-xs leading-relaxed text-slate-600 whitespace-pre-line">
                 {listing.description!.trim()}
               </p>
-            ) : null}
-
-            {hasDetailSpecs ? (
-              <div className="space-y-2 rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs">
-                {parsedSpecs.map((row, index) => (
-                  <div
-                    key={`detail-${row.label}-${row.value}`}
-                    className={cn(
-                      "flex items-center justify-between gap-3 py-1",
-                      index < parsedSpecs.length - 1 &&
-                        "border-b border-slate-200/60",
-                    )}
-                  >
-                    <span className="flex items-center gap-1.5 font-medium text-slate-500">
-                      <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
-                      {row.label}
-                    </span>
-                    <span className="max-w-[60%] text-left font-semibold text-slate-800">
-                      {row.value}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-          </section>
-        ) : null}
+            </div>
+          ) : null}
+        </section>
 
         <SupplierListingReviews
           listingId={listing.id}

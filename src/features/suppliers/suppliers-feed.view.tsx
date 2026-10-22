@@ -31,6 +31,7 @@ import { useBusinessesFeed } from "@/features/businesses/api/use-businesses-feed
 import type { SupplierFeedSort } from "@/features/businesses/api/use-businesses-feed.api";
 import {
   buildBusinessPublicHref,
+  buildSupplierListingDetailHref,
   businessKindCatalogPluralLabel,
   businessKindCatalogSingularLabel,
   businessKindFeedPath,
@@ -686,13 +687,89 @@ const SupplierCard = ({
   const remaining = Math.max(0, productsCount - preview.length);
   const isPremium = trustLevel >= 3;
   const isVerified = trustLevel >= 2;
+  const businessKind = kind ?? "PRODUCT";
+  const slug = business.slug ?? "";
+  const profileHref = buildBusinessPublicHref(slug, businessKind);
+
+  const listingPreview = (
+    product: (typeof preview)[number],
+    index: number,
+  ) => {
+    const card = normalizeBusinessProductToCardItem(product, {
+      cityName: business.cityName,
+      provinceName: business.provinceName,
+    });
+    const cover = card.coverImageUrl;
+    const isLast = index === preview.length - 1;
+    const showPlus = isLast && remaining > 0;
+    const isCatalog = card.kind === "SUPPLIER_CATALOG";
+    const ownerPriceLabel =
+      !isCatalog && product.price != null
+        ? formatPrice(product.price, {
+            isNegotiable: product.isNegotiable,
+          })
+        : null;
+    const href = showPlus
+      ? profileHref
+      : buildSupplierListingDetailHref(slug, product.id, businessKind);
+
+    return (
+      <Link
+        key={product.id}
+        href={href}
+        className="flex min-w-0 flex-col overflow-hidden rounded-xl transition hover:opacity-95 active:scale-[0.99]"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <p className="line-clamp-1 overflow-hidden break-words pt-3 text-center text-[11px] font-semibold leading-4 text-[#1a1c1a] [overflow-wrap:anywhere]">
+          {card.title}
+        </p>
+
+        <div className="relative mt-1.5 aspect-4/3 overflow-hidden rounded-xl bg-[#f4f4f0] ring-1 ring-[#e5eae6]/80">
+          {cover ? (
+            <Image
+              src={cover}
+              alt=""
+              fill
+              unoptimized
+              aboveFold={aboveFold}
+              className="object-cover transition duration-500 group-hover:scale-[1.04]"
+            />
+          ) : (
+            <div className="flex size-full items-center justify-center text-[#bdcabc]">
+              <Package className="size-5" />
+            </div>
+          )}
+          {showPlus ? (
+            <div className="absolute inset-0 flex items-center justify-center bg-[#1a1c1a]/55 backdrop-blur-[1px]">
+              <span className="text-[16px] font-black tabular-nums text-white">
+                +{fa(remaining)}
+              </span>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="mt-auto min-w-0 space-y-1 overflow-hidden pt-1.5">
+          {card.priceFromValue ? (
+            <p className="truncate text-center text-[10px] font-extrabold leading-4 tabular-nums text-primary">
+              {card.priceFromValue}
+            </p>
+          ) : ownerPriceLabel ? (
+            <p className="truncate text-center text-[10px] font-extrabold leading-4 tabular-nums text-primary">
+              {ownerPriceLabel}
+            </p>
+          ) : isCatalog && !card.hasBuyLink && business.listingMode !== "BUY_LINK" ? (
+            <p className="truncate text-center text-[10px] leading-4 text-[#8a928a]">
+              قیمت با درخواست
+            </p>
+          ) : null}
+        </div>
+      </Link>
+    );
+  };
 
   return (
-    <Link
-      href={buildBusinessPublicHref(business.slug ?? "", kind ?? "PRODUCT")}
-      className="group block bg-white px-4 py-4 transition active:bg-[#f7f8f6]"
-    >
-      <div className="mb-3.5 flex items-start gap-3">
+    <article className="group block bg-white px-4 py-4 transition active:bg-[#f7f8f6]">
+      <Link href={profileHref} className="mb-3.5 flex items-start gap-3">
         <div
           className={cn(
             "relative size-14 shrink-0 overflow-hidden rounded-2xl bg-[#f4f4f0]",
@@ -791,86 +868,23 @@ const SupplierCard = ({
             <ChevronLeft className="mt-1 size-4 shrink-0 text-[#c5cbc5] transition group-hover:text-primary" />
           </div>
         </div>
-      </div>
+      </Link>
 
       {preview.length > 0 ? (
         <div className="grid grid-cols-3 items-stretch gap-2">
-          {preview.map((product, index) => {
-            const card = normalizeBusinessProductToCardItem(product, {
-              cityName: business.cityName,
-              provinceName: business.provinceName,
-            });
-            const cover = card.coverImageUrl;
-            const isLast = index === preview.length - 1;
-            const showPlus = isLast && remaining > 0;
-            const isCatalog = card.kind === "SUPPLIER_CATALOG";
-            const ownerPriceLabel =
-              !isCatalog && product.price != null
-                ? formatPrice(product.price, {
-                    isNegotiable: product.isNegotiable,
-                  })
-                : null;
-
-            return (
-              <div
-                key={product.id}
-                className="flex min-w-0 flex-col overflow-hidden"
-              >
-                <p className="line-clamp-1 overflow-hidden break-words pt-3 text-center text-[11px] font-semibold leading-4 text-[#1a1c1a] [overflow-wrap:anywhere]">
-                  {card.title}
-                </p>
-
-                <div className="relative mt-1.5 aspect-4/3 overflow-hidden rounded-xl bg-[#f4f4f0] ring-1 ring-[#e5eae6]/80">
-                  {cover ? (
-                    <Image
-                      src={cover}
-                      alt=""
-                      fill
-                      unoptimized
-                      aboveFold={aboveFold}
-                      className="object-cover transition duration-500 group-hover:scale-[1.04]"
-                    />
-                  ) : (
-                    <div className="flex size-full items-center justify-center text-[#bdcabc]">
-                      <Package className="size-5" />
-                    </div>
-                  )}
-                  {showPlus ? (
-                    <div className="absolute inset-0 flex items-center justify-center bg-[#1a1c1a]/55 backdrop-blur-[1px]">
-                      <span className="text-[16px] font-black tabular-nums text-white">
-                        +{fa(remaining)}
-                      </span>
-                    </div>
-                  ) : null}
-                </div>
-
-                <div className="mt-auto min-w-0 space-y-1 overflow-hidden pt-1.5">
-                  {card.priceFromValue ? (
-                    <p className="truncate text-center text-[10px] font-extrabold leading-4 tabular-nums text-primary">
-                      {card.priceFromValue}
-                    </p>
-                  ) : ownerPriceLabel ? (
-                    <p className="truncate text-center text-[10px] font-extrabold leading-4 tabular-nums text-primary">
-                      {ownerPriceLabel}
-                    </p>
-                  ) : isCatalog && !card.hasBuyLink && business.listingMode !== "BUY_LINK" ? (
-                    <p className="truncate text-center text-[10px] leading-4 text-[#8a928a]">
-                      قیمت با درخواست
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-            );
-          })}
+          {preview.map((product, index) => listingPreview(product, index))}
         </div>
       ) : (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#e5eae6] bg-[#fafbfa] py-5">
+        <Link
+          href={profileHref}
+          className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#e5eae6] bg-[#fafbfa] py-5"
+        >
           <Package className="size-4 text-[#bdcabc]" />
           <span className="text-[11px] font-medium text-[#6e7a6f]">
             بدون {catalogSingular}
           </span>
-        </div>
+        </Link>
       )}
-    </Link>
+    </article>
   );
 };

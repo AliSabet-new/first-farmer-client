@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Image } from "@/components/app-image";
-import { Play } from "lucide-react";
+import { ListingVideoPlayBadge } from "@/features/listing-detail/components/listing-video-play-badge.view";
 import { PhotoSlider } from "react-photo-view";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperType } from "swiper";
@@ -214,11 +214,8 @@ export const ProductDetailGallery = ({
                           ویدیو
                         </div>
                       )}
-                      <div className="absolute inset-0 bg-black/10" />
                       <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-white">
-                          <Play className="ml-0.5 h-7 w-7 fill-current" />
-                        </div>
+                        <ListingVideoPlayBadge size="lg" />
                       </div>
                     </button>
                   )}
@@ -261,18 +258,18 @@ export const ProductDetailGallery = ({
             ) : null}
           </Swiper>
 
-          {(hasVideo || hasPhotos) && (
+          {(hasVideo || hasPhotos) && !videoPlaying ? (
             <div className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2">
-              <div className="flex gap-1 rounded-full border border-white/10 bg-black/60 px-1 py-0.5 shadow-lg backdrop-blur-md">
+              <div className="flex gap-1 rounded-full bg-[#717274] px-1 py-0.5 shadow-lg">
                 {hasVideo ? (
                   <button
                     type="button"
                     onClick={startVideoPlayback}
                     className={cn(
-                      "rounded-full px-4 py-0.5 text-[11px] font-medium transition-all duration-300",
-                      activeIndex === 0 || videoPlaying
-                        ? "scale-105 bg-white text-black shadow-sm"
-                        : "bg-transparent text-white/85 hover:scale-105 hover:bg-white/15 hover:text-white",
+                      "rounded-full px-4 text-[11px] font-medium transition-all duration-300",
+                      activeIndex === 0
+                        ? "scale-105 bg-[#dfe0d2] text-slate-800 shadow-sm"
+                        : "bg-transparent text-white/90 hover:scale-105",
                     )}
                   >
                     ویدیو
@@ -283,10 +280,10 @@ export const ProductDetailGallery = ({
                     type="button"
                     onClick={() => swiperRef?.slideTo(hasVideo ? 1 : 0)}
                     className={cn(
-                      "rounded-full px-4 py-0.5 text-[11px] font-medium transition-all duration-300",
+                      "rounded-full px-4  text-[11px] font-medium transition-all duration-300",
                       (hasVideo && activeIndex > 0) || (!hasVideo && activeIndex >= 0)
-                        ? "scale-105 bg-white text-black shadow-sm"
-                        : "bg-transparent text-white/85 hover:scale-105 hover:bg-white/15 hover:text-white",
+                        ? "scale-105 bg-[#dfe0d2] text-slate-800 shadow-sm"
+                        : "bg-transparent text-white/90 hover:scale-105",
                     )}
                   >
                     {getPhotoCountLabel()}
@@ -294,7 +291,7 @@ export const ProductDetailGallery = ({
                 ) : null}
               </div>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
 

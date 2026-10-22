@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, ChevronLeft } from "lucide-react";
+import { BadgeCheck, ChevronLeft, Store } from "lucide-react";
 import { FreeMode } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 
@@ -24,11 +24,13 @@ const KIND_TONE: Record<
 > = {
   PRODUCT: {
     avatar: "border-emerald-200 bg-emerald-50 text-emerald-800",
-    catalog: "border-emerald-200/60 bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
+    catalog:
+      "border-emerald-200/60 bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
   },
   INPUTS: {
     avatar: "border-emerald-200 bg-emerald-50 text-emerald-800",
-    catalog: "border-emerald-200/60 bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
+    catalog:
+      "border-emerald-200/60 bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
   },
   EQUIPMENT: {
     avatar: "border-blue-200 bg-blue-50 text-blue-800",
@@ -36,57 +38,81 @@ const KIND_TONE: Record<
   },
 };
 
-const ListingPhoto = ({ src, title, className }: { src: string | null; title: string; className?: string }) => (
-  <span className={cn("relative block overflow-hidden bg-muted", className)}>
-    {src ? (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={src} alt="" className="size-full object-cover" />
-    ) : (
-      <span className="flex size-full items-center justify-center bg-linear-to-br from-emerald-50 to-emerald-100 text-sm font-black text-emerald-800">
-        {title.slice(0, 1)}
-      </span>
-    )}
-  </span>
-);
-
-const PriceLine = ({ label }: { label: string }) => {
-  const suffix = " تومان";
-  const hasToman = label.endsWith(suffix);
-  const amount = hasToman ? label.slice(0, -suffix.length) : label;
+const ListingTile = ({
+  href,
+  title,
+  src,
+  priceLabel,
+}: {
+  href: string;
+  title: string;
+  src: string | null;
+  priceLabel: string;
+}) => {
+  const price = priceLabel.trim();
   return (
-    <span
-      className={cn(
-        "flex min-w-0 items-baseline gap-0.5 whitespace-nowrap",
-        !hasToman && "w-full justify-center text-center",
-      )}
+    <Link
+      href={href}
+      className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-gray-100 bg-white active:opacity-90"
     >
-      <span
-        className={cn(
-          "truncate text-[11px] tabular-nums",
-          hasToman ? "font-black text-primary" : "font-extrabold text-sky-800",
+      <span className="relative aspect-square w-full bg-gray-50">
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={src}
+            alt=""
+            className="absolute inset-0 size-full object-cover object-center"
+          />
+        ) : (
+          <span className="flex size-full items-center justify-center text-sm font-bold text-gray-300">
+            {title.slice(0, 1)}
+          </span>
         )}
-      >
-        {amount}
       </span>
-      {hasToman ? (
-        <span className="shrink-0 text-[9px] font-semibold text-primary/80">تومان</span>
-      ) : null}
-    </span>
+      <span className="flex min-h-9 flex-col justify-center gap-0.5 px-1.5 py-1">
+        <span className="truncate text-[11px] leading-4 font-semibold text-gray-900">
+          {title}
+        </span>
+        {price ? (
+          <span className="truncate text-[10px] leading-3 font-bold tabular-nums text-primary">
+            {price}
+          </span>
+        ) : null}
+      </span>
+    </Link>
   );
 };
+
+const listingDetailHref = (stallHref: string, listingId: number) =>
+  `${stallHref}/items/${listingId}`;
 
 const SupplierCard = ({ stall }: { stall: LandingNewestSupplier }) => {
   const tone = KIND_TONE[stall.kind] ?? KIND_TONE.PRODUCT;
   const catalogCount = stall.listingCount || stall.listings.length;
+  const isOnlineStore = stall.listingMode === "BUY_LINK";
+  const profileAboutHref = `${stall.href}?tab=about`;
+  const catalogHref = stall.href;
   return (
-    <article className="flex h-full w-full flex-col justify-between rounded-2xl border border-gray-200/90 bg-white p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+    <article className="relative z-0 flex h-full w-full flex-col justify-between rounded-2xl border border-gray-200/90 bg-white p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
       <div className="mb-2 flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
+        <Link
+          href={profileAboutHref}
+          className="flex min-w-0 flex-1 items-center gap-2 text-right transition hover:opacity-90"
+        >
           <span className="relative shrink-0">
-            <span className={cn("flex size-11 items-center justify-center overflow-hidden rounded-lg border text-base font-bold", tone.avatar)}>
+            <span
+              className={cn(
+                "flex size-11 items-center justify-center overflow-hidden rounded-lg border text-base font-bold",
+                tone.avatar,
+              )}
+            >
               {stall.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={stall.logoUrl} alt="" className="size-full object-cover" />
+                <img
+                  src={stall.logoUrl}
+                  alt=""
+                  className="size-full object-cover"
+                />
               ) : (
                 stall.name.slice(0, 1)
               )}
@@ -97,7 +123,9 @@ const SupplierCard = ({ stall }: { stall: LandingNewestSupplier }) => {
           </span>
           <div className="min-w-0 text-right">
             <div className="flex items-center gap-1.5">
-              <span className="truncate text-[13px] font-bold text-gray-900">{stall.name}</span>
+              <span className="truncate text-[13px] font-bold text-gray-900">
+                {stall.name}
+              </span>
               <span className="shrink-0 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[8px] font-bold text-emerald-700">
                 تأیید رسمی
               </span>
@@ -109,62 +137,81 @@ const SupplierCard = ({ stall }: { stall: LandingNewestSupplier }) => {
                   <span>•</span>
                 </>
               ) : null}
+              {isOnlineStore ? (
+                <>
+                  <span className="shrink-0 font-extrabold text-sky-800">
+                    فروشگاه آنلاین
+                  </span>
+                  <span>•</span>
+                </>
+              ) : null}
               <span className="truncate">تأمین‌کننده {stall.kindLabel}</span>
               {stall.averageScore != null ? (
                 <>
                   <span>•</span>
-                  <span className="font-bold text-amber-600">★ {stall.averageScore.toLocaleString("fa-IR")}</span>
+                  <span className="font-bold text-amber-600">
+                    ★ {stall.averageScore.toLocaleString("fa-IR")}
+                  </span>
                 </>
               ) : null}
               {(stall.reviewCount ?? 0) > 0 ? (
-                <span className="text-gray-400">({stall.reviewCount.toLocaleString("fa-IR")} نظر)</span>
+                <span className="text-gray-400">
+                  ({stall.reviewCount.toLocaleString("fa-IR")} نظر)
+                </span>
               ) : (
                 <span className="text-gray-400">بدون نظر</span>
               )}
             </div>
           </div>
-        </div>
+        </Link>
         <Link
-          href={stall.href}
-          className="mt-0.5 flex shrink-0 items-center text-[11px] font-bold whitespace-nowrap text-emerald-700 hover:text-emerald-800"
+          href={profileAboutHref}
+          className="mt-0.5 flex shrink-0 items-center rounded-lg p-1 text-emerald-700 transition hover:bg-emerald-50 hover:text-emerald-800"
+          aria-label={`پروفایل ${stall.name}`}
         >
-          
           <ChevronLeft className="size-3.5" />
         </Link>
       </div>
 
-      <div className="mb-2 grid grid-cols-3 items-stretch gap-2">
+      <div className="relative z-10 mb-2.5 grid grid-cols-3 gap-1.5">
         {stall.listings.map((item) => (
-          <div key={item.id} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white">
-            <ListingPhoto src={item.imageUrl} title={item.title} className="h-16 w-full shrink-0 bg-gray-50" />
-            <div className="flex min-w-0 flex-1 flex-col justify-between gap-1 px-1.5 py-1.5">
-              <span className="truncate text-[11px] leading-4 font-bold text-gray-900">{item.title}</span>
-              {item.priceLabel?.trim() ? (
-                <div className="min-w-0">
-                  <PriceLine label={item.priceLabel} />
-                </div>
-              ) : null}
-            </div>
-          </div>
+          <ListingTile
+            key={item.id}
+            href={listingDetailHref(stall.href, item.id)}
+            title={item.title}
+            src={item.imageUrl}
+            priceLabel={item.priceLabel}
+          />
         ))}
       </div>
 
-      <div className="flex items-center gap-2 border-t border-gray-100 pt-2">
-        <Link
-          href={stall.href}
-          className={cn(
-            "flex min-h-9 flex-1 items-center justify-center rounded-xl border px-2 py-2 text-center text-[11px] leading-tight font-bold transition active:scale-95",
-            tone.catalog,
-          )}
-        >
-          مشاهده کاتالوگ ({catalogCount.toLocaleString("fa-IR")} کالا)
-        </Link>
-        <Link
-          href={stall.href}
-          className="flex min-h-9 flex-1 items-center justify-center rounded-xl bg-emerald-600 px-2 py-2 text-center text-xs leading-tight font-bold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95"
-        >
-          استعلام قیمت 
-        </Link>
+      <div className="border-t border-gray-100 pt-2">
+        {isOnlineStore ? (
+          <Link
+            href={catalogHref}
+            className="flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[12px] font-bold text-sky-800 transition hover:bg-sky-100 active:scale-[0.99]"
+          >
+            <span className="truncate">مشاهده همه کالاها و خرید آنلاین</span>
+          </Link>
+        ) : (
+          <div className="flex items-center gap-2">
+            <Link
+              href={catalogHref}
+              className={cn(
+                "flex min-h-9 flex-1 items-center justify-center rounded-xl border px-2 py-2 text-center text-[11px] leading-tight font-bold transition active:scale-95",
+                tone.catalog,
+              )}
+            >
+              مشاهده همه کالاها
+            </Link>
+            <Link
+              href={`${stall.href}?inquiry=1`}
+              className="flex min-h-9 flex-1 items-center justify-center rounded-xl bg-emerald-600 px-2 py-2 text-center text-xs leading-tight font-bold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95"
+            >
+              استعلام قیمت
+            </Link>
+          </div>
+        )}
       </div>
     </article>
   );
@@ -177,7 +224,10 @@ export const LandingNewestSuppliers = () => {
   if (items.length === 0) return null;
 
   return (
-    <section aria-label="جدیدترین تأمین‌کنندگان معتبر" className="mx-auto w-full max-w-md py-3">
+    <section
+      aria-label="جدیدترین تأمین‌کنندگان معتبر"
+      className="mx-auto w-full max-w-md py-3"
+    >
       <LandingSectionHeader title="جدیدترین تأمین‌کنندگان معتبر" />
       <div className="mt-3 overflow-x-clip px-3">
         <Swiper
@@ -186,10 +236,17 @@ export const LandingNewestSuppliers = () => {
           freeMode={{ enabled: true, momentumRatio: 0.65 }}
           spaceBetween={12}
           slidesPerView={1.12}
+          threshold={6}
+          touchAngle={45}
+          preventClicks
+          preventClicksPropagation
           className="overflow-visible! [&_.swiper-wrapper]:items-stretch"
         >
           {items.map((stall) => (
-            <SwiperSlide key={`${stall.kind}:${stall.id}`} className="flex! h-auto!">
+            <SwiperSlide
+              key={`${stall.kind}:${stall.id}`}
+              className="flex! h-auto!"
+            >
               <div className="flex h-full w-full pb-1">
                 <SupplierCard stall={stall} />
               </div>

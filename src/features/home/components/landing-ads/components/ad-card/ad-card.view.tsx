@@ -1,9 +1,10 @@
 "use client";
 
-import { ChevronLeft, Play } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
 
+import { ListingVideoPlayBadge } from "@/features/listing-detail/components/listing-video-play-badge.view";
 import {
   formatRelativeItemTime,
   shouldShowRelativeItemTime,
@@ -34,8 +35,8 @@ export const AdCard = ({ item, priority = false }: AdCardProps) => {
         />
 
         {item.hasVideo ? (
-          <span className="absolute inset-s-2 top-1.5 z-10 flex size-5 items-center justify-center rounded-md bg-black/55 backdrop-blur-sm">
-            <Play size={10} className="fill-white text-white" />
+          <span className="absolute inset-s-2 top-1.5 z-10">
+            <ListingVideoPlayBadge size="sm" />
           </span>
         ) : null}
 
