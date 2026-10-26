@@ -20,6 +20,7 @@ export const serviceProviderKeys = {
   directory: (params?: Record<string, unknown>) =>
     [...serviceProviderKeys.all, "directory", params ?? {}] as const,
   detail: (slug: string) => [...serviceProviderKeys.all, "detail", slug] as const,
+  detailById: (id: number) => [...serviceProviderKeys.all, "detail-id", id] as const,
   markers: (category: string, params?: Record<string, unknown>) =>
     [...serviceProviderKeys.all, "markers", category, params ?? {}] as const,
   mineRates: () => [...serviceProviderKeys.all, "mine-rates"] as const,
@@ -137,6 +138,20 @@ export const useServiceProviderBySlug = (slug: string, enabled = true) =>
     queryFn: async () => {
       const response = await api.get<ApiResponse<ServiceProviderPublic>>(
         `/service-providers/${encodeURIComponent(slug)}`,
+      );
+      return response.data ?? null;
+    },
+    staleTime: 30_000,
+  });
+
+/** Public profile by numeric service profile id (same payload as slug detail). */
+export const useServiceProviderById = (id: number | null | undefined, enabled = true) =>
+  useQuery({
+    queryKey: serviceProviderKeys.detailById(id ?? 0),
+    enabled: enabled && id != null && id > 0,
+    queryFn: async () => {
+      const response = await api.get<ApiResponse<ServiceProviderPublic>>(
+        `/service-providers/${id}`,
       );
       return response.data ?? null;
     },

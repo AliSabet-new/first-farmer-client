@@ -191,25 +191,27 @@ export const SupplyProductSheet = ({
                   </div>
                 ) : null}
 
-                <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-linear-to-l from-emerald-50 to-lime-50/50 px-4 py-3.5">
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold text-emerald-700/70">
-                      {product.hasBuyLink
-                        ? "قیمت"
-                        : product.priceLabel
-                          ? "قیمت پایه"
-                          : "قیمت"}
-                    </p>
-                    <p className="mt-1 truncate text-[17px] font-black leading-7 text-[#123a22]">
-                      {product.priceFromValue || product.priceLabel || "توافقی"}
-                    </p>
+                {product.priceFromValue || product.priceLabel ? (
+                  <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-linear-to-l from-emerald-50 to-lime-50/50 px-4 py-3.5">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold text-emerald-700/70">
+                        {product.hasBuyLink
+                          ? "قیمت"
+                          : product.priceLabel
+                            ? "قیمت پایه"
+                            : "قیمت"}
+                      </p>
+                      <p className="mt-1 truncate text-[17px] font-black leading-7 text-[#123a22]">
+                        {product.priceFromValue || product.priceLabel}
+                      </p>
+                    </div>
+                    {product.isNegotiable && !product.hasBuyLink ? (
+                      <span className="shrink-0 rounded-full bg-white/80 px-2.5 py-1 text-[10px] font-bold text-amber-700 ring-1 ring-amber-200/70">
+                        قابل مذاکره
+                      </span>
+                    ) : null}
                   </div>
-                  {product.isNegotiable && !product.hasBuyLink ? (
-                    <span className="shrink-0 rounded-full bg-white/80 px-2.5 py-1 text-[10px] font-bold text-amber-700 ring-1 ring-amber-200/70">
-                      قابل مذاکره
-                    </span>
-                  ) : null}
-                </div>
+                ) : null}
 
                 {tiles.length > 0 ? (
                   <div className="mt-2.5 grid grid-cols-2 gap-2">

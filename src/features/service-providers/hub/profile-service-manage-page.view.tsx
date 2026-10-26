@@ -476,15 +476,6 @@ export const ProfileServiceManagePageView = () => {
                       ))}
                     </section>
                   ) : null
-                ) : directRequests.length > 0 ? (
-                  <section className="space-y-2">
-                    <h3 className="px-0.5 text-[12px] font-bold text-muted-foreground">
-                      درخواست‌های مستقیم به شما
-                    </h3>
-                    {directRequests.map((request) => (
-                      <JobCard key={request.id} request={request} />
-                    ))}
-                  </section>
                 ) : null}
               </div>
             )

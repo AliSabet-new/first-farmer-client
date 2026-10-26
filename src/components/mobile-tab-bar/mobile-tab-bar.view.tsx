@@ -21,6 +21,7 @@ import {
 } from "@/components/mobile-tab-bar/config";
 import { Z_INDEX } from "@/constants";
 import { isMobileTabBarHidden } from "@/components/mobile-tab-bar/hidden-paths";
+import { ApplyDrawerHost } from "@/features/businesses/components/apply-drawer-host.view";
 import { getUnseenMessages } from "@/features/chat/api/unseen-messages";
 import { usePriceInquiryUnreadCount } from "@/features/marketplace/api/use-marketplace.api";
 import { useAuthStatus } from "@/hooks/use-auth-status";
@@ -80,7 +81,7 @@ export const MobileTabBar = ({
   };
 
   if (hideTabBar) {
-    return null;
+    return <ApplyDrawerHost />;
   }
 
   const showNavChrome = isFloatNavVisible;
@@ -102,6 +103,7 @@ export const MobileTabBar = ({
 
   return (
     <>
+      <ApplyDrawerHost />
       <div
         className={cn(
           BOTTOM_NAV_WRAPPER_CLASS,

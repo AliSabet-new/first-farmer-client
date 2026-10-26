@@ -1,9 +1,12 @@
-import { Lock, ShieldCheck } from "lucide-react";
+import { ShieldCheck, UserRound } from "lucide-react";
 
+import { Image } from "@/components/app-image";
 import { cn } from "@/lib/utils";
 
 type ServiceRequestLockBannerProps = {
   providerName?: string | null;
+  /** Optional logo / avatar of the selected provider. */
+  avatarUrl?: string | null;
   /** Compact strip for map dock; default is the request-form banner. */
   compact?: boolean;
   className?: string;
@@ -16,8 +19,57 @@ const initialsFromName = (name: string) => {
   return `${parts[0]!.slice(0, 1)}${parts[1]!.slice(0, 1)}`;
 };
 
+const ProviderAvatar = ({
+  name,
+  avatarUrl,
+  sizeClass,
+  textClass,
+}: {
+  name: string | null;
+  avatarUrl?: string | null;
+  sizeClass: string;
+  textClass: string;
+}) => {
+  if (avatarUrl) {
+    return (
+      <span
+        className={cn(
+          "relative shrink-0 overflow-hidden rounded-2xl bg-[#edf3eb] ring-1 ring-emerald-950/10",
+          sizeClass,
+        )}
+      >
+        <Image
+          src={avatarUrl}
+          alt=""
+          fill
+          unoptimized
+          className="object-cover"
+          sizes="48px"
+        />
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-[0_8px_18px_-10px_rgba(5,150,105,0.85)]",
+        sizeClass,
+        textClass,
+      )}
+    >
+      {name ? (
+        <span className="font-black">{initialsFromName(name)}</span>
+      ) : (
+        <UserRound className="size-5" aria-hidden />
+      )}
+    </span>
+  );
+};
+
 export const ServiceRequestLockBanner = ({
   providerName,
+  avatarUrl,
   compact = false,
   className,
 }: ServiceRequestLockBannerProps) => {
@@ -32,9 +84,12 @@ export const ServiceRequestLockBanner = ({
         )}
         role="status"
       >
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#006b2c] text-white shadow-sm">
-          <Lock className="size-4" strokeWidth={2.25} aria-hidden />
-        </span>
+        <ProviderAvatar
+          name={name}
+          avatarUrl={avatarUrl}
+          sizeClass="size-9 rounded-xl"
+          textClass="text-[11px]"
+        />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <span className="rounded-full bg-[#006b2c]/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-[#14512f]">
@@ -67,20 +122,18 @@ export const ServiceRequestLockBanner = ({
       <div className="flex items-stretch gap-0">
         <div className="w-1.5 shrink-0 bg-linear-to-b from-emerald-500 to-emerald-700" />
         <div className="flex flex-1 items-start gap-3 px-3.5 py-3.5">
-          <div className="relative shrink-0">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-emerald-600 text-[13px] font-black text-white shadow-[0_8px_18px_-10px_rgba(5,150,105,0.85)]">
-              {name ? initialsFromName(name) : <Lock className="size-5" />}
-            </span>
-            <span className="absolute -bottom-1 -left-1 flex size-5 items-center justify-center rounded-full border-2 border-white bg-emerald-100 text-emerald-800">
-              <Lock className="size-2.5" strokeWidth={2.5} aria-hidden />
-            </span>
-          </div>
+          <ProviderAvatar
+            name={name}
+            avatarUrl={avatarUrl}
+            sizeClass="size-11"
+            textClass="text-[13px]"
+          />
 
           <div className="min-w-0 flex-1 pt-0.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/10 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
                 <ShieldCheck className="size-3" aria-hidden />
-                قفل روی ارائه‌دهنده
+                ارسال مستقیم
               </span>
             </div>
             <p className="mt-1.5 truncate text-[15px] font-bold tracking-tight text-emerald-950">

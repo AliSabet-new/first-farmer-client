@@ -325,10 +325,10 @@ const ServiceProviderCard = ({
                 </h3>
 
                 {isVerified ? (
-                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
-                    <BadgeCheck className="size-3" />
-                    تأیید شده
-                  </span>
+                  <BadgeCheck
+                    className="size-4 shrink-0 text-primary"
+                    aria-label="تأیید شده"
+                  />
                 ) : null}
               </div>
 

@@ -1,11 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-
 import { Link } from "@/components/link";
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
-import { ApplyCategorySheet } from "@/features/businesses/components/apply-category-sheet.view";
+import { useApplyDrawerQuery } from "@/features/businesses/hooks/use-apply-drawer-query";
 import { ShortcutDisabledLink } from "@/features/home/components/landing-shortcut/components/shortcut-disabled-link.view";
 import { ShortcutIcon } from "@/features/home/components/landing-shortcut/utils/shortcut-icons";
 import type { LandingShortcutItem } from "@/features/home/components/landing-shortcut/types";
@@ -13,8 +10,6 @@ import { useServicesPageData } from "@/features/services/api/use-services-page-d
 import { useComingSoonServiceDisabled } from "@/features/services/hooks/use-coming-soon-service-disabled";
 import { SERVICES_SUPPORT_LINKS, type ServicesLinkItem } from "@/features/services/services.config";
 import { cn } from "@/lib/utils";
-
-type SheetKind = "apply" | "apply-service";
 
 const BUY_HINT: Record<string, { hint: string; well: string }> = {
   "product-suppliers": { hint: "از باغ و مزرعه", well: "bg-amber-50" },
@@ -34,34 +29,13 @@ const FIELD_HINT: Record<string, string> = {
 };
 
 export const ServicesPageView = () => {
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const { buy, join, field } = useServicesPageData();
   const { resolveDisabled } = useComingSoonServiceDisabled();
-  const [sheet, setSheet] = useState<SheetKind | null>(null);
-
-  const applyQuery = searchParams.get("apply");
-  const sheetFromQuery: SheetKind | null =
-    applyQuery === "supplier"
-      ? "apply"
-      : applyQuery === "service" || applyQuery === "1"
-        ? "apply-service"
-        : null;
-  const activeSheet = sheet ?? sheetFromQuery;
-
-  const clearApplyQuery = () => {
-    if (!applyQuery) return;
-    router.replace("/services", { scroll: false });
-  };
+  const { openSupplier, openService } = useApplyDrawerQuery();
 
   const openSheetForAction = (action?: string) => {
-    if (action === "apply-kind") setSheet("apply");
-    else if (action === "apply-service-category") setSheet("apply-service");
-  };
-
-  const setSheetOpen = (kind: SheetKind, open: boolean) => {
-    setSheet(open ? kind : null);
-    if (!open) clearApplyQuery();
+    if (action === "apply-kind") openSupplier();
+    else if (action === "apply-service-category") openService();
   };
 
   return (
@@ -127,17 +101,6 @@ export const ServicesPageView = () => {
           </div>
         </section>
       </div>
-
-      <ApplyCategorySheet
-        open={activeSheet === "apply"}
-        onOpenChange={(open) => setSheetOpen("apply", open)}
-        step="apply-kind"
-      />
-      <ApplyCategorySheet
-        open={activeSheet === "apply-service"}
-        onOpenChange={(open) => setSheetOpen("apply-service", open)}
-        step="apply-service-category"
-      />
 
       <MobileTabBarWithSuspense />
     </div>

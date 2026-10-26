@@ -758,10 +758,6 @@ const SupplierCard = ({
             <p className="truncate text-center text-[10px] font-extrabold leading-4 tabular-nums text-primary">
               {ownerPriceLabel}
             </p>
-          ) : isCatalog && !card.hasBuyLink && business.listingMode !== "BUY_LINK" ? (
-            <p className="truncate text-center text-[10px] leading-4 text-[#8a928a]">
-              قیمت با درخواست
-            </p>
           ) : null}
         </div>
       </Link>

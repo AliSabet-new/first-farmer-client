@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronRight,
+  Clock3,
   Loader2,
   Package,
   Search,
@@ -16,7 +17,11 @@ import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSearchList } from "@/features/search/api/use-search-list.api";
 import { useSearchSuggestions } from "@/features/search/api/use-search-suggestions.api";
-import { useSearchPageSession } from "@/features/search/hooks/use-search-page-session";
+import { useRecentSearches } from "@/features/search/hooks/use-recent-searches";
+import {
+  consumeSearchPageSkipAutofocus,
+  useSearchPageSession,
+} from "@/features/search/hooks/use-search-page-session";
 import {
   SEARCH_QUERY_PARAM,
   SEARCH_SCOPE_PARAM,
@@ -71,12 +76,19 @@ export const SearchPageView = () => {
   }, [query]);
 
   useEffect(() => {
+    // Fresh open from landing: focus so users can type. Returning from a result
+    // item must not refocus — that pops the mobile keyboard again.
+    if (consumeSearchPageSkipAutofocus()) return;
+    if ((query || "").trim()) return;
     const id = window.setTimeout(() => inputRef.current?.focus(), 50);
     return () => window.clearTimeout(id);
+    // Intentionally mount-only: use the URL query from the first paint.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const { data, isLoading, isFetching, error } = useSearchList();
   const { data: suggestions } = useSearchSuggestions();
+  const { recent, addRecent, removeRecent } = useRecentSearches();
   const { scrollContainerRef, saveSessionBeforeNavigate, clearSavedSession } =
     useSearchPageSession({ data });
 
@@ -128,6 +140,7 @@ export const SearchPageView = () => {
     const q = (term ?? trimmed).trim();
     if (!q) return;
     if (term !== undefined) setInputValue(term);
+    addRecent(q);
     void setQuery(q, { history: "replace" });
     void setScope(nextScope, { history: "push" });
     inputRef.current?.blur();
@@ -227,6 +240,39 @@ export const SearchPageView = () => {
       >
         {!hasQuery ? (
           <div className="space-y-5 px-4 py-6">
+            {recent.length > 0 ? (
+              <div>
+                <p className="mb-2.5 text-[11px] font-semibold text-muted-foreground">
+                  جستجوهای اخیر
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {recent.map((term) => (
+                    <span
+                      key={term}
+                      className="inline-flex max-w-full items-center gap-1 rounded-full border border-border/70 bg-background pl-1.5 pr-2.5 py-1 text-xs font-medium text-foreground/85"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => runSearch("all", term)}
+                        className="inline-flex min-w-0 items-center gap-1.5"
+                      >
+                        <Clock3 className="size-3 shrink-0 text-muted-foreground/65" />
+                        <span className="truncate">{term}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeRecent(term)}
+                        className="flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                        aria-label={`حذف ${term}`}
+                      >
+                        <X className="size-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
             {popularTerms.length > 0 ? (
               <div>
                 <p className="mb-2.5 text-[11px] font-semibold text-muted-foreground">
@@ -245,14 +291,14 @@ export const SearchPageView = () => {
                   ))}
                 </div>
               </div>
-            ) : (
+            ) : recent.length === 0 ? (
               <div className="py-10 text-center">
                 <Search className="mx-auto mb-3 size-10 text-muted-foreground/35" />
                 <p className="text-sm text-muted-foreground">
                   برای جستجو، کلمه کلیدی خود را وارد کنید
                 </p>
               </div>
-            )}
+            ) : null}
           </div>
         ) : showingResults ? (
           <div className="space-y-3 px-4 py-4 pb-8">

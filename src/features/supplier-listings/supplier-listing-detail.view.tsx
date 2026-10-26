@@ -164,11 +164,6 @@ export const SupplierListingDetailView = ({
         accent: tile.id === "capacity",
       });
     }
-    if (listing.packSize?.trim()) {
-      rows.push({ label: "نوع بسته‌بندی", value: listing.packSize.trim() });
-    } else if (listing.packagingNotes?.trim()) {
-      rows.push({ label: "نوع بسته‌بندی", value: listing.packagingNotes.trim() });
-    }
     return rows;
   }, [listing, tiles]);
 
@@ -305,25 +300,27 @@ export const SupplierListingDetailView = ({
             <p className="mt-1 text-xs font-normal text-slate-400">{subtitle}</p>
           </div>
 
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 py-3">
-            <span className="text-xs font-bold text-slate-700">
-              {listing.hasBuyLink ? "قیمت" : "قیمت پایه هر واحد"}
-            </span>
-            {hasNumericPrice ? (
-              <span className="inline-flex items-baseline gap-1 text-left">
-                <span className="text-[15px] font-black tabular-nums text-emerald-700">
-                  {formatCurrency(priceNumber)}
-                </span>
-                <span className="text-[11px] font-semibold text-slate-600">
-                  تومان{unitLabel ? ` / ${unitLabel}` : ""}
-                </span>
+          {hasNumericPrice || listing.hasBuyLink ? (
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 py-3">
+              <span className="text-xs font-bold text-slate-700">
+                {listing.hasBuyLink ? "قیمت" : "قیمت پایه هر واحد"}
               </span>
-            ) : (
-              <span className="text-sm font-bold text-emerald-700">
-                {listing.hasBuyLink ? "استعلام آنلاین" : "با درخواست"}
-              </span>
-            )}
-          </div>
+              {hasNumericPrice ? (
+                <span className="inline-flex items-baseline gap-1 text-left">
+                  <span className="text-[15px] font-black tabular-nums text-emerald-700">
+                    {formatCurrency(priceNumber)}
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-600">
+                    تومان{unitLabel ? ` / ${unitLabel}` : ""}
+                  </span>
+                </span>
+              ) : (
+                <span className="text-sm font-bold text-emerald-700">
+                  استعلام آنلاین
+                </span>
+              )}
+            </div>
+          ) : null}
 
           {commerceRows.map((row) => (
             <div

@@ -5,7 +5,7 @@ export const ANDROID_APK_URL =
   "https://meidanapi.avalkeshavarz.ir/public/public/app/avalkeshavarz.apk";
 
 export const DOWNLOAD_APP_META = {
-  version: "نسخه ۲.۱.۰",
+  version: "نسخه ۲.۲.۰",
   size: "حجم: ۱ مگابایت",
   price: "رایگان",
 } as const;

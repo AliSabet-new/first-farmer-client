@@ -76,7 +76,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   {
     id: "apply-supplier",
     title: "ثبت‌نام تأمین‌کننده",
-    href: "/services?apply=supplier",
+    href: "/?apply=supplier",
     iconKey: "applySupplier",
     action: "apply-kind",
     badgeRing: true,
@@ -109,7 +109,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   {
     id: "apply-service-provider",
     title: "ثبت‌نام خدمات‌دهنده",
-    href: "/services?apply=service",
+    href: "/?apply=service",
     iconKey: "applyServiceProvider",
     action: "apply-service-category",
     badgeLabel: "جدید",

@@ -12,7 +12,7 @@ export const PROFILE_SERVICE_MANAGE_PATH = "/profile/service/manage";
 export const PROFILE_SERVICE_COMPLETE_PATH = "/profile/service/complete";
 
 export const serviceCompletePath = () => PROFILE_SERVICE_COMPLETE_PATH;
-export const SERVICE_PROVIDERS_APPLY_PATH = `${SERVICE_PROVIDERS_HUB_PATH}?apply=1`;
+export const SERVICE_PROVIDERS_APPLY_PATH = `${SERVICE_PROVIDERS_HUB_PATH}?apply=service`;
 
 export const serviceListPath = (category: ServiceCategoryPhase0) =>
   SERVICE_CATEGORY_CONFIG[category].listHref;

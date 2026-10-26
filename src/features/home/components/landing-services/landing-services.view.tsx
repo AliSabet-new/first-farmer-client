@@ -1,27 +1,15 @@
 "use client";
 
-import { useState } from "react";
-
-import { ApplyCategorySheet } from "@/features/businesses/components/apply-category-sheet.view";
+import { useApplyDrawerQuery } from "@/features/businesses/hooks/use-apply-drawer-query";
 import { LandingSectionHeader } from "@/features/home/components/landing-section-header.view";
 import { ShortcutItem } from "@/features/home/components/landing-shortcut/components/shortcut-item";
 import { resolveLandingServiceItems } from "@/features/home/components/landing-shortcut/landing-services-items";
-
-type SheetKind = "apply" | "apply-service";
-
-const sheetForAction = (
-  action?: "apply-kind" | "apply-service-category" | "browse-service-category",
-): SheetKind | null => {
-  if (action === "apply-kind") return "apply";
-  if (action === "apply-service-category") return "apply-service";
-  return null;
-};
 
 const KNOWLEDGE_IDS = new Set(["products-map", "analytics", "articles", "videos"]);
 
 export const LandingServices = () => {
   const items = resolveLandingServiceItems().filter((item) => !KNOWLEDGE_IDS.has(item.id));
-  const [sheet, setSheet] = useState<SheetKind | null>(null);
+  const { openSupplier, openService } = useApplyDrawerQuery();
 
   return (
     <section aria-label="خدمات تجاری و میدانی کشاورزی" className="mx-auto w-full max-w-md py-2">
@@ -38,26 +26,15 @@ export const LandingServices = () => {
             priority={index === 0}
             disable={item.disable}
             onSelect={
-              item.action
-                ? () => {
-                    const next = sheetForAction(item.action);
-                    if (next) setSheet(next);
-                  }
-                : undefined
+              item.action === "apply-kind"
+                ? () => openSupplier()
+                : item.action === "apply-service-category"
+                  ? () => openService()
+                  : undefined
             }
           />
         ))}
       </div>
-      <ApplyCategorySheet
-        open={sheet === "apply"}
-        onOpenChange={(open) => setSheet(open ? "apply" : null)}
-        step="apply-kind"
-      />
-      <ApplyCategorySheet
-        open={sheet === "apply-service"}
-        onOpenChange={(open) => setSheet(open ? "apply-service" : null)}
-        step="apply-service-category"
-      />
     </section>
   );
 };

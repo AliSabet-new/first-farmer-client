@@ -15,6 +15,7 @@ import MapGL, {
 import type { FilterSpecification, GeoJSONSource } from "maplibre-gl";
 import type { Feature, FeatureCollection, Point } from "geojson";
 import {
+  BadgeCheck,
   CheckCircle2,
   ChevronLeft,
   Headset,
@@ -22,9 +23,9 @@ import {
   List,
   Loader2,
   LocateFixed,
-  Lock,
   MapPin,
   MapPinOff,
+  UserRound,
   X,
 } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -181,6 +182,7 @@ type MapMode = "browse" | "pickFarm";
 type PendingRequestTarget = {
   serviceProfileId: number;
   name: string;
+  avatarUrl?: string | null;
 };
 
 /**
@@ -451,6 +453,9 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
     return {
       serviceProfileId,
       name: markerDisplayName(marker),
+      avatarUrl: resolveStorageUrl(
+        marker.logoUrl ?? marker.coverUrl ?? marker.business?.logoUrl,
+      ),
     };
   };
 
@@ -769,6 +774,7 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
                 <ServiceRequestLockBanner
                   compact
                   providerName={pendingTarget.name}
+                  avatarUrl={pendingTarget.avatarUrl}
                 />
               ) : (
                 <p className="px-1 text-center text-[12px] font-medium leading-5 text-[#3e4a3d]">
@@ -1004,10 +1010,14 @@ const MapProviderCard = ({
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1 pe-1">
-              <Link href={profileHref} className="block">
+              <Link href={profileHref} className="flex min-w-0 items-center gap-1">
                 <h2 className="line-clamp-1 text-[15px] font-bold leading-6 text-[#111c2d]">
                   {title}
                 </h2>
+                <BadgeCheck
+                  className="size-4 shrink-0 text-primary"
+                  aria-label="تأیید شده"
+                />
               </Link>
 
               <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-[#3e4a3d]">
@@ -1078,7 +1088,20 @@ const MapProviderCard = ({
           onClick={onRequest}
           className="h-11 flex-1 gap-1.5 rounded-full bg-[#006b2c] text-[13px] font-bold hover:bg-[#00873a]"
         >
-          <Lock className="size-3.5" />
+          {avatarUrl ? (
+            <span className="relative size-5 shrink-0 overflow-hidden rounded-full ring-1 ring-white/40">
+              <Image
+                src={avatarUrl}
+                alt=""
+                fill
+                unoptimized
+                className="object-cover"
+                sizes="20px"
+              />
+            </span>
+          ) : (
+            <UserRound className="size-3.5" />
+          )}
           درخواست از این ارائه‌دهنده
         </Button>
         <Link

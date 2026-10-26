@@ -320,9 +320,8 @@ export const ServiceJobDetailPageView = ({
     (hub?.service?.categories == null ||
       !Array.isArray(hub.service.categories) ||
       hub.service.categories.includes(request.category as never));
-  const canQuote = providerQuoteEligible && (isTargeted || serviceVerified);
-  const needsVerificationToQuote =
-    providerQuoteEligible && !isTargeted && !serviceVerified;
+  const canQuote = providerQuoteEligible && serviceVerified;
+  const needsVerificationToQuote = providerQuoteEligible && !serviceVerified;
   const serviceVerifyHref = serviceCompletePath();
   const needsScheduling = isServiceCategoryPhase0(request.category)
     ? SERVICE_CATEGORY_CONFIG[request.category].needsScheduling

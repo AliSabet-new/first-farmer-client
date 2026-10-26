@@ -29,7 +29,7 @@ import {
   useServiceJobDetail,
 } from "@/features/service-providers/api/use-service-jobs.api";
 import { ServiceAvailabilityCalendar } from "@/features/service-providers/components/service-availability-calendar.view";
-import { ServiceRequestLockBanner } from "@/features/service-providers/components/service-request-lock-banner.view";
+import { ServiceRequestTargetProfile } from "@/features/service-providers/components/service-request-target-profile.view";
 import {
   compareYmd,
   isoToJalaliYmd,
@@ -412,9 +412,7 @@ export const ServiceRequestPageView = ({
           againId
             ? "جزئیات از درخواست قبلی پر شده — در صورت نیاز ویرایش کنید"
             : hasTarget
-              ? lockedProviderName
-                ? `فقط برای «${lockedProviderName}»`
-                : "ارسال به خدمات‌دهنده انتخاب‌شده"
+              ? "ارسال مستقیم به خدمات‌دهنده"
               : "پس از تأیید ادمین برای ارائه‌دهندگان منتشر می‌شود"
         }
         onBack={goBack}
@@ -427,8 +425,11 @@ export const ServiceRequestPageView = ({
             onSubmit={onSubmit}
             className="space-y-8"
           >
-            {hasTarget ? (
-              <ServiceRequestLockBanner providerName={lockedProviderName} />
+            {hasTarget && serviceProfileId != null ? (
+              <ServiceRequestTargetProfile
+                serviceProfileId={serviceProfileId}
+                fallbackName={lockedProviderName}
+              />
             ) : null}
 
             <section className="space-y-4">

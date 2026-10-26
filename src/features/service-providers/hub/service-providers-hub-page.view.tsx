@@ -1,8 +1,6 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 import { Image } from "@/components/app-image";
 import { ChevronLeft, ClipboardList, Megaphone, Sparkles } from "lucide-react";
 
@@ -12,7 +10,7 @@ import {
   MobileFixedPageHeader,
 } from "@/components/mobile-fixed-page-header.view";
 import { Button } from "@/components/ui/button";
-import { ApplyCategorySheet } from "@/features/businesses/components/apply-category-sheet.view";
+import { useApplyDrawerQuery } from "@/features/businesses/hooks/use-apply-drawer-query";
 import { SERVICE_CATEGORY_PHASE0_LIST } from "@/features/service-providers/service-category.registry";
 import {
   resolveServiceDefaultBrowseHref,
@@ -28,20 +26,11 @@ const CARD =
 
 /**
  * Browse: three on-page tiles (drone/combine → map, lab → list).
- * Apply: `?apply=1` opens the service-category sheet.
+ * Apply: `?apply=service` (nuqs) opens the global register drawer.
  */
 export const ServiceProvidersHubPageView = () => {
-  const router = useRouter();
   const goBack = useNavigateBack("/");
-  const searchParams = useSearchParams();
-  const applyFromQuery = searchParams.get("apply") === "1";
-  const [applyOpen, setApplyOpen] = useState(false);
-  const sheetOpen = applyOpen || applyFromQuery;
-
-  const clearApplyQuery = () => {
-    if (!applyFromQuery) return;
-    router.replace("/service-providers", { scroll: false });
-  };
+  const { openService } = useApplyDrawerQuery();
 
   return (
     <div
@@ -133,7 +122,7 @@ export const ServiceProvidersHubPageView = () => {
             type="button"
             variant="outline"
             className="h-12 w-full rounded-xl text-[13px] font-bold"
-            onClick={() => setApplyOpen(true)}
+            onClick={() => openService()}
           >
             <Sparkles className="size-4" />
             ثبت‌نام خدمات‌دهنده
@@ -153,15 +142,6 @@ export const ServiceProvidersHubPageView = () => {
           </Button>
         </section>
       </div>
-
-      <ApplyCategorySheet
-        open={sheetOpen}
-        onOpenChange={(open) => {
-          setApplyOpen(open);
-          if (!open) clearApplyQuery();
-        }}
-        step="apply-service-category"
-      />
 
       <MobileTabBarWithSuspense />
     </div>

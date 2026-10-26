@@ -9,6 +9,15 @@ import type { SearchListResponse } from "@/features/search/api/search-list/types
 
 const SCROLL_KEY = "searchPageScrollY";
 const QUERY_KEY = "searchPageQuery";
+/** Set when leaving search for a result so remount does not autofocus (mobile keyboard). */
+const SKIP_AUTOFOCUS_KEY = "searchPageSkipAutofocus";
+
+export const consumeSearchPageSkipAutofocus = () => {
+  if (typeof window === "undefined") return false;
+  const skip = sessionStorage.getItem(SKIP_AUTOFOCUS_KEY) === "1";
+  if (skip) sessionStorage.removeItem(SKIP_AUTOFOCUS_KEY);
+  return skip;
+};
 
 type UseSearchPageSessionOptions = {
   data?: SearchListResponse;
@@ -60,6 +69,7 @@ export const useSearchPageSession = ({ data }: UseSearchPageSessionOptions) => {
   }, [data, query]);
 
   const saveSessionBeforeNavigate = () => {
+    sessionStorage.setItem(SKIP_AUTOFOCUS_KEY, "1");
     if (!scrollContainerRef.current) return;
 
     const scrollY = scrollContainerRef.current.scrollTop;
@@ -72,6 +82,7 @@ export const useSearchPageSession = ({ data }: UseSearchPageSessionOptions) => {
   const clearSavedSession = () => {
     sessionStorage.removeItem(QUERY_KEY);
     sessionStorage.removeItem(SCROLL_KEY);
+    sessionStorage.removeItem(SKIP_AUTOFOCUS_KEY);
   };
 
   return {

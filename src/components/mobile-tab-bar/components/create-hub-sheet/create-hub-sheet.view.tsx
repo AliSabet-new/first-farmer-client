@@ -11,6 +11,7 @@ import {
 } from "@/components/mobile-tab-bar/hub-kind-options.config";
 import { isComingSoonService } from "@/features/services/services.config";
 import { useComingSoonServiceDisabled } from "@/features/services/hooks/use-coming-soon-service-disabled";
+import { useApplyDrawerQuery } from "@/features/businesses/hooks/use-apply-drawer-query";
 import { useAuthStatus } from "@/hooks/use-auth-status";
 import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 import { withReturnQuery } from "@/lib/auth-intent.utils";
@@ -42,6 +43,7 @@ export const CreateHubSheet = ({
 }: CreateHubSheetProps) => {
   const { resolveDisabled } = useComingSoonServiceDisabled();
   const authStatus = useAuthStatus();
+  const { openSupplier, openService } = useApplyDrawerQuery();
   const [step, setStep] = useState<HubStep>("grid");
 
   const handleOpenChange = useCallback(
@@ -63,6 +65,17 @@ export const CreateHubSheet = ({
 
   const onAction = (action: HubAction) => {
     if (isActionDisabled(action, resolveDisabled)) return;
+    // Register drawers are URL-tracked (`?apply=`) via ApplyDrawerHost.
+    if (action.step === "apply-kind") {
+      handleOpenChange(false);
+      openSupplier();
+      return;
+    }
+    if (action.step === "apply-service-category") {
+      handleOpenChange(false);
+      openService();
+      return;
+    }
     if (action.step) {
       setStep(action.step);
       return;

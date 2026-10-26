@@ -137,7 +137,7 @@ export const normalizeBusinessProductToCardItem = (
         )
       : null,
     priceLabel: catalog
-      ? fromPrice ?? (product.hasBuyLink ? null : "قیمت با درخواست")
+      ? fromPrice ?? null
       : null,
     priceFromValue: catalog ? priceFromValue : null,
     minOrderValue,

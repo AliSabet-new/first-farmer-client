@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
+  BadgeCheck,
   Clock3,
   Globe2,
   Instagram,
@@ -186,8 +187,11 @@ export const ServiceProviderPublicPageView = ({
   const primaryCategory: ServiceCategoryPhase0 | null =
     selectedCategory ?? categories[0] ?? null;
 
+  const isVerified = (data?.trustLevel ?? 1) >= 2;
+
   const requestHref = useMemo(() => {
     if (!data || !primaryCategory || serviceProfileId <= 0) return null;
+    if (!isVerified) return null;
     const name = data.displayName?.trim() || data.name?.trim() || null;
     const categoryConfig = SERVICE_CATEGORY_CONFIG[primaryCategory];
     if (categoryConfig.locationPolicy === "LIVE") {
@@ -200,7 +204,7 @@ export const ServiceProviderPublicPageView = ({
       targetServiceProfileId: serviceProfileId,
       providerName: name,
     });
-  }, [data, primaryCategory, serviceProfileId]);
+  }, [data, isVerified, primaryCategory, serviceProfileId]);
 
   const openRequest = () => {
     if (!requestHref) return;
@@ -361,12 +365,20 @@ export const ServiceProviderPublicPageView = ({
               </div>
 
               <div className="min-w-0 flex-1">
-                <h1
-                  ref={setTitleNode}
-                  className="truncate text-[1.05rem] font-bold tracking-tight"
-                >
-                  {displayName}
-                </h1>
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <h1
+                    ref={setTitleNode}
+                    className="truncate text-[1.05rem] font-bold tracking-tight"
+                  >
+                    {displayName}
+                  </h1>
+                  {isVerified ? (
+                    <BadgeCheck
+                      className="size-4 shrink-0 text-primary"
+                      aria-label="تأیید شده"
+                    />
+                  ) : null}
+                </div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground">
                   {location ? (
                     <span className="inline-flex items-center gap-1">
@@ -652,7 +664,7 @@ export const ServiceProviderPublicPageView = ({
             <Link href={ownerManageHref}>مدیریت</Link>
           </Button>
         </footer>
-      ) : (
+      ) : isVerified ? (
         <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-black/[0.04] bg-white/95 px-3 py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(18,53,31,0.06)] backdrop-blur-xl">
           <Button
             className="h-12 w-full rounded-2xl bg-emerald-700 text-[13px] font-extrabold shadow-[0_8px_20px_rgba(0,106,55,0.2)] hover:bg-emerald-800"
@@ -661,6 +673,12 @@ export const ServiceProviderPublicPageView = ({
           >
             ثبت درخواست
           </Button>
+        </footer>
+      ) : (
+        <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-black/[0.04] bg-white/95 px-3 py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(18,53,31,0.06)] backdrop-blur-xl">
+          <div className="rounded-2xl bg-amber-50 px-3 py-2.5 text-center text-[12px] font-semibold leading-5 text-amber-900">
+            این خدمات‌دهنده هنوز تأیید نشده و فعلاً امکان ثبت درخواست ندارد.
+          </div>
         </footer>
       )}
 

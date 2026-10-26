@@ -731,7 +731,7 @@ const OwnedProductRow = ({
     formatSupplierBasePrice(
       product.basePrice ?? product.price,
       product.priceUnit ?? product.unit,
-    ) || "قیمت با درخواست";
+    ) || "";
   const hasBasePrice = Boolean(
     formatSupplierBasePrice(
       product.basePrice ?? product.price,
