@@ -10,6 +10,7 @@ import {
   ShoppingBag,
   X,
 } from "lucide-react";
+import { FaArrowTrendUp } from "react-icons/fa6";
 import { parseAsString, parseAsStringEnum, useQueryState } from "nuqs";
 
 import { SearchResultItem } from "@/components/app-header/components/search-result-item";
@@ -242,7 +243,7 @@ export const SearchPageView = () => {
           <div className="space-y-5 px-4 py-6">
             {recent.length > 0 ? (
               <div>
-                <p className="mb-2.5 text-[11px] font-semibold text-muted-foreground">
+                <p className="mb-3 text-[13px] font-bold tracking-tight text-foreground">
                   جستجوهای اخیر
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -275,8 +276,11 @@ export const SearchPageView = () => {
 
             {popularTerms.length > 0 ? (
               <div>
-                <p className="mb-2.5 text-[11px] font-semibold text-muted-foreground">
-                  {suggestions?.title ?? "جستجوهای پرطرفدار"}
+                <p className="mb-3 text-[13px] font-bold tracking-tight text-foreground">
+                  {(suggestions?.title ?? "جستجوهای پرطرفدار").replace(
+                    /[:：]\s*$/u,
+                    "",
+                  )}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {popularTerms.map((term) => (
@@ -284,9 +288,10 @@ export const SearchPageView = () => {
                       key={term}
                       type="button"
                       onClick={() => runSearch("all", term)}
-                      className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-foreground/80 transition hover:bg-muted/80"
+                      className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border/70 bg-background px-2.5 py-1 text-xs font-medium text-foreground/85 transition hover:border-primary/35 hover:text-primary"
                     >
-                      {term}
+                      <FaArrowTrendUp className="size-3 shrink-0 text-muted-foreground/65" />
+                      <span className="truncate">{term}</span>
                     </button>
                   ))}
                 </div>

@@ -19,9 +19,9 @@ import { cn } from "@/lib/utils";
 import type { LandingShortcutIconKey } from "@/features/home/components/landing-shortcut/types";
 
 const ICONS: Record<LandingShortcutIconKey, string> = {
-  product: "/icons/products.webp",
-  ads: "/icons/ads.webp",
-  price: "/icons/prices.webp",
+  product: "/icons/products-nobg.webp",
+  ads: "/icons/ads-nobg.webp",
+  price: "/icons/price-nobg.webp",
   news: "/icons/news.png",
   magazine: "/icons/magazine.png",
   videos: "/icons/videos.webp",
@@ -57,6 +57,13 @@ const PADDED_LINE_ICON_KEYS = new Set<LandingShortcutIconKey>([
   "equipmentSuppliers",
 ]);
 
+/** Transparent PNGs for the landing top stories (products / ads / prices). */
+const NOBG_ICON_KEYS = new Set<LandingShortcutIconKey>([
+  "product",
+  "ads",
+  "price",
+]);
+
 type ShortcutIconProps = {
   iconKey: LandingShortcutIconKey;
   alt: string;
@@ -76,21 +83,24 @@ export const ShortcutIcon = ({
 }: ShortcutIconProps) => {
   const src = ICONS[iconKey] ?? ICONS.product;
   const isPaddedLineIcon = PADDED_LINE_ICON_KEYS.has(iconKey);
+  const isNobgIcon = NOBG_ICON_KEYS.has(iconKey);
 
   return (
     <Image
       src={src}
       alt={alt}
       fill
-      sizes="56px"
+      sizes="72px"
       aboveFold={priority}
       priority={priority}
-      unoptimized={unoptimized}
+      unoptimized={unoptimized || isNobgIcon}
       className={cn(
         "transition duration-200",
         isPaddedLineIcon
           ? "object-contain scale-[1.25] group-hover:scale-[1.3]"
-          : "object-cover group-hover:scale-[1.03]",
+          : isNobgIcon
+            ? "object-cover"
+            : "object-cover group-hover:scale-[1.03]",
         className,
       )}
     />

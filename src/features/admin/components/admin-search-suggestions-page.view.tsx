@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EyeOff, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -67,16 +67,28 @@ export const AdminSearchSuggestionsPage = () => {
 
   const value = listQuery.data?.value;
   const trending = listQuery.data?.trending ?? [];
+  const settingsSourceKey = value
+    ? [
+        value.title,
+        value.maxDisplay,
+        value.trendingDays,
+        value.includeTrending ? "1" : "0",
+      ].join("|")
+    : null;
+  const [hydratedSettingsKey, setHydratedSettingsKey] = useState<string | null>(
+    null,
+  );
 
-  useEffect(() => {
-    if (!value) return;
+  // Reset draft when server settings change (avoid syncing via useEffect).
+  if (settingsSourceKey && settingsSourceKey !== hydratedSettingsKey) {
+    setHydratedSettingsKey(settingsSourceKey);
     setSettingsDraft({
-      title: value.title,
-      maxDisplay: String(value.maxDisplay),
-      trendingDays: String(value.trendingDays),
-      includeTrending: value.includeTrending,
+      title: value!.title,
+      maxDisplay: String(value!.maxDisplay),
+      trendingDays: String(value!.trendingDays),
+      includeTrending: value!.includeTrending,
     });
-  }, [value]);
+  }
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: QUERY_KEY });
@@ -180,7 +192,7 @@ export const AdminSearchSuggestionsPage = () => {
   const saveSettings = () => {
     if (!settingsDraft) return;
     settingsMutation.mutate({
-      title: settingsDraft.title.trim() || "جستجوهای پرطرفدار :",
+      title: settingsDraft.title.trim() || "جستجوهای پرطرفدار",
       maxDisplay: Math.min(20, Math.max(1, Number(settingsDraft.maxDisplay) || 6)),
       trendingDays: Math.min(90, Math.max(1, Number(settingsDraft.trendingDays) || 30)),
       includeTrending: settingsDraft.includeTrending,
@@ -243,7 +255,7 @@ export const AdminSearchSuggestionsPage = () => {
                     prev ? { ...prev, title: event.target.value } : prev,
                   )
                 }
-                placeholder="جستجوهای پرطرفدار :"
+                placeholder="جستجوهای پرطرفدار"
               />
             </div>
 
@@ -448,7 +460,7 @@ export const AdminSearchSuggestionsPage = () => {
               <ul className="space-y-2">
                 {value.items.map((item) => (
                   <ManualSuggestionRow
-                    key={item.id}
+                    key={`${item.id}:${item.term}:${item.sortOrder}`}
                     item={item}
                     disabled={
                       updateMutation.isPending || removeMutation.isPending
@@ -483,13 +495,9 @@ const ManualSuggestionRow = ({
   onSave,
   onRemove,
 }: ManualSuggestionRowProps) => {
+  // Local edit state is reset by remounting when server item fields change (see key).
   const [term, setTerm] = useState(item.term);
   const [sortOrder, setSortOrder] = useState(String(item.sortOrder));
-
-  useEffect(() => {
-    setTerm(item.term);
-    setSortOrder(String(item.sortOrder));
-  }, [item]);
 
   const dirty =
     term.trim() !== item.term || Number(sortOrder) !== item.sortOrder;

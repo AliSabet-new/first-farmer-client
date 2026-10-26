@@ -17,8 +17,12 @@ export const useSearchSuggestions = () => {
   return useQuery({
     queryKey: ["search", "suggestions"],
     queryFn: async () => {
-      const response = await api.get<SearchSuggestionsApiResponse>("/search/suggestions");
-      return response.data ?? { title: "جستجوهای پرطرفدار :", terms: [] as string[] };
+      const response = await api.get<SearchSuggestionsApiResponse>(
+        "/search/suggestions",
+      );
+      return (
+        response.data ?? { title: "جستجوهای پرطرفدار", terms: [] as string[] }
+      );
     },
     staleTime: 60_000,
   });

@@ -30,7 +30,12 @@ export const PromotionStyleBadgePicker = ({
   }
 
   return (
-    <div className={cn("grid gap-2", className)}>
+    <div
+      className={cn(
+        "grid max-h-52 grid-cols-3 gap-2 overflow-y-auto overscroll-contain pe-0.5",
+        className,
+      )}
+    >
       {options.map((option) => {
         const active = value === option.value;
         const Icon = option.icon;
@@ -40,29 +45,31 @@ export const PromotionStyleBadgePicker = ({
             type="button"
             disabled={disabled}
             onClick={() => onChange(option.value)}
+            aria-pressed={active}
+            title={option.label}
             className={cn(
-              "flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-right transition",
+              "flex min-w-0 flex-col items-center gap-1.5 rounded-xl border px-1.5 py-2.5 text-center transition",
               active
-                ? "border-primary bg-primary/5 ring-1 ring-primary/15"
-                : "border-border hover:border-primary/25",
+                ? "border-primary bg-primary/5 ring-1 ring-primary/20"
+                : "border-border bg-background hover:border-primary/30",
               disabled && "cursor-not-allowed opacity-60",
             )}
           >
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold",
+                "flex size-9 shrink-0 items-center justify-center rounded-full shadow-sm",
                 option.className,
               )}
             >
-              <Icon size={12} className={cn(option.value === "FEATURED" && "fill-current")} />
+              <Icon
+                size={16}
+                className={cn(option.value === "FEATURED" && "fill-current")}
+                aria-hidden
+              />
+            </span>
+            <span className="line-clamp-2 w-full text-[10px] font-semibold leading-tight text-foreground">
               {option.label}
             </span>
-            <span
-              className={cn(
-                "size-4 rounded-full border",
-                active ? "border-primary bg-primary" : "border-muted-foreground/30",
-              )}
-            />
           </button>
         );
       })}

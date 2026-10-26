@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 
 import { useLandingShortcuts } from "@/features/home/components/landing-shortcut/hooks/use-landing-shortcuts";
 import { useTodayProductCount } from "@/features/home/components/landing-stories/api/use-today-product-count";
@@ -76,7 +80,11 @@ export const LandingStories = ({ embedded = false }: LandingStoriesProps) => {
     );
   }
 
-  if (storyItems.length === 0 && videoStories.length === 0 && !videoStoriesQuery.isLoading) {
+  if (
+    storyItems.length === 0 &&
+    videoStories.length === 0 &&
+    !videoStoriesQuery.isLoading
+  ) {
     return null;
   }
 
@@ -112,7 +120,9 @@ export const LandingStories = ({ embedded = false }: LandingStoriesProps) => {
               <StoryItem
                 key={item.id}
                 item={item}
-                todayProductCount={isProductStory ? todayProductCount : undefined}
+                todayProductCount={
+                  isProductStory ? todayProductCount : undefined
+                }
               />
             );
           })}

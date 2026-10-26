@@ -1,7 +1,7 @@
 "use client";
 
 import { ListingImage } from "@/components/app-image";
-import { ChevronLeft, MapPin } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 
 import { Link } from "@/components/link";
 import { cn } from "@/lib/utils";
@@ -27,30 +27,32 @@ export const MyListingCard = ({ item, href }: MyListingCardProps) => {
   return (
     <Link
       href={href}
-      className="flex min-w-0 items-start gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition hover:border-primary/20 hover:bg-muted/20 active:scale-[0.99]"
+      className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-card p-2.5 transition hover:border-primary/20 hover:bg-muted/20 active:scale-[0.99]"
     >
-      <div className="relative size-[88px] shrink-0 overflow-hidden rounded-xl bg-muted">
+      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
         <ListingImage
           kind={kind}
           src={item.coverImageUrl}
           alt={item.title}
           fill
           className="object-cover"
-          sizes="88px"
+          sizes="64px"
         />
       </div>
 
-      <div className="min-w-0 flex-1 space-y-2">
+      <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="line-clamp-2 text-sm font-bold leading-6 text-foreground">{item.title}</h3>
-          <ChevronLeft className="mt-1 size-4 shrink-0 text-muted-foreground/60" />
+          <h3 className="line-clamp-1 text-sm font-semibold leading-5 text-foreground">
+            {item.title}
+          </h3>
+          <ChevronLeft className="mt-0.5 size-4 shrink-0 text-muted-foreground/50" />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1">
           {item.isExpired ? (
             <span
               className={cn(
-                "rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1",
+                "rounded-full px-1.5 py-px text-[10px] font-semibold ring-1",
                 statusToneClass.danger,
               )}
             >
@@ -60,7 +62,7 @@ export const MyListingCard = ({ item, href }: MyListingCardProps) => {
             <>
               <span
                 className={cn(
-                  "rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1",
+                  "rounded-full px-1.5 py-px text-[10px] font-semibold ring-1",
                   statusToneClass[item.approvalTone],
                 )}
               >
@@ -68,7 +70,7 @@ export const MyListingCard = ({ item, href }: MyListingCardProps) => {
               </span>
               <span
                 className={cn(
-                  "rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1",
+                  "rounded-full px-1.5 py-px text-[10px] font-semibold ring-1",
                   statusToneClass[item.activeTone],
                 )}
               >
@@ -76,38 +78,20 @@ export const MyListingCard = ({ item, href }: MyListingCardProps) => {
               </span>
             </>
           )}
-          {item.categoryName ? (
-            <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-              {item.categoryName}
-            </span>
-          ) : null}
         </div>
 
         {item.approvalStatus === "REJECTED" && item.approvalRejectReason?.trim() ? (
-          <p className="line-clamp-2 text-[11px] leading-5 text-red-700">
+          <p className="line-clamp-1 text-[10px] leading-4 text-red-700">
             دلیل رد: {item.approvalRejectReason.trim()}
           </p>
         ) : null}
 
-        {item.locationLabel ? (
-          <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            <MapPin className="size-3.5 shrink-0" />
-            <span className="truncate">{item.locationLabel}</span>
-          </p>
-        ) : null}
-
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-          <span className="font-bold text-primary">{item.priceLabel}</span>
-          {item.weightLabel ? (
-            <>
-              <span className="text-muted-foreground/50">•</span>
-              <span className="text-muted-foreground">{item.weightLabel}</span>
-            </>
-          ) : null}
+        <div className="flex items-center gap-1.5 text-[11px]">
+          <span className="truncate font-semibold text-primary">{item.priceLabel}</span>
           {dateLabel ? (
             <>
-              <span className="text-muted-foreground/50">•</span>
-              <span className="text-muted-foreground">{dateLabel}</span>
+              <span className="text-muted-foreground/40">·</span>
+              <span className="shrink-0 text-muted-foreground">{dateLabel}</span>
             </>
           ) : null}
         </div>

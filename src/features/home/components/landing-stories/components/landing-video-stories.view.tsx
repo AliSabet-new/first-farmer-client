@@ -241,12 +241,12 @@ export const LandingVideoStories = ({ items }: LandingVideoStoriesProps) => {
               key={item.id}
               type="button"
               onClick={() => openStory(index)}
-              className="group flex w-19 shrink-0 flex-col items-center gap-1.5"
+              className="group flex w-18 shrink-0 flex-col items-center gap-1.5"
             >
               <span className="relative pt-3.5">
                 <span
                   className={cn(
-                    "block size-20 rounded-full p-[3px] transition duration-200 group-active:scale-[0.97]",
+                    "block size-18 rounded-full p-[3px] transition duration-200 group-active:scale-[0.97]",
                     watched
                       ? "bg-zinc-300"
                       : "bg-[conic-gradient(from_200deg,#6ee7b7,#10b981_38%,#fbbf24_68%,#34d399)]",

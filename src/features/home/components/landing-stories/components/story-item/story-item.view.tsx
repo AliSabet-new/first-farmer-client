@@ -12,42 +12,39 @@ import type {
 
 type StoryBadgeConfig = {
   badgeSrc?: string;
-  ringClass: string;
   pillClass: string;
   dotClass: string;
   subtitle: string;
+  /** Stroke-only ring around the icon (no fill). */
+  ringBorderClass: string;
   /** Badge image already includes its label (ads / prices). */
   hasBuiltInLabel?: boolean;
-  bgClass: string;
 };
 
 const STORY_BADGES: Partial<Record<LandingShortcutIconKey, StoryBadgeConfig>> =
   {
     product: {
       badgeSrc: "/icons/products-badge.webp",
-      ringClass: "border-emerald-500",
       pillClass: "bg-emerald-50 text-emerald-700",
       dotClass: "bg-emerald-500",
       subtitle: "هزاران محصول",
-      bgClass: "bg-[#70bc4f]",
+      ringBorderClass: "border-[#70bc4f]",
     },
     ads: {
       badgeSrc: "/icons/ads-badge.webp",
-      ringClass: "border-emerald-500",
       pillClass: "bg-orange-50 text-orange-700",
       dotClass: "bg-orange-500",
       subtitle: "۱۲٬۰۰۰+ آگهی",
       hasBuiltInLabel: true,
-      bgClass: "bg-[#70bc4f]",
+      ringBorderClass: "border-[#70bc4f]",
     },
     price: {
       badgeSrc: undefined,
-      ringClass: "border-sky-500",
       pillClass: "bg-sky-50 text-sky-700",
       dotClass: "bg-sky-500",
       subtitle: "نرخ‌های روز",
       hasBuiltInLabel: true,
-      bgClass: "bg-[#42a3ea]",
+      ringBorderClass: "border-[#42a3ea]",
     },
   };
 
@@ -95,33 +92,37 @@ export const StoryItem = ({ item, todayProductCount }: StoryItemProps) => {
   return (
     <Link
       href={item.href}
-      className="group flex w-19 shrink-0 flex-col items-center gap-1.5 transition-transform duration-200 active:scale-[0.97]"
+      className="group flex w-18 shrink-0 flex-col items-center gap-1.5 transition-transform duration-200 active:scale-[0.97]"
     >
       <span className="relative pt-3.5">
-        <span
-          className={cn(
-            "block rounded-full border-[2.5px] bg-background p-1.5 transition duration-200 group-hover:scale-[1.03] border-white shadow-sm",
-            badge.bgClass,
-          )}
-        >
-          <span className="relative block size-16 overflow-hidden   rounded-full ">
-            <ShortcutIcon iconKey={item.iconKey} alt={item.title} priority />
+        {/* Story-sized frame: stroke ring only — image can overflow it */}
+        <span className="relative block size-18 transition duration-200 group-hover:-translate-y-0.5 group-active:translate-y-0">
+          <span
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute inset-0 z-0 rounded-full border-[3px] bg-transparent",
+              "shadow-[0_2px_0_0_rgba(0,0,0,0.12),0_6px_12px_-4px_rgba(0,0,0,0.22)]",
+              badge.ringBorderClass,
+            )}
+          />
+          <span className="absolute -inset-1 z-10">
+            <ShortcutIcon
+              iconKey={item.iconKey}
+              alt={item.title}
+              priority
+              className="inset-0! size-full! object-contain! p-0! drop-shadow-[0_3px_2px_rgba(0,0,0,0.2),0_8px_14px_rgba(0,0,0,0.28)] group-hover:drop-shadow-[0_4px_3px_rgba(0,0,0,0.18),0_12px_18px_rgba(0,0,0,0.3)]"
+            />
           </span>
         </span>
 
-        {/* Badge overlapping the top of the circle */}
-        <span
-          className={cn(
-            "pointer-events-none absolute w-[2.65rem] -right-7 top-2 z-10 -translate-x-1/2",
-          )}
-        >
-          {badge.badgeSrc && (
+        {badge.badgeSrc ? (
+          <span className="pointer-events-none absolute top-1 right-0 z-20 w-[2.15rem]">
             <span className="relative block">
               <Image
                 src={badge.badgeSrc}
                 alt=""
-                width={44}
-                height={44}
+                width={34}
+                height={34}
                 className="h-auto w-full object-contain drop-shadow-[0_0_1.5px_#fff,0_1px_5px_rgba(255,255,255,0.95)]"
                 priority
               />
@@ -131,35 +132,26 @@ export const StoryItem = ({ item, todayProductCount }: StoryItemProps) => {
                     className={cn(
                       "font-extrabold tabular-nums drop-shadow-sm",
                       productCountLabel.length > 3
-                        ? "text-[8px]"
-                        : "text-[9px]",
+                        ? "text-[6.5px]"
+                        : "text-[7.5px]",
                     )}
                   >
                     {productCountLabel}
                   </span>
-                  <span className="mt-px text-[7px] font-bold drop-shadow-sm">
+                  <span className="mt-px text-[5.5px] font-bold drop-shadow-sm">
                     امروز
                   </span>
                 </span>
               ) : null}
             </span>
-          )}
-        </span>
+          </span>
+        ) : null}
       </span>
 
       <span className="flex w-full flex-col items-center gap-1">
         <span className="line-clamp-1 w-full text-center text-[11px] font-bold leading-tight text-foreground transition-colors group-hover:text-primary">
           {item.title}
         </span>
-        {/* <span
-          className={cn(
-            "inline-flex max-w-full items-center gap-1 rounded-full px-1.5 py-0.5 text-[8px] font-semibold leading-none",
-            badge.pillClass,
-          )}
-        >
-          <span className={cn("size-1 shrink-0 rounded-full", badge.dotClass)} aria-hidden />
-          <span className="truncate">{badge.subtitle}</span>
-        </span> */}
       </span>
     </Link>
   );

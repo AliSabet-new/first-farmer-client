@@ -192,8 +192,16 @@ export const LandingHotSearchesShimmer = () => (
             delayMs={index * 80}
           />
           <div className="space-y-1.5 px-2 py-2">
-            <LandingPulse className="h-2.5 w-[85%]" rounded="md" delayMs={index * 80 + 30} />
-            <LandingPulse className="h-2 w-[50%]" rounded="md" delayMs={index * 80 + 50} />
+            <LandingPulse
+              className="h-2.5 w-[85%]"
+              rounded="md"
+              delayMs={index * 80 + 30}
+            />
+            <LandingPulse
+              className="h-2 w-[50%]"
+              rounded="md"
+              delayMs={index * 80 + 50}
+            />
           </div>
         </div>
       ))}
@@ -264,17 +272,41 @@ export const LandingNewestSuppliersShimmer = () => (
           className="w-[88%] shrink-0 rounded-[1.35rem] border border-border/70 bg-white p-3"
         >
           <div className="flex items-center gap-2">
-            <LandingPulse rounded="xl" className="size-12" delayMs={index * 80} />
+            <LandingPulse
+              rounded="xl"
+              className="size-12"
+              delayMs={index * 80}
+            />
             <div className="min-w-0 flex-1 space-y-1.5">
-              <LandingPulse className="h-3 w-28" rounded="full" delayMs={index * 80 + 30} />
-              <LandingPulse className="h-2.5 w-16" rounded="full" delayMs={index * 80 + 50} />
+              <LandingPulse
+                className="h-3 w-28"
+                rounded="full"
+                delayMs={index * 80 + 30}
+              />
+              <LandingPulse
+                className="h-2.5 w-16"
+                rounded="full"
+                delayMs={index * 80 + 50}
+              />
             </div>
           </div>
           <div className="mt-3 flex items-center gap-2.5 rounded-2xl bg-emerald-50/50 p-1.5">
-            <LandingPulse className="h-[6.75rem] w-16 shrink-0" rounded="xl" delayMs={index * 80 + 40} />
+            <LandingPulse
+              className="h-[6.75rem] w-16 shrink-0"
+              rounded="xl"
+              delayMs={index * 80 + 40}
+            />
             <div className="min-w-0 flex-1 space-y-1.5">
-              <LandingPulse className="h-3 w-24" rounded="full" delayMs={index * 80 + 60} />
-              <LandingPulse className="h-3 w-16" rounded="full" delayMs={index * 80 + 80} />
+              <LandingPulse
+                className="h-3 w-24"
+                rounded="full"
+                delayMs={index * 80 + 60}
+              />
+              <LandingPulse
+                className="h-3 w-16"
+                rounded="full"
+                delayMs={index * 80 + 80}
+              />
             </div>
           </div>
         </div>
