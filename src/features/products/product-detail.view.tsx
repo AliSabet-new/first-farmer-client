@@ -2,10 +2,8 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Phone } from "lucide-react";
+import { useEffect } from "react";
 
-import { BottomNavigationPlus } from "@/components/bottom-navigation-plus";
 import { ListingDetailSimilarSection } from "@/features/listing-detail/components/listing-detail-similar-section.view";
 import { ListingOwnerCard } from "@/features/follows/components/listing-owner-card.view";
 import { useProductDetail } from "@/features/products/api/use-product-detail.api";
@@ -40,7 +38,6 @@ type ProductDetailViewProps = {
 
 export const ProductDetailView = ({ productId }: ProductDetailViewProps) => {
   const { product, isLoading, isError } = useProductDetail(productId);
-  const [contactDrawerOpen, setContactDrawerOpen] = useState(false);
   const setFloatNavVisible = useFloatNav((state) => state.setIsVisible);
   const detailPath = `/products/${productId}`;
 
@@ -79,7 +76,7 @@ export const ProductDetailView = ({ productId }: ProductDetailViewProps) => {
   const hasMapCoords = product.latitude !== null && product.longitude !== null;
 
   return (
-    <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-28 select-none">
+    <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-36 select-none">
       <ProductDetailHeader
         title={product.title}
         save={{
@@ -108,13 +105,13 @@ export const ProductDetailView = ({ productId }: ProductDetailViewProps) => {
       <ProductDetailUserLinks onReport={report.open} />
       <ProductDetailReviews productId={product.id} />
       <ListingDetailSimilarSection listingId={product.id} showAds={false} />
-      <ProductDetailContactBar
-        product={product}
-        contextType="OWNER_PRODUCT"
-        drawerOpen={contactDrawerOpen}
-        onDrawerOpenChange={setContactDrawerOpen}
-        detailPath={detailPath}
-      />
+      {!report.isOpen ? (
+        <ProductDetailContactBar
+          product={product}
+          contextType="OWNER_PRODUCT"
+          detailPath={detailPath}
+        />
+      ) : null}
       <ListingReportDrawer
         open={report.isOpen}
         onOpenChange={report.onOpenChange}
@@ -124,15 +121,6 @@ export const ProductDetailView = ({ productId }: ProductDetailViewProps) => {
         isPending={report.isPending}
         onSubmit={() => void report.submit()}
       />
-
-      {!report.isOpen ? (
-        <BottomNavigationPlus
-          type="land"
-          details={Boolean(product.phone || product.sellerUserId)}
-          onPlusClick={() => setContactDrawerOpen(true)}
-          plusIcon={<Phone className="h-7 w-7 text-[#f9d600]" />}
-        />
-      ) : null}
     </div>
   );
 };

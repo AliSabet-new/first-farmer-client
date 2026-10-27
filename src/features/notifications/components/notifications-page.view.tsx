@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bell,
@@ -44,6 +45,15 @@ export const NotificationsPageView = () => {
   const markAll = useMarkAllNotificationsRead();
   const deleteOne = useDeleteNotification();
   const bulkDelete = useBulkDeleteNotifications();
+  const didMarkAllOnOpen = useRef(false);
+
+  // Opening the inbox marks every notification as read once per visit.
+  useEffect(() => {
+    if (didMarkAllOnOpen.current) return;
+    didMarkAllOnOpen.current = true;
+    markAll.mutate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once on mount
+  }, []);
 
   const hasUnread = items.some((item) => item.status === "UNREAD");
   const hasRead = items.some((item) => item.status === "READ");

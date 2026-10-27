@@ -2,10 +2,8 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Phone } from "lucide-react";
+import { useEffect } from "react";
 
-import { BottomNavigationPlus } from "@/components/bottom-navigation-plus";
 import { ListingOwnerCard } from "@/features/follows/components/listing-owner-card.view";
 import { NO_ADS_IMAGE } from "@/features/ads/api/listing-media.utils";
 import { useAdDetail } from "@/features/ads/api/use-ad-detail.api";
@@ -39,7 +37,6 @@ type AdDetailViewProps = {
 
 export const AdDetailView = ({ adId }: AdDetailViewProps) => {
   const { ad, isLoading, isError } = useAdDetail(adId);
-  const [contactDrawerOpen, setContactDrawerOpen] = useState(false);
   const setFloatNavVisible = useFloatNav((state) => state.setIsVisible);
   const detailPath = `/ads/${adId}`;
 
@@ -76,7 +73,7 @@ export const AdDetailView = ({ adId }: AdDetailViewProps) => {
   const hasMapCoords = ad.latitude !== null && ad.longitude !== null;
 
   return (
-    <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-28 select-none">
+    <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-36 select-none">
       <ProductDetailHeader
         title={ad.title}
         save={{
@@ -107,14 +104,13 @@ export const AdDetailView = ({ adId }: AdDetailViewProps) => {
         detailPath={detailPath}
       />
       <ListingDetailSimilarSection listingId={ad.id} showProducts={false} />
-      <ProductDetailContactBar
-        product={ad}
-        contextType="CLASSIFIED"
-        drawerOpen={contactDrawerOpen}
-        onDrawerOpenChange={setContactDrawerOpen}
-        detailPath={detailPath}
-        sellerLabel="آگهی‌دهنده"
-      />
+      {!report.isOpen ? (
+        <ProductDetailContactBar
+          product={ad}
+          contextType="CLASSIFIED"
+          detailPath={detailPath}
+        />
+      ) : null}
       <ListingReportDrawer
         open={report.isOpen}
         onOpenChange={report.onOpenChange}
@@ -124,15 +120,6 @@ export const AdDetailView = ({ adId }: AdDetailViewProps) => {
         isPending={report.isPending}
         onSubmit={() => void report.submit()}
       />
-
-      {!report.isOpen ? (
-        <BottomNavigationPlus
-          type="ads"
-          details={Boolean(ad.phone || ad.sellerUserId)}
-          onPlusClick={() => setContactDrawerOpen(true)}
-          plusIcon={<Phone className="h-7 w-7 text-[#f9d600]" />}
-        />
-      ) : null}
     </div>
   );
 };

@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronRight, Heart, Share2 } from "lucide-react";
+import { ChevronRight, Heart, Share2, User } from "lucide-react";
 
 import { useNavigateBack } from "@/hooks/use-navigate-back";
+import { navigateToProtectedRoute } from "@/lib/auth-navigation";
 import { toast } from "sonner";
 
 import { useSavedItem } from "@/features/saved-items/api/use-saved-item.api";
@@ -72,6 +73,15 @@ export const ProductDetailHeader = ({ title, onShare, save }: ProductDetailHeade
     <header className="fixed inset-x-0 top-0 z-50 mx-auto w-full max-w-md bg-white p-2 shadow-sm">
       <div className="flex flex-row-reverse items-center justify-between">
         <div className="flex flex-row-reverse items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigateToProtectedRoute("/profile")}
+            className="flex size-8 items-center justify-center rounded-full bg-primary text-white"
+            aria-label="پروفایل"
+          >
+            <User className="size-4" />
+          </button>
+
           {save ? (
             <ListingDetailSaveButton
               entityType={save.entityType}

@@ -76,7 +76,46 @@ export const useMarkAllNotificationsRead = () => {
 
   return useMutation({
     mutationFn: () => api.patch("/notifications/read-all"),
-    onSuccess: () => {
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["notifications"] });
+
+      const previousList = queryClient.getQueryData(["notifications", "list"]);
+      const previousUnread = queryClient.getQueryData(["notifications", "unread-count"]);
+
+      queryClient.setQueryData(["notifications", "unread-count"], 0);
+      queryClient.setQueriesData(
+        { queryKey: ["notifications", "list"] },
+        (old: unknown) => {
+          if (!old || typeof old !== "object" || !("pages" in old)) return old;
+          const data = old as {
+            pages: Array<{ items: Array<{ status: string; readAt: string | null }> }>;
+            pageParams: unknown;
+          };
+          return {
+            ...data,
+            pages: data.pages.map((page) => ({
+              ...page,
+              items: page.items.map((item) =>
+                item.status === "UNREAD"
+                  ? { ...item, status: "READ", readAt: item.readAt ?? new Date().toISOString() }
+                  : item,
+              ),
+            })),
+          };
+        },
+      );
+
+      return { previousList, previousUnread };
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.previousList !== undefined) {
+        queryClient.setQueryData(["notifications", "list"], context.previousList);
+      }
+      if (context?.previousUnread !== undefined) {
+        queryClient.setQueryData(["notifications", "unread-count"], context.previousUnread);
+      }
+    },
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["notifications"] });
       void queryClient.invalidateQueries({ queryKey: ["profile", "badges"] });
     },
