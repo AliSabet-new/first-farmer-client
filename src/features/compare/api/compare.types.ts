@@ -180,18 +180,34 @@ export type CompareResolve = {
   primaryTrackedItemId?: number;
 };
 
+export type MarketplaceIntent = "inputs" | "equipment" | "general";
+
+export type MarketplacePrimaryGroup =
+  | "inputsSuppliers"
+  | "equipmentSuppliers"
+  | "products"
+  | "ads"
+  | "productSuppliers";
+
 export type CompareMarketplacePulse = {
   query: string;
   mode: "marketplace";
+  intent: MarketplaceIntent;
   headline: string;
+  badge: string;
+  subtitle: string;
+  primaryGroup: MarketplacePrimaryGroup;
+  primaryCta: { label: string; href: string };
   summary: {
     avgPrice: number | null;
+    avgReliable: boolean;
     pricedCount: number;
     productCount: number;
     adCount: number;
     inputsCount: number;
     equipmentCount: number;
     productSupplierCount: number;
+    sparseHint?: string | null;
   };
   recommendations: CompareRecommendation[];
   warnings: CompareWarning[];

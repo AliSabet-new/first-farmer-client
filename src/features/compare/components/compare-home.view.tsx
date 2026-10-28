@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDownRight, ArrowUpRight, Search, Trash2 } from "lucide-react";
 import { FaChartPie } from "react-icons/fa6";
+import { FreeMode } from "swiper/modules";
+import { Swiper, SwiperSlide } from "swiper/react";
 import { toast } from "sonner";
 
 import { Link } from "@/components/link";
@@ -26,6 +28,8 @@ import {
   type RecentCommodity,
 } from "@/features/compare/compare.storage";
 
+import "swiper/css";
+import "swiper/css/free-mode";
 import "@/features/compare/compare-ui.css";
 
 export const CompareHomeView = () => {
@@ -141,7 +145,7 @@ export const CompareHomeView = () => {
                   onClick={submitSearch}
                   className="w-full px-3.5 py-3.5 text-right text-xs text-muted-foreground active:bg-[#eef3ec]"
                 >
-                  در میدان نیست — نبض بازار را باز کن
+                  در میدان نیست — راهنمای بازار
                 </button>
               ) : (
                 <>
@@ -217,18 +221,33 @@ export const CompareHomeView = () => {
             <div className="mb-2.5 flex items-baseline justify-between gap-2">
               <h2 className="compare-display text-[15px] font-bold text-foreground">پرطرفدار</h2>
             </div>
-            <div className="flex gap-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {hotTerms.map((term) => (
-                <button
-                  key={term}
-                  type="button"
-                  disabled={resolving}
-                  onClick={() => void routeByResolve(term)}
-                  className="shrink-0 rounded-full bg-white px-3.5 py-2 text-xs font-medium text-[#0f5c32] shadow-sm ring-1 ring-[#146b3a]/10 transition active:scale-[0.97] disabled:opacity-60"
-                >
-                  {term}
-                </button>
-              ))}
+            <div className="-mx-4 overflow-x-clip px-4">
+              <Swiper
+                modules={[FreeMode]}
+                dir="rtl"
+                grabCursor
+                freeMode={{ enabled: true, momentumRatio: 0.55 }}
+                spaceBetween={8}
+                slidesPerView="auto"
+                threshold={4}
+                touchAngle={40}
+                preventClicks
+                preventClicksPropagation
+                className="overflow-visible! [&_.swiper-slide]:w-auto!"
+              >
+                {hotTerms.map((term) => (
+                  <SwiperSlide key={term} className="w-auto!">
+                    <button
+                      type="button"
+                      disabled={resolving}
+                      onClick={() => void routeByResolve(term)}
+                      className="shrink-0 rounded-full bg-white px-3.5 py-2 text-xs font-medium text-[#0f5c32] shadow-sm ring-1 ring-[#146b3a]/10 transition active:scale-[0.97] disabled:opacity-60"
+                    >
+                      {term}
+                    </button>
+                  </SwiperSlide>
+                ))}
+              </Swiper>
             </div>
           </section>
         ) : null}

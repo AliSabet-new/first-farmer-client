@@ -17,18 +17,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/format-currency";
 import { useCompareMarketplace } from "@/features/compare/api/use-compare.api";
-import type { CompareOfferSummary } from "@/features/compare/api/compare.types";
+import type {
+  CompareOfferSummary,
+  MarketplacePrimaryGroup,
+} from "@/features/compare/api/compare.types";
 import { CompareThumb } from "@/features/compare/components/compare-thumb.view";
 import { trackCompareEvent } from "@/features/compare/compare.analytics";
 
 import "@/features/compare/compare-ui.css";
-
-type ExploreGroupKey =
-  | "products"
-  | "ads"
-  | "inputsSuppliers"
-  | "equipmentSuppliers"
-  | "productSuppliers";
 
 function OfferRow({ offer, index }: { offer: CompareOfferSummary; index: number }) {
   return (
@@ -74,24 +70,33 @@ export const CompareExploreView = () => {
   const searchParams = useSearchParams();
   const q = (searchParams.get("q") ?? "").trim();
   const { data, isLoading, isError } = useCompareMarketplace(q);
-  const [group, setGroup] = useState<ExploreGroupKey>("products");
+  const [group, setGroup] = useState<MarketplacePrimaryGroup>("products");
 
   useEffect(() => {
     if (q) trackCompareEvent("marketplace_pulse_opened", { q });
   }, [q]);
 
+  useEffect(() => {
+    if (data?.primaryGroup) setGroup(data.primaryGroup);
+  }, [data?.primaryGroup, data?.query]);
+
   const groupTabs = useMemo(() => {
-    if (!data) return [] as Array<{ key: ExploreGroupKey; label: string; count: number }>;
+    if (!data) return [] as Array<{ key: MarketplacePrimaryGroup; label: string; count: number }>;
     const g = data.groups;
-    return (
-      [
-        { key: "products" as const, label: "محصولات", count: g.products.length },
-        { key: "ads" as const, label: "آگهی‌ها", count: g.ads.length },
-        { key: "inputsSuppliers" as const, label: "نهاده", count: g.inputsSuppliers.length },
-        { key: "equipmentSuppliers" as const, label: "تجهیزات", count: g.equipmentSuppliers.length },
-        { key: "productSuppliers" as const, label: "تأمین", count: g.productSuppliers.length },
-      ] as const
-    ).filter((t) => t.count > 0);
+    const base: Array<{ key: MarketplacePrimaryGroup; label: string; count: number }> = [
+      { key: "products", label: "محصولات", count: g.products.length },
+      { key: "ads", label: "آگهی‌ها", count: g.ads.length },
+      { key: "inputsSuppliers", label: "نهاده", count: g.inputsSuppliers.length },
+      { key: "equipmentSuppliers", label: "تجهیزات", count: g.equipmentSuppliers.length },
+      { key: "productSuppliers", label: "تأمین", count: g.productSuppliers.length },
+    ];
+    const nonEmpty = base.filter((t) => t.count > 0);
+    const primary = data.primaryGroup;
+    return [...nonEmpty].sort((a, b) => {
+      if (a.key === primary) return -1;
+      if (b.key === primary) return 1;
+      return 0;
+    });
   }, [data]);
 
   useEffect(() => {
@@ -118,7 +123,9 @@ export const CompareExploreView = () => {
               <ChevronRight className="size-5" />
             </button>
             <div className="min-w-0 flex-1 text-center">
-              <p className="text-[10px] font-medium tracking-[0.14em] text-white/55">نبض بازار</p>
+              <p className="text-[10px] font-medium tracking-[0.14em] text-white/55">
+                راهنمای بازار
+              </p>
               <h1 className="truncate compare-display text-[17px] font-bold">
                 {q ? `«${q}»` : "کاوش بازار"}
               </h1>
@@ -130,10 +137,11 @@ export const CompareExploreView = () => {
             <div className="min-w-0">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-2.5 py-1 text-[10px] font-bold text-amber-100 ring-1 ring-amber-200/25">
                 <span className="compare-pulse-dot size-1.5 rounded-full bg-amber-200" />
-                بدون مرجع میدان
+                {data?.badge ?? "خرید از بازار"}
               </span>
-              <p className="mt-2.5 max-w-[16rem] text-[12px] leading-5 text-white/75">
-                پیشنهادها از محصولات، آگهی‌ها و تأمین‌کننده‌های زنده بازار
+              <p className="mt-2.5 max-w-[17rem] text-[12px] leading-5 text-white/75">
+                {data?.subtitle ??
+                  "مرجع رسمی میدان نیست؛ پیشنهاد از بازار زنده محصولات و تأمین‌کننده‌ها"}
               </p>
             </div>
             <div className="compare-soft-glow flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/15">
@@ -154,7 +162,7 @@ export const CompareExploreView = () => {
       <main className="relative z-[1] space-y-4 px-4 pb-6 pt-1">
         {!q ? (
           <p className="rounded-2xl border border-dashed border-[#146b3a]/20 bg-white px-4 py-12 text-center text-sm text-muted-foreground">
-            عبارتی برای کاوش بازار انتخاب نشده است.
+            عبارتی برای راهنمای بازار انتخاب نشده است.
           </p>
         ) : isLoading ? (
           <>
@@ -169,14 +177,23 @@ export const CompareExploreView = () => {
         ) : data ? (
           <>
             <section className="compare-rise overflow-hidden rounded-[1.35rem] bg-white shadow-sm ring-1 ring-black/[0.05]">
-              <div className="grid grid-cols-3 gap-px bg-[#eef3ec]">
-                <div className="bg-white px-2.5 py-3.5 text-center">
-                  <p className="text-[10px] font-semibold text-[#a16207]/80">میانگین</p>
-                  <p className="mt-1.5 text-[13px] font-black tabular-nums text-[#a16207]">
-                    {data.summary.avgPrice != null ? formatCurrency(data.summary.avgPrice) : "—"}
-                  </p>
-                  <p className="mt-1 text-[9px] text-muted-foreground">تومان</p>
-                </div>
+              <div
+                className={cn(
+                  "grid gap-px bg-[#eef3ec]",
+                  data.summary.avgReliable ? "grid-cols-3" : "grid-cols-2",
+                )}
+              >
+                {data.summary.avgReliable ? (
+                  <div className="bg-white px-2.5 py-3.5 text-center">
+                    <p className="text-[10px] font-semibold text-[#a16207]/80">میانگین بازار</p>
+                    <p className="mt-1.5 text-[13px] font-black tabular-nums text-[#a16207]">
+                      {data.summary.avgPrice != null
+                        ? formatCurrency(data.summary.avgPrice)
+                        : "—"}
+                    </p>
+                    <p className="mt-1 text-[9px] text-muted-foreground">تومان</p>
+                  </div>
+                ) : null}
                 <div className="bg-white px-2.5 py-3.5 text-center">
                   <p className="text-[10px] font-semibold text-[#0f5c32]/70">دارای قیمت</p>
                   <p className="mt-1.5 text-[13px] font-black tabular-nums text-[#0f5c32]">
@@ -198,18 +215,35 @@ export const CompareExploreView = () => {
                   <p className="mt-1 text-[9px] text-muted-foreground">منبع</p>
                 </div>
               </div>
+              {data.summary.sparseHint ? (
+                <p className="border-t border-[#eef3ec] bg-[#fffaf0] px-3.5 py-2.5 text-center text-[11px] leading-5 text-[#7a5a12]">
+                  {data.summary.sparseHint}
+                </p>
+              ) : null}
             </section>
 
-            {data.warnings.length > 0 ? (
+            {data.primaryCta ? (
+              <Link
+                href={data.primaryCta.href}
+                className="compare-rise flex w-full items-center justify-center gap-2 rounded-2xl bg-[#146b3a] px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#146b3a]/25 transition active:scale-[0.99]"
+              >
+                {data.primaryCta.label}
+                <ChevronLeft className="size-4" />
+              </Link>
+            ) : null}
+
+            {data.warnings.filter((w) => w.id !== "quote-heavy").length > 0 ? (
               <div className="space-y-2">
-                {data.warnings.map((w) => (
-                  <p
-                    key={w.id}
-                    className="rounded-xl bg-amber-50 px-3 py-2.5 text-[11px] leading-5 text-amber-900 ring-1 ring-amber-200/80"
-                  >
-                    {w.message}
-                  </p>
-                ))}
+                {data.warnings
+                  .filter((w) => w.id !== "quote-heavy")
+                  .map((w) => (
+                    <p
+                      key={w.id}
+                      className="rounded-xl bg-amber-50 px-3 py-2.5 text-[11px] leading-5 text-amber-900 ring-1 ring-amber-200/80"
+                    >
+                      {w.message}
+                    </p>
+                  ))}
               </div>
             ) : null}
 
@@ -241,6 +275,9 @@ export const CompareExploreView = () => {
                         <p className="mt-2 text-xs font-bold tabular-nums text-[#0f5c32]">
                           {formatCurrency(rec.price)} تومان
                         </p>
+                      ) : null}
+                      {rec.caveats?.length ? (
+                        <p className="mt-1 text-[10px] text-amber-800">{rec.caveats.join(" · ")}</p>
                       ) : null}
                     </div>
                     <ChevronLeft className="mt-1 size-4 shrink-0 text-muted-foreground transition group-hover:text-[#146b3a]" />
@@ -295,9 +332,7 @@ export const CompareExploreView = () => {
                       )}
                     >
                       {tab.label}{" "}
-                      <span className="opacity-80">
-                        ({tab.count.toLocaleString("fa-IR")})
-                      </span>
+                      <span className="opacity-80">({tab.count.toLocaleString("fa-IR")})</span>
                     </button>
                   ))}
                 </div>
@@ -306,27 +341,6 @@ export const CompareExploreView = () => {
                   {activeRows.map((offer, index) => (
                     <OfferRow key={`${group}-${offer.id}`} offer={offer} index={index} />
                   ))}
-                </div>
-
-                <div className="flex flex-wrap justify-center gap-2 pt-1">
-                  <Link
-                    href="/products"
-                    className="rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold text-[#0f5c32] shadow-sm ring-1 ring-black/[0.04]"
-                  >
-                    همه محصولات
-                  </Link>
-                  <Link
-                    href="/ads"
-                    className="rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-sm ring-1 ring-black/[0.04]"
-                  >
-                    همه آگهی‌ها
-                  </Link>
-                  <Link
-                    href="/inputs-suppliers"
-                    className="rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-sm ring-1 ring-black/[0.04]"
-                  >
-                    همه نهاده‌ها
-                  </Link>
                 </div>
               </section>
             )}
