@@ -27,6 +27,7 @@ const normalizeItem = (item: LandingHotSearchApiItem): LandingHotSearchItem => {
     cityName: item.cityName ?? item.locationLabel,
     href,
     entityType: item.entityType,
+    searchTerm: keyword,
   };
 };
 

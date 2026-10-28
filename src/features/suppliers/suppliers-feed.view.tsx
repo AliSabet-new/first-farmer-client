@@ -712,23 +712,17 @@ const SupplierCard = ({
     const href = showPlus
       ? profileHref
       : buildSupplierListingDetailHref(slug, product.id, businessKind);
-    const metaLines = [
-      card.minOrderValue
-        ? { label: "حداقل سفارش", value: card.minOrderValue }
-        : null,
-      card.weightLabel?.trim()
+    const meta = card.minOrderValue
+      ? { label: "حداقل سفارش", value: card.minOrderValue }
+      : card.weightLabel?.trim()
         ? { label: "ظرفیت تامین", value: card.weightLabel.trim() }
-        : null,
-    ].filter(Boolean) as Array<{ label: string; value: string }>;
-
-    if (metaLines.length === 0) {
-      const fallback =
-        card.brand?.trim() ||
-        card.packSize?.trim() ||
-        card.specLine?.trim() ||
-        null;
-      if (fallback) metaLines.push({ label: "", value: fallback });
-    }
+        : card.brand?.trim()
+          ? { label: "برند", value: card.brand.trim() }
+          : card.packSize?.trim()
+            ? { label: "بسته‌بندی", value: card.packSize.trim() }
+            : card.specLine?.trim()
+              ? { label: null, value: card.specLine.trim() }
+              : null;
 
     return (
       <Link
@@ -759,21 +753,6 @@ const SupplierCard = ({
                 +{fa(remaining)}
               </span>
             </div>
-          ) : metaLines.length > 0 ? (
-            <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 via-black/40 to-transparent px-1.5 pb-1.5 pt-6 text-right">
-              {metaLines.map((line) => (
-                <div key={`${line.label}-${line.value}`} className="min-w-0">
-                  {line.label ? (
-                    <p className="truncate text-[9px] font-medium leading-3 text-white/80">
-                      {line.label}
-                    </p>
-                  ) : null}
-                  <p className="truncate text-[10px] font-bold leading-3.5 tabular-nums text-white">
-                    {line.value}
-                  </p>
-                </div>
-              ))}
-            </div>
           ) : null}
         </div>
 
@@ -788,6 +767,19 @@ const SupplierCard = ({
           ) : ownerPriceLabel ? (
             <p className="truncate text-[10px] font-extrabold leading-4 tabular-nums text-primary">
               {ownerPriceLabel}
+            </p>
+          ) : null}
+          {meta ? (
+            <p className="truncate text-[10px] leading-4 text-[#6f7a6e]">
+              {meta.label ? (
+                <>
+                  <span className="font-medium">{meta.label}</span>
+                  <span className="mx-0.5 text-[#b0b8af]">·</span>
+                </>
+              ) : null}
+              <span className="font-bold tabular-nums text-[#243028]">
+                {meta.value}
+              </span>
             </p>
           ) : null}
         </div>

@@ -27,6 +27,7 @@ export const kalameh = LocalFont({
       weight: "700",
     },
   ],
+  variable: "--font-kalameh",
 });
 
 

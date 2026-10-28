@@ -93,8 +93,7 @@ export const MobileTabBar = ({
         item={item}
         active={
           pathname === item.href ||
-          (item.href === "/profile/orders" &&
-            pathname.startsWith("/profile/orders/"))
+          (item.href === "/compare" && pathname.startsWith("/compare/"))
         }
         badgeCount={getBadgeCount(item.badgeKey)}
         authStatus={authStatus}

@@ -16,6 +16,7 @@ import { ProductDetailHeader } from "@/features/products/components/product-deta
 import { ProductDetailReviews } from "@/features/products/components/product-detail/product-detail-reviews.view";
 import { ListingDetailShimmer } from "@/features/listing-detail/components/listing-detail-shimmer.view";
 import { ProductDetailUserLinks } from "@/features/products/components/product-detail/product-detail-user-links.view";
+import { CompareWithMarketLink } from "@/features/compare/components/compare-with-market-link.view";
 import { ListingReportDrawer } from "@/features/reports/components/listing-report-drawer.view";
 import { useListingReportDrawer } from "@/features/reports/hooks/use-listing-report-drawer";
 import { useFloatNav } from "@/store/use-float-nav";
@@ -84,6 +85,7 @@ export const AdDetailView = ({ adId }: AdDetailViewProps) => {
       />
       <ProductDetailGallery product={ad} placeholderImage={NO_ADS_IMAGE} />
       <AdDetailInfo ad={ad} />
+      <CompareWithMarketLink query={ad.categoryName || ad.title} />
       <ProductDetailDescription product={ad} />
       {ad.owner ? (
         <ListingOwnerCard

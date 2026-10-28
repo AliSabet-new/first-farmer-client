@@ -289,7 +289,10 @@ export const BusinessDetailView = ({
   const report = useReportDrawer({
     entityType: "BUSINESS",
     entityId: business?.id ?? 0,
-    entityKind: kind === "INPUTS" || kind === "EQUIPMENT" || kind === "PRODUCT" ? kind : undefined,
+    entityKind:
+      kind === "INPUTS" || kind === "EQUIPMENT" || kind === "PRODUCT"
+        ? kind
+        : undefined,
     detailPath: buildBusinessPublicHref(slug, kind),
   });
   const {
@@ -531,7 +534,12 @@ export const BusinessDetailView = ({
     : null;
 
   const hasContactLinks = Boolean(
-    supportPhone || contactPhone || whatsappPhone || instagramUrl || websiteUrl || telegramUrl,
+    supportPhone ||
+    contactPhone ||
+    whatsappPhone ||
+    instagramUrl ||
+    websiteUrl ||
+    telegramUrl,
   );
 
   const contactLinks = (
@@ -1627,7 +1635,8 @@ const SupplyProductCard = ({
   const statusLabel = SUPPLIER_LISTING_AVAILABILITY_LABELS[availability];
   const isInquiryStatus = availability === "INQUIRY";
   const isLimited = availability === "LIMITED";
-  const priceValue = product.priceFromValue?.replace(/\s*تومان\s*$/, "") ?? null;
+  const priceValue =
+    product.priceFromValue?.replace(/\s*تومان\s*$/, "") ?? null;
   const isBuyLink = Boolean(product.hasBuyLink);
   const brand = product.brand?.trim() || null;
   const packSize = product.packSize?.trim() || null;
@@ -1635,7 +1644,9 @@ const SupplyProductCard = ({
     brand,
     packSize,
     product.weightLabel?.trim() || null,
-    !isBuyLink && product.minOrderValue ? `حداقل ${product.minOrderValue}` : null,
+    !isBuyLink && product.minOrderValue
+      ? `حداقل ${product.minOrderValue}`
+      : null,
   ].filter(Boolean) as string[];
 
   return (
@@ -1690,8 +1701,12 @@ const SupplyProductCard = ({
 
           {priceValue ? (
             <div className="flex items-baseline gap-1 tabular-nums">
-              <span className="text-[13px] font-black text-primary">{priceValue}</span>
-              <span className="text-[10px] font-semibold text-primary/80">تومان</span>
+              <span className="text-[13px] font-black text-primary">
+                {priceValue}
+              </span>
+              <span className="text-[10px] font-semibold text-primary/80">
+                تومان
+              </span>
             </div>
           ) : null}
         </div>

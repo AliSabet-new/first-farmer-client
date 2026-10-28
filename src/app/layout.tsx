@@ -32,7 +32,7 @@ export default async function RootLayout({
   return (
     <html lang="fa" dir="rtl">
       <body
-        className={`antialiased ${snapp.className} ${kalameh.className} ${iransans.className} font-[iransans]`}
+        className={`antialiased ${snapp.className} ${kalameh.variable} ${kalameh.className} ${iransans.className} font-[iransans]`}
       >
         <SerwistProvider swUrl="/serwist/sw.js">
           <SessionProvider initialHasSession={hasSession}>

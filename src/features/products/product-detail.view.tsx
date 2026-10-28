@@ -87,6 +87,7 @@ export const ProductDetailView = ({ productId }: ProductDetailViewProps) => {
       />
       <ProductDetailGallery product={product} />
       <ProductDetailInfo product={product} />
+      <CompareWithMarketLink query={product.categoryName || product.title} />
       <ProductDetailDescription product={product} />
       {product.owner ? (
         <ListingOwnerCard

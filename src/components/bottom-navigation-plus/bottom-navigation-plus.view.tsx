@@ -107,7 +107,10 @@ export const BottomNavigationPlus = ({
       <TabBarItem
         key={item.id}
         item={item}
-        active={pathname === item.href}
+        active={
+          pathname === item.href ||
+          (item.href === "/compare" && pathname.startsWith("/compare/"))
+        }
         badgeCount={getBadgeCount(item.badgeKey)}
         authStatus={authStatus}
       />

@@ -1,7 +1,7 @@
 import { FaHouse } from "react-icons/fa6";
 import { FaUser } from "react-icons/fa6";
 import { IoIosChatbubbles } from "react-icons/io";
-import { HiClipboardDocumentList } from "react-icons/hi2";
+import { FaChartPie } from "react-icons/fa6";
 
 import type { HubAction, TabItem } from "@/components/mobile-tab-bar/types";
 import { APPLY_SUPPLIER_ICON } from "@/features/suppliers/supplier-marketplace-icons";
@@ -35,16 +35,12 @@ export const DEFAULT_TAB_ITEMS: TabItem[] = [
     ),
   },
   {
-    id: "orders",
-    label: "سفارش‌ها",
-    href: "/profile/orders",
-    icon: (
-      <HiClipboardDocumentList size={ICON_SIZE} fill={INACTIVE_ICON_COLOR} />
-    ),
-    activeIcon: (
-      <HiClipboardDocumentList size={ICON_SIZE} fill={ACTIVE_ICON_COLOR} />
-    ),
-    requiresAuth: true,
+    id: "compare",
+    label: "نبض بازار",
+    href: "/compare",
+    icon: <FaChartPie size={ICON_SIZE} fill={INACTIVE_ICON_COLOR} />,
+    activeIcon: <FaChartPie size={ICON_SIZE} fill={ACTIVE_ICON_COLOR} />,
+    requiresAuth: false,
   },
   {
     id: "chats",
@@ -65,9 +61,10 @@ export const DEFAULT_TAB_ITEMS: TabItem[] = [
   },
 ];
 
-/** BottomNavigationPlus — home, orders, profile only (no search). */
+/** BottomNavigationPlus — home, market, profile only (no search). */
 export const BOTTOM_NAV_PLUS_TAB_ITEMS: TabItem[] = DEFAULT_TAB_ITEMS.filter(
-  (item) => item.id === "home" || item.id === "orders" || item.id === "profile",
+  (item) =>
+    item.id === "home" || item.id === "compare" || item.id === "profile",
 );
 
 export const DEFAULT_HUB_ACTIONS: HubAction[] = [

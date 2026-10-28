@@ -21,4 +21,6 @@ export type LandingHotSearchItem = {
   cityName: string | null;
   href: string;
   entityType: "CLASSIFIED" | "OWNER_PRODUCT";
+  /** Raw keyword for search / market-pulse compare. */
+  searchTerm: string;
 };
