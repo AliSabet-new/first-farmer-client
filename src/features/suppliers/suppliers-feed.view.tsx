@@ -712,6 +712,15 @@ const SupplierCard = ({
     const href = showPlus
       ? profileHref
       : buildSupplierListingDetailHref(slug, product.id, businessKind);
+    const metaLine =
+      card.minOrderValue
+        ? `حداقل سفارش: ${card.minOrderValue}`
+        : card.weightLabel?.trim()
+          ? `ظرفیت تامین: ${card.weightLabel.trim()}`
+          : card.brand?.trim() ||
+            card.packSize?.trim() ||
+            card.specLine?.trim() ||
+            null;
 
     return (
       <Link
@@ -720,11 +729,7 @@ const SupplierCard = ({
         className="flex min-w-0 flex-col overflow-hidden rounded-xl transition hover:opacity-95 active:scale-[0.99]"
         onClick={(event) => event.stopPropagation()}
       >
-        <p className="line-clamp-1 overflow-hidden break-words pt-3 text-center text-[11px] font-semibold leading-4 text-[#1a1c1a] [overflow-wrap:anywhere]">
-          {card.title}
-        </p>
-
-        <div className="relative mt-1.5 aspect-4/3 overflow-hidden rounded-xl bg-[#f4f4f0] ring-1 ring-[#e5eae6]/80">
+        <div className="relative aspect-4/3 overflow-hidden rounded-xl bg-[#f4f4f0] ring-1 ring-[#e5eae6]/80">
           {cover ? (
             <ListingImage
               kind="product"
@@ -749,14 +754,22 @@ const SupplierCard = ({
           ) : null}
         </div>
 
-        <div className="mt-auto min-w-0 space-y-1 overflow-hidden pt-1.5">
+        <div className="mt-auto min-w-0 space-y-1 overflow-hidden px-1.5 pt-1.5 text-right">
+          <p className="line-clamp-1 overflow-hidden break-words text-[11px] font-semibold leading-4 text-[#1a1c1a] [overflow-wrap:anywhere]">
+            {card.title}
+          </p>
           {card.priceFromValue ? (
-            <p className="truncate text-center text-[10px] font-extrabold leading-4 tabular-nums text-primary">
+            <p className="truncate text-[10px] font-extrabold leading-4 tabular-nums text-primary">
               {card.priceFromValue}
             </p>
           ) : ownerPriceLabel ? (
-            <p className="truncate text-center text-[10px] font-extrabold leading-4 tabular-nums text-primary">
+            <p className="truncate text-[10px] font-extrabold leading-4 tabular-nums text-primary">
               {ownerPriceLabel}
+            </p>
+          ) : null}
+          {metaLine ? (
+            <p className="line-clamp-1 truncate text-[10px] font-medium leading-4 text-[#6f7a6e]">
+              {metaLine}
             </p>
           ) : null}
         </div>

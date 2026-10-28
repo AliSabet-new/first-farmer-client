@@ -861,14 +861,23 @@ export const SupplierProductCreatePageView = ({
                 name="minOrderQty"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>حداقل سفارش</FormLabel>
+                    <FormLabel>
+                      حداقل سفارش
+                      {kind === "PRODUCT" || kind === "INPUTS" ? (
+                        <span className="text-destructive"> *</span>
+                      ) : null}
+                    </FormLabel>
                     <FormControl>
                       <ProductWeightInput
                         value={field.value}
                         unit={minOrderUnit}
                         units={unitSelectOptions}
                         disabled={isPending}
-                        hint="اختیاری — حداقل مقدار قابل سفارش"
+                        hint={
+                          kind === "PRODUCT" || kind === "INPUTS"
+                            ? "حداقل مقدار قابل سفارش"
+                            : "اختیاری — حداقل مقدار قابل سفارش"
+                        }
                         onValueChange={field.onChange}
                         onUnitChange={(nextUnit) =>
                           form.setValue("minOrderUnit", nextUnit as PriceUnit, {
@@ -889,7 +898,7 @@ export const SupplierProductCreatePageView = ({
                   name="capacityAmount"
                   render={({ field }) => (
                     <FormItem className="col-span-1">
-                      <FormLabel>ظرفیت تامین</FormLabel>
+                      <FormLabel>ظرفیت تامین (اختیاری)</FormLabel>
                       <FormControl>
                         <Input
                           type="number"

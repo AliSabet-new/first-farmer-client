@@ -356,7 +356,7 @@ export const createSupplierProductSchema = (kind: BusinessKind) => {
         ? EQUIPMENT_PRICE_UNITS
         : PRODUCT_PRICE_UNITS;
   const defaultUnit =
-    kind === "INPUTS" ? "KG" : kind === "EQUIPMENT" ? "UNIT" : "KG";
+    kind === "INPUTS" ? "KG" : kind === "EQUIPMENT" ? "UNIT" : "TON";
   const activityCategorySchema =
     kind === "EQUIPMENT"
       ? z.enum(EQUIPMENT_ACTIVITY_CATEGORIES).or(z.literal("")).optional()
@@ -429,6 +429,19 @@ export const createSupplierProductSchema = (kind: BusinessKind) => {
           code: "custom",
           path: ["activityCategory"],
           message: "انتخاب دسته تجهیزات الزامی است",
+        });
+      }
+      if (
+        (kind === "PRODUCT" || kind === "INPUTS") &&
+        (data.buyUrl == null || data.buyUrl.trim() === "") &&
+        (data.minOrderQty == null ||
+          !Number.isFinite(data.minOrderQty) ||
+          data.minOrderQty <= 0)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["minOrderQty"],
+          message: "حداقل سفارش الزامی است",
         });
       }
       if (
@@ -605,7 +618,7 @@ export const SUPPLIER_LISTING_COPY: Record<
     submit: "ثبت محصول",
     descriptionPlaceholder: "کیفیت، شرایط تامین، بسته‌بندی...",
     categoryDomain: "OWNER_PRODUCT",
-    defaultUnit: "KG",
+    defaultUnit: "TON",
     showcaseLabel: "نمایش در ویترین محصول",
     seasonalityLabel: "فصل / پنجره برداشت",
     seasonalityPlaceholder: "مثلاً از مهر تا اسفند",
@@ -671,6 +684,15 @@ export function isSupplierProductStepReady(
       return Boolean(values.activityCategory);
     case "capacity": {
       if (buyLink && !values.buyUrl?.trim().startsWith("https://")) return false;
+      if (
+        !buyLink &&
+        (kind === "PRODUCT" || kind === "INPUTS") &&
+        (values.minOrderQty == null ||
+          !Number.isFinite(values.minOrderQty) ||
+          values.minOrderQty <= 0)
+      ) {
+        return false;
+      }
       if (values.capacityAmount != null) {
         return Boolean(values.capacityUnit && values.capacityPeriod);
       }
