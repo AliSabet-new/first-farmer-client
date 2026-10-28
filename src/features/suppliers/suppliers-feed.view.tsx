@@ -712,15 +712,23 @@ const SupplierCard = ({
     const href = showPlus
       ? profileHref
       : buildSupplierListingDetailHref(slug, product.id, businessKind);
-    const metaLine =
+    const metaLines = [
       card.minOrderValue
-        ? `حداقل سفارش: ${card.minOrderValue}`
-        : card.weightLabel?.trim()
-          ? `ظرفیت تامین: ${card.weightLabel.trim()}`
-          : card.brand?.trim() ||
-            card.packSize?.trim() ||
-            card.specLine?.trim() ||
-            null;
+        ? { label: "حداقل سفارش", value: card.minOrderValue }
+        : null,
+      card.weightLabel?.trim()
+        ? { label: "ظرفیت تامین", value: card.weightLabel.trim() }
+        : null,
+    ].filter(Boolean) as Array<{ label: string; value: string }>;
+
+    if (metaLines.length === 0) {
+      const fallback =
+        card.brand?.trim() ||
+        card.packSize?.trim() ||
+        card.specLine?.trim() ||
+        null;
+      if (fallback) metaLines.push({ label: "", value: fallback });
+    }
 
     return (
       <Link
@@ -751,10 +759,25 @@ const SupplierCard = ({
                 +{fa(remaining)}
               </span>
             </div>
+          ) : metaLines.length > 0 ? (
+            <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 via-black/40 to-transparent px-1.5 pb-1.5 pt-6 text-right">
+              {metaLines.map((line) => (
+                <div key={`${line.label}-${line.value}`} className="min-w-0">
+                  {line.label ? (
+                    <p className="truncate text-[9px] font-medium leading-3 text-white/80">
+                      {line.label}
+                    </p>
+                  ) : null}
+                  <p className="truncate text-[10px] font-bold leading-3.5 tabular-nums text-white">
+                    {line.value}
+                  </p>
+                </div>
+              ))}
+            </div>
           ) : null}
         </div>
 
-        <div className="mt-auto min-w-0 space-y-1 overflow-hidden px-1.5 pt-1.5 text-right">
+        <div className="mt-auto min-w-0 space-y-0.5 overflow-hidden px-1.5 pt-1.5 text-right">
           <p className="line-clamp-1 overflow-hidden break-words text-[11px] font-semibold leading-4 text-[#1a1c1a] [overflow-wrap:anywhere]">
             {card.title}
           </p>
@@ -765,11 +788,6 @@ const SupplierCard = ({
           ) : ownerPriceLabel ? (
             <p className="truncate text-[10px] font-extrabold leading-4 tabular-nums text-primary">
               {ownerPriceLabel}
-            </p>
-          ) : null}
-          {metaLine ? (
-            <p className="line-clamp-1 truncate text-[10px] font-medium leading-4 text-[#6f7a6e]">
-              {metaLine}
             </p>
           ) : null}
         </div>

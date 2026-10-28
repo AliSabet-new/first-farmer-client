@@ -317,7 +317,7 @@ export const formatPrice = (
   return `${formatCurrency(num)} تومان`;
 };
 
-/** Compact capacity label for supplier catalog tiles, e.g. «۱۲ عدد/ماه». */
+/** Compact capacity label for supplier catalog tiles, e.g. «۱۲ تن در ماه». */
 export const formatSupplierCapacity = (
   amount?: string | number | null,
   unit?: string | null,
@@ -333,20 +333,21 @@ export const formatSupplierCapacity = (
     (unit === "TON" ? "تن" : unit === "KG" ? "کیلوگرم" : null);
   if (!unitLabel) return null;
 
+  const normalizedPeriod = period ? String(period).toUpperCase() : null;
   const periodLabel =
-    period === "DAY"
+    normalizedPeriod === "DAY"
       ? "روز"
-      : period === "WEEK"
+      : normalizedPeriod === "WEEK"
         ? "هفته"
-        : period === "MONTH"
+        : normalizedPeriod === "MONTH"
           ? "ماه"
-          : period === "YEAR"
+          : normalizedPeriod === "YEAR"
             ? "سال"
             : null;
 
   const amountText = formatDecimalAmount(num, 3);
   return periodLabel
-    ? `${amountText} ${unitLabel}/${periodLabel}`
+    ? `${amountText} ${unitLabel} در ${periodLabel}`
     : `${amountText} ${unitLabel}`;
 };
 

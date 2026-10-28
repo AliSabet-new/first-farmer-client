@@ -38,18 +38,44 @@ const KIND_TONE: Record<
   },
 };
 
+const parseListingMeta = (raw?: string | null) => {
+  const text = raw?.trim();
+  if (!text) return null;
+  const sep = text.indexOf(":");
+  if (sep > 0) {
+    const label = text.slice(0, sep).trim();
+    const value = text.slice(sep + 1).trim();
+    if (label && value) {
+      const shortLabel = label.includes("ظرفیت")
+        ? "ظرفیت تامین"
+        : label.includes("سفارش")
+          ? "حداقل سفارش"
+          : label;
+      return { label: shortLabel, value };
+    }
+  }
+  return { label: "", value: text };
+};
+
 const ListingTile = ({
   href,
   title,
   src,
   priceLabel,
+  qtyLabel,
+  capacityLabel,
 }: {
   href: string;
   title: string;
   src: string | null;
   priceLabel: string;
+  qtyLabel?: string | null;
+  capacityLabel?: string | null;
 }) => {
   const price = priceLabel.trim();
+  const metaLines = [parseListingMeta(qtyLabel), parseListingMeta(capacityLabel)].filter(
+    Boolean,
+  ) as Array<{ label: string; value: string }>;
   return (
     <Link
       href={href}
@@ -68,8 +94,24 @@ const ListingTile = ({
             {title.slice(0, 1)}
           </span>
         )}
+        {metaLines.length > 0 ? (
+          <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 via-black/40 to-transparent px-1.5 pb-1.5 pt-6 text-right">
+            {metaLines.map((meta) => (
+              <span key={`${meta.label}-${meta.value}`} className="block min-w-0">
+                {meta.label ? (
+                  <span className="block truncate text-[9px] leading-3 font-medium text-white/80">
+                    {meta.label}
+                  </span>
+                ) : null}
+                <span className="block truncate text-[10px] leading-3.5 font-bold tabular-nums text-white">
+                  {meta.value}
+                </span>
+              </span>
+            ))}
+          </span>
+        ) : null}
       </span>
-      <span className="flex min-h-9 flex-col justify-center gap-0.5 px-1.5 py-1">
+      <span className="flex min-w-0 flex-col gap-0.5 px-1.5 py-1 text-right">
         <span className="truncate text-[11px] leading-4 font-semibold text-gray-900">
           {title}
         </span>
@@ -181,6 +223,8 @@ const SupplierCard = ({ stall }: { stall: LandingNewestSupplier }) => {
             title={item.title}
             src={item.imageUrl}
             priceLabel={item.priceLabel}
+            qtyLabel={item.qtyLabel}
+            capacityLabel={item.capacityLabel}
           />
         ))}
       </div>

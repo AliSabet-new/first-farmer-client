@@ -11,6 +11,7 @@ export type LandingNewestSupplierListing = {
   imageUrl: string | null;
   priceLabel: string;
   qtyLabel: string | null;
+  capacityLabel?: string | null;
 };
 
 export type LandingNewestSupplier = {
