@@ -4,7 +4,10 @@ import Link from "next/link";
 import { Bookmark, Clock } from "lucide-react";
 import { Image } from "@/components/app-image";
 
-import type { BlogPostItem, BlogTagApiItem } from "@/features/blog/api/blog.types";
+import type {
+  BlogPostItem,
+  BlogTagApiItem,
+} from "@/features/blog/api/blog.types";
 import { blogMagazinePostClickPath } from "@/features/blog/blog-tag.helpers";
 
 type BlogMagazineGridCardProps = {

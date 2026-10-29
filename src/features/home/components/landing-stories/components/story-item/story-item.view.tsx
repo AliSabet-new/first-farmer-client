@@ -15,8 +15,6 @@ type StoryBadgeConfig = {
   pillClass: string;
   dotClass: string;
   subtitle: string;
-  /** Stroke-only ring around the icon (no fill). */
-  ringBorderClass: string;
   /** Badge image already includes its label (ads / prices). */
   hasBuiltInLabel?: boolean;
 };
@@ -28,7 +26,6 @@ const STORY_BADGES: Partial<Record<LandingShortcutIconKey, StoryBadgeConfig>> =
       pillClass: "bg-emerald-50 text-emerald-700",
       dotClass: "bg-emerald-500",
       subtitle: "هزاران محصول",
-      ringBorderClass: "border-[#70bc4f]",
     },
     ads: {
       badgeSrc: "/icons/ads-badge.webp",
@@ -36,7 +33,6 @@ const STORY_BADGES: Partial<Record<LandingShortcutIconKey, StoryBadgeConfig>> =
       dotClass: "bg-orange-500",
       subtitle: "۱۲٬۰۰۰+ آگهی",
       hasBuiltInLabel: true,
-      ringBorderClass: "border-[#70bc4f]",
     },
     price: {
       badgeSrc: undefined,
@@ -44,7 +40,6 @@ const STORY_BADGES: Partial<Record<LandingShortcutIconKey, StoryBadgeConfig>> =
       dotClass: "bg-sky-500",
       subtitle: "نرخ‌های روز",
       hasBuiltInLabel: true,
-      ringBorderClass: "border-[#42a3ea]",
     },
   };
 
@@ -95,16 +90,7 @@ export const StoryItem = ({ item, todayProductCount }: StoryItemProps) => {
       className="group flex w-18 shrink-0 flex-col items-center gap-1.5 transition-transform duration-200 active:scale-[0.97]"
     >
       <span className="relative pt-3.5">
-        {/* Story-sized frame: stroke ring only — image can overflow it */}
         <span className="relative block size-18 transition duration-200 group-hover:-translate-y-0.5 group-active:translate-y-0">
-          <span
-            aria-hidden
-            className={cn(
-              "pointer-events-none absolute inset-0 z-0 rounded-full border-[3px] bg-transparent",
-              "shadow-[0_2px_0_0_rgba(0,0,0,0.12),0_6px_12px_-4px_rgba(0,0,0,0.22)]",
-              badge.ringBorderClass,
-            )}
-          />
           <span className="absolute -inset-1 z-10">
             <ShortcutIcon
               iconKey={item.iconKey}

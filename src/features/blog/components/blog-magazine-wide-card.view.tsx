@@ -10,7 +10,6 @@ import type { BlogPostItem } from "@/features/blog/api/blog.types";
 type BlogMagazineWideCardProps = {
   post: BlogPostItem;
   tagSlug: string;
-  tagLabel: string;
   ctaLabel?: string;
 };
 
@@ -20,8 +19,7 @@ const toFaDigits = (value: number) =>
 export const BlogMagazineWideCard = ({
   post,
   tagSlug,
-  tagLabel,
-  ctaLabel = "مشاهده تجربه",
+  ctaLabel = "مشاهده بیشتر",
 }: BlogMagazineWideCardProps) => {
   const readingLabel = `${toFaDigits(post.readingTimeMinutes)} دقیقه مطالعه`;
 
@@ -45,12 +43,10 @@ export const BlogMagazineWideCard = ({
           className="absolute inset-0 bg-gradient-to-l from-black/80 via-black/50 to-transparent"
         />
 
-        <span className="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-gray-900 backdrop-blur-sm">
-          {tagLabel}
-        </span>
-
         <div className="absolute inset-x-4 bottom-4 text-white">
-          <h2 className="mb-2 line-clamp-2 text-base font-bold leading-snug">{post.title}</h2>
+          <h2 className="mb-2 line-clamp-2 text-base font-bold leading-snug">
+            {post.title}
+          </h2>
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1 text-[11px] text-white/80">
               <Clock className="size-3.5" />

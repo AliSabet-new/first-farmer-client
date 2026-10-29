@@ -14,6 +14,7 @@ export type IconName =
   | "Flag"
   | "Ticket"
   | "Newspaper"
+  | "Headphones"
   | "Calendar"
   | "Tag"
   | "Hash"

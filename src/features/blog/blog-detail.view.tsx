@@ -2,17 +2,19 @@
 
 import { Image } from "@/components/app-image";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarClock, Clock, Copy, Share2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { ArticlePageHeader } from "@/features/articles/components/article-page-header.view";
 import { ArticleBodyView } from "@/features/articles/components/article-body.view";
 import { BlogDetailShimmer } from "@/features/blog/components/blog-detail-shimmer.view";
+import { BlogPodcastPlayerView } from "@/features/blog/components/podcast-player/blog-podcast-player.view";
 import { BlogRecommendedRow } from "@/features/blog/components/blog-recommended-row.view";
 import { useBlogPostDetail } from "@/features/blog/api/use-blog-post-detail.api";
 import { useBlogRecommended } from "@/features/blog/api/use-blog-recommended.api";
 import { blogPostDetailPath, blogTagPath } from "@/features/blog/api/blog.utils";
+import { isPodcastTag } from "@/features/blog/blog-tag.helpers";
 
 type BlogDetailViewProps = {
   postId: number;
@@ -28,6 +30,11 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
   const { post, isLoading, isError } = useBlogPostDetail(postId);
   const { items: recommended } = useBlogRecommended(postId, 8);
   const [shareOpen, setShareOpen] = useState(false);
+
+  const podcastTag = useMemo(
+    () => post?.tags.find((tag) => isPodcastTag(tag)) ?? null,
+    [post?.tags],
+  );
 
   useEffect(() => {
     if (!shareOpen) return;
@@ -95,6 +102,16 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
           بازگشت به مقالات
         </Link>
       </div>
+    );
+  }
+
+  // Media episode page only when real audio/video is attached; otherwise plain article.
+  if (post.audioUrl || post.videoPublicId || post.videoPlayback) {
+    return (
+      <BlogPodcastPlayerView
+        post={post}
+        podcastTagSlug={podcastTag?.slug ?? "podcast"}
+      />
     );
   }
 

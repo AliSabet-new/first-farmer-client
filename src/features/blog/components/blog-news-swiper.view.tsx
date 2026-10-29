@@ -15,14 +15,12 @@ import "swiper/css/pagination";
 
 type BlogNewsSwiperProps = {
   posts: BlogPostItem[];
-  tagLabel?: string | null;
   spotlightPostId?: number | null;
   isLoading?: boolean;
 };
 
 export const BlogNewsSwiper = ({
   posts,
-  tagLabel,
   spotlightPostId = null,
   isLoading = false,
 }: BlogNewsSwiperProps) => {
@@ -40,7 +38,6 @@ export const BlogNewsSwiper = ({
     return (
       <BlogMagazineHero
         post={post}
-        tagLabel={tagLabel}
         aboveFold
         featured={spotlightPostId === post.id}
       />
@@ -78,7 +75,6 @@ export const BlogNewsSwiper = ({
           <SwiperSlide key={post.id} className="h-auto!">
             <BlogMagazineHero
               post={post}
-              tagLabel={tagLabel}
               aboveFold={index === 0}
               featured={spotlightPostId === post.id}
             />

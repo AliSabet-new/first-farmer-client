@@ -456,6 +456,11 @@ export const AdminArticleEditorPage = ({ articleId }: { articleId: number }) => 
           record={record}
           isPending={updateMutation.isPending}
           onSave={(body) => updateMutation.mutate(body)}
+          onAudioUploaded={() => {
+            void queryClient.invalidateQueries({
+              queryKey: ["admin", "articles", "detail", articleId],
+            });
+          }}
         />
       ) : null}
     </section>

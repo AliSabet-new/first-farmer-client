@@ -2,6 +2,10 @@ import { STORAGE_URL } from "@/constants";
 
 import { plainTextFromArticleBody } from "@/features/articles/components/article-body.view";
 import type {
+  BlogPodcastGroupDetail,
+  BlogPodcastGroupDetailApi,
+  BlogPodcastGroupSummary,
+  BlogPodcastGroupSummaryApi,
   BlogPostApiItem,
   BlogPostDetailApiItem,
   BlogPostDetailItem,
@@ -54,6 +58,12 @@ export const estimateBlogReadingTimeMinutes = (text: string | null | undefined) 
   return Math.max(1, Math.round(words / 180));
 };
 
+const toPositiveIntOrNull = (value: unknown) => {
+  const num = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(num) || num <= 0) return null;
+  return Math.trunc(num);
+};
+
 export const normalizeBlogPostItem = (item: BlogPostApiItem): BlogPostItem => {
   const displayTime = item.publishedAt ?? item.createdAt;
   const excerpt = item.excerpt?.trim() || null;
@@ -64,6 +74,13 @@ export const normalizeBlogPostItem = (item: BlogPostApiItem): BlogPostItem => {
     slug: item.slug,
     excerpt,
     coverImageUrl: resolveBlogMediaUrl(item.coverImagePath),
+    audioUrl: resolveBlogMediaUrl(item.audioPath),
+    videoPublicId: item.videoPublicId?.trim() || null,
+    durationSeconds: toPositiveIntOrNull(item.durationSeconds),
+    episodeNumber: toPositiveIntOrNull(item.episodeNumber),
+    hostName: item.hostName?.trim() || null,
+    guestName: item.guestName?.trim() || null,
+    guestTitle: item.guestTitle?.trim() || null,
     categoryName: item.categoryName?.trim() || null,
     tags: item.tags ?? [],
     publishedAt: item.publishedAt,
@@ -82,6 +99,18 @@ export const normalizeBlogDetailItem = (item: BlogPostDetailApiItem): BlogPostDe
   const readingFromBody = estimateBlogReadingTimeMinutes(
     plainTextFromArticleBody(body) || base.excerpt,
   );
+  const playback = item.videoPlayback;
+  const videoPlayback =
+    playback?.publicId?.trim()
+      ? {
+          publicId: playback.publicId.trim(),
+          playerUrl: playback.playerUrl ?? null,
+          hlsUrl: playback.hlsUrl ?? null,
+          mp4Url: playback.mp4Url ?? null,
+          thumbnailUrl: playback.thumbnailUrl ?? null,
+          durationSec: toPositiveIntOrNull(playback.durationSec),
+        }
+      : null;
 
   return {
     ...base,
@@ -93,8 +122,36 @@ export const normalizeBlogDetailItem = (item: BlogPostDetailApiItem): BlogPostDe
         ? Math.max(1, Math.round(item.readingTimeMinutes))
         : readingFromBody,
     updatedAt: item.updatedAt,
+    videoPlayback,
+    previousEpisode: item.previousEpisode ? normalizeBlogPostItem(item.previousEpisode) : null,
+    nextEpisode: item.nextEpisode ? normalizeBlogPostItem(item.nextEpisode) : null,
+    podcastGroup: item.podcastGroup ? normalizePodcastGroupSummary(item.podcastGroup) : null,
   };
 };
+
+export const normalizePodcastGroupSummary = (
+  item: BlogPodcastGroupSummaryApi,
+): BlogPodcastGroupSummary => ({
+  id: item.id,
+  title: item.title?.trim() || "پادکست",
+  slug: item.slug,
+  description: item.description?.trim() || null,
+  coverImageUrl: resolveBlogMediaUrl(item.coverImagePath),
+  episodeCount:
+    typeof item.episodeCount === "number" && item.episodeCount > 0
+      ? Math.round(item.episodeCount)
+      : 0,
+});
+
+export const normalizePodcastGroupDetail = (
+  item: BlogPodcastGroupDetailApi,
+): BlogPodcastGroupDetail => ({
+  ...normalizePodcastGroupSummary(item),
+  episodes: (item.episodes ?? []).map(normalizeBlogPostItem),
+});
+
+export const blogPodcastGroupPath = (slug: string) =>
+  `/podcast/${encodeURIComponent(slug)}`;
 
 export const buildBlogFeedQuery = (
   page: number,

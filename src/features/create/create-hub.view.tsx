@@ -246,7 +246,7 @@ export const CreateHubPage = () => {
                   />
                   <MiniTile
                     href="/equipment-suppliers/request"
-                    title="درخواست تامین ادوات"
+                    title="درخواست تامین تجهیزات"
                     hint="لوله، پمپ، ابزار"
                     iconKey="equipmentSuppliers"
                   />

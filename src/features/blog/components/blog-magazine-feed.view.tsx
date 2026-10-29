@@ -6,6 +6,7 @@ import { Shimmer } from "@/components/ui/shimmer";
 
 import { useBlogLatestByTags } from "@/features/blog/api/use-blog-latest-by-tags.api";
 import { useBlogNewsLatest } from "@/features/blog/api/use-blog-news-latest.api";
+import { useBlogPodcastGroups } from "@/features/blog/api/use-blog-podcast-groups.api";
 import { useBlogSpotlight } from "@/features/blog/api/use-blog-spotlight.api";
 import type { BlogTagApiItem } from "@/features/blog/api/blog.types";
 import {
@@ -28,7 +29,10 @@ type BlogMagazineFeedProps = {
   onSelectTag: (slug: string) => void;
 };
 
-export const BlogMagazineFeed = ({ tags, onSelectTag }: BlogMagazineFeedProps) => {
+export const BlogMagazineFeed = ({
+  tags,
+  onSelectTag,
+}: BlogMagazineFeedProps) => {
   const newsTag = useMemo(() => pickNewsTag(tags), [tags]);
   const experienceTag = useMemo(() => pickExperienceTag(tags), [tags]);
   const wideTag = useMemo(() => {
@@ -52,23 +56,28 @@ export const BlogMagazineFeed = ({ tags, onSelectTag }: BlogMagazineFeedProps) =
   );
   const { latestByTagSlug, podcastPosts, podcastTag, isLoading } =
     useBlogLatestByTags(tags);
+  const { groups: podcastGroups, isInitialLoading: podcastGroupsLoading } =
+    useBlogPodcastGroups();
 
   const newsSlides = useMemo(() => {
     if (!spotlight) return newsPosts.slice(0, 6);
 
-    const withoutSpotlight = newsPosts.filter((post) => post.id !== spotlight.id);
+    const withoutSpotlight = newsPosts.filter(
+      (post) => post.id !== spotlight.id,
+    );
     return [spotlight, ...withoutSpotlight].slice(0, 6);
   }, [newsPosts, spotlight]);
 
   const experiencePost = wideTag
-    ? latestByTagSlug.get(wideTag.slug) ?? null
+    ? (latestByTagSlug.get(wideTag.slug) ?? null)
     : null;
 
   const gridTags = useMemo(() => {
     // Keep news in the 2-col grid with the other magazine cards (swiper stays too).
     const reserved = [wideTag].filter(Boolean) as BlogTagApiItem[];
     const tagsForGrid = gridMagazineTags(tags, reserved);
-    if (!newsTag || reserved.some((tag) => tag.id === newsTag.id)) return tagsForGrid;
+    if (!newsTag || reserved.some((tag) => tag.id === newsTag.id))
+      return tagsForGrid;
     if (tagsForGrid.some((tag) => tag.id === newsTag.id)) {
       return [newsTag, ...tagsForGrid.filter((tag) => tag.id !== newsTag.id)];
     }
@@ -81,7 +90,7 @@ export const BlogMagazineFeed = ({ tags, onSelectTag }: BlogMagazineFeedProps) =
       const fromLatest = latestByTagSlug.get(tag.slug);
       const post =
         fromLatest ??
-        (newsTag && tag.id === newsTag.id ? newsPosts[0] ?? null : null);
+        (newsTag && tag.id === newsTag.id ? (newsPosts[0] ?? null) : null);
       return post ? { tag, post } : null;
     })
     .filter(Boolean) as Array<{
@@ -90,7 +99,7 @@ export const BlogMagazineFeed = ({ tags, onSelectTag }: BlogMagazineFeedProps) =
   }>;
 
   const newsSectionLoading = newsLoading || spotlightLoading;
-  const loading = isLoading || newsSectionLoading;
+  const loading = isLoading || newsSectionLoading || podcastGroupsLoading;
   const showBelowFold = !loading || newsSlides.length > 0;
 
   return (
@@ -100,7 +109,6 @@ export const BlogMagazineFeed = ({ tags, onSelectTag }: BlogMagazineFeedProps) =
       <main className="flex flex-col gap-4 px-4 pt-3">
         <BlogNewsSwiper
           posts={newsSlides}
-          tagLabel={newsTag?.name ?? "خبر امروز"}
           spotlightPostId={spotlight?.id ?? null}
           isLoading={newsSectionLoading}
         />
@@ -115,22 +123,31 @@ export const BlogMagazineFeed = ({ tags, onSelectTag }: BlogMagazineFeedProps) =
           <BlogMagazineWideCard
             post={experiencePost}
             tagSlug={wideTag.slug}
-            tagLabel={wideTag.name}
-            ctaLabel={experienceTag ? "مشاهده تجربه" : "ادامه مطلب"}
+            ctaLabel="مشاهده بیشتر"
           />
         ) : null}
 
-        {showBelowFold && loading && podcastPosts.length === 0 ? (
+        {showBelowFold &&
+        loading &&
+        podcastGroups.length === 0 &&
+        podcastPosts.length === 0 ? (
           <div className="space-y-3">
             <Shimmer className="h-5 w-24 rounded-md" />
             <div className="flex gap-4 overflow-hidden">
               {Array.from({ length: 3 }).map((_, index) => (
-                <Shimmer key={index} className="size-[120px] shrink-0 rounded-2xl" />
+                <Shimmer
+                  key={index}
+                  className="size-[120px] shrink-0 rounded-2xl"
+                />
               ))}
             </div>
           </div>
         ) : showBelowFold ? (
-          <BlogPodcastRow posts={podcastPosts} tag={podcastTag} />
+          <BlogPodcastRow
+            groups={podcastGroups}
+            posts={podcastPosts}
+            tag={podcastTag}
+          />
         ) : null}
 
         {showBelowFold && loading && gridItems.length === 0 ? (

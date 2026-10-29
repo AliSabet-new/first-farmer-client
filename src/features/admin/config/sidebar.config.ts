@@ -107,6 +107,7 @@ export const adminSidebarConfig: AppSidebarProps = {
         { title: "اعلان مرورگر", url: "/admin/web-push", icon: "Bell" },
         { title: "ویدیوها", url: "/admin/videos", icon: "Video" },
         { title: "مقالات", url: "/admin/articles", icon: "Newspaper" },
+        { title: "گروه‌های پادکست", url: "/admin/podcast-groups", icon: "Headphones" },
         { title: "رویدادها", url: "/admin/events", icon: "Calendar" },
         { title: "برچسب‌ها", url: "/admin/tags", icon: "Hash" },
         { title: "دسته‌بندی‌ها", url: "/admin/categories", icon: "Tag" },
