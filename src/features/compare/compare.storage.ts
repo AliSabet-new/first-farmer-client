@@ -27,7 +27,9 @@ export function pushRecentCommodity(item: Omit<RecentCommodity, "at">) {
   if (typeof window === "undefined") return;
   const next = [
     { ...item, at: Date.now() },
-    ...readRecentCommodities().filter((r) => r.trackedItemId !== item.trackedItemId),
+    ...readRecentCommodities().filter(
+      (r) => r.trackedItemId !== item.trackedItemId,
+    ),
   ].slice(0, 12);
   localStorage.setItem(RECENT_KEY, JSON.stringify(next));
 }
@@ -56,11 +58,17 @@ export function writeCompareSelection(items: CompareSelectionItem[]) {
   localStorage.setItem(COMPARE_KEY, JSON.stringify(items.slice(0, 3)));
 }
 
-export function toggleCompareSelection(item: CompareSelectionItem): CompareSelectionItem[] {
+export function toggleCompareSelection(
+  item: CompareSelectionItem,
+): CompareSelectionItem[] {
   const current = readCompareSelection();
-  const exists = current.some((c) => c.sourceType === item.sourceType && c.id === item.id);
+  const exists = current.some(
+    (c) => c.sourceType === item.sourceType && c.id === item.id,
+  );
   const next = exists
-    ? current.filter((c) => !(c.sourceType === item.sourceType && c.id === item.id))
+    ? current.filter(
+        (c) => !(c.sourceType === item.sourceType && c.id === item.id),
+      )
     : [...current, item].slice(-3);
   writeCompareSelection(next);
   return next;
@@ -92,7 +100,9 @@ export function writeLocalWatchlist(items: LocalWatchItem[]) {
   localStorage.setItem(WATCH_KEY, JSON.stringify(items.slice(0, 50)));
 }
 
-export function toggleLocalWatch(item: Omit<LocalWatchItem, "at">): LocalWatchItem[] {
+export function toggleLocalWatch(
+  item: Omit<LocalWatchItem, "at">,
+): LocalWatchItem[] {
   const current = readLocalWatchlist();
   const exists = current.some((w) => w.trackedItemId === item.trackedItemId);
   const next = exists
@@ -101,3 +111,4 @@ export function toggleLocalWatch(item: Omit<LocalWatchItem, "at">): LocalWatchIt
   writeLocalWatchlist(next);
   return next;
 }
+

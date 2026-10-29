@@ -11,12 +11,14 @@ import {
   useCompareResolve,
 } from "@/features/compare/api/use-compare.api";
 import { CompareThumb } from "@/features/compare/components/compare-thumb.view";
-import { trackCompareEvent } from "@/features/compare/compare.analytics";
+import {
+  markCompareHandoff,
+  trackCompareEvent,
+} from "@/features/compare/compare.analytics";
 import { pathForCompareResolve } from "@/features/compare/compare-resolve.utils";
-
 import "@/features/compare/compare-ui.css";
 
-/** Market-only disambiguation picker. Non-market queries redirect to explore/pulse. */
+/** Market picker + clarify for ambiguous non-hub resolves. */
 export const CompareSearchView = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -27,21 +29,47 @@ export const CompareSearchView = () => {
 
   const title = useMemo(() => (q.trim() ? `انتخاب «${q.trim()}»` : "انتخاب کالا"), [q]);
 
+  const showPicker = Boolean(q.trim()) && resolve?.destination === "picker";
+  const showClarify =
+    Boolean(q.trim()) &&
+    resolve?.destination === "clarify" &&
+    (resolve.clarifyOptions?.length ?? 0) > 0;
+
   useEffect(() => {
     if (!q.trim() || !resolve || resolving) return;
-    if (resolve.destination === "picker") return;
+    if (resolve.destination === "picker" || resolve.destination === "clarify") return;
+
     const path = pathForCompareResolve(resolve);
     if (path) {
-      trackCompareEvent("compare_resolve_routed", { destination: resolve.destination });
+      trackCompareEvent("compare_resolve_routed", {
+        destination: resolve.destination,
+        confidence: resolve.confidence,
+        lane: resolve.primaryLane,
+        q: resolve.q,
+      });
+      if (resolve.destination === "handoff") {
+        markCompareHandoff({
+          q: resolve.q,
+          lane: resolve.primaryLane,
+          confidence: resolve.confidence,
+        });
+      }
       router.replace(path);
       return;
     }
     if (resolve.destination === "empty") {
-      router.replace(`/compare/explore?q=${encodeURIComponent(q.trim())}`);
+      router.replace("/compare");
     }
   }, [q, resolve, resolving, router]);
 
-  const showPicker = Boolean(q.trim()) && resolve?.destination === "picker";
+  useEffect(() => {
+    if (showClarify && resolve) {
+      trackCompareEvent("compare_clarify_shown", {
+        q: resolve.q,
+        options: resolve.clarifyOptions?.length ?? 0,
+      });
+    }
+  }, [showClarify, resolve]);
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-[#eef3ec] pb-28" dir="rtl">
@@ -64,7 +92,7 @@ export const CompareSearchView = () => {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="نام کالای میدان…"
+              placeholder="نام کالا یا نیاز خرید…"
               className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none"
               aria-label="جستجوی کالا"
               autoFocus
@@ -78,7 +106,7 @@ export const CompareSearchView = () => {
           <p className="rounded-2xl border border-dashed border-[#146b3a]/20 bg-white/70 px-4 py-12 text-center text-sm text-muted-foreground">
             وقتی چند کالای میدان شبیه هم باشند، اینجا یکی را انتخاب کن.
           </p>
-        ) : resolving || (q.trim() && !showPicker && !isError) ? (
+        ) : resolving || (q.trim() && !showPicker && !showClarify && !isError) ? (
           Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-[4.25rem] w-full rounded-2xl" />
           ))
@@ -86,6 +114,43 @@ export const CompareSearchView = () => {
           <p className="rounded-2xl border border-dashed border-[#146b3a]/20 bg-white px-4 py-12 text-center text-sm text-muted-foreground">
             جستجو ناموفق بود. دوباره تلاش کن.
           </p>
+        ) : showClarify ? (
+          <>
+            <p className="px-1 text-[12px] text-muted-foreground">
+              برای «{resolve?.q}» چند مسیر مرتبط پیدا شد — یکی را انتخاب کن.
+            </p>
+            {resolve?.clarifyOptions?.slice(0, 2).map((option, index) => (
+              <button
+                key={`${option.lane}-${option.href}`}
+                type="button"
+                onClick={() => {
+                  trackCompareEvent("compare_clarify_chosen", {
+                    q: resolve.q,
+                    lane: option.lane,
+                    label: option.label,
+                  });
+                  markCompareHandoff({
+                    q: resolve.q,
+                    lane: String(option.lane),
+                    confidence: "low",
+                  });
+                  router.push(option.href);
+                }}
+                className="compare-rise flex w-full items-center justify-between gap-3 rounded-2xl bg-white p-3.5 text-right shadow-sm ring-1 ring-black/[0.04] transition active:scale-[0.99]"
+                style={{ animationDelay: `${index * 40}ms` }}
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold">{option.label}</span>
+                  <span className="mt-1 block text-[11px] text-muted-foreground">
+                    مسیر خرید پیشنهادی
+                  </span>
+                </span>
+                <span className="shrink-0 rounded-full bg-[#e7f4ec] px-2.5 py-1 text-[10px] font-bold text-[#0f5c32]">
+                  انتخاب
+                </span>
+              </button>
+            ))}
+          </>
         ) : showPicker && isFetching ? (
           Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-[4.25rem] w-full rounded-2xl" />

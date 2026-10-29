@@ -44,8 +44,6 @@ import { useProvinces, useCities } from "@/features/ads/api/use-locations.api";
 
 import "@/features/compare/compare-ui.css";
 
-type OfferTab = "farmerProducts" | "ads" | "supplierListings";
-
 type CompareCommodityViewProps = {
   trackedItemId: number;
 };
@@ -77,14 +75,12 @@ export const CompareCommodityView = ({
   const router = useRouter();
   const { hasSession } = useSession();
   const [days, setDays] = useState<7 | 30 | 90>(30);
-  const [tab, setTab] = useState<OfferTab>("farmerProducts");
   const [selection, setSelection] = useState<CompareSelectionItem[]>([]);
   const [watching, setWatching] = useState(false);
   const [notifyEnabled, setNotifyEnabled] = useState(true);
   const [provinceId, setProvinceId] = useState<number | null>(null);
   const [cityId, setCityId] = useState<number | undefined>(undefined);
   const [hasPriceOnly, setHasPriceOnly] = useState(false);
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [showOutOfBand, setShowOutOfBand] = useState(false);
 
@@ -125,56 +121,21 @@ export const CompareCommodityView = ({
     trackCompareEvent("commodity_selected", { trackedItemId });
   }, [data?.commodity, trackedItemId]);
 
-  const outOfBandCount =
-    (data?.offers.outOfBand?.farmerProducts.length ?? 0) +
-    (data?.offers.outOfBand?.ads.length ?? 0);
+  const outOfBandCount = data?.offers.outOfBand?.farmerProducts.length ?? 0;
 
   const offers = useMemo(() => {
-    let raw: CompareOfferSummary[] = [];
-    if (showOutOfBand && tab !== "supplierListings") {
-      raw =
-        tab === "farmerProducts"
-          ? (data?.offers.outOfBand?.farmerProducts ?? [])
-          : (data?.offers.outOfBand?.ads ?? []);
-    } else {
-      raw = data?.offers[tab] ?? [];
-    }
+    const raw = showOutOfBand
+      ? (data?.offers.outOfBand?.farmerProducts ?? [])
+      : (data?.offers.farmerProducts ?? []);
     return raw.filter((offer) => {
       if (hasPriceOnly && offer.price == null) return false;
-      if (verifiedOnly && !(offer.trustLevel != null && offer.trustLevel >= 2))
-        return false;
       return true;
     });
-  }, [data?.offers, tab, hasPriceOnly, verifiedOnly, showOutOfBand]);
+  }, [data?.offers, hasPriceOnly, showOutOfBand]);
 
-  const tabCounts = useMemo(() => {
-    const buckets = data?.offers;
-    if (!buckets) return { farmerProducts: 0, ads: 0, supplierListings: 0 };
-    return {
-      farmerProducts: buckets.farmerProducts.length,
-      ads: buckets.ads.length,
-      supplierListings: buckets.supplierListings.length,
-    };
-  }, [data?.offers]);
-
-  const emptyTabCopy: Record<OfferTab, string> = {
-    farmerProducts: showOutOfBand
-      ? "محصول خارج از بازه‌ای نیست."
-      : "محصول هم‌تراز میدان پیدا نشد.",
-    ads: showOutOfBand ? "آگهی خارج از بازه‌ای نیست." : "آگهی هم‌تراز میدان پیدا نشد.",
-    supplierListings: "تأمین‌کننده‌ای پیدا نشد.",
-  };
-
-  const alternateTabWithOffers = useMemo(() => {
-    const order: OfferTab[] = ["farmerProducts", "ads", "supplierListings"];
-    return order.find((key) => key !== tab && tabCounts[key] > 0) ?? null;
-  }, [tab, tabCounts]);
-
-  const alternateTabLabel: Record<OfferTab, string> = {
-    farmerProducts: "محصولات",
-    ads: "آگهی‌ها",
-    supplierListings: "تأمین",
-  };
+  const emptyProductsCopy = showOutOfBand
+    ? "محصول خارج از بازه‌ای نیست."
+    : "محصول هم‌تراز میدان پیدا نشد.";
 
   const selectionKeys = useMemo(
     () => new Set(selection.map((s) => `${s.sourceType}:${s.id}`)),
@@ -680,32 +641,7 @@ export const CompareCommodityView = ({
               </div>
 
               <div className="mb-3 flex items-center justify-between gap-2">
-                <div className="flex flex-1 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-black/[0.04]">
-                  {(
-                    [
-                      ["farmerProducts", "محصولات"],
-                      ["ads", "آگهی‌ها"],
-                      ["supplierListings", "تأمین"],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => {
-                        setTab(key);
-                        if (key === "supplierListings") setShowOutOfBand(false);
-                      }}
-                      className={cn(
-                        "flex-1 rounded-xl py-2.5 text-xs font-semibold transition",
-                        tab === key
-                          ? "bg-[#146b3a] text-white shadow-sm"
-                          : "text-muted-foreground",
-                      )}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <p className="px-0.5 text-[12px] font-bold text-[#0f5c32]">محصولات هم‌تراز</p>
                 <button
                   type="button"
                   onClick={() => setFiltersOpen((v) => !v)}
@@ -721,7 +657,7 @@ export const CompareCommodityView = ({
                 </button>
               </div>
 
-              {outOfBandCount > 0 && tab !== "supplierListings" ? (
+              {outOfBandCount > 0 ? (
                 <div className="mb-3 flex justify-end">
                   <button
                     type="button"
@@ -798,26 +734,14 @@ export const CompareCommodityView = ({
                     >
                       دارای قیمت
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setVerifiedOnly((v) => !v)}
-                      className={cn(
-                        "rounded-full px-3.5 py-1.5 text-[11px] font-semibold transition",
-                        verifiedOnly
-                          ? "bg-[#146b3a] text-white"
-                          : "bg-[#eef3ec] text-muted-foreground",
-                      )}
-                    >
-                      تأییدشده
-                    </button>
                   </div>
                 </div>
               ) : null}
 
               {offers.length === 0 ? (
                 <div className="space-y-3 rounded-2xl border border-dashed border-[#146b3a]/20 bg-white px-4 py-10 text-center">
-                  <p className="text-sm text-muted-foreground">{emptyTabCopy[tab]}</p>
-                  {!showOutOfBand && outOfBandCount > 0 && tab !== "supplierListings" ? (
+                  <p className="text-sm text-muted-foreground">{emptyProductsCopy}</p>
+                  {!showOutOfBand && outOfBandCount > 0 ? (
                     <button
                       type="button"
                       onClick={() => setShowOutOfBand(true)}
@@ -825,22 +749,6 @@ export const CompareCommodityView = ({
                     >
                       ببین خارج از بازه ({outOfBandCount.toLocaleString("fa-IR")})
                     </button>
-                  ) : alternateTabWithOffers ? (
-                    <button
-                      type="button"
-                      onClick={() => setTab(alternateTabWithOffers)}
-                      className="text-[12px] font-bold text-[#146b3a] underline-offset-2 hover:underline"
-                    >
-                      ببین {alternateTabLabel[alternateTabWithOffers]} (
-                      {tabCounts[alternateTabWithOffers].toLocaleString("fa-IR")})
-                    </button>
-                  ) : data?.commodity.name ? (
-                    <Link
-                      href={`/compare/explore?q=${encodeURIComponent(data.commodity.name)}`}
-                      className="inline-block text-[12px] font-bold text-[#146b3a] underline-offset-2 hover:underline"
-                    >
-                      کاوش گسترده‌تر در بازار
-                    </Link>
                   ) : null}
                 </div>
               ) : (

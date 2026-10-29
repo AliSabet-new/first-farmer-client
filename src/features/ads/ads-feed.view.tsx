@@ -37,6 +37,7 @@ import { AdsFilterDrawer } from "@/features/ads/components/ads-filter-drawer";
 import { AdsLocationSheet } from "@/features/ads/components/ads-location-sheet";
 import { AdsSearchBar } from "@/features/ads/components/ads-search-bar";
 import { AdsSpecialSalesStrip } from "@/features/ads/components/ads-special-sales-strip";
+import { CompareHandoffStrip } from "@/features/compare/components/compare-handoff-strip.view";
 import { useClassifiedCategories } from "@/features/ads/api/use-classified-categories.api";
 import { useClassifiedFeed } from "@/features/ads/api/use-classified-feed.api";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
@@ -49,6 +50,11 @@ export const AdsFeed = () => {
     "search",
     parseAsString.withDefault(""),
   );
+  const [fromCompare] = useQueryState("from", parseAsString.withDefault(""));
+  const [insightsFlag] = useQueryState("insights", parseAsString.withDefault(""));
+  const showHandoffStrip =
+    Boolean(searchParam.trim()) &&
+    (fromCompare === "compare" || insightsFlag === "1");
   const [categoryId, setCategoryId] = useQueryState("category", parseAsInteger);
   const [listingType, setListingType] = useQueryState(
     "type",
@@ -537,6 +543,12 @@ export const AdsFeed = () => {
         style={{ paddingTop: searchBarHeight > 0 ? searchBarHeight : 56 }}
       >
         {showSpecialSales ? <AdsSpecialSalesStrip /> : null}
+
+        {showHandoffStrip ? (
+          <div className="px-3 pt-3">
+            <CompareHandoffStrip q={searchParam} lane="ads" enabled />
+          </div>
+        ) : null}
 
         <AdsListingTypeGrid
           selectedListingType={listingType}

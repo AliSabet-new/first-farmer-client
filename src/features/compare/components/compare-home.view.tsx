@@ -2,7 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDownRight, ArrowUpRight, Search, Trash2 } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Info,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { FaChartPie } from "react-icons/fa6";
 import { FreeMode } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -20,8 +26,13 @@ import {
   useCommoditySearch,
 } from "@/features/compare/api/use-compare.api";
 import { CompareThumb } from "@/features/compare/components/compare-thumb.view";
-import { trackCompareEvent } from "@/features/compare/compare.analytics";
+import {
+  consumeCompareHandoffBounce,
+  markCompareHandoff,
+  trackCompareEvent,
+} from "@/features/compare/compare.analytics";
 import { pathForCompareResolve } from "@/features/compare/compare-resolve.utils";
+import type { CompareRouteOption } from "@/features/compare/api/compare.types";
 import {
   clearRecentCommodities,
   readRecentCommodities,
@@ -39,12 +50,17 @@ export const CompareHomeView = () => {
   const [recent, setRecent] = useState<RecentCommodity[]>([]);
   const [resolving, setResolving] = useState(false);
   const [emptyHint, setEmptyHint] = useState(false);
+  const [clarify, setClarify] = useState<{
+    q: string;
+    options: CompareRouteOption[];
+  } | null>(null);
   const { data: home, isLoading } = useCompareHome();
   const { data: suggestions } = useSearchSuggestions();
   const { data: hits, isFetching: searching } = useCommoditySearch(q);
 
   useEffect(() => {
     trackCompareEvent("market_tab_opened");
+    consumeCompareHandoffBounce();
     setRecent(readRecentCommodities());
   }, []);
 
@@ -53,22 +69,71 @@ export const CompareHomeView = () => {
     [suggestions?.terms],
   );
 
-  const showDropdown = Boolean(q.trim()) && (searching || hits != null);
+  const showDropdown =
+    Boolean(q.trim()) && (searching || (hits != null && hits.length > 0));
 
   const goToTracked = (trackedItemId: number, name?: string) => {
     trackCompareEvent("commodity_selected", { trackedItemId });
-    router.push(`/compare/${trackedItemId}${name ? `?name=${encodeURIComponent(name)}` : ""}`);
+    router.push(
+      `/compare/${trackedItemId}${name ? `?name=${encodeURIComponent(name)}` : ""}`,
+    );
+  };
+
+  const chooseClarify = (option: CompareRouteOption) => {
+    trackCompareEvent("compare_clarify_chosen", {
+      q: clarify?.q,
+      lane: option.lane,
+      label: option.label,
+    });
+    markCompareHandoff({
+      q: clarify?.q ?? q,
+      lane: String(option.lane),
+      confidence: "low",
+    });
+    setClarify(null);
+    router.push(option.href);
   };
 
   const routeByResolve = async (needle: string) => {
     trackCompareEvent("commodity_search_submitted");
     setResolving(true);
     setEmptyHint(false);
+    setClarify(null);
     try {
       const result = await fetchCompareResolve(needle);
-      trackCompareEvent("compare_resolve_routed", { destination: result.destination });
+      trackCompareEvent("compare_resolve_routed", {
+        destination: result.destination,
+        confidence: result.confidence,
+        lane: result.primaryLane,
+        q: result.q,
+      });
+
+      if (result.destination === "clarify" && result.clarifyOptions?.length) {
+        trackCompareEvent("compare_clarify_shown", {
+          q: result.q,
+          options: result.clarifyOptions.length,
+        });
+        setClarify({ q: result.q, options: result.clarifyOptions.slice(0, 2) });
+        return;
+      }
+
       const path = pathForCompareResolve(result);
       if (path) {
+        if (result.destination === "handoff") {
+          markCompareHandoff({
+            q: result.q,
+            lane: result.primaryLane,
+            confidence: result.confidence,
+          });
+          if (result.confidence === "medium" && result.alternates?.[0]) {
+            toast.message(`هم می‌تونی در ${result.alternates[0].label} ببینی`, {
+              action: {
+                label: "برو",
+                onClick: () => router.push(result.alternates![0]!.href),
+              },
+            });
+          }
+        }
         router.push(path);
         return;
       }
@@ -88,11 +153,16 @@ export const CompareHomeView = () => {
   };
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-[#eef3ec] pb-28" dir="rtl">
+    <div
+      className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-[#eef3ec] pb-28"
+      dir="rtl"
+    >
       <section className="compare-hero-field relative overflow-hidden text-white">
         <div className="relative z-[1] px-4 pb-7 pt-8">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-[11px] font-medium tracking-[0.16em] text-white/65">اول‌کشاورز</p>
+            <p className="text-[11px] font-medium tracking-[0.16em] text-white/65">
+              اول‌کشاورز
+            </p>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-lime-100 ring-1 ring-white/15">
               <span className="compare-pulse-dot size-1.5 rounded-full bg-lime-300" />
               قیمت میدان
@@ -109,7 +179,9 @@ export const CompareHomeView = () => {
           <div
             className={cn(
               "compare-search-shell mt-5 flex items-center gap-2 rounded-2xl bg-white p-1.5 transition duration-300",
-              searchFocused ? "shadow-xl shadow-black/25" : "shadow-lg shadow-black/20",
+              searchFocused
+                ? "shadow-xl shadow-black/25"
+                : "shadow-lg shadow-black/20",
             )}
           >
             <Search className="ms-2.5 size-4 shrink-0 text-[#146b3a]" />
@@ -135,69 +207,103 @@ export const CompareHomeView = () => {
             </button>
           </div>
 
+          <div className="mt-2.5 flex items-start gap-2 rounded-xl bg-white/12 px-3 py-2.5 ring-1 ring-white/15">
+            <Info
+              className="mt-0.5 size-3.5 shrink-0 text-lime-200/90"
+              aria-hidden
+            />
+            <p className="text-[11px] leading-5 text-white/75">
+              عبارت دقیق‌تر (مثل نام کالا) کمک می‌کند سیستم مستقیم‌تر و بهینه‌تر
+              پیشنهاد بدهد.
+            </p>
+          </div>
+
           {showDropdown ? (
             <div className="compare-rise mt-2 overflow-hidden rounded-2xl border border-white/20 bg-white text-foreground shadow-xl shadow-black/20">
-              {searching ? (
-                <p className="px-3.5 py-3.5 text-xs text-muted-foreground">در حال جستجو…</p>
-              ) : hits && hits.length === 0 ? (
-                <button
-                  type="button"
-                  onClick={submitSearch}
-                  className="w-full px-3.5 py-3.5 text-right text-xs text-muted-foreground active:bg-[#eef3ec]"
-                >
-                  در میدان نیست — راهنمای بازار
-                </button>
+              {searching && !(hits && hits.length > 0) ? (
+                <p className="px-3.5 py-3.5 text-xs text-muted-foreground">
+                  در حال جستجو…
+                </p>
               ) : (
-                <>
-                  {hits?.slice(0, 6).map((hit) => (
-                    <button
-                      key={hit.trackedItemId}
-                      type="button"
-                      onClick={() => goToTracked(hit.trackedItemId, hit.commodityName)}
-                      className="flex w-full items-center justify-between gap-2 border-b border-border/40 px-3.5 py-3 text-right last:border-0 active:bg-[#eef3ec]"
-                    >
-                      <span className="flex min-w-0 items-center gap-2.5">
-                        <CompareThumb
-                          src={hit.commodityIcon}
-                          alt={hit.commodityName}
-                          kind="icon"
-                          size="sm"
-                        />
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-semibold">
-                            {hit.commodityName}
-                          </span>
-                          <span className="text-[11px] text-muted-foreground">{hit.hubName}</span>
+                hits?.slice(0, 6).map((hit) => (
+                  <button
+                    key={hit.trackedItemId}
+                    type="button"
+                    onClick={() =>
+                      goToTracked(hit.trackedItemId, hit.commodityName)
+                    }
+                    className="flex w-full items-center justify-between gap-2 border-b border-border/40 px-3.5 py-3 text-right last:border-0 active:bg-[#eef3ec]"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <CompareThumb
+                        src={hit.commodityIcon}
+                        alt={hit.commodityName}
+                        kind="icon"
+                        size="sm"
+                      />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold">
+                          {hit.commodityName}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground">
+                          {hit.hubName}
                         </span>
                       </span>
-                      <span className="shrink-0 rounded-full bg-[#e7f4ec] px-2 py-0.5 text-[10px] font-bold text-[#146b3a]">
-                        میدان
-                      </span>
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={submitSearch}
-                    className="w-full border-t border-border/40 px-3.5 py-2.5 text-center text-[11px] font-bold text-[#146b3a] active:bg-[#eef3ec]"
-                  >
-                    ادامه با این عبارت
+                    </span>
+                    <span className="shrink-0 rounded-full bg-[#e7f4ec] px-2 py-0.5 text-[10px] font-bold text-[#146b3a]">
+                      میدان
+                    </span>
                   </button>
-                </>
+                ))
               )}
+            </div>
+          ) : null}
+
+          {clarify ? (
+            <div className="compare-rise mt-2 rounded-2xl border border-white/20 bg-white/95 px-3.5 py-3 text-foreground shadow-lg">
+              <p className="text-xs font-semibold text-foreground">
+                برای «{clarify.q}» کدام مسیر را می‌خواهی؟
+              </p>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                چند مسیر مرتبط پیدا شد — یکی را انتخاب کن.
+              </p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {clarify.options.map((option) => (
+                  <button
+                    key={`${option.lane}-${option.href}`}
+                    type="button"
+                    onClick={() => chooseClarify(option)}
+                    className="rounded-full bg-[#e7f4ec] px-3.5 py-1.5 text-[11px] font-bold text-[#0f5c32] ring-1 ring-[#146b3a]/15 transition active:scale-[0.97]"
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
             </div>
           ) : null}
 
           {emptyHint ? (
             <div className="compare-rise mt-2 rounded-2xl border border-white/20 bg-white/95 px-3.5 py-3 text-foreground shadow-lg">
-              <p className="text-xs text-muted-foreground">چیزی پیدا نشد. از این مسیرها ادامه بده:</p>
+              <p className="text-xs text-muted-foreground">
+                چیزی پیدا نشد. از این مسیرها ادامه بده:
+              </p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <Link href="/products" className="rounded-full bg-[#e7f4ec] px-3 py-1 text-[11px] font-bold text-[#0f5c32]">
+                <Link
+                  href="/products"
+                  className="rounded-full bg-[#e7f4ec] px-3 py-1 text-[11px] font-bold text-[#0f5c32]"
+                >
                   محصولات
                 </Link>
-                <Link href="/ads" className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-700">
+                <Link
+                  href="/ads"
+                  className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-700"
+                >
                   آگهی‌ها
                 </Link>
-                <Link href="/inputs-suppliers" className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-700">
+                <Link
+                  href="/inputs-suppliers"
+                  className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-700"
+                >
                   نهاده‌ها
                 </Link>
               </div>
@@ -211,7 +317,10 @@ export const CompareHomeView = () => {
           preserveAspectRatio="none"
           aria-hidden
         >
-          <path fill="currentColor" d="M0 14 C90 0 150 22 230 10 C310 0 360 16 400 8 L400 22 L0 22 Z" />
+          <path
+            fill="currentColor"
+            d="M0 14 C90 0 150 22 230 10 C310 0 360 16 400 8 L400 22 L0 22 Z"
+          />
         </svg>
       </section>
 
@@ -219,7 +328,9 @@ export const CompareHomeView = () => {
         {hotTerms.length > 0 && !q.trim() ? (
           <section className="compare-rise">
             <div className="mb-2.5 flex items-baseline justify-between gap-2">
-              <h2 className="compare-display text-[15px] font-bold text-foreground">پرطرفدار</h2>
+              <h2 className="compare-display text-[15px] font-bold text-foreground">
+                پرطرفدار
+              </h2>
             </div>
             <div className="-mx-4 overflow-x-clip px-4">
               <Swiper
@@ -255,7 +366,9 @@ export const CompareHomeView = () => {
         {recent.length > 0 ? (
           <section className="compare-rise">
             <div className="mb-2.5 flex items-center justify-between">
-              <h2 className="compare-display text-[15px] font-bold text-foreground">ادامه مقایسه</h2>
+              <h2 className="compare-display text-[15px] font-bold text-foreground">
+                ادامه مقایسه
+              </h2>
               <button
                 type="button"
                 onClick={() => {
@@ -289,20 +402,29 @@ export const CompareHomeView = () => {
               <FaChartPie className="size-3.5" />
             </span>
             <div>
-              <h2 className="compare-display text-[15px] font-bold text-foreground">نبض امروز</h2>
-              <p className="text-[10px] text-muted-foreground">بزرگ‌ترین حرکت‌های میدان</p>
+              <h2 className="compare-display text-[15px] font-bold text-foreground">
+                نبض امروز
+              </h2>
+              <p className="text-[10px] text-muted-foreground">
+                بزرگ‌ترین حرکت‌های میدان
+              </p>
             </div>
           </div>
 
           {isLoading ? (
             <div className="space-y-2">
               {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-[4.5rem] w-full rounded-[1.25rem]" />
+                <Skeleton
+                  key={i}
+                  className="h-[4.5rem] w-full rounded-[1.25rem]"
+                />
               ))}
             </div>
           ) : !home?.movers?.length ? (
             <div className="rounded-[1.25rem] border border-dashed border-[#146b3a]/18 bg-white/80 px-4 py-12 text-center">
-              <p className="text-sm text-muted-foreground">هنوز حرکت قیمت معتبری نیست.</p>
+              <p className="text-sm text-muted-foreground">
+                هنوز حرکت قیمت معتبری نیست.
+              </p>
               <p className="mt-1 text-[11px] text-muted-foreground/80">
                 از جستجو یک کالا انتخاب کن.
               </p>
@@ -316,7 +438,9 @@ export const CompareHomeView = () => {
                   <button
                     key={item.trackedItemId}
                     type="button"
-                    onClick={() => goToTracked(item.trackedItemId, item.commodityName)}
+                    onClick={() =>
+                      goToTracked(item.trackedItemId, item.commodityName)
+                    }
                     className={cn(
                       "compare-rise flex w-full items-center gap-3 px-3.5 py-3.5 text-right transition active:bg-[#f3f6f1]",
                       index > 0 && "border-t border-[#eef3ec]",

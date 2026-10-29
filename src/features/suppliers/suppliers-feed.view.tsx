@@ -4,6 +4,7 @@ import { Image, ListingImage } from "@/components/app-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { parseAsString, useQueryState } from "nuqs";
 import {
   BadgeCheck,
   Building2,
@@ -62,6 +63,8 @@ import { asStringList } from "@/lib/as-string-list";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { supplyRequestCopy } from "@/features/marketplace/components/supply-request-form.shared";
+import { CompareHandoffStrip } from "@/features/compare/components/compare-handoff-strip.view";
+import type { MarketplacePrimaryGroup } from "@/features/compare/api/compare.types";
 
 const PRODUCT_PREVIEW_COUNT = 3;
 const SUPPLY_REQUEST_BUTTON_LABEL = "ثبت درخواست تأمین";
@@ -152,7 +155,19 @@ export const SuppliersFeedView = ({
   const requestHref = businessKindRequestPath(kind);
   const { isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
-  const [search, setSearch] = useState("");
+  const [searchParam, setSearchParam] = useQueryState(
+    "search",
+    parseAsString.withDefault(""),
+  );
+  const [fromCompare, setFromCompare] = useQueryState(
+    "from",
+    parseAsString.withDefault(""),
+  );
+  const [insightsFlag, setInsightsFlag] = useQueryState(
+    "insights",
+    parseAsString.withDefault(""),
+  );
+  const [search, setSearch] = useState(searchParam);
   const [roleFilter, setRoleFilter] = useState<"ALL" | string>("ALL");
   const [sortBy, setSortBy] = useState<SupplierSort>("default");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
@@ -162,6 +177,50 @@ export const SuppliersFeedView = ({
   const [draftHasProductsOnly, setDraftHasProductsOnly] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const debouncedSearch = useDebounce(search, 350);
+
+  useEffect(() => {
+    setSearch(searchParam);
+  }, [searchParam]);
+
+  // Only push settled local search to the URL — never let a stale debounce
+  // re-apply a keyword the user just erased.
+  useEffect(() => {
+    if (debouncedSearch !== search) return;
+    const next = debouncedSearch.trim();
+    if (next !== searchParam.trim()) {
+      void setSearchParam(next || null);
+    }
+    if (!next) {
+      if (fromCompare) void setFromCompare(null);
+      if (insightsFlag) void setInsightsFlag(null);
+    }
+  }, [
+    debouncedSearch,
+    search,
+    searchParam,
+    setSearchParam,
+    fromCompare,
+    setFromCompare,
+    insightsFlag,
+    setInsightsFlag,
+  ]);
+
+  const clearSearch = () => {
+    setSearch("");
+    void setSearchParam(null);
+    void setFromCompare(null);
+    void setInsightsFlag(null);
+  };
+
+  const handoffLane: MarketplacePrimaryGroup =
+    kind === "INPUTS"
+      ? "inputsSuppliers"
+      : kind === "EQUIPMENT"
+        ? "equipmentSuppliers"
+        : "productSuppliers";
+  const showHandoffStrip =
+    Boolean(search.trim()) &&
+    (fromCompare === "compare" || insightsFlag === "1");
   const feedFilters = useMemo(
     () => ({
       search: debouncedSearch.trim() || undefined,
@@ -308,7 +367,7 @@ export const SuppliersFeedView = ({
             {search ? (
               <button
                 type="button"
-                onClick={() => setSearch("")}
+                onClick={clearSearch}
                 className="absolute left-2.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-[#8a928a] transition hover:bg-[#f4f4f0] hover:text-[#1a1c1a]"
                 aria-label="پاک کردن جستجو"
               >
@@ -317,6 +376,12 @@ export const SuppliersFeedView = ({
             ) : null}
           </div>
         </div>
+
+        {showHandoffStrip ? (
+          <div className="px-4 pt-3">
+            <CompareHandoffStrip q={search} lane={handoffLane} enabled />
+          </div>
+        ) : null}
 
         <div className="flex items-center gap-0.5 overflow-x-auto border-b border-[#e5eae6] bg-[#f7f8f6] px-2 scrollbar-none">
           {ROLE_FILTERS.map((filter) => {

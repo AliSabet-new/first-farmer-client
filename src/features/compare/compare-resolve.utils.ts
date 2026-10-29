@@ -1,6 +1,6 @@
 import type { CompareResolve } from "@/features/compare/api/compare.types";
 
-/** Map resolve API result to a Next.js path (or null for empty). */
+/** Map resolve API result to a Next.js path (or null for empty/clarify). */
 export function pathForCompareResolve(result: CompareResolve): string | null {
   switch (result.destination) {
     case "pulse": {
@@ -13,8 +13,9 @@ export function pathForCompareResolve(result: CompareResolve): string | null {
     }
     case "picker":
       return `/compare/search?q=${encodeURIComponent(result.q)}`;
-    case "marketplace":
-      return `/compare/explore?q=${encodeURIComponent(result.q)}`;
+    case "handoff":
+      return result.href ?? null;
+    case "clarify":
     case "empty":
     default:
       return null;

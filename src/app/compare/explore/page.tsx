@@ -5,8 +5,8 @@ import { CompareExploreView } from "@/features/compare/components/compare-explor
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "راهنمای بازار | نبض بازار",
-  description: "پیشنهاد خرید از بازار زنده برای کالاهایی بدون قیمت رسمی میدان",
+  title: "هدایت بازار | نبض بازار",
+  description: "هدایت خودکار جستجو به قیمت میدان یا بهترین مسیر خرید در بازار",
 };
 
 function ExploreFallback() {

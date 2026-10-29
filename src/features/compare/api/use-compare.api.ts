@@ -6,10 +6,12 @@ import { api } from "@/lib/api-client";
 
 import type {
   CommoditySearchHit,
+  CompareHandoffInsights,
   CompareHome,
   CompareMarketplacePulse,
   CompareOverview,
   CompareResolve,
+  MarketplacePrimaryGroup,
   TrackedItemHistory,
 } from "@/features/compare/api/compare.types";
 
@@ -102,6 +104,25 @@ export const useCompareMarketplace = (q: string) =>
     queryFn: async () => {
       const response = await api.get<ApiEnvelope<CompareMarketplacePulse>>(
         `/compare/marketplace?q=${encodeURIComponent(q.trim())}`,
+      );
+      return response.data;
+    },
+    staleTime: 45_000,
+  });
+
+export const useCompareHandoffInsights = (
+  q: string,
+  lane: MarketplacePrimaryGroup | undefined,
+  enabled = true,
+) =>
+  useQuery({
+    queryKey: ["compare", "handoff-insights", q, lane],
+    enabled: enabled && q.trim().length >= 1,
+    queryFn: async () => {
+      const params = new URLSearchParams({ q: q.trim() });
+      if (lane) params.set("lane", lane);
+      const response = await api.get<ApiEnvelope<CompareHandoffInsights>>(
+        `/compare/handoff-insights?${params.toString()}`,
       );
       return response.data;
     },

@@ -31,6 +31,7 @@ import { ProductsSpecialSalesStrip } from "@/features/products/components/produc
 import { ProductsFeedShimmer, ProductsLoadMoreShimmer } from "@/features/products/components/products-shimmer";
 import { useProductFeed } from "@/features/products/api/use-product-feed.api";
 import type { ProductFeedFilters } from "@/features/products/api/product-feed.types";
+import { CompareHandoffStrip } from "@/features/compare/components/compare-handoff-strip.view";
 
 /** Accepts `true` / `1` from the map CTA; clears cleanly from the URL. */
 const onMapParser = createParser({
@@ -48,6 +49,11 @@ const onMapParser = createParser({
 
 export const ProductsFeed = () => {
   const [searchParam, setSearchParam] = useQueryState("search", parseAsString.withDefault(""));
+  const [fromCompare] = useQueryState("from", parseAsString.withDefault(""));
+  const [insightsFlag] = useQueryState("insights", parseAsString.withDefault(""));
+  const showHandoffStrip =
+    Boolean(searchParam.trim()) &&
+    (fromCompare === "compare" || insightsFlag === "1");
   const [categoryId, setCategoryId] = useQueryState("category", parseAsInteger);
   const [provinceId, setProvinceId] = useQueryState("province", parseAsInteger);
   const [cityId, setCityId] = useQueryState("city", parseAsInteger);
@@ -412,6 +418,12 @@ export const ProductsFeed = () => {
         style={{ paddingTop: searchBarHeight > 0 ? searchBarHeight : 56 }}
       >
         {showSpecialSales && <ProductsSpecialSalesStrip />}
+
+        {showHandoffStrip ? (
+          <div className="px-3 pt-3">
+            <CompareHandoffStrip q={searchParam} lane="products" enabled />
+          </div>
+        ) : null}
 
         <div ref={sentinelRef} className="h-px w-full" aria-hidden />
 

@@ -4,6 +4,7 @@ export type CompareOfferSummary = {
   title: string;
   href: string;
   price: number | null;
+  weight?: number | null;
   unit: string | null;
   coverImage?: string | null;
   cityId: number | null;
@@ -163,7 +164,29 @@ export type CommoditySearchHit = {
   href?: string;
 };
 
-export type CompareResolveDestination = "pulse" | "picker" | "marketplace" | "empty";
+export type MarketplaceIntent = "inputs" | "equipment" | "general";
+
+export type MarketplacePrimaryGroup =
+  | "inputsSuppliers"
+  | "equipmentSuppliers"
+  | "products"
+  | "ads"
+  | "productSuppliers";
+
+export type CompareResolveDestination =
+  | "pulse"
+  | "picker"
+  | "handoff"
+  | "clarify"
+  | "empty";
+
+export type CompareRoutingConfidence = "high" | "medium" | "low";
+
+export type CompareRouteOption = {
+  label: string;
+  href: string;
+  lane: MarketplacePrimaryGroup | string;
+};
 
 export type CompareResolve = {
   q: string;
@@ -178,16 +201,29 @@ export type CompareResolve = {
   hasMarketplaceSignal: boolean;
   destination: CompareResolveDestination;
   primaryTrackedItemId?: number;
+  /** Absolute app path with ?search= for destination handoff. */
+  href?: string;
+  confidence?: CompareRoutingConfidence;
+  primaryLane?: MarketplacePrimaryGroup;
+  alternates?: CompareRouteOption[];
+  clarifyOptions?: CompareRouteOption[];
 };
 
-export type MarketplaceIntent = "inputs" | "equipment" | "general";
-
-export type MarketplacePrimaryGroup =
-  | "inputsSuppliers"
-  | "equipmentSuppliers"
-  | "products"
-  | "ads"
-  | "productSuppliers";
+export type CompareHandoffInsights = {
+  q: string;
+  lane: MarketplacePrimaryGroup;
+  intent: MarketplaceIntent;
+  recommendations: CompareRecommendation[];
+  /** One-line judgment for the strip. */
+  judgment?: string;
+  summary: {
+    avgPrice: number | null;
+    avgReliable: boolean;
+    avgUnitLabel: "KG" | "PACK" | "COUNT" | null;
+    sparseHint: string | null;
+    weak?: boolean;
+  };
+};
 
 export type CompareMarketplacePulse = {
   query: string;
@@ -201,7 +237,9 @@ export type CompareMarketplacePulse = {
   summary: {
     avgPrice: number | null;
     avgReliable: boolean;
+    avgUnitLabel?: "KG" | "PACK" | "COUNT" | null;
     pricedCount: number;
+    fairPricedCount?: number;
     productCount: number;
     adCount: number;
     inputsCount: number;
