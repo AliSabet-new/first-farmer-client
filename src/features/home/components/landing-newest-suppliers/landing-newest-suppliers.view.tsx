@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, ChevronLeft, Store } from "lucide-react";
+import { BadgeCheck, ChevronLeft } from "lucide-react";
 import { FreeMode } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 
@@ -73,9 +73,9 @@ const ListingTile = ({
   capacityLabel?: string | null;
 }) => {
   const price = priceLabel.trim();
-  const metaLines = [parseListingMeta(qtyLabel), parseListingMeta(capacityLabel)].filter(
-    Boolean,
-  ) as Array<{ label: string; value: string }>;
+  const meta =
+    parseListingMeta(qtyLabel) ?? parseListingMeta(capacityLabel);
+
   return (
     <Link
       href={href}
@@ -94,20 +94,16 @@ const ListingTile = ({
             {title.slice(0, 1)}
           </span>
         )}
-        {metaLines.length > 0 ? (
+        {meta ? (
           <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 via-black/40 to-transparent px-1.5 pb-1.5 pt-6 text-right">
-            {metaLines.map((meta) => (
-              <span key={`${meta.label}-${meta.value}`} className="block min-w-0">
-                {meta.label ? (
-                  <span className="block truncate text-[9px] leading-3 font-medium text-white/80">
-                    {meta.label}
-                  </span>
-                ) : null}
-                <span className="block truncate text-[10px] leading-3.5 font-bold tabular-nums text-white">
-                  {meta.value}
-                </span>
+            {meta.label ? (
+              <span className="block truncate text-[9px] leading-3 font-medium text-white/80">
+                {meta.label}
               </span>
-            ))}
+            ) : null}
+            <span className="block truncate text-[10px] leading-3.5 font-bold tabular-nums text-white">
+              {meta.value}
+            </span>
           </span>
         ) : null}
       </span>
