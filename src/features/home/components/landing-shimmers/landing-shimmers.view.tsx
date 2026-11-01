@@ -17,7 +17,7 @@ const roundedMap = {
   full: "rounded-full",
 } as const;
 
-/** Soft brand-tinted shimmer block for landing skeletons */
+/** Shimmer block for landing skeletons */
 export const LandingPulse = ({
   className,
   delayMs = 0,
@@ -27,8 +27,7 @@ export const LandingPulse = ({
     <div
       aria-hidden
       className={cn(
-        "relative overflow-hidden",
-        "bg-linear-to-br from-emerald-50/90 via-muted/50 to-lime-50/60",
+        "relative overflow-hidden bg-[#e5eaf0]",
         roundedMap[rounded],
         className,
       )}

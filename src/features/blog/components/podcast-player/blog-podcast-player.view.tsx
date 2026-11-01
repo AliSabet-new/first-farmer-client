@@ -32,6 +32,7 @@ import {
   blogPostDetailPath,
   blogTagPath,
 } from "@/features/blog/api/blog.utils";
+import { buildBlogShareMessage } from "@/features/blog/blog-share";
 import { useSavedItem } from "@/features/saved-items/api/use-saved-item.api";
 import { useVideoEmbed } from "@/features/video/api/use-video-embed.api";
 import { ListingVideoPlayer } from "@/features/video/components/listing-video-player.view";
@@ -71,42 +72,6 @@ const categoryFromTags = (post: BlogPostDetailItem) => {
   return tag?.name?.trim() || "پادکست تخصصی";
 };
 
-const toAbsoluteUrl = (value: string) => {
-  if (!value) return "";
-  if (value.startsWith("http://") || value.startsWith("https://")) return value;
-  if (typeof window === "undefined") return value;
-  try {
-    return new URL(value, window.location.origin).toString();
-  } catch {
-    return value;
-  }
-};
-
-const buildPodcastShareMessage = (input: {
-  title: string;
-  excerpt: string | null;
-  pageUrl: string;
-  appDownloadUrl: string;
-  episodeNumber: number | null;
-  groupTitle: string | null;
-}) => {
-  const lines: string[] = [];
-  if (input.groupTitle?.trim()) {
-    lines.push(input.groupTitle.trim());
-  }
-  if (input.episodeNumber && input.episodeNumber > 0) {
-    lines.push(`قسمت ${input.episodeNumber.toLocaleString("fa-IR")}`);
-  }
-  lines.push(input.title.trim());
-  if (input.excerpt?.trim()) {
-    lines.push(input.excerpt.trim());
-  }
-  lines.push("");
-  lines.push(input.pageUrl);
-  lines.push("");
-  lines.push(`دانلود اپلیکیشن: ${input.appDownloadUrl}`);
-  return lines.join("\n");
-};
 
 const episodeMetaLine = (item: BlogPostItem) => {
   const parts: string[] = [];
@@ -269,18 +234,7 @@ export const BlogPodcastPlayerView = ({
     return window.location.href.split("?")[0];
   };
 
-  const getShareMessage = () => {
-    const pageUrl = getShareUrl();
-    const appDownloadUrl = toAbsoluteUrl("/download");
-    return buildPodcastShareMessage({
-      title: post.title,
-      excerpt: post.excerpt,
-      pageUrl,
-      appDownloadUrl,
-      episodeNumber: post.episodeNumber,
-      groupTitle: post.podcastGroup?.title ?? null,
-    });
-  };
+  const getShareMessage = () => buildBlogShareMessage(post.title, getShareUrl());
 
   const copyLink = async () => {
     try {
@@ -303,10 +257,9 @@ export const BlogPodcastPlayerView = ({
   };
 
   const shareTelegram = () => {
-    const pageUrl = getShareUrl();
     const message = getShareMessage();
     window.open(
-      `https://t.me/share/url?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(message)}`,
+      `https://t.me/share/url?text=${encodeURIComponent(message)}`,
       "_blank",
       "noopener,noreferrer",
     );

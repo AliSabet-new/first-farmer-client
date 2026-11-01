@@ -14,15 +14,11 @@ import { BlogRecommendedRow } from "@/features/blog/components/blog-recommended-
 import { useBlogPostDetail } from "@/features/blog/api/use-blog-post-detail.api";
 import { useBlogRecommended } from "@/features/blog/api/use-blog-recommended.api";
 import { blogPostDetailPath, blogTagPath } from "@/features/blog/api/blog.utils";
+import { buildBlogShareMessage } from "@/features/blog/blog-share";
 import { isPodcastTag } from "@/features/blog/blog-tag.helpers";
 
 type BlogDetailViewProps = {
   postId: number;
-};
-
-const buildSharePayload = (title: string, excerpt: string | null, url: string) => {
-  const text = excerpt?.trim() ? `${title}\n${excerpt.trim()}` : title;
-  return { title, text, url };
 };
 
 export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
@@ -55,40 +51,42 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
     setShareOpen(true);
   }, [post]);
 
+  const getShareMessage = useCallback(() => {
+    if (!post) return "";
+    return buildBlogShareMessage(post.title, getShareUrl());
+  }, [getShareUrl, post]);
+
   const copyLink = useCallback(async () => {
-    const url = getShareUrl();
     try {
-      await navigator.clipboard.writeText(url);
-      toast.success("لینک مقاله کپی شد");
+      await navigator.clipboard.writeText(getShareMessage());
+      toast.success("متن اشتراک کپی شد");
       setShareOpen(false);
     } catch {
-      toast.error("کپی لینک ناموفق بود");
+      toast.error("کپی متن ناموفق بود");
     }
-  }, [getShareUrl]);
+  }, [getShareMessage]);
 
   const shareWhatsApp = useCallback(() => {
-    if (!post) return;
-    const url = getShareUrl();
-    const { text } = buildSharePayload(post.title, post.excerpt, url);
+    const message = getShareMessage();
+    if (!message) return;
     window.open(
-      `https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`,
+      `https://wa.me/?text=${encodeURIComponent(message)}`,
       "_blank",
       "noopener,noreferrer",
     );
     setShareOpen(false);
-  }, [getShareUrl, post]);
+  }, [getShareMessage]);
 
   const shareTelegram = useCallback(() => {
-    if (!post) return;
-    const url = getShareUrl();
-    const { text } = buildSharePayload(post.title, post.excerpt, url);
+    const message = getShareMessage();
+    if (!message) return;
     window.open(
-      `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`,
+      `https://t.me/share/url?text=${encodeURIComponent(message)}`,
       "_blank",
       "noopener,noreferrer",
     );
     setShareOpen(false);
-  }, [getShareUrl, post]);
+  }, [getShareMessage]);
 
   if (isLoading) {
     return <BlogDetailShimmer />;
@@ -249,7 +247,7 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
                 onClick={() => void copyLink()}
                 className="flex items-center justify-between rounded-xl bg-gray-50 px-4 py-3 text-sm font-semibold text-gray-800"
               >
-                کپی لینک
+                کپی متن اشتراک
                 <Copy size={16} className="text-gray-500" />
               </button>
             </div>
