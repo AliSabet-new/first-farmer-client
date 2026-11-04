@@ -2,7 +2,7 @@ import { Shimmer } from "@/components/ui/shimmer";
 
 export const BlogDetailShimmer = () => {
   return (
-    <div className="mx-auto min-h-screen max-w-md bg-white pb-20" aria-hidden>
+    <div className="mx-auto min-h-screen max-w-md bg-white pb-28" aria-hidden>
       <div className="border-b border-gray-100 px-4 py-3">
         <div className="flex items-center justify-between">
           <Shimmer rounded="full" className="h-10 w-10" />

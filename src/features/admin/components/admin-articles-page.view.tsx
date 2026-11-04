@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -173,6 +173,7 @@ export const AdminArticlesPage = () => {
                     onClick={(event) => {
                       event.stopPropagation();
                       setTagFilter((current) => (current === slug ? "" : slug));
+                      setPageIndex(0);
                     }}
                   >
                     {name}
@@ -265,10 +266,6 @@ export const AdminArticlesPage = () => {
     [router, tagFilter],
   );
 
-  useEffect(() => {
-    setPageIndex(0);
-  }, [debouncedSearch, statusFilter, tagFilter]);
-
   const rows = listQuery.data?.data ?? [];
   const pagination = listQuery.data?.pagination;
 
@@ -284,14 +281,20 @@ export const AdminArticlesPage = () => {
         <AdminSelectField
           label="فیلتر وضعیت"
           value={statusFilter || null}
-          onChange={(value) => setStatusFilter(value ?? "")}
+          onChange={(value) => {
+            setStatusFilter(value ?? "");
+            setPageIndex(0);
+          }}
           options={[{ value: "", label: "همه" }, ...CONTENT_STATUS_OPTIONS]}
           placeholder="همه"
         />
         <AdminSelectField
           label="فیلتر برچسب"
           value={tagFilter || null}
-          onChange={(value) => setTagFilter(value ?? "")}
+          onChange={(value) => {
+            setTagFilter(value ?? "");
+            setPageIndex(0);
+          }}
           options={tagOptions}
           placeholder="همه"
           isLoading={tagsQuery.isLoading}
@@ -308,7 +311,10 @@ export const AdminArticlesPage = () => {
             placeholder: "جستجو...",
             mode: "server",
             value: search,
-            onChange: setSearch,
+            onChange: (value) => {
+              setSearch(value);
+              setPageIndex(0);
+            },
           },
           pagination: {
             mode: "server",

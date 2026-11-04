@@ -123,6 +123,17 @@ export const SearchPageView = () => {
     return terms.filter((term) => term.toLowerCase().includes(needle));
   }, [hasQuery, suggestions?.terms, trimmed]);
 
+  const popularTitle = useMemo(() => {
+    const toFaDigits = (value: string) =>
+      value.replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]!);
+
+    const raw = (suggestions?.title ?? "").replace(/[:：]\s*$/u, "").trim();
+    if (!raw || raw === "جستجوهای پرطرفدار") {
+      return "جستجوهای پرطرفدار";
+    }
+    return toFaDigits(raw);
+  }, [suggestions?.title]);
+
   const handleInputChange = (value: string) => {
     setInputValue(value);
     if (!value.trim()) {
@@ -276,12 +287,13 @@ export const SearchPageView = () => {
 
             {popularTerms.length > 0 ? (
               <div>
-                <p className="mb-3 text-[13px] font-bold tracking-tight text-foreground">
-                  {(suggestions?.title ?? "جستجوهای پرطرفدار").replace(
-                    /[:：]\s*$/u,
-                    "",
-                  )}
-                </p>
+                <div className="mb-3">
+                  <p className="text-[13px] font-bold tracking-tight text-foreground">
+                    {popularTitle}
+                  </p>
+                  <span className="text-xs text-muted-foreground">
+                 بیشترین جست‌وجوی کاربران در 30 روز اخیر           </span>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {popularTerms.map((term) => (
                     <button
@@ -376,7 +388,9 @@ export const SearchPageView = () => {
             ) : query?.trim() === trimmed ? (
               <div className="rounded-xl border border-border bg-muted/30 py-10 text-center">
                 <Search className="mx-auto mb-2 size-10 text-muted-foreground/40" />
-                <p className="text-sm text-muted-foreground">نتیجه‌ای یافت نشد</p>
+                <p className="text-sm text-muted-foreground">
+                  نتیجه‌ای یافت نشد
+                </p>
               </div>
             ) : (
               <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">

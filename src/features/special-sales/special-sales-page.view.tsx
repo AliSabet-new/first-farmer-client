@@ -7,9 +7,7 @@ import {
   Clock3,
   Heart,
   MapPin,
-  Package,
   Search,
-  ShoppingBag,
 } from "lucide-react";
 import {
   parseAsBoolean,
@@ -46,31 +44,10 @@ const matchesSearch = (title: string, search: string) => {
   return title.toLowerCase().includes(query);
 };
 
-const TabButton = ({
-  active,
-  icon,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  icon: React.ReactNode;
-  label: string;
-  onClick: () => void;
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className={cn(
-      "flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-medium transition",
-      active
-        ? "bg-primary text-primary-foreground shadow-sm"
-        : "bg-muted/60 text-muted-foreground hover:bg-muted",
-    )}
-  >
-    {icon}
-    {label}
-  </button>
-);
+const TABS: Array<{ id: SpecialSalesTab; label: string }> = [
+  { id: "products", label: "محصولات" },
+  { id: "ads", label: "آگهی‌ها" },
+];
 
 const CrossPromoBanner = ({
   href,
@@ -533,10 +510,10 @@ const SpecialSalesPageInner = () => {
           </button>
           <div className="min-w-0 flex-1 text-center">
             <h1 className="truncate text-sm font-semibold text-foreground">
-              فروش ویژه
+            پیشنهادات منتخب اول‌کشاورز
+
             </h1>
             <p className="truncate text-[11px] text-muted-foreground">
-              پیشنهادات منتخب اول‌کشاورز
             </p>
           </div>
           <button
@@ -560,19 +537,33 @@ const SpecialSalesPageInner = () => {
         </div>
 
         {!hideTabs ? (
-          <div className="flex gap-1 px-3 py-2">
-            <TabButton
-              active={tab === "products"}
-              icon={<Package className="size-4" />}
-              label="محصولات"
-              onClick={() => switchTab("products")}
-            />
-            <TabButton
-              active={tab === "ads"}
-              icon={<ShoppingBag className="size-4" />}
-              label="آگهی‌ها"
-              onClick={() => switchTab("ads")}
-            />
+          <div className="px-3 py-2.5">
+            <div
+              role="tablist"
+              aria-label="نوع فروش ویژه"
+              className="flex rounded-xl bg-muted/80 p-1"
+            >
+              {TABS.map((item) => {
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => switchTab(item.id)}
+                    className={cn(
+                      "flex-1 rounded-lg py-2 text-center text-[13px] transition",
+                      active
+                        ? "bg-background font-bold text-foreground shadow-sm"
+                        : "font-medium text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         ) : null}
       </header>

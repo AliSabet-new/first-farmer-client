@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarClock, Clock, Copy, Share2, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { ArticlePageHeader } from "@/features/articles/components/article-page-header.view";
 import { ArticleBodyView } from "@/features/articles/components/article-body.view";
 import { BlogDetailShimmer } from "@/features/blog/components/blog-detail-shimmer.view";
@@ -89,32 +90,45 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
   }, [getShareMessage]);
 
   if (isLoading) {
-    return <BlogDetailShimmer />;
+    return (
+      <>
+        <BlogDetailShimmer />
+        <MobileTabBarWithSuspense reserveSpace={false} />
+      </>
+    );
   }
 
   if (isError || !post) {
     return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-white px-6 pb-20 text-center">
-        <p className="text-sm font-semibold text-gray-800">مقاله یافت نشد</p>
-        <Link href="/blog" className="mt-4 text-sm font-semibold text-newreezGreen">
-          بازگشت به مقالات
-        </Link>
-      </div>
+      <>
+        <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-white px-6 pb-28 text-center">
+          <p className="text-sm font-semibold text-gray-800">مقاله یافت نشد</p>
+          <Link href="/blog" className="mt-4 text-sm font-semibold text-newreezGreen">
+            بازگشت به مقالات
+          </Link>
+        </div>
+        <MobileTabBarWithSuspense reserveSpace={false} />
+      </>
     );
   }
 
   // Media episode page only when real audio/video is attached; otherwise plain article.
   if (post.audioUrl || post.videoPublicId || post.videoPlayback) {
     return (
-      <BlogPodcastPlayerView
-        post={post}
-        podcastTagSlug={podcastTag?.slug ?? "podcast"}
-      />
+      <>
+        <BlogPodcastPlayerView
+          post={post}
+          podcastTagSlug={podcastTag?.slug ?? "podcast"}
+          recommended={recommended}
+        />
+        <MobileTabBarWithSuspense reserveSpace={false} />
+      </>
     );
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-20">
+    <>
+    <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-white pb-28">
       <ArticlePageHeader
         title="جزئیات مقاله"
         onShare={handleShare}
@@ -255,5 +269,7 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
         </div>
       ) : null}
     </div>
+    <MobileTabBarWithSuspense reserveSpace={false} />
+    </>
   );
 };

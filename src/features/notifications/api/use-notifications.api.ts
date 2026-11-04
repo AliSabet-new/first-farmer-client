@@ -36,8 +36,9 @@ export const useNotifications = () => {
   return {
     ...query,
     items,
-    isInitialLoading: query.isLoading && !query.data,
-    isEmpty: !query.isLoading && items.length === 0,
+    // Prefer isPending so a cancelled first fetch cannot flash the empty state.
+    isInitialLoading: query.isPending,
+    isEmpty: query.isSuccess && items.length === 0,
     canLoadMore: Boolean(query.hasNextPage && !query.isFetchingNextPage),
   };
 };

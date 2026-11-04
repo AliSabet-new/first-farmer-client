@@ -28,6 +28,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Shimmer } from "@/components/ui/shimmer";
 import { useLogout } from "@/features/auth/api/logout";
+import { useConfirm } from "@/hooks/confirm/use-confirm";
 import { AdminApprovalBadge } from "@/features/admin/components/admin-status-badges";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
 import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
@@ -261,8 +262,19 @@ export const ProfilePageView = () => {
     Boolean(profile?.id),
   );
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
+  const { confirm: confirmLogout, ConfirmDialog: LogoutConfirmDialog } =
+    useConfirm({
+      title: "خروج از حساب",
+      description: "آیا مطمئن هستید که می‌خواهید از حساب کاربری خارج شوید؟",
+    });
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(108);
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    const confirmed = await confirmLogout();
+    if (confirmed) logout();
+  };
 
   const hasApprovedBusiness = Boolean(hub?.business);
   const openSupplierApplications = supplierApplications.filter(
@@ -624,11 +636,13 @@ export const ProfilePageView = () => {
           <MenuItem
             icon={<LogOut size={18} />}
             title={isLoggingOut ? "در حال خروج..." : "خروج از حساب"}
-            onClick={() => logout()}
+            onClick={() => void handleLogout()}
             danger
           />
         </MenuSection>
       </div>
+
+      <LogoutConfirmDialog />
     </div>
   );
 };

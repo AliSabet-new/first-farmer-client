@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Heart, Share2 } from "lucide-react";
+import { Bookmark, ChevronRight, Share2 } from "lucide-react";
 
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 
@@ -22,7 +22,10 @@ const ArticleSaveButton = ({ articleId, detailPath }: ArticleSaveButtonProps) =>
       className="rounded-full border border-gray-200 p-2 transition hover:bg-gray-50 disabled:opacity-60"
       aria-label={isSaved ? "حذف از ذخیره‌ها" : "ذخیره"}
     >
-      <Heart size={16} className={isSaved ? "fill-red-500 text-red-500" : "text-gray-700"} />
+      <Bookmark
+        size={16}
+        className={isSaved ? "fill-emerald-600 text-emerald-600" : "text-gray-700"}
+      />
     </button>
   );
 };

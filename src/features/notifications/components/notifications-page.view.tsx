@@ -47,13 +47,15 @@ export const NotificationsPageView = () => {
   const bulkDelete = useBulkDeleteNotifications();
   const didMarkAllOnOpen = useRef(false);
 
-  // Opening the inbox marks every notification as read once per visit.
+  // Mark all read after the first list load — not on mount, or it cancels
+  // the initial fetch and briefly shows the empty state.
   useEffect(() => {
     if (didMarkAllOnOpen.current) return;
+    if (isInitialLoading) return;
     didMarkAllOnOpen.current = true;
     markAll.mutate();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once on mount
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once after first settle
+  }, [isInitialLoading]);
 
   const hasUnread = items.some((item) => item.status === "UNREAD");
   const hasRead = items.some((item) => item.status === "READ");
@@ -143,9 +145,7 @@ export const NotificationsPageView = () => {
           <div className="px-3">
             <NotificationsSkeleton />
           </div>
-        ) : null}
-
-        {isEmpty ? (
+        ) : isEmpty ? (
           <section className="mx-3 flex flex-col items-center rounded-3xl border border-dashed border-border bg-card px-6 py-16 text-center">
             <span className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <Bell className="size-7" strokeWidth={1.5} />
@@ -158,9 +158,7 @@ export const NotificationsPageView = () => {
               می‌شوند.
             </p>
           </section>
-        ) : null}
-
-        {!isInitialLoading && !isEmpty ? (
+        ) : (
           <div className="space-y-2">
             <div className="overflow-hidden rounded-none border-y border-border bg-card">
               {items.map((item, index) => (
@@ -191,7 +189,7 @@ export const NotificationsPageView = () => {
               </div>
             ) : null}
           </div>
-        ) : null}
+        )}
       </main>
     </div>
   );

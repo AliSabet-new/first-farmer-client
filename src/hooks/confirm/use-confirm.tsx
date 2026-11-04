@@ -47,17 +47,27 @@ export const useConfirm = ({
   };
 
   const ConfirmDialog = () => (
-    <Dialog open={promise !== null} onOpenChange={handleClose}>
-      <DialogContent>
-        <DialogHeader>
+    <Dialog
+      open={promise !== null}
+      onOpenChange={(open) => {
+        if (!open) handleCancel();
+      }}
+    >
+      <DialogContent
+        dir="rtl"
+        className="[&_[data-slot=dialog-close]]:start-auto [&_[data-slot=dialog-close]]:end-auto [&_[data-slot=dialog-close]]:top-4 [&_[data-slot=dialog-close]]:left-4 [&_[data-slot=dialog-close]]:right-auto"
+      >
+        <DialogHeader className="ps-0 pe-10 text-right sm:text-right">
           <DialogTitle>{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
+          {description ? (
+            <DialogDescription>{description}</DialogDescription>
+          ) : null}
         </DialogHeader>
-        <DialogFooter className="mt-4">
-          <Button variant={"outline"} onClick={handleCancel}>
-            Cancel
+        <DialogFooter className="mt-4 flex-row-reverse gap-2 sm:flex-row-reverse">
+          <Button variant="outline" onClick={handleCancel}>
+            انصراف
           </Button>
-          <Button onClick={handleConfirm}>Confirm</Button>
+          <Button onClick={handleConfirm}>تأیید</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
