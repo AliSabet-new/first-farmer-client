@@ -7,6 +7,7 @@ import {
 } from "react";
 
 import { LANDING_STORY_ITEMS } from "@/features/home/components/landing-shortcut/types";
+import { LandingStoriesTextShimmer } from "@/features/home/components/landing-shimmers";
 import { useLandingVideoStories } from "@/features/home/components/landing-stories/api/use-landing-video-stories.api";
 import { LandingVideoStories } from "@/features/home/components/landing-stories/components/landing-video-stories.view";
 import { StoryItem } from "@/features/home/components/landing-stories/components/story-item/story-item.view";
@@ -98,7 +99,7 @@ export const LandingStories = ({ embedded = false }: LandingStoriesProps) => {
           ))}
         </div>
         {videoStoriesQuery.isLoading ? (
-          <span className="mt-3.5 size-16 shrink-0 animate-pulse rounded-full bg-muted" />
+          <LandingStoriesTextShimmer />
         ) : videoStories.length > 0 ? (
           <LandingVideoStories items={videoStories} />
         ) : (

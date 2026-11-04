@@ -1,6 +1,7 @@
 export {
   LandingPulse,
   LandingStoriesShimmer,
+  LandingStoriesTextShimmer,
   LandingBannerShimmer,
   LandingServicesShimmer,
   LandingCarouselShimmer,
