@@ -3,7 +3,6 @@
 import { Image } from "@/components/app-image";
 import { Link } from "@/components/link";
 import { ShortcutIcon } from "@/features/home/components/landing-shortcut/utils/shortcut-icons";
-import { cn } from "@/lib/utils";
 
 import type {
   LandingShortcutIconKey,
@@ -26,6 +25,7 @@ const STORY_BADGES: Partial<Record<LandingShortcutIconKey, StoryBadgeConfig>> =
       pillClass: "bg-emerald-50 text-emerald-700",
       dotClass: "bg-emerald-500",
       subtitle: "هزاران محصول",
+      hasBuiltInLabel: true,
     },
     ads: {
       badgeSrc: "/icons/ads-badge.webp",
@@ -45,18 +45,9 @@ const STORY_BADGES: Partial<Record<LandingShortcutIconKey, StoryBadgeConfig>> =
 
 type StoryItemProps = {
   item: LandingShortcutItem;
-  /** Today's new products count — only used for the products story. */
-  todayProductCount?: number;
 };
 
-/** Caps at ۹۹+ so the badge stays readable. */
-const formatTodayProductCount = (count: number) => {
-  const safe = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
-  if (safe > 99) return `${(99).toLocaleString("fa-IR")}+`;
-  return `${safe.toLocaleString("fa-IR")} +`;
-};
-
-export const StoryItem = ({ item, todayProductCount }: StoryItemProps) => {
+export const StoryItem = ({ item }: StoryItemProps) => {
   const badge = STORY_BADGES[item.iconKey];
 
   if (!badge) {
@@ -76,13 +67,6 @@ export const StoryItem = ({ item, todayProductCount }: StoryItemProps) => {
       </Link>
     );
   }
-
-  const isProductStory =
-    item.iconKey === "product" || item.href === "/products";
-
-  const productCountLabel = isProductStory
-    ? formatTodayProductCount(todayProductCount ?? 0)
-    : null;
 
   return (
     <Link
@@ -112,20 +96,13 @@ export const StoryItem = ({ item, todayProductCount }: StoryItemProps) => {
                 className="h-auto w-full object-contain drop-shadow-[0_0_1.5px_#fff,0_1px_5px_rgba(255,255,255,0.95)]"
                 priority
               />
-              {isProductStory && productCountLabel ? (
+              {item.iconKey === "product" ? (
                 <span className="absolute inset-0 z-10 flex flex-col items-center justify-center px-0.5 text-center leading-none text-white">
-                  <span
-                    className={cn(
-                      "font-extrabold tabular-nums drop-shadow-sm",
-                      productCountLabel.length > 3
-                        ? "text-[6.5px]"
-                        : "text-[7.5px]",
-                    )}
-                  >
-                    {productCountLabel}
+                  <span className="text-[6.5px] font-extrabold drop-shadow-sm">
+                    هزاران
                   </span>
                   <span className="mt-px text-[5.5px] font-bold drop-shadow-sm">
-                    امروز
+                    محصول
                   </span>
                 </span>
               ) : null}

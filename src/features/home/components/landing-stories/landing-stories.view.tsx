@@ -6,13 +6,11 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
-import { useLandingShortcuts } from "@/features/home/components/landing-shortcut/hooks/use-landing-shortcuts";
-import { useTodayProductCount } from "@/features/home/components/landing-stories/api/use-today-product-count";
+import { LANDING_STORY_ITEMS } from "@/features/home/components/landing-shortcut/types";
 import { useLandingVideoStories } from "@/features/home/components/landing-stories/api/use-landing-video-stories.api";
 import { LandingVideoStories } from "@/features/home/components/landing-stories/components/landing-video-stories.view";
 import { StoryItem } from "@/features/home/components/landing-stories/components/story-item/story-item.view";
 import { StorySpecialsLink } from "@/features/home/components/landing-stories/components/story-specials-link.view";
-import { LandingStoriesShimmer } from "@/features/home/components/landing-shimmers";
 import { cn } from "@/lib/utils";
 
 type LandingStoriesProps = {
@@ -20,8 +18,7 @@ type LandingStoriesProps = {
 };
 
 export const LandingStories = ({ embedded = false }: LandingStoriesProps) => {
-  const { storyItems, isLoading } = useLandingShortcuts();
-  const { data: todayProductCount = 0 } = useTodayProductCount();
+  const storyItems = LANDING_STORY_ITEMS;
   const videoStoriesQuery = useLandingVideoStories();
   const videoStories = videoStoriesQuery.data ?? [];
   const rowRef = useRef<HTMLDivElement>(null);
@@ -72,22 +69,6 @@ export const LandingStories = ({ embedded = false }: LandingStoriesProps) => {
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className={cn("w-full", !embedded && "mx-auto max-w-md py-1")}>
-        <LandingStoriesShimmer />
-      </div>
-    );
-  }
-
-  if (
-    storyItems.length === 0 &&
-    videoStories.length === 0 &&
-    !videoStoriesQuery.isLoading
-  ) {
-    return null;
-  }
-
   return (
     <div
       aria-label="داستان‌ها"
@@ -112,20 +93,9 @@ export const LandingStories = ({ embedded = false }: LandingStoriesProps) => {
         )}
       >
         <div className="flex shrink-0 items-start gap-2">
-          {storyItems.map((item) => {
-            const isProductStory =
-              item.iconKey === "product" || item.href === "/products";
-
-            return (
-              <StoryItem
-                key={item.id}
-                item={item}
-                todayProductCount={
-                  isProductStory ? todayProductCount : undefined
-                }
-              />
-            );
-          })}
+          {storyItems.map((item) => (
+            <StoryItem key={item.id} item={item} />
+          ))}
         </div>
         {videoStoriesQuery.isLoading ? (
           <span className="mt-3.5 size-16 shrink-0 animate-pulse rounded-full bg-muted" />

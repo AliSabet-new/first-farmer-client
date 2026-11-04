@@ -71,20 +71,22 @@ export const LandingStoriesShimmer = () => (
 export const LandingBannerShimmer = () => (
   <section className="mx-auto w-full max-w-md overflow-hidden" aria-hidden>
     <div
-      className="relative w-full overflow-hidden"
+      className="relative w-full overflow-hidden bg-[#dfe6eb]"
       style={{ aspectRatio: LANDING_BANNER_UPLOAD.aspectRatio }}
     >
-      <LandingPulse rounded="none" className="absolute inset-0" />
-      <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center gap-1.5">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <LandingPulse
-            key={index}
-            rounded="full"
-            className={cn("h-1.5", index === 0 ? "w-4" : "w-1.5")}
-            delayMs={120 + index * 60}
-          />
-        ))}
-      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/static-banners/banner-shimmer.webp"
+        alt=""
+        width={800}
+        height={400}
+        decoding="async"
+        className="absolute inset-0 size-full object-cover object-center"
+      />
+      <div
+        className="pointer-events-none absolute inset-0 -translate-x-full animate-[shimmer_1.35s_ease-in-out_infinite] bg-linear-to-r from-transparent via-white/45 to-transparent"
+        aria-hidden
+      />
     </div>
   </section>
 );

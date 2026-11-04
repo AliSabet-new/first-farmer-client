@@ -19,8 +19,17 @@ import {
 import { AdminSelectField, AdminTextField } from "@/features/admin/components/admin-form-fields.view";
 import { adminApi } from "@/features/admin/api/admin.api";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
-import { api, apiForm } from "@/lib/api-client";
+import { resolveVideoTusApiBase } from "@/features/video/utils/resolve-video-tus-api-base";
+import {
+  ApiError,
+  NetworkError,
+  api,
+  refreshAccessToken,
+} from "@/lib/api-client";
 import { cn } from "@/lib/utils";
+
+/** Matches server `adminArticleAudioUpload` maxFileSize. */
+const MAX_PODCAST_AUDIO_BYTES = 80 * 1024 * 1024;
 
 export type ArticlePodcastLinkedEpisode = {
   id: number;
@@ -122,11 +131,50 @@ export const AdminArticlePodcastFields = ({
 
   const handleAudioPick = async (file: File | null) => {
     if (!file || disabled) return;
+    if (file.size > MAX_PODCAST_AUDIO_BYTES) {
+      toast.error("حجم فایل صوتی نباید بیشتر از ۸۰ مگابایت باشد");
+      return;
+    }
+
     setUploading(true);
     try {
-      const formData = new FormData();
-      formData.append("audio", file);
-      await apiForm.post(`/admin/articles/${articleId}/audio`, { body: formData });
+      // Bypass Next rewrite — large bodies were truncated at the default 10MB proxy cap.
+      const uploadOnce = async () => {
+        const formData = new FormData();
+        formData.append("audio", file);
+        return fetch(
+          `${resolveVideoTusApiBase()}/admin/articles/${articleId}/audio`,
+          {
+            method: "POST",
+            body: formData,
+            credentials: "include",
+            cache: "no-store",
+          },
+        );
+      };
+
+      let res = await uploadOnce().catch(() => {
+        throw new NetworkError();
+      });
+
+      if (res.status === 401) {
+        const refreshResult = await refreshAccessToken();
+        if (refreshResult === "ok") {
+          res = await uploadOnce().catch(() => {
+            throw new NetworkError();
+          });
+        }
+      }
+
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new ApiError(
+          res.status,
+          body?.message || res.statusText || "آپلود فایل صوتی ناموفق بود",
+          body,
+        );
+      }
+
       patch({ clearAudio: false });
       toast.success("فایل صوتی آپلود شد");
       onAudioUploaded();

@@ -130,6 +130,8 @@ export const MobileTabBar = ({
                 alt=""
                 width={22}
                 height={22}
+                aboveFold
+                unoptimized
                 className="size-[22px] object-contain"
               />
             }

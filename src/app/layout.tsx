@@ -31,6 +31,14 @@ export default async function RootLayout({
 
   return (
     <html lang="fa" dir="rtl">
+      <head>
+        <link
+          rel="preload"
+          as="image"
+          href="/icons/active-logo-nav.webp"
+          type="image/webp"
+        />
+      </head>
       <body
         className={`antialiased ${snapp.className} ${kalameh.className} ${iransans.className} font-[iransans]`}
       >

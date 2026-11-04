@@ -112,7 +112,7 @@ export const DEFAULT_HUB_ACTIONS: HubAction[] = [
 
 export const MOBILE_TAB_BAR_DEFAULTS = {
   fabLabel: "ثبت درخواست",
-  fabIconSrc: "/icons/active-logo.webp",
+  fabIconSrc: "/icons/active-logo-nav.webp",
   fabAriaLabel: "مرکز جامع خدمات کشاورزی",
   hubTitle: "فروش، تأمین و خدمات",
   hubDescription:

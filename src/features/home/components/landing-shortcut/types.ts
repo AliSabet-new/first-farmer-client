@@ -47,6 +47,29 @@ export type LandingShortcutSection = {
   items: LandingShortcutItem[];
 };
 
+/** Top landing story icons (products / ads / prices) — static client data. */
+export const LANDING_STORY_ITEMS: LandingShortcutItem[] = [
+  {
+    id: "products",
+    title: "بازار محصولات",
+    href: "/products",
+    iconKey: "product",
+  },
+  {
+    id: "ads",
+    title: "آگهی‌ها",
+    href: "/ads",
+    iconKey: "ads",
+  },
+  {
+    id: "prices",
+    title: "قیمت رسمی میدان",
+    href: "/prices",
+    iconKey: "price",
+    description: "مصوب اتحادیه",
+  },
+];
+
 /** Second home services grid — icons from /public/icons */
 export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   {
