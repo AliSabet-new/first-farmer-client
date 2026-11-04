@@ -10,7 +10,6 @@ import {
 } from "react";
 import Link from "next/link";
 import {
-  Bookmark,
   Clock,
   Copy,
   Download,
@@ -34,7 +33,6 @@ import {
 } from "@/features/blog/api/blog.utils";
 import { buildBlogShareMessage } from "@/features/blog/blog-share";
 import { BlogRecommendedRow } from "@/features/blog/components/blog-recommended-row.view";
-import { useSavedItem } from "@/features/saved-items/api/use-saved-item.api";
 import { useVideoEmbed } from "@/features/video/api/use-video-embed.api";
 import { ListingVideoPlayer } from "@/features/video/components/listing-video-player.view";
 import { cn } from "@/lib/utils";
@@ -92,12 +90,6 @@ export const BlogPodcastPlayerView = ({
   recommended = [],
 }: BlogPodcastPlayerViewProps) => {
   const goBack = useNavigateBack("/blog");
-  const detailPath = blogPostDetailPath(post.id);
-  const { isSaved, isPending: savePending, toggle: toggleSave } = useSavedItem(
-    "ARTICLE",
-    post.id,
-    detailPath,
-  );
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const hasAudio = Boolean(post.audioUrl);
@@ -313,34 +305,14 @@ export const BlogPodcastPlayerView = ({
             </svg>
           </button>
 
-          <div className="flex min-w-0 flex-col items-center px-2 text-center">
-            <span className="max-w-[11rem] truncate text-[11px] font-medium text-gray-300">
-              {post.podcastGroup?.title || "پادکست"}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              aria-label={isSaved ? "حذف از نشان‌ها" : "نشان کردن"}
-              disabled={savePending}
-              onClick={toggleSave}
-              className="flex size-10 items-center justify-center rounded-full border border-[#273c2d] bg-[#16221a] text-gray-300 transition active:scale-95 hover:bg-[#1e2e23] disabled:opacity-60"
-            >
-              <Bookmark
-                className={cn("size-5", isSaved && "fill-[#4ade80] text-[#4ade80]")}
-                strokeWidth={2}
-              />
-            </button>
-            <button
-              type="button"
-              aria-label="اشتراک‌گذاری"
-              onClick={() => setShareOpen(true)}
-              className="flex size-10 items-center justify-center rounded-full border border-[#273c2d] bg-[#16221a] text-gray-300 transition active:scale-95 hover:bg-[#1e2e23]"
-            >
-              <Share2 className="size-5" strokeWidth={2} />
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-label="اشتراک‌گذاری"
+            onClick={() => setShareOpen(true)}
+            className="flex size-10 items-center justify-center rounded-full border border-[#273c2d] bg-[#16221a] text-gray-300 transition active:scale-95 hover:bg-[#1e2e23]"
+          >
+            <Share2 className="size-5" strokeWidth={2} />
+          </button>
         </header>
 
         <main className="flex flex-1 flex-col justify-start px-5 pt-4">

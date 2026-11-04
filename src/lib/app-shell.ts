@@ -30,8 +30,13 @@ export function captureAppShellHint() {
     .trim()
     .toLowerCase();
 
-  if (source === "twa" || source === "android-app" || source === "android") {
-    writeStoredShell("twa");
+  if (
+    source === "twa" ||
+    source === "android-app" ||
+    source === "android" ||
+    source === "pwa"
+  ) {
+    writeStoredShell(source === "pwa" ? "pwa" : "twa");
     return;
   }
 

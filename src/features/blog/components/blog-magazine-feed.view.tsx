@@ -123,7 +123,6 @@ export const BlogMagazineFeed = ({
           <BlogMagazineWideCard
             post={experiencePost}
             tagSlug={wideTag.slug}
-            ctaLabel="مشاهده بیشتر"
           />
         ) : null}
 

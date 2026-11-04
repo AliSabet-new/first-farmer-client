@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Bookmark, Clock } from "lucide-react";
 import { Image } from "@/components/app-image";
 
 import type {
@@ -15,9 +14,6 @@ type BlogMagazineGridCardProps = {
   tag: BlogTagApiItem;
   aboveFold?: boolean;
 };
-
-const toFaDigits = (value: number) =>
-  new Intl.NumberFormat("fa-IR", { useGrouping: false }).format(value);
 
 export const BlogMagazineGridCard = ({
   post,
@@ -47,29 +43,9 @@ export const BlogMagazineGridCard = ({
         )}
       </Link>
 
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 to-black/10"
-      />
-
-      <span className="absolute right-3 top-3 z-10 rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-gray-900 backdrop-blur-sm">
+      <span className="pointer-events-none absolute right-3 top-3 z-10 rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-gray-900 backdrop-blur-sm">
         {tag.name}
       </span>
-
-      <div className="pointer-events-none absolute inset-x-2 bottom-2 z-[1] text-white">
-        <h3 className="mb-1 line-clamp-2 text-[12px] font-bold leading-tight">
-          {post.title}
-        </h3>
-        <div className="flex items-center justify-between gap-1">
-          <div className="flex items-center gap-1 whitespace-nowrap text-[10px] text-white/60">
-            <Clock className="size-3.5" />
-            {toFaDigits(post.readingTimeMinutes)} دقیقه مطالعه
-          </div>
-          <span className="text-white/80" aria-hidden>
-            <Bookmark className="size-4" />
-          </span>
-        </div>
-      </div>
     </article>
   );
 };

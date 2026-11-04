@@ -36,6 +36,9 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
     title: "اول‌کشاورز",
   },
+  other: {
+    "mobile-web-app-capable": "yes",
+  },
   formatDetection: {
     telephone: false,
   },

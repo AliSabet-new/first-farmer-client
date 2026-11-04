@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, Clock, Star } from "lucide-react";
+import { Clock } from "lucide-react";
 import { Image } from "@/components/app-image";
 
 import { blogPostDetailPath } from "@/features/blog/api/blog.utils";
@@ -12,14 +12,11 @@ type BlogMagazineHeroProps = {
   post: BlogPostItem;
   aboveFold?: boolean;
   featured?: boolean;
-  ctaLabel?: string;
 };
 
 export const BlogMagazineHero = ({
   post,
   aboveFold = false,
-  featured = true,
-  ctaLabel = "مشاهده بیشتر",
 }: BlogMagazineHeroProps) => {
   const timeLabel = formatRelativeItemTime(post.displayTime);
 
@@ -47,38 +44,21 @@ export const BlogMagazineHero = ({
           className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent"
         />
 
-        {featured ? (
-          <div className="absolute inset-x-3 top-3 flex items-start justify-end">
-            <span className="flex items-center gap-1 rounded-full bg-emerald-700/90 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
-              <Star className="size-3.5 fill-white" />
-              خبر ویژه
-            </span>
-          </div>
-        ) : null}
-
         <div className="absolute inset-x-3 bottom-4 text-white">
           <h2 className="mb-1 line-clamp-2 text-lg font-bold leading-tight">
             {post.title}
           </h2>
           {post.excerpt ? (
-            <p className="mb-3 line-clamp-2 text-[12px] leading-5 text-white/80">
+            <p className="mb-2 line-clamp-2 text-[12px] leading-5 text-white/80">
               {post.excerpt}
             </p>
           ) : null}
-          <div className="flex items-center justify-between gap-2">
-            {timeLabel ? (
-              <div className="flex items-center gap-1 text-[11px] text-white/80">
-                <Clock className="size-3.5" />
-                {timeLabel}
-              </div>
-            ) : (
-              <span />
-            )}
-            <span className="flex items-center gap-1 rounded-full border border-white/30 bg-white/20 px-3 py-1.5 text-[12px] font-medium backdrop-blur-md">
-              {ctaLabel}
-              <ChevronLeft className="size-3.5" />
-            </span>
-          </div>
+          {timeLabel ? (
+            <div className="flex items-center gap-1 text-[11px] text-white/80">
+              <Clock className="size-3.5" />
+              {timeLabel}
+            </div>
+          ) : null}
         </div>
       </Link>
     </article>
