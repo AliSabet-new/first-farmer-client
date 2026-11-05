@@ -2,6 +2,12 @@
 
 import { cn } from "@/lib/utils";
 import { LANDING_BANNER_UPLOAD } from "@/features/home/components/landing-banner/landing-banner.constants";
+import {
+  LandingBannerPlaceholder,
+  LANDING_BANNER_PLACEHOLDER_SRC,
+} from "@/features/home/components/landing-banner/components/landing-banner-placeholder.view";
+
+export { LandingBannerPlaceholder, LANDING_BANNER_PLACEHOLDER_SRC };
 
 type LandingPulseProps = {
   className?: string;
@@ -62,22 +68,11 @@ export const LandingStoriesShimmer = () => (
 export const LandingBannerShimmer = () => (
   <section className="mx-auto w-full max-w-md overflow-hidden" aria-hidden>
     <div
-      className="relative w-full overflow-hidden bg-[#dfe6eb]"
+      className="relative w-full overflow-hidden"
       style={{ aspectRatio: LANDING_BANNER_UPLOAD.aspectRatio }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/static-banners/banner-shimmer.webp"
-        alt=""
-        width={800}
-        height={400}
-        decoding="async"
-        className="absolute inset-0 size-full object-cover object-center"
-      />
-      <div
-        className="pointer-events-none absolute inset-0 -translate-x-full animate-[shimmer_1.35s_ease-in-out_infinite] bg-linear-to-r from-transparent via-white/45 to-transparent"
-        aria-hidden
-      />
+      {/* Same branded shell as the live banner — no empty gray flash. */}
+      <LandingBannerPlaceholder />
     </div>
   </section>
 );

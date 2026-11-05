@@ -38,6 +38,12 @@ export default async function RootLayout({
           href="/icons/active-logo-nav.webp"
           type="image/webp"
         />
+        <link
+          rel="preload"
+          as="image"
+          href="/static-banners/banner-shimmer.webp"
+          type="image/webp"
+        />
       </head>
       <body
         className={`antialiased ${snapp.className} ${kalameh.className} ${iransans.className} font-[iransans]`}

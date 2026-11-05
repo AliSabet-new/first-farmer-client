@@ -12,22 +12,14 @@ import { LandingAbout } from "@/features/home/components/landing-about";
 import { LandingTrustSeals } from "@/features/home/components/landing-trust-seals";
 import { LandingPopup } from "@/features/home/components/landing-popup";
 import { captureReferralFromSearch } from "@/features/referral/api/use-referral.api";
+import { LandingBanner } from "@/features/home/components/landing-banner";
 import {
-  LandingBannerShimmer,
   LandingCarouselShimmer,
   LandingHotSearchesShimmer,
   LandingMarketPricesShimmer,
   LandingNewsShimmer,
 } from "@/features/home/components/landing-shimmers";
 import { captureAppShellHint } from "@/lib/app-shell";
-
-const LandingBanner = dynamic(
-  () =>
-    import("@/features/home/components/landing-banner").then((mod) => ({
-      default: mod.LandingBanner,
-    })),
-  { loading: () => <LandingBannerShimmer /> },
-);
 
 const LandingSpecialSales = dynamic(
   () =>

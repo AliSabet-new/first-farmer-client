@@ -317,6 +317,41 @@
   }
 }
 
+@keyframes banner-placeholder-sweep {
+  0% {
+    transform: translateX(-30%);
+  }
+  100% {
+    transform: translateX(280%);
+  }
+}
+
+@keyframes banner-placeholder-breathe {
+  0%,
+  100% {
+    opacity: 0.36;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.02);
+  }
+}
+
+.banner-placeholder-sweep {
+  animation: banner-placeholder-sweep 1.8s ease-in-out infinite;
+}
+
+.banner-placeholder-sweep-slow {
+  animation: banner-placeholder-sweep 2.7s ease-in-out infinite;
+  animation-delay: 0.45s;
+}
+
+.banner-placeholder-mark {
+  animation: banner-placeholder-breathe 2.4s ease-in-out infinite;
+  transform-origin: center;
+}
+
 /* Home articles title ticker (RTL: titles drift toward the left) */
 @keyframes news-marquee {
   from {

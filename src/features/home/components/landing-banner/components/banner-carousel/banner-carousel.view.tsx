@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Image } from "@/components/app-image";
 import { Autoplay } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -10,13 +10,60 @@ import { Link } from "@/components/link";
 import { cn } from "@/lib/utils";
 
 import type { BannerCarouselProps } from "@/features/home/components/landing-banner/components/banner-carousel/types";
+import type { LandingBannerItem } from "@/features/home/components/landing-banner/api/landing-banner.types";
 import { LANDING_BANNER_UPLOAD } from "@/features/home/components/landing-banner/landing-banner.constants";
 
 import "swiper/css";
 
 const BANNER_IMAGE_SIZES = "(max-width: 28rem) 100vw, 28rem";
 
-export const BannerCarousel = ({ items }: BannerCarouselProps) => {
+type BannerCarouselViewProps = BannerCarouselProps & {
+  onHeroReady?: () => void;
+};
+
+const BannerSlideMedia = ({
+  item,
+  index,
+  onReady,
+}: {
+  item: LandingBannerItem;
+  index: number;
+  onReady?: () => void;
+}) => {
+  const [loaded, setLoaded] = useState(false);
+  const reported = useRef(false);
+
+  const markReady = () => {
+    setLoaded(true);
+    if (index === 0 && !reported.current) {
+      reported.current = true;
+      onReady?.();
+    }
+  };
+
+  return (
+    <Image
+      src={item.imageUrl}
+      alt={item.alt}
+      fill
+      sizes={BANNER_IMAGE_SIZES}
+      aboveFold={index === 0}
+      priority={index < 2}
+      unoptimized={item.imageUrl.split("?")[0].toLowerCase().endsWith(".gif")}
+      className={cn(
+        "object-cover object-center transition-opacity duration-500 ease-out",
+        loaded ? "opacity-100" : "opacity-0",
+      )}
+      onLoad={markReady}
+      onLoadingComplete={markReady}
+    />
+  );
+};
+
+export const BannerCarousel = ({
+  items,
+  onHeroReady,
+}: BannerCarouselViewProps) => {
   const total = items.length;
   const enableLoop = total > 1;
   const [activeIndex, setActiveIndex] = useState(0);
@@ -25,7 +72,7 @@ export const BannerCarousel = ({ items }: BannerCarouselProps) => {
   if (total === 0) return null;
 
   return (
-    <div className="relative w-full overflow-hidden">
+    <div className="relative size-full overflow-hidden">
       <Swiper
         key={`banner-${total}-${enableLoop ? "loop" : "single"}`}
         modules={[Autoplay]}
@@ -34,33 +81,32 @@ export const BannerCarousel = ({ items }: BannerCarouselProps) => {
         spaceBetween={0}
         autoplay={
           enableLoop
-            ? { delay: 4200, disableOnInteraction: false, pauseOnMouseEnter: true }
+            ? {
+                delay: 4200,
+                disableOnInteraction: false,
+                pauseOnMouseEnter: true,
+              }
             : false
         }
         loop={enableLoop}
-        speed={420}
+        speed={480}
         onSwiper={setSwiper}
         onSlideChange={(instance) => setActiveIndex(instance.realIndex)}
-        className="w-full!"
+        className="size-full!"
       >
         {items.map((item, index) => {
           const media = (
-            <Image
-              src={item.imageUrl}
-              alt={item.alt}
-              fill
-              sizes={BANNER_IMAGE_SIZES}
-              aboveFold={index === 0}
-              priority={index < 2}
-              unoptimized={item.imageUrl.split("?")[0].toLowerCase().endsWith(".gif")}
-              className="object-cover object-center"
+            <BannerSlideMedia
+              item={item}
+              index={index}
+              onReady={onHeroReady}
             />
           );
 
           return (
-            <SwiperSlide key={item.id} className="h-auto!">
+            <SwiperSlide key={item.id} className="h-full!">
               <div
-                className="relative w-full overflow-hidden bg-muted"
+                className="relative size-full overflow-hidden"
                 style={{ aspectRatio: LANDING_BANNER_UPLOAD.aspectRatio }}
               >
                 {item.href ? (

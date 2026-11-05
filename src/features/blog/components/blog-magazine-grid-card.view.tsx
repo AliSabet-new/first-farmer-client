@@ -43,7 +43,7 @@ export const BlogMagazineGridCard = ({
         )}
       </Link>
 
-      <span className="pointer-events-none absolute right-3 top-3 z-10 rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-gray-900 backdrop-blur-sm">
+      <span className="pointer-events-none absolute right-3 top-3 z-10 rounded-full border border-gray-900/30 bg-white px-3 py-1 text-[11px] font-medium text-gray-900 shadow-sm backdrop-blur-sm">
         {tag.name}
       </span>
     </article>

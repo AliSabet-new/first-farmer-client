@@ -3,6 +3,8 @@ export {
   LandingStoriesShimmer,
   LandingStoriesTextShimmer,
   LandingBannerShimmer,
+  LandingBannerPlaceholder,
+  LANDING_BANNER_PLACEHOLDER_SRC,
   LandingServicesShimmer,
   LandingCarouselShimmer,
   LandingHotSearchesShimmer,
