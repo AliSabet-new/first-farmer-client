@@ -55,7 +55,6 @@ const BannerSlideMedia = ({
         loaded ? "opacity-100" : "opacity-0",
       )}
       onLoad={markReady}
-      onLoadingComplete={markReady}
     />
   );
 };
