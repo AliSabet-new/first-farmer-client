@@ -19,6 +19,24 @@ export type ProductProcessStatusDisplay = {
 const STOCK_INQUIRY_LABEL = "استعلام موجودی";
 const HARVEST_END_INQUIRY_LABEL = "پایان برداشت / استعلام موجودی";
 
+const REMAINING_DAY_STATUSES = new Set([
+  "PRE_SALE",
+  "READY_TO_HARVEST",
+  "HARVESTING",
+  "HARVESTED",
+]);
+
+function remainingDaysSuffix(
+  status: OwnerProductProcessStatus | null,
+  days: number | null,
+): string {
+  if (!status || !REMAINING_DAY_STATUSES.has(status) || days == null || !Number.isFinite(days)) {
+    return "";
+  }
+  if (days <= 0) return " · امروز";
+  return ` · ${Math.ceil(days).toLocaleString("fa-IR")} روز`;
+}
+
 export function getProductProcessStatusDisplay(
   input: ProductListingDates,
 ): ProductProcessStatusDisplay {
@@ -62,10 +80,12 @@ export function getProductProcessStatusDisplay(
     };
   }
 
+  const label = getProcessStatusDisplayLabel(effectiveStatus) ?? "";
+
   return {
-    primaryText: getProcessStatusDisplayLabel(effectiveStatus) ?? "",
+    primaryText: `${label}${remainingDaysSuffix(effectiveStatus, info.daysRemaining)}`,
     isExpired: false,
-    showOnCard: true,
+    showOnCard: Boolean(label),
     effectiveStatus,
   };
 }

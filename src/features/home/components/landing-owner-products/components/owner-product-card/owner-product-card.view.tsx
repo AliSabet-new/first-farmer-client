@@ -9,6 +9,7 @@ import {
   formatRelativeItemTime,
   shouldShowRelativeItemTime,
 } from "@/lib/format-relative-time";
+import { productListingDates } from "@/features/products/utils/product-listing-expiry";
 import { productProcessStatusBadgeClass } from "@/features/products/utils/product-process-status-display";
 import { cn } from "@/lib/utils";
 
@@ -71,10 +72,7 @@ export const OwnerProductCard = ({
             <span
               className={cn(
                 "mt-2  truncate rounded-full px-1.5 py-0.5 text-[10px] font-semibold w-fit",
-                productProcessStatusBadgeClass({
-                  processStatus: item.processStatus,
-                  publishedAt: item.publishedAt,
-                }),
+                productProcessStatusBadgeClass(productListingDates(item)),
               )}
             >
               {item.processStatusLabel}

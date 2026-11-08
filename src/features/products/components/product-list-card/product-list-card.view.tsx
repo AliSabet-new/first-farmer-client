@@ -1,6 +1,7 @@
 "use client";
 
 import { Star, TrendingUp, Zap } from "lucide-react";
+import { productListingDates } from "@/features/products/utils/product-listing-expiry";
 import { productProcessStatusBadgeClass } from "@/features/products/utils/product-process-status-display";
 import { ListingImage } from "@/components/app-image";
 import Link from "next/link";
@@ -151,13 +152,7 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
                 )}
                 {item.processStatusLabel && (
                   <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${productProcessStatusBadgeClass({
-                      processStatus: item.processStatus,
-                      harvestedAt: item.harvestedAt,
-                      publishedAt: item.publishedAt,
-                      createdAt: item.createdAt,
-                      preSaleDays: item.preSaleDays,
-                    })}`}
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${productProcessStatusBadgeClass(productListingDates(item))}`}
                   >
                     {item.processStatusLabel}
                   </span>

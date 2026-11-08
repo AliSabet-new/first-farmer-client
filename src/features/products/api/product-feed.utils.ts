@@ -6,6 +6,7 @@ import type {
   ProductFeedFilters,
   ProductFeedItem,
 } from "@/features/products/api/product-feed.types";
+import { productListingDates } from "@/features/products/utils/product-listing-expiry";
 import { getProductProcessStatusDisplay } from "@/features/products/utils/product-process-status-display";
 
 export const formatProductWeight = (
@@ -53,13 +54,7 @@ export const normalizeProductFeedItem = (item: ProductFeedApiItem): ProductFeedI
     item.weight,
     item.weightUnit,
   );
-  const statusDisplay = getProductProcessStatusDisplay({
-    processStatus: item.processStatus,
-    harvestedAt: item.harvestedAt,
-    publishedAt: item.publishedAt,
-    createdAt: item.createdAt,
-    preSaleDays: item.preSaleDays,
-  });
+  const statusDisplay = getProductProcessStatusDisplay(productListingDates(item));
 
   return {
     id: item.id,
@@ -90,6 +85,7 @@ export const normalizeProductFeedItem = (item: ProductFeedApiItem): ProductFeedI
     isListingExpired: Boolean(item.isExpired),
     harvestedAt: item.harvestedAt ?? null,
     preSaleDays: item.preSaleDays ?? null,
+    harvestWindowDays: item.harvestWindowDays ?? null,
     sellerBadges: item.sellerBadges ?? [],
   };
 };

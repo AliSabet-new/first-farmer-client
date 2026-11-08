@@ -71,10 +71,13 @@ import {
   shouldShowHarvestDatePicker,
   type OwnerProductProcessStatus,
 } from "@/features/products/utils/process-status";
+import { HarvestWindowDaysField } from "@/features/products/components/harvest-window-days-field.view";
 import {
   PRE_SALE_DAYS_DEFAULT,
   PRE_SALE_DAYS_MAX,
   PRE_SALE_DAYS_MIN,
+  normalizeOptionalHarvestWindowDays,
+  usesHarvestWindow,
 } from "@/features/products/utils/product-listing-expiry";
 import { CategoryAttributeFieldsForm } from "@/features/category/components/category-attribute-fields-form.view";
 import {
@@ -209,6 +212,7 @@ export const ProductCreatePageView = ({
       harvestedAt: "",
       processStatus: "",
       preSaleDays: PRE_SALE_DAYS_DEFAULT,
+      harvestWindowDays: null,
       attributes: {},
     },
     mode: "onChange",
@@ -293,6 +297,9 @@ export const ProductCreatePageView = ({
       processStatus: normalizeProcessStatus(editData.processStatus) ?? "",
       preSaleDays:
         (editData as { preSaleDays?: number | null }).preSaleDays ?? PRE_SALE_DAYS_DEFAULT,
+      harvestWindowDays: normalizeOptionalHarvestWindowDays(
+        (editData as { harvestWindowDays?: number | null }).harvestWindowDays,
+      ),
       attributes:
         editData.attributes && typeof editData.attributes === "object"
           ? (editData.attributes as Record<string, unknown>)
@@ -634,6 +641,11 @@ export const ProductCreatePageView = ({
                             shouldValidate: true,
                           });
                         }
+                        if (!usesHarvestWindow(next)) {
+                          form.setValue("harvestWindowDays", null, {
+                            shouldValidate: true,
+                          });
+                        }
                         // Aval: map required only for قبل از برداشت
                         if (!isMapRequiredForProcessStatus(next)) {
                           form.clearErrors("latitude");
@@ -650,6 +662,20 @@ export const ProductCreatePageView = ({
                   </FormControl>
                   <FormMessage />
                 </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="harvestWindowDays"
+              render={({ field }) => (
+                <HarvestWindowDaysField
+                  status={form.watch("processStatus")}
+                  value={field.value}
+                  disabled={isPending}
+                  error={form.formState.errors.harvestWindowDays?.message}
+                  onChange={(next) => field.onChange(next)}
+                />
               )}
             />
 

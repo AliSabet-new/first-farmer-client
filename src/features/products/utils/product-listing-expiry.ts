@@ -7,13 +7,85 @@ export const PRE_SALE_DAYS_DEFAULT = 15;
 export const PRE_SALE_DAYS_MIN = 15;
 export const PRE_SALE_DAYS_MAX = 30;
 
+/** آماده برداشت becomes در حال برداشت after this many days. Not replaced by the optional window. */
+export const READY_TO_HARVEST_FLIP_DAYS = 2;
+export const HARVEST_WINDOW_DAYS_MIN = 1;
+export const HARVEST_WINDOW_DAYS_MAX = 90;
+
+const HARVEST_WINDOW_DEFAULTS = {
+  READY_TO_HARVEST: 15,
+  HARVESTING: 15,
+  HARVESTED: 30,
+} as const;
+
+export type HarvestWindowStatus = keyof typeof HARVEST_WINDOW_DEFAULTS;
+
+function asHarvestWindowStatus(processStatus?: string | null): HarvestWindowStatus | null {
+  const status = normalizeProcessStatus(processStatus);
+  if (!status || !(status in HARVEST_WINDOW_DEFAULTS)) return null;
+  return status as HarvestWindowStatus;
+}
+
+export function usesHarvestWindow(processStatus?: string | null): processStatus is HarvestWindowStatus {
+  return asHarvestWindowStatus(processStatus) != null;
+}
+
+export function defaultHarvestWindowDays(processStatus?: string | null): number | null {
+  const status = asHarvestWindowStatus(processStatus);
+  if (!status) return null;
+  return HARVEST_WINDOW_DEFAULTS[status];
+}
+
+/** Empty or out of range means "use the status default". */
+export function normalizeOptionalHarvestWindowDays(value?: number | null): number | null {
+  if (value == null || !Number.isFinite(value)) return null;
+  const rounded = Math.round(value);
+  if (rounded < HARVEST_WINDOW_DAYS_MIN || rounded > HARVEST_WINDOW_DAYS_MAX) return null;
+  return rounded;
+}
+
+export function resolveHarvestWindowDays(
+  processStatus?: string | null,
+  customDays?: number | null,
+): number | null {
+  const fallback = defaultHarvestWindowDays(processStatus);
+  if (fallback == null) return null;
+  return normalizeOptionalHarvestWindowDays(customDays) ?? fallback;
+}
+
+export function harvestWindowHint(processStatus?: string | null): string {
+  const days = defaultHarvestWindowDays(processStatus);
+  if (days == null) return "";
+  const status = asHarvestWindowStatus(processStatus);
+  if (status === "READY_TO_HARVEST") {
+    return `خالی بماند: ${days} روز نمایش. بعد از ${READY_TO_HARVEST_FLIP_DAYS} روز برچسب «در حال برداشت» می‌شود. حداکثر ${HARVEST_WINDOW_DAYS_MAX} روز.`;
+  }
+  if (status === "HARVESTED") {
+    return `خالی بماند: ${days} روز، بعد از آن «استعلام موجودی». حداکثر ${HARVEST_WINDOW_DAYS_MAX} روز.`;
+  }
+  return `خالی بماند: ${days} روز، بعد از آن «پایان برداشت / استعلام موجودی». حداکثر ${HARVEST_WINDOW_DAYS_MAX} روز.`;
+}
+
 export type ProductListingDates = {
   harvestedAt?: string | Date | null;
   publishedAt?: string | Date | null;
   createdAt?: string | Date | null;
   processStatus?: string | null;
   preSaleDays?: number | null;
+  harvestWindowDays?: number | null;
 };
+
+/** One shape for every card, map pin, and detail clock. */
+export function productListingDates(input: ProductListingDates): ProductListingDates {
+  return {
+    processStatus: input.processStatus ?? null,
+    harvestedAt: input.harvestedAt ?? null,
+    publishedAt: input.publishedAt ?? null,
+    createdAt: input.createdAt ?? null,
+    preSaleDays: input.preSaleDays ?? null,
+    harvestWindowDays: input.harvestWindowDays ?? null,
+  };
+}
 
 export type ProductHarvestingInfo = {
   daysRemaining: number | null;
@@ -59,7 +131,7 @@ function isReadyToHarvestShowingAsHarvesting(
 ): boolean {
   if (processStatus !== "READY_TO_HARVEST") return false;
   const days = daysSinceListingStart(publishedAt, createdAt);
-  return days != null && days >= 2;
+  return days != null && days >= READY_TO_HARVEST_FLIP_DAYS;
 }
 
 /** آماده برداشت → در حال برداشت after 2 days; harvest date reached → در حال برداشت. */
@@ -98,13 +170,11 @@ export function normalizePreSaleDays(value?: number | null): number {
 export function getProcessStatusExpiryDays(
   processStatus?: string | null,
   preSaleDays?: number | null,
+  harvestWindowDays?: number | null,
 ): number | null {
   const status = normalizeProcessStatus(processStatus);
   if (status === "PRE_SALE") return normalizePreSaleDays(preSaleDays);
-  if (status === "HARVESTED") return 30;
-  if (status === "READY_TO_HARVEST") return 15;
-  if (status === "HARVESTING") return 15;
-  return null;
+  return resolveHarvestWindowDays(status, harvestWindowDays);
 }
 
 function isListingOlderThanOneMonth(
@@ -158,13 +228,17 @@ function computeHarvestDateExpiry(harvestedAt: string | Date): ProductHarvesting
 /**
  * Aval timing:
  * - PRE_SALE: preSaleDays (15–30) from published/created
- * - HARVESTED: 30 days from published/created
- * - READY_TO_HARVEST / HARVESTING: 15 days from published/created
+ * - HARVESTED: harvestWindowDays or 30 days from published/created
+ * - READY_TO_HARVEST / HARVESTING: harvestWindowDays or 15 days from published/created
  * - BEFORE_HARVEST: 15 days after harvestedAt
  */
 export function computeProductHarvestingInfo(property: ProductListingDates): ProductHarvestingInfo {
   const normalizedStatus = resolveEffectiveProcessStatus(property);
-  const fixedDays = getProcessStatusExpiryDays(normalizedStatus, property.preSaleDays);
+  const fixedDays = getProcessStatusExpiryDays(
+    normalizedStatus,
+    property.preSaleDays,
+    property.harvestWindowDays,
+  );
 
   if (fixedDays != null) {
     return computeFixedStatusExpiry(fixedDays, property.publishedAt, property.createdAt);

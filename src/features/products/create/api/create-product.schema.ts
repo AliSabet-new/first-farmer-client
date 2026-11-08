@@ -7,9 +7,12 @@ import {
   OWNER_PRODUCT_PROCESS_STATUSES,
 } from "@/features/products/utils/process-status";
 import {
+  HARVEST_WINDOW_DAYS_MAX,
+  HARVEST_WINDOW_DAYS_MIN,
   PRE_SALE_DAYS_DEFAULT,
   PRE_SALE_DAYS_MAX,
   PRE_SALE_DAYS_MIN,
+  usesHarvestWindow,
 } from "@/features/products/utils/product-listing-expiry";
 
 const optionalNumber = (schema: z.ZodType<number>) =>
@@ -84,6 +87,12 @@ export const createProductSchema = z
         .min(PRE_SALE_DAYS_MIN, `حداقل ${PRE_SALE_DAYS_MIN} روز`)
         .max(PRE_SALE_DAYS_MAX, `حداکثر ${PRE_SALE_DAYS_MAX} روز`),
     ),
+    harvestWindowDays: z
+      .union([z.literal(""), z.null(), z.undefined(), z.nan(), z.coerce.number().int()])
+      .transform((value) => {
+        if (value === "" || value == null || Number.isNaN(value)) return null;
+        return value;
+      }),
     attributes: z.record(z.string(), z.unknown()).optional(),
   })
   .superRefine((data, ctx) => {
@@ -133,6 +142,18 @@ export const createProductSchema = z
         });
       }
     }
+    if (
+      usesHarvestWindow(data.processStatus) &&
+      data.harvestWindowDays != null &&
+      (data.harvestWindowDays < HARVEST_WINDOW_DAYS_MIN ||
+        data.harvestWindowDays > HARVEST_WINDOW_DAYS_MAX)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["harvestWindowDays"],
+        message: `مدت نمایش باید بین ${HARVEST_WINDOW_DAYS_MIN} تا ${HARVEST_WINDOW_DAYS_MAX} روز باشد`,
+      });
+    }
   });
 
 export type CreateProductFormValues = z.infer<typeof createProductSchema>;
@@ -151,7 +172,16 @@ export const CREATE_PRODUCT_STEP_FIELDS: Record<
   (keyof CreateProductFormValues)[]
 > = {
   media: [],
-  details: ["title", "categoryId", "description", "processStatus", "harvestedAt", "preSaleDays", "attributes"],
+  details: [
+    "title",
+    "categoryId",
+    "description",
+    "processStatus",
+    "harvestedAt",
+    "preSaleDays",
+    "harvestWindowDays",
+    "attributes",
+  ],
   pricing: ["price", "weight", "weightUnit", "isFixedPrice", "isNegotiable", "isExchangeable", "discount"],
   location: ["provinceId", "cityId", "latitude", "longitude", "district"],
 };

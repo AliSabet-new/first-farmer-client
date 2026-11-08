@@ -27,7 +27,8 @@ import { filterByPriceRange } from "@/features/ads/api/classified-feed.utils";
 import { ProductListShimmer } from "@/features/products/components/products-shimmer";
 import { useProductSpecialSalesFeed } from "@/features/products/api/use-product-special-sales-feed.api";
 import { filterProductsByPriceRange } from "@/features/products/api/product-feed.utils";
-import { processStatusToneClass } from "@/features/products/utils/process-status";
+import { productListingDates } from "@/features/products/utils/product-listing-expiry";
+import { productProcessStatusToneClass } from "@/features/products/utils/product-process-status-display";
 import { SpecialSaleTimeRemaining } from "@/features/special-sales/components/special-sale-time-remaining.view";
 import { SpecialSalesFilterSheet } from "@/features/special-sales/components/special-sales-filter-sheet.view";
 import { useSavedItem } from "@/features/saved-items/api/use-saved-item.api";
@@ -160,7 +161,7 @@ const SpecialSaleProductCard = ({ item }: SpecialSaleProductCardProps) => {
       ? {
           key: "process",
           node: (
-            <span className={processStatusToneClass(item.processStatus)}>
+            <span className={productProcessStatusToneClass(productListingDates(item))}>
               {item.processStatusLabel}
             </span>
           ),

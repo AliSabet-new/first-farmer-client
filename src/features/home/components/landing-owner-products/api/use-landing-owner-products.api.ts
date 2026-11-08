@@ -5,6 +5,7 @@ import { apiRequest } from "@/lib/api-request";
 import { formatCurrency } from "@/lib/format-currency";
 import { resolveProductCoverUrl } from "@/features/ads/api/listing-media.utils";
 import { formatProductWeight } from "@/features/products/api/product-feed.utils";
+import { productListingDates } from "@/features/products/utils/product-listing-expiry";
 import { getProductProcessStatusLabel } from "@/features/products/utils/product-process-status-display";
 
 import type {
@@ -41,14 +42,12 @@ const normalizeItem = (item: LandingOwnerProductApiItem): LandingOwnerProductIte
     weightUnit,
     discountPercent,
     publishedAt: item.publishedAt ?? item.createdAt ?? null,
+    createdAt: item.createdAt ?? null,
+    harvestedAt: item.harvestedAt ?? null,
+    preSaleDays: item.preSaleDays ?? null,
+    harvestWindowDays: item.harvestWindowDays ?? null,
     processStatus: item.processStatus ?? null,
-    processStatusLabel: getProductProcessStatusLabel({
-      processStatus: item.processStatus,
-      harvestedAt: item.harvestedAt,
-      publishedAt: item.publishedAt,
-      createdAt: item.createdAt,
-      preSaleDays: item.preSaleDays,
-    }),
+    processStatusLabel: getProductProcessStatusLabel(productListingDates(item)),
   };
 };
 

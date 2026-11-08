@@ -9,7 +9,11 @@ import { formatCurrency } from "@/lib/format-currency";
 import { resolveProductCoverUrl } from "@/features/ads/api/listing-media.utils";
 import type { ProductFeedApiItem } from "@/features/products/api/product-feed.types";
 import { formatProductWeight } from "@/features/products/api/product-feed.utils";
-import { getProductProcessStatusLabel } from "@/features/products/utils/product-process-status-display";
+import { productListingDates } from "@/features/products/utils/product-listing-expiry";
+import {
+  getProductProcessStatusLabel,
+  productProcessStatusToneClass,
+} from "@/features/products/utils/product-process-status-display";
 
 export type ProductSpecialSaleItem = {
   id: number;
@@ -25,6 +29,7 @@ export type ProductSpecialSaleItem = {
   weightLabel: string | null;
   processStatus: string | null;
   processStatusLabel: string | null;
+  processStatusLabelClass: string | null;
 };
 
 type SpecialSalesApiResponse = {
@@ -70,13 +75,8 @@ const normalizeItem = (item: ProductFeedApiItem): ProductSpecialSaleItem => {
         ? `${formattedWeight.label} ${formattedWeight.unit}`
         : formattedWeight.label,
     processStatus: item.processStatus ?? null,
-    processStatusLabel: getProductProcessStatusLabel({
-      processStatus: item.processStatus,
-      harvestedAt: item.harvestedAt,
-      publishedAt: item.publishedAt,
-      createdAt: item.createdAt,
-      preSaleDays: item.preSaleDays,
-    }),
+    processStatusLabel: getProductProcessStatusLabel(productListingDates(item)),
+    processStatusLabelClass: productProcessStatusToneClass(productListingDates(item)),
   };
 };
 

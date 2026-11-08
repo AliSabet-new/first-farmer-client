@@ -8,6 +8,7 @@ import { resolveOwnerProductAttributePreset } from "@/features/ads/create/utils/
 
 import { resolveListingMediaUrl } from "@/features/ads/api/listing-media.utils";
 import { formatProductWeight } from "@/features/products/api/product-feed.utils";
+import { productListingDates } from "@/features/products/utils/product-listing-expiry";
 import { getProductProcessStatusDisplay } from "@/features/products/utils/product-process-status-display";
 import type {
   ProductDetail,
@@ -157,13 +158,7 @@ export const normalizeProductDetail = (
   const locationLabel =
     [item.provinceName, item.cityName].filter(Boolean).join("، ") || item.locationLabel;
 
-  const statusDisplay = getProductProcessStatusDisplay({
-    processStatus: item.processStatus,
-    harvestedAt: item.harvestedAt,
-    publishedAt: item.publishedAt,
-    createdAt: item.createdAt,
-    preSaleDays: item.preSaleDays,
-  });
+  const statusDisplay = getProductProcessStatusDisplay(productListingDates(item));
 
   const sellerStatus = item.sellerResponseStatus ?? item.owner?.responseStatus;
   const contactPhone = resolveListingContactPhone(item);
@@ -198,6 +193,7 @@ export const normalizeProductDetail = (
     harvestedAt: item.harvestedAt,
     processStatus: item.processStatus ?? null,
     preSaleDays: item.preSaleDays ?? null,
+    harvestWindowDays: item.harvestWindowDays ?? null,
     processStatusLabel: statusDisplay.showOnCard ? statusDisplay.primaryText : null,
     processStatusExpired: statusDisplay.isExpired,
     isListingExpired: Boolean(item.isExpired),

@@ -4,6 +4,11 @@ import type {
   CreateProductStepId,
 } from "@/features/products/create/api/create-product.schema";
 import {
+  HARVEST_WINDOW_DAYS_MAX,
+  HARVEST_WINDOW_DAYS_MIN,
+  usesHarvestWindow,
+} from "@/features/products/utils/product-listing-expiry";
+import {
   isHarvestDateRequiredForProcessStatus,
   isMapRequiredForProcessStatus,
 } from "@/features/products/utils/process-status";
@@ -53,6 +58,14 @@ export function isProductStepReady(
       if (
         isHarvestDateRequiredForProcessStatus(values.processStatus) &&
         !values.harvestedAt
+      ) {
+        return false;
+      }
+      if (
+        usesHarvestWindow(values.processStatus) &&
+        values.harvestWindowDays != null &&
+        (values.harvestWindowDays < HARVEST_WINDOW_DAYS_MIN ||
+          values.harvestWindowDays > HARVEST_WINDOW_DAYS_MAX)
       ) {
         return false;
       }

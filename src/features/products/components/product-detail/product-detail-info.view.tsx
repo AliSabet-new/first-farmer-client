@@ -12,6 +12,7 @@ import type { ProductDetail } from "@/features/products/api/product-detail.types
 import { ListingDetailCodeBadge } from "@/features/listing-detail/components/listing-detail-code-badge.view";
 import { SellerBadgeChips } from "@/features/listing-detail/components/seller-badge-chips.view";
 import { ListingAttributeSpecsGrid } from "@/features/category/components/listing-attribute-specs-grid.view";
+import { productListingDates } from "@/features/products/utils/product-listing-expiry";
 import {
   productProcessStatusToneClass,
 } from "@/features/products/utils/product-process-status-display";
@@ -133,13 +134,7 @@ export const ProductDetailInfo = ({ product }: ProductDetailInfoProps) => {
         <SpecRow
           label="وضعیت محصول"
           value={product.processStatusLabel}
-          valueClassName={productProcessStatusToneClass({
-            processStatus: product.processStatus,
-            harvestedAt: product.harvestedAt,
-            publishedAt: product.publishedAt,
-            createdAt: product.createdAt,
-            preSaleDays: product.preSaleDays,
-          })}
+          valueClassName={productProcessStatusToneClass(productListingDates(product))}
         />
         {product.isListingExpired ? <ListingExpiredNotice kind="product" /> : null}
         {product.processStatusExpired ? (

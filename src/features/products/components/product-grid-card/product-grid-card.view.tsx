@@ -21,6 +21,7 @@ import {
   formatRelativeListingTime,
   shouldShowListingTime,
 } from "@/features/ads/utils/format-relative-time";
+import { productListingDates } from "@/features/products/utils/product-listing-expiry";
 import {
   productProcessStatusBadgeClass,
 } from "@/features/products/utils/product-process-status-display";
@@ -182,13 +183,7 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
             <div
               className={cn(
                 "mt-auto w-full px-2 py-1 text-center text-[9px] font-bold",
-                productProcessStatusBadgeClass({
-                  processStatus: item.processStatus,
-                  harvestedAt: item.harvestedAt,
-                  publishedAt: item.publishedAt,
-                  createdAt: item.createdAt,
-                  preSaleDays: item.preSaleDays,
-                }),
+                productProcessStatusBadgeClass(productListingDates(item)),
               )}
             >
               {item.processStatusLabel}

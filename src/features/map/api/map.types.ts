@@ -21,6 +21,7 @@ export type MapMarkerItem = {
   processStatusLabel?: string | null;
   harvestedAt?: string | null;
   preSaleDays?: number | null;
+  harvestWindowDays?: number | null;
   isNegotiable?: boolean | null;
   publishedAt?: string | null;
   createdAt?: string | null;

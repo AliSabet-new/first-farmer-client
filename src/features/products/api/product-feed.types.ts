@@ -32,6 +32,7 @@ export type ProductFeedApiItem = {
   processStatus?: string | null;
   harvestedAt?: string | null;
   preSaleDays?: number | null;
+  harvestWindowDays?: number | null;
   sellerBadges?: SellerBadge[] | null;
 };
 
@@ -82,6 +83,7 @@ export type ProductFeedItem = {
   isListingExpired: boolean;
   harvestedAt: string | null;
   preSaleDays: number | null;
+  harvestWindowDays: number | null;
   sellerBadges: SellerBadge[];
 };
 

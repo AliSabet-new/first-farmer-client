@@ -31,6 +31,7 @@ export type ProductDetailApiItem = {
   harvestedAt: string | null;
   processStatus?: string | null;
   preSaleDays?: number | null;
+  harvestWindowDays?: number | null;
   attributes?: Record<string, unknown> | null;
   viewCount: number;
   createdAt: string;
@@ -119,6 +120,7 @@ export type ProductDetail = {
   harvestedAt: string | null;
   processStatus?: string | null;
   preSaleDays: number | null;
+  harvestWindowDays: number | null;
   processStatusLabel: string | null;
   processStatusExpired: boolean;
   isListingExpired: boolean;

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 import { resolveMapMarkerCoverUrl } from "@/features/ads/api/listing-media.utils";
 import { formatProductWeight } from "@/features/products/api/product-feed.utils";
+import { productListingDates } from "@/features/products/utils/product-listing-expiry";
 import {
   getProductProcessStatusDisplay,
   getProductProcessStatusLabel,
@@ -22,13 +23,10 @@ const normalizeMarker = (item: MapMarkerItem): MapMarkerItem | null => {
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
 
   if (item.kind === "product") {
-    const listingDates = {
-      processStatus: item.processStatus ?? null,
-      harvestedAt: item.harvestedAt ?? null,
+    const listingDates = productListingDates({
+      ...item,
       publishedAt: item.publishedAt ?? item.createdAt ?? null,
-      createdAt: item.createdAt ?? null,
-      preSaleDays: item.preSaleDays ?? null,
-    };
+    });
     const display = getProductProcessStatusDisplay(listingDates);
     // Match product cards: hide expired «استعلام موجودی» and non-field statuses.
     if (
@@ -45,13 +43,10 @@ const normalizeMarker = (item: MapMarkerItem): MapMarkerItem | null => {
     item.weightUnit,
   );
   const publishedAt = item.publishedAt ?? item.createdAt ?? null;
-  const listingDates = {
-    processStatus: item.processStatus ?? null,
-    harvestedAt: item.harvestedAt ?? null,
+  const listingDates = productListingDates({
+    ...item,
     publishedAt,
-    createdAt: item.createdAt ?? null,
-    preSaleDays: item.preSaleDays ?? null,
-  };
+  });
   const display = getProductProcessStatusDisplay(listingDates);
 
   return {

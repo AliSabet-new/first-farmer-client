@@ -14,6 +14,7 @@ export type LandingOwnerProductApiItem = {
   createdAt?: string | null;
   harvestedAt?: string | null;
   preSaleDays?: number | null;
+  harvestWindowDays?: number | null;
   processStatus?: string | null;
 };
 
@@ -38,6 +39,10 @@ export type LandingOwnerProductItem = {
   weightUnit: string | null;
   discountPercent: number | null;
   publishedAt: string | null;
+  createdAt?: string | null;
+  harvestedAt?: string | null;
+  preSaleDays?: number | null;
+  harvestWindowDays?: number | null;
   processStatus?: string | null;
   processStatusLabel?: string | null;
 };

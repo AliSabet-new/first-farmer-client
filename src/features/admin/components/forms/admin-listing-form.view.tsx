@@ -77,10 +77,15 @@ import {
   shouldClearHarvestedAtOnStatusChange,
   shouldShowHarvestDatePicker,
 } from "@/features/products/utils/process-status";
+import { HarvestWindowDaysField } from "@/features/products/components/harvest-window-days-field.view";
 import {
+  HARVEST_WINDOW_DAYS_MAX,
+  HARVEST_WINDOW_DAYS_MIN,
   PRE_SALE_DAYS_DEFAULT,
   PRE_SALE_DAYS_MAX,
   PRE_SALE_DAYS_MIN,
+  normalizeOptionalHarvestWindowDays,
+  usesHarvestWindow,
 } from "@/features/products/utils/product-listing-expiry";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { ListingVideoUploader } from "@/features/video/components/listing-video-uploader.view";
@@ -230,6 +235,11 @@ export const AdminListingForm = ({
     Number((record as { preSaleDays?: number | null } | undefined)?.preSaleDays) ||
       PRE_SALE_DAYS_DEFAULT,
   );
+  const [harvestWindowDays, setHarvestWindowDays] = useState<number | null>(
+    normalizeOptionalHarvestWindowDays(
+      (record as { harvestWindowDays?: number | null } | undefined)?.harvestWindowDays,
+    ),
+  );
   const [publishedAt, setPublishedAt] = useState(toIsoStringOrEmpty(record?.publishedAt));
   const [expiresAt, setExpiresAt] = useState(toIsoStringOrEmpty(record?.expiresAt));
   const [attributes, setAttributes] = useState<Record<string, unknown>>(
@@ -316,6 +326,11 @@ export const AdminListingForm = ({
     setProcessStatus(String(record.processStatus ?? ""));
     setPreSaleDays(
       Number((record as { preSaleDays?: number | null }).preSaleDays) || PRE_SALE_DAYS_DEFAULT,
+    );
+    setHarvestWindowDays(
+      normalizeOptionalHarvestWindowDays(
+        (record as { harvestWindowDays?: number | null }).harvestWindowDays,
+      ),
     );
     setPublishedAt(toIsoStringOrEmpty(record.publishedAt));
     setExpiresAt(toIsoStringOrEmpty(record.expiresAt));
@@ -532,6 +547,17 @@ export const AdminListingForm = ({
         toast.error("برای وضعیت قبل از برداشت، تاریخ برداشت الزامی است");
         return false;
       }
+      if (
+        usesHarvestWindow(processStatus) &&
+        harvestWindowDays != null &&
+        (harvestWindowDays < HARVEST_WINDOW_DAYS_MIN ||
+          harvestWindowDays > HARVEST_WINDOW_DAYS_MAX)
+      ) {
+        toast.error(
+          `مدت نمایش باید بین ${HARVEST_WINDOW_DAYS_MIN} تا ${HARVEST_WINDOW_DAYS_MAX} روز باشد`,
+        );
+        return false;
+      }
       return true;
     };
 
@@ -593,6 +619,7 @@ export const AdminListingForm = ({
         if (processStatus === "PRE_SALE") {
           body.preSaleDays = preSaleDays || PRE_SALE_DAYS_DEFAULT;
         }
+        body.harvestWindowDays = usesHarvestWindow(processStatus) ? harvestWindowDays : null;
         body.attributes = Object.keys(attributes).length ? attributes : undefined;
         body.latitude = latitude;
         body.longitude = longitude;
@@ -650,6 +677,12 @@ export const AdminListingForm = ({
       preSaleDays:
         kind === "owner-product" && processStatus === "PRE_SALE"
           ? preSaleDays || PRE_SALE_DAYS_DEFAULT
+          : undefined,
+      harvestWindowDays:
+        kind === "owner-product"
+          ? usesHarvestWindow(processStatus)
+            ? harvestWindowDays
+            : null
           : undefined,
       videoPublicId: videoPublicId.trim() || undefined,
       approvalStatus,
@@ -891,6 +924,9 @@ export const AdminListingForm = ({
                   if (shouldClearHarvestedAtOnStatusChange(next)) {
                     setHarvestedAt("");
                   }
+                  if (!usesHarvestWindow(next)) {
+                    setHarvestWindowDays(null);
+                  }
                 }}
                 options={PROCESS_STATUS_OPTIONS.map((option) => ({
                   value: option.value,
@@ -923,6 +959,12 @@ export const AdminListingForm = ({
                   </p>
                 </div>
               ) : null}
+              <HarvestWindowDaysField
+                status={processStatus}
+                value={harvestWindowDays}
+                disabled={formLocked}
+                onChange={setHarvestWindowDays}
+              />
               {isMapRequiredForProcessStatus(processStatus) ? (
                 <p className="text-xs text-amber-700">
                   برای وضعیت قبل از برداشت، انتخاب موقعیت روی نقشه در ادامه الزامی است.
@@ -1258,6 +1300,9 @@ export const AdminListingForm = ({
                   if (shouldClearHarvestedAtOnStatusChange(next)) {
                     setHarvestedAt("");
                   }
+                  if (!usesHarvestWindow(next)) {
+                    setHarvestWindowDays(null);
+                  }
                 }}
                 options={PROCESS_STATUS_OPTIONS.map((option) => ({
                   value: option.value,
@@ -1290,6 +1335,12 @@ export const AdminListingForm = ({
                   </p>
                 </div>
               ) : null}
+              <HarvestWindowDaysField
+                status={processStatus}
+                value={harvestWindowDays}
+                disabled={formLocked}
+                onChange={setHarvestWindowDays}
+              />
               {isMapRequiredForProcessStatus(processStatus) ? (
                 <p className="text-xs text-amber-700">
                   برای وضعیت قبل از برداشت، انتخاب موقعیت روی نقشه در ادامه الزامی است.
