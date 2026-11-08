@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { parseAsFloat, parseAsInteger, parseAsString, useQueryState } from "nuqs";
-import { CalendarRange, Check, FileText, Loader2, MapPin, Ruler } from "lucide-react";
+import { CalendarRange, Check, FileText, Loader2, MapPin, Ruler, Wallet } from "lucide-react";
 import { useForm } from "react-hook-form";
 
 import {
@@ -47,7 +47,11 @@ import {
   serviceListPath,
   serviceRequestPath,
 } from "@/features/service-providers/service-providers.routes";
-import type { ServiceJobRequest } from "@/features/service-providers/types";
+import {
+  SERVICE_PRICING_BASIS_LABELS,
+  type ServiceJobRequest,
+  type ServicePricingBasis,
+} from "@/features/service-providers/types";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { useProfile } from "@/features/profile/api/use-profile.api";
@@ -78,7 +82,13 @@ type FormValues = {
   longitude?: number;
   jobAddress?: string;
   areaHectare?: string;
+  budgetAmount?: string;
+  preferredPricingBasis?: ServicePricingBasis | "";
 };
+
+const PRICING_OPTIONS = Object.keys(
+  SERVICE_PRICING_BASIS_LABELS,
+) as ServicePricingBasis[];
 
 type ServiceRequestPageViewProps = {
   category: ServiceCategoryPhase0;
@@ -165,6 +175,8 @@ export const ServiceRequestPageView = ({
       description: "",
       jobAddress: "",
       areaHectare: "",
+      budgetAmount: "",
+      preferredPricingBasis: "",
       ...(prefilledFromMap
         ? { latitude: latParam, longitude: lngParam }
         : {}),
@@ -192,6 +204,15 @@ export const ServiceRequestPageView = ({
       areaHectare:
         prior.areaHectare != null && Number(prior.areaHectare) > 0
           ? String(prior.areaHectare)
+          : "",
+      budgetAmount:
+        prior.budgetAmount != null && Number(prior.budgetAmount) > 0
+          ? String(prior.budgetAmount)
+          : "",
+      preferredPricingBasis:
+        prior.preferredPricingBasis &&
+        prior.preferredPricingBasis in SERVICE_PRICING_BASIS_LABELS
+          ? (prior.preferredPricingBasis as ServicePricingBasis)
           : "",
       latitude:
         prior.jobLatitude != null && Number.isFinite(Number(prior.jobLatitude))
@@ -301,6 +322,20 @@ export const ServiceRequestPageView = ({
       return;
     }
 
+    const budgetRaw = values.budgetAmount?.trim() ?? "";
+    const budgetAmount = budgetRaw ? Number(budgetRaw) : undefined;
+    if (category === "COMBINE" && budgetRaw && !(budgetAmount != null && budgetAmount > 0)) {
+      form.setError("budgetAmount", { message: "بودجه باید بیشتر از صفر باشد" });
+      return;
+    }
+    form.clearErrors("budgetAmount");
+    const preferredPricingBasis =
+      category === "COMBINE" &&
+      values.preferredPricingBasis &&
+      values.preferredPricingBasis in SERVICE_PRICING_BASIS_LABELS
+        ? values.preferredPricingBasis
+        : undefined;
+
     createJob.mutate(
       {
         category,
@@ -322,6 +357,8 @@ export const ServiceRequestPageView = ({
         areaHectare: values.areaHectare
           ? Number(values.areaHectare)
           : undefined,
+        budgetAmount,
+        preferredPricingBasis,
         cityId: isLabOpen ? labCityId : undefined,
       },
       {
@@ -486,6 +523,65 @@ export const ServiceRequestPageView = ({
                   </FormItem>
                 )}
               />
+
+              {category === "COMBINE" ? (
+                <div className="space-y-2">
+                  <FormLabel className="flex items-center gap-1.5 text-[13px]">
+                    <Wallet className="size-3.5 text-slate-400" aria-hidden />
+                    بودجه
+                    <span className="font-normal text-muted-foreground">
+                      — اختیاری
+                    </span>
+                  </FormLabel>
+                  <div className="grid grid-cols-[1fr_auto] gap-2">
+                    <FormField
+                      control={form.control}
+                      name="budgetAmount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              type="number"
+                              inputMode="decimal"
+                              min={1}
+                              placeholder="مبلغ (تومان)"
+                              className="h-11 rounded-xl"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="preferredPricingBasis"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <select
+                              value={field.value ?? ""}
+                              onChange={(event) => field.onChange(event.target.value)}
+                              className="h-11 min-w-[7.5rem] rounded-xl border border-input bg-background px-2.5 text-[12px] font-semibold"
+                              aria-label="واحد بودجه"
+                            >
+                              <option value="">واحد</option>
+                              {PRICING_OPTIONS.map((basis) => (
+                                <option key={basis} value={basis}>
+                                  {SERVICE_PRICING_BASIS_LABELS[basis]}
+                                </option>
+                              ))}
+                            </select>
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <p className="text-[12px] leading-6 text-muted-foreground">
+                    اگر سقف قیمت دارید بنویسید تا پیشنهاد خدمات‌دهنده نزدیک آن باشد.
+                  </p>
+                </div>
+              ) : null}
             </section>
 
             {needsScheduling ? (
