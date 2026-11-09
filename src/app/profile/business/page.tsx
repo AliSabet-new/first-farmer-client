@@ -1,5 +1,6 @@
-import { ProfileBusinessPageView } from "@/features/businesses";
+import { redirect } from "next/navigation";
 
+/** Businesses are listed on /profile. This route is no longer a step. */
 export default function ProfileBusinessPage() {
-  return <ProfileBusinessPageView />;
+  redirect("/profile");
 }

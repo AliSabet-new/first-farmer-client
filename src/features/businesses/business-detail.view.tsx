@@ -533,6 +533,7 @@ export const BusinessDetailView = ({
   const hasContactLinks = Boolean(
     supportPhone || contactPhone || whatsappPhone || instagramUrl || websiteUrl || telegramUrl,
   );
+  const callPhone = ownerPhone || supportPhone || contactPhone;
 
   const contactLinks = (
     <div className="grid grid-cols-1 gap-2.5">
@@ -1020,7 +1021,6 @@ export const BusinessDetailView = ({
                       onInquire={openInquiry}
                       onOpenDetail={openListingDetail}
                       canInquire={!isOwnBusiness && !isBuyLinkBusiness}
-                      callPhone={ownerPhone || supportPhone || contactPhone}
                     />
                   ))}
                 </div>
@@ -1527,9 +1527,9 @@ export const BusinessDetailView = ({
         </footer>
       ) : (
         <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-emerald-950/7 bg-white/92 px-3 py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(18,53,31,0.06)] backdrop-blur-xl">
-          <div className="grid grid-cols-[1fr_auto] gap-2">
+          <div className="flex items-center gap-2">
             <Button
-              className="h-12 rounded-2xl bg-primary text-[13px] font-extrabold shadow-[0_8px_20px_rgba(0,106,55,0.2)] transition active:scale-[0.99]"
+              className="h-12 min-w-0 flex-1 rounded-2xl bg-primary text-[13px] font-extrabold shadow-[0_8px_20px_rgba(0,106,55,0.2)] transition active:scale-[0.99]"
               onClick={() =>
                 navigateToProtectedRoute(
                   buildDirectSupplyRequestHref(slug, undefined, kind),
@@ -1539,11 +1539,21 @@ export const BusinessDetailView = ({
               {supplyRequestCopy(kind).bannerCta}
               <ChevronLeft className="mr-1 size-4" />
             </Button>
+            {callPhone ? (
+              <Button
+                asChild
+                className="size-12 shrink-0 rounded-2xl bg-emerald-600 px-0 text-white shadow-[0_8px_20px_rgba(4,120,87,0.22)] hover:bg-emerald-700"
+              >
+                <a href={`tel:${callPhone}`} aria-label="تماس با تأمین‌کننده">
+                  <Phone className="size-5" />
+                </a>
+              </Button>
+            ) : null}
             <Button
               variant="outline"
               disabled={!ownerUserId || startDirect.isPending}
               onClick={openChat}
-              className="size-12 rounded-2xl border-emerald-200 bg-emerald-50 px-0 text-primary"
+              className="size-12 shrink-0 rounded-2xl border-emerald-200 bg-emerald-50 px-0 text-primary"
               aria-label="گفتگو با تأمین‌کننده"
             >
               {startDirect.isPending ? (
@@ -1606,7 +1616,6 @@ const SupplyProductCard = ({
   onInquire,
   onOpenDetail,
   canInquire,
-  callPhone,
 }: {
   product: BusinessProductCardItem;
   kind: BusinessKind;
@@ -1615,7 +1624,6 @@ const SupplyProductCard = ({
   onInquire: (product?: BusinessProductCardItem) => void;
   onOpenDetail: (product: BusinessProductCardItem) => void;
   canInquire: boolean;
-  callPhone?: string | null;
 }) => {
   const availability = resolveSupplierListingAvailability(
     product.availabilityStatus,
@@ -1730,22 +1738,15 @@ const SupplyProductCard = ({
           </a>
         </div>
       ) : canInquire ? (
-        <div className="flex items-center gap-2 px-3.5 pb-3">
+        <div className="px-3.5 pb-3">
           <button
             type="button"
             onClick={() => onInquire(product)}
-            className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition-all hover:bg-emerald-100 active:scale-[0.99]"
+            className="flex w-full min-w-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition-all hover:bg-emerald-100 active:scale-[0.99]"
           >
             <MessageCircle className="size-4 shrink-0 text-emerald-600" />
             <span className="truncate">استعلام قیمت و موجودی</span>
           </button>
-          <a
-            href={callPhone ? `tel:${callPhone}` : undefined}
-            className="flex h-9 shrink-0 items-center justify-center gap-1 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white transition hover:bg-emerald-700 active:scale-[0.99]"
-          >
-            <Phone className="size-3.5" />
-            تماس
-          </a>
         </div>
       ) : null}
     </article>

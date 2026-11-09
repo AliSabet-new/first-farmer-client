@@ -727,7 +727,7 @@ export const SupplierApplyPageView = ({
             کسب‌وکار شما برای {BUSINESS_KIND_LABELS[applicationKind]} فعال است.
           </p>
           <Button asChild className="mt-4 w-full">
-            <Link href="/profile/business">مشاهده پروفایل کسب‌وکار</Link>
+            <Link href="/profile">مشاهده پروفایل کسب‌وکار</Link>
           </Button>
         </div>
       </StatusScreen>
@@ -783,7 +783,7 @@ export const SupplierApplyPageView = ({
             ببینید.
           </p>
           <Button asChild className="mt-4 w-full">
-            <Link href="/profile/business">پروفایل کسب‌وکار</Link>
+            <Link href="/profile">پروفایل کسب‌وکار</Link>
           </Button>
         </div>
       </StatusScreen>

@@ -123,7 +123,7 @@ export const ProfileBusinessManagePageView = ({
   businessId,
 }: ProfileBusinessManagePageViewProps) => {
   const router = useRouter();
-  const goBack = useNavigateBack("/profile/business");
+  const goBack = useNavigateBack("/profile");
   const { data: profile } = useProfile();
   const [kindParam] = useQueryState(
     "kind",
@@ -210,7 +210,7 @@ export const ProfileBusinessManagePageView = ({
   useEffect(() => {
     if (isLoading || !shell || !kind) return;
     if (activeKinds.length > 1 && !kindParam) {
-      router.replace("/profile/business");
+      router.replace("/profile");
       return;
     }
     if (!kindParam) {
@@ -266,7 +266,7 @@ export const ProfileBusinessManagePageView = ({
         <Button
           variant="outline"
           className="mt-4"
-          onClick={() => router.push("/profile/business")}
+          onClick={() => router.push("/profile")}
         >
           بازگشت
         </Button>
@@ -416,6 +416,21 @@ export const ProfileBusinessManagePageView = ({
           </div>
         )}
 
+        {isActive ? (
+          <button
+            type="button"
+            onClick={() =>
+              router.push(
+                `/supplier-products/new?businessId=${shell.id}&kind=${kind}`,
+              )
+            }
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-3 py-3 text-[13px] font-bold text-white transition hover:bg-emerald-800 active:scale-[0.98]"
+          >
+            <Plus className="size-4" strokeWidth={2.5} />
+            ثبت {businessKindCatalogSingularLabel(kind)}
+          </button>
+        ) : null}
+
         <div className="space-y-3">
           <div className="flex items-center gap-1.5 rounded-2xl bg-slate-200/60 p-1.5">
             <ManageSectionButton
@@ -514,27 +529,11 @@ export const ProfileBusinessManagePageView = ({
               <StatCell label="غیرفعال" value={inactiveCatalogCount} bordered />
             </div>
 
-            {isActive ? (
-              <div className="space-y-2.5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    router.push(
-                      `/supplier-products/new?businessId=${shell.id}&kind=${kind}`,
-                    )
-                  }
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-3 py-3 text-[13px] font-bold text-white transition hover:bg-emerald-800 active:scale-[0.98]"
-                >
-                  <Plus className="size-4" strokeWidth={2.5} />
-                  ثبت {businessKindCatalogSingularLabel(kind)}
-                </button>
-                {shell.slug ? (
-                  <PublicLink
-                    href={buildBusinessPublicHref(shell.slug, kind)}
-                    label={`صفحه عمومی ${businessKindCatalogSingularLabel(kind)}`}
-                  />
-                ) : null}
-              </div>
+            {isActive && shell.slug ? (
+              <PublicLink
+                href={buildBusinessPublicHref(shell.slug, kind)}
+                label={`صفحه عمومی ${businessKindCatalogSingularLabel(kind)}`}
+              />
             ) : null}
 
             <CatalogSection
@@ -542,7 +541,6 @@ export const ProfileBusinessManagePageView = ({
               items={items}
               businessId={shell.id}
               kind={kind}
-              isActive={isActive}
               isLoading={listingsQuery.isLoading}
             />
           </>
@@ -623,18 +621,15 @@ const CatalogSection = ({
   items,
   businessId,
   kind,
-  isActive,
   isLoading,
 }: {
   title: string;
   items: BusinessProduct[];
   businessId: number;
   kind: BusinessKind;
-  isActive: boolean;
   isLoading: boolean;
 }) => {
   const unitLabel = businessKindCatalogSingularLabel(kind);
-  const router = useRouter();
   return (
     <section>
       <div className="mb-2.5 flex items-center justify-between px-0.5">
@@ -652,19 +647,6 @@ const CatalogSection = ({
           <p className="text-[13px] text-muted-foreground">
             {businessKindCatalogSingularLabel(kind)} ثبت نشده
           </p>
-          {isActive ? (
-            <button
-              type="button"
-              onClick={() =>
-                router.push(
-                  `/supplier-products/new?businessId=${businessId}&kind=${kind}`,
-                )
-              }
-              className="mt-2 text-[12px] font-bold text-emerald-700"
-            >
-              ثبت اولین {businessKindCatalogSingularLabel(kind)}
-            </button>
-          ) : null}
         </div>
       ) : (
         <div className="space-y-3">

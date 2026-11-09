@@ -266,7 +266,7 @@ export const ProfileBusinessEditPageView = ({
         <Button
           variant="outline"
           className="mt-4"
-          onClick={() => router.push("/profile/business")}
+          onClick={() => router.push("/profile")}
         >
           بازگشت
         </Button>

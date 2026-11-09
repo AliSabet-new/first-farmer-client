@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BadgeCheck,
   Bell,
@@ -35,6 +35,8 @@ import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-
 import {
   BUSINESS_KIND_SHORT_LABELS,
   buildApplyKindHref,
+  buildBusinessManageHref,
+  resolveKindTradeName,
   type BusinessKind,
 } from "@/features/businesses/business-kind";
 import type { SupplierApplication } from "@/features/businesses/types";
@@ -276,7 +278,46 @@ export const ProfilePageView = () => {
     if (confirmed) logout();
   };
 
-  const hasApprovedBusiness = Boolean(hub?.business);
+  const ownedBusinessRows = useMemo(() => {
+    const owned = hub?.businesses?.length
+      ? hub.businesses
+      : hub?.business
+        ? [
+            {
+              ...hub.business,
+              product: hub.product,
+              inputs: hub.inputs,
+              equipment: hub.equipment,
+            },
+          ]
+        : [];
+    return owned.flatMap((item) => {
+      const rows: Array<{ id: number; kind: BusinessKind; tradeName: string }> = [];
+      if (item.product) {
+        rows.push({
+          id: item.id,
+          kind: "PRODUCT",
+          tradeName: resolveKindTradeName(item.product),
+        });
+      }
+      if (item.inputs) {
+        rows.push({
+          id: item.id,
+          kind: "INPUTS",
+          tradeName: resolveKindTradeName(item.inputs),
+        });
+      }
+      if (item.equipment) {
+        rows.push({
+          id: item.id,
+          kind: "EQUIPMENT",
+          tradeName: resolveKindTradeName(item.equipment),
+        });
+      }
+      return rows;
+    });
+  }, [hub]);
+  const hasApprovedBusiness = ownedBusinessRows.length > 0;
   const openSupplierApplications = supplierApplications.filter(
     (app) =>
       app.kind !== "SERVICE" &&
@@ -457,6 +498,27 @@ export const ProfilePageView = () => {
           </button>
         </div>
 
+        {showBusinessSection ? (
+          <MenuSection title="کسب‌وکارهای من">
+            {openSupplierApplications.map((application) => (
+              <SupplierApplicationStatusItem
+                key={application.id}
+                application={application}
+              />
+            ))}
+            {ownedBusinessRows.map((row) => (
+              <MenuItem
+                key={`${row.id}-${row.kind}`}
+                icon={<Building2 size={18} />}
+                title={row.tradeName}
+                subtitle={BUSINESS_KIND_SHORT_LABELS[row.kind]}
+                href={buildBusinessManageHref(row.id, row.kind)}
+                highlight
+              />
+            ))}
+          </MenuSection>
+        ) : null}
+
         <MenuSection title="حساب کاربری">
           <MenuItem
             icon={<Wallet size={18} />}
@@ -518,33 +580,6 @@ export const ProfilePageView = () => {
             />
           ) : null}
         </MenuSection> */}
-
-        {showBusinessSection ? (
-          <MenuSection title="کسب‌وکارهای من">
-            {openSupplierApplications.map((application) => (
-              <SupplierApplicationStatusItem
-                key={application.id}
-                application={application}
-              />
-            ))}
-            {hasApprovedBusiness ? (
-              <MenuItem
-                icon={<Building2 size={18} />}
-                title="داشبورد تأمین‌کننده"
-                subtitle="محصول، نهاده و تجهیزات"
-                href="/profile/business"
-                highlight
-              />
-            ) : (
-              <MenuItem
-                icon={<Building2 size={18} />}
-                title="وضعیت درخواست تأمین‌کننده"
-                subtitle="پیگیری درخواست‌های ثبت‌شده"
-                href="/profile/business"
-              />
-            )}
-          </MenuSection>
-        ) : null}
 
         {showServiceSection ? (
           <MenuSection title="خدمات من">
@@ -659,13 +694,10 @@ const SupplierApplicationStatusItem = ({
     application.status === "DRAFT";
   const href = canResubmit
     ? buildApplyKindHref(kind, application.id)
-    : "/profile/business";
+    : undefined;
 
-  return (
-    <Link
-      href={href}
-      className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
-    >
+  const content = (
+    <>
       <span
         className={cn(
           "flex size-9 shrink-0 items-center justify-center rounded-lg",
@@ -692,7 +724,26 @@ const SupplierApplicationStatusItem = ({
             : ""}
         </span>
       </div>
-      <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
+      {href ? (
+        <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
+      ) : null}
+    </>
+  );
+
+  if (!href) {
+    return (
+      <div className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5">
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <Link
+      href={href}
+      className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
+    >
+      {content}
     </Link>
   );
 };

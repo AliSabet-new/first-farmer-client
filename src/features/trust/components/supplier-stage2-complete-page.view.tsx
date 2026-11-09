@@ -305,7 +305,7 @@ export const SupplierStage2CompletePageView = ({
       <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-3 px-6 text-center">
         <p className="text-sm text-muted-foreground">کسب‌وکار یافت نشد.</p>
         <Button asChild>
-          <Link href="/profile/business">بازگشت</Link>
+          <Link href="/profile">بازگشت</Link>
         </Button>
       </div>
     );

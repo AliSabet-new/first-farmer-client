@@ -90,7 +90,7 @@ export const VerifyToAccessRequestsGate = ({
                 ? "درخواست‌های تأمین"
                 : "درخواست‌های خدمات"}
             </p>
-            <h3 className="mt-0.5 text-[14px] font-bold leading-6 text-slate-900">
+            <h3 className="mt-0.5 text-base font-black leading-7 text-slate-950">
               {title}
             </h3>
           </div>
