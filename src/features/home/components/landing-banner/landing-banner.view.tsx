@@ -5,11 +5,16 @@ import { useState } from "react";
 import { BannerCarousel } from "@/features/home/components/landing-banner/components/banner-carousel";
 import { LandingBannerPlaceholder } from "@/features/home/components/landing-banner/components/landing-banner-placeholder.view";
 import { useLandingBanners } from "@/features/home/components/landing-banner/api/use-landing-banners.api";
+import type { LandingBannerItem } from "@/features/home/components/landing-banner/api/landing-banner.types";
 import { LANDING_BANNER_UPLOAD } from "@/features/home/components/landing-banner/landing-banner.constants";
 import { cn } from "@/lib/utils";
 
-export const LandingBanner = () => {
-  const { data: items = [], isLoading } = useLandingBanners();
+export const LandingBanner = ({
+  initialData,
+}: {
+  initialData?: LandingBannerItem[];
+}) => {
+  const { data: items = [], isLoading } = useLandingBanners(initialData);
   const [heroReady, setHeroReady] = useState(false);
   const hasItems = items.length > 0;
 

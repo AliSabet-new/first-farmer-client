@@ -3,10 +3,15 @@
 import { LandingSectionHeader } from "@/features/home/components/landing-section-header.view";
 import { MarketPriceCarousel } from "@/features/home/components/landing-market-prices/components/market-price-carousel";
 import { useLandingMarketPrices } from "@/features/home/components/landing-market-prices/api/use-landing-market-prices.api";
+import type { LandingMarketPriceItem } from "@/features/home/components/landing-market-prices/api/landing-market-prices.types";
 import { LandingMarketPricesShimmer } from "@/features/home/components/landing-shimmers";
 
-export const LandingMarketPrices = () => {
-  const { data: items = [], isLoading } = useLandingMarketPrices();
+export const LandingMarketPrices = ({
+  initialData,
+}: {
+  initialData?: LandingMarketPriceItem[];
+}) => {
+  const { data: items = [], isLoading } = useLandingMarketPrices(initialData);
 
   if (isLoading) {
     return <LandingMarketPricesShimmer />;

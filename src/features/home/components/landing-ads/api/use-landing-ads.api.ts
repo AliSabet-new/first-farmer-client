@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { API_URL } from "@/constants";
-import { apiRequest } from "@/lib/api-request";
+import { landingGet, withLandingCache } from "@/features/home/landing-query";
 import { formatCurrency } from "@/lib/format-currency";
 import { resolveAdCoverUrl } from "@/features/ads/api/listing-media.utils";
 
@@ -41,18 +40,15 @@ const normalizeItem = (item: LandingAdApiItem): LandingAdItem => {
   };
 };
 
-export const useLandingAds = () => {
+export const fetchLandingAds = async () => {
+  const response = await landingGet<LandingAdsApiResponse>("/landing/ads");
+  return (response?.data?.items ?? []).map(normalizeItem).slice(0, 8);
+};
+
+export const useLandingAds = (initialData?: LandingAdItem[]) => {
   return useQuery({
     queryKey: ["landing", "ads"],
-    queryFn: async () => {
-      if (!API_URL) return [] as LandingAdItem[];
-
-      const response = await apiRequest<undefined, LandingAdsApiResponse>(
-        `${API_URL}/landing/ads`,
-        "GET",
-      );
-
-      return (response.data?.items ?? []).map(normalizeItem).slice(0, 8);
-    },
+    queryFn: fetchLandingAds,
+    ...withLandingCache(initialData),
   });
 };

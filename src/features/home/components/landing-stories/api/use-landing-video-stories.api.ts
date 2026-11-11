@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { API_URL } from "@/constants";
-import { apiRequest } from "@/lib/api-request";
+import { landingGet, withLandingCache } from "@/features/home/landing-query";
 import type { ListingVideo } from "@/features/video/api/video.types";
 
 /** Uploaded story media is served from `/public` on the current site. */
@@ -65,36 +64,34 @@ type LandingStoriesResponse = {
   data?: { items?: LandingVideoStory[] };
 };
 
-export const useLandingVideoStories = () => {
+export const fetchLandingVideoStories = async () => {
+  const response = await landingGet<LandingStoriesResponse>("/landing/stories");
+  return (response?.data?.items ?? []).map((item) => {
+    if (item.clips?.length) return item;
+    const legacy = item as LandingVideoStory & { videos?: ListingVideo[] };
+    return {
+      ...item,
+      clips: (legacy.videos ?? []).map(
+        (video): LandingStoryClip => ({
+          kind: "video",
+          publicId: video.publicId,
+          title: video.title,
+          status: video.status,
+          playerUrl: video.playerUrl,
+          hlsUrl: video.hlsUrl,
+          mp4Url: video.mp4Url,
+          thumbnailUrl: video.thumbnailUrl,
+          durationSec: video.durationSec,
+        }),
+      ),
+    };
+  });
+};
+
+export const useLandingVideoStories = (initialData?: LandingVideoStory[]) => {
   return useQuery({
     queryKey: ["landing", "video-stories"],
-    queryFn: async () => {
-      if (!API_URL) return [] as LandingVideoStory[];
-      const response = await apiRequest<undefined, LandingStoriesResponse>(
-        `${API_URL}/landing/stories`,
-        "GET",
-      );
-      return (response.data?.items ?? []).map((item) => {
-        if (item.clips?.length) return item;
-        const legacy = item as LandingVideoStory & { videos?: ListingVideo[] };
-        return {
-          ...item,
-          clips: (legacy.videos ?? []).map(
-            (video): LandingStoryClip => ({
-              kind: "video",
-              publicId: video.publicId,
-              title: video.title,
-              status: video.status,
-              playerUrl: video.playerUrl,
-              hlsUrl: video.hlsUrl,
-              mp4Url: video.mp4Url,
-              thumbnailUrl: video.thumbnailUrl,
-              durationSec: video.durationSec,
-            }),
-          ),
-        };
-      });
-    },
-    staleTime: 30_000,
+    queryFn: fetchLandingVideoStories,
+    ...withLandingCache(initialData),
   });
 };

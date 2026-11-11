@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { API_URL, STORAGE_URL } from "@/constants";
-import { apiRequest } from "@/lib/api-request";
+import { STORAGE_URL } from "@/constants";
+import { landingGet, withLandingCache } from "@/features/home/landing-query";
 
 import type {
   LandingEventApiItem,
@@ -32,18 +32,15 @@ const normalizeItem = (item: LandingEventApiItem): LandingEventItem => {
   };
 };
 
-export const useLandingEvents = () => {
+export const fetchLandingEvents = async () => {
+  const response = await landingGet<LandingEventsApiResponse>("/landing/events");
+  return (response?.data?.items ?? []).map(normalizeItem).slice(0, 8);
+};
+
+export const useLandingEvents = (initialData?: LandingEventItem[]) => {
   return useQuery({
     queryKey: ["landing", "events"],
-    queryFn: async () => {
-      if (!API_URL) return [] as LandingEventItem[];
-
-      const response = await apiRequest<undefined, LandingEventsApiResponse>(
-        `${API_URL}/landing/events`,
-        "GET",
-      );
-
-      return (response.data?.items ?? []).map(normalizeItem).slice(0, 8);
-    },
+    queryFn: fetchLandingEvents,
+    ...withLandingCache(initialData),
   });
 };

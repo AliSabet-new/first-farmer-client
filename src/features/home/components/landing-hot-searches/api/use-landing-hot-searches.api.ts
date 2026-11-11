@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { API_URL } from "@/constants";
-import { apiRequest } from "@/lib/api-request";
+import { landingGet, withLandingCache } from "@/features/home/landing-query";
 import { resolveAdCoverUrl, resolveProductCoverUrl } from "@/features/ads/api/listing-media.utils";
 
 import type {
@@ -30,19 +29,18 @@ const normalizeItem = (item: LandingHotSearchApiItem): LandingHotSearchItem => {
   };
 };
 
-export const useLandingHotSearches = () => {
+export const fetchLandingHotSearches = async () => {
+  const response = await landingGet<LandingHotSearchesApiResponse>(
+    "/landing/hot-searches",
+  );
+  return (response?.data?.items ?? []).map(normalizeItem);
+};
+
+export const useLandingHotSearches = (initialData?: LandingHotSearchItem[]) => {
   return useQuery({
     queryKey: ["landing", "hot-searches"],
-    queryFn: async () => {
-      if (!API_URL) return [] as LandingHotSearchItem[];
-
-      const response = await apiRequest<undefined, LandingHotSearchesApiResponse>(
-        `${API_URL}/landing/hot-searches`,
-        "GET",
-      );
-
-      return (response.data?.items ?? []).map(normalizeItem);
-    },
+    queryFn: fetchLandingHotSearches,
+    ...withLandingCache(initialData),
     staleTime: 5 * 60_000,
   });
 };

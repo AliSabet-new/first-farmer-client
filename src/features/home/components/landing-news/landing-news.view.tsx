@@ -3,10 +3,15 @@
 import { LandingSectionHeader } from "@/features/home/components/landing-section-header.view";
 import { NewsRotator } from "@/features/home/components/landing-news/components/news-rotator";
 import { useLandingNews } from "@/features/home/components/landing-news/api/use-landing-news.api";
+import type { LandingNewsItem } from "@/features/home/components/landing-news/api/landing-news.types";
 import { LandingNewsShimmer } from "@/features/home/components/landing-shimmers";
 
-export const LandingNews = () => {
-  const { data: items = [], isLoading } = useLandingNews();
+export const LandingNews = ({
+  initialData,
+}: {
+  initialData?: LandingNewsItem[];
+}) => {
+  const { data: items = [], isLoading } = useLandingNews(initialData);
 
   if (isLoading) {
     return <LandingNewsShimmer />;

@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { API_URL } from "@/constants";
-import { apiRequest } from "@/lib/api-request";
+import { landingGet } from "@/features/home/landing-query";
 
 export type LandingNewestSupplierKind = "PRODUCT" | "INPUTS" | "EQUIPMENT";
 
@@ -36,17 +35,22 @@ type LandingNewestSuppliersResponse = {
   data?: { items?: LandingNewestSupplier[] };
 };
 
-export const useLandingNewestSuppliers = () => {
-  return useQuery({
+export const fetchLandingNewestSuppliers = async (): Promise<
+  LandingNewestSupplier[]
+> => {
+  const response = await landingGet<LandingNewestSuppliersResponse>(
+    "/landing/newest-suppliers",
+  );
+  return response?.data?.items ?? [];
+};
+
+export const useLandingNewestSuppliers = (
+  initialData?: LandingNewestSupplier[],
+) => {
+  return useQuery<LandingNewestSupplier[]>({
     queryKey: ["landing", "newest-suppliers"],
-    queryFn: async () => {
-      if (!API_URL) return [] as LandingNewestSupplier[];
-      const response = await apiRequest<undefined, LandingNewestSuppliersResponse>(
-        `${API_URL}/landing/newest-suppliers`,
-        "GET",
-      );
-      return response.data?.items ?? [];
-    },
+    queryFn: fetchLandingNewestSuppliers,
+    initialData,
     // Keep the shuffled order stable across soft navigations in a session.
     staleTime: 10 * 60_000,
     gcTime: 30 * 60_000,

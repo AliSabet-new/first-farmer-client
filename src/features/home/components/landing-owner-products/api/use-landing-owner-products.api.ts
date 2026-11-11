@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { API_URL } from "@/constants";
-import { apiRequest } from "@/lib/api-request";
+import { landingGet, withLandingCache } from "@/features/home/landing-query";
 import { formatCurrency } from "@/lib/format-currency";
 import { resolveProductCoverUrl } from "@/features/ads/api/listing-media.utils";
 import { formatProductWeight } from "@/features/products/api/product-feed.utils";
@@ -51,18 +50,19 @@ const normalizeItem = (item: LandingOwnerProductApiItem): LandingOwnerProductIte
   };
 };
 
-export const useLandingOwnerProducts = () => {
+export const fetchLandingOwnerProducts = async () => {
+  const response = await landingGet<LandingOwnerProductsApiResponse>(
+    "/landing/owner-products",
+  );
+  return (response?.data?.items ?? []).map(normalizeItem).slice(0, 8);
+};
+
+export const useLandingOwnerProducts = (
+  initialData?: LandingOwnerProductItem[],
+) => {
   return useQuery({
     queryKey: ["landing", "owner-products"],
-    queryFn: async () => {
-      if (!API_URL) return [] as LandingOwnerProductItem[];
-
-      const response = await apiRequest<undefined, LandingOwnerProductsApiResponse>(
-        `${API_URL}/landing/owner-products`,
-        "GET",
-      );
-
-      return (response.data?.items ?? []).map(normalizeItem).slice(0, 8);
-    },
+    queryFn: fetchLandingOwnerProducts,
+    ...withLandingCache(initialData),
   });
 };

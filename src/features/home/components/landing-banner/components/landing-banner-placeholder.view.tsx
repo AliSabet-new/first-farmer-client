@@ -43,7 +43,7 @@ export const LandingBannerPlaceholder = ({
       width={800}
       height={400}
       decoding="async"
-      fetchPriority="high"
+      fetchPriority="low"
       className={cn(
         "absolute inset-0 size-full object-cover object-center opacity-[0.55] mix-blend-multiply",
         animate && "banner-placeholder-mark",

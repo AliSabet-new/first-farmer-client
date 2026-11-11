@@ -87,6 +87,9 @@ const ListingTile = ({
           <img
             src={src}
             alt=""
+            loading="lazy"
+            decoding="async"
+            fetchPriority="low"
             className="absolute inset-0 size-full object-cover object-center"
           />
         ) : (
@@ -149,6 +152,9 @@ const SupplierCard = ({ stall }: { stall: LandingNewestSupplier }) => {
                 <img
                   src={stall.logoUrl}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
+                  fetchPriority="low"
                   className="size-full object-cover"
                 />
               ) : (
@@ -257,8 +263,13 @@ const SupplierCard = ({ stall }: { stall: LandingNewestSupplier }) => {
   );
 };
 
-export const LandingNewestSuppliers = () => {
-  const { data: items = [], isLoading } = useLandingNewestSuppliers();
+export const LandingNewestSuppliers = ({
+  initialData,
+}: {
+  initialData?: LandingNewestSupplier[];
+}) => {
+  const { data, isLoading } = useLandingNewestSuppliers(initialData);
+  const items: LandingNewestSupplier[] = data ?? [];
 
   if (isLoading) return <LandingNewestSuppliersShimmer />;
   if (items.length === 0) return null;

@@ -48,7 +48,7 @@ export const HotSearchCarousel = ({ items }: HotSearchCarouselProps) => {
                 alt={item.title}
                 fill
                 sizes={HOT_IMAGE_SIZES}
-                priority={index < 3}
+                priority={index === 0}
                 className="object-cover transition duration-500 group-hover:scale-[1.04]"
               />
             </div>

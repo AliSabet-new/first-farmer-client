@@ -1,8 +1,13 @@
 "use client";
 
 import { LandingStories } from "@/features/home/components/landing-stories";
+import type { LandingVideoStory } from "@/features/home/components/landing-stories/api/use-landing-video-stories.api";
 
-export const LandingTop = () => {
+export const LandingTop = ({
+  initialStories,
+}: {
+  initialStories?: LandingVideoStory[];
+}) => {
   return (
     <section
       aria-label="شروع صفحه"
@@ -13,7 +18,7 @@ export const LandingTop = () => {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_70%_at_50%_-20%,rgba(0,140,69,0.08),transparent_55%)]"
       />
       <div className="relative z-1 pt-1.5 pb-1 pr-3">
-        <LandingStories embedded />
+        <LandingStories embedded initialData={initialStories} />
       </div>
     </section>
   );

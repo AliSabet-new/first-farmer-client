@@ -6,6 +6,7 @@ export const snapp = LocalFont({
       path: "../../public/fonts/snapp/snapp.woff2",
     },
   ],
+  preload: false,
 });
 
 export const kalameh = LocalFont({
@@ -27,6 +28,7 @@ export const kalameh = LocalFont({
       weight: "700",
     },
   ],
+  preload: false,
 });
 
 

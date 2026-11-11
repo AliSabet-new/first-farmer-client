@@ -42,7 +42,15 @@ type LandingVideoStoriesProps = {
   items: LandingVideoStory[];
 };
 
-const StoryCover = ({ src, title }: { src: string | null; title: string }) => {
+const StoryCover = ({
+  src,
+  title,
+  eager = false,
+}: {
+  src: string | null;
+  title: string;
+  eager?: boolean;
+}) => {
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const loaded = src != null && loadedSrc === src;
@@ -57,6 +65,9 @@ const StoryCover = ({ src, title }: { src: string | null; title: string }) => {
         <img
           src={src}
           alt=""
+          decoding="async"
+          loading={eager ? "eager" : "lazy"}
+          fetchPriority={eager ? "high" : "low"}
           ref={(node) => {
             if (node?.complete && node.naturalWidth > 0) setLoadedSrc(src);
           }}
@@ -252,7 +263,7 @@ export const LandingVideoStories = ({ items }: LandingVideoStoriesProps) => {
                       : "bg-[conic-gradient(from_200deg,#6ee7b7,#10b981_38%,#fbbf24_68%,#34d399)]",
                   )}
                 >
-                  <StoryCover src={thumb} title={item.title} />
+                  <StoryCover src={thumb} title={item.title} eager={index < 3} />
                 </span>
                 <span className="pointer-events-none absolute top-2.5 -right-6 z-10 flex w-8 -translate-x-1/2 justify-center">
                   <span className="flex size-7 items-center justify-center rounded-full border-2 border-white bg-white text-emerald-600 shadow-[0_1px_4px_rgba(16,185,129,0.35)]">

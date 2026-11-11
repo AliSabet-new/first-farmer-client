@@ -14,13 +14,19 @@ import { StoryItem } from "@/features/home/components/landing-stories/components
 import { StorySpecialsLink } from "@/features/home/components/landing-stories/components/story-specials-link.view";
 import { cn } from "@/lib/utils";
 
+import type { LandingVideoStory } from "@/features/home/components/landing-stories/api/use-landing-video-stories.api";
+
 type LandingStoriesProps = {
   embedded?: boolean;
+  initialData?: LandingVideoStory[];
 };
 
-export const LandingStories = ({ embedded = false }: LandingStoriesProps) => {
+export const LandingStories = ({
+  embedded = false,
+  initialData,
+}: LandingStoriesProps) => {
   const storyItems = LANDING_STORY_ITEMS;
-  const videoStoriesQuery = useLandingVideoStories();
+  const videoStoriesQuery = useLandingVideoStories(initialData);
   const videoStories = videoStoriesQuery.data ?? [];
   const rowRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; left: number } | null>(null);

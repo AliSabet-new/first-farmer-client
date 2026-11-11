@@ -169,6 +169,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     dangerouslyAllowLocalIP: true,
+    minimumCacheTTL: 60 * 60 * 24,
     remotePatterns: storageRemotePatterns,
   },
 };

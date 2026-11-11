@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { API_URL, STORAGE_URL } from "@/constants";
-import { apiRequest } from "@/lib/api-request";
+import { STORAGE_URL } from "@/constants";
+import { landingGet, withLandingCache } from "@/features/home/landing-query";
 
 export type LandingPopup = {
   id: string;
@@ -43,18 +43,12 @@ const clamp = (value: number, min: number, max: number, fallback: number) => {
   return Math.min(max, Math.max(min, Math.round(value)));
 };
 
-export const useLandingPopups = () => {
-  return useQuery({
-    queryKey: ["landing", "popups"],
-    queryFn: async () => {
-      if (!API_URL) return [] as LandingPopup[];
+export const fetchLandingPopups = async () => {
+  const response = await landingGet<{ data?: { items?: LandingPopupApiItem[] } }>(
+    "/landing/popups",
+  );
 
-      const response = await apiRequest<undefined, { data?: { items?: LandingPopupApiItem[] } }>(
-        `${API_URL}/landing/popups`,
-        "GET",
-      );
-
-      return (response.data?.items ?? []).reduce<LandingPopup[]>((items, item, index) => {
+  return (response?.data?.items ?? []).reduce<LandingPopup[]>((items, item, index) => {
         const imageUrl = resolveImageUrl(item.imagePath);
         const html = item.html?.trim() || null;
         if (!imageUrl && !html) return items;
@@ -75,6 +69,12 @@ export const useLandingPopups = () => {
 
         return items;
       }, []);
-    },
+};
+
+export const useLandingPopups = (initialData?: LandingPopup[]) => {
+  return useQuery({
+    queryKey: ["landing", "popups"],
+    queryFn: fetchLandingPopups,
+    ...withLandingCache(initialData),
   });
 };

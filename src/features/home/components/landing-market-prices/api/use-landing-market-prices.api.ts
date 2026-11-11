@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { API_URL, STORAGE_URL } from "@/constants";
-import { apiRequest } from "@/lib/api-request";
+import { STORAGE_URL } from "@/constants";
+import { landingGet, withLandingCache } from "@/features/home/landing-query";
 
 import type {
   LandingMarketPriceApiItem,
@@ -47,20 +47,21 @@ const normalizeItem = (item: LandingMarketPriceApiItem): LandingMarketPriceItem 
   };
 };
 
-export const useLandingMarketPrices = () => {
+export const fetchLandingMarketPrices = async () => {
+  const response = await landingGet<LandingMarketPricesApiResponse>(
+    "/landing/market-prices",
+  );
+  return (response?.data?.items ?? [])
+    .map(normalizeItem)
+    .filter((item): item is LandingMarketPriceItem => item != null);
+};
+
+export const useLandingMarketPrices = (
+  initialData?: LandingMarketPriceItem[],
+) => {
   return useQuery({
     queryKey: ["landing", "market-prices"],
-    queryFn: async () => {
-      if (!API_URL) return [] as LandingMarketPriceItem[];
-
-      const response = await apiRequest<undefined, LandingMarketPricesApiResponse>(
-        `${API_URL}/landing/market-prices`,
-        "GET",
-      );
-
-      return (response.data?.items ?? [])
-        .map(normalizeItem)
-        .filter((item): item is LandingMarketPriceItem => item != null);
-    },
+    queryFn: fetchLandingMarketPrices,
+    ...withLandingCache(initialData),
   });
 };

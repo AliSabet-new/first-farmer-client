@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { API_URL, STORAGE_URL } from "@/constants";
-import { apiRequest } from "@/lib/api-request";
+import { STORAGE_URL } from "@/constants";
+import { landingGet, withLandingCache } from "@/features/home/landing-query";
 
 import type {
   LandingBannerApiItem,
@@ -60,18 +60,15 @@ const normalizeBanners = (
   }, []);
 };
 
-export const useLandingBanners = () => {
+export const fetchLandingBanners = async () => {
+  const response = await landingGet<LandingBannersApiResponse>("/landing/banners");
+  return normalizeBanners(response?.data?.items ?? []);
+};
+
+export const useLandingBanners = (initialData?: LandingBannerItem[]) => {
   return useQuery({
     queryKey: ["landing", "banners"],
-    queryFn: async () => {
-      if (!API_URL) return [] as LandingBannerItem[];
-
-      const response = await apiRequest<undefined, LandingBannersApiResponse>(
-        `${API_URL}/landing/banners`,
-        "GET",
-      );
-
-      return normalizeBanners(response.data?.items ?? []);
-    },
+    queryFn: fetchLandingBanners,
+    ...withLandingCache(initialData),
   });
 };

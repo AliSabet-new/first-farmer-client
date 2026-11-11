@@ -3,10 +3,15 @@
 import { LandingSectionHeader } from "@/features/home/components/landing-section-header.view";
 import { EventCarousel } from "@/features/home/components/landing-events/components/event-carousel";
 import { useLandingEvents } from "@/features/home/components/landing-events/api/use-landing-events.api";
+import type { LandingEventItem } from "@/features/home/components/landing-events/api/landing-events.types";
 import { LandingCarouselShimmer } from "@/features/home/components/landing-shimmers";
 
-export const LandingEvents = () => {
-  const { data: items = [], isLoading } = useLandingEvents();
+export const LandingEvents = ({
+  initialData,
+}: {
+  initialData?: LandingEventItem[];
+}) => {
+  const { data: items = [], isLoading } = useLandingEvents(initialData);
 
   if (isLoading) {
     return <LandingCarouselShimmer withPrice={false} />;

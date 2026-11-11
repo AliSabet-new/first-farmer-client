@@ -37,12 +37,7 @@ export default async function RootLayout({
           as="image"
           href="/icons/active-logo-nav.webp"
           type="image/webp"
-        />
-        <link
-          rel="preload"
-          as="image"
-          href="/static-banners/banner-shimmer.webp"
-          type="image/webp"
+          fetchPriority="high"
         />
       </head>
       <body

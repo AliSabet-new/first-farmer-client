@@ -64,9 +64,7 @@ import {
 import {
   buildSpecialtyPayload,
   createServiceProviderApplySchema,
-  getServiceProviderApplyStepFields,
   isServiceProviderApplyStepReady,
-  SERVICE_PROVIDER_APPLY_STEPS,
   type ServiceProviderApplyFormValues,
 } from "@/features/service-providers/apply/service-provider-apply.schema";
 import {
@@ -75,7 +73,6 @@ import {
 } from "@/features/service-providers/service-category.registry";
 import { PROFILE_SERVICE_PATH } from "@/features/service-providers/service-providers.routes";
 import type { ServiceKindPayload } from "@/features/service-providers/types";
-import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
 import {
   asNumberList,
   asPositiveInt,
@@ -132,9 +129,7 @@ export const ServiceProviderApplyPageView = ({
     [router],
   );
 
-  const { stepIndex, currentStep, goToPreviousStep, goToNextStep } =
-    useListingFormWizardStep(SERVICE_PROVIDER_APPLY_STEPS, { onExit: exit });
-
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
@@ -180,12 +175,13 @@ export const ServiceProviderApplyPageView = ({
   const longitude = form.watch("longitude");
   const values = form.watch();
 
-  const canProceed =
-    isServiceProviderApplyStepReady(currentStep.id, values, category) &&
-    !pending &&
-    (currentStep.id !== "media" && currentStep.id !== "review" ||
-      Boolean(logoFile || logoUrl));
-  const isLastStep = stepIndex >= SERVICE_PROVIDER_APPLY_STEPS.length - 1;
+  const hasLogo = Boolean(logoFile || logoUrl);
+  const formReady =
+    isServiceProviderApplyStepReady("intro", values, category) &&
+    isServiceProviderApplyStepReady("activity", values, category) &&
+    isServiceProviderApplyStepReady("contacts", values, category) &&
+    isServiceProviderApplyStepReady("review", values, category) &&
+    hasLogo;
 
   useEffect(() => {
     if (existing || prefilled || !profile?.phone) return;
@@ -408,15 +404,9 @@ export const ServiceProviderApplyPageView = ({
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (pending) return;
-    if (!isLastStep) {
-      if (!canProceed) {
-        void form.trigger(getServiceProviderApplyStepFields(currentStep.id));
-        return;
-      }
-      void goToNextStep(async () => {
-        if (currentStep.id === "media") return true;
-        return form.trigger(getServiceProviderApplyStepFields(currentStep.id));
-      });
+    setSubmitAttempted(true);
+    if (!formReady) {
+      void form.trigger();
       return;
     }
     void form.handleSubmit(submit)(e);
@@ -462,9 +452,9 @@ export const ServiceProviderApplyPageView = ({
     <div className="mx-auto min-h-dvh w-full min-w-0 max-w-md overflow-x-hidden bg-background pb-28" dir="rtl">
       <MobileFixedPageHeader
         title={`عضویت ${config.shortLabelFa}`}
-        onBack={() => goToPreviousStep()}
+        onBack={exit}
         centerTitle
-        subtitle={`مرحله ${(stepIndex + 1).toLocaleString("fa-IR")} از ${SERVICE_PROVIDER_APPLY_STEPS.length.toLocaleString("fa-IR")} · ${currentStep.label}`}
+        subtitle="همه اطلاعات را یکجا تکمیل و ارسال کنید"
       />
 
       <div className={MOBILE_FIXED_HEADER_PT}>
@@ -497,7 +487,7 @@ export const ServiceProviderApplyPageView = ({
 
         <Form {...form}>
           <form onSubmit={onSubmit} className="min-w-0 space-y-4 px-4 pt-4">
-            {currentStep.id === "intro" ? (
+            {true ? (
               <>
                 <p className="text-[12px] leading-6 text-muted-foreground">
                   درخواست عضویت «{config.labelFa}»
@@ -531,7 +521,7 @@ export const ServiceProviderApplyPageView = ({
               </>
             ) : null}
 
-            {currentStep.id === "activity" ? (
+            {true ? (
               <>
                 <p className="text-[12px] leading-6 text-muted-foreground">
                   فیلدهای ستاره‌دار الزامی‌اند؛ بقیه را در صورت تمایل پر کنید.
@@ -743,7 +733,7 @@ export const ServiceProviderApplyPageView = ({
               </>
             ) : null}
 
-            {currentStep.id === "contacts" ? (
+            {true ? (
               <>
                 <p className="text-[12px] leading-6 text-muted-foreground">
                   موقعیت روی نقشه الزامی است. آدرس متنی اختیاری است.
@@ -806,7 +796,7 @@ export const ServiceProviderApplyPageView = ({
               </>
             ) : null}
 
-            {currentStep.id === "media" ? (
+            {true ? (
               <>
                 <p className="text-[12px] text-muted-foreground">
                   لوگو الزامی است؛ گالری اختیاری است.
@@ -819,7 +809,7 @@ export const ServiceProviderApplyPageView = ({
                   disabled={pending}
                   label="لوگو / تصویر پروفایل *"
                 />
-                {!logoFile && !logoUrl ? (
+                {submitAttempted && !hasLogo ? (
                   <p className="text-[12px] text-destructive">لوگو الزامی است</p>
                 ) : null}
                 <ImageGalleryPicker
@@ -833,12 +823,12 @@ export const ServiceProviderApplyPageView = ({
               </>
             ) : null}
 
-            {currentStep.id === "review" ? (
+            {true ? (
               <div className="space-y-4">
                 <div>
                   <h2 className="text-[15px] font-bold">بازبینی و ارسال</h2>
                   <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
-                    خلاصه اطلاعات را بررسی کنید؛ در صورت نیاز با دکمه بازگشت اصلاح کنید.
+                    خلاصه را ببینید و درخواست را ارسال کنید.
                   </p>
                 </div>
 
@@ -931,12 +921,10 @@ export const ServiceProviderApplyPageView = ({
               <Button
                 type="submit"
                 className="h-11 w-full rounded-xl font-bold"
-                disabled={!canProceed}
+                disabled={pending}
               >
                 {pending ? (
                   <Loader2 className="size-4 animate-spin" />
-                ) : !isLastStep ? (
-                  "ادامه"
                 ) : (
                   "ارسال درخواست"
                 )}

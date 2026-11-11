@@ -23,7 +23,7 @@ export const AdCarousel = ({ items }: AdCarouselProps) => {
       {items.map((item, index) => (
         <SwiperSlide key={item.id} className="h-auto!">
           <div className="h-full pb-1">
-            <AdCard item={item} priority={index < 3} />
+            <AdCard item={item} priority={index === 0} />
           </div>
         </SwiperSlide>
       ))}

@@ -48,7 +48,7 @@ const BannerSlideMedia = ({
       fill
       sizes={BANNER_IMAGE_SIZES}
       aboveFold={index === 0}
-      priority={index < 2}
+      priority={index === 0}
       unoptimized={item.imageUrl.split("?")[0].toLowerCase().endsWith(".gif")}
       className={cn(
         "object-cover object-center transition-opacity duration-500 ease-out",

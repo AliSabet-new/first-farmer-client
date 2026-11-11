@@ -54,9 +54,13 @@ const openLink = (href: string) => {
   navigateToProtectedRoute(href);
 };
 
-export const LandingPopup = () => {
+export const LandingPopup = ({
+  initialData,
+}: {
+  initialData?: LandingPopupItem[];
+}) => {
   const isAuthenticated = useIsAuthenticated();
-  const { data: items = [] } = useLandingPopups();
+  const { data: items = [] } = useLandingPopups(initialData);
   const [popup, setPopup] = useState<LandingPopupItem | null>(null);
   const [open, setOpen] = useState(false);
   const [htmlCss, setHtmlCss] = useState("");
@@ -121,12 +125,14 @@ export const LandingPopup = () => {
           {popup.imageUrl ? (
             popup.linkUrl && !popup.html ? (
               <button type="button" className="block w-full" onClick={() => openLink(popup.linkUrl!)}>
-                <img src={popup.imageUrl} alt={popup.title} className="max-h-[78dvh] w-full rounded-2xl object-contain" />
+                <img src={popup.imageUrl} alt={popup.title} decoding="async" fetchPriority="low" className="max-h-[78dvh] w-full rounded-2xl object-contain" />
               </button>
             ) : (
               <img
                 src={popup.imageUrl}
                 alt={popup.title}
+                decoding="async"
+                fetchPriority="low"
                 className={popup.html ? "max-h-[40dvh] w-full rounded-2xl object-contain" : "max-h-[78dvh] w-full rounded-2xl object-contain"}
               />
             )

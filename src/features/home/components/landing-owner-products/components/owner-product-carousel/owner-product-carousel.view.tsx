@@ -23,7 +23,7 @@ export const OwnerProductCarousel = ({ items }: OwnerProductCarouselProps) => {
       {items.map((item, index) => (
         <SwiperSlide key={item.id} className="h-auto!">
           <div className="h-full pb-1">
-            <OwnerProductCard item={item} priority={index < 3} />
+            <OwnerProductCard item={item} priority={index === 0} />
           </div>
         </SwiperSlide>
       ))}
