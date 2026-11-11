@@ -41,6 +41,11 @@ export type CreateSupplierApplicationPayload = {
     coverageExport: boolean;
     yearsOfExperience?: number | null;
     interestTags: string[];
+    identity?: {
+      nationalId: string;
+      fatherName: string;
+      referralCode?: string | null;
+    };
   };
   termsAccepted?: boolean;
   gallery?: File[];

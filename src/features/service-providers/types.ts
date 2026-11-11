@@ -14,6 +14,11 @@ export type ServiceKindPayload = {
   yearsOfExperience?: number | null;
   interestTags: string[];
   specialtyPayload: Record<string, unknown>;
+  identity?: {
+    nationalId: string;
+    fatherName: string;
+    referralCode?: string | null;
+  };
 };
 
 /** Owner hub profile (from /me/business.service compat or public serialize). */

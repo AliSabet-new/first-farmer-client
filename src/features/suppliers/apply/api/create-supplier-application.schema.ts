@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { isValidIranianNationalId } from "@/lib/iran-national-id";
 import { normalizeIranPhone } from "@/lib/phone";
 import type { BusinessKind } from "@/features/businesses/business-kind";
 import {
@@ -19,6 +20,7 @@ export const SUPPLIER_APPLY_STEPS = [
   { id: "activity", label: "حوزه و نوع فعالیت" },
   { id: "contacts", label: "راه‌های ارتباطی" },
   { id: "media", label: "تصاویر و ویدیو" },
+  { id: "identity", label: "احراز هویت" },
   { id: "review", label: "بازبینی و ارسال" },
 ] as const;
 
@@ -86,6 +88,9 @@ export const supplierApplySchema = z
     coverageNationwide: z.boolean().default(false),
     coverageExport: z.boolean().default(false),
     yearsOfExperience: z.string().optional(),
+    nationalId: z.string().trim(),
+    fatherName: z.string().trim().max(80),
+    referralCode: z.string().trim().max(40).optional(),
     termsAccepted: z.boolean(),
   })
   .superRefine((data, ctx) => {
@@ -108,6 +113,20 @@ export const supplierApplySchema = z
         code: "custom",
         message: "حداقل یک منطقه تحت پوشش را انتخاب کنید",
         path: ["coverageProvinceIds"],
+      });
+    }
+    if (!isValidIranianNationalId(data.nationalId.trim())) {
+      ctx.addIssue({
+        code: "custom",
+        message: "کد ملی معتبر وارد کنید",
+        path: ["nationalId"],
+      });
+    }
+    if (data.fatherName.trim().length < 2) {
+      ctx.addIssue({
+        code: "custom",
+        message: "نام پدر را وارد کنید",
+        path: ["fatherName"],
       });
     }
     if (!data.termsAccepted) {
@@ -231,6 +250,7 @@ export const SUPPLIER_APPLY_STEP_FIELDS: Record<
   ],
   contacts: ["instagramUrl", "telegramUrl", "whatsappPhone", "websiteUrl"],
   media: [],
+  identity: ["nationalId", "fatherName", "referralCode"],
 };
 
 const isPhoneReady = (phone: string | undefined) => {
@@ -266,6 +286,11 @@ export const isSupplierApplyStepReady = (
       return true;
     case "media":
       return true;
+    case "identity":
+      return (
+        isValidIranianNationalId(values.nationalId.trim()) &&
+        values.fatherName.trim().length >= 2
+      );
     case "review":
       return Boolean(values.termsAccepted);
     default:

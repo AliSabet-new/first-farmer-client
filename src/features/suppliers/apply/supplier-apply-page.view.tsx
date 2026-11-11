@@ -13,7 +13,9 @@ import { parseAsInteger, parseAsStringEnum, useQueryState } from "nuqs";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  ArrowLeft,
   CheckCircle2,
+  ChevronRight,
   Clock3,
   Loader2,
   MapPin,
@@ -68,10 +70,14 @@ import {
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import { LogoImagePicker } from "@/features/businesses/components/logo-image-picker.view";
+import { nationalIdLiveMessage } from "@/lib/iran-national-id";
 import { navigateReplaceTo } from "@/lib/navigation-history";
+import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import {
   createSupplierApplySchema,
+  SUPPLIER_APPLY_STEP_FIELDS,
+  SUPPLIER_APPLY_STEPS,
   isSupplierApplyStepReady,
   type SupplierApplyFormValues,
 } from "@/features/suppliers/apply/api/create-supplier-application.schema";
@@ -205,7 +211,11 @@ export const SupplierApplyPageView = ({
     navigateReplaceTo(router, "/profile");
   }, [router]);
 
-  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const { stepIndex, currentStep, goToPreviousStep, goToNextStep } =
+    useListingFormWizardStep(SUPPLIER_APPLY_STEPS, {
+      onExit: exitApply,
+    });
+
   const [locationSheetOpen, setLocationSheetOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
@@ -270,6 +280,9 @@ export const SupplierApplyPageView = ({
       coverageNationwide: false,
       coverageExport: false,
       yearsOfExperience: "",
+      nationalId: "",
+      fatherName: "",
+      referralCode: "",
       termsAccepted: true,
     },
     mode: "onChange",
@@ -277,11 +290,10 @@ export const SupplierApplyPageView = ({
 
   const watchedValues = form.watch();
   const hasLogo = Boolean(logoFile || existingLogoUrl);
-  const formReady =
-    isSupplierApplyStepReady("intro", watchedValues, applicationKind) &&
-    isSupplierApplyStepReady("activity", watchedValues, applicationKind) &&
-    isSupplierApplyStepReady("review", watchedValues, applicationKind) &&
-    hasLogo;
+  const canProceed =
+    isSupplierApplyStepReady(currentStep.id, watchedValues, applicationKind) &&
+    !videoBusy &&
+    (currentStep.id !== "media" && currentStep.id !== "review" || hasLogo);
 
   const provinceId = form.watch("provinceId");
   const cityId = form.watch("cityId");
@@ -545,6 +557,9 @@ export const SupplierApplyPageView = ({
         (payload?.yearsOfExperience ?? existing.yearsOfExperience) != null
           ? String(payload?.yearsOfExperience ?? existing.yearsOfExperience)
           : "",
+      nationalId: payload?.identity?.nationalId ?? "",
+      fatherName: payload?.identity?.fatherName ?? "",
+      referralCode: payload?.identity?.referralCode ?? "",
       termsAccepted: true,
     });
 
@@ -618,6 +633,21 @@ export const SupplierApplyPageView = ({
       ? `${provinceLabel}، ${cityLabel}`
       : provinceLabel;
 
+  const validateCurrentStep = async () => {
+    if (currentStep.id === "review" || currentStep.id === "media") return true;
+    const fields = SUPPLIER_APPLY_STEP_FIELDS[currentStep.id];
+    return form.trigger(fields);
+  };
+
+  const goNext = async () => {
+    if (!canProceed) return;
+    await goToNextStep(validateCurrentStep);
+  };
+
+  const goBack = () => {
+    goToPreviousStep();
+  };
+
   const buildPayload = (values: SupplierApplyFormValues) => {
     const geo = pairedGeoFields(values.latitude, values.longitude);
     return {
@@ -651,6 +681,11 @@ export const SupplierApplyPageView = ({
             : values.specialtyProduct?.trim()
               ? [values.specialtyProduct.trim()]
               : [],
+        identity: {
+          nationalId: values.nationalId.trim(),
+          fatherName: values.fatherName.trim(),
+          referralCode: values.referralCode?.trim() || null,
+        },
       },
       termsAccepted: values.termsAccepted,
       logo: logoFile,
@@ -677,12 +712,12 @@ export const SupplierApplyPageView = ({
     createApplication(createPayload, { onSuccess: () => exitApply() });
   };
 
+  /** Enter advances steps; submit only on the last (review) step — never skip review. */
   const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isPending || videoBusy) return;
-    setSubmitAttempted(true);
-    if (!formReady) {
-      void form.trigger();
+    if (!canProceed) return;
+    if (stepIndex < SUPPLIER_APPLY_STEPS.length - 1) {
+      void goNext();
       return;
     }
     void form.handleSubmit(submitValues)(event);
@@ -774,11 +809,23 @@ export const SupplierApplyPageView = ({
     >
       <MobileFixedPageHeader
         title={`ثبت‌نام ${BUSINESS_KIND_LABELS[applicationKind]}`}
-        subtitle="همه اطلاعات را یکجا تکمیل و ارسال کنید"
-        onBack={exitApply}
+        subtitle={`مرحله ${(stepIndex + 1).toLocaleString("fa-IR")} از ${SUPPLIER_APPLY_STEPS.length.toLocaleString("fa-IR")} · ${currentStep.label}`}
+        onBack={goBack}
       />
 
       <div className={MOBILE_FIXED_HEADER_PT}>
+        <div className="flex gap-1 px-4 pb-3">
+          {SUPPLIER_APPLY_STEPS.map((step, index) => (
+            <div
+              key={step.id}
+              className={cn(
+                "h-1.5 flex-1 rounded-full",
+                index <= stepIndex ? "bg-emerald-600" : "bg-muted",
+              )}
+            />
+          ))}
+        </div>
+
         {existing?.status === "REJECTED" ||
         existing?.status === "CHANGES_REQUESTED" ? (
           <div
@@ -822,7 +869,7 @@ export const SupplierApplyPageView = ({
 
         <Form {...form}>
           <form onSubmit={onFormSubmit} className="px-4 pt-4">
-            {true ? (
+            {currentStep.id === "intro" ? (
               <div className="space-y-4">
                 <p className="text-[12px] leading-6 text-muted-foreground">
                   شما در حال ثبت درخواست فعالیت به‌عنوان{" "}
@@ -951,7 +998,7 @@ export const SupplierApplyPageView = ({
               </div>
             ) : null}
 
-            {true ? (
+            {currentStep.id === "activity" ? (
               <div className="space-y-5">
                 <FormField
                   control={form.control}
@@ -1141,10 +1188,10 @@ export const SupplierApplyPageView = ({
               </div>
             ) : null}
 
-            {true ? (
+            {currentStep.id === "contacts" ? (
               <div className="space-y-4">
                 <p className="text-[12px] text-muted-foreground">
-                  راه‌های ارتباطی اختیاری هستند.
+                  همه موارد این مرحله اختیاری هستند.
                 </p>
                 <FormField
                   control={form.control}
@@ -1221,7 +1268,7 @@ export const SupplierApplyPageView = ({
               </div>
             ) : null}
 
-            {true ? (
+            {currentStep.id === "media" ? (
               <div className="space-y-5 pb-4">
                 <p className="text-[12px] leading-6 text-muted-foreground">
                   تصویر پروفایل الزامی است — همان عکسی که مخاطب در صفحه شما
@@ -1237,7 +1284,7 @@ export const SupplierApplyPageView = ({
                   label="تصویر پروفایل کسب‌وکار *"
                   hint="الزامی. در لیست تأمین‌کنندگان، صفحه پروفایل و گفتگو نمایش داده می‌شود. مربع و واضح باشد؛ حداکثر ۸ مگابایت."
                 />
-                {submitAttempted && !hasLogo ? (
+                {!hasLogo ? (
                   <p className="text-[12px] text-destructive">تصویر پروفایل الزامی است</p>
                 ) : null}
                 <ImageGalleryPicker
@@ -1263,7 +1310,95 @@ export const SupplierApplyPageView = ({
               </div>
             ) : null}
 
-            {true ? (
+            {currentStep.id === "identity" ? (
+              <div className="space-y-5 pb-4">
+                <div>
+                  <h2 className="text-[15px] font-bold">احراز هویت</h2>
+                  <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
+                    کد ملی و نام پدر همین‌جا، همراه ثبت‌نام، ثبت می‌شود. بعد از
+                    تأیید درخواست، فرم جداگانه‌ای برای احراز لازم نیست. این
+                    اطلاعات فقط برای بررسی تیم اول کشاورز است.
+                  </p>
+                </div>
+                <FormField
+                  control={form.control}
+                  name="nationalId"
+                  render={({ field }) => {
+                    const live = nationalIdLiveMessage(field.value);
+                    return (
+                      <FormItem>
+                        <FormLabel>کد ملی</FormLabel>
+                        <FormControl>
+                          <Input
+                            dir="ltr"
+                            inputMode="numeric"
+                            maxLength={10}
+                            placeholder="۱۰ رقم"
+                            className="rounded-xl"
+                            value={field.value}
+                            disabled={isPending}
+                            onBlur={field.onBlur}
+                            onChange={(event) =>
+                              field.onChange(
+                                event.target.value.replace(/\D/g, "").slice(0, 10),
+                              )
+                            }
+                          />
+                        </FormControl>
+                        {live ? (
+                          <p className="text-[12px] text-destructive">{live}</p>
+                        ) : field.value.length === 10 ? (
+                          <p className="text-[12px] text-emerald-700">
+                            کد ملی معتبر است
+                          </p>
+                        ) : (
+                          <FormMessage />
+                        )}
+                      </FormItem>
+                    );
+                  }}
+                />
+                <FormField
+                  control={form.control}
+                  name="fatherName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>نام پدر</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="مطابق مدرک هویتی"
+                          className="rounded-xl"
+                          disabled={isPending}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="referralCode"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>کد معرف (اختیاری)</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="اگر معرفی شده‌اید"
+                          className="rounded-xl"
+                          disabled={isPending}
+                          {...field}
+                          value={field.value ?? ""}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            ) : null}
+
+            {currentStep.id === "review" ? (
               <div className="space-y-5">
                 <div>
                   <h2 className="text-[15px] font-bold">بازبینی و ارسال</h2>
@@ -1399,6 +1534,20 @@ export const SupplierApplyPageView = ({
                         : "—"
                     }
                   />
+                  <ReviewRow
+                    label="کد ملی"
+                    value={form.getValues("nationalId") || "—"}
+                  />
+                  <ReviewRow
+                    label="نام پدر"
+                    value={form.getValues("fatherName") || "—"}
+                  />
+                  {form.getValues("referralCode")?.trim() ? (
+                    <ReviewRow
+                      label="کد معرف"
+                      value={form.getValues("referralCode") ?? ""}
+                    />
+                  ) : null}
                 </div>
 
                 <FormField
@@ -1432,16 +1581,37 @@ export const SupplierApplyPageView = ({
 
             <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
               <div className="mx-auto max-w-md">
-                <Button
-                  type="submit"
-                  className="w-full"
-                  disabled={isPending || videoBusy}
-                >
-                  {isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : null}
-                  {editMode ? "ارسال مجدد" : "ارسال درخواست"}
-                </Button>
+                {stepIndex < SUPPLIER_APPLY_STEPS.length - 1 ? (
+                  <Button
+                    type="button"
+                    className={cn(
+                      "w-full",
+                      !canProceed &&
+                        "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
+                    )}
+                    disabled={!canProceed}
+                    onClick={() => void goNext()}
+                  >
+                    ادامه
+                    <ArrowLeft className="size-4" />
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    className={cn(
+                      "w-full",
+                      !canProceed &&
+                        "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
+                    )}
+                    disabled={!canProceed || isPending}
+                    onClick={() => void form.handleSubmit(submitValues)()}
+                  >
+                    {isPending ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : null}
+                    {editMode ? "ارسال مجدد" : "ارسال درخواست"}
+                  </Button>
+                )}
               </div>
             </footer>
           </form>

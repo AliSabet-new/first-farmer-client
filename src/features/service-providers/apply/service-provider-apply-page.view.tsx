@@ -45,6 +45,7 @@ import { LogoImagePicker } from "@/features/businesses/components/logo-image-pic
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import { nationalIdLiveMessage } from "@/lib/iran-national-id";
 import { sanitizePhoneInput } from "@/lib/phone";
 import {
   useCreateServiceApplication,
@@ -64,7 +65,9 @@ import {
 import {
   buildSpecialtyPayload,
   createServiceProviderApplySchema,
+  getServiceProviderApplyStepFields,
   isServiceProviderApplyStepReady,
+  SERVICE_PROVIDER_APPLY_STEPS,
   type ServiceProviderApplyFormValues,
 } from "@/features/service-providers/apply/service-provider-apply.schema";
 import {
@@ -73,6 +76,7 @@ import {
 } from "@/features/service-providers/service-category.registry";
 import { PROFILE_SERVICE_PATH } from "@/features/service-providers/service-providers.routes";
 import type { ServiceKindPayload } from "@/features/service-providers/types";
+import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
 import {
   asNumberList,
   asPositiveInt,
@@ -129,7 +133,9 @@ export const ServiceProviderApplyPageView = ({
     [router],
   );
 
-  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const { stepIndex, currentStep, goToPreviousStep, goToNextStep } =
+    useListingFormWizardStep(SERVICE_PROVIDER_APPLY_STEPS, { onExit: exit });
+
   const [editMode, setEditMode] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
@@ -167,6 +173,9 @@ export const ServiceProviderApplyPageView = ({
       coverageProvinceIds: [],
       coverageNationwide: false,
       coverageNotes: "",
+      nationalId: "",
+      fatherName: "",
+      referralCode: "",
       termsAccepted: true,
     },
   });
@@ -175,13 +184,12 @@ export const ServiceProviderApplyPageView = ({
   const longitude = form.watch("longitude");
   const values = form.watch();
 
-  const hasLogo = Boolean(logoFile || logoUrl);
-  const formReady =
-    isServiceProviderApplyStepReady("intro", values, category) &&
-    isServiceProviderApplyStepReady("activity", values, category) &&
-    isServiceProviderApplyStepReady("contacts", values, category) &&
-    isServiceProviderApplyStepReady("review", values, category) &&
-    hasLogo;
+  const canProceed =
+    isServiceProviderApplyStepReady(currentStep.id, values, category) &&
+    !pending &&
+    (currentStep.id !== "media" && currentStep.id !== "review" ||
+      Boolean(logoFile || logoUrl));
+  const isLastStep = stepIndex >= SERVICE_PROVIDER_APPLY_STEPS.length - 1;
 
   useEffect(() => {
     if (existing || prefilled || !profile?.phone) return;
@@ -241,6 +249,9 @@ export const ServiceProviderApplyPageView = ({
         typeof payload?.coverageNotes === "string"
           ? payload.coverageNotes
           : (existing.coverageNotes ?? ""),
+      nationalId: payload?.identity?.nationalId ?? "",
+      fatherName: payload?.identity?.fatherName ?? "",
+      referralCode: payload?.identity?.referralCode ?? "",
       termsAccepted: true,
     });
 
@@ -372,6 +383,11 @@ export const ServiceProviderApplyPageView = ({
       yearsOfExperience: yearsRaw ? Number(yearsRaw) : null,
       interestTags: [],
       specialtyPayload: buildSpecialtyPayload(category, v),
+      identity: {
+        nationalId: v.nationalId.trim(),
+        fatherName: v.fatherName.trim(),
+        referralCode: v.referralCode?.trim() || null,
+      },
     };
     return {
       displayName: v.displayName,
@@ -404,9 +420,15 @@ export const ServiceProviderApplyPageView = ({
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (pending) return;
-    setSubmitAttempted(true);
-    if (!formReady) {
-      void form.trigger();
+    if (!isLastStep) {
+      if (!canProceed) {
+        void form.trigger(getServiceProviderApplyStepFields(currentStep.id));
+        return;
+      }
+      void goToNextStep(async () => {
+        if (currentStep.id === "media") return true;
+        return form.trigger(getServiceProviderApplyStepFields(currentStep.id));
+      });
       return;
     }
     void form.handleSubmit(submit)(e);
@@ -452,9 +474,9 @@ export const ServiceProviderApplyPageView = ({
     <div className="mx-auto min-h-dvh w-full min-w-0 max-w-md overflow-x-hidden bg-background pb-28" dir="rtl">
       <MobileFixedPageHeader
         title={`عضویت ${config.shortLabelFa}`}
-        onBack={exit}
+        onBack={() => goToPreviousStep()}
         centerTitle
-        subtitle="همه اطلاعات را یکجا تکمیل و ارسال کنید"
+        subtitle={`مرحله ${(stepIndex + 1).toLocaleString("fa-IR")} از ${SERVICE_PROVIDER_APPLY_STEPS.length.toLocaleString("fa-IR")} · ${currentStep.label}`}
       />
 
       <div className={MOBILE_FIXED_HEADER_PT}>
@@ -487,7 +509,7 @@ export const ServiceProviderApplyPageView = ({
 
         <Form {...form}>
           <form onSubmit={onSubmit} className="min-w-0 space-y-4 px-4 pt-4">
-            {true ? (
+            {currentStep.id === "intro" ? (
               <>
                 <p className="text-[12px] leading-6 text-muted-foreground">
                   درخواست عضویت «{config.labelFa}»
@@ -521,7 +543,7 @@ export const ServiceProviderApplyPageView = ({
               </>
             ) : null}
 
-            {true ? (
+            {currentStep.id === "activity" ? (
               <>
                 <p className="text-[12px] leading-6 text-muted-foreground">
                   فیلدهای ستاره‌دار الزامی‌اند؛ بقیه را در صورت تمایل پر کنید.
@@ -733,7 +755,7 @@ export const ServiceProviderApplyPageView = ({
               </>
             ) : null}
 
-            {true ? (
+            {currentStep.id === "contacts" ? (
               <>
                 <p className="text-[12px] leading-6 text-muted-foreground">
                   موقعیت روی نقشه الزامی است. آدرس متنی اختیاری است.
@@ -796,7 +818,7 @@ export const ServiceProviderApplyPageView = ({
               </>
             ) : null}
 
-            {true ? (
+            {currentStep.id === "media" ? (
               <>
                 <p className="text-[12px] text-muted-foreground">
                   لوگو الزامی است؛ گالری اختیاری است.
@@ -809,7 +831,7 @@ export const ServiceProviderApplyPageView = ({
                   disabled={pending}
                   label="لوگو / تصویر پروفایل *"
                 />
-                {submitAttempted && !hasLogo ? (
+                {!logoFile && !logoUrl ? (
                   <p className="text-[12px] text-destructive">لوگو الزامی است</p>
                 ) : null}
                 <ImageGalleryPicker
@@ -823,12 +845,73 @@ export const ServiceProviderApplyPageView = ({
               </>
             ) : null}
 
-            {true ? (
+            {currentStep.id === "identity" ? (
+              <div className="space-y-5">
+                <div>
+                  <h2 className="text-[15px] font-bold">احراز هویت</h2>
+                  <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
+                    کد ملی و نام پدر همین‌جا، همراه ثبت‌نام، ثبت می‌شود. بعد از
+                    تأیید درخواست، فرم جداگانه‌ای برای احراز لازم نیست.
+                  </p>
+                </div>
+                <Field name="nationalId" label="کد ملی" control={form.control}>
+                  {(f) => {
+                    const live = nationalIdLiveMessage(String(f.value ?? ""));
+                    return (
+                      <div className="space-y-1.5">
+                        <Input
+                          dir="ltr"
+                          inputMode="numeric"
+                          maxLength={10}
+                          placeholder="۱۰ رقم"
+                          className="rounded-xl"
+                          value={String(f.value ?? "")}
+                          disabled={pending}
+                          onBlur={f.onBlur}
+                          onChange={(event) =>
+                            f.onChange(event.target.value.replace(/\D/g, "").slice(0, 10))
+                          }
+                        />
+                        {live ? (
+                          <p className="text-[12px] text-destructive">{live}</p>
+                        ) : String(f.value ?? "").length === 10 ? (
+                          <p className="text-[12px] text-emerald-700">کد ملی معتبر است</p>
+                        ) : null}
+                      </div>
+                    );
+                  }}
+                </Field>
+                <Field name="fatherName" label="نام پدر" control={form.control}>
+                  {(f) => (
+                    <Input
+                      placeholder="مطابق مدرک هویتی"
+                      className="rounded-xl"
+                      disabled={pending}
+                      {...f}
+                      value={String(f.value ?? "")}
+                    />
+                  )}
+                </Field>
+                <Field name="referralCode" label="کد معرف (اختیاری)" control={form.control}>
+                  {(f) => (
+                    <Input
+                      placeholder="اگر معرفی شده‌اید"
+                      className="rounded-xl"
+                      disabled={pending}
+                      {...f}
+                      value={String(f.value ?? "")}
+                    />
+                  )}
+                </Field>
+              </div>
+            ) : null}
+
+            {currentStep.id === "review" ? (
               <div className="space-y-4">
                 <div>
                   <h2 className="text-[15px] font-bold">بازبینی و ارسال</h2>
                   <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
-                    خلاصه را ببینید و درخواست را ارسال کنید.
+                    خلاصه اطلاعات را بررسی کنید؛ در صورت نیاز با دکمه بازگشت اصلاح کنید.
                   </p>
                 </div>
 
@@ -889,6 +972,14 @@ export const ServiceProviderApplyPageView = ({
                   <ReviewRow label="تصاویر" value={mediaReviewLabel} />
                 </ReviewSection>
 
+                <ReviewSection title="احراز هویت">
+                  <ReviewRow label="کد ملی" value={values.nationalId || "—"} dir="ltr" />
+                  <ReviewRow label="نام پدر" value={values.fatherName || "—"} />
+                  {values.referralCode?.trim() ? (
+                    <ReviewRow label="کد معرف" value={values.referralCode} />
+                  ) : null}
+                </ReviewSection>
+
                 <FormField
                   control={form.control}
                   name="termsAccepted"
@@ -921,10 +1012,12 @@ export const ServiceProviderApplyPageView = ({
               <Button
                 type="submit"
                 className="h-11 w-full rounded-xl font-bold"
-                disabled={pending}
+                disabled={!canProceed}
               >
                 {pending ? (
                   <Loader2 className="size-4 animate-spin" />
+                ) : !isLastStep ? (
+                  "ادامه"
                 ) : (
                   "ارسال درخواست"
                 )}

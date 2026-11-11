@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { isValidIranianNationalId } from "@/lib/iran-national-id";
 import { isValidIranPhone, normalizeIranPhone } from "@/lib/phone";
 import {
   COMBINE_CROPS,
@@ -13,6 +14,7 @@ export const SERVICE_PROVIDER_APPLY_STEPS = [
   { id: "activity", label: "تخصص و پوشش" },
   { id: "contacts", label: "محل فعالیت" },
   { id: "media", label: "تصاویر" },
+  { id: "identity", label: "احراز هویت" },
   { id: "review", label: "بازبینی و ارسال" },
 ] as const;
 
@@ -62,9 +64,26 @@ export const serviceProviderApplySchema = z
     coverageProvinceIds: z.array(z.number().int().positive()).default([]),
     coverageNationwide: z.boolean().default(false),
     coverageNotes: z.string().trim().max(2000).optional(),
+    nationalId: z.string().trim(),
+    fatherName: z.string().trim().max(80),
+    referralCode: z.string().trim().max(40).optional(),
     termsAccepted: z.boolean(),
   })
   .superRefine((data, ctx) => {
+    if (!isValidIranianNationalId(data.nationalId.trim())) {
+      ctx.addIssue({
+        code: "custom",
+        message: "کد ملی معتبر وارد کنید",
+        path: ["nationalId"],
+      });
+    }
+    if (data.fatherName.trim().length < 2) {
+      ctx.addIssue({
+        code: "custom",
+        message: "نام پدر را وارد کنید",
+        path: ["fatherName"],
+      });
+    }
     if (!data.termsAccepted) {
       ctx.addIssue({
         code: "custom",
@@ -209,6 +228,7 @@ export const SERVICE_PROVIDER_APPLY_STEP_FIELDS: Record<
   ],
   contacts: ["latitude", "longitude", "addressLine"],
   media: [],
+  identity: ["nationalId", "fatherName", "referralCode"],
 };
 
 export const getServiceProviderApplyStepFields = (
@@ -244,6 +264,11 @@ export const isServiceProviderApplyStepReady = (
       return values.latitude != null && values.longitude != null;
     case "media":
       return true;
+    case "identity":
+      return (
+        isValidIranianNationalId(values.nationalId.trim()) &&
+        values.fatherName.trim().length >= 2
+      );
     case "review":
       return Boolean(values.termsAccepted);
     default:

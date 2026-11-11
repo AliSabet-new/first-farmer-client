@@ -4,6 +4,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import {
+  ArrowLeft,
+  ArrowRight,
   BadgeCheck,
   CheckCircle2,
   ChevronRight,
@@ -29,6 +31,7 @@ import {
   DocumentUploader,
   type DocumentItem,
 } from "@/features/suppliers/apply/components/document-uploader.view";
+import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
 import {
   useCreateSpecialtyVerification,
   useSupplierTrustSummary,
@@ -48,6 +51,7 @@ import type { SpecialtyFormStep } from "@/features/trust/trust.types";
 import { TRUST_LEVEL, TRUST_LEVEL_LABELS } from "@/features/trust/trust.types";
 import { Z_INDEX } from "@/constants";
 import { nationalIdLiveMessage } from "@/lib/iran-national-id";
+import { cn } from "@/lib/utils";
 import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
 import {
   buildCategorySlugLabelMap,
@@ -56,6 +60,17 @@ import {
 import {
   PRODUCT_ACTIVITY_CATEGORY_LABELS,
 } from "@/features/suppliers/apply/supplier-apply.constants";
+
+type Stage2StepId = "specialty" | "identity" | "documents" | "review";
+
+type Stage2Step = { id: Stage2StepId; label: string };
+
+const STAGE2_STEPS: Stage2Step[] = [
+  { id: "specialty", label: "اطلاعات تخصصی" },
+  { id: "identity", label: "احراز هویت" },
+  { id: "documents", label: "مدارک" },
+  { id: "review", label: "بازبینی" },
+];
 
 const formatFieldDisplay = (
   field: SpecialtyFormStep["fields"][number],
@@ -151,7 +166,8 @@ export const SupplierStage2CompletePageView = ({
     [productCategoryTree],
   );
 
-  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const { stepIndex, currentStep, goToPreviousStep, goToNextStep } =
+    useListingFormWizardStep(STAGE2_STEPS, { onExit: exit });
 
   const roleSteps = useMemo(
     () =>
@@ -188,6 +204,9 @@ export const SupplierStage2CompletePageView = ({
   const fatherNameOk = fatherName.trim().length >= 2;
   const identityReady =
     !nationalIdError && nationalId.trim().length === 10 && fatherNameOk;
+
+  const canProceed =
+    currentStep.id === "identity" ? identityReady : true;
 
   const productLabels = useMemo(() => {
     const raw =
@@ -238,10 +257,17 @@ export const SupplierStage2CompletePageView = ({
     });
   };
 
+  const goNext = () => {
+    if (!canProceed || isPending) return;
+    if (stepIndex < STAGE2_STEPS.length - 1) {
+      void goToNextStep(async () => canProceed);
+      return;
+    }
+    handleSubmit();
+  };
+
   const handleSubmit = () => {
-    if (isPending) return;
-    setSubmitAttempted(true);
-    if (!identityReady) return;
+    if (!identityReady || isPending) return;
     const newDocs = documents
       .filter(
         (item): item is Extract<DocumentItem, { source: "new" }> =>
@@ -349,13 +375,25 @@ export const SupplierStage2CompletePageView = ({
     >
       <MobileFixedPageHeader
         title={trust?.specialtyForm?.title ?? "تکمیل اطلاعات تأمین‌کننده"}
-        subtitle="اطلاعات تخصصی، احراز هویت و مدارک را یکجا ارسال کنید"
-        onBack={exit}
+        subtitle={`مرحله ${(stepIndex + 1).toLocaleString("fa-IR")} از ${STAGE2_STEPS.length.toLocaleString("fa-IR")} · ${currentStep.label}`}
+        onBack={() => void goToPreviousStep()}
         borderClassName="border-emerald-100/80"
         className="bg-white/95"
       />
 
       <div className={MOBILE_FIXED_HEADER_PT}>
+        <div className="flex gap-1 px-4 pb-3">
+          {STAGE2_STEPS.map((step, index) => (
+            <div
+              key={step.id}
+              className={cn(
+                "h-1.5 flex-1 rounded-full transition-colors",
+                index <= stepIndex ? "bg-emerald-600" : "bg-emerald-100",
+              )}
+            />
+          ))}
+        </div>
+
         <div className="space-y-4 px-4 pt-3">
           {trust?.specialtyRejectReason ? (
             <div className="rounded-2xl border border-orange-200 bg-orange-50 px-3.5 py-3 text-[12px] leading-6 text-orange-900">
@@ -363,7 +401,7 @@ export const SupplierStage2CompletePageView = ({
             </div>
           ) : null}
 
-          {true ? (
+          {currentStep.id === "specialty" ? (
             <>
               <div className="rounded-3xl border border-emerald-100 bg-white px-4 py-4 shadow-sm">
                 <div className="flex items-start gap-2.5">
@@ -431,7 +469,7 @@ export const SupplierStage2CompletePageView = ({
             </>
           ) : null}
 
-          {true ? (
+          {currentStep.id === "identity" ? (
             <SectionCard
               title="احراز هویت"
               description="برای دریافت نشان «تأمین‌کننده تأییدشده»، لطفاً اطلاعات هویتی خود را تکمیل کنید. این اطلاعات فقط برای بررسی تیم اول کشاورز استفاده می‌شود."
@@ -462,10 +500,6 @@ export const SupplierStage2CompletePageView = ({
                   <p className="mt-1.5 text-[12px] text-destructive">
                     {nationalIdError}
                   </p>
-                ) : submitAttempted && nationalId.trim().length === 0 ? (
-                  <p className="mt-1.5 text-[12px] text-destructive">
-                    کد ملی را وارد کنید
-                  </p>
                 ) : nationalId.length === 10 ? (
                   <p className="mt-1.5 text-[12px] text-emerald-700">
                     کد ملی معتبر است
@@ -487,11 +521,6 @@ export const SupplierStage2CompletePageView = ({
                   onChange={(event) => setFatherName(event.target.value)}
                   placeholder="نام پدر"
                 />
-                {submitAttempted && !fatherNameOk ? (
-                  <p className="mt-1.5 text-[12px] text-destructive">
-                    نام پدر را وارد کنید
-                  </p>
-                ) : null}
               </div>
 
               <div>
@@ -522,7 +551,7 @@ export const SupplierStage2CompletePageView = ({
             </SectionCard>
           ) : null}
 
-          {true ? (
+          {currentStep.id === "documents" ? (
             <SectionCard
               title="مدارک و مستندات (اختیاری)"
               description="در صورت تمایل، مدارک، مجوزها یا گواهی‌های مرتبط با فعالیت خود را بارگذاری کنید. هیچ مدرکی اجباری نیست."
@@ -542,7 +571,7 @@ export const SupplierStage2CompletePageView = ({
             </SectionCard>
           ) : null}
 
-          {true ? (
+          {currentStep.id === "review" ? (
             <SectionCard
               title="بازبینی و ارسال"
               description="خلاصه اطلاعات را بررسی کنید. پس از ارسال، درخواست برای بررسی نهایی به ادمین می‌رود و در صورت تأیید، نشان تأمین‌کننده تأییدشده اختصاص داده می‌شود."
@@ -632,18 +661,37 @@ export const SupplierStage2CompletePageView = ({
         className="fixed inset-x-0 bottom-0 mx-auto w-full max-w-md border-t border-emerald-100 bg-white/95 px-4 py-3 backdrop-blur"
         style={{ zIndex: Z_INDEX.appHeader }}
       >
-        <Button
-          type="button"
-          className="h-12 w-full rounded-2xl"
-          onClick={handleSubmit}
-          disabled={isPending}
-        >
-          {isPending ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            "ارسال برای بررسی"
-          )}
-        </Button>
+        <div className="flex gap-2">
+          {stepIndex > 0 ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-12 flex-1 rounded-2xl"
+              onClick={() => void goToPreviousStep()}
+              disabled={isPending}
+            >
+              <ArrowRight className="size-4" />
+              قبلی
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            className="h-12 flex-[1.4] rounded-2xl"
+            onClick={goNext}
+            disabled={!canProceed || isPending}
+          >
+            {isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : stepIndex >= STAGE2_STEPS.length - 1 ? (
+              "ارسال برای بررسی"
+            ) : (
+              <>
+                ادامه
+                <ArrowLeft className="size-4" />
+              </>
+            )}
+          </Button>
+        </div>
       </div>
     </div>
   );

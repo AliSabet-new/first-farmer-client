@@ -129,6 +129,17 @@ const asKindPayload = (value: unknown): Record<string, unknown> | null => {
   return null;
 };
 
+const readRegistrationIdentity = (payload: Record<string, unknown> | null) => {
+  const raw = payload?.identity;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const row = raw as Record<string, unknown>;
+  const nationalId = typeof row.nationalId === "string" ? row.nationalId : "";
+  const fatherName = typeof row.fatherName === "string" ? row.fatherName : "";
+  const referralCode = typeof row.referralCode === "string" ? row.referralCode : "";
+  if (!nationalId && !fatherName) return null;
+  return { nationalId, fatherName, referralCode };
+};
+
 const labelRoles = (roles: string[]) => roles.map(labelSupplierRole).join("، ");
 
 const labelList = (
@@ -273,6 +284,7 @@ export const AdminMembershipApplicationDetailPage = ({
   }, [detail]);
 
   const kindPayload = asKindPayload(detail?.kindPayload);
+  const registrationIdentity = readRegistrationIdentity(kindPayload);
   const interestTags = asStringList(
     detail?.interestTags ?? kindPayload?.interestTags,
   );
@@ -653,6 +665,15 @@ export const AdminMembershipApplicationDetailPage = ({
           <SectionCard title="هویت و تماس" icon={<Building2 className="size-4" />}>
             <InfoRow label="متقاضی" value={detail.displayName} />
             <InfoRow label="تماس" value={detail.contactPhone || "—"} mono />
+            {registrationIdentity?.nationalId ? (
+              <InfoRow label="کد ملی" value={registrationIdentity.nationalId} mono />
+            ) : null}
+            {registrationIdentity?.fatherName ? (
+              <InfoRow label="نام پدر" value={registrationIdentity.fatherName} />
+            ) : null}
+            {registrationIdentity?.referralCode ? (
+              <InfoRow label="کد معرف" value={registrationIdentity.referralCode} mono />
+            ) : null}
             {detail.whatsappPhone ? (
               <InfoRow label="واتساپ" value={detail.whatsappPhone} mono />
             ) : null}

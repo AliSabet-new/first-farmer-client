@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
+  ArrowLeft,
+  ArrowRight,
   BadgeCheck,
   CheckCircle2,
   ChevronRight,
@@ -24,6 +26,7 @@ import {
   DocumentUploader,
   type DocumentItem,
 } from "@/features/suppliers/apply/components/document-uploader.view";
+import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
 import {
   useCreateServiceSpecialtyVerification,
   useServiceTrustSummary,
@@ -50,6 +53,15 @@ import {
 import { Z_INDEX } from "@/constants";
 import { nationalIdLiveMessage } from "@/lib/iran-national-id";
 import { cn } from "@/lib/utils";
+
+type Stage2StepId = "service" | "identity" | "documents" | "review";
+
+const STAGE2_STEPS: Array<{ id: Stage2StepId; label: string }> = [
+  { id: "service", label: "خدمات شما" },
+  { id: "identity", label: "احراز هویت" },
+  { id: "documents", label: "مدارک" },
+  { id: "review", label: "بازبینی" },
+];
 
 const SERVICE_FIELDS: SpecialtyFieldDef[] = [
   {
@@ -116,7 +128,9 @@ export const ServiceStage2CompletePageView = () => {
   const { data: trust, isLoading: trustLoading } = useServiceTrustSummary();
   const { mutate: submit, isPending } = useCreateServiceSpecialtyVerification();
 
-  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const { stepIndex, currentStep, goToPreviousStep, goToNextStep } =
+    useListingFormWizardStep(STAGE2_STEPS, { onExit: exit });
+
   const initialDraft = useMemo(() => readServiceSpecialtyDraft(), []);
 
   const [shared, setShared] = useState<ServiceSharedSpecialtyState>(() =>
@@ -191,6 +205,13 @@ export const ServiceStage2CompletePageView = () => {
     !nationalIdError && nationalId.trim().length === 10 && fatherNameOk;
   const serviceReady = shared.about.trim().length >= 10;
 
+  const canProceed =
+    currentStep.id === "identity"
+      ? identityReady
+      : currentStep.id === "service"
+        ? serviceReady
+        : true;
+
   const setSharedField = (key: keyof ServiceSharedSpecialtyState, value: unknown) => {
     setShared((prev) => {
       const next = { ...prev, [key]: value } as ServiceSharedSpecialtyState;
@@ -215,10 +236,17 @@ export const ServiceStage2CompletePageView = () => {
     persistDraft(shared, nationalId, fatherName, items.length);
   };
 
+  const goNext = () => {
+    if (!canProceed || isPending) return;
+    if (stepIndex < STAGE2_STEPS.length - 1) {
+      void goToNextStep(async () => canProceed);
+      return;
+    }
+    handleSubmit();
+  };
+
   const handleSubmit = () => {
-    if (isPending) return;
-    setSubmitAttempted(true);
-    if (!identityReady || !serviceReady) return;
+    if (!identityReady || !serviceReady || isPending) return;
     const newDocs = documents
       .filter(
         (item): item is Extract<DocumentItem, { source: "new" }> => item.source === "new",
@@ -316,14 +344,25 @@ export const ServiceStage2CompletePageView = () => {
     <div className="mx-auto min-h-dvh w-full max-w-md bg-[#f7faf8] pb-28" dir="rtl">
       <MobileFixedPageHeader
         title="ارتقای پروفایل خدمات‌دهنده"
-        subtitle="خدمات، احراز هویت و مدارک را یکجا ارسال کنید"
-        onBack={exit}
+        subtitle={`مرحله ${(stepIndex + 1).toLocaleString("fa-IR")} از ${STAGE2_STEPS.length.toLocaleString("fa-IR")} · ${currentStep.label} · ${progress.percent.toLocaleString("fa-IR")}٪`}
+        onBack={() => void goToPreviousStep()}
         borderClassName="border-emerald-100/80"
         className="bg-white/95"
       />
 
       <div className={MOBILE_FIXED_HEADER_PT}>
         <div className="space-y-2 px-4 pb-3">
+          <div className="flex gap-1">
+            {STAGE2_STEPS.map((step, index) => (
+              <div
+                key={step.id}
+                className={cn(
+                  "h-1.5 flex-1 rounded-full transition-colors",
+                  index <= stepIndex ? "bg-emerald-600" : "bg-emerald-100",
+                )}
+              />
+            ))}
+          </div>
           <div className="flex items-center justify-between text-[11px]">
             <span
               className={cn(
@@ -356,7 +395,7 @@ export const ServiceStage2CompletePageView = () => {
             </div>
           ) : null}
 
-          {true ? (
+          {currentStep.id === "service" ? (
             <>
               <div className="rounded-3xl border border-emerald-100 bg-white px-4 py-4 shadow-sm">
                 <div className="flex items-start gap-2.5">
@@ -432,16 +471,11 @@ export const ServiceStage2CompletePageView = () => {
                     />
                   </div>
                 ))}
-                {submitAttempted && !serviceReady ? (
-                  <p className="text-[12px] text-destructive">
-                    معرفی خدمات باید حداقل ۱۰ کاراکتر باشد
-                  </p>
-                ) : null}
               </SectionCard>
             </>
           ) : null}
 
-          {true ? (
+          {currentStep.id === "identity" ? (
             <SectionCard
               title="احراز هویت"
               description="برای دریافت نشان تأیید، لطفاً اطلاعات هویتی خود را تکمیل کنید. این اطلاعات فقط برای بررسی تیم اول کشاورز استفاده می‌شود."
@@ -466,8 +500,6 @@ export const ServiceStage2CompletePageView = () => {
                 />
                 {nationalIdError ? (
                   <p className="mt-1.5 text-[12px] text-destructive">{nationalIdError}</p>
-                ) : submitAttempted && nationalId.trim().length === 0 ? (
-                  <p className="mt-1.5 text-[12px] text-destructive">کد ملی را وارد کنید</p>
                 ) : nationalId.length === 10 ? (
                   <p className="mt-1.5 text-[12px] text-emerald-700">کد ملی معتبر است</p>
                 ) : null}
@@ -487,9 +519,6 @@ export const ServiceStage2CompletePageView = () => {
                   onChange={(event) => onFatherNameChange(event.target.value)}
                   placeholder="نام پدر"
                 />
-                {submitAttempted && !fatherNameOk ? (
-                  <p className="mt-1.5 text-[12px] text-destructive">نام پدر را وارد کنید</p>
-                ) : null}
               </div>
 
               <div>
@@ -514,7 +543,7 @@ export const ServiceStage2CompletePageView = () => {
             </SectionCard>
           ) : null}
 
-          {true ? (
+          {currentStep.id === "documents" ? (
             <SectionCard
               title="مدارک و مستندات (اختیاری)"
               description="در صورت تمایل، مجوز فعالیت، بیمه‌نامه یا کارت ملی را بارگذاری کنید. هیچ مدرکی اجباری نیست."
@@ -534,7 +563,7 @@ export const ServiceStage2CompletePageView = () => {
             </SectionCard>
           ) : null}
 
-          {true ? (
+          {currentStep.id === "review" ? (
             <SectionCard
               title="بازبینی و ارسال"
               description="خلاصه را بررسی کنید. پس از ارسال، درخواست برای بررسی نهایی به ادمین می‌رود."
@@ -609,14 +638,37 @@ export const ServiceStage2CompletePageView = () => {
         className="fixed inset-x-0 bottom-0 mx-auto w-full max-w-md border-t border-emerald-100 bg-white/95 px-4 py-3 backdrop-blur"
         style={{ zIndex: Z_INDEX.appHeader }}
       >
-        <Button
-          type="button"
-          className="h-12 w-full rounded-2xl"
-          onClick={handleSubmit}
-          disabled={isPending}
-        >
-          {isPending ? <Loader2 className="size-4 animate-spin" /> : "ارسال برای بررسی"}
-        </Button>
+        <div className="flex gap-2">
+          {stepIndex > 0 ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-12 flex-1 rounded-2xl"
+              onClick={() => void goToPreviousStep()}
+              disabled={isPending}
+            >
+              <ArrowRight className="size-4" />
+              قبلی
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            className="h-12 flex-[1.4] rounded-2xl"
+            onClick={goNext}
+            disabled={!canProceed || isPending}
+          >
+            {isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : stepIndex >= STAGE2_STEPS.length - 1 ? (
+              "ارسال برای بررسی"
+            ) : (
+              <>
+                ادامه
+                <ArrowLeft className="size-4" />
+              </>
+            )}
+          </Button>
+        </div>
       </div>
     </div>
   );

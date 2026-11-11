@@ -125,6 +125,11 @@ export type BusinessKindPayload = {
   defaultServiceRadiusKm?: number | null;
   presenceSharingEnabled?: boolean;
   specialtyPayload?: Record<string, unknown>;
+  identity?: {
+    nationalId?: string;
+    fatherName?: string;
+    referralCode?: string | null;
+  };
 };
 
 export type SupplierApplication = {
