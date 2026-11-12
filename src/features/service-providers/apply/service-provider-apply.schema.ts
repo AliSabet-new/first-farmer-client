@@ -65,7 +65,6 @@ export const serviceProviderApplySchema = z
     coverageNationwide: z.boolean().default(false),
     coverageNotes: z.string().trim().max(2000).optional(),
     nationalId: z.string().trim(),
-    fatherName: z.string().trim().max(80),
     referralCode: z.string().trim().max(40).optional(),
     termsAccepted: z.boolean(),
   })
@@ -75,13 +74,6 @@ export const serviceProviderApplySchema = z
         code: "custom",
         message: "کد ملی معتبر وارد کنید",
         path: ["nationalId"],
-      });
-    }
-    if (data.fatherName.trim().length < 2) {
-      ctx.addIssue({
-        code: "custom",
-        message: "نام پدر را وارد کنید",
-        path: ["fatherName"],
       });
     }
     if (!data.termsAccepted) {
@@ -228,7 +220,7 @@ export const SERVICE_PROVIDER_APPLY_STEP_FIELDS: Record<
   ],
   contacts: ["latitude", "longitude", "addressLine"],
   media: [],
-  identity: ["nationalId", "fatherName", "referralCode"],
+  identity: ["nationalId", "referralCode"],
 };
 
 export const getServiceProviderApplyStepFields = (
@@ -265,10 +257,7 @@ export const isServiceProviderApplyStepReady = (
     case "media":
       return true;
     case "identity":
-      return (
-        isValidIranianNationalId(values.nationalId.trim()) &&
-        values.fatherName.trim().length >= 2
-      );
+      return isValidIranianNationalId(values.nationalId.trim());
     case "review":
       return Boolean(values.termsAccepted);
     default:

@@ -43,7 +43,6 @@ export type CreateSupplierApplicationPayload = {
     interestTags: string[];
     identity?: {
       nationalId: string;
-      fatherName: string;
       referralCode?: string | null;
     };
   };

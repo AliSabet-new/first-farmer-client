@@ -27,7 +27,7 @@ export const useCreateServiceSpecialtyVerification = () => {
     mutationFn: async (input: {
       specialtyProfile?: Record<string, unknown>;
       nationalId: string;
-      fatherName: string;
+      fatherName?: string;
       referralCode?: string;
       note?: string;
       documents: File[];
@@ -38,7 +38,7 @@ export const useCreateServiceSpecialtyVerification = () => {
         form.append("specialtyProfile", JSON.stringify(input.specialtyProfile));
       }
       form.append("nationalId", input.nationalId);
-      form.append("fatherName", input.fatherName);
+      if (input.fatherName?.trim()) form.append("fatherName", input.fatherName.trim());
       if (input.referralCode?.trim()) form.append("referralCode", input.referralCode.trim());
       if (input.note?.trim()) form.append("note", input.note.trim());
       if (input.documentKinds?.length) {

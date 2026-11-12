@@ -45,6 +45,7 @@ import { LogoImagePicker } from "@/features/businesses/components/logo-image-pic
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import { useShahkarCheck } from "@/features/identity/api/use-shahkar-check.api";
 import { nationalIdLiveMessage } from "@/lib/iran-national-id";
 import { sanitizePhoneInput } from "@/lib/phone";
 import {
@@ -174,12 +175,12 @@ export const ServiceProviderApplyPageView = ({
       coverageNationwide: false,
       coverageNotes: "",
       nationalId: "",
-      fatherName: "",
       referralCode: "",
       termsAccepted: true,
     },
   });
 
+  const shahkarCheck = useShahkarCheck();
   const latitude = form.watch("latitude");
   const longitude = form.watch("longitude");
   const values = form.watch();
@@ -187,6 +188,7 @@ export const ServiceProviderApplyPageView = ({
   const canProceed =
     isServiceProviderApplyStepReady(currentStep.id, values, category) &&
     !pending &&
+    !shahkarCheck.isPending &&
     (currentStep.id !== "media" && currentStep.id !== "review" ||
       Boolean(logoFile || logoUrl));
   const isLastStep = stepIndex >= SERVICE_PROVIDER_APPLY_STEPS.length - 1;
@@ -250,7 +252,6 @@ export const ServiceProviderApplyPageView = ({
           ? payload.coverageNotes
           : (existing.coverageNotes ?? ""),
       nationalId: payload?.identity?.nationalId ?? "",
-      fatherName: payload?.identity?.fatherName ?? "",
       referralCode: payload?.identity?.referralCode ?? "",
       termsAccepted: true,
     });
@@ -383,11 +384,10 @@ export const ServiceProviderApplyPageView = ({
       yearsOfExperience: yearsRaw ? Number(yearsRaw) : null,
       interestTags: [],
       specialtyPayload: buildSpecialtyPayload(category, v),
-      identity: {
-        nationalId: v.nationalId.trim(),
-        fatherName: v.fatherName.trim(),
-        referralCode: v.referralCode?.trim() || null,
-      },
+        identity: {
+          nationalId: v.nationalId.trim(),
+          referralCode: v.referralCode?.trim() || null,
+        },
     };
     return {
       displayName: v.displayName,
@@ -419,7 +419,7 @@ export const ServiceProviderApplyPageView = ({
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (pending) return;
+    if (pending || shahkarCheck.isPending) return;
     if (!isLastStep) {
       if (!canProceed) {
         void form.trigger(getServiceProviderApplyStepFields(currentStep.id));
@@ -427,7 +427,17 @@ export const ServiceProviderApplyPageView = ({
       }
       void goToNextStep(async () => {
         if (currentStep.id === "media") return true;
-        return form.trigger(getServiceProviderApplyStepFields(currentStep.id));
+        const fieldsOk = await form.trigger(
+          getServiceProviderApplyStepFields(currentStep.id),
+        );
+        if (!fieldsOk) return false;
+        if (currentStep.id !== "identity") return true;
+        try {
+          await shahkarCheck.mutateAsync(form.getValues("nationalId").trim());
+          return true;
+        } catch {
+          return false;
+        }
       });
       return;
     }
@@ -862,9 +872,15 @@ export const ServiceProviderApplyPageView = ({
                 <div>
                   <h2 className="text-[15px] font-bold">احراز هویت</h2>
                   <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
-                    کد ملی و نام پدر همین‌جا، همراه ثبت‌نام، ثبت می‌شود. بعد از
-                    تأیید درخواست، فرم جداگانه‌ای برای احراز لازم نیست.
+                    کد ملی باید متعلق به صاحب شماره موبایل حساب شما باشد. با
+                    ادامه، استعلام شاهکار انجام می‌شود و در صورت عدم تطابق
+                    نمی‌توانید این مرحله را رد کنید.
                   </p>
+                  {profile?.phone ? (
+                    <p className="mt-2 text-[12px] text-foreground/80" dir="ltr">
+                      موبایل حساب: {profile.phone}
+                    </p>
+                  ) : null}
                 </div>
                 <Field name="nationalId" label="کد ملی" control={form.control}>
                   {(f) => {
@@ -878,7 +894,7 @@ export const ServiceProviderApplyPageView = ({
                           placeholder="۱۰ رقم"
                           className="rounded-xl"
                           value={String(f.value ?? "")}
-                          disabled={pending}
+                          disabled={pending || shahkarCheck.isPending}
                           onBlur={f.onBlur}
                           onChange={(event) =>
                             f.onChange(event.target.value.replace(/\D/g, "").slice(0, 10))
@@ -893,23 +909,12 @@ export const ServiceProviderApplyPageView = ({
                     );
                   }}
                 </Field>
-                <Field name="fatherName" label="نام پدر" control={form.control}>
-                  {(f) => (
-                    <Input
-                      placeholder="مطابق مدرک هویتی"
-                      className="rounded-xl"
-                      disabled={pending}
-                      {...f}
-                      value={String(f.value ?? "")}
-                    />
-                  )}
-                </Field>
                 <Field name="referralCode" label="کد معرف (اختیاری)" control={form.control}>
                   {(f) => (
                     <Input
                       placeholder="اگر معرفی شده‌اید"
                       className="rounded-xl"
-                      disabled={pending}
+                      disabled={pending || shahkarCheck.isPending}
                       {...f}
                       value={String(f.value ?? "")}
                     />
@@ -986,7 +991,6 @@ export const ServiceProviderApplyPageView = ({
 
                 <ReviewSection title="احراز هویت">
                   <ReviewRow label="کد ملی" value={values.nationalId || "—"} dir="ltr" />
-                  <ReviewRow label="نام پدر" value={values.fatherName || "—"} />
                   {values.referralCode?.trim() ? (
                     <ReviewRow label="کد معرف" value={values.referralCode} />
                   ) : null}

@@ -23,7 +23,7 @@ export const normalizeLandingServices = (data?: {
   })),
 });
 
-export const fetchLandingServices = async () => {
+export const fetchLandingServices = async (): Promise<LandingServicesSection> => {
   const response = await landingGet<LandingServicesApiResponse>("/landing/services");
   return normalizeLandingServices(response?.data);
 };
@@ -32,7 +32,9 @@ export const useLandingServices = (initialData?: LandingServicesSection) => {
   return useQuery({
     queryKey: ["landing", "services"],
     queryFn: fetchLandingServices,
-    ...withLandingCache(initialData),
+    ...(initialData !== undefined
+      ? withLandingCache(initialData)
+      : withLandingCache()),
     staleTime: 1000 * 60 * 60 * 24,
   });
 };

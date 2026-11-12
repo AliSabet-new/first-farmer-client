@@ -7,7 +7,7 @@ import type {
   LandingMediaSection,
 } from "@/features/home/components/landing-media/api/landing-media.types";
 
-export const fetchLandingMedia = async () => {
+export const fetchLandingMedia = async (): Promise<LandingMediaSection> => {
   const response = await landingGet<LandingMediaApiResponse>("/landing/media");
   const data = response?.data;
 
@@ -20,14 +20,16 @@ export const fetchLandingMedia = async () => {
       iconKey: item.iconKey,
       description: item.description ?? null,
     })),
-  } satisfies LandingMediaSection;
+  };
 };
 
 export const useLandingMedia = (initialData?: LandingMediaSection) => {
   return useQuery({
     queryKey: ["landing", "media"],
     queryFn: fetchLandingMedia,
-    ...withLandingCache(initialData),
+    ...(initialData !== undefined
+      ? withLandingCache(initialData)
+      : withLandingCache()),
     staleTime: 1000 * 60 * 60 * 24,
   });
 };

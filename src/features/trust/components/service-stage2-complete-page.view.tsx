@@ -51,6 +51,7 @@ import {
   isServiceCategoryPhase0,
 } from "@/features/service-providers/service-category.registry";
 import { Z_INDEX } from "@/constants";
+import { useShahkarCheck } from "@/features/identity/api/use-shahkar-check.api";
 import { nationalIdLiveMessage } from "@/lib/iran-national-id";
 import { cn } from "@/lib/utils";
 
@@ -149,7 +150,7 @@ export const ServiceStage2CompletePageView = () => {
   }, [trust]);
 
   const [nationalId, setNationalId] = useState(() => initialDraft?.nationalId ?? "");
-  const [fatherName, setFatherName] = useState(() => initialDraft?.fatherName ?? "");
+  const shahkarCheck = useShahkarCheck();
   const [referralCode, setReferralCode] = useState("");
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [submitted, setSubmitted] = useState(false);
@@ -157,13 +158,11 @@ export const ServiceStage2CompletePageView = () => {
   const persistDraft = (
     nextShared: ServiceSharedSpecialtyState,
     nextNationalId = nationalId,
-    nextFatherName = fatherName,
     nextDocCount = documents.length,
   ) => {
     writeServiceSpecialtyDraft({
       ...nextShared,
       nationalId: nextNationalId,
-      fatherName: nextFatherName,
       documentCount: nextDocCount,
     });
   };
@@ -173,11 +172,10 @@ export const ServiceStage2CompletePageView = () => {
       computeServiceProfileProgress({
         shared,
         nationalId,
-        fatherName,
         documentCount: documents.length,
         reviewStatus: trust?.specialtyReviewStatus,
       }),
-    [shared, nationalId, fatherName, documents.length, trust?.specialtyReviewStatus],
+    [shared, nationalId, documents.length, trust?.specialtyReviewStatus],
   );
 
   const categoryLabels = useMemo(() => {
@@ -200,9 +198,8 @@ export const ServiceStage2CompletePageView = () => {
       : service?.coverageNotes ?? null;
 
   const nationalIdError = nationalIdLiveMessage(nationalId);
-  const fatherNameOk = fatherName.trim().length >= 2;
   const identityReady =
-    !nationalIdError && nationalId.trim().length === 10 && fatherNameOk;
+    !nationalIdError && nationalId.trim().length === 10;
   const serviceReady = shared.about.trim().length >= 10;
 
   const canProceed =
@@ -223,30 +220,39 @@ export const ServiceStage2CompletePageView = () => {
   const onNationalIdChange = (value: string) => {
     const next = value.replace(/\D/g, "").slice(0, 10);
     setNationalId(next);
-    persistDraft(shared, next, fatherName, documents.length);
-  };
-
-  const onFatherNameChange = (value: string) => {
-    setFatherName(value);
-    persistDraft(shared, nationalId, value, documents.length);
+    persistDraft(shared, next, documents.length);
   };
 
   const onDocumentsChange = (items: DocumentItem[]) => {
     setDocuments(items);
-    persistDraft(shared, nationalId, fatherName, items.length);
+    persistDraft(shared, nationalId, items.length);
   };
 
   const goNext = () => {
-    if (!canProceed || isPending) return;
+    if (!canProceed || isPending || shahkarCheck.isPending) return;
     if (stepIndex < STAGE2_STEPS.length - 1) {
-      void goToNextStep(async () => canProceed);
+      void goToNextStep(async () => {
+        if (!canProceed) return false;
+        if (currentStep.id !== "identity") return true;
+        try {
+          await shahkarCheck.mutateAsync(nationalId.trim());
+          return true;
+        } catch {
+          return false;
+        }
+      });
       return;
     }
-    handleSubmit();
+    void handleSubmit();
   };
 
-  const handleSubmit = () => {
-    if (!identityReady || !serviceReady || isPending) return;
+  const handleSubmit = async () => {
+    if (!identityReady || !serviceReady || isPending || shahkarCheck.isPending) return;
+    try {
+      await shahkarCheck.mutateAsync(nationalId.trim());
+    } catch {
+      return;
+    }
     const newDocs = documents
       .filter(
         (item): item is Extract<DocumentItem, { source: "new" }> => item.source === "new",
@@ -261,7 +267,6 @@ export const ServiceStage2CompletePageView = () => {
           licensesNotes: shared.licensesNotes.trim(),
         },
         nationalId: nationalId.trim(),
-        fatherName: fatherName.trim(),
         referralCode: referralCode.trim() || undefined,
         documents: newDocs,
       },
@@ -507,22 +512,6 @@ export const ServiceStage2CompletePageView = () => {
 
               <div>
                 <label className="text-sm font-medium">
-                  <RequiredMark /> نام پدر
-                </label>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  نام پدر خود را مطابق با مدارک هویتی وارد کنید.
-                </p>
-                <Input
-                  className="mt-1.5 h-12 rounded-2xl"
-                  value={fatherName}
-                  disabled={isPending}
-                  onChange={(event) => onFatherNameChange(event.target.value)}
-                  placeholder="نام پدر"
-                />
-              </div>
-
-              <div>
-                <label className="text-sm font-medium">
                   کد معرف{" "}
                   <span className="text-[11px] font-normal text-muted-foreground">(اختیاری)</span>
                 </label>
@@ -603,10 +592,6 @@ export const ServiceStage2CompletePageView = () => {
                   <span className="font-semibold" dir="ltr">
                     {nationalId || "—"}
                   </span>
-                </li>
-                <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
-                  <span className="text-muted-foreground">نام پدر</span>
-                  <span className="font-semibold">{fatherName.trim() || "—"}</span>
                 </li>
                 {referralCode.trim() ? (
                   <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">

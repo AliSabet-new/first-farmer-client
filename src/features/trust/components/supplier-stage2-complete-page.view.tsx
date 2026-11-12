@@ -50,6 +50,7 @@ import {
 import type { SpecialtyFormStep } from "@/features/trust/trust.types";
 import { TRUST_LEVEL, TRUST_LEVEL_LABELS } from "@/features/trust/trust.types";
 import { Z_INDEX } from "@/constants";
+import { useShahkarCheck } from "@/features/identity/api/use-shahkar-check.api";
 import { nationalIdLiveMessage } from "@/lib/iran-national-id";
 import { cn } from "@/lib/utils";
 import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
@@ -195,15 +196,14 @@ export const SupplierStage2CompletePageView = ({
   > | null>(null);
   const byRole = byRoleOverride ?? prefillByRole;
   const [nationalId, setNationalId] = useState("");
-  const [fatherName, setFatherName] = useState("");
   const [referralCode, setReferralCode] = useState("");
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [submitted, setSubmitted] = useState(false);
+  const shahkarCheck = useShahkarCheck();
 
   const nationalIdError = nationalIdLiveMessage(nationalId);
-  const fatherNameOk = fatherName.trim().length >= 2;
   const identityReady =
-    !nationalIdError && nationalId.trim().length === 10 && fatherNameOk;
+    !nationalIdError && nationalId.trim().length === 10;
 
   const canProceed =
     currentStep.id === "identity" ? identityReady : true;
@@ -258,16 +258,30 @@ export const SupplierStage2CompletePageView = ({
   };
 
   const goNext = () => {
-    if (!canProceed || isPending) return;
+    if (!canProceed || isPending || shahkarCheck.isPending) return;
     if (stepIndex < STAGE2_STEPS.length - 1) {
-      void goToNextStep(async () => canProceed);
+      void goToNextStep(async () => {
+        if (!canProceed) return false;
+        if (currentStep.id !== "identity") return true;
+        try {
+          await shahkarCheck.mutateAsync(nationalId.trim());
+          return true;
+        } catch {
+          return false;
+        }
+      });
       return;
     }
-    handleSubmit();
+    void handleSubmit();
   };
 
-  const handleSubmit = () => {
-    if (!identityReady || isPending) return;
+  const handleSubmit = async () => {
+    if (!identityReady || isPending || shahkarCheck.isPending) return;
+    try {
+      await shahkarCheck.mutateAsync(nationalId.trim());
+    } catch {
+      return;
+    }
     const newDocs = documents
       .filter(
         (item): item is Extract<DocumentItem, { source: "new" }> =>
@@ -279,7 +293,6 @@ export const SupplierStage2CompletePageView = ({
       {
         specialtyProfile: { shared, byRole },
         nationalId: nationalId.trim(),
-        fatherName: fatherName.trim(),
         referralCode: referralCode.trim() || undefined,
         documents: newDocs,
       },
@@ -472,7 +485,7 @@ export const SupplierStage2CompletePageView = ({
           {currentStep.id === "identity" ? (
             <SectionCard
               title="احراز هویت"
-              description="برای دریافت نشان «تأمین‌کننده تأییدشده»، لطفاً اطلاعات هویتی خود را تکمیل کنید. این اطلاعات فقط برای بررسی تیم اول کشاورز استفاده می‌شود."
+              description="کد ملی باید متعلق به صاحب موبایل حساب شما باشد. با ادامه، استعلام شاهکار انجام می‌شود."
               icon={<ShieldCheck className="size-4" />}
             >
               <div>
@@ -489,7 +502,7 @@ export const SupplierStage2CompletePageView = ({
                   maxLength={10}
                   placeholder="##########"
                   value={nationalId}
-                  disabled={isPending}
+                  disabled={isPending || shahkarCheck.isPending}
                   onChange={(event) =>
                     setNationalId(
                       event.target.value.replace(/\D/g, "").slice(0, 10),
@@ -505,22 +518,6 @@ export const SupplierStage2CompletePageView = ({
                     کد ملی معتبر است
                   </p>
                 ) : null}
-              </div>
-
-              <div>
-                <label className="text-sm font-medium">
-                  <RequiredMark /> نام پدر
-                </label>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  نام پدر خود را مطابق با مدارک هویتی وارد کنید.
-                </p>
-                <Input
-                  className="mt-1.5 h-12 rounded-2xl"
-                  value={fatherName}
-                  disabled={isPending}
-                  onChange={(event) => setFatherName(event.target.value)}
-                  placeholder="نام پدر"
-                />
               </div>
 
               <div>
@@ -626,10 +623,6 @@ export const SupplierStage2CompletePageView = ({
                   <span className="font-semibold" dir="ltr">
                     {nationalId || "—"}
                   </span>
-                </li>
-                <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">
-                  <span className="text-muted-foreground">نام پدر</span>
-                  <span className="font-semibold">{fatherName || "—"}</span>
                 </li>
                 {referralCode.trim() ? (
                   <li className="flex items-start justify-between gap-3 border-b border-border/60 pb-2.5">

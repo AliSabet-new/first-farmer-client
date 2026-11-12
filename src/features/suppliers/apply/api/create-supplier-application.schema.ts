@@ -89,7 +89,6 @@ export const supplierApplySchema = z
     coverageExport: z.boolean().default(false),
     yearsOfExperience: z.string().optional(),
     nationalId: z.string().trim(),
-    fatherName: z.string().trim().max(80),
     referralCode: z.string().trim().max(40).optional(),
     termsAccepted: z.boolean(),
   })
@@ -120,13 +119,6 @@ export const supplierApplySchema = z
         code: "custom",
         message: "کد ملی معتبر وارد کنید",
         path: ["nationalId"],
-      });
-    }
-    if (data.fatherName.trim().length < 2) {
-      ctx.addIssue({
-        code: "custom",
-        message: "نام پدر را وارد کنید",
-        path: ["fatherName"],
       });
     }
     if (!data.termsAccepted) {
@@ -250,7 +242,7 @@ export const SUPPLIER_APPLY_STEP_FIELDS: Record<
   ],
   contacts: ["instagramUrl", "telegramUrl", "whatsappPhone", "websiteUrl"],
   media: [],
-  identity: ["nationalId", "fatherName", "referralCode"],
+  identity: ["nationalId", "referralCode"],
 };
 
 const isPhoneReady = (phone: string | undefined) => {
@@ -287,10 +279,7 @@ export const isSupplierApplyStepReady = (
     case "media":
       return true;
     case "identity":
-      return (
-        isValidIranianNationalId(values.nationalId.trim()) &&
-        values.fatherName.trim().length >= 2
-      );
+      return isValidIranianNationalId(values.nationalId.trim());
     case "review":
       return Boolean(values.termsAccepted);
     default:

@@ -141,6 +141,8 @@ export type SupplierApplication = {
   applicationCategory?: SupplierApplicationCategory;
   displayName: string;
   description?: string | null;
+  /** OTP-verified account phone (admin detail). */
+  userPhone?: string | null;
   contactPhone: string;
   contactEmail?: string | null;
   websiteUrl?: string | null;

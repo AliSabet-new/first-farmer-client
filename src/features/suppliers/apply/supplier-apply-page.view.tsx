@@ -70,6 +70,7 @@ import {
 import { ProductLocationSheet } from "@/features/products/create/components/product-location-sheet.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import { LogoImagePicker } from "@/features/businesses/components/logo-image-picker.view";
+import { useShahkarCheck } from "@/features/identity/api/use-shahkar-check.api";
 import { nationalIdLiveMessage } from "@/lib/iran-national-id";
 import { navigateReplaceTo } from "@/lib/navigation-history";
 import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
@@ -281,18 +282,19 @@ export const SupplierApplyPageView = ({
       coverageExport: false,
       yearsOfExperience: "",
       nationalId: "",
-      fatherName: "",
       referralCode: "",
       termsAccepted: true,
     },
     mode: "onChange",
   });
 
+  const shahkarCheck = useShahkarCheck();
   const watchedValues = form.watch();
   const hasLogo = Boolean(logoFile || existingLogoUrl);
   const canProceed =
     isSupplierApplyStepReady(currentStep.id, watchedValues, applicationKind) &&
     !videoBusy &&
+    !shahkarCheck.isPending &&
     (currentStep.id !== "media" && currentStep.id !== "review" || hasLogo);
 
   const provinceId = form.watch("provinceId");
@@ -558,7 +560,6 @@ export const SupplierApplyPageView = ({
           ? String(payload?.yearsOfExperience ?? existing.yearsOfExperience)
           : "",
       nationalId: payload?.identity?.nationalId ?? "",
-      fatherName: payload?.identity?.fatherName ?? "",
       referralCode: payload?.identity?.referralCode ?? "",
       termsAccepted: true,
     });
@@ -641,7 +642,17 @@ export const SupplierApplyPageView = ({
 
   const goNext = async () => {
     if (!canProceed) return;
-    await goToNextStep(validateCurrentStep);
+    await goToNextStep(async () => {
+      const fieldsOk = await validateCurrentStep();
+      if (!fieldsOk) return false;
+      if (currentStep.id !== "identity") return true;
+      try {
+        await shahkarCheck.mutateAsync(form.getValues("nationalId").trim());
+        return true;
+      } catch {
+        return false;
+      }
+    });
   };
 
   const goBack = () => {
@@ -683,7 +694,6 @@ export const SupplierApplyPageView = ({
               : [],
         identity: {
           nationalId: values.nationalId.trim(),
-          fatherName: values.fatherName.trim(),
           referralCode: values.referralCode?.trim() || null,
         },
       },
@@ -1315,10 +1325,15 @@ export const SupplierApplyPageView = ({
                 <div>
                   <h2 className="text-[15px] font-bold">احراز هویت</h2>
                   <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
-                    کد ملی و نام پدر همین‌جا، همراه ثبت‌نام، ثبت می‌شود. بعد از
-                    تأیید درخواست، فرم جداگانه‌ای برای احراز لازم نیست. این
-                    اطلاعات فقط برای بررسی تیم اول کشاورز است.
+                    کد ملی باید متعلق به صاحب شماره موبایل حساب شما باشد. با
+                    ادامه، استعلام شاهکار انجام می‌شود و در صورت عدم تطابق
+                    نمی‌توانید این مرحله را رد کنید.
                   </p>
+                  {profile?.phone ? (
+                    <p className="mt-2 text-[12px] text-foreground/80" dir="ltr">
+                      موبایل حساب: {profile.phone}
+                    </p>
+                  ) : null}
                 </div>
                 <FormField
                   control={form.control}
@@ -1336,7 +1351,7 @@ export const SupplierApplyPageView = ({
                             placeholder="۱۰ رقم"
                             className="rounded-xl"
                             value={field.value}
-                            disabled={isPending}
+                            disabled={isPending || shahkarCheck.isPending}
                             onBlur={field.onBlur}
                             onChange={(event) =>
                               field.onChange(
@@ -1357,24 +1372,6 @@ export const SupplierApplyPageView = ({
                       </FormItem>
                     );
                   }}
-                />
-                <FormField
-                  control={form.control}
-                  name="fatherName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>نام پدر</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="مطابق مدرک هویتی"
-                          className="rounded-xl"
-                          disabled={isPending}
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
                 />
                 <FormField
                   control={form.control}
@@ -1537,10 +1534,6 @@ export const SupplierApplyPageView = ({
                   <ReviewRow
                     label="کد ملی"
                     value={form.getValues("nationalId") || "—"}
-                  />
-                  <ReviewRow
-                    label="نام پدر"
-                    value={form.getValues("fatherName") || "—"}
                   />
                   {form.getValues("referralCode")?.trim() ? (
                     <ReviewRow

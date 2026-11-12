@@ -52,22 +52,22 @@ export const adminSidebarConfig: AppSidebarProps = {
           icon: "Package",
         },
         {
-          title: "عضویت محصول",
+          title: "درخواست عضویت محصول",
           url: "/admin/supplier-applications",
           icon: "FileText",
         },
         {
-          title: "عضویت نهاده",
+          title: "درخواست عضویت نهاده",
           url: "/admin/inputs-applications",
           icon: "FileText",
         },
         {
-          title: "عضویت تجهیزات",
+          title: "درخواست عضویت تجهیزات",
           url: "/admin/equipment-applications",
           icon: "FileText",
         },
         {
-          title: "اعتبار تأمین‌کننده",
+          title: "اعتبار قدیمی تأمین‌کننده",
           url: "/admin/supplier-trust-verifications",
           icon: "Shield",
         },
@@ -87,12 +87,12 @@ export const adminSidebarConfig: AppSidebarProps = {
           icon: "ClipboardList",
         },
         {
-          title: "عضویت خدمات",
+          title: "درخواست عضویت خدمات",
           url: "/admin/service-applications",
           icon: "FileText",
         },
         {
-          title: "اعتبار خدمات‌دهنده",
+          title: "اعتبار قدیمی خدمات‌دهنده",
           url: "/admin/service-trust-verifications",
           icon: "Shield",
         },

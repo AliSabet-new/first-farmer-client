@@ -18,9 +18,23 @@ export const landingGet = <U>(path: string) => {
   );
 };
 
-export const withLandingCache = <T>(initialData?: T) => ({
-  staleTime: LANDING_STALE_MS,
-  gcTime: 10 * 60_000,
-  refetchOnWindowFocus: false as const,
-  ...(initialData !== undefined ? { initialData } : {}),
-});
+type LandingCacheBase = {
+  staleTime: number;
+  gcTime: number;
+  refetchOnWindowFocus: false;
+};
+
+export function withLandingCache(): LandingCacheBase;
+export function withLandingCache<T>(initialData: T): LandingCacheBase & {
+  initialData: T;
+};
+export function withLandingCache<T>(initialData?: T): LandingCacheBase & {
+  initialData?: T;
+} {
+  return {
+    staleTime: LANDING_STALE_MS,
+    gcTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
+    ...(initialData !== undefined ? { initialData } : {}),
+  };
+}

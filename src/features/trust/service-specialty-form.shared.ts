@@ -82,16 +82,11 @@ const serviceFieldsFilledScore = (shared: ServiceSharedSpecialtyState) => {
   return Math.min(100, score);
 };
 
-const identityFilledScore = (nationalId?: string, fatherName?: string) => {
+const identityFilledScore = (nationalId?: string, _fatherName?: string) => {
   const id = (nationalId ?? "").trim();
-  const father = (fatherName ?? "").trim();
-  let score = 0;
-  if (id.length > 0 && !nationalIdLiveMessage(id) && id.length === 10)
-    score += 60;
-  else if (id.length > 0) score += 20;
-  if (father.length >= 2) score += 40;
-  else if (father.length > 0) score += 10;
-  return Math.min(100, score);
+  if (id.length > 0 && !nationalIdLiveMessage(id) && id.length === 10) return 100;
+  if (id.length > 0) return 40;
+  return 0;
 };
 
 export type ServiceProfileProgress = {

@@ -16,6 +16,7 @@ import {
   PackagePlus,
   PencilLine,
   Save,
+  ShieldCheck,
   Wrench,
   X,
 } from "lucide-react";
@@ -134,10 +135,9 @@ const readRegistrationIdentity = (payload: Record<string, unknown> | null) => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const row = raw as Record<string, unknown>;
   const nationalId = typeof row.nationalId === "string" ? row.nationalId : "";
-  const fatherName = typeof row.fatherName === "string" ? row.fatherName : "";
   const referralCode = typeof row.referralCode === "string" ? row.referralCode : "";
-  if (!nationalId && !fatherName) return null;
-  return { nationalId, fatherName, referralCode };
+  if (!nationalId) return null;
+  return { nationalId, referralCode };
 };
 
 const labelRoles = (roles: string[]) => roles.map(labelSupplierRole).join("، ");
@@ -258,6 +258,12 @@ export const AdminMembershipApplicationDetailPage = ({
   const [media, setMedia] = useState<MediaEditState | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [correctionSections, setCorrectionSections] = useState<string[]>([]);
+  const [shahkarResult, setShahkarResult] = useState<{
+    matched: boolean;
+    nationalId?: string;
+    mobile?: string;
+    message?: string;
+  } | null>(null);
 
   const detailQuery = useQuery({
     queryKey: ["admin", "supplier-applications", "detail", applicationId, kind],
@@ -273,6 +279,41 @@ export const AdminMembershipApplicationDetailPage = ({
   });
 
   const detail = detailQuery.data ?? null;
+
+  const shahkarMutation = useMutation({
+    mutationFn: async () => {
+      const resource =
+        kind === "SERVICE" ? "service-applications" : "business-applications";
+      const response = await adminApi.post<
+        {
+          matched: boolean;
+          nationalId: string;
+          mobile: string;
+          message?: string;
+        },
+        Record<string, never>
+      >(`${resource}/${applicationId}/shahkar-check`, {});
+      return response.data;
+    },
+    onSuccess: (data) => {
+      if (!data) return;
+      setShahkarResult({
+        matched: Boolean(data.matched),
+        nationalId: data.nationalId,
+        mobile: data.mobile,
+        message: data.message,
+      });
+      toast[data.matched ? "success" : "error"](
+        data.matched
+          ? "کد ملی با موبایل حساب مطابقت دارد"
+          : "کد ملی با موبایل حساب مطابقت ندارد",
+      );
+    },
+    onError: (error: Error) => {
+      setShahkarResult(null);
+      toast.error(error.message || "استعلام شاهکار ناموفق بود");
+    },
+  });
   const { data: provinces = [] } = useProvinces();
   const { data: cities = [] } = useCities(form?.provinceId ?? detail?.provinceId ?? null);
 
@@ -664,16 +705,65 @@ export const AdminMembershipApplicationDetailPage = ({
         <div className="grid gap-4 lg:grid-cols-2">
           <SectionCard title="هویت و تماس" icon={<Building2 className="size-4" />}>
             <InfoRow label="متقاضی" value={detail.displayName} />
-            <InfoRow label="تماس" value={detail.contactPhone || "—"} mono />
+            <InfoRow label="موبایل حساب" value={detail.userPhone || "—"} mono />
+            <InfoRow label="تماس درخواست" value={detail.contactPhone || "—"} mono />
             {registrationIdentity?.nationalId ? (
               <InfoRow label="کد ملی" value={registrationIdentity.nationalId} mono />
-            ) : null}
-            {registrationIdentity?.fatherName ? (
-              <InfoRow label="نام پدر" value={registrationIdentity.fatherName} />
-            ) : null}
+            ) : (
+              <InfoRow label="کد ملی" value="ثبت نشده" />
+            )}
             {registrationIdentity?.referralCode ? (
               <InfoRow label="کد معرف" value={registrationIdentity.referralCode} mono />
             ) : null}
+            <div className="mt-3 space-y-2 rounded-xl border border-border/70 bg-muted/20 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[12px] font-semibold text-foreground">
+                  استعلام شاهکار (کد ملی × موبایل حساب)
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={
+                    shahkarMutation.isPending ||
+                    !registrationIdentity?.nationalId ||
+                    !detail.userPhone
+                  }
+                  onClick={() => shahkarMutation.mutate()}
+                >
+                  {shahkarMutation.isPending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <ShieldCheck className="size-4" />
+                  )}
+                  استعلام
+                </Button>
+              </div>
+              {!registrationIdentity?.nationalId || !detail.userPhone ? (
+                <p className="text-[11px] text-muted-foreground">
+                  برای استعلام، کد ملی درخواست و موبایل حساب لازم است.
+                </p>
+              ) : null}
+              {shahkarResult ? (
+                <div
+                  className={cn(
+                    "rounded-lg px-3 py-2 text-[12px]",
+                    shahkarResult.matched
+                      ? "bg-emerald-50 text-emerald-900"
+                      : "bg-rose-50 text-rose-900",
+                  )}
+                >
+                  <p className="font-semibold">
+                    {shahkarResult.matched ? "مطابقت دارد" : "مطابقت ندارد"}
+                  </p>
+                  {shahkarResult.nationalId && shahkarResult.mobile ? (
+                    <p className="mt-1 opacity-90" dir="ltr">
+                      {shahkarResult.nationalId} · {shahkarResult.mobile}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
             {detail.whatsappPhone ? (
               <InfoRow label="واتساپ" value={detail.whatsappPhone} mono />
             ) : null}
