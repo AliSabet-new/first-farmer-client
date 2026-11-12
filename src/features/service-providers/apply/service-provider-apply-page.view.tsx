@@ -50,6 +50,7 @@ import { ProductMapPicker } from "@/features/products/create/components/product-
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useShahkarCheck } from "@/features/identity/api/use-shahkar-check.api";
+import { ShahkarCheckingOverlay } from "@/features/identity/components/shahkar-checking-overlay.view";
 import { nationalIdLiveMessage } from "@/lib/iran-national-id";
 import { sanitizePhoneInput } from "@/lib/phone";
 import {
@@ -1115,20 +1116,24 @@ export const ServiceProviderApplyPageView = ({
               <Button
                 type="submit"
                 className="h-11 w-full rounded-xl font-bold"
-                disabled={!canProceed}
+                disabled={!canProceed || pending || shahkarCheck.isPending}
               >
-                {pending ? (
+                {pending || shahkarCheck.isPending ? (
                   <Loader2 className="size-4 animate-spin" />
-                ) : !isLastStep ? (
-                  "ادامه"
-                ) : (
-                  "ارسال درخواست"
-                )}
+                ) : null}
+                {shahkarCheck.isPending
+                  ? "در حال استعلام…"
+                  : pending
+                    ? "در حال ارسال…"
+                    : !isLastStep
+                      ? "ادامه"
+                      : "ارسال درخواست"}
               </Button>
             </div>
           </form>
         </Form>
       </div>
+      <ShahkarCheckingOverlay open={shahkarCheck.isPending} />
     </div>
   );
 };

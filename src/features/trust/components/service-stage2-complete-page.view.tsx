@@ -52,6 +52,7 @@ import {
 } from "@/features/service-providers/service-category.registry";
 import { Z_INDEX } from "@/constants";
 import { useShahkarCheck } from "@/features/identity/api/use-shahkar-check.api";
+import { ShahkarCheckingOverlay } from "@/features/identity/components/shahkar-checking-overlay.view";
 import { nationalIdLiveMessage } from "@/lib/iran-national-id";
 import { cn } from "@/lib/utils";
 
@@ -630,7 +631,7 @@ export const ServiceStage2CompletePageView = () => {
               variant="outline"
               className="h-12 flex-1 rounded-2xl"
               onClick={() => void goToPreviousStep()}
-              disabled={isPending}
+              disabled={isPending || shahkarCheck.isPending}
             >
               <ArrowRight className="size-4" />
               قبلی
@@ -638,23 +639,29 @@ export const ServiceStage2CompletePageView = () => {
           ) : null}
           <Button
             type="button"
-            className="h-12 flex-[1.4] rounded-2xl"
+            className="h-12 flex-[1.4] rounded-2xl gap-2"
             onClick={goNext}
-            disabled={!canProceed || isPending}
+            disabled={!canProceed || isPending || shahkarCheck.isPending}
           >
-            {isPending ? (
+            {isPending || shahkarCheck.isPending ? (
               <Loader2 className="size-4 animate-spin" />
-            ) : stepIndex >= STAGE2_STEPS.length - 1 ? (
-              "ارسال برای بررسی"
-            ) : (
-              <>
-                ادامه
-                <ArrowLeft className="size-4" />
-              </>
-            )}
+            ) : null}
+            {shahkarCheck.isPending
+              ? "در حال استعلام…"
+              : isPending
+                ? "در حال ارسال…"
+                : stepIndex >= STAGE2_STEPS.length - 1
+                  ? "ارسال برای بررسی"
+                  : (
+                      <>
+                        ادامه
+                        <ArrowLeft className="size-4" />
+                      </>
+                    )}
           </Button>
         </div>
       </div>
+      <ShahkarCheckingOverlay open={shahkarCheck.isPending} />
     </div>
   );
 };

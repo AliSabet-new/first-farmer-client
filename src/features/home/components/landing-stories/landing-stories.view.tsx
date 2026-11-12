@@ -38,7 +38,7 @@ export const LandingStories = ({
 
   useEffect(() => {
     const row = rowRef.current;
-    if (!row || !hasVideoStories) return;
+    if (!row) return;
     const onWheel = (event: WheelEvent) => {
       if (row.scrollWidth <= row.clientWidth + 1) return;
       if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
@@ -48,7 +48,7 @@ export const LandingStories = ({
     };
     row.addEventListener("wheel", onWheel, { passive: false });
     return () => row.removeEventListener("wheel", onWheel);
-  }, [hasVideoStories]);
+  }, [hasVideoStories, showShimmer]);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== "mouse" || event.button !== 0) return;
@@ -96,26 +96,18 @@ export const LandingStories = ({
           event.stopPropagation();
           dragged.current = false;
         }}
-        className={cn(
-          "flex w-full items-start gap-2 py-1 ps-1 pe-3",
-          hasVideoStories &&
-            "cursor-grab overflow-x-auto overscroll-x-contain active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        )}
+        className="flex w-full cursor-grab items-start gap-2 overflow-x-auto overscroll-x-contain py-1 ps-1 pe-3 active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <div className="flex shrink-0 items-start gap-2">
-          {storyItems.map((item) => (
-            <StoryItem key={item.id} item={item} />
-          ))}
-        </div>
-        {showShimmer ? (
-          <LandingStoriesTextShimmer />
-        ) : videoStories.length > 0 ? (
+        {storyItems.map((item) => (
+          <StoryItem key={item.id} item={item} />
+        ))}
+        {showShimmer ? <LandingStoriesTextShimmer /> : null}
+        {!showShimmer && hasVideoStories ? (
           <LandingVideoStories items={videoStories} />
-        ) : (
-          <div className="flex flex-1 items-center justify-center self-stretch px-2">
-            <StorySpecialsLink />
-          </div>
-        )}
+        ) : null}
+        <div className="flex shrink-0 self-center px-1.5">
+          <StorySpecialsLink />
+        </div>
       </div>
     </div>
   );

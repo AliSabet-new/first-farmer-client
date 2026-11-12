@@ -286,41 +286,39 @@ export const LandingVideoStories = ({ items }: LandingVideoStoriesProps) => {
 
   return (
     <>
-      <div className="ms-1.5 flex shrink-0 items-start gap-2">
-        {items.map((item, index) => {
-          const thumb = clipPoster(item.clips[0]) ?? storyMediaUrl(item.coverUrl);
-          const watched = seen.has(item.id);
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => openStory(index)}
-              className="group flex w-18 shrink-0 flex-col items-center gap-1.5"
-            >
-              <span className="relative pt-3.5">
-                <span
-                  className={cn(
-                    "block size-18 rounded-full p-[3px] transition duration-200 group-active:scale-[0.97]",
-                    watched
-                      ? "bg-zinc-300"
-                      : "bg-[conic-gradient(from_200deg,#6ee7b7,#10b981_38%,#fbbf24_68%,#34d399)]",
-                  )}
-                >
-                  <StoryCover src={thumb} title={item.title} eager={index < 3} />
-                </span>
-                <span className="pointer-events-none absolute top-2.5 -right-6 z-10 flex w-8 -translate-x-1/2 justify-center">
-                  <span className="flex size-7 items-center justify-center rounded-full border-2 border-white bg-white text-emerald-600 shadow-[0_1px_4px_rgba(16,185,129,0.35)]">
-                    <Play className="ms-px size-3 fill-emerald-600" aria-hidden />
-                  </span>
+      {items.map((item, index) => {
+        const thumb = clipPoster(item.clips[0]) ?? storyMediaUrl(item.coverUrl);
+        const watched = seen.has(item.id);
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => openStory(index)}
+            className="group flex w-18 shrink-0 flex-col items-center gap-1.5"
+          >
+            <span className="relative pt-3.5">
+              <span
+                className={cn(
+                  "block size-18 rounded-full p-[3px] transition duration-200 group-active:scale-[0.97]",
+                  watched
+                    ? "bg-zinc-300"
+                    : "bg-[conic-gradient(from_200deg,#6ee7b7,#10b981_38%,#fbbf24_68%,#34d399)]",
+                )}
+              >
+                <StoryCover src={thumb} title={item.title} eager={index < 3} />
+              </span>
+              <span className="pointer-events-none absolute top-2.5 -right-6 z-10 flex w-8 -translate-x-1/2 justify-center">
+                <span className="flex size-7 items-center justify-center rounded-full border-2 border-white bg-white text-emerald-600 shadow-[0_1px_4px_rgba(16,185,129,0.35)]">
+                  <Play className="ms-px size-3 fill-emerald-600" aria-hidden />
                 </span>
               </span>
-              <span className="line-clamp-1 w-full text-center text-[11px] font-bold leading-tight text-foreground">
-                {item.title}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+            </span>
+            <span className="line-clamp-1 w-full text-center text-[11px] font-bold leading-tight text-foreground">
+              {item.title}
+            </span>
+          </button>
+        );
+      })}
 
       {mounted && active && clip && openIndex != null
         ? createPortal(

@@ -71,6 +71,7 @@ import { ProductLocationSheet } from "@/features/products/create/components/prod
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import { LogoImagePicker } from "@/features/businesses/components/logo-image-picker.view";
 import { useShahkarCheck } from "@/features/identity/api/use-shahkar-check.api";
+import { ShahkarCheckingOverlay } from "@/features/identity/components/shahkar-checking-overlay.view";
 import { nationalIdLiveMessage } from "@/lib/iran-national-id";
 import { navigateReplaceTo } from "@/lib/navigation-history";
 import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
@@ -1591,11 +1592,16 @@ export const SupplierApplyPageView = ({
                       !canProceed &&
                         "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground disabled:opacity-100",
                     )}
-                    disabled={!canProceed}
+                    disabled={!canProceed || shahkarCheck.isPending}
                     onClick={() => void goNext()}
                   >
-                    ادامه
-                    <ArrowLeft className="size-4" />
+                    {shahkarCheck.isPending ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : null}
+                    {shahkarCheck.isPending ? "در حال استعلام…" : "ادامه"}
+                    {shahkarCheck.isPending ? null : (
+                      <ArrowLeft className="size-4" />
+                    )}
                   </Button>
                 ) : (
                   <Button
@@ -1637,6 +1643,7 @@ export const SupplierApplyPageView = ({
           form.setValue("cityId", id ?? 0, { shouldValidate: true })
         }
       />
+      <ShahkarCheckingOverlay open={shahkarCheck.isPending} />
     </div>
   );
 };

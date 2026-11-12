@@ -46,21 +46,26 @@ export const LandingPulse = ({
   );
 };
 
-/** Matches StorySpecialsLink copy block while video stories resolve. */
+/** Placeholder rings while video stories resolve (specials text stays visible). */
 export const LandingStoriesTextShimmer = () => (
-  <div
-    className="flex flex-1 items-center justify-center self-stretch px-2"
-    aria-hidden
-  >
-    <div className="flex flex-col items-center gap-1.5">
-      <LandingPulse className="h-3 w-36" rounded="full" delayMs={0} />
-      <LandingPulse className="h-3.5 w-28" rounded="full" delayMs={80} />
-    </div>
-  </div>
+  <>
+    {Array.from({ length: 3 }).map((_, index) => (
+      <div
+        key={index}
+        className="flex w-18 shrink-0 flex-col items-center gap-1.5"
+        aria-hidden
+      >
+        <div className="pt-3.5">
+          <LandingPulse className="size-18" rounded="full" delayMs={index * 70} />
+        </div>
+        <LandingPulse className="h-2.5 w-12" rounded="full" delayMs={index * 70 + 40} />
+      </div>
+    ))}
+  </>
 );
 
 export const LandingStoriesShimmer = () => (
-  <div className="flex w-full items-start gap-2 py-1 ps-1 pe-3" aria-hidden>
+  <div className="flex w-full items-start gap-2 overflow-x-auto py-1 ps-1 pe-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-hidden>
     <LandingStoriesTextShimmer />
   </div>
 );
