@@ -16,6 +16,7 @@ import {
   ENTITY_STATUS_OPTIONS,
 } from "@/features/admin/components/admin-form-fields.view";
 import type { AdminUserMutationInput, AdminUserRecord } from "@/features/admin/user/api/use-admin-users.api";
+import { ADMIN_PANEL_ROLES } from "@/features/admin/config/admin-permissions";
 import { ROLE_LABELS, getPersianStatusLabel } from "@/features/admin/utils/admin-labels.utils";
 import { profileDisplayName, profileInitials, resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
@@ -25,6 +26,7 @@ import { formatJalaliLabel } from "@/lib/persian-date.utils";
 
 const toBanExpiryDate = (value?: string | null) => (value ? value.slice(0, 10) : "");
 
+const PANEL_ROLE_SET = new Set<string>(ADMIN_PANEL_ROLES);
 const ROLE_OPTIONS = Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label }));
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
@@ -118,10 +120,16 @@ export const AdminUserForm = ({ user, isPending, submitLabel, onSave }: Props) =
       // Keep silent here; user can retry image selection.
     }
   };
+  const isSuperAdmin = actor?.role === "SUPER_ADMIN";
+  const roleOptions = isSuperAdmin
+    ? ROLE_OPTIONS
+    : ROLE_OPTIONS.filter((option) => !PANEL_ROLE_SET.has(option.value));
+
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     setBanError(null);
-    if ((role === "ADMIN" || role === "SUPER_ADMIN") && actor?.role !== "SUPER_ADMIN") return;
+    // Only SUPER_ADMIN may grant admin-panel roles.
+    if (PANEL_ROLE_SET.has(role) && !isSuperAdmin) return;
 
     if (isBanned && banReason.trim().length < 3) {
       setBanError("برای مسدود کردن کاربر، وارد کردن دلیل (حداقل ۳ کاراکتر) الزامی است.");
@@ -212,7 +220,13 @@ export const AdminUserForm = ({ user, isPending, submitLabel, onSave }: Props) =
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <AdminSelectField label="نقش" value={role} onChange={(v) => setRole(v ?? "CUSTOMER")} options={ROLE_OPTIONS} />
+        <AdminSelectField
+          label="نقش"
+          value={role}
+          onChange={(v) => setRole(v ?? "CUSTOMER")}
+          options={roleOptions}
+          disabled={!isSuperAdmin && PANEL_ROLE_SET.has(role)}
+        />
         <AdminSelectField
           label="وضعیت حساب"
           value={status}

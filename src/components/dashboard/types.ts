@@ -35,6 +35,8 @@ export interface MenuItem {
   title: string;
   url: string;
   icon: IconName;
+  /** Admin permission key — omit for always-visible items (e.g. home). */
+  permission?: string;
 }
 
 export interface MenuGroup {

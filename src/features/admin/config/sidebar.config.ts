@@ -1,4 +1,15 @@
-import type { AppSidebarProps } from "@/components/dashboard/types";
+import type { AppSidebarProps, IconName, MenuItem } from "@/components/dashboard/types";
+import type { AdminPermission } from "@/features/admin/config/admin-permissions";
+import { roleHasPermission } from "@/features/admin/config/admin-permissions";
+
+type AdminMenuItem = MenuItem & { permission?: AdminPermission };
+
+const item = (
+  title: string,
+  url: string,
+  icon: IconName,
+  permission?: AdminPermission,
+): AdminMenuItem => ({ title, url, icon, permission });
 
 export const adminSidebarConfig: AppSidebarProps = {
   header: {
@@ -12,158 +23,134 @@ export const adminSidebarConfig: AppSidebarProps = {
     {
       label: "اصلی",
       items: [
-        { title: "داشبورد", url: "/admin", icon: "LayoutDashboard" },
-        { title: "گزارش کاربران و ثبت‌ها", url: "/admin/crm", icon: "BarChart3" },
-        { title: "کاربران", url: "/admin/users", icon: "Users" },
-        { title: "شماره‌های ممنوع", url: "/admin/blocked-phones", icon: "Ban" },
+        item("داشبورد", "/admin", "LayoutDashboard", "dashboard"),
+        item("گزارش کاربران و ثبت‌ها", "/admin/crm", "BarChart3", "crm"),
+        item("کاربران", "/admin/users", "Users", "users"),
+        item("شماره‌های ممنوع", "/admin/blocked-phones", "Ban", "blocked-phones"),
       ],
     },
     {
       label: "بازار عمده",
       items: [
-        {
-          title: "پیش‌درخواست محصول",
-          url: "/admin/marketplace-requests",
-          icon: "ShoppingBag",
-        },
-        {
-          title: "پیش‌درخواست نهاده",
-          url: "/admin/inputs-marketplace-requests",
-          icon: "ShoppingBag",
-        },
-        {
-          title: "پیش‌درخواست تجهیزات",
-          url: "/admin/equipment-marketplace-requests",
-          icon: "ShoppingBag",
-        },
+        item("پیش‌درخواست محصول", "/admin/marketplace-requests", "ShoppingBag", "product-supply"),
+        item("پیش‌درخواست نهاده", "/admin/inputs-marketplace-requests", "ShoppingBag", "inputs-supply"),
+        item(
+          "پیش‌درخواست تجهیزات",
+          "/admin/equipment-marketplace-requests",
+          "ShoppingBag",
+          "equipment-supply",
+        ),
       ],
     },
     {
       label: "تأمین‌کنندگان",
       items: [
-        {
-          title: "پروفایل تأمین‌کنندگان",
-          url: "/admin/businesses",
-          icon: "Store",
-        },
-        {
-          title: "تأیید کاتالوگ",
-          url: "/admin/supplier-listings",
-          icon: "Package",
-        },
-        {
-          title: "درخواست عضویت محصول",
-          url: "/admin/supplier-applications",
-          icon: "FileText",
-        },
-        {
-          title: "درخواست عضویت نهاده",
-          url: "/admin/inputs-applications",
-          icon: "FileText",
-        },
-        {
-          title: "درخواست عضویت تجهیزات",
-          url: "/admin/equipment-applications",
-          icon: "FileText",
-        },
-        {
-          title: "اعتبار قدیمی تأمین‌کننده",
-          url: "/admin/supplier-trust-verifications",
-          icon: "Shield",
-        },
+        item("پروفایل تأمین‌کنندگان", "/admin/businesses", "Store", "businesses"),
+        item("تأیید کاتالوگ", "/admin/supplier-listings", "Package", "product-supply"),
+        item("درخواست عضویت محصول", "/admin/supplier-applications", "FileText", "business-applications"),
+        item("درخواست عضویت نهاده", "/admin/inputs-applications", "FileText", "business-applications"),
+        item(
+          "درخواست عضویت تجهیزات",
+          "/admin/equipment-applications",
+          "FileText",
+          "business-applications",
+        ),
+        item(
+          "اعتبار قدیمی تأمین‌کننده",
+          "/admin/supplier-trust-verifications",
+          "Shield",
+          "supplier-trust-verifications",
+        ),
       ],
     },
     {
       label: "خدمات‌دهندگان",
       items: [
-        {
-          title: "پروفایل خدمات‌دهندگان",
-          url: "/admin/service-profiles",
-          icon: "Wrench",
-        },
-        {
-          title: "درخواست‌های خدمات",
-          url: "/admin/service-requests",
-          icon: "ClipboardList",
-        },
-        {
-          title: "درخواست عضویت خدمات",
-          url: "/admin/service-applications",
-          icon: "FileText",
-        },
-        {
-          title: "اعتبار قدیمی خدمات‌دهنده",
-          url: "/admin/service-trust-verifications",
-          icon: "Shield",
-        },
+        item("پروفایل خدمات‌دهندگان", "/admin/service-profiles", "Wrench", "service-profiles"),
+        item("درخواست‌های خدمات", "/admin/service-requests", "ClipboardList", "service-providers"),
+        item("درخواست عضویت خدمات", "/admin/service-applications", "FileText", "service-applications"),
+        item(
+          "اعتبار قدیمی خدمات‌دهنده",
+          "/admin/service-trust-verifications",
+          "Shield",
+          "service-trust-verifications",
+        ),
       ],
     },
     {
       label: "محتوا",
       items: [
-        { title: "آگهی‌ها", url: "/admin/classified-listings", icon: "FileText" },
-        { title: "محصولات", url: "/admin/owner-products", icon: "Package" },
-        { title: "ارسال پیامک", url: "/admin/sms-broadcast", icon: "MessageSquareQuote" },
-        { title: "اعلان مرورگر", url: "/admin/web-push", icon: "Bell" },
-        { title: "ویدیوها", url: "/admin/videos", icon: "Video" },
-        { title: "مقالات", url: "/admin/articles", icon: "Newspaper" },
-        { title: "گروه‌های پادکست", url: "/admin/podcast-groups", icon: "Headphones" },
-        { title: "رویدادها", url: "/admin/events", icon: "Calendar" },
-        { title: "برچسب‌ها", url: "/admin/tags", icon: "Hash" },
-        { title: "دسته‌بندی‌ها", url: "/admin/categories", icon: "Tag" },
+        item("آگهی‌ها", "/admin/classified-listings", "FileText", "classified-listings"),
+        item("محصولات", "/admin/owner-products", "Package", "owner-products"),
+        item("ارسال پیامک", "/admin/sms-broadcast", "MessageSquareQuote", "sms-broadcast"),
+        item("اعلان مرورگر", "/admin/web-push", "Bell", "web-push"),
+        item("ویدیوها", "/admin/videos", "Video", "videos"),
+        item("مقالات", "/admin/articles", "Newspaper", "articles"),
+        item("گروه‌های پادکست", "/admin/podcast-groups", "Headphones", "podcast-groups"),
+        item("رویدادها", "/admin/events", "Calendar", "events"),
+        item("برچسب‌ها", "/admin/tags", "Hash", "tags"),
+        item("دسته‌بندی‌ها", "/admin/categories", "Tag", "categories"),
       ],
     },
     {
       label: "پشتیبانی و رشد",
       items: [
-        { title: "تبلیغات و ارتقاء", url: "/admin/promotions", icon: "Megaphone" },
-        { title: "سوابق ارتقاء", url: "/admin/promotions/records", icon: "History" },
-        {
-          title: "برچسب فروش ویژه",
-          url: "/admin/promotion-style-badges",
-          icon: "Tag",
-        },
-        { title: "اعلان‌ها", url: "/admin/notifications", icon: "Bell" },
-        { title: "گزارش‌ها", url: "/admin/reports", icon: "Flag" },
-        { title: "نظرات", url: "/admin/reviews", icon: "MessageSquareQuote" },
-        { title: "تیکت‌ها", url: "/admin/tickets", icon: "Ticket" },
+        item("تبلیغات و ارتقاء", "/admin/promotions", "Megaphone", "promotions"),
+        item("سوابق ارتقاء", "/admin/promotions/records", "History", "promotions"),
+        item("برچسب فروش ویژه", "/admin/promotion-style-badges", "Tag", "promotion-style-badges"),
+        item("اعلان‌ها", "/admin/notifications", "Bell", "notifications"),
+        item("گزارش‌ها", "/admin/reports", "Flag", "reports"),
+        item("نظرات", "/admin/reviews", "MessageSquareQuote", "reviews"),
+        item("تیکت‌ها", "/admin/tickets", "Ticket", "tickets"),
       ],
     },
     {
       label: "مالی و حسابداری",
       items: [
-        { title: "داشبورد مالی", url: "/admin/billing", icon: "Wallet" },
-        { title: "پرداخت‌های درگاه", url: "/admin/billing/payments", icon: "Receipt" },
-        { title: "دفتر کل کیف پول", url: "/admin/billing/transactions", icon: "Wallet" },
-        { title: "وجوه بلوکه", url: "/admin/billing/holds", icon: "Lock" },
-        { title: "صورتحساب‌ها", url: "/admin/billing/invoices", icon: "Receipt" },
+        item("داشبورد مالی", "/admin/billing", "Wallet", "billing"),
+        item("پرداخت‌های درگاه", "/admin/billing/payments", "Receipt", "billing"),
+        item("دفتر کل کیف پول", "/admin/billing/transactions", "Wallet", "billing"),
+        item("وجوه بلوکه", "/admin/billing/holds", "Lock", "billing"),
+        item("صورتحساب‌ها", "/admin/billing/invoices", "Receipt", "billing"),
       ],
     },
     {
       label: "تنظیمات",
       items: [
-        {
-          title: "تنظیمات پلتفرم",
-          url: "/admin/platform-settings",
-          icon: "Settings",
-        },
-        {
-          title: "پیشنهادهای جستجو",
-          url: "/admin/platform-settings/search-suggestions",
-          icon: "Search",
-        },
-        {
-          title: "تعرفه تبلیغات",
-          url: "/admin/platform-settings/promotion-fees",
-          icon: "Megaphone",
-        },
-        {
-          title: "قیمت بازار",
-          url: "/admin/market-prices",
-          icon: "DollarSign",
-        },
+        item("تنظیمات پلتفرم", "/admin/platform-settings", "Settings", "platform-settings"),
+        item(
+          "پیشنهادهای جستجو",
+          "/admin/platform-settings/search-suggestions",
+          "Search",
+          "platform-settings",
+        ),
+        item(
+          "تعرفه تبلیغات",
+          "/admin/platform-settings/promotion-fees",
+          "Megaphone",
+          "platform-settings",
+        ),
+        item("قیمت بازار", "/admin/market-prices", "DollarSign", "market-prices"),
       ],
     },
   ],
   menuItems: [],
+};
+
+export const filterAdminSidebarForRole = (
+  config: AppSidebarProps,
+  role?: string | null,
+): AppSidebarProps => {
+  const groups = (config.menuGroups ?? [])
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((entry) => {
+        const permission = (entry as AdminMenuItem).permission;
+        if (!permission) return true;
+        return roleHasPermission(role, permission);
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
+
+  return { ...config, menuGroups: groups };
 };

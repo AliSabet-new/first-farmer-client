@@ -1,6 +1,9 @@
 export const ROLE_LABELS: Record<string, string> = {
   SUPER_ADMIN: "مدیر ارشد",
   ADMIN: "مدیر",
+  ADMIN_BLOG: "مدیر وبلاگ",
+  ADMIN_LISTINGS: "مدیر آگهی و محصول",
+  ADMIN_SUPPLY: "مدیر تأمین و خدمات",
   SELLER: "فروشنده",
   CUSTOMER: "کاربر",
   VERIFIED_CUSTOMER: "کاربر تأییدشده",

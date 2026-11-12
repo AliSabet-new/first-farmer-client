@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { DashboardLayout } from "@/components/dashboard";
-import { AdminGuard, adminSidebarConfig } from "@/features/admin";
+import { AdminGuard, AdminShell } from "@/features/admin";
 import { noIndexMetadata } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = {
@@ -13,10 +12,9 @@ export const metadata: Metadata = {
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <AdminGuard>
-      <DashboardLayout sidebarConfig={adminSidebarConfig}>
+      <AdminShell>
         <Suspense fallback={null}>{children}</Suspense>
-      </DashboardLayout>
+      </AdminShell>
     </AdminGuard>
   );
 }
-

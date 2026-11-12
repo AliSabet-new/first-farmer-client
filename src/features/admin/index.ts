@@ -1,5 +1,6 @@
 export { adminSidebarConfig } from "@/features/admin/config/sidebar.config";
 export { AdminGuard } from "@/features/admin/components/admin-guard";
+export { AdminShell } from "@/features/admin/components/admin-shell.view";
 export { AdminDashboard } from "@/features/admin/components/admin-dashboard.view";
 export {
   AdminClassifiedListingsPage,

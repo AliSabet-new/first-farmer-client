@@ -1,4 +1,5 @@
 import { STORAGE_URL } from "@/constants";
+import { isAdminPanelRole } from "@/features/admin/config/admin-permissions";
 
 export type ProfileNameFields = {
   firstName?: string | null;
@@ -89,5 +90,5 @@ export const formatProfilePhone = (phone?: string | null): string => {
   return phone.replace(/(\d{4})(\d{3})(\d{4})/, "$1 $2 $3");
 };
 
-export const isAdminRole = (role?: string | null) =>
-  role === "ADMIN" || role === "SUPER_ADMIN";
+/** Any role that may open `/admin` (full + scoped staff). */
+export const isAdminRole = (role?: string | null) => isAdminPanelRole(role);
