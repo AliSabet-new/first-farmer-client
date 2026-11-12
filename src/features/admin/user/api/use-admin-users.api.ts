@@ -6,6 +6,12 @@ import type { ApiResponse, PaginatedPayload, PaginatedResponse } from "@/feature
 
 const BASE = "/admin/users";
 
+export type AdminUserPermissionGrant = {
+  id: number;
+  slug: string;
+  departmentId: number;
+};
+
 export type AdminUserRecord = {
   id: number;
   firstName?: string | null;
@@ -23,9 +29,25 @@ export type AdminUserRecord = {
   bannedAt?: string | null;
   responseStatus?: string;
   smsNotificationsEnabled?: boolean;
+  permissions?: AdminUserPermissionGrant[];
   createdAt?: string;
   updatedAt?: string;
   wallet?: { id: number; balance: number; isLocked: boolean } | null;
+};
+
+export type AdminPermissionCatalogItem = {
+  id: number;
+  slug: string;
+  labelFa: string;
+  sortOrder: number;
+};
+
+export type AdminPermissionCatalogDepartment = {
+  id: number;
+  slug: string;
+  labelFa: string;
+  sortOrder: number;
+  permissions: AdminPermissionCatalogItem[];
 };
 
 export type AdminUserMutationInput = {
@@ -42,6 +64,7 @@ export type AdminUserMutationInput = {
   banExpiry?: string | null;
   responseStatus?: string;
   smsNotificationsEnabled?: boolean;
+  permissionIds?: number[];
   avatarFile?: File | null;
   clearAvatar?: boolean;
 };
@@ -69,12 +92,28 @@ const toFormData = (body: AdminUserMutationInput & { phone?: string }) => {
   const form = new FormData();
   Object.entries(body).forEach(([key, value]) => {
     if (value == null || key === "avatarFile") return;
+    if (key === "permissionIds" && Array.isArray(value)) {
+      form.append("permissionIds", JSON.stringify(value));
+      return;
+    }
     if (typeof value === "boolean") form.append(key, value ? "true" : "false");
     else form.append(key, String(value));
   });
   if (body.avatarFile) form.append("avatar", body.avatarFile);
   return form;
 };
+
+export const useAdminPermissionCatalog = (enabled = true) =>
+  useQuery({
+    queryKey: ["admin", "permission-catalog"],
+    enabled,
+    queryFn: async () => {
+      const response = await api.get<ApiResponse<AdminPermissionCatalogDepartment[]>>(
+        "/admin/permission-catalog",
+      );
+      return response.data ?? [];
+    },
+  });
 
 export const useCreateAdminUser = () => {
   const queryClient = useQueryClient();

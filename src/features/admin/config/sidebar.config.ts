@@ -1,6 +1,6 @@
 import type { AppSidebarProps, IconName, MenuItem } from "@/components/dashboard/types";
 import type { AdminPermission } from "@/features/admin/config/admin-permissions";
-import { roleHasPermission } from "@/features/admin/config/admin-permissions";
+import { userHasPermission } from "@/features/admin/config/admin-permissions";
 
 type AdminMenuItem = MenuItem & { permission?: AdminPermission };
 
@@ -140,6 +140,7 @@ export const adminSidebarConfig: AppSidebarProps = {
 export const filterAdminSidebarForRole = (
   config: AppSidebarProps,
   role?: string | null,
+  grantSlugs?: readonly string[] | null,
 ): AppSidebarProps => {
   const groups = (config.menuGroups ?? [])
     .map((group) => ({
@@ -147,7 +148,7 @@ export const filterAdminSidebarForRole = (
       items: group.items.filter((entry) => {
         const permission = (entry as AdminMenuItem).permission;
         if (!permission) return true;
-        return roleHasPermission(role, permission);
+        return userHasPermission(role, grantSlugs, permission);
       }),
     }))
     .filter((group) => group.items.length > 0);

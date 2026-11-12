@@ -40,6 +40,8 @@ export type UserProfile = {
   isVerified: boolean;
   responseStatus: "AVAILABLE" | "BUSY";
   smsNotificationsEnabled: boolean;
+  /** Resolved admin permission slugs (empty for non-panel roles). */
+  permissions?: string[];
   createdAt: string;
   updatedAt: string;
   wallet: ProfileWallet;

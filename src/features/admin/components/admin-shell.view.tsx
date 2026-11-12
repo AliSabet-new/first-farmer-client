@@ -19,17 +19,18 @@ export const AdminShell = ({ children }: { children: React.ReactNode }) => {
   const router = useRouter();
   const { data: profile } = useProfile();
   const role = profile?.role;
+  const permissions = profile?.permissions;
 
   const sidebarConfig = useMemo(
-    () => filterAdminSidebarForRole(adminSidebarConfig, role),
-    [role],
+    () => filterAdminSidebarForRole(adminSidebarConfig, role, permissions),
+    [role, permissions],
   );
 
   useEffect(() => {
     if (!role) return;
-    if (canAccessAdminPath(pathname, role)) return;
-    router.replace(firstAllowedAdminPath(role));
-  }, [pathname, role, router]);
+    if (canAccessAdminPath(pathname, role, permissions)) return;
+    router.replace(firstAllowedAdminPath(role, permissions));
+  }, [pathname, role, permissions, router]);
 
   return <DashboardLayout sidebarConfig={sidebarConfig}>{children}</DashboardLayout>;
 };

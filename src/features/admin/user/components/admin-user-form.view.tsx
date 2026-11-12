@@ -7,6 +7,7 @@ import type { Area } from "react-easy-crop";
 import { AvatarCropModal } from "@/components/avatar-crop-modal";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -15,7 +16,11 @@ import {
   AdminSelectField,
   ENTITY_STATUS_OPTIONS,
 } from "@/features/admin/components/admin-form-fields.view";
-import type { AdminUserMutationInput, AdminUserRecord } from "@/features/admin/user/api/use-admin-users.api";
+import {
+  useAdminPermissionCatalog,
+  type AdminUserMutationInput,
+  type AdminUserRecord,
+} from "@/features/admin/user/api/use-admin-users.api";
 import { ADMIN_PANEL_ROLES } from "@/features/admin/config/admin-permissions";
 import { ROLE_LABELS, getPersianStatusLabel } from "@/features/admin/utils/admin-labels.utils";
 import { profileDisplayName, profileInitials, resolveStorageUrl } from "@/features/profile/profile.utils";
@@ -57,7 +62,12 @@ export const AdminUserForm = ({ user, isPending, submitLabel, onSave }: Props) =
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
   const [cropImageName, setCropImageName] = useState("avatar.jpg");
   const [clearAvatar, setClearAvatar] = useState(false);
+  const [permissionIds, setPermissionIds] = useState<number[]>(
+    () => user?.permissions?.map((grant) => grant.id) ?? [],
+  );
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const isSuperAdmin = actor?.role === "SUPER_ADMIN";
+  const { data: catalog = [] } = useAdminPermissionCatalog(isSuperAdmin);
 
   useEffect(() => {
     setFirstName(user?.firstName ?? "");
@@ -77,6 +87,7 @@ export const AdminUserForm = ({ user, isPending, submitLabel, onSave }: Props) =
     setCropImageSrc(null);
     setCropImageName("avatar.jpg");
     setClearAvatar(false);
+    setPermissionIds(user?.permissions?.map((grant) => grant.id) ?? []);
   }, [user]);
 
   useEffect(() => {
@@ -120,10 +131,16 @@ export const AdminUserForm = ({ user, isPending, submitLabel, onSave }: Props) =
       // Keep silent here; user can retry image selection.
     }
   };
-  const isSuperAdmin = actor?.role === "SUPER_ADMIN";
   const roleOptions = isSuperAdmin
     ? ROLE_OPTIONS
     : ROLE_OPTIONS.filter((option) => !PANEL_ROLE_SET.has(option.value));
+
+  const togglePermission = (id: number, checked: boolean) => {
+    setPermissionIds((current) => {
+      if (checked) return current.includes(id) ? current : [...current, id];
+      return current.filter((value) => value !== id);
+    });
+  };
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -148,6 +165,7 @@ export const AdminUserForm = ({ user, isPending, submitLabel, onSave }: Props) =
       isBanned,
       banReason: isBanned ? banReason.trim() : null,
       banExpiry: isBanned && banExpiry ? banExpiry : null,
+      permissionIds: role === "STAFF" ? permissionIds : [],
       avatarFile,
       clearAvatar,
     });
@@ -239,6 +257,43 @@ export const AdminUserForm = ({ user, isPending, submitLabel, onSave }: Props) =
         {isBanned ? " · مسدود" : ""}
       </p>
 
+      {isSuperAdmin && role === "STAFF" ? (
+        <div className="space-y-4 rounded-xl border p-4">
+          <div>
+            <p className="text-sm font-medium">دسترسی دپارتمان‌ها</p>
+            <p className="text-xs text-muted-foreground">
+              می‌توانید همزمان از چند دپارتمان دسترسی بدهید.
+            </p>
+          </div>
+          {catalog.length === 0 ? (
+            <p className="text-xs text-muted-foreground">در حال بارگذاری فهرست دسترسی‌ها…</p>
+          ) : (
+            catalog.map((department) => (
+              <div key={department.id} className="space-y-2 border-t pt-3 first:border-t-0 first:pt-0">
+                <p className="text-sm font-medium">{department.labelFa}</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {department.permissions.map((permission) => {
+                    const checked = permissionIds.includes(permission.id);
+                    return (
+                      <label
+                        key={permission.id}
+                        className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
+                      >
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={(value) => togglePermission(permission.id, value === true)}
+                        />
+                        <span>{permission.labelFa}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      ) : null}
+
       <div className="flex items-center justify-between rounded-xl border p-4">
         <div>
           <p className="text-sm font-medium">تأیید هویت</p>
@@ -310,6 +365,16 @@ export const AdminUserDetailInfo = ({ user }: { user: AdminUserRecord }) => (
       <dt className="text-xs text-muted-foreground">نقش</dt>
       <dd className="mt-1 text-sm font-medium">{ROLE_LABELS[user.role] ?? user.role}</dd>
     </div>
+    {user.role === "STAFF" ? (
+      <div className="rounded-lg border bg-muted/20 px-3 py-2 sm:col-span-2">
+        <dt className="text-xs text-muted-foreground">دسترسی‌ها</dt>
+        <dd className="mt-1 text-sm font-medium">
+          {(user.permissions?.length ?? 0) > 0
+            ? user.permissions!.map((grant) => grant.slug).join(" · ")
+            : "بدون دسترسی ماژول"}
+        </dd>
+      </div>
+    ) : null}
     <div className="rounded-lg border bg-muted/20 px-3 py-2">
       <dt className="text-xs text-muted-foreground">وضعیت</dt>
       <dd className="mt-1 text-sm font-medium">{getPersianStatusLabel(user.status)}</dd>

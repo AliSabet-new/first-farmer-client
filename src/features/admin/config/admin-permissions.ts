@@ -1,13 +1,12 @@
 /**
  * Mirror of server admin-permissions — keep in sync with
  * server/src/modules/admin/admin-permissions.ts
+ * STAFF grants come from profile.permissions (DB), not ROLE_PERMISSIONS.
  */
 
 export const FULL_ADMIN_ROLES = ["SUPER_ADMIN", "ADMIN"] as const;
 
-export const SCOPED_ADMIN_ROLES = ["ADMIN_BLOG", "ADMIN_LISTINGS", "ADMIN_SUPPLY"] as const;
-
-export const ADMIN_PANEL_ROLES = [...FULL_ADMIN_ROLES, ...SCOPED_ADMIN_ROLES] as const;
+export const ADMIN_PANEL_ROLES = ["SUPER_ADMIN", "ADMIN", "STAFF"] as const;
 
 export type AdminPanelRole = (typeof ADMIN_PANEL_ROLES)[number];
 
@@ -82,36 +81,28 @@ const ALL_PERMISSIONS: readonly AdminPermission[] = [
   "service-trust-verifications",
 ] as const;
 
-/** Full admin ops except user/role management — reserved for SUPER_ADMIN. */
 const ADMIN_PERMISSIONS: readonly AdminPermission[] = ALL_PERMISSIONS.filter(
   (permission) => permission !== "users",
 );
 
-export const ROLE_PERMISSIONS: Record<AdminPanelRole, readonly AdminPermission[]> = {
-  SUPER_ADMIN: ALL_PERMISSIONS,
-  ADMIN: ADMIN_PERMISSIONS,
-  ADMIN_BLOG: ["dashboard", "articles", "podcast-groups", "tags"],
-  ADMIN_LISTINGS: [
-    "dashboard",
-    "classified-listings",
-    "owner-products",
-    "promotions",
-    "promotion-style-badges",
-    "categories",
-  ],
-  ADMIN_SUPPLY: [
-    "dashboard",
-    "businesses",
-    "business-applications",
-    "product-supply",
-    "inputs-supply",
-    "equipment-supply",
-    "supplier-trust-verifications",
-    "service-profiles",
-    "service-applications",
-    "service-providers",
-    "service-trust-verifications",
-  ],
+const PERMISSION_SET = new Set<string>(ALL_PERMISSIONS);
+
+export const isAdminPermission = (value: string): value is AdminPermission => PERMISSION_SET.has(value);
+
+export const resolveAdminPermissions = (
+  role?: string | null,
+  grantSlugs: readonly string[] = [],
+): readonly AdminPermission[] => {
+  if (role === "SUPER_ADMIN") return ALL_PERMISSIONS;
+  if (role === "ADMIN") return ADMIN_PERMISSIONS;
+  if (role === "STAFF") {
+    const unique = new Set<AdminPermission>();
+    for (const slug of grantSlugs) {
+      if (isAdminPermission(slug) && slug !== "users") unique.add(slug);
+    }
+    return [...unique];
+  }
+  return [];
 };
 
 /** UI path prefix → permission (longest match wins). */
@@ -165,15 +156,17 @@ export const ADMIN_PATH_PERMISSIONS: Array<{ prefix: string; permission: AdminPe
 export const isAdminPanelRole = (role?: string | null): role is AdminPanelRole =>
   Boolean(role && (ADMIN_PANEL_ROLES as readonly string[]).includes(role));
 
-export const permissionsForRole = (role?: string | null): readonly AdminPermission[] => {
-  if (!isAdminPanelRole(role)) return [];
-  return ROLE_PERMISSIONS[role];
-};
+export const userHasPermission = (
+  role: string | null | undefined,
+  grantSlugs: readonly string[] | null | undefined,
+  permission: AdminPermission,
+): boolean => resolveAdminPermissions(role, grantSlugs ?? []).includes(permission);
 
+/** @deprecated Prefer userHasPermission with profile.permissions. */
 export const roleHasPermission = (
   role: string | null | undefined,
   permission: AdminPermission,
-): boolean => permissionsForRole(role).includes(permission);
+): boolean => userHasPermission(role, [], permission);
 
 export const permissionForAdminPath = (pathname: string): AdminPermission | null => {
   const path = pathname.split("?")[0] || pathname;
@@ -183,14 +176,21 @@ export const permissionForAdminPath = (pathname: string): AdminPermission | null
   return match?.permission ?? null;
 };
 
-export const canAccessAdminPath = (pathname: string, role?: string | null): boolean => {
+export const canAccessAdminPath = (
+  pathname: string,
+  role?: string | null,
+  grantSlugs?: readonly string[] | null,
+): boolean => {
   const permission = permissionForAdminPath(pathname);
   if (!permission) return isAdminPanelRole(role);
-  return roleHasPermission(role, permission);
+  return userHasPermission(role, grantSlugs, permission);
 };
 
-export const firstAllowedAdminPath = (role?: string | null): string => {
-  const permissions = new Set(permissionsForRole(role));
+export const firstAllowedAdminPath = (
+  role?: string | null,
+  grantSlugs?: readonly string[] | null,
+): string => {
+  const permissions = new Set(resolveAdminPermissions(role, grantSlugs ?? []));
   if (permissions.has("dashboard")) return "/admin";
   for (const entry of ADMIN_PATH_PERMISSIONS) {
     if (entry.prefix !== "/admin" && permissions.has(entry.permission)) {
