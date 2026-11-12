@@ -41,6 +41,7 @@ export default async function RootLayout({
         />
       </head>
       <body
+        dir="rtl"
         className={`antialiased ${snapp.className} ${kalameh.className} ${iransans.className} font-[iransans]`}
       >
         <SerwistProvider swUrl="/serwist/sw.js">
@@ -57,7 +58,7 @@ export default async function RootLayout({
                     <ChatRealtimeProvider>
                       {children}
                       <PushPermissionPrompt />
-                      <Toaster position="top-right" />
+                      <Toaster dir="rtl" position="top-right" />
                     </ChatRealtimeProvider>
                   </SocketProvider>
                 </NavigationHistoryRoot>

@@ -20,6 +20,7 @@ export type IconName =
   | "Hash"
   | "DollarSign"
   | "Megaphone"
+  | "History"
   | "MessageSquareQuote"
   | "Shield"
   | "Search"

@@ -117,6 +117,7 @@ export const adminSidebarConfig: AppSidebarProps = {
       label: "پشتیبانی و رشد",
       items: [
         { title: "تبلیغات و ارتقاء", url: "/admin/promotions", icon: "Megaphone" },
+        { title: "سوابق ارتقاء", url: "/admin/promotions/records", icon: "History" },
         {
           title: "برچسب فروش ویژه",
           url: "/admin/promotion-style-badges",

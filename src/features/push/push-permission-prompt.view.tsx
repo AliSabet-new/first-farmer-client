@@ -146,13 +146,14 @@ export const PushPermissionPrompt = () => {
     <div
       className="pointer-events-none fixed inset-x-0 top-0 mx-auto w-full max-w-md px-3 pt-[max(0.75rem,env(safe-area-inset-top))]"
       style={{ zIndex: 2147483000 }}
+      dir="rtl"
     >
       <div className="pointer-events-auto overflow-hidden rounded-2xl border border-emerald-800/15 bg-white shadow-[0_18px_40px_-16px_rgba(6,78,59,0.45)]">
         <div className="flex items-start gap-3 bg-gradient-to-l from-emerald-50 to-white px-3.5 pt-3.5">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
             <Bell className="size-5" />
           </span>
-          <div className="min-w-0 flex-1 pb-1">
+          <div className="min-w-0 flex-1 pb-1 text-right">
             <p className="text-[14px] font-extrabold leading-6 text-[#123a22]">
               {copy.promptTitle}
             </p>

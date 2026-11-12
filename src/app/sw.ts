@@ -139,6 +139,8 @@ type PushMessage = {
   title?: string;
   body?: string;
   url?: string;
+  dir?: NotificationDirection;
+  lang?: string;
 };
 
 self.addEventListener("push", (event) => {
@@ -153,8 +155,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
-      dir: "rtl",
       lang: "fa",
+      dir: data.dir === "ltr" ? "ltr" : "rtl",
       data: { url: data.url || "/" },
       tag: data.url || title,
     }),

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FileText, Megaphone, Package, Settings, Tractor, TrendingUp } from "lucide-react";
+import { FileText, History, Megaphone, Package, Settings, Tractor, TrendingUp } from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
@@ -92,6 +92,27 @@ export const AdminPromotionsPage = () => (
         );
       })}
     </div>
+
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <History className="size-4" />
+          سوابق ارتقاء
+        </CardTitle>
+        <CardDescription>
+          تاریخچه خرید کاربران و اعمال یا حذف ارتقاء توسط ادمین
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Link
+          href="/admin/promotions/records"
+          className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+        >
+          <History className="size-4" />
+          مشاهده سوابق
+        </Link>
+      </CardContent>
+    </Card>
 
     <Card>
       <CardHeader>

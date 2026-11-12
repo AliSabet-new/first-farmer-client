@@ -186,38 +186,84 @@ export const messagePreview = (message: ChatMessage | null | undefined, fallback
   return message.body ?? "";
 };
 
-const toDate = (value?: string | null): Date | null => {
-  if (!value) return null;
-  const date = new Date(value);
+const TEHRAN_TZ = "Asia/Tehran";
+
+/**
+ * Parse API / socket timestamps as absolute instants.
+ * Naive MySQL-style values ("YYYY-MM-DD HH:mm:ss[.sss]") are UTC wall-clock
+ * (matching server TIMESTAMP + mysql2 timezone Z) — not the browser local TZ.
+ */
+const toDate = (value?: string | Date | null): Date | null => {
+  if (value == null) return null;
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+
+  const trimmed = String(value).trim();
+  if (!trimmed) return null;
+
+  const naive = trimmed.match(
+    /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?)$/,
+  );
+  if (naive) {
+    const utc = new Date(`${naive[1]}T${naive[2]}Z`);
+    return Number.isNaN(utc.getTime()) ? null : utc;
+  }
+
+  const date = new Date(trimmed);
   return Number.isNaN(date.getTime()) ? null : date;
 };
+
+const tehranParts = (date: Date) => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TEHRAN_TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const year = parts.find((p) => p.type === "year")?.value ?? "0000";
+  const month = parts.find((p) => p.type === "month")?.value ?? "00";
+  const day = parts.find((p) => p.type === "day")?.value ?? "00";
+  return `${year}-${month}-${day}`;
+};
+
+const formatTehranTime = (date: Date) =>
+  new Intl.DateTimeFormat("fa-IR", {
+    timeZone: TEHRAN_TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+
+const formatTehranDate = (
+  date: Date,
+  options: Intl.DateTimeFormatOptions,
+) => new Intl.DateTimeFormat("fa-IR", { timeZone: TEHRAN_TZ, ...options }).format(date);
 
 /** Short time label for inbox list (e.g. "۱۴:۳۰" today, "دیروز", or date). */
 export const formatInboxTime = (value?: string | null): string => {
   const date = toDate(value);
   if (!date) return "";
 
-  const now = new Date();
-  const sameDay = date.toDateString() === now.toDateString();
-  if (sameDay) {
-    return date.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
-  }
+  const key = tehranParts(date);
+  const todayKey = tehranParts(new Date());
+  if (key === todayKey) return formatTehranTime(date);
 
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) return "دیروز";
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (key === tehranParts(yesterday)) return "دیروز";
 
-  const days = (now.getTime() - date.getTime()) / (24 * 60 * 60 * 1000);
-  if (days < 7) return date.toLocaleDateString("fa-IR", { weekday: "long" });
+  const days = (Date.now() - date.getTime()) / (24 * 60 * 60 * 1000);
+  if (days < 7) return formatTehranDate(date, { weekday: "long" });
 
-  return date.toLocaleDateString("fa-IR", { month: "short", day: "numeric" });
+  return formatTehranDate(date, { month: "short", day: "numeric" });
 };
 
-/** Time inside a message bubble (HH:MM). */
+/** Time inside a message bubble (HH:MM, Asia/Tehran). */
 export const formatMessageTime = (value?: string | null): string => {
   const date = toDate(value);
   if (!date) return "";
-  return date.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
+  return formatTehranTime(date);
 };
 
 /** Day separator label used between message groups. */
@@ -225,20 +271,21 @@ export const formatDaySeparator = (value?: string | null): string => {
   const date = toDate(value);
   if (!date) return "";
 
-  const now = new Date();
-  if (date.toDateString() === now.toDateString()) return "امروز";
+  const key = tehranParts(date);
+  const todayKey = tehranParts(new Date());
+  if (key === todayKey) return "امروز";
 
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) return "دیروز";
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (key === tehranParts(yesterday)) return "دیروز";
 
-  return date.toLocaleDateString("fa-IR", { year: "numeric", month: "long", day: "numeric" });
+  return formatTehranDate(date, { year: "numeric", month: "long", day: "numeric" });
 };
 
 export const dayKey = (value?: string | null): string => {
   const date = toDate(value);
   if (!date) return "";
-  return date.toDateString();
+  return tehranParts(date);
 };
 
 /**

@@ -135,14 +135,15 @@ export const LandingPageContent = ({
       <LandingTop initialStories={stories} />
       <LandingBanner initialData={banners} />
       <LandingServices />
-      <LandingNewestSuppliers initialData={newestSuppliers} />
-      <LandingKnowledge />
 
-      {/* Below the fold — shared aggregate, progressive reveal */}
       <LandingLazySection fallback={<LandingCarouselShimmer />}>
         <BelowFoldOwnerProducts />
       </LandingLazySection>
 
+      <LandingNewestSuppliers initialData={newestSuppliers} />
+      <LandingKnowledge />
+
+      {/* Below the fold — shared aggregate, progressive reveal */}
       <LandingLazySection fallback={<LandingMarketPricesShimmer />}>
         <BelowFoldMarketPrices />
       </LandingLazySection>

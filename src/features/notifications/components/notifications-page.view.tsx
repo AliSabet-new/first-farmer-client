@@ -290,6 +290,7 @@ const NotificationRow = ({
         !last && "border-b border-border/60",
         isUnread ? "bg-primary/[0.035]" : "bg-card",
       )}
+      dir="rtl"
     >
       <div
         className={cn(

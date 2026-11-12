@@ -24,6 +24,7 @@ import {
   MOBILE_FIXED_HEADER_PT,
   MobileFixedPageHeader,
 } from "@/components/mobile-fixed-page-header.view";
+import { Z_INDEX } from "@/constants";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { useMyBusinessHubById } from "@/features/businesses/api/use-my-business.api";
 import { useMyListings } from "@/features/businesses/api/use-my-listings.api";
@@ -416,21 +417,6 @@ export const ProfileBusinessManagePageView = ({
           </div>
         )}
 
-        {isActive ? (
-          <button
-            type="button"
-            onClick={() =>
-              router.push(
-                `/supplier-products/new?businessId=${shell.id}&kind=${kind}`,
-              )
-            }
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-3 py-3 text-[13px] font-bold text-white transition hover:bg-emerald-800 active:scale-[0.98]"
-          >
-            <Plus className="size-4" strokeWidth={2.5} />
-            ثبت {businessKindCatalogSingularLabel(kind)}
-          </button>
-        ) : null}
-
         <div className="space-y-3">
           <div className="flex items-center gap-1.5 rounded-2xl bg-slate-200/60 p-1.5">
             <ManageSectionButton
@@ -545,7 +531,28 @@ export const ProfileBusinessManagePageView = ({
             />
           </>
         )}
+
       </div>
+
+      {isActive ? (
+        <div
+          className="fixed inset-x-0 bottom-0 flex justify-center border-t border-slate-200/80 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur-md"
+          style={{ zIndex: Z_INDEX.mobileTabBar }}
+        >
+          <button
+            type="button"
+            onClick={() =>
+              router.push(
+                `/supplier-products/new?businessId=${shell.id}&kind=${kind}`,
+              )
+            }
+            className="flex h-12 w-full max-w-md items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-3 text-[13px] font-bold text-white transition hover:bg-emerald-800 active:scale-[0.98]"
+          >
+            <Plus className="size-4" strokeWidth={2.5} />
+            ثبت {businessKindCatalogSingularLabel(kind)}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 };
