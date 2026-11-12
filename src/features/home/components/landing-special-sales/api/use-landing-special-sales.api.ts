@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { API_URL } from "@/constants";
-import { apiRequest } from "@/lib/api-request";
 import { formatCurrency } from "@/lib/format-currency";
 import { resolveAdCoverUrl, resolveProductCoverUrl } from "@/features/ads/api/listing-media.utils";
+import { landingGet, withLandingCache } from "@/features/home/landing-query";
 
 import type {
   LandingSpecialSaleApiItem,
@@ -40,18 +39,17 @@ const normalizeItem = (item: LandingSpecialSaleApiItem): LandingSpecialSaleItem 
   };
 };
 
+export const fetchLandingSpecialSales = async () => {
+  const response = await landingGet<LandingSpecialSalesApiResponse>(
+    "/landing/special-sales",
+  );
+  return (response?.data?.items ?? []).map(normalizeItem);
+};
+
 export const useLandingSpecialSales = () => {
   return useQuery({
     queryKey: ["landing", "special-sales"],
-    queryFn: async () => {
-      if (!API_URL) return [] as LandingSpecialSaleItem[];
-
-      const response = await apiRequest<undefined, LandingSpecialSalesApiResponse>(
-        `${API_URL}/landing/special-sales`,
-        "GET",
-      );
-
-      return (response.data?.items ?? []).map(normalizeItem);
-    },
+    queryFn: fetchLandingSpecialSales,
+    ...withLandingCache(),
   });
 };

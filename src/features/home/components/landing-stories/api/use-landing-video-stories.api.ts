@@ -64,9 +64,10 @@ type LandingStoriesResponse = {
   data?: { items?: LandingVideoStory[] };
 };
 
-export const fetchLandingVideoStories = async () => {
-  const response = await landingGet<LandingStoriesResponse>("/landing/stories");
-  return (response?.data?.items ?? []).map((item) => {
+export const normalizeLandingVideoStories = (
+  items: LandingVideoStory[] | undefined,
+): LandingVideoStory[] =>
+  (items ?? []).map((item) => {
     if (item.clips?.length) return item;
     const legacy = item as LandingVideoStory & { videos?: ListingVideo[] };
     return {
@@ -86,6 +87,10 @@ export const fetchLandingVideoStories = async () => {
       ),
     };
   });
+
+export const fetchLandingVideoStories = async () => {
+  const response = await landingGet<LandingStoriesResponse>("/landing/stories");
+  return normalizeLandingVideoStories(response?.data?.items);
 };
 
 export const useLandingVideoStories = (initialData?: LandingVideoStory[]) => {

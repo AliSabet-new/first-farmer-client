@@ -21,7 +21,7 @@ const resolveImageUrl = (value?: string): string | null => {
   return `${STORAGE_URL}${value.startsWith("/") ? value : `/${value}`}`;
 };
 
-const normalizeBanners = (
+export const normalizeLandingBanners = (
   items: LandingBannerApiItem[],
 ): LandingBannerItem[] => {
   return items.reduce<LandingBannerItem[]>((accumulator, item, index) => {
@@ -62,7 +62,7 @@ const normalizeBanners = (
 
 export const fetchLandingBanners = async () => {
   const response = await landingGet<LandingBannersApiResponse>("/landing/banners");
-  return normalizeBanners(response?.data?.items ?? []);
+  return normalizeLandingBanners(response?.data?.items ?? []);
 };
 
 export const useLandingBanners = (initialData?: LandingBannerItem[]) => {

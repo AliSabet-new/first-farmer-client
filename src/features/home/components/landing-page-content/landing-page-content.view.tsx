@@ -21,24 +21,10 @@ import {
 } from "@/features/home/components/landing-shimmers";
 import { captureAppShellHint } from "@/lib/app-shell";
 
-import type { LandingAdItem } from "@/features/home/components/landing-ads/api/landing-ads.types";
 import type { LandingBannerItem } from "@/features/home/components/landing-banner/api/landing-banner.types";
-import type { LandingEventItem } from "@/features/home/components/landing-events/api/landing-events.types";
-import type { LandingHotSearchItem } from "@/features/home/components/landing-hot-searches/api/landing-hot-searches.types";
-import type { LandingMarketPriceItem } from "@/features/home/components/landing-market-prices/api/landing-market-prices.types";
-import type { LandingNewsItem } from "@/features/home/components/landing-news/api/landing-news.types";
 import type { LandingNewestSupplier } from "@/features/home/components/landing-newest-suppliers/api/use-landing-newest-suppliers.api";
-import type { LandingOwnerProductItem } from "@/features/home/components/landing-owner-products/api/landing-owner-products.types";
 import type { LandingPopup as LandingPopupItem } from "@/features/home/components/landing-popup/api/use-landing-popups.api";
 import type { LandingVideoStory } from "@/features/home/components/landing-stories/api/use-landing-video-stories.api";
-
-const LandingSpecialSales = dynamic(
-  () =>
-    import("@/features/home/components/landing-special-sales").then((mod) => ({
-      default: mod.LandingSpecialSales,
-    })),
-  { loading: () => <LandingCarouselShimmer withPrice />, ssr: false },
-);
 
 const LandingHotSearches = dynamic(
   () =>
@@ -96,12 +82,6 @@ type LandingPageContentProps = {
   stories?: LandingVideoStory[];
   newestSuppliers?: LandingNewestSupplier[];
   popups?: LandingPopupItem[];
-  ownerProducts?: LandingOwnerProductItem[];
-  marketPrices?: LandingMarketPriceItem[];
-  ads?: LandingAdItem[];
-  news?: LandingNewsItem[];
-  events?: LandingEventItem[];
-  hotSearches?: LandingHotSearchItem[];
 };
 
 export const LandingPageContent = ({
@@ -109,12 +89,6 @@ export const LandingPageContent = ({
   stories,
   newestSuppliers,
   popups,
-  ownerProducts,
-  marketPrices,
-  ads,
-  news,
-  events,
-  hotSearches,
 }: LandingPageContentProps) => {
   useEffect(() => {
     captureAppShellHint();
@@ -130,31 +104,31 @@ export const LandingPageContent = ({
       <LandingNewestSuppliers initialData={newestSuppliers} />
       <LandingKnowledge />
 
-      {/* Below the fold — code-split + viewport-gated fetch */}
+      {/* Below the fold — client fetch only (no SSR payload) */}
       <LandingLazySection fallback={<LandingCarouselShimmer />}>
-        <LandingOwnerProducts initialData={ownerProducts} />
+        <LandingOwnerProducts />
       </LandingLazySection>
 
       <LandingLazySection fallback={<LandingMarketPricesShimmer />}>
-        <LandingMarketPrices initialData={marketPrices} />
+        <LandingMarketPrices />
       </LandingLazySection>
 
       <LandingLazySection fallback={<LandingCarouselShimmer />}>
-        <LandingAds initialData={ads} />
+        <LandingAds />
       </LandingLazySection>
 
       <LandingLazySection fallback={<LandingNewsShimmer />}>
-        <LandingNews initialData={news} />
+        <LandingNews />
       </LandingLazySection>
 
       <LandingLazySection
         fallback={<LandingCarouselShimmer withPrice={false} />}
       >
-        <LandingEvents initialData={events} />
+        <LandingEvents />
       </LandingLazySection>
 
       <LandingLazySection fallback={<LandingHotSearchesShimmer />}>
-        <LandingHotSearches initialData={hotSearches} />
+        <LandingHotSearches />
       </LandingLazySection>
 
       {/* Desktop browser only — hidden in PWA / TWA / narrow viewports */}

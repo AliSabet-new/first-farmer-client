@@ -17,7 +17,7 @@ export type LandingPopup = {
   audience: "public" | "authenticated";
 };
 
-type LandingPopupApiItem = {
+export type LandingPopupApiItem = {
   id?: string | number;
   title?: string | null;
   imagePath?: string | null;
@@ -43,32 +43,37 @@ const clamp = (value: number, min: number, max: number, fallback: number) => {
   return Math.min(max, Math.max(min, Math.round(value)));
 };
 
+export const normalizeLandingPopups = (
+  rawItems: LandingPopupApiItem[] | undefined,
+): LandingPopup[] =>
+  (rawItems ?? []).reduce<LandingPopup[]>((items, item, index) => {
+    const imageUrl = resolveImageUrl(item.imagePath);
+    const html = item.html?.trim() || null;
+    if (!imageUrl && !html) return items;
+
+    items.push({
+      id: item.id != null ? String(item.id) : `landing-popup-${index + 1}`,
+      title: item.title?.trim() || "پاپ‌آپ",
+      imageUrl,
+      html,
+      htmlCss: item.htmlCss?.trim() || null,
+      linkUrl: item.linkUrl?.trim() || null,
+      delaySeconds: clamp(Number(item.delaySeconds), 0, 300, 1),
+      visibleSeconds: clamp(Number(item.visibleSeconds), 0, 300, 0),
+      maxShows: clamp(Number(item.maxShows), 1, 100, 1),
+      sortOrder: Number(item.sortOrder) || 0,
+      audience: item.audience === "authenticated" ? "authenticated" : "public",
+    });
+
+    return items;
+  }, []);
+
 export const fetchLandingPopups = async () => {
   const response = await landingGet<{ data?: { items?: LandingPopupApiItem[] } }>(
     "/landing/popups",
   );
 
-  return (response?.data?.items ?? []).reduce<LandingPopup[]>((items, item, index) => {
-        const imageUrl = resolveImageUrl(item.imagePath);
-        const html = item.html?.trim() || null;
-        if (!imageUrl && !html) return items;
-
-        items.push({
-          id: item.id != null ? String(item.id) : `landing-popup-${index + 1}`,
-          title: item.title?.trim() || "پاپ‌آپ",
-          imageUrl,
-          html,
-          htmlCss: item.htmlCss?.trim() || null,
-          linkUrl: item.linkUrl?.trim() || null,
-          delaySeconds: clamp(Number(item.delaySeconds), 0, 300, 1),
-          visibleSeconds: clamp(Number(item.visibleSeconds), 0, 300, 0),
-          maxShows: clamp(Number(item.maxShows), 1, 100, 1),
-          sortOrder: Number(item.sortOrder) || 0,
-          audience: item.audience === "authenticated" ? "authenticated" : "public",
-        });
-
-        return items;
-      }, []);
+  return normalizeLandingPopups(response?.data?.items);
 };
 
 export const useLandingPopups = (initialData?: LandingPopup[]) => {
