@@ -1,12 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 
 import { Link } from "@/components/link";
 import { cn } from "@/lib/utils";
 
 export const shortcutDisabledClasses =
-  "pointer-events-none cursor-not-allowed grayscale opacity-55 saturate-50";
+  "cursor-not-allowed grayscale opacity-55 saturate-50";
 
 type ShortcutDisabledLinkProps = {
   href: string;
@@ -14,6 +15,12 @@ type ShortcutDisabledLinkProps = {
   className: string;
   children: ReactNode;
   onClick?: () => void;
+};
+
+const showComingSoonToast = () => {
+  toast.message("این خدمت هنوز فعال نشده است", {
+    description: "به‌زودی در اول کشاورز در دسترس قرار می‌گیرد.",
+  });
 };
 
 export const ShortcutDisabledLink = ({
@@ -25,9 +32,14 @@ export const ShortcutDisabledLink = ({
 }: ShortcutDisabledLinkProps) => {
   if (isDisabled) {
     return (
-      <div aria-disabled="true" className={cn(className, shortcutDisabledClasses)}>
+      <button
+        type="button"
+        aria-disabled="true"
+        onClick={showComingSoonToast}
+        className={cn(className, shortcutDisabledClasses)}
+      >
         {children}
-      </div>
+      </button>
     );
   }
 

@@ -91,16 +91,13 @@ export const ShortcutItem = ({
       isDisabled && "cursor-not-allowed hover:border-gray-200",
     );
 
-    if (isDisabled) {
-      return (
-        <div aria-disabled="true" className={cardClass}>
-          {card}
-        </div>
-      );
-    }
-
     return (
-      <ShortcutDisabledLink href={item.href} isDisabled={false} onClick={onSelect} className={cn(cardClass, "active:scale-95")}>
+      <ShortcutDisabledLink
+        href={item.href}
+        isDisabled={isDisabled}
+        onClick={onSelect}
+        className={cn(cardClass, !isDisabled && "active:scale-95")}
+      >
         {card}
       </ShortcutDisabledLink>
     );

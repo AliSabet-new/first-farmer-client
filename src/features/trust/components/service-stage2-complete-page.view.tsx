@@ -483,7 +483,7 @@ export const ServiceStage2CompletePageView = () => {
           {currentStep.id === "identity" ? (
             <SectionCard
               title="احراز هویت"
-              description="برای دریافت نشان تأیید، لطفاً اطلاعات هویتی خود را تکمیل کنید. این اطلاعات فقط برای بررسی تیم اول کشاورز استفاده می‌شود."
+              description="برای ثبت و تأیید کسب‌وکار شما در اول کشاورز، اطلاعات هویتی لازم است. کد ملی باید متعلق به صاحب موبایل حساب شما باشد."
               icon={<ShieldCheck className="size-4" />}
             >
               <div>
@@ -526,8 +526,8 @@ export const ServiceStage2CompletePageView = () => {
               </div>
 
               <div className="rounded-2xl bg-emerald-50/70 px-3.5 py-3 text-[11px] leading-6 text-emerald-900/80">
-                اطلاعات این صفحه صرفاً برای بررسی هویت استفاده می‌شود و برای سایر
-                کاربران نمایش داده نمی‌شود.
+                این اطلاعات فقط برای بررسی هویت و تأیید درخواست خدمات‌دهندگی شما
+                استفاده می‌شود و برای سایر کاربران نمایش داده نمی‌شود.
               </div>
             </SectionCard>
           ) : null}
