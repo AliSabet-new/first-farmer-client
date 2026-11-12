@@ -20,10 +20,10 @@ export const OwnerProductCarousel = ({ items }: OwnerProductCarouselProps) => {
       slidesPerView={1.2}
       className="overflow-visible!"
     >
-      {items.map((item, index) => (
+      {items.map((item) => (
         <SwiperSlide key={item.id} className="h-auto!">
           <div className="h-full pb-1">
-            <OwnerProductCard item={item} priority={index === 0} />
+            <OwnerProductCard item={item} />
           </div>
         </SwiperSlide>
       ))}

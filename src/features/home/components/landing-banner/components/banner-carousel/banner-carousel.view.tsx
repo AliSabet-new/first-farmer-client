@@ -16,6 +16,8 @@ import { LANDING_BANNER_UPLOAD } from "@/features/home/components/landing-banner
 import "swiper/css";
 
 const BANNER_IMAGE_SIZES = "(max-width: 28rem) 100vw, 28rem";
+/** Leaner encode for slow mobile networks; visual difference is negligible at this size. */
+const BANNER_IMAGE_QUALITY = 70;
 
 type BannerCarouselViewProps = BannerCarouselProps & {
   onHeroReady?: () => void;
@@ -47,6 +49,7 @@ const BannerSlideMedia = ({
       alt={item.alt}
       fill
       sizes={BANNER_IMAGE_SIZES}
+      quality={BANNER_IMAGE_QUALITY}
       aboveFold={index === 0}
       priority={index === 0}
       unoptimized={item.imageUrl.split("?")[0].toLowerCase().endsWith(".gif")}
@@ -94,13 +97,19 @@ export const BannerCarousel = ({
         className="size-full!"
       >
         {items.map((item, index) => {
-          const media = (
+          const nearActive =
+            index === activeIndex ||
+            index === (activeIndex + 1) % total ||
+            index === (activeIndex - 1 + total) % total;
+          const shouldLoad = index === 0 || nearActive;
+
+          const media = shouldLoad ? (
             <BannerSlideMedia
               item={item}
               index={index}
               onReady={onHeroReady}
             />
-          );
+          ) : null;
 
           return (
             <SwiperSlide key={item.id} className="h-full!">

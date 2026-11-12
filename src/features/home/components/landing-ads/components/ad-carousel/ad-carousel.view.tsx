@@ -20,10 +20,10 @@ export const AdCarousel = ({ items }: AdCarouselProps) => {
       slidesPerView={1.22}
       className="overflow-visible!"
     >
-      {items.map((item, index) => (
+      {items.map((item) => (
         <SwiperSlide key={item.id} className="h-auto!">
           <div className="h-full pb-1">
-            <AdCard item={item} priority={index === 0} />
+            <AdCard item={item} />
           </div>
         </SwiperSlide>
       ))}

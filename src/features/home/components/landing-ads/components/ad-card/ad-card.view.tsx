@@ -11,7 +11,9 @@ import {
 } from "@/lib/format-relative-time";
 import type { AdCardProps } from "@/features/home/components/landing-ads/components/ad-card/types";
 
-const AD_IMAGE_SIZES = "(max-width: 28rem) 82vw, 22rem";
+/** Carousel slide ~1.22 of max-w-md column. */
+const AD_IMAGE_SIZES = "(max-width: 28rem) 72vw, 20rem";
+const AD_IMAGE_QUALITY = 60;
 
 export const AdCard = ({ item, priority = false }: AdCardProps) => {
   const hasDiscount =
@@ -31,6 +33,7 @@ export const AdCard = ({ item, priority = false }: AdCardProps) => {
           alt={item.title}
           fill
           sizes={AD_IMAGE_SIZES}
+          quality={AD_IMAGE_QUALITY}
           priority={priority}
           className="object-cover transition duration-500 group-hover:scale-[1.03]"
         />

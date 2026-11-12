@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from "rea
 import { createPortal } from "react-dom";
 import { Play, Volume2, VolumeX, X } from "lucide-react";
 
+import { Image } from "@/components/app-image";
 import { Z_INDEX } from "@/constants";
 import { LandingPulse } from "@/features/home/components/landing-shimmers";
 import { StoryClipSheet } from "@/features/home/components/landing-stories/components/story-clip-sheet.view";
@@ -16,6 +17,16 @@ import {
   type LandingStoryClip,
   type LandingVideoStory,
 } from "@/features/home/components/landing-stories/api/use-landing-video-stories.api";
+
+/** Same-origin uploads can go through next/image; Arvan CDN thumbs stay direct. */
+const canOptimizeCover = (src: string) => {
+  if (src.startsWith("/")) return true;
+  try {
+    return new URL(src).pathname.startsWith("/public/");
+  } catch {
+    return false;
+  }
+};
 
 const SEEN_KEY = "landing-video-stories-seen";
 const IMAGE_STORY_SECONDS = 7;
@@ -61,21 +72,35 @@ const StoryCover = ({
     <span className="relative block size-full overflow-hidden rounded-full">
       {loaded || failed ? null : <LandingPulse rounded="full" className="absolute inset-0" />}
       {src && !failed ? (
-        // Arvan posters sit on an external CDN.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={src}
-          alt=""
-          decoding="async"
-          loading={eager ? "eager" : "lazy"}
-          fetchPriority={eager ? "high" : "low"}
-          ref={(node) => {
-            if (node?.complete && node.naturalWidth > 0) setLoadedSrc(src);
-          }}
-          className={cn("size-full object-cover", loaded ? "opacity-100" : "opacity-0")}
-          onLoad={() => setLoadedSrc(src)}
-          onError={() => setFailedSrc(src)}
-        />
+        canOptimizeCover(src) ? (
+          <Image
+            src={src}
+            alt=""
+            fill
+            sizes="72px"
+            quality={55}
+            priority={eager}
+            className={cn("object-cover", loaded ? "opacity-100" : "opacity-0")}
+            onLoad={() => setLoadedSrc(src)}
+            onError={() => setFailedSrc(src)}
+          />
+        ) : (
+          // Arvan posters sit on an external CDN — avoid an extra optimizer hop.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={src}
+            alt=""
+            decoding="async"
+            loading={eager ? "eager" : "lazy"}
+            fetchPriority={eager ? "high" : "low"}
+            ref={(node) => {
+              if (node?.complete && node.naturalWidth > 0) setLoadedSrc(src);
+            }}
+            className={cn("size-full object-cover", loaded ? "opacity-100" : "opacity-0")}
+            onLoad={() => setLoadedSrc(src)}
+            onError={() => setFailedSrc(src)}
+          />
+        )
       ) : null}
       {failed ? (
         <span className="flex size-full items-center justify-center bg-linear-to-br from-emerald-700 to-emerald-950 text-base font-bold text-white">

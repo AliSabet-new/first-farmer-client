@@ -7,6 +7,7 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import "swiper/css/free-mode";
 
+import { Image } from "@/components/app-image";
 import { Link } from "@/components/link";
 import { LandingSectionHeader } from "@/features/home/components/landing-section-header.view";
 import { LandingNewestSuppliersShimmer } from "@/features/home/components/landing-shimmers";
@@ -83,14 +84,13 @@ const ListingTile = ({
     >
       <span className="relative aspect-square w-full bg-gray-50">
         {src ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Image
             src={src}
             alt=""
-            loading="lazy"
-            decoding="async"
-            fetchPriority="low"
-            className="absolute inset-0 size-full object-cover object-center"
+            fill
+            sizes="120px"
+            quality={55}
+            className="object-cover object-center"
           />
         ) : (
           <span className="flex size-full items-center justify-center text-sm font-bold text-gray-300">
@@ -148,13 +148,13 @@ const SupplierCard = ({ stall }: { stall: LandingNewestSupplier }) => {
               )}
             >
               {stall.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <Image
                   src={stall.logoUrl}
                   alt=""
-                  loading="lazy"
-                  decoding="async"
-                  fetchPriority="low"
+                  width={44}
+                  height={44}
+                  sizes="44px"
+                  quality={55}
                   className="size-full object-cover"
                 />
               ) : (

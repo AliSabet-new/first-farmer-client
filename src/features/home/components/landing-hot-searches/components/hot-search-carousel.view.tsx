@@ -15,7 +15,8 @@ type HotSearchCarouselProps = {
   items: LandingHotSearchItem[];
 };
 
-const HOT_IMAGE_SIZES = "(max-width: 28rem) 42vw, 10rem";
+const HOT_IMAGE_SIZES = "(max-width: 28rem) 38vw, 9rem";
+const HOT_IMAGE_QUALITY = 55;
 
 export const HotSearchCarousel = ({ items }: HotSearchCarouselProps) => {
   return (
@@ -35,7 +36,7 @@ export const HotSearchCarousel = ({ items }: HotSearchCarouselProps) => {
       }
       className="overflow-visible!"
     >
-      {items.map((item, index) => (
+      {items.map((item) => (
         <SwiperSlide key={`${item.href}-${item.id}`} className="h-auto!">
           <Link
             href={item.href}
@@ -48,7 +49,7 @@ export const HotSearchCarousel = ({ items }: HotSearchCarouselProps) => {
                 alt={item.title}
                 fill
                 sizes={HOT_IMAGE_SIZES}
-                priority={index === 0}
+                quality={HOT_IMAGE_QUALITY}
                 className="object-cover transition duration-500 group-hover:scale-[1.04]"
               />
             </div>

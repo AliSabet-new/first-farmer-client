@@ -15,7 +15,8 @@ import { cn } from "@/lib/utils";
 
 import type { OwnerProductCardProps } from "@/features/home/components/landing-owner-products/components/owner-product-card/types";
 
-const OWNER_PRODUCT_IMAGE_SIZES = "88px";
+const OWNER_PRODUCT_IMAGE_SIZES = "136px";
+const OWNER_PRODUCT_IMAGE_QUALITY = 60;
 const ACCENT = "#00b14f";
 
 export const OwnerProductCard = ({
@@ -48,6 +49,7 @@ export const OwnerProductCard = ({
             alt={item.title}
             fill
             sizes={OWNER_PRODUCT_IMAGE_SIZES}
+            quality={OWNER_PRODUCT_IMAGE_QUALITY}
             priority={priority}
             className="object-cover"
           />

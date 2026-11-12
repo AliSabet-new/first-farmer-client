@@ -7,7 +7,8 @@ import { Link } from "@/components/link";
 
 import type { EventCardProps } from "@/features/home/components/landing-events/components/event-card/types";
 
-const EVENT_IMAGE_SIZES = "(max-width: 28rem) 82vw, 22rem";
+const EVENT_IMAGE_SIZES = "(max-width: 28rem) 72vw, 20rem";
+const EVENT_IMAGE_QUALITY = 60;
 
 const formatEventDate = (value: string) => {
   const date = new Date(value);
@@ -35,6 +36,7 @@ export const EventCard = ({ item }: EventCardProps) => {
             alt={item.title}
             fill
             sizes={EVENT_IMAGE_SIZES}
+            quality={EVENT_IMAGE_QUALITY}
             className="object-cover transition duration-500 group-hover:scale-[1.03]"
           />
         ) : (
