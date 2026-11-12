@@ -20,11 +20,11 @@ import {
   LandingNewsShimmer,
 } from "@/features/home/components/landing-shimmers";
 import { captureAppShellHint } from "@/lib/app-shell";
+import { useLandingBelowFold } from "@/features/home/api/landing-below-fold.api";
 
 import type { LandingBannerItem } from "@/features/home/components/landing-banner/api/landing-banner.types";
 import type { LandingNewestSupplier } from "@/features/home/components/landing-newest-suppliers/api/use-landing-newest-suppliers.api";
-import type { LandingPopup as LandingPopupItem } from "@/features/home/components/landing-popup/api/use-landing-popups.api";
-import type { LandingVideoStory } from "@/features/home/components/landing-stories/api/use-landing-video-stories.api";
+import type { LandingStoryListItem } from "@/features/home/components/landing-stories/api/use-landing-video-stories.api";
 
 const LandingHotSearches = dynamic(
   () =>
@@ -79,16 +79,50 @@ const LandingEvents = dynamic(
 
 type LandingPageContentProps = {
   banners?: LandingBannerItem[];
-  stories?: LandingVideoStory[];
+  stories?: LandingStoryListItem[];
   newestSuppliers?: LandingNewestSupplier[];
-  popups?: LandingPopupItem[];
+};
+
+const BelowFoldOwnerProducts = () => {
+  const { data, isPending } = useLandingBelowFold();
+  if (isPending || !data) return <LandingCarouselShimmer />;
+  return <LandingOwnerProducts initialData={data.ownerProducts} />;
+};
+
+const BelowFoldMarketPrices = () => {
+  const { data, isPending } = useLandingBelowFold();
+  if (isPending || !data) return <LandingMarketPricesShimmer />;
+  return <LandingMarketPrices initialData={data.marketPrices} />;
+};
+
+const BelowFoldAds = () => {
+  const { data, isPending } = useLandingBelowFold();
+  if (isPending || !data) return <LandingCarouselShimmer />;
+  return <LandingAds initialData={data.ads} />;
+};
+
+const BelowFoldNews = () => {
+  const { data, isPending } = useLandingBelowFold();
+  if (isPending || !data) return <LandingNewsShimmer />;
+  return <LandingNews initialData={data.news} />;
+};
+
+const BelowFoldEvents = () => {
+  const { data, isPending } = useLandingBelowFold();
+  if (isPending || !data) return <LandingCarouselShimmer withPrice={false} />;
+  return <LandingEvents initialData={data.events} />;
+};
+
+const BelowFoldHotSearches = () => {
+  const { data, isPending } = useLandingBelowFold();
+  if (isPending || !data) return <LandingHotSearchesShimmer />;
+  return <LandingHotSearches initialData={data.hotSearches} />;
 };
 
 export const LandingPageContent = ({
   banners,
   stories,
   newestSuppliers,
-  popups,
 }: LandingPageContentProps) => {
   useEffect(() => {
     captureAppShellHint();
@@ -97,38 +131,38 @@ export const LandingPageContent = ({
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-1 pt-14 pb-16">
-      <LandingPopup initialData={popups} />
+      <LandingPopup />
       <LandingTop initialStories={stories} />
       <LandingBanner initialData={banners} />
       <LandingServices />
       <LandingNewestSuppliers initialData={newestSuppliers} />
       <LandingKnowledge />
 
-      {/* Below the fold — client fetch only (no SSR payload) */}
+      {/* Below the fold — shared aggregate, progressive reveal */}
       <LandingLazySection fallback={<LandingCarouselShimmer />}>
-        <LandingOwnerProducts />
+        <BelowFoldOwnerProducts />
       </LandingLazySection>
 
       <LandingLazySection fallback={<LandingMarketPricesShimmer />}>
-        <LandingMarketPrices />
+        <BelowFoldMarketPrices />
       </LandingLazySection>
 
       <LandingLazySection fallback={<LandingCarouselShimmer />}>
-        <LandingAds />
+        <BelowFoldAds />
       </LandingLazySection>
 
       <LandingLazySection fallback={<LandingNewsShimmer />}>
-        <LandingNews />
+        <BelowFoldNews />
       </LandingLazySection>
 
       <LandingLazySection
         fallback={<LandingCarouselShimmer withPrice={false} />}
       >
-        <LandingEvents />
+        <BelowFoldEvents />
       </LandingLazySection>
 
       <LandingLazySection fallback={<LandingHotSearchesShimmer />}>
-        <LandingHotSearches />
+        <BelowFoldHotSearches />
       </LandingLazySection>
 
       {/* Desktop browser only — hidden in PWA / TWA / narrow viewports */}

@@ -8,30 +8,33 @@ import {
 
 import { LANDING_STORY_ITEMS } from "@/features/home/components/landing-shortcut/types";
 import { LandingStoriesTextShimmer } from "@/features/home/components/landing-shimmers";
-import { useLandingVideoStories } from "@/features/home/components/landing-stories/api/use-landing-video-stories.api";
+import {
+  useLandingVideoStories,
+  type LandingStoryListItem,
+} from "@/features/home/components/landing-stories/api/use-landing-video-stories.api";
 import { LandingVideoStories } from "@/features/home/components/landing-stories/components/landing-video-stories.view";
 import { StoryItem } from "@/features/home/components/landing-stories/components/story-item/story-item.view";
 import { StorySpecialsLink } from "@/features/home/components/landing-stories/components/story-specials-link.view";
 import { cn } from "@/lib/utils";
 
-import type { LandingVideoStory } from "@/features/home/components/landing-stories/api/use-landing-video-stories.api";
-
 type LandingStoriesProps = {
   embedded?: boolean;
-  initialData?: LandingVideoStory[];
+  /** Slim ring list from SSR bootstrap; full clips load on the client. */
+  initialList?: LandingStoryListItem[];
 };
 
 export const LandingStories = ({
   embedded = false,
-  initialData,
+  initialList,
 }: LandingStoriesProps) => {
   const storyItems = LANDING_STORY_ITEMS;
-  const videoStoriesQuery = useLandingVideoStories(initialData);
+  const videoStoriesQuery = useLandingVideoStories(initialList);
   const videoStories = videoStoriesQuery.data ?? [];
   const rowRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; left: number } | null>(null);
   const dragged = useRef(false);
   const hasVideoStories = videoStories.length > 0;
+  const showShimmer = videoStoriesQuery.isLoading && !hasVideoStories;
 
   useEffect(() => {
     const row = rowRef.current;
@@ -104,7 +107,7 @@ export const LandingStories = ({
             <StoryItem key={item.id} item={item} />
           ))}
         </div>
-        {videoStoriesQuery.isLoading ? (
+        {showShimmer ? (
           <LandingStoriesTextShimmer />
         ) : videoStories.length > 0 ? (
           <LandingVideoStories items={videoStories} />

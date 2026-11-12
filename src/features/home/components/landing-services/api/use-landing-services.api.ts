@@ -1,40 +1,38 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { API_URL } from "@/constants";
-import { apiRequest } from "@/lib/api-request";
+import { landingGet, withLandingCache } from "@/features/home/landing-query";
 
 import type {
+  LandingServicesApiItem,
   LandingServicesApiResponse,
   LandingServicesSection,
 } from "@/features/home/components/landing-services/api/landing-services.types";
 
-export const useLandingServices = () => {
+export const normalizeLandingServices = (data?: {
+  title?: string;
+  items?: LandingServicesApiItem[];
+} | null): LandingServicesSection => ({
+  title: data?.title ?? "خدمات",
+  items: (data?.items ?? []).map((item) => ({
+    id: item.id,
+    title: item.title,
+    href: item.href,
+    iconKey: item.iconKey,
+    description: item.description ?? null,
+    count: item.count ?? null,
+  })),
+});
+
+export const fetchLandingServices = async () => {
+  const response = await landingGet<LandingServicesApiResponse>("/landing/services");
+  return normalizeLandingServices(response?.data);
+};
+
+export const useLandingServices = (initialData?: LandingServicesSection) => {
   return useQuery({
     queryKey: ["landing", "services"],
-    queryFn: async () => {
-      if (!API_URL) {
-        return { title: "خدمات", items: [] } satisfies LandingServicesSection;
-      }
-
-      const response = await apiRequest<undefined, LandingServicesApiResponse>(
-        `${API_URL}/landing/services`,
-        "GET",
-      );
-
-      const data = response.data;
-
-      return {
-        title: data?.title ?? "خدمات",
-        items: (data?.items ?? []).map((item) => ({
-          id: item.id,
-          title: item.title,
-          href: item.href,
-          iconKey: item.iconKey,
-          description: item.description ?? null,
-          count: item.count ?? null,
-        })),
-      } satisfies LandingServicesSection;
-    },
+    queryFn: fetchLandingServices,
+    ...withLandingCache(initialData),
     staleTime: 1000 * 60 * 60 * 24,
   });
 };

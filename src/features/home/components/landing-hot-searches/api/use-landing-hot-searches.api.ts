@@ -9,7 +9,9 @@ import type {
   LandingHotSearchesApiResponse,
 } from "@/features/home/components/landing-hot-searches/api/landing-hot-searches.types";
 
-const normalizeItem = (item: LandingHotSearchApiItem): LandingHotSearchItem => {
+export const normalizeLandingHotSearchItem = (
+  item: LandingHotSearchApiItem,
+): LandingHotSearchItem => {
   const isProduct = item.entityType === "OWNER_PRODUCT";
   const keyword = item.searchTerm?.trim() || item.title?.trim() || "";
   const listPath = isProduct ? "/products" : "/ads";
@@ -29,11 +31,15 @@ const normalizeItem = (item: LandingHotSearchApiItem): LandingHotSearchItem => {
   };
 };
 
+export const normalizeLandingHotSearches = (
+  items: LandingHotSearchApiItem[] | undefined,
+) => (items ?? []).map(normalizeLandingHotSearchItem);
+
 export const fetchLandingHotSearches = async () => {
   const response = await landingGet<LandingHotSearchesApiResponse>(
     "/landing/hot-searches",
   );
-  return (response?.data?.items ?? []).map(normalizeItem);
+  return normalizeLandingHotSearches(response?.data?.items);
 };
 
 export const useLandingHotSearches = (initialData?: LandingHotSearchItem[]) => {

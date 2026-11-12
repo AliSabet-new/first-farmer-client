@@ -10,7 +10,7 @@ import type {
   LandingAdsApiResponse,
 } from "@/features/home/components/landing-ads/api/landing-ads.types";
 
-const normalizeItem = (item: LandingAdApiItem): LandingAdItem => {
+export const normalizeLandingAdItem = (item: LandingAdApiItem): LandingAdItem => {
   const coverImageUrl = resolveAdCoverUrl(item.coverImage);
 
   const price = item.price != null ? Number(item.price) : 0;
@@ -40,9 +40,12 @@ const normalizeItem = (item: LandingAdApiItem): LandingAdItem => {
   };
 };
 
+export const normalizeLandingAds = (items: LandingAdApiItem[] | undefined) =>
+  (items ?? []).map(normalizeLandingAdItem).slice(0, 8);
+
 export const fetchLandingAds = async () => {
   const response = await landingGet<LandingAdsApiResponse>("/landing/ads");
-  return (response?.data?.items ?? []).map(normalizeItem).slice(0, 8);
+  return normalizeLandingAds(response?.data?.items);
 };
 
 export const useLandingAds = (initialData?: LandingAdItem[]) => {

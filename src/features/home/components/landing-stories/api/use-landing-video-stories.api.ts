@@ -56,12 +56,41 @@ export type LandingVideoStory = {
   id: string;
   title: string;
   linkUrl?: string | null;
+  /** Present on bootstrap list payload before full clips load. */
+  coverUrl?: string | null;
   clips: LandingStoryClip[];
+};
+
+/** Slim ring payload from `/landing/bootstrap` (no playable clips). */
+export type LandingStoryListItem = {
+  id: string;
+  title: string;
+  linkUrl?: string | null;
+  coverUrl: string;
 };
 
 type LandingStoriesResponse = {
   status: string;
   data?: { items?: LandingVideoStory[] };
+};
+
+export const storyHasPlayableClips = (item: LandingVideoStory) =>
+  item.clips.some((clip) => {
+    if (clip.kind === "image") return Boolean(clip.imageUrl?.trim());
+    return Boolean(clip.mp4Url || clip.hlsUrl || clip.playerUrl);
+  });
+
+export const toPlaceholderVideoStories = (
+  items: LandingStoryListItem[] | undefined,
+): LandingVideoStory[] | undefined => {
+  if (!items?.length) return undefined;
+  return items.map((item) => ({
+    id: item.id,
+    title: item.title,
+    linkUrl: item.linkUrl ?? null,
+    coverUrl: item.coverUrl,
+    clips: [],
+  }));
 };
 
 export const normalizeLandingVideoStories = (
@@ -93,10 +122,13 @@ export const fetchLandingVideoStories = async () => {
   return normalizeLandingVideoStories(response?.data?.items);
 };
 
-export const useLandingVideoStories = (initialData?: LandingVideoStory[]) => {
+export const useLandingVideoStories = (
+  listPlaceholder?: LandingStoryListItem[],
+) => {
   return useQuery({
     queryKey: ["landing", "video-stories"],
     queryFn: fetchLandingVideoStories,
-    ...withLandingCache(initialData),
+    ...withLandingCache(),
+    placeholderData: toPlaceholderVideoStories(listPlaceholder),
   });
 };

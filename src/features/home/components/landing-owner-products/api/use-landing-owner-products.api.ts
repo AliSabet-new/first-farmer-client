@@ -13,7 +13,9 @@ import type {
   LandingOwnerProductsApiResponse,
 } from "@/features/home/components/landing-owner-products/api/landing-owner-products.types";
 
-const normalizeItem = (item: LandingOwnerProductApiItem): LandingOwnerProductItem => {
+export const normalizeLandingOwnerProductItem = (
+  item: LandingOwnerProductApiItem,
+): LandingOwnerProductItem => {
   const coverImageUrl = resolveProductCoverUrl(item.coverImage);
 
   const price = Number(item.price);
@@ -50,11 +52,15 @@ const normalizeItem = (item: LandingOwnerProductApiItem): LandingOwnerProductIte
   };
 };
 
+export const normalizeLandingOwnerProducts = (
+  items: LandingOwnerProductApiItem[] | undefined,
+) => (items ?? []).map(normalizeLandingOwnerProductItem).slice(0, 8);
+
 export const fetchLandingOwnerProducts = async () => {
   const response = await landingGet<LandingOwnerProductsApiResponse>(
     "/landing/owner-products",
   );
-  return (response?.data?.items ?? []).map(normalizeItem).slice(0, 8);
+  return normalizeLandingOwnerProducts(response?.data?.items);
 };
 
 export const useLandingOwnerProducts = (

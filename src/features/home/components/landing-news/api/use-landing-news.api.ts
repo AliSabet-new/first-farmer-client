@@ -4,7 +4,9 @@ import { landingGet, withLandingCache } from "@/features/home/landing-query";
 
 import type { LandingNewsApiItem, LandingNewsApiResponse, LandingNewsItem } from "@/features/home/components/landing-news/api/landing-news.types";
 
-const normalizeItem = (item: LandingNewsApiItem): LandingNewsItem | null => {
+export const normalizeLandingNewsItem = (
+  item: LandingNewsApiItem,
+): LandingNewsItem | null => {
   const title = item.title?.trim();
   if (!title) return null;
 
@@ -22,12 +24,15 @@ const normalizeItem = (item: LandingNewsApiItem): LandingNewsItem | null => {
   };
 };
 
-export const fetchLandingNews = async () => {
-  const response = await landingGet<LandingNewsApiResponse>("/landing/news");
-  return (response?.data?.items ?? [])
-    .map(normalizeItem)
+export const normalizeLandingNews = (items: LandingNewsApiItem[] | undefined) =>
+  (items ?? [])
+    .map(normalizeLandingNewsItem)
     .filter((item): item is LandingNewsItem => item != null)
     .slice(0, 12);
+
+export const fetchLandingNews = async () => {
+  const response = await landingGet<LandingNewsApiResponse>("/landing/news");
+  return normalizeLandingNews(response?.data?.items);
 };
 
 export const useLandingNews = (initialData?: LandingNewsItem[]) => {

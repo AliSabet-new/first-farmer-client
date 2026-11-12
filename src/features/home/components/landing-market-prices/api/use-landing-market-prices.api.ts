@@ -21,7 +21,9 @@ const resolveMediaUrl = (value?: string | null): string | null => {
   return `${STORAGE_URL}${value.startsWith("/") ? value : `/${value}`}`;
 };
 
-const normalizeItem = (item: LandingMarketPriceApiItem): LandingMarketPriceItem | null => {
+export const normalizeLandingMarketPriceItem = (
+  item: LandingMarketPriceApiItem,
+): LandingMarketPriceItem | null => {
   const minPrice = Number(item.minPrice);
   const maxPrice = Number(item.maxPrice);
   const referencePrice = Number(item.referencePrice);
@@ -47,13 +49,18 @@ const normalizeItem = (item: LandingMarketPriceApiItem): LandingMarketPriceItem 
   };
 };
 
+export const normalizeLandingMarketPrices = (
+  items: LandingMarketPriceApiItem[] | undefined,
+) =>
+  (items ?? [])
+    .map(normalizeLandingMarketPriceItem)
+    .filter((item): item is LandingMarketPriceItem => item != null);
+
 export const fetchLandingMarketPrices = async () => {
   const response = await landingGet<LandingMarketPricesApiResponse>(
     "/landing/market-prices",
   );
-  return (response?.data?.items ?? [])
-    .map(normalizeItem)
-    .filter((item): item is LandingMarketPriceItem => item != null);
+  return normalizeLandingMarketPrices(response?.data?.items);
 };
 
 export const useLandingMarketPrices = (

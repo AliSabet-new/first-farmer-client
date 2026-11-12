@@ -10,7 +10,6 @@ export const loadLandingInitialData = async () => {
       banners: undefined,
       stories: undefined,
       newestSuppliers: undefined,
-      popups: undefined,
     };
   }
 };

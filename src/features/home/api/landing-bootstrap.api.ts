@@ -2,33 +2,39 @@ import type { LandingBannerApiItem } from "@/features/home/components/landing-ba
 import type { LandingBannerItem } from "@/features/home/components/landing-banner/api/landing-banner.types";
 import { normalizeLandingBanners } from "@/features/home/components/landing-banner/api/use-landing-banners.api";
 import type { LandingNewestSupplier } from "@/features/home/components/landing-newest-suppliers/api/use-landing-newest-suppliers.api";
-import {
-  normalizeLandingPopups,
-  type LandingPopup,
-  type LandingPopupApiItem,
-} from "@/features/home/components/landing-popup/api/use-landing-popups.api";
-import {
-  normalizeLandingVideoStories,
-  type LandingVideoStory,
-} from "@/features/home/components/landing-stories/api/use-landing-video-stories.api";
+import type { LandingStoryListItem } from "@/features/home/components/landing-stories/api/use-landing-video-stories.api";
 import { landingGet } from "@/features/home/landing-query";
 
 type LandingBootstrapResponse = {
   status: string;
   data?: {
     banners?: { items?: LandingBannerApiItem[] };
-    popups?: { items?: LandingPopupApiItem[] };
-    stories?: { items?: LandingVideoStory[] };
+    stories?: { items?: LandingStoryListItem[] };
     newestSuppliers?: { items?: LandingNewestSupplier[] };
   };
 };
 
 export type LandingBootstrapData = {
   banners: LandingBannerItem[];
-  stories: LandingVideoStory[];
+  stories: LandingStoryListItem[];
   newestSuppliers: LandingNewestSupplier[];
-  popups: LandingPopup[];
 };
+
+const normalizeStoryList = (
+  items: LandingStoryListItem[] | undefined,
+): LandingStoryListItem[] =>
+  (items ?? []).flatMap((item) => {
+    const coverUrl = item.coverUrl?.trim();
+    if (!coverUrl || !item.id || !item.title?.trim()) return [];
+    return [
+      {
+        id: String(item.id),
+        title: item.title.trim(),
+        linkUrl: item.linkUrl ?? null,
+        coverUrl,
+      },
+    ];
+  });
 
 export const fetchLandingBootstrap = async (): Promise<LandingBootstrapData> => {
   const response = await landingGet<LandingBootstrapResponse>("/landing/bootstrap");
@@ -36,8 +42,7 @@ export const fetchLandingBootstrap = async (): Promise<LandingBootstrapData> => 
 
   return {
     banners: normalizeLandingBanners(data?.banners?.items ?? []),
-    stories: normalizeLandingVideoStories(data?.stories?.items),
+    stories: normalizeStoryList(data?.stories?.items),
     newestSuppliers: data?.newestSuppliers?.items ?? [],
-    popups: normalizeLandingPopups(data?.popups?.items),
   };
 };

@@ -21,7 +21,9 @@ const resolveMediaUrl = (value?: string | null): string | null => {
   return `${STORAGE_URL}${value.startsWith("/") ? value : `/${value}`}`;
 };
 
-const normalizeItem = (item: LandingEventApiItem): LandingEventItem => {
+export const normalizeLandingEventItem = (
+  item: LandingEventApiItem,
+): LandingEventItem => {
   return {
     id: item.id,
     title: item.title?.trim() || "رویداد",
@@ -32,9 +34,13 @@ const normalizeItem = (item: LandingEventApiItem): LandingEventItem => {
   };
 };
 
+export const normalizeLandingEvents = (
+  items: LandingEventApiItem[] | undefined,
+) => (items ?? []).map(normalizeLandingEventItem).slice(0, 8);
+
 export const fetchLandingEvents = async () => {
   const response = await landingGet<LandingEventsApiResponse>("/landing/events");
-  return (response?.data?.items ?? []).map(normalizeItem).slice(0, 8);
+  return normalizeLandingEvents(response?.data?.items);
 };
 
 export const useLandingEvents = (initialData?: LandingEventItem[]) => {

@@ -11,6 +11,7 @@ import { ListingVideoPlayer } from "@/features/video/components/listing-video-pl
 import { cn } from "@/lib/utils";
 
 import {
+  storyHasPlayableClips,
   storyMediaUrl,
   type LandingStoryClip,
   type LandingVideoStory,
@@ -94,6 +95,7 @@ export const LandingVideoStories = ({ items }: LandingVideoStoriesProps) => {
   const [mounted, setMounted] = useState(false);
   const [holding, setHolding] = useState(false);
   const [openCaptionKey, setOpenCaptionKey] = useState<string | null>(null);
+  const [pendingOpenId, setPendingOpenId] = useState<string | null>(null);
   const stepping = useRef(false);
   const paused = useRef(false);
   const holdStarted = useRef(0);
@@ -142,14 +144,30 @@ export const LandingVideoStories = ({ items }: LandingVideoStoriesProps) => {
     setHolding(false);
   };
 
-  const openStory = (index: number) => {
-    const item = items[index];
-    if (!item?.clips.length) return;
-    markSeen(item.id);
-    setClipIndex(0);
-    setProgress(0);
-    setOpenIndex(index);
-  };
+  const openStory = useCallback(
+    (index: number) => {
+      const item = items[index];
+      if (!item) return;
+      if (!storyHasPlayableClips(item)) {
+        setPendingOpenId(item.id);
+        return;
+      }
+      setPendingOpenId(null);
+      markSeen(item.id);
+      setClipIndex(0);
+      setProgress(0);
+      setOpenIndex(index);
+    },
+    [items, markSeen],
+  );
+
+  useEffect(() => {
+    if (!pendingOpenId) return;
+    const index = items.findIndex((item) => item.id === pendingOpenId);
+    if (index < 0) return;
+    if (!storyHasPlayableClips(items[index]!)) return;
+    openStory(index);
+  }, [items, openStory, pendingOpenId]);
 
   const step = useCallback(
     (direction: 1 | -1) => {
@@ -245,7 +263,7 @@ export const LandingVideoStories = ({ items }: LandingVideoStoriesProps) => {
     <>
       <div className="ms-1.5 flex shrink-0 items-start gap-2">
         {items.map((item, index) => {
-          const thumb = clipPoster(item.clips[0]);
+          const thumb = clipPoster(item.clips[0]) ?? storyMediaUrl(item.coverUrl);
           const watched = seen.has(item.id);
           return (
             <button
