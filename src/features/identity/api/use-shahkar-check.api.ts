@@ -24,7 +24,7 @@ export const checkShahkar = async (nationalId: string) => {
     "/identity/shahkar-check",
     { body: { nationalId } },
   );
-  return response.data?.data ?? response.data;
+  return response.data;
 };
 
 /** Blocks apply identity step until national ID matches the account phone. */

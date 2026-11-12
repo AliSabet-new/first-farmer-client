@@ -10,7 +10,11 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsInteger, useQueryState } from "nuqs";
-import { useForm, type ControllerRenderProps, type Resolver } from "react-hook-form";
+import {
+  useForm,
+  type ControllerRenderProps,
+  type Resolver,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Clock3, Loader2, XCircle } from "lucide-react";
 
@@ -89,7 +93,9 @@ import { parseSupplierCorrectionReason } from "@/features/suppliers/apply/suppli
 
 const Req = ({ children }: { children: ReactNode }) => (
   <span className="inline-flex items-center gap-1">
-    <span className="text-destructive" aria-hidden>*</span>
+    <span className="text-destructive" aria-hidden>
+      *
+    </span>
     <span>{children}</span>
   </span>
 );
@@ -189,7 +195,7 @@ export const ServiceProviderApplyPageView = ({
     isServiceProviderApplyStepReady(currentStep.id, values, category) &&
     !pending &&
     !shahkarCheck.isPending &&
-    (currentStep.id !== "media" && currentStep.id !== "review" ||
+    ((currentStep.id !== "media" && currentStep.id !== "review") ||
       Boolean(logoFile || logoUrl));
   const isLastStep = stepIndex >= SERVICE_PROVIDER_APPLY_STEPS.length - 1;
 
@@ -266,7 +272,9 @@ export const ServiceProviderApplyPageView = ({
         };
       }),
     );
-    setLogoUrl(resolveStorageUrl(existing.logoPath) ?? existing.logoPath ?? null);
+    setLogoUrl(
+      resolveStorageUrl(existing.logoPath) ?? existing.logoPath ?? null,
+    );
     setEditMode(true);
     setPrefilled(true);
   }, [applicationId, existing, form, prefilled]);
@@ -307,7 +315,12 @@ export const ServiceProviderApplyPageView = ({
           label: "نوع عملیات",
           value:
             values.droneOperationTypes
-              .map((id) => DRONE_OPERATION_TYPE_LABELS[id as keyof typeof DRONE_OPERATION_TYPE_LABELS] ?? id)
+              .map(
+                (id) =>
+                  DRONE_OPERATION_TYPE_LABELS[
+                    id as keyof typeof DRONE_OPERATION_TYPE_LABELS
+                  ] ?? id,
+              )
               .join("، ") || "—",
         },
         {
@@ -326,7 +339,11 @@ export const ServiceProviderApplyPageView = ({
           label: "محصولات قابل برداشت",
           value:
             values.combineCrops
-              .map((id) => COMBINE_CROP_LABELS[id as keyof typeof COMBINE_CROP_LABELS] ?? id)
+              .map(
+                (id) =>
+                  COMBINE_CROP_LABELS[id as keyof typeof COMBINE_CROP_LABELS] ??
+                  id,
+              )
               .join("، ") || "—",
         },
         {
@@ -344,7 +361,11 @@ export const ServiceProviderApplyPageView = ({
         label: "منوی آزمایش",
         value:
           values.labTestMenu
-            .map((id) => LAB_TEST_MENU_LABELS[id as keyof typeof LAB_TEST_MENU_LABELS] ?? id)
+            .map(
+              (id) =>
+                LAB_TEST_MENU_LABELS[id as keyof typeof LAB_TEST_MENU_LABELS] ??
+                id,
+            )
             .join("، ") || "—",
       },
       {
@@ -379,15 +400,14 @@ export const ServiceProviderApplyPageView = ({
       coverageNotes: v.coverageNotes?.trim() || null,
       defaultServiceRadiusKm: null,
       // LIVE categories share by default; provider can disable later from profile.
-      presenceSharingEnabled:
-        category === "DRONE" || category === "COMBINE",
+      presenceSharingEnabled: category === "DRONE" || category === "COMBINE",
       yearsOfExperience: yearsRaw ? Number(yearsRaw) : null,
       interestTags: [],
       specialtyPayload: buildSpecialtyPayload(category, v),
-        identity: {
-          nationalId: v.nationalId.trim(),
-          referralCode: v.referralCode?.trim() || null,
-        },
+      identity: {
+        nationalId: v.nationalId.trim(),
+        referralCode: v.referralCode?.trim() || null,
+      },
     };
     return {
       displayName: v.displayName,
@@ -447,9 +467,14 @@ export const ServiceProviderApplyPageView = ({
   if (approved) {
     return (
       <Shell title="تأیید شد" onBack={exit}>
-        <Card tone="ok" icon={<CheckCircle2 className="mx-auto size-10 text-emerald-600" />}>
+        <Card
+          tone="ok"
+          icon={<CheckCircle2 className="mx-auto size-10 text-emerald-600" />}
+        >
           <h2 className="mt-3 text-base font-bold">درخواست تأیید شد</h2>
-          <p className="mt-2 text-sm">پروفایل «{config.shortLabelFa}» فعال است.</p>
+          <p className="mt-2 text-sm">
+            پروفایل «{config.shortLabelFa}» فعال است.
+          </p>
           <Button asChild className="mt-4 w-full">
             <Link href={PROFILE_AFTER_APPLY_PATH}>پروفایل من</Link>
           </Button>
@@ -469,7 +494,10 @@ export const ServiceProviderApplyPageView = ({
   if (existing?.status === "PENDING") {
     return (
       <Shell title="در حال بررسی" onBack={exit}>
-        <Card tone="warn" icon={<Clock3 className="mx-auto size-10 text-amber-600" />}>
+        <Card
+          tone="warn"
+          icon={<Clock3 className="mx-auto size-10 text-amber-600" />}
+        >
           <h2 className="mt-3 text-base font-bold">در صف بررسی</h2>
           <p className="mt-2 text-sm">پس از تأیید کارشناسان فعال می‌شوید.</p>
           <Button asChild variant="outline" className="mt-4 w-full">
@@ -481,7 +509,10 @@ export const ServiceProviderApplyPageView = ({
   }
 
   return (
-    <div className="mx-auto min-h-dvh w-full min-w-0 max-w-md overflow-x-hidden bg-background pb-28" dir="rtl">
+    <div
+      className="mx-auto min-h-dvh w-full min-w-0 max-w-md overflow-x-hidden bg-background pb-28"
+      dir="rtl"
+    >
       <MobileFixedPageHeader
         title={`عضویت ${config.shortLabelFa}`}
         onBack={() => goToPreviousStep()}
@@ -536,10 +567,18 @@ export const ServiceProviderApplyPageView = ({
                 <p className="text-[12px] leading-6 text-muted-foreground">
                   درخواست عضویت «{config.labelFa}»
                 </p>
-                <Field name="displayName" label={<Req>نام نمایشی</Req>} control={form.control}>
+                <Field
+                  name="displayName"
+                  label={<Req>نام نمایشی</Req>}
+                  control={form.control}
+                >
                   {(f) => <Input placeholder={ph.displayName} {...f} />}
                 </Field>
-                <Field name="description" label={<Req>معرفی خدمات</Req>} control={form.control}>
+                <Field
+                  name="description"
+                  label={<Req>معرفی خدمات</Req>}
+                  control={form.control}
+                >
                   {(f) => (
                     <Textarea
                       rows={4}
@@ -549,7 +588,11 @@ export const ServiceProviderApplyPageView = ({
                     />
                   )}
                 </Field>
-                <Field name="contactPhone" label={<Req>شماره تماس</Req>} control={form.control}>
+                <Field
+                  name="contactPhone"
+                  label={<Req>شماره تماس</Req>}
+                  control={form.control}
+                >
                   {(f) => (
                     <Input
                       dir="ltr"
@@ -606,8 +649,14 @@ export const ServiceProviderApplyPageView = ({
                           />
                         )}
                       </Field>
-                      <Field name="droneModel" label="مدل" control={form.control}>
-                        {(f) => <Input placeholder={ph.specialty.model} {...f} />}
+                      <Field
+                        name="droneModel"
+                        label="مدل"
+                        control={form.control}
+                      >
+                        {(f) => (
+                          <Input placeholder={ph.specialty.model} {...f} />
+                        )}
                       </Field>
                     </div>
                   </div>
@@ -652,7 +701,9 @@ export const ServiceProviderApplyPageView = ({
                       name="combineIncludesOperator"
                       render={({ field }) => (
                         <FormItem className="flex items-center justify-between rounded-xl border px-3 py-2.5">
-                          <FormLabel className="mb-0">همراه با اپراتور</FormLabel>
+                          <FormLabel className="mb-0">
+                            همراه با اپراتور
+                          </FormLabel>
                           <FormControl>
                             <Switch
                               checked={field.value}
@@ -827,14 +878,22 @@ export const ServiceProviderApplyPageView = ({
                 <div className="rounded-xl border border-sky-200/80 bg-sky-50/50 px-3.5 py-3 text-[12px] leading-6 text-sky-950">
                   <p>
                     بعداً می‌توانید موقعیت را از پروفایل خدمات تغییر دهید. پس از
-                    پذیرش کارها، همین موقعیت به‌صورت خودکار برای انجام خدمت در نظر
-                    گرفته می‌شود.
+                    پذیرش کارها، همین موقعیت به‌صورت خودکار برای انجام خدمت در
+                    نظر گرفته می‌شود.
                   </p>
                 </div>
 
-                <Field name="addressLine" label="آدرس متنی (اختیاری)" control={form.control}>
+                <Field
+                  name="addressLine"
+                  label="آدرس متنی (اختیاری)"
+                  control={form.control}
+                >
                   {(f) => (
-                    <Input placeholder={ph.addressLine} className="rounded-xl" {...f} />
+                    <Input
+                      placeholder={ph.addressLine}
+                      className="rounded-xl"
+                      {...f}
+                    />
                   )}
                 </Field>
               </>
@@ -854,7 +913,9 @@ export const ServiceProviderApplyPageView = ({
                   label="لوگو / تصویر پروفایل *"
                 />
                 {!logoFile && !logoUrl ? (
-                  <p className="text-[12px] text-destructive">لوگو الزامی است</p>
+                  <p className="text-[12px] text-destructive">
+                    لوگو الزامی است
+                  </p>
                 ) : null}
                 <ImageGalleryPicker
                   title="گالری"
@@ -877,7 +938,10 @@ export const ServiceProviderApplyPageView = ({
                     نمی‌توانید این مرحله را رد کنید.
                   </p>
                   {profile?.phone ? (
-                    <p className="mt-2 text-[12px] text-foreground/80" dir="ltr">
+                    <p
+                      className="mt-2 text-[12px] text-foreground/80"
+                      dir="ltr"
+                    >
                       موبایل حساب: {profile.phone}
                     </p>
                   ) : null}
@@ -897,19 +961,29 @@ export const ServiceProviderApplyPageView = ({
                           disabled={pending || shahkarCheck.isPending}
                           onBlur={f.onBlur}
                           onChange={(event) =>
-                            f.onChange(event.target.value.replace(/\D/g, "").slice(0, 10))
+                            f.onChange(
+                              event.target.value
+                                .replace(/\D/g, "")
+                                .slice(0, 10),
+                            )
                           }
                         />
                         {live ? (
                           <p className="text-[12px] text-destructive">{live}</p>
                         ) : String(f.value ?? "").length === 10 ? (
-                          <p className="text-[12px] text-emerald-700">کد ملی معتبر است</p>
+                          <p className="text-[12px] text-emerald-700">
+                            کد ملی معتبر است
+                          </p>
                         ) : null}
                       </div>
                     );
                   }}
                 </Field>
-                <Field name="referralCode" label="کد معرف (اختیاری)" control={form.control}>
+                <Field
+                  name="referralCode"
+                  label="کد معرف (اختیاری)"
+                  control={form.control}
+                >
                   {(f) => (
                     <Input
                       placeholder="اگر معرفی شده‌اید"
@@ -928,12 +1002,16 @@ export const ServiceProviderApplyPageView = ({
                 <div>
                   <h2 className="text-[15px] font-bold">بازبینی و ارسال</h2>
                   <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
-                    خلاصه اطلاعات را بررسی کنید؛ در صورت نیاز با دکمه بازگشت اصلاح کنید.
+                    خلاصه اطلاعات را بررسی کنید؛ در صورت نیاز با دکمه بازگشت
+                    اصلاح کنید.
                   </p>
                 </div>
 
                 <ReviewSection title="معرفی">
-                  <ReviewRow label="نام نمایشی" value={values.displayName || "—"} />
+                  <ReviewRow
+                    label="نام نمایشی"
+                    value={values.displayName || "—"}
+                  />
                   <ReviewRow label="دسته خدمات" value={config.labelFa} />
                   <ReviewRow
                     label="شماره تماس"
@@ -949,7 +1027,11 @@ export const ServiceProviderApplyPageView = ({
 
                 <ReviewSection title="تخصص و پوشش">
                   {specialtyReviewRows.map((row) => (
-                    <ReviewRow key={row.label} label={row.label} value={row.value} />
+                    <ReviewRow
+                      key={row.label}
+                      label={row.label}
+                      value={row.value}
+                    />
                   ))}
                   <ReviewRow label="محدوده پوشش" value={coverageReviewLabel} />
                   <ReviewRow
@@ -990,7 +1072,11 @@ export const ServiceProviderApplyPageView = ({
                 </ReviewSection>
 
                 <ReviewSection title="احراز هویت">
-                  <ReviewRow label="کد ملی" value={values.nationalId || "—"} dir="ltr" />
+                  <ReviewRow
+                    label="کد ملی"
+                    value={values.nationalId || "—"}
+                    dir="ltr"
+                  />
                   {values.referralCode?.trim() ? (
                     <ReviewRow label="کد معرف" value={values.referralCode} />
                   ) : null}
@@ -1014,7 +1100,8 @@ export const ServiceProviderApplyPageView = ({
                           قوانین عضویت خدمات‌دهنده را می‌پذیرم.
                         </FormLabel>
                         <p className="text-[11px] leading-5 text-muted-foreground">
-                          با ارسال درخواست، اطلاعات شما برای بررسی کارشناسان سامانه ارسال می‌شود.
+                          با ارسال درخواست، اطلاعات شما برای بررسی کارشناسان
+                          سامانه ارسال می‌شود.
                         </p>
                         <FormMessage />
                       </div>

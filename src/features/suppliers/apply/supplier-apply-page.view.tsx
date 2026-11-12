@@ -295,7 +295,7 @@ export const SupplierApplyPageView = ({
     isSupplierApplyStepReady(currentStep.id, watchedValues, applicationKind) &&
     !videoBusy &&
     !shahkarCheck.isPending &&
-    (currentStep.id !== "media" && currentStep.id !== "review" || hasLogo);
+    ((currentStep.id !== "media" && currentStep.id !== "review") || hasLogo);
 
   const provinceId = form.watch("provinceId");
   const cityId = form.watch("cityId");
@@ -1124,7 +1124,8 @@ export const SupplierApplyPageView = ({
                       </FormItem>
                     )}
                   />
-                ) : applicationKind === "INPUTS" || applicationKind === "EQUIPMENT" ? (
+                ) : applicationKind === "INPUTS" ||
+                  applicationKind === "EQUIPMENT" ? (
                   <FormField
                     control={form.control}
                     name="specialtyProduct"
@@ -1282,8 +1283,9 @@ export const SupplierApplyPageView = ({
               <div className="space-y-5 pb-4">
                 <p className="text-[12px] leading-6 text-muted-foreground">
                   تصویر پروفایل الزامی است — همان عکسی که مخاطب در صفحه شما
-                  می‌بیند، مثل عکس پروفایل در شبکه‌های اجتماعی. لوگو، عکس فروشگاه
-                  یا تصویر خودتان قابل قبول است. گالری و ویدیو اختیاری‌اند.
+                  می‌بیند، مثل عکس پروفایل در شبکه‌های اجتماعی. لوگو، عکس
+                  فروشگاه یا تصویر خودتان قابل قبول است. گالری و ویدیو
+                  اختیاری‌اند.
                 </p>
                 <LogoImagePicker
                   value={logoFile}
@@ -1295,7 +1297,9 @@ export const SupplierApplyPageView = ({
                   hint="الزامی. در لیست تأمین‌کنندگان، صفحه پروفایل و گفتگو نمایش داده می‌شود. مربع و واضح باشد؛ حداکثر ۸ مگابایت."
                 />
                 {!hasLogo ? (
-                  <p className="text-[12px] text-destructive">تصویر پروفایل الزامی است</p>
+                  <p className="text-[12px] text-destructive">
+                    تصویر پروفایل الزامی است
+                  </p>
                 ) : null}
                 <ImageGalleryPicker
                   title="گالری تصاویر"
@@ -1330,7 +1334,10 @@ export const SupplierApplyPageView = ({
                     نمی‌توانید این مرحله را رد کنید.
                   </p>
                   {profile?.phone ? (
-                    <p className="mt-2 text-[12px] text-foreground/80" dir="ltr">
+                    <p
+                      className="mt-2 text-[12px] text-foreground/80"
+                      dir="ltr"
+                    >
                       موبایل حساب: {profile.phone}
                     </p>
                   ) : null}
@@ -1355,7 +1362,9 @@ export const SupplierApplyPageView = ({
                             onBlur={field.onBlur}
                             onChange={(event) =>
                               field.onChange(
-                                event.target.value.replace(/\D/g, "").slice(0, 10),
+                                event.target.value
+                                  .replace(/\D/g, "")
+                                  .slice(0, 10),
                               )
                             }
                           />

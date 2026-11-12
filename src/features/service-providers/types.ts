@@ -16,7 +16,7 @@ export type ServiceKindPayload = {
   specialtyPayload: Record<string, unknown>;
   identity?: {
     nationalId: string;
-    fatherName: string;
+    fatherName?: string;
     referralCode?: string | null;
   };
 };
