@@ -351,26 +351,61 @@ export const formatSupplierCapacity = (
     : `${amountText} ${unitLabel}`;
 };
 
+/** Percent discount 1–100, or null when absent/invalid. */
+export const resolveListingDiscountPercent = (
+  discount?: string | number | null,
+) => {
+  if (discount == null || discount === "") return null;
+  const num = typeof discount === "string" ? Number(discount) : discount;
+  if (!Number.isFinite(num) || num <= 0) return null;
+  return Math.min(100, Math.round(num));
+};
+
+/** Apply a percent discount to a positive base price. */
+export const applyPercentDiscount = (
+  basePrice: number,
+  discountPercent: number,
+) => Math.max(0, Math.round(basePrice * (1 - discountPercent / 100)));
+
+const toPositivePrice = (value?: string | number | null) => {
+  if (value == null || value === "") return null;
+  const num = typeof value === "string" ? Number(value) : value;
+  if (!Number.isFinite(num) || num <= 0) return null;
+  return num;
+};
+
+/** Effective catalog price after optional percent discount. */
+export const resolveSupplierEffectivePrice = (
+  value?: string | number | null,
+  discount?: string | number | null,
+) => {
+  const base = toPositivePrice(value);
+  if (base == null) return null;
+  const percent = resolveListingDiscountPercent(discount);
+  if (percent == null) return base;
+  return applyPercentDiscount(base, percent);
+};
+
 /** Starting price without unit, e.g. «قیمت از: ۱٬۲۵۰٬۰۰۰ تومان». */
 export const formatSupplierBasePrice = (
   value?: string | number | null,
   _unit?: string | null,
+  discount?: string | number | null,
 ) => {
-  if (value == null || value === "") return null;
-  const num = typeof value === "string" ? Number(value) : value;
-  if (!Number.isFinite(num) || num <= 0) return null;
-  return `قیمت از: ${formatCurrency(num)} تومان`;
+  const effective = resolveSupplierEffectivePrice(value, discount);
+  if (effective == null) return null;
+  return `قیمت از: ${formatCurrency(effective)} تومان`;
 };
 
 /** Value portion for «قیمت از» rows, e.g. «۱٬۲۵۰٬۰۰۰ تومان». */
 export const formatSupplierBasePriceValue = (
   value?: string | number | null,
   _unit?: string | null,
+  discount?: string | number | null,
 ) => {
-  if (value == null || value === "") return null;
-  const num = typeof value === "string" ? Number(value) : value;
-  if (!Number.isFinite(num) || num <= 0) return null;
-  return `${formatCurrency(num)} تومان`;
+  const effective = resolveSupplierEffectivePrice(value, discount);
+  if (effective == null) return null;
+  return `${formatCurrency(effective)} تومان`;
 };
 
 /** Value portion for «حداقل سفارش» rows, e.g. «۵ تن». */

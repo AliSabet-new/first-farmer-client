@@ -240,6 +240,16 @@ export const SupplierListingDetailView = ({
       ? Number(listing.basePrice)
       : NaN;
   const hasNumericPrice = Number.isFinite(priceNumber) && priceNumber > 0;
+  const discountPercent =
+    listing.discount != null && Number(listing.discount) > 0
+      ? Math.min(100, Math.round(Number(listing.discount)))
+      : null;
+  const effectivePrice =
+    hasNumericPrice && discountPercent != null
+      ? Math.max(0, Math.round(priceNumber * (1 - discountPercent / 100)))
+      : hasNumericPrice
+        ? priceNumber
+        : null;
   const locationLine = [listing.business.provinceName, listing.business.cityName]
     .filter(Boolean)
     .join("، ");
@@ -305,14 +315,26 @@ export const SupplierListingDetailView = ({
               <span className="text-xs font-bold text-slate-700">
                 {listing.hasBuyLink ? "قیمت" : "قیمت پایه هر واحد"}
               </span>
-              {hasNumericPrice ? (
-                <span className="inline-flex items-baseline gap-1 text-left">
-                  <span className="text-[15px] font-black tabular-nums text-emerald-700">
-                    {formatCurrency(priceNumber)}
+              {effectivePrice != null ? (
+                <span className="inline-flex flex-col items-end gap-0.5 text-left">
+                  <span className="inline-flex items-baseline gap-1">
+                    <span className="text-[15px] font-black tabular-nums text-emerald-700">
+                      {formatCurrency(effectivePrice)}
+                    </span>
+                    <span className="text-[11px] font-semibold text-slate-600">
+                      تومان{unitLabel ? ` / ${unitLabel}` : ""}
+                    </span>
+                    {discountPercent != null ? (
+                      <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-600">
+                        {discountPercent.toLocaleString("fa-IR")}٪
+                      </span>
+                    ) : null}
                   </span>
-                  <span className="text-[11px] font-semibold text-slate-600">
-                    تومان{unitLabel ? ` / ${unitLabel}` : ""}
-                  </span>
+                  {discountPercent != null ? (
+                    <span className="text-[11px] text-slate-400 line-through tabular-nums">
+                      {formatCurrency(priceNumber)} تومان
+                    </span>
+                  ) : null}
                 </span>
               ) : (
                 <span className="text-sm font-bold text-emerald-700">

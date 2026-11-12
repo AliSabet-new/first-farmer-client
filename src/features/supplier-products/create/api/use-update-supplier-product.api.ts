@@ -36,6 +36,7 @@ export type UpdateSupplierProductPayload = CreateSupplierProductFormValues & {
   /** When true, clears capacity fields on the server. */
   clearCapacity?: boolean;
   clearBasePrice?: boolean;
+  clearDiscount?: boolean;
   clearCatalogProduct?: boolean;
 };
 
@@ -113,6 +114,12 @@ export const useUpdateSupplierProduct = (productId: number) => {
         formData.append("basePrice", "null");
       } else {
         appendIfPresent(formData, "basePrice", payload.basePrice);
+      }
+
+      if (payload.clearDiscount || payload.clearBasePrice) {
+        formData.append("discount", "null");
+      } else {
+        appendIfPresent(formData, "discount", payload.discount);
       }
 
       if (payload.clearCapacity) {

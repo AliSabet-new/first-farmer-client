@@ -1659,7 +1659,7 @@ const SupplyProductCard = ({
         className="flex w-full gap-3 p-3.5 text-right"
         aria-label={`جزئیات ${product.title}`}
       >
-        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-col justify-start gap-1.5">
           <div className="inline-flex items-center gap-1">
             <span
               className={cn(
@@ -1686,6 +1686,25 @@ const SupplyProductCard = ({
             </span>
           </div>
 
+          {priceValue ? (
+            <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 tabular-nums">
+              <span className="text-[13px] font-black text-primary">{priceValue}</span>
+              <span className="text-[10px] font-semibold text-primary/80">تومان</span>
+              {product.discountPercent != null && product.discountPercent > 0 ? (
+                <>
+                  {product.originalPriceFromValue ? (
+                    <span className="text-[10px] text-slate-400 line-through">
+                      {product.originalPriceFromValue.replace(/\s*تومان\s*$/, "")}
+                    </span>
+                  ) : null}
+                  <span className="rounded bg-rose-50 px-1 py-px text-[9px] font-bold text-rose-600">
+                    {product.discountPercent.toLocaleString("fa-IR")}٪
+                  </span>
+                </>
+              ) : null}
+            </div>
+          ) : null}
+
           <h4 className="line-clamp-2 text-[14px] font-bold leading-snug text-slate-900">
             {product.title}
           </h4>
@@ -1694,13 +1713,6 @@ const SupplyProductCard = ({
             <p className="line-clamp-1 text-[11px] text-slate-500">
               {detailBits.join(" · ")}
             </p>
-          ) : null}
-
-          {priceValue ? (
-            <div className="flex items-baseline gap-1 tabular-nums">
-              <span className="text-[13px] font-black text-primary">{priceValue}</span>
-              <span className="text-[10px] font-semibold text-primary/80">تومان</span>
-            </div>
           ) : null}
         </div>
 

@@ -257,6 +257,8 @@ export type BusinessProduct = {
   priceOnRequest?: boolean;
   /** Optional starting price for supplier catalog («قیمت از»). */
   basePrice?: string | number | null;
+  /** Percent discount 0–100 on basePrice (supplier catalog). */
+  discount?: string | number | null;
   minOrderQty?: string | number | null;
   unit?: PriceUnit | string | null;
   priceUnit?: PriceUnit | string | null;
@@ -284,6 +286,7 @@ export type SupplierCatalogListingCard = {
   unit?: PriceUnit | string | null;
   priceUnit?: PriceUnit | string | null;
   basePrice?: string | number | null;
+  discount?: string | number | null;
   minOrderQty?: string | number | null;
   minOrderUnit?: PriceUnit | string | null;
   capacityAmount?: string | number | null;
@@ -309,6 +312,7 @@ export type SupplierCatalogProduct = SupplierCatalogListingCard & {
   unit?: PriceUnit | string | null;
   priceUnit?: PriceUnit | string | null;
   basePrice?: string | number | null;
+  discount?: string | number | null;
   minOrderQty?: string | number | null;
   minOrderUnit?: PriceUnit | string | null;
   capacityAmount?: string | number | null;

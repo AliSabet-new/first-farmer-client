@@ -753,19 +753,26 @@ const SupplierCard = ({
           ) : null}
         </div>
 
-        <div className="mt-auto min-w-0 space-y-0.5 overflow-hidden px-1.5 pt-1.5 text-right">
-          <p className="line-clamp-1 overflow-hidden break-words text-[11px] font-semibold leading-4 text-[#1a1c1a] [overflow-wrap:anywhere]">
-            {card.title}
-          </p>
+        <div className="min-w-0 space-y-0.5 overflow-hidden px-1.5 pt-1.5 text-right">
           {card.priceFromValue ? (
-            <p className="truncate text-[10px] font-extrabold leading-4 tabular-nums text-primary">
-              {card.priceFromValue}
-            </p>
+            <div className="flex min-w-0 items-center gap-1">
+              <p className="truncate text-[10px] font-extrabold leading-4 tabular-nums text-primary">
+                {card.priceFromValue}
+              </p>
+              {card.discountPercent != null && card.discountPercent > 0 ? (
+                <span className="shrink-0 rounded bg-rose-50 px-1 py-px text-[8px] font-bold text-rose-600">
+                  {card.discountPercent.toLocaleString("fa-IR")}٪
+                </span>
+              ) : null}
+            </div>
           ) : ownerPriceLabel ? (
             <p className="truncate text-[10px] font-extrabold leading-4 tabular-nums text-primary">
               {ownerPriceLabel}
             </p>
           ) : null}
+          <p className="line-clamp-1 overflow-hidden break-words text-[11px] font-semibold leading-4 text-[#1a1c1a] [overflow-wrap:anywhere]">
+            {card.title}
+          </p>
           {metaLine ? (
             <p className="line-clamp-1 truncate text-[10px] font-medium leading-4 text-[#6f7a6e]">
               {metaLine}

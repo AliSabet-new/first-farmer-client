@@ -103,6 +103,7 @@ const listingToProduct = (row: SupplierCatalogProduct): BusinessProduct => ({
   kind: "SUPPLIER_CATALOG",
   priceOnRequest: row.basePrice == null,
   basePrice: row.basePrice,
+  discount: row.discount ?? null,
   unit: row.unit,
   priceUnit: row.priceUnit,
   minOrderQty: row.minOrderQty,
@@ -716,10 +717,15 @@ const OwnedProductRow = ({
     product.minOrderQty,
     product.minOrderUnit ?? product.unit,
   );
+  const discountPercent =
+    product.discount != null && Number(product.discount) > 0
+      ? Math.min(100, Math.round(Number(product.discount)))
+      : null;
   const priceLabel =
     formatSupplierBasePrice(
       product.basePrice ?? product.price,
       product.priceUnit ?? product.unit,
+      product.discount,
     ) || "";
   const hasBasePrice = Boolean(
     formatSupplierBasePrice(
@@ -848,8 +854,15 @@ const OwnedProductRow = ({
           <span className="shrink-0 text-[11px] font-semibold text-emerald-700">
             {needsInquiry ? "نرخ:" : "قیمت از:"}
           </span>
-          <span className="truncate text-[13px] font-extrabold text-emerald-700">
-            {needsInquiry ? "تماس با کارشناس" : priceLabel.replace(/^قیمت از:\s*/, "")}
+          <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-[13px] font-extrabold text-emerald-700">
+            {needsInquiry
+              ? "تماس با کارشناس"
+              : priceLabel.replace(/^قیمت از:\s*/, "")}
+            {!needsInquiry && discountPercent != null ? (
+              <span className="shrink-0 rounded bg-rose-50 px-1 py-px text-[10px] font-bold text-rose-600">
+                {discountPercent.toLocaleString("fa-IR")}٪
+              </span>
+            ) : null}
           </span>
         </div>
         <button

@@ -19,6 +19,8 @@ export type MySupplierProductDetail = {
   unit?: PriceUnit | string | null;
   priceUnit?: PriceUnit | string | null;
   basePrice?: string | number | null;
+  /** Percent discount 0–100 on basePrice. */
+  discount?: string | number | null;
   minOrderQty?: string | number | null;
   minOrderUnit?: PriceUnit | string | null;
   capacityAmount?: string | number | null;

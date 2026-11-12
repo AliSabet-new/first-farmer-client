@@ -39,6 +39,7 @@ import { useListingFormWizardStep } from "@/features/listings/create/use-listing
 import { useProductCategories } from "@/features/products/create/api/use-product-categories.api";
 import { ProductCategorySheet } from "@/features/products/create/components/product-category-sheet.view";
 import { ProductImageUploader } from "@/features/products/create/components/product-image-uploader.view";
+import { ProductDiscountInput } from "@/features/products/create/components/product-discount-input.view";
 import { ProductPriceUnitInput } from "@/features/products/create/components/product-price-unit-input.view";
 import { ProductWeightInput } from "@/features/products/create/components/product-weight-input.view";
 import type { PriceUnit } from "@/features/businesses/types";
@@ -255,6 +256,7 @@ export const SupplierProductCreatePageView = ({
       catalogProductId: undefined,
       priceUnit: copy.defaultUnit,
       basePrice: undefined,
+      discount: undefined,
       minOrderQty: undefined,
       minOrderUnit: copy.defaultUnit,
       capacityAmount: undefined,
@@ -274,7 +276,7 @@ export const SupplierProductCreatePageView = ({
       itemCondition: "",
       packSize: "",
       specs: { ...emptySpecs },
-      availabilityStatus: "INQUIRY",
+      availabilityStatus: "READY",
       status: "ACTIVE",
       buyUrl: "",
     },
@@ -287,7 +289,7 @@ export const SupplierProductCreatePageView = ({
     control: form.control,
     name: "minOrderUnit",
   });
-  const [priceOnRequest, setPriceOnRequest] = useState(true);
+  const [priceOnRequest, setPriceOnRequest] = useState(false);
   const canProceed =
     !videoUploadBusy &&
     isSupplierProductStepReady(
@@ -296,6 +298,7 @@ export const SupplierProductCreatePageView = ({
       galleryItems.length,
       kind,
       isBuyLink,
+      priceOnRequest,
     );
 
   useEffect(() => {
@@ -322,6 +325,10 @@ export const SupplierProductCreatePageView = ({
         (editData.unit as CreateSupplierProductFormValues["priceUnit"]) ||
         copy.defaultUnit,
       basePrice: Number.isFinite(basePrice) ? basePrice : undefined,
+      discount:
+        editData.discount != null && Number(editData.discount) > 0
+          ? Number(editData.discount)
+          : undefined,
       minOrderQty: Number.isFinite(minOrderQty) ? minOrderQty : undefined,
       minOrderUnit:
         (editData.minOrderUnit as CreateSupplierProductFormValues["minOrderUnit"]) ||
@@ -450,11 +457,14 @@ export const SupplierProductCreatePageView = ({
     const hasCapacity = values.capacityAmount != null;
     const hasBasePrice =
       !priceOnRequest && values.basePrice != null && values.basePrice > 0;
+    const hasDiscount =
+      hasBasePrice && values.discount != null && values.discount > 0;
 
     if (isEditMode && editProductId) {
       updateProduct(
         {
           ...values,
+          discount: hasDiscount ? values.discount : undefined,
           capacityUnit: hasCapacity ? values.capacityUnit : undefined,
           capacityPeriod: hasCapacity ? values.capacityPeriod : undefined,
           media: media.length > 0 ? media : undefined,
@@ -465,6 +475,7 @@ export const SupplierProductCreatePageView = ({
           businessId: resolvedBusinessId,
           clearCapacity: !hasCapacity,
           clearBasePrice: !hasBasePrice,
+          clearDiscount: !hasDiscount,
           asAdmin,
         },
         {
@@ -483,6 +494,7 @@ export const SupplierProductCreatePageView = ({
         capacityUnit: hasCapacity ? values.capacityUnit : undefined,
         capacityPeriod: hasCapacity ? values.capacityPeriod : undefined,
         basePrice: hasBasePrice ? values.basePrice : undefined,
+        discount: hasDiscount ? values.discount : undefined,
         media,
         videoPublicId,
         kind,
@@ -748,40 +760,17 @@ export const SupplierProductCreatePageView = ({
                   )}
                 />
               ) : null}
-              <FormField
-                control={form.control}
-                name="basePrice"
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2.5">
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-800">
-                          قیمت با درخواست
-                        </p>
-                        <p className="text-[11px] leading-5 text-slate-500">
-                          اگر قیمت پایه ندارید، می‌توانید وضعیت را «نیازمند
-                          استعلام» بگذارید
-                        </p>
-                      </div>
-                      <Switch
-                        checked={priceOnRequest}
-                        disabled={isPending}
-                        onCheckedChange={(checked) => {
-                          setPriceOnRequest(checked);
-                          if (checked) {
-                            field.onChange(undefined);
-                            form.setValue("availabilityStatus", "INQUIRY", {
-                              shouldDirty: true,
-                              shouldValidate: true,
-                            });
-                          }
-                        }}
-                        aria-label="قیمت با درخواست"
-                      />
-                    </div>
-                    {!priceOnRequest ? (
-                      <>
-                        <FormLabel className="mt-3">قیمت پایه</FormLabel>
+              {!priceOnRequest ? (
+                <>
+                  <FormField
+                    control={form.control}
+                    name="basePrice"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          قیمت پایه
+                          <RequiredMark />
+                        </FormLabel>
                         <FormControl>
                           <ProductPriceUnitInput
                             value={field.value}
@@ -798,16 +787,76 @@ export const SupplierProductCreatePageView = ({
                             }
                           />
                         </FormControl>
-                      </>
-                    ) : (
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        نرخ در کارت محصول: تماس با کارشناس
-                      </p>
+                        <FormMessage />
+                      </FormItem>
                     )}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="discount"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          تخفیف (درصد){" "}
+                          <span className="font-normal text-muted-foreground">
+                            — اختیاری
+                          </span>
+                        </FormLabel>
+                        <FormControl>
+                          <ProductDiscountInput
+                            value={field.value}
+                            price={form.watch("basePrice")}
+                            disabled={isPending}
+                            onChange={field.onChange}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </>
+              ) : null}
+
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-800">
+                    قیمت توافقی
+                  </p>
+                  <p className="text-[11px] leading-5 text-slate-500">
+                    {priceOnRequest
+                      ? "فعال = بدون مبلغ، در همه جا «توافقی / استعلام» نمایش داده می‌شود"
+                      : "اگر قیمت ثابت ندارید، این گزینه را روشن کنید"}
+                  </p>
+                </div>
+                <Switch
+                  checked={priceOnRequest}
+                  disabled={isPending}
+                  onCheckedChange={(checked) => {
+                    setPriceOnRequest(checked);
+                    if (checked) {
+                      form.setValue("basePrice", undefined, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      });
+                      form.setValue("discount", undefined, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      });
+                      form.setValue("availabilityStatus", "INQUIRY", {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      });
+                    } else if (form.getValues("availabilityStatus") === "INQUIRY") {
+                      form.setValue("availabilityStatus", "READY", {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      });
+                    }
+                  }}
+                  aria-label="قیمت توافقی"
+                />
+              </div>
 
               <FormField
                 control={form.control}

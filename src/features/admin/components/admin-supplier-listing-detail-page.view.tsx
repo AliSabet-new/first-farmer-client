@@ -60,6 +60,7 @@ type SupplierListingDetail = {
   categoryId?: number | null;
   unit?: string | null;
   basePrice?: string | number | null;
+  discount?: string | number | null;
   priceUnit?: string | null;
   minOrderQty?: string | number | null;
   minOrderUnit?: string | null;
@@ -244,8 +245,16 @@ export const AdminSupplierListingDetailPage = ({
   const images = (listing?.media ?? []).filter((item) => (item.mediaKind ?? "IMAGE") === "IMAGE");
   const fileVideos = (listing?.media ?? []).filter((item) => item.mediaKind === "VIDEO");
   const price = listing
-    ? formatSupplierBasePriceValue(listing.basePrice, listing.priceUnit)
+    ? formatSupplierBasePriceValue(
+        listing.basePrice,
+        listing.priceUnit,
+        listing.discount,
+      )
     : null;
+  const discountPercent =
+    listing?.discount != null && Number(listing.discount) > 0
+      ? Math.min(100, Math.round(Number(listing.discount)))
+      : null;
   const minOrder = listing
     ? formatSupplierMinOrderValue(listing.minOrderQty, listing.minOrderUnit)
     : null;
@@ -276,7 +285,17 @@ export const AdminSupplierListingDetailPage = ({
 
   const saleFacts: Array<{ label: string; value: string | null }> = listing
     ? [
-        { label: "قیمت", value: price ?? (listing.basePrice == null ? "توافقی / استعلام" : null) },
+        {
+          label: "قیمت",
+          value: price ?? (listing.basePrice == null ? "توافقی / استعلام" : null),
+        },
+        {
+          label: "تخفیف",
+          value:
+            discountPercent != null
+              ? `${discountPercent.toLocaleString("fa-IR")}٪`
+              : null,
+        },
         { label: "واحد فروش", value: unitLabel(listing.unit) },
         { label: "واحد قیمت", value: unitLabel(listing.priceUnit) },
         { label: "حداقل سفارش", value: minOrder },

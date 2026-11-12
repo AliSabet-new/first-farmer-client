@@ -42,6 +42,7 @@ export type SupplierListingDetail = {
   unit?: PriceUnit | string | null;
   priceUnit?: PriceUnit | string | null;
   basePrice?: string | number | null;
+  discount?: string | number | null;
   minOrderQty?: string | number | null;
   minOrderUnit?: PriceUnit | string | null;
   capacityAmount?: string | number | null;

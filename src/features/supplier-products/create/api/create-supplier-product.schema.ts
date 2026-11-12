@@ -68,6 +68,22 @@ const optionalNonNeg = z.preprocess((value) => {
   return value;
 }, z.coerce.number().nonnegative("مقدار نامعتبر است").optional());
 
+const optionalDiscount = z.preprocess((value) => {
+  if (
+    value === "" ||
+    value === null ||
+    value === undefined ||
+    Number.isNaN(value)
+  ) {
+    return undefined;
+  }
+  return value;
+}, z.coerce
+  .number()
+  .min(0, "تخفیف نمی‌تواند منفی باشد")
+  .max(100, "تخفیف نمی‌تواند بیشتر از ۱۰۰٪ باشد")
+  .optional());
+
 export const EMPTY_INPUTS_SPECS = {
   npk: "",
   type: "",
@@ -386,6 +402,7 @@ export const createSupplierProductSchema = (kind: BusinessKind) => {
       catalogProductId: z.number().int().positive().optional(),
       priceUnit: z.enum(allowedUnits).default(defaultUnit),
       basePrice: optionalPositive,
+      discount: optionalDiscount,
       minOrderQty: optionalNonNeg,
       minOrderUnit: z.enum(allowedUnits).default(defaultUnit),
       capacityAmount: optionalPositive,
@@ -492,6 +509,7 @@ export const CREATE_SUPPLIER_PRODUCT_STEP_FIELDS: Record<
   capacity: [
     "priceUnit",
     "basePrice",
+    "discount",
     "availabilityStatus",
     "minOrderQty",
     "minOrderUnit",
@@ -674,6 +692,7 @@ export function isSupplierProductStepReady(
   galleryCount: number,
   kind: BusinessKind,
   buyLink = false,
+  priceOnRequest = false,
 ): boolean {
   switch (stepId) {
     case "media":
@@ -684,6 +703,14 @@ export function isSupplierProductStepReady(
       return Boolean(values.activityCategory);
     case "capacity": {
       if (buyLink && !values.buyUrl?.trim().startsWith("https://")) return false;
+      if (
+        !priceOnRequest &&
+        (values.basePrice == null ||
+          !Number.isFinite(values.basePrice) ||
+          values.basePrice <= 0)
+      ) {
+        return false;
+      }
       if (
         !buyLink &&
         (kind === "PRODUCT" || kind === "INPUTS") &&

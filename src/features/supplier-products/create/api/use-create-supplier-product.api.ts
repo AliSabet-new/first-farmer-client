@@ -65,6 +65,7 @@ export const useCreateSupplierProduct = () => {
         appendIfPresent(formData, "categoryId", payload.categoryId);
       }
       appendIfPresent(formData, "basePrice", payload.basePrice);
+      appendIfPresent(formData, "discount", payload.discount);
       appendIfPresent(formData, "minOrderQty", payload.minOrderQty);
       appendIfPresent(formData, "capacityAmount", payload.capacityAmount);
       appendIfPresent(formData, "capacityUnit", payload.capacityUnit);

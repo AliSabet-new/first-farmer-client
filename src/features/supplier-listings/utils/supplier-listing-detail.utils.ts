@@ -122,7 +122,10 @@ export const buildSupplierListingSpecRows = (
 
 export const buildSupplierListingPriceLabel = (listing: SupplierListingDetail) => {
   const priceUnit = listing.priceUnit ?? listing.unit;
-  return formatSupplierBasePrice(listing.basePrice, priceUnit) ?? null;
+  return (
+    formatSupplierBasePrice(listing.basePrice, priceUnit, listing.discount) ??
+    null
+  );
 };
 
 export const buildSupplierListingSubtitle = (

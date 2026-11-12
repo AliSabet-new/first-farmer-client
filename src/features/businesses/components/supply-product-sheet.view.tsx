@@ -202,10 +202,23 @@ export const SupplyProductSheet = ({
                             : "قیمت"}
                       </p>
                       <p className="mt-1 truncate text-[17px] font-black leading-7 text-[#123a22]">
-                        {product.priceFromValue || product.priceLabel}
+                        {product.discountedPriceLabel ||
+                          product.priceFromValue ||
+                          product.priceLabel}
                       </p>
+                      {product.discountPercent != null &&
+                      product.discountPercent > 0 &&
+                      product.originalPriceFromValue ? (
+                        <p className="mt-0.5 text-[11px] text-slate-400 line-through tabular-nums">
+                          {product.originalPriceFromValue}
+                        </p>
+                      ) : null}
                     </div>
-                    {product.isNegotiable && !product.hasBuyLink ? (
+                    {product.discountPercent != null && product.discountPercent > 0 ? (
+                      <span className="shrink-0 rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-600 ring-1 ring-rose-100">
+                        {product.discountPercent.toLocaleString("fa-IR")}٪ تخفیف
+                      </span>
+                    ) : product.isNegotiable && !product.hasBuyLink ? (
                       <span className="shrink-0 rounded-full bg-white/80 px-2.5 py-1 text-[10px] font-bold text-amber-700 ring-1 ring-amber-200/70">
                         قابل مذاکره
                       </span>

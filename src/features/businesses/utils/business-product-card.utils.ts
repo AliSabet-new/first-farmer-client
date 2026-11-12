@@ -1,8 +1,13 @@
 import {
+  formatCurrency,
+} from "@/lib/format-currency";
+import {
   formatSupplierBasePrice,
   formatSupplierBasePriceValue,
   formatSupplierCapacity,
   formatSupplierMinOrderValue,
+  resolveListingDiscountPercent,
+  resolveSupplierEffectivePrice,
 } from "@/features/businesses/utils/marketplace-labels.utils";
 import type {
   BusinessProduct,
@@ -22,12 +27,17 @@ export type BusinessProductCardItem = {
   weightLabel: string | null;
   priceLabel: string | null;
   priceFromValue: string | null;
+  /** Original base price label before discount (strikethrough). */
+  originalPriceFromValue?: string | null;
+  discountPercent?: number | null;
+  discountedPriceLabel?: string | null;
   minOrderValue: string | null;
   isNegotiable: boolean;
   kind: "SUPPLIER_CATALOG" | "OWNER_PRODUCT";
   unit?: PriceUnit | string | null;
   minOrderUnit?: PriceUnit | string | null;
   basePrice?: string | number | null;
+  discount?: string | number | null;
   specLine?: string | null;
   originLabel?: string | null;
   brand?: string | null;
@@ -97,6 +107,7 @@ type BusinessProductCardSource = Pick<
   | "priceUnit"
   | "minOrderUnit"
   | "basePrice"
+  | "discount"
   | "minOrderQty"
   | "specLine"
   | "originRegion"
@@ -115,10 +126,29 @@ export const normalizeBusinessProductToCardItem = (
 ): BusinessProductCardItem => {
   const catalog = isSupplierCatalog(product);
   const basePrice = product.basePrice ?? (catalog ? product.price ?? null : null);
+  const discount = catalog ? product.discount ?? null : null;
   const priceUnit = product.priceUnit ?? product.unit;
   const minOrderUnit = product.minOrderUnit ?? product.unit;
-  const fromPrice = formatSupplierBasePrice(basePrice, priceUnit);
-  const priceFromValue = formatSupplierBasePriceValue(basePrice, priceUnit);
+  const discountPercent = catalog
+    ? resolveListingDiscountPercent(discount)
+    : null;
+  const effective = catalog
+    ? resolveSupplierEffectivePrice(basePrice, discount)
+    : null;
+  const fromPrice = formatSupplierBasePrice(basePrice, priceUnit, discount);
+  const priceFromValue = formatSupplierBasePriceValue(
+    basePrice,
+    priceUnit,
+    discount,
+  );
+  const originalPriceFromValue =
+    catalog && discountPercent != null
+      ? formatSupplierBasePriceValue(basePrice, priceUnit)
+      : null;
+  const discountedPriceLabel =
+    catalog && discountPercent != null && effective != null
+      ? `${formatCurrency(effective)} تومان`
+      : null;
   const minOrderValue = catalog
     ? formatSupplierMinOrderValue(product.minOrderQty, minOrderUnit)
     : null;
@@ -140,12 +170,16 @@ export const normalizeBusinessProductToCardItem = (
       ? fromPrice ?? null
       : null,
     priceFromValue: catalog ? priceFromValue : null,
+    originalPriceFromValue,
+    discountPercent,
+    discountedPriceLabel,
     minOrderValue,
     isNegotiable: catalog ? !fromPrice : Boolean(product.isNegotiable),
     kind: catalog ? "SUPPLIER_CATALOG" : "OWNER_PRODUCT",
     unit: priceUnit ?? null,
     minOrderUnit: minOrderUnit ?? null,
     basePrice: catalog ? basePrice : null,
+    discount: catalog ? discount : null,
     specLine: product.specLine ?? null,
     originLabel: product.originRegion ?? null,
     brand: product.brand?.trim() || null,
@@ -176,6 +210,7 @@ export const normalizeSupplierCatalogProductToCardItem = (
       unit: product.priceUnit ?? product.unit,
       priceUnit: product.priceUnit ?? product.unit,
       basePrice: product.basePrice,
+      discount: product.discount,
       minOrderQty: product.minOrderQty,
       minOrderUnit: product.minOrderUnit ?? product.unit,
       price: product.basePrice ?? null,

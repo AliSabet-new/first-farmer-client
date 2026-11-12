@@ -108,6 +108,7 @@ export const useBusinessBySlug = (
         title: item.title,
         kind: "SUPPLIER_CATALOG",
         basePrice: item.basePrice ?? null,
+        discount: item.discount ?? null,
         price: item.basePrice ?? null,
         priceUnit: item.priceUnit ?? item.unit ?? null,
         unit: item.unit ?? null,
