@@ -41,8 +41,8 @@ import {
 } from "@/features/businesses/business-kind";
 import type { SupplierApplication } from "@/features/businesses/types";
 import {
-  PROFILE_SERVICE_PATH,
   serviceApplyPath,
+  serviceManagePath,
 } from "@/features/service-providers/service-providers.routes";
 import { useMyServiceApplicationsList } from "@/features/service-providers/api/use-my-service-application.api";
 import {
@@ -333,11 +333,17 @@ export const ProfilePageView = () => {
       app.status === "REJECTED" ||
       app.status === "CHANGES_REQUESTED",
   );
-  const showBusinessSection =
-    hasApprovedBusiness || openSupplierApplications.length > 0;
   const hasServiceProfile = Boolean(hub?.service);
-  const showServiceSection =
-    hasServiceProfile || openServiceApplications.length > 0;
+  const serviceCategoryRows = useMemo(() => {
+    const service = hub?.service;
+    if (!service) return [] as ServiceCategoryPhase0[];
+    return (service.categories ?? []).filter(isServiceCategoryPhase0);
+  }, [hub?.service]);
+  const showBusinessHubSection =
+    hasApprovedBusiness ||
+    openSupplierApplications.length > 0 ||
+    hasServiceProfile ||
+    openServiceApplications.length > 0;
   const isAdmin = isAdminRole(profile?.role);
 
   useEffect(() => {
@@ -498,27 +504,6 @@ export const ProfilePageView = () => {
           </button>
         </div>
 
-        {showBusinessSection ? (
-          <MenuSection title="کسب‌وکارهای من">
-            {openSupplierApplications.map((application) => (
-              <SupplierApplicationStatusItem
-                key={application.id}
-                application={application}
-              />
-            ))}
-            {ownedBusinessRows.map((row) => (
-              <MenuItem
-                key={`${row.id}-${row.kind}`}
-                icon={<Building2 size={18} />}
-                title={row.tradeName}
-                subtitle={BUSINESS_KIND_SHORT_LABELS[row.kind]}
-                href={buildBusinessManageHref(row.id, row.kind)}
-                highlight
-              />
-            ))}
-          </MenuSection>
-        ) : null}
-
         <MenuSection title="حساب کاربری">
           <MenuItem
             icon={<Wallet size={18} />}
@@ -581,33 +566,6 @@ export const ProfilePageView = () => {
           ) : null}
         </MenuSection> */}
 
-        {showServiceSection ? (
-          <MenuSection title="خدمات من">
-            {openServiceApplications.map((application) => (
-              <ServiceApplicationStatusItem
-                key={application.id}
-                application={application}
-              />
-            ))}
-            {hasServiceProfile ? (
-              <MenuItem
-                icon={<Headphones size={18} />}
-                title="داشبورد خدمات‌دهنده"
-                subtitle="پهپاد، کمباین و آزمایشگاه"
-                href={PROFILE_SERVICE_PATH}
-                highlight={hub?.service?.status === "ACTIVE"}
-              />
-            ) : (
-              <MenuItem
-                icon={<Headphones size={18} />}
-                title="وضعیت درخواست خدمات"
-                subtitle="پیگیری درخواست‌های ثبت‌شده"
-                href={PROFILE_SERVICE_PATH}
-              />
-            )}
-          </MenuSection>
-        ) : null}
-
         <MenuSection title="درخواست و سفارش">
           <MenuItem
             icon={<ClipboardList size={18} />}
@@ -628,21 +586,64 @@ export const ProfilePageView = () => {
             href="/profile/orders"
           />
         </MenuSection>
+        <MenuSection title="کسب‌وکار و خدمات من">
+          {openSupplierApplications.map((application) => (
+            <SupplierApplicationStatusItem
+              key={application.id}
+              application={application}
+            />
+          ))}
+          {ownedBusinessRows.map((row) => (
+            <MenuItem
+              key={`${row.id}-${row.kind}`}
+              icon={<Building2 size={18} />}
+              title={row.tradeName}
+              subtitle={BUSINESS_KIND_SHORT_LABELS[row.kind]}
+              href={buildBusinessManageHref(row.id, row.kind)}
+              highlight
+            />
+          ))}
+          {openServiceApplications.map((application) => (
+            <ServiceApplicationStatusItem
+              key={application.id}
+              application={application}
+            />
+          ))}
+          {serviceCategoryRows.map((category) => {
+            const config = SERVICE_CATEGORY_CONFIG[category];
+            const serviceName =
+              hub?.service?.name?.trim() || config.labelFa;
+            return (
+              <MenuItem
+                key={category}
+                icon={<Headphones size={18} />}
+                title={serviceName}
+                subtitle={config.shortLabelFa}
+                href={serviceManagePath(category)}
+                highlight={hub?.service?.status === "ACTIVE"}
+              />
+            );
+          })}
+          {!showBusinessHubSection ? (
+            <>
+              <MenuItem
+                icon={<Building2 size={18} />}
+                title="تأمین‌کننده شوید"
+                subtitle="ثبت‌نام محصول، نهاده یا تجهیزات"
+                href="/?apply=supplier"
+              />
+              <MenuItem
+                icon={<Headphones size={18} />}
+                title="خدمات‌دهنده شوید"
+                subtitle="ثبت‌نام پهپاد، کمباین یا آزمایشگاه"
+                href="/?apply=service"
+              />
+            </>
+          ) : null}
+        </MenuSection>
+
         {isAdmin ? (
           <MenuSection title="مدیریت">
-            {/* Hidden until business APIs are ready
-            <MenuItem
-              icon={<Building2 size={18} />}
-              title="کسب‌وکارهای من"
-              subtitle={
-                hasBusinessHub
-                  ? "درخواست‌های ورودی و داشبورد تأمین‌کننده"
-                  : "ثبت‌نام به‌عنوان تأمین‌کننده یا خدمات‌دهنده"
-              }
-              href="/profile/business"
-              highlight={hasBusinessHub}
-            />
-            */}
             <MenuItem
               icon={<LayoutDashboard size={18} />}
               title="پنل مدیریت"
@@ -651,21 +652,6 @@ export const ProfilePageView = () => {
             />
           </MenuSection>
         ) : null}
-        {/* Hidden until business APIs are ready
-        <MenuSection title="مدیریت">
-          <MenuItem
-            icon={<Building2 size={18} />}
-            title="کسب‌وکارهای من"
-            subtitle={
-              hasBusinessHub
-                ? "درخواست‌های ورودی و داشبورد تأمین‌کننده"
-                : "ثبت‌نام به‌عنوان تأمین‌کننده یا خدمات‌دهنده"
-            }
-            href="/profile/business"
-            highlight={hasBusinessHub}
-          />
-        </MenuSection>
-        */}
 
         <MenuSection>
           <MenuItem
@@ -771,17 +757,13 @@ const ServiceApplicationStatusItem = ({
     application.status === "REJECTED" ||
     application.status === "CHANGES_REQUESTED" ||
     application.status === "DRAFT";
-  const href = canResubmit
-    ? category
+  const href =
+    canResubmit && category
       ? `${serviceApplyPath(category)}?applicationId=${application.id}`
-      : PROFILE_SERVICE_PATH
-    : PROFILE_SERVICE_PATH;
+      : undefined;
 
-  return (
-    <Link
-      href={href}
-      className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
-    >
+  const content = (
+    <>
       <span
         className={cn(
           "flex size-9 shrink-0 items-center justify-center rounded-lg",
@@ -808,7 +790,26 @@ const ServiceApplicationStatusItem = ({
             : ""}
         </span>
       </div>
-      <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
+      {href ? (
+        <ChevronLeft className="size-4 shrink-0 text-muted-foreground/45" />
+      ) : null}
+    </>
+  );
+
+  if (!href) {
+    return (
+      <div className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5">
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <Link
+      href={href}
+      className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
+    >
+      {content}
     </Link>
   );
 };

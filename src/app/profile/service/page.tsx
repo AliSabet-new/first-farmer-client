@@ -1,9 +1,6 @@
-import { ProfileServicePageView } from "@/features/service-providers";
+import { redirect } from "next/navigation";
 
+/** Service hub lives on /profile now — keep manage/edit/complete routes. */
 export default function ProfileServicePage() {
-  return (
-    <main>
-      <ProfileServicePageView />
-    </main>
-  );
+  redirect("/profile");
 }

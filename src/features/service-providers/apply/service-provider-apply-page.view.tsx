@@ -74,7 +74,7 @@ import {
   SERVICE_CATEGORY_CONFIG,
   type ServiceCategoryPhase0,
 } from "@/features/service-providers/service-category.registry";
-import { PROFILE_SERVICE_PATH } from "@/features/service-providers/service-providers.routes";
+const PROFILE_AFTER_APPLY_PATH = "/profile";
 import type { ServiceKindPayload } from "@/features/service-providers/types";
 import { useListingFormWizardStep } from "@/features/listings/create/use-listing-form-wizard";
 import {
@@ -129,7 +129,7 @@ export const ServiceProviderApplyPageView = ({
       : null;
 
   const exit = useCallback(
-    () => navigateReplaceTo(router, PROFILE_SERVICE_PATH),
+    () => navigateReplaceTo(router, PROFILE_AFTER_APPLY_PATH),
     [router],
   );
 
@@ -441,7 +441,7 @@ export const ServiceProviderApplyPageView = ({
           <h2 className="mt-3 text-base font-bold">درخواست تأیید شد</h2>
           <p className="mt-2 text-sm">پروفایل «{config.shortLabelFa}» فعال است.</p>
           <Button asChild className="mt-4 w-full">
-            <Link href={PROFILE_SERVICE_PATH}>خدمات من</Link>
+            <Link href={PROFILE_AFTER_APPLY_PATH}>پروفایل من</Link>
           </Button>
         </Card>
       </Shell>
@@ -463,7 +463,7 @@ export const ServiceProviderApplyPageView = ({
           <h2 className="mt-3 text-base font-bold">در صف بررسی</h2>
           <p className="mt-2 text-sm">پس از تأیید کارشناسان فعال می‌شوید.</p>
           <Button asChild variant="outline" className="mt-4 w-full">
-            <Link href={PROFILE_SERVICE_PATH}>بازگشت</Link>
+            <Link href={PROFILE_AFTER_APPLY_PATH}>بازگشت</Link>
           </Button>
         </Card>
       </Shell>
@@ -480,6 +480,18 @@ export const ServiceProviderApplyPageView = ({
       />
 
       <div className={MOBILE_FIXED_HEADER_PT}>
+        <div className="flex gap-1 px-4 pb-3">
+          {SERVICE_PROVIDER_APPLY_STEPS.map((step, index) => (
+            <div
+              key={step.id}
+              className={cn(
+                "h-1.5 flex-1 rounded-full",
+                index <= stepIndex ? "bg-emerald-600" : "bg-muted",
+              )}
+            />
+          ))}
+        </div>
+
         {correction ? (
           <div
             className={cn(
