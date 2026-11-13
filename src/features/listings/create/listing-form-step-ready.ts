@@ -61,13 +61,15 @@ export function isProductStepReady(
       ) {
         return false;
       }
-      if (
-        usesHarvestWindow(values.processStatus) &&
-        values.harvestWindowDays != null &&
-        (values.harvestWindowDays < HARVEST_WINDOW_DAYS_MIN ||
-          values.harvestWindowDays > HARVEST_WINDOW_DAYS_MAX)
-      ) {
-        return false;
+      if (usesHarvestWindow(values.processStatus)) {
+        const days = values.harvestWindowDays;
+        if (
+          days == null ||
+          days < HARVEST_WINDOW_DAYS_MIN ||
+          days > HARVEST_WINDOW_DAYS_MAX
+        ) {
+          return false;
+        }
       }
       return true;
     }

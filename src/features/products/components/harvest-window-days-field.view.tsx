@@ -8,7 +8,7 @@ import {
   HARVEST_WINDOW_DAYS_MAX,
   HARVEST_WINDOW_DAYS_MIN,
   defaultHarvestWindowDays,
-  harvestWindowHint,
+  harvestDurationFieldCopy,
   usesHarvestWindow,
 } from "@/features/products/utils/product-listing-expiry";
 
@@ -34,10 +34,11 @@ export const HarvestWindowDaysField = ({
   if (!usesHarvestWindow(status)) return null;
 
   const fallback = defaultHarvestWindowDays(status);
+  const copy = harvestDurationFieldCopy(status);
 
   return (
     <div className="space-y-2">
-      <Label htmlFor={fieldId}>مدت نمایش این وضعیت (روز)</Label>
+      <Label htmlFor={fieldId}>{copy?.title ?? "مدت تقریبی برداشت (روز)"}</Label>
       <Input
         id={fieldId}
         type="number"
@@ -58,7 +59,7 @@ export const HarvestWindowDaysField = ({
           onChange(Number.isFinite(next) ? Math.round(next) : null);
         }}
       />
-      <p className="text-xs leading-relaxed text-muted-foreground">{harvestWindowHint(status)}</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">{copy?.hint}</p>
       {error ? <p className="text-sm font-medium text-destructive">{error}</p> : null}
     </div>
   );

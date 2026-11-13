@@ -118,7 +118,7 @@ export const createProductSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["harvestedAt"],
-        message: "لطفا زمان برداشت را تعیین کنید",
+        message: "زمان تقریبی تا شروع برداشت را وارد کنید",
       });
     }
     if (
@@ -138,21 +138,23 @@ export const createProductSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["preSaleDays"],
-          message: `مدت پیش‌فروش باید بین ${PRE_SALE_DAYS_MIN} تا ${PRE_SALE_DAYS_MAX} روز باشد`,
+          message: `مدت زمان پیش‌فروش باید بین ${PRE_SALE_DAYS_MIN} تا ${PRE_SALE_DAYS_MAX} روز باشد`,
         });
       }
     }
-    if (
-      usesHarvestWindow(data.processStatus) &&
-      data.harvestWindowDays != null &&
-      (data.harvestWindowDays < HARVEST_WINDOW_DAYS_MIN ||
-        data.harvestWindowDays > HARVEST_WINDOW_DAYS_MAX)
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["harvestWindowDays"],
-        message: `مدت نمایش باید بین ${HARVEST_WINDOW_DAYS_MIN} تا ${HARVEST_WINDOW_DAYS_MAX} روز باشد`,
-      });
+    if (usesHarvestWindow(data.processStatus)) {
+      const days = data.harvestWindowDays;
+      if (
+        days == null ||
+        days < HARVEST_WINDOW_DAYS_MIN ||
+        days > HARVEST_WINDOW_DAYS_MAX
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["harvestWindowDays"],
+          message: `مدت تقریبی برداشت باید بین ${HARVEST_WINDOW_DAYS_MIN} تا ${HARVEST_WINDOW_DAYS_MAX} روز باشد`,
+        });
+      }
     }
   });
 

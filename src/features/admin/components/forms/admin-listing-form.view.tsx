@@ -547,16 +547,17 @@ export const AdminListingForm = ({
         toast.error("برای وضعیت قبل از برداشت، تاریخ برداشت الزامی است");
         return false;
       }
-      if (
-        usesHarvestWindow(processStatus) &&
-        harvestWindowDays != null &&
-        (harvestWindowDays < HARVEST_WINDOW_DAYS_MIN ||
-          harvestWindowDays > HARVEST_WINDOW_DAYS_MAX)
-      ) {
-        toast.error(
-          `مدت نمایش باید بین ${HARVEST_WINDOW_DAYS_MIN} تا ${HARVEST_WINDOW_DAYS_MAX} روز باشد`,
-        );
-        return false;
+      if (usesHarvestWindow(processStatus)) {
+        if (
+          harvestWindowDays == null ||
+          harvestWindowDays < HARVEST_WINDOW_DAYS_MIN ||
+          harvestWindowDays > HARVEST_WINDOW_DAYS_MAX
+        ) {
+          toast.error(
+            `مدت تقریبی برداشت باید بین ${HARVEST_WINDOW_DAYS_MIN} تا ${HARVEST_WINDOW_DAYS_MAX} روز باشد`,
+          );
+          return false;
+        }
       }
       return true;
     };
@@ -939,7 +940,7 @@ export const AdminListingForm = ({
               />
               {processStatus === "PRE_SALE" ? (
                 <div className="space-y-2">
-                  <Label htmlFor="pre-sale-days">مدت پیش‌فروش (روز)</Label>
+                  <Label htmlFor="pre-sale-days">مدت زمان پیش‌فروش (روز)</Label>
                   <Input
                     id="pre-sale-days"
                     type="number"
@@ -955,7 +956,7 @@ export const AdminListingForm = ({
                     }}
                   />
                   <p className="text-xs text-muted-foreground">
-                    پیش‌فرض {PRE_SALE_DAYS_DEFAULT} روز — حداکثر {PRE_SALE_DAYS_MAX} روز
+                    مدت زمانی را مشخص کنید که محصول با وضعیت پیش‌فروش نمایش داده شود. پیش‌فرض {PRE_SALE_DAYS_DEFAULT} روز، حداکثر {PRE_SALE_DAYS_MAX} روز.
                   </p>
                 </div>
               ) : null}
@@ -967,15 +968,15 @@ export const AdminListingForm = ({
               />
               {isMapRequiredForProcessStatus(processStatus) ? (
                 <p className="text-xs text-amber-700">
-                  برای وضعیت قبل از برداشت، انتخاب موقعیت روی نقشه در ادامه الزامی است.
+                  موقعیت زمین یا باغ محل تولید محصول را روی نقشه مشخص کنید.
                 </p>
               ) : null}
               {shouldShowHarvestDatePicker(processStatus) ? (
                 <ProductDatePicker
                   label={
                     isHarvestDateRequiredForProcessStatus(processStatus)
-                      ? "تاریخ برداشت *"
-                      : "تاریخ برداشت"
+                      ? "زمان تقریبی تا شروع برداشت *"
+                      : "زمان برداشت محصول"
                   }
                   value={harvestedAt}
                   onChange={setHarvestedAt}
@@ -1315,7 +1316,7 @@ export const AdminListingForm = ({
               />
               {processStatus === "PRE_SALE" ? (
                 <div className="space-y-2">
-                  <Label htmlFor="pre-sale-days">مدت پیش‌فروش (روز)</Label>
+                  <Label htmlFor="pre-sale-days">مدت زمان پیش‌فروش (روز)</Label>
                   <Input
                     id="pre-sale-days"
                     type="number"
@@ -1331,7 +1332,7 @@ export const AdminListingForm = ({
                     }}
                   />
                   <p className="text-xs text-muted-foreground">
-                    پیش‌فرض {PRE_SALE_DAYS_DEFAULT} روز — حداکثر {PRE_SALE_DAYS_MAX} روز
+                    مدت زمانی را مشخص کنید که محصول با وضعیت پیش‌فروش نمایش داده شود. پیش‌فرض {PRE_SALE_DAYS_DEFAULT} روز، حداکثر {PRE_SALE_DAYS_MAX} روز.
                   </p>
                 </div>
               ) : null}
@@ -1343,15 +1344,15 @@ export const AdminListingForm = ({
               />
               {isMapRequiredForProcessStatus(processStatus) ? (
                 <p className="text-xs text-amber-700">
-                  برای وضعیت قبل از برداشت، انتخاب موقعیت روی نقشه در ادامه الزامی است.
+                  موقعیت زمین یا باغ محل تولید محصول را روی نقشه مشخص کنید.
                 </p>
               ) : null}
               {shouldShowHarvestDatePicker(processStatus) ? (
                 <ProductDatePicker
                   label={
                     isHarvestDateRequiredForProcessStatus(processStatus)
-                      ? "تاریخ برداشت *"
-                      : "تاریخ برداشت"
+                      ? "زمان تقریبی تا شروع برداشت *"
+                      : "زمان برداشت محصول"
                   }
                   value={harvestedAt}
                   onChange={setHarvestedAt}

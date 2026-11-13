@@ -76,6 +76,8 @@ import {
   PRE_SALE_DAYS_DEFAULT,
   PRE_SALE_DAYS_MAX,
   PRE_SALE_DAYS_MIN,
+  READY_TO_HARVEST_FLIP_DAYS,
+  READY_TO_SHIP_DISPLAY_DAYS,
   normalizeOptionalHarvestWindowDays,
   usesHarvestWindow,
 } from "@/features/products/utils/product-listing-expiry";
@@ -91,8 +93,6 @@ import { ListingVideoUploader } from "@/features/video/components/listing-video-
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { ListingRejectionNotice } from "@/features/profile/listings/components/listing-rejection-notice.view";
 import { cn } from "@/lib/utils";
-
-const todayIsoDate = () => new Date().toISOString().slice(0, 10);
 
 const ToggleSwitch = ({
   enabled,
@@ -442,13 +442,10 @@ export const ProductCreatePageView = ({
         ? undefined
         : videoPublicId;
 
-    // Aval: در حال برداشت → harvesting_time defaults to today when empty
     const harvestedAt =
-      values.processStatus === "HARVESTING" && !values.harvestedAt
-        ? todayIsoDate()
-        : shouldClearHarvestedAtOnStatusChange(values.processStatus)
-          ? ""
-          : values.harvestedAt;
+      values.processStatus === "READY_TO_HARVEST" || values.processStatus === "HARVESTED"
+        ? ""
+        : values.harvestedAt;
 
     const payload = {
       ...values,
@@ -632,11 +629,7 @@ export const ProductCreatePageView = ({
                           | OwnerProductProcessStatus
                           | "";
                         field.onChange(next);
-                        if (next === "HARVESTING") {
-                          form.setValue("harvestedAt", todayIsoDate(), {
-                            shouldValidate: true,
-                          });
-                        } else if (shouldClearHarvestedAtOnStatusChange(next)) {
+                        if (shouldClearHarvestedAtOnStatusChange(next)) {
                           form.setValue("harvestedAt", "", {
                             shouldValidate: true,
                           });
@@ -661,6 +654,27 @@ export const ProductCreatePageView = ({
                     </select>
                   </FormControl>
                   <FormMessage />
+                  {form.watch("processStatus") === "READY_TO_HARVEST" ? (
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      محصول به زمان برداشت رسیده و آماده شروع برداشت است. این وضعیت{" "}
+                      {READY_TO_HARVEST_FLIP_DAYS.toLocaleString("fa-IR")} روز نمایش داده
+                      می‌شود و بعد به‌صورت خودکار به «در حال برداشت» تغییر می‌کند.
+                    </p>
+                  ) : null}
+                  {form.watch("processStatus") === "HARVESTED" ? (
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      محصول به مدت {READY_TO_SHIP_DISPLAY_DAYS.toLocaleString("fa-IR")} روز با
+                      وضعیت آماده ارسال نمایش داده می‌شود؛ پس از آن، موجودی و قیمت محصول
+                      استعلام می‌شود.
+                    </p>
+                  ) : null}
+                  {["BEFORE_HARVEST", "PRE_SALE", "HARVESTING"].includes(
+                    form.watch("processStatus"),
+                  ) ? (
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      پس از پایان بازه زمانی، وضعیت محصول به‌صورت خودکار تغییر می‌کند.
+                    </p>
+                  ) : null}
                 </FormItem>
               )}
             />
@@ -685,7 +699,7 @@ export const ProductCreatePageView = ({
                 name="preSaleDays"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>مدت پیش‌فروش (روز)</FormLabel>
+                    <FormLabel>مدت زمان پیش‌فروش (روز)</FormLabel>
                     <FormControl>
                       <Input
                         type="number"
@@ -700,8 +714,11 @@ export const ProductCreatePageView = ({
                         }}
                       />
                     </FormControl>
-                    <p className="text-xs text-muted-foreground">
-                      پیش‌فرض {PRE_SALE_DAYS_DEFAULT} روز — حداکثر {PRE_SALE_DAYS_MAX} روز
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      مدت زمانی را مشخص کنید که محصول با وضعیت پیش‌فروش نمایش داده شود.
+                      پیش‌فرض {PRE_SALE_DAYS_DEFAULT.toLocaleString("fa-IR")} روز، حداکثر{" "}
+                      {PRE_SALE_DAYS_MAX.toLocaleString("fa-IR")} روز. پس از پایان، موجودی و
+                      قیمت استعلام می‌شود.
                     </p>
                     <FormMessage />
                   </FormItem>
@@ -712,7 +729,11 @@ export const ProductCreatePageView = ({
             {shouldShowHarvestDatePicker(form.watch("processStatus")) ? (
               <div className="space-y-2">
                 <ProductDatePicker
-                  label="زمان برداشت محصول"
+                  label={
+                    isHarvestDateRequiredForProcessStatus(form.watch("processStatus"))
+                      ? "زمان تقریبی تا شروع برداشت"
+                      : "زمان برداشت محصول"
+                  }
                   required={isHarvestDateRequiredForProcessStatus(
                     form.watch("processStatus"),
                   )}
@@ -732,7 +753,7 @@ export const ProductCreatePageView = ({
                     form.watch("processStatus"),
                   )
                     ? "برای پیش‌فروش، ثبت تاریخ برداشت اختیاری است."
-                    : "اگر زمان برداشت محصول گذشته است، نیاز به وارد کردن تاریخ نیست."}
+                    : "زمان تقریبی باقی‌مانده تا شروع برداشت محصول را وارد کنید. با رسیدن این تاریخ، وضعیت به آماده برداشت تغییر می‌کند."}
                 </p>
                 {form.formState.errors.harvestedAt ? (
                   <p className="text-sm font-medium text-destructive">
@@ -971,6 +992,11 @@ export const ProductCreatePageView = ({
             </div>
 
             <div className="rounded-2xl border border-border bg-card p-4">
+              {isMapRequiredForProcessStatus(form.watch("processStatus")) ? (
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  موقعیت زمین یا باغ محل تولید محصول را روی نقشه مشخص کنید.
+                </p>
+              ) : null}
               <ProductMapPicker
                 markerLabel="محصول"
                 required={isMapRequiredForProcessStatus(

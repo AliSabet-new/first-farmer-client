@@ -80,7 +80,7 @@ export function shouldShowHarvestDatePicker(processStatus?: string | null): bool
 
 export function shouldClearHarvestedAtOnStatusChange(processStatus?: string | null): boolean {
   const status = normalizeProcessStatus(processStatus);
-  return status === "HARVESTED" || status === "READY_TO_HARVEST";
+  return status === "HARVESTED" || status === "READY_TO_HARVEST" || status === "HARVESTING";
 }
 
 export function processStatusToneClass(processStatus?: string | null): string {
