@@ -133,19 +133,20 @@ export const ProfileServiceManagePageView = () => {
 
   const config = category ? SERVICE_CATEGORY_CONFIG[category] : null;
   const supportsLivePresence = Boolean(config?.supportsLivePresence);
-  const serviceVerified =
-    (service?.trustLevel ?? TRUST_LEVEL.BASE) >= TRUST_LEVEL.VERIFIED;
   const { data: trust, isLoading: trustLoading } = useServiceTrustSummary(Boolean(service));
-
   const requestsQuery = useServiceJobs("provider", {
     category: category ?? undefined,
     enabled: categoryReady,
   });
+  const serviceVerified =
+    (service?.trustLevel ?? TRUST_LEVEL.BASE) >= TRUST_LEVEL.VERIFIED ||
+    (trust?.trustLevel ?? 0) >= TRUST_LEVEL.VERIFIED ||
+    requestsQuery.data?.requiresVerification === false;
 
   const filterByCategory = (rows: ServiceJobRequest[]) =>
     category ? rows.filter((row) => row.category === category) : rows;
 
-  const allRequests = visibleInbox(filterByCategory(requestsQuery.data ?? []));
+  const allRequests = visibleInbox(filterByCategory(requestsQuery.data?.items ?? []));
   const myProfileId =
     (service as { serviceProfileId?: number; id?: number; businessId?: number } | null)
       ?.serviceProfileId ??

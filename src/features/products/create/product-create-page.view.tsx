@@ -76,7 +76,6 @@ import {
   PRE_SALE_DAYS_DEFAULT,
   PRE_SALE_DAYS_MAX,
   PRE_SALE_DAYS_MIN,
-  READY_TO_HARVEST_FLIP_DAYS,
   READY_TO_SHIP_DISPLAY_DAYS,
   normalizeOptionalHarvestWindowDays,
   usesHarvestWindow,
@@ -654,13 +653,6 @@ export const ProductCreatePageView = ({
                     </select>
                   </FormControl>
                   <FormMessage />
-                  {form.watch("processStatus") === "READY_TO_HARVEST" ? (
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      محصول به زمان برداشت رسیده و آماده شروع برداشت است. این وضعیت{" "}
-                      {READY_TO_HARVEST_FLIP_DAYS.toLocaleString("fa-IR")} روز نمایش داده
-                      می‌شود و بعد به‌صورت خودکار به «در حال برداشت» تغییر می‌کند.
-                    </p>
-                  ) : null}
                   {form.watch("processStatus") === "HARVESTED" ? (
                     <p className="text-xs leading-relaxed text-muted-foreground">
                       محصول به مدت {READY_TO_SHIP_DISPLAY_DAYS.toLocaleString("fa-IR")} روز با
@@ -668,7 +660,7 @@ export const ProductCreatePageView = ({
                       استعلام می‌شود.
                     </p>
                   ) : null}
-                  {["BEFORE_HARVEST", "PRE_SALE", "HARVESTING"].includes(
+                  {["BEFORE_HARVEST", "PRE_SALE", "HARVESTING", "READY_TO_HARVEST"].includes(
                     form.watch("processStatus"),
                   ) ? (
                     <p className="text-xs leading-relaxed text-muted-foreground">
@@ -678,6 +670,34 @@ export const ProductCreatePageView = ({
                 </FormItem>
               )}
             />
+
+            {form.watch("processStatus") === "BEFORE_HARVEST" ? (
+              <div className="space-y-2">
+                <ProductDatePicker
+                  label="زمان تقریبی تا شروع برداشت"
+                  required
+                  value={form.watch("harvestedAt")}
+                  disabled={isPending}
+                  minYearOffset={-2}
+                  maxYearOffset={3}
+                  onChange={(iso) =>
+                    form.setValue("harvestedAt", iso, { shouldValidate: true })
+                  }
+                  onClear={() =>
+                    form.setValue("harvestedAt", "", { shouldValidate: true })
+                  }
+                />
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  زمان تقریبی باقی‌مانده تا شروع برداشت محصول را وارد کنید. با رسیدن این
+                  تاریخ، وضعیت به آماده برداشت تغییر می‌کند.
+                </p>
+                {form.formState.errors.harvestedAt ? (
+                  <p className="text-sm font-medium text-destructive">
+                    {form.formState.errors.harvestedAt.message}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
             <FormField
               control={form.control}
@@ -716,9 +736,8 @@ export const ProductCreatePageView = ({
                     </FormControl>
                     <p className="text-xs leading-relaxed text-muted-foreground">
                       مدت زمانی را مشخص کنید که محصول با وضعیت پیش‌فروش نمایش داده شود.
-                      پیش‌فرض {PRE_SALE_DAYS_DEFAULT.toLocaleString("fa-IR")} روز، حداکثر{" "}
-                      {PRE_SALE_DAYS_MAX.toLocaleString("fa-IR")} روز. پس از پایان، موجودی و
-                      قیمت استعلام می‌شود.
+                      حداکثر {PRE_SALE_DAYS_MAX.toLocaleString("fa-IR")} روز. پس از پایان،
+                      موجودی و قیمت استعلام می‌شود.
                     </p>
                     <FormMessage />
                   </FormItem>
@@ -726,7 +745,8 @@ export const ProductCreatePageView = ({
               />
             ) : null}
 
-            {shouldShowHarvestDatePicker(form.watch("processStatus")) ? (
+            {shouldShowHarvestDatePicker(form.watch("processStatus")) &&
+            form.watch("processStatus") !== "BEFORE_HARVEST" ? (
               <div className="space-y-2">
                 <ProductDatePicker
                   label={

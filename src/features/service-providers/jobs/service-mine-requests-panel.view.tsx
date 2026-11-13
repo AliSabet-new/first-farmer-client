@@ -110,7 +110,7 @@ export const ServiceMineRequestsPanel = () => {
   const query = useServiceJobs("requester", {
     enabled: isAuthenticated,
   });
-  const rawItems = query.data ?? [];
+  const rawItems = query.data?.items ?? [];
 
   const items = useMemo(() => {
     let next = rawItems;

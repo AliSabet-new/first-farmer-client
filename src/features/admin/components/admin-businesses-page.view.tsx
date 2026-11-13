@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
-import { Building2, Loader2, PackagePlus, Power, Trash2, Undo2 } from "lucide-react";
+import { BadgeCheck, Building2, Loader2, PackagePlus, Power, Trash2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { ChipSearchMultiSelect } from "@/components/chip-search-multi-select";
@@ -973,6 +973,16 @@ export const AdminBusinessesPage = () => {
           <BusinessStatusBadge status={row.original.status} size="md" />
         ),
       },
+      {
+        accessorKey: "trustLevel",
+        header: "درخواست‌ها",
+        cell: ({ row }) =>
+          (row.original.trustLevel ?? 1) >= 2 ? (
+            <span className="text-xs font-semibold text-emerald-700">باز</span>
+          ) : (
+            <span className="text-xs font-semibold text-amber-700">قفل</span>
+          ),
+      },
     ],
     [],
   );
@@ -983,17 +993,42 @@ export const AdminBusinessesPage = () => {
   const revokeReasonReady = revokeReason.trim().length >= 10;
   const deleteReasonReady = deleteReason.trim().length >= 10;
   const stacks = detail ? resolveStacks(detail) : [];
+  const verifyMutation = useMutation({
+    mutationFn: async ({
+      id,
+      trustLevel,
+    }: {
+      id: number;
+      trustLevel: 1 | 2;
+    }) =>
+      adminApi.patch(`supplier-trust-verifications/business/${id}/level`, {
+        trustLevel,
+      }),
+    onSuccess: async (_data, variables) => {
+      toast.success(
+        variables.trustLevel >= 2
+          ? "تأمین‌کننده تأیید شد و درخواست‌ها باز شد"
+          : "تأیید برداشته شد و درخواست‌ها قفل شد",
+      );
+      await queryClient.invalidateQueries({ queryKey: ["admin", "businesses"] });
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || "تغییر تأیید انجام نشد");
+    },
+  });
+
   const busy =
     suspendMutation.isPending ||
     revokeMutation.isPending ||
     softDeleteMutation.isPending ||
-    listingModeMutation.isPending;
+    listingModeMutation.isPending ||
+    verifyMutation.isPending;
 
   return (
     <div className="space-y-6" dir="rtl">
       <AdminPageHeader
         title="پروفایل تأمین‌کنندگان"
-        description="فعال / غیرفعال، لغو تأیید یک نوع فعالیت، یا حذف کامل تأمین‌کننده برای ثبت‌نام مجدد"
+        description="فعال / غیرفعال، تأیید برای باز شدن درخواست‌ها، یا حذف تأمین‌کننده"
       />
 
       <AdminSelectField
@@ -1059,6 +1094,42 @@ export const AdminBusinessesPage = () => {
                   </>
                 )}
               </p>
+            </section>
+
+            <section
+              className={cn(
+                "rounded-xl border p-4",
+                (detail.trustLevel ?? 1) >= 2
+                  ? "border-emerald-200 bg-emerald-50/50"
+                  : "border-amber-200 bg-amber-50/60",
+              )}
+            >
+              <p className="text-[13px] font-semibold text-slate-900">
+                {(detail.trustLevel ?? 1) >= 2
+                  ? "درخواست‌های تأمین برای این حساب باز است."
+                  : "درخواست‌ها قفل است. بدون تأیید ادمین، مالک نمی‌تواند درخواست ببیند یا پیشنهاد بدهد."}
+              </p>
+              <Button
+                type="button"
+                className="mt-3 w-full"
+                variant={(detail.trustLevel ?? 1) >= 2 ? "outline" : "default"}
+                disabled={busy}
+                onClick={() =>
+                  verifyMutation.mutate({
+                    id: detail.id,
+                    trustLevel: (detail.trustLevel ?? 1) >= 2 ? 1 : 2,
+                  })
+                }
+              >
+                {verifyMutation.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <BadgeCheck className="size-4" />
+                )}
+                {(detail.trustLevel ?? 1) >= 2
+                  ? "برداشتن تأیید و قفل درخواست‌ها"
+                  : "تأیید و باز کردن درخواست‌ها"}
+              </Button>
             </section>
 
             {detail.ownerUserId == null ? (

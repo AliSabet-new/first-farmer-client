@@ -89,8 +89,15 @@ export const useServiceJobs = (
         },
       });
       const payload = response.data;
-      if (Array.isArray(payload)) return payload;
-      return payload?.data ?? [];
+      if (Array.isArray(payload)) {
+        return { items: payload, requiresVerification: false };
+      }
+      return {
+        items: payload?.data ?? [],
+        requiresVerification: Boolean(
+          (payload as { requiresVerification?: boolean } | undefined)?.requiresVerification,
+        ),
+      };
     },
     staleTime: 15_000,
   });

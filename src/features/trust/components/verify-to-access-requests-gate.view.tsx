@@ -69,7 +69,7 @@ export const VerifyToAccessRequestsGate = ({
     );
   }
 
-  if (isVerified && !forceGate) return null;
+  if (isVerified) return null;
 
   const isPending = reviewStatus === "PENDING";
   const isRejected =

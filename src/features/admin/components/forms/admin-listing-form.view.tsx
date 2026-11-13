@@ -956,7 +956,7 @@ export const AdminListingForm = ({
                     }}
                   />
                   <p className="text-xs text-muted-foreground">
-                    مدت زمانی را مشخص کنید که محصول با وضعیت پیش‌فروش نمایش داده شود. پیش‌فرض {PRE_SALE_DAYS_DEFAULT} روز، حداکثر {PRE_SALE_DAYS_MAX} روز.
+                    مدت زمانی را مشخص کنید که محصول با وضعیت پیش‌فروش نمایش داده شود. حداکثر {PRE_SALE_DAYS_MAX.toLocaleString("fa-IR")} روز. پس از پایان، موجودی و قیمت استعلام می‌شود.
                   </p>
                 </div>
               ) : null}
@@ -1332,7 +1332,7 @@ export const AdminListingForm = ({
                     }}
                   />
                   <p className="text-xs text-muted-foreground">
-                    مدت زمانی را مشخص کنید که محصول با وضعیت پیش‌فروش نمایش داده شود. پیش‌فرض {PRE_SALE_DAYS_DEFAULT} روز، حداکثر {PRE_SALE_DAYS_MAX} روز.
+                    مدت زمانی را مشخص کنید که محصول با وضعیت پیش‌فروش نمایش داده شود. حداکثر {PRE_SALE_DAYS_MAX.toLocaleString("fa-IR")} روز. پس از پایان، موجودی و قیمت استعلام می‌شود.
                   </p>
                 </div>
               ) : null}

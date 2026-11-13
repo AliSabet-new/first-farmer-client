@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
-import { Loader2, Power, Trash2, Wrench } from "lucide-react";
+import { BadgeCheck, Loader2, Power, Trash2, Wrench } from "lucide-react";
 import { toast } from "sonner";
 
 import { DataTable } from "@/components/table";
@@ -166,13 +166,52 @@ export const AdminServiceProfilesPage = () => {
           <BusinessStatusBadge status={row.original.status} size="md" />
         ),
       },
+      {
+        accessorKey: "trustLevel",
+        header: "درخواست‌ها",
+        cell: ({ row }) =>
+          (row.original.trustLevel ?? 1) >= 2 ? (
+            <span className="text-xs font-semibold text-emerald-700">باز</span>
+          ) : (
+            <span className="text-xs font-semibold text-amber-700">قفل</span>
+          ),
+      },
     ],
     [],
   );
 
+  const verifyMutation = useMutation({
+    mutationFn: async ({
+      id,
+      trustLevel,
+    }: {
+      id: number;
+      trustLevel: 1 | 2;
+    }) =>
+      adminApi.patch(`service-trust-verifications/service/${id}/level`, {
+        trustLevel,
+      }),
+    onSuccess: async (_data, variables) => {
+      toast.success(
+        variables.trustLevel >= 2
+          ? "خدمات‌دهنده تأیید شد و درخواست‌ها باز شد"
+          : "تأیید برداشته شد و درخواست‌ها قفل شد",
+      );
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "service-profiles"],
+      });
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || "تغییر تأیید انجام نشد");
+    },
+  });
+
   const detail = detailQuery.data;
   const isLive = detail?.status === "ACTIVE";
-  const busy = statusMutation.isPending || softDeleteMutation.isPending;
+  const busy =
+    statusMutation.isPending ||
+    softDeleteMutation.isPending ||
+    verifyMutation.isPending;
   const reasonReady = reasonDraft.trim().length >= 10;
   const deleteReasonReady = deleteReason.trim().length >= 10;
 
@@ -180,7 +219,7 @@ export const AdminServiceProfilesPage = () => {
     <div className="space-y-6" dir="rtl">
       <AdminPageHeader
         title="پروفایل خدمات‌دهندگان"
-        description="فعال / غیرفعال، یا حذف کامل خدمات‌دهنده برای ثبت‌نام مجدد"
+        description="فعال / غیرفعال، تأیید برای باز شدن درخواست‌ها، یا حذف خدمات‌دهنده"
       />
 
       <AdminSelectField
@@ -243,6 +282,42 @@ export const AdminServiceProfilesPage = () => {
               <p className="mt-2 text-xs text-muted-foreground">
                 {(detail.categories ?? []).join("، ") || "بدون دسته"}
               </p>
+            </section>
+
+            <section
+              className={cn(
+                "rounded-xl border p-4",
+                (detail.trustLevel ?? 1) >= 2
+                  ? "border-emerald-200 bg-emerald-50/50"
+                  : "border-amber-200 bg-amber-50/60",
+              )}
+            >
+              <p className="text-[13px] font-semibold text-slate-900">
+                {(detail.trustLevel ?? 1) >= 2
+                  ? "درخواست‌های خدمات برای این حساب باز است."
+                  : "درخواست‌ها قفل است. بدون تأیید ادمین، مالک نمی‌تواند درخواست ببیند یا پیشنهاد بدهد."}
+              </p>
+              <Button
+                type="button"
+                className="mt-3 w-full"
+                variant={(detail.trustLevel ?? 1) >= 2 ? "outline" : "default"}
+                disabled={busy}
+                onClick={() =>
+                  verifyMutation.mutate({
+                    id: detail.id,
+                    trustLevel: (detail.trustLevel ?? 1) >= 2 ? 1 : 2,
+                  })
+                }
+              >
+                {verifyMutation.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <BadgeCheck className="size-4" />
+                )}
+                {(detail.trustLevel ?? 1) >= 2
+                  ? "برداشتن تأیید و قفل درخواست‌ها"
+                  : "تأیید و باز کردن درخواست‌ها"}
+              </Button>
             </section>
 
             <section
