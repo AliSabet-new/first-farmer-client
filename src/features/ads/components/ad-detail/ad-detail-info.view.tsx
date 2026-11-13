@@ -52,12 +52,14 @@ export const AdDetailInfo = ({ ad }: AdDetailInfoProps) => {
     <span className="text-gray-500">توافقی</span>
   ) : ad.discountPercent != null && ad.discountPercent > 0 && ad.discountedPriceLabel ? (
     <span className="flex flex-col items-end gap-1">
-      <span className="text-[13px] text-gray-400 line-through tabular-nums" dir="ltr">
-        {ad.priceLabel} تومان
+      <span className="inline-flex items-center gap-1 text-[13px] text-gray-400 line-through tabular-nums" dir="ltr">
+        <span>تومان</span>
+        <span>{ad.priceLabel}</span>
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span className="text-red-600 tabular-nums" dir="ltr">
-          {ad.discountedPriceLabel} تومان
+        <span className="inline-flex items-center gap-1 text-red-600 tabular-nums" dir="ltr">
+          <span>تومان</span>
+          <span>{ad.discountedPriceLabel}</span>
         </span>
         <span className="rounded-md bg-red-500 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
           {ad.discountPercent.toLocaleString("fa-IR")}٪
@@ -65,8 +67,9 @@ export const AdDetailInfo = ({ ad }: AdDetailInfoProps) => {
       </span>
     </span>
   ) : ad.priceLabel ? (
-    <span className="text-gray-900 tabular-nums" dir="ltr">
-      {ad.priceLabel} تومان
+    <span className="inline-flex items-center gap-1 text-gray-900 tabular-nums" dir="ltr">
+      <span>تومان</span>
+      <span>{ad.priceLabel}</span>
     </span>
   ) : (
     <span className="text-gray-500">توافقی</span>

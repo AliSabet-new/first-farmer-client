@@ -13,7 +13,6 @@ import {
   Pencil,
   Phone,
   Plus,
-  Settings2,
   Tag,
   Trash2,
 } from "lucide-react";
@@ -330,7 +329,7 @@ export const ProfileBusinessManagePageView = ({
               className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200"
               aria-label="ویرایش"
             >
-              <Settings2 className="size-4" />
+              <Pencil className="size-4" />
             </button>
           ) : (
             <span className="size-8 shrink-0" aria-hidden />
