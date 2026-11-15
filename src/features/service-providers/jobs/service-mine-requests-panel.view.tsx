@@ -25,6 +25,7 @@ import {
 } from "@/features/marketplace/marketplace-urls.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
+import { greenhouseRequestSummary } from "@/features/service-providers/browse/service-specialty-display";
 import {
   usePatchServiceJobStatus,
   useServiceJobs,
@@ -319,8 +320,9 @@ const ServiceMineRequestCard = ({
     SERVICE_REQUEST_STATUS_LABELS[request.status] ?? request.status;
   const statusTone = serviceStatusTone(request.status);
   const description = request.description?.trim() || null;
+  const greenhouseLine = greenhouseRequestSummary(request.category, request.specialtyJson);
   const displayTitle = `درخواست خدمت ${categoryLabel}`;
-  const subtitle = description;
+  const subtitle = [greenhouseLine, description].filter(Boolean).join(" — ") || null;
   const imageUrl = resolveStorageUrl(
     request.media?.[0]?.url ?? request.media?.[0]?.path ?? null,
   );

@@ -113,6 +113,13 @@ export const ServiceRequestPageView = ({
   const [labProvinceId, setLabProvinceId] = useState<number | undefined>();
   const [labCityId, setLabCityId] = useState<number | undefined>();
   const [labCityError, setLabCityError] = useState<string | null>(null);
+  const [intentParam] = useQueryState("intent", parseAsString);
+  const [ghIntent, setGhIntent] = useState("BUY_INVENTORY");
+  const [ghCrop, setGhCrop] = useState("");
+  const [ghQty, setGhQty] = useState("");
+  const [ghUnit, setGhUnit] = useState("TRAY");
+  const [ghFulfillment, setGhFulfillment] = useState<"PICKUP" | "DELIVERY">("PICKUP");
+  const [ghError, setGhError] = useState<string | null>(null);
 
   const [serviceProfileIdParam] = useQueryState(
     "serviceProfileId",
@@ -144,6 +151,14 @@ export const ServiceRequestPageView = ({
   const lockedProviderName = providerNameParam?.trim() || null;
   const mapRequired = config.locationPolicy === "LIVE";
   const isLabOpen = config.locationPolicy === "NONE" && !hasTarget;
+  const needsOpenCity = (isLabOpen || category === "GREENHOUSE") && !hasTarget;
+  useEffect(() => {
+    if (!intentParam) return;
+    if (["BUY_INVENTORY", "RESERVE_CAPACITY", "RENT_SPACE", "CUSTOM"].includes(intentParam)) {
+      setGhIntent(intentParam);
+      if (intentParam === "RENT_SPACE") setGhUnit("M2");
+    }
+  }, [intentParam]);
   const needsScheduling = config.needsScheduling;
   const prefilledFromMap =
     latParam != null &&
@@ -257,6 +272,7 @@ export const ServiceRequestPageView = ({
           longitude: lngParam,
           providerName: lockedProviderName,
           againRequestId: againId,
+          intent: intentParam,
         }),
       ),
     );
@@ -265,6 +281,7 @@ export const ServiceRequestPageView = ({
     category,
     fromParam,
     hasMounted,
+    intentParam,
     isAuthenticated,
     latParam,
     lngParam,
@@ -303,8 +320,8 @@ export const ServiceRequestPageView = ({
     }
     setWindowError(null);
 
-    if (isLabOpen && !labCityId) {
-      setLabCityError("شهر محل نمونه‌گیری را انتخاب کنید");
+    if (needsOpenCity && !labCityId) {
+      setLabCityError(category === "GREENHOUSE" ? "شهر را انتخاب کنید" : "شهر محل نمونه‌گیری را انتخاب کنید");
       return;
     }
     setLabCityError(null);
@@ -329,6 +346,22 @@ export const ServiceRequestPageView = ({
       return;
     }
     form.clearErrors("budgetAmount");
+    if (category === "GREENHOUSE") {
+      const quantity = Number(ghQty);
+      if (ghIntent !== "CUSTOM" && ghIntent !== "RENT_SPACE" && !ghCrop.trim()) {
+        setGhError("گونه گیاه را وارد کنید");
+        return;
+      }
+      if (ghIntent !== "CUSTOM" && !(quantity > 0)) {
+        setGhError("تعداد را وارد کنید");
+        return;
+      }
+      if ((ghIntent === "RESERVE_CAPACITY" || ghIntent === "RENT_SPACE") && (!preferredFrom || !preferredTo)) {
+        setGhError("بازه زمانی را انتخاب کنید");
+        return;
+      }
+      setGhError(null);
+    }
     const preferredPricingBasis =
       category === "COMBINE" &&
       values.preferredPricingBasis &&
@@ -359,7 +392,17 @@ export const ServiceRequestPageView = ({
           : undefined,
         budgetAmount,
         preferredPricingBasis,
-        cityId: isLabOpen ? labCityId : undefined,
+        cityId: needsOpenCity ? labCityId : undefined,
+        specialtyJson:
+          category === "GREENHOUSE"
+            ? {
+                intent: ghIntent,
+                crop: ghCrop.trim() || undefined,
+                quantity: ghQty ? Number(ghQty) : undefined,
+                unit: ghIntent === "RENT_SPACE" ? "M2" : ghUnit,
+                fulfillment: ghFulfillment,
+              }
+            : undefined,
       },
       {
         onSuccess: (data) => {
@@ -474,6 +517,85 @@ export const ServiceRequestPageView = ({
                 <FileText className="size-4 text-emerald-600" aria-hidden />
                 مشخصات درخواست
               </h3>
+
+              {category === "GREENHOUSE" ? (
+                <div className="space-y-3 rounded-2xl border p-3">
+                  <label className="block text-[12px] font-semibold">
+                    نوع درخواست
+                    <select
+                      className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm"
+                      value={ghIntent}
+                      onChange={(event) => {
+                        const next = event.target.value;
+                        setGhIntent(next);
+                        if (next === "RENT_SPACE") setGhUnit("M2");
+                        if (next !== "RENT_SPACE" && ghUnit === "M2") setGhUnit("TRAY");
+                      }}
+                    >
+                      <option value="BUY_INVENTORY">نشا و نهال</option>
+                      <option value="RESERVE_CAPACITY">رزرو ظرفیت تولید</option>
+                      <option value="RENT_SPACE">اجاره فضای گلخانه</option>
+                      <option value="CUSTOM">درخواست تأمین</option>
+                    </select>
+                  </label>
+                  {ghIntent !== "RENT_SPACE" ? (
+                    <Input
+                      value={ghCrop}
+                      onChange={(event) => setGhCrop(event.target.value)}
+                      placeholder="گونه، مثلاً گوجه"
+                    />
+                  ) : null}
+                  {ghIntent !== "CUSTOM" ? (
+                    <div className="flex gap-2">
+                      <Input
+                        inputMode="decimal"
+                        value={ghQty}
+                        onChange={(event) => setGhQty(event.target.value)}
+                        placeholder="تعداد"
+                      />
+                      <select
+                        className="h-10 rounded-xl border bg-background px-2 text-sm"
+                        value={ghIntent === "RENT_SPACE" ? "M2" : ghUnit}
+                        onChange={(event) => setGhUnit(event.target.value)}
+                        disabled={ghIntent === "RENT_SPACE"}
+                      >
+                        <option value="TRAY">سینی</option>
+                        <option value="PLANT">بوته</option>
+                        <option value="POT">گلدان</option>
+                        {ghIntent === "RENT_SPACE" ? <option value="M2">متر</option> : null}
+                      </select>
+                    </div>
+                  ) : null}
+                  <select
+                    className="h-10 w-full rounded-xl border bg-background px-3 text-sm"
+                    value={ghFulfillment}
+                    onChange={(event) =>
+                      setGhFulfillment(event.target.value === "DELIVERY" ? "DELIVERY" : "PICKUP")
+                    }
+                  >
+                    <option value="PICKUP">تحویل حضوری</option>
+                    <option value="DELIVERY">ارسال</option>
+                  </select>
+                  {ghError ? <p className="text-[12px] text-destructive">{ghError}</p> : null}
+                  {!hasTarget ? (
+                    <SupplyDeliveryLocationField
+                      label="شهر"
+                      placeholder="استان و شهر را انتخاب کنید"
+                      cityId={labCityId}
+                      provinceId={labProvinceId}
+                      invalid={Boolean(labCityError)}
+                      onProvinceChange={setLabProvinceId}
+                      onCityChange={(nextCityId) => {
+                        setLabCityId(nextCityId);
+                        if (nextCityId) setLabCityError(null);
+                      }}
+                    />
+                  ) : null}
+                  <p className="text-[11px] leading-5 text-muted-foreground">
+                    فروش محصول برداشت‌شده در بازار محصولات است. دکمه ثبت درخواست خرید محصول نیست.
+                  </p>
+                </div>
+              ) : null}
 
               <FormField
                 control={form.control}
@@ -634,7 +756,7 @@ export const ServiceRequestPageView = ({
               </section>
             ) : (
               <section className="space-y-3">
-                {isLabOpen ? (
+                {needsOpenCity ? (
                   <div className="space-y-2">
                     <SupplyDeliveryLocationField
                       label="شهر محل نمونه‌گیری"

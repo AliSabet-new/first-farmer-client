@@ -138,6 +138,7 @@ export const serviceRequestPath = (
     providerName?: string | null;
     /** Prefill create form from an existing job (`again` query). */
     againRequestId?: number | null;
+    intent?: string | null;
     /** @deprecated Ignored — targeting is optional on one request shape */
     kind?: ServiceRequestKind;
     /** @deprecated Ignored */
@@ -174,6 +175,8 @@ export const serviceRequestPath = (
   if (opts?.againRequestId != null && opts.againRequestId > 0) {
     params.set("again", String(opts.againRequestId));
   }
+  const intent = opts?.intent?.trim();
+  if (intent) params.set("intent", intent);
 
   const qs = params.toString();
   return qs ? `${base}?${qs}` : base;

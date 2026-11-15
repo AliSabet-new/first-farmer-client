@@ -55,6 +55,8 @@ export type CreateServiceQuotePayload = {
   offeringId?: number;
   proposedWindowFrom: string;
   proposedWindowTo: string;
+  inventoryId?: number;
+  capacityId?: number;
 };
 
 const invalidateJobs = (queryClient: ReturnType<typeof useQueryClient>) => {
@@ -161,6 +163,8 @@ export const useCreateServiceQuote = () => {
       offeringId,
       proposedWindowFrom,
       proposedWindowTo,
+      inventoryId,
+      capacityId,
     }: CreateServiceQuotePayload) => {
       const response = await api.post<ApiResponse<ServiceJobQuote>>(
         `/service-jobs/${jobId}/quotes`,
@@ -172,6 +176,8 @@ export const useCreateServiceQuote = () => {
             offeringId,
             proposedWindowFrom,
             proposedWindowTo,
+            inventoryId,
+            capacityId,
           },
         },
       );

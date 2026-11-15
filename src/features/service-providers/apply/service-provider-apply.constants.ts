@@ -77,6 +77,68 @@ export const labTestMenuOptions = LAB_TEST_MENU.map((id) => ({
   label: LAB_TEST_MENU_LABELS[id],
 }));
 
+export const GREENHOUSE_FACILITY_TYPES = [
+  "GLASS",
+  "PLASTIC",
+  "POLYCARBONATE",
+  "SHADE_HOUSE",
+  "TUNNEL",
+  "MULTI_SPAN",
+] as const;
+
+export const GREENHOUSE_FACILITY_LABELS: Record<
+  (typeof GREENHOUSE_FACILITY_TYPES)[number],
+  string
+> = {
+  GLASS: "شیشه‌ای",
+  PLASTIC: "پلاستیک",
+  POLYCARBONATE: "پلی‌کربنات",
+  SHADE_HOUSE: "سایبان",
+  TUNNEL: "تونل",
+  MULTI_SPAN: "چنددهانه",
+};
+
+export const GREENHOUSE_GROWING_SYSTEMS = [
+  "SOIL",
+  "HYDROPONIC",
+  "SOILLESS",
+  "NFT",
+  "POT",
+] as const;
+
+export const GREENHOUSE_GROWING_LABELS: Record<
+  (typeof GREENHOUSE_GROWING_SYSTEMS)[number],
+  string
+> = {
+  SOIL: "خاکی",
+  HYDROPONIC: "هیدروپونیک",
+  SOILLESS: "بدون خاک",
+  NFT: "NFT",
+  POT: "گلدانی",
+};
+
+export const GREENHOUSE_CLIMATE = ["NONE", "HEATING", "PAD_FAN", "FULL"] as const;
+
+export const GREENHOUSE_CLIMATE_LABELS: Record<
+  (typeof GREENHOUSE_CLIMATE)[number],
+  string
+> = {
+  NONE: "بدون کنترل اقلیم",
+  HEATING: "گرمایش",
+  PAD_FAN: "پد و فن",
+  FULL: "کنترل کامل",
+};
+
+export const greenhouseFacilityOptions = GREENHOUSE_FACILITY_TYPES.map((id) => ({
+  id,
+  label: GREENHOUSE_FACILITY_LABELS[id],
+}));
+
+export const greenhouseGrowingOptions = GREENHOUSE_GROWING_SYSTEMS.map((id) => ({
+  id,
+  label: GREENHOUSE_GROWING_LABELS[id],
+}));
+
 /** Category-specific placeholders / sample copy for the apply form. */
 export type ServiceApplyPlaceholders = {
   displayName: string;
@@ -91,7 +153,7 @@ export type ServiceApplyPlaceholders = {
 };
 
 export const SERVICE_APPLY_PLACEHOLDERS: Record<
-  "DRONE" | "COMBINE" | "LAB",
+  "DRONE" | "COMBINE" | "LAB" | "GREENHOUSE",
   ServiceApplyPlaceholders
 > = {
   DRONE: {
@@ -142,6 +204,20 @@ export const SERVICE_APPLY_PLACEHOLDERS: Record<
       turnaroundDays: "مثلاً ۳ روز کاری",
       workingHours: "مثلاً شنبه تا چهارشنبه ۹ تا ۱۷",
       accreditations: "مثلاً استاندارد ملی، مجوز جهاد کشاورزی",
+    },
+  },
+  GREENHOUSE: {
+    displayName: "مثلاً گلخانه سبز دشت",
+    description: "مثلاً تولید نشای گوجه و خیار و اجاره فضای کشت",
+    addressLine: "مثلاً جاده مرودشت، کیلومتر ۳",
+    mapMarker: "محل گلخانه",
+    interestTags: "مثلاً نشای گوجه، نشای خیار، فضای هیدروپونیک",
+    coverageNotes: "مثلاً ارسال نشا در استان فارس",
+    yearsOfExperience: "مثلاً ۱۰",
+    specialty: {
+      facility: "پلاستیک، چنددهانه",
+      area: "مثلاً ۱۲۰۰",
+      crops: "گوجه، خیار، فلفل",
     },
   },
 };

@@ -1,6 +1,7 @@
 import {
   COMBINE_CROP_LABELS,
   DRONE_OPERATION_TYPE_LABELS,
+  GREENHOUSE_FACILITY_LABELS,
   LAB_TEST_MENU_LABELS,
 } from "@/features/service-providers/apply/service-provider-apply.constants";
 import { asStringList } from "@/lib/as-string-list";
@@ -121,6 +122,16 @@ export const buildServiceSpecialtyRows = (
         value: specialty.accreditationNotes.trim(),
       });
     }
+    return rows;
+  }
+
+  if (category === "GREENHOUSE") {
+    const facilities = labelMappedList(specialty.facilityTypes, GREENHOUSE_FACILITY_LABELS);
+    if (facilities) rows.push({ label: "نوع سازه", value: facilities });
+    const area = formatNumber(specialty.coveredAreaM2, "متر مربع");
+    if (area) rows.push({ label: "مساحت پوشش", value: area });
+    const crops = asStringList(specialty.primaryCrops).join("، ");
+    if (crops) rows.push({ label: "گونه‌های نشا", value: crops });
     return rows;
   }
 

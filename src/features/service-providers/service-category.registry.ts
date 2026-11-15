@@ -10,12 +10,15 @@ import {
   SERVICE_DRONE_MAP_ICON,
   SERVICE_LAB_ICON,
   SERVICE_LAB_MAP_ICON,
+  SERVICE_GREENHOUSE_ICON,
+  SERVICE_GREENHOUSE_MAP_ICON,
 } from "@/features/service-providers/service-providers.icons";
 
 export const CLIENT_SERVICE_CATEGORIES_PHASE0 = [
   "DRONE",
   "COMBINE",
   "LAB",
+  "GREENHOUSE",
 ] as const;
 
 export type ServiceCategoryPhase0 =
@@ -26,7 +29,7 @@ export type ServiceBrowseMode = "map" | "list";
 
 export type ClientServiceCategoryConfig = {
   id: ServiceCategoryPhase0;
-  slug: "drone" | "combine" | "lab";
+  slug: "drone" | "combine" | "lab" | "greenhouse";
   labelFa: string;
   shortLabelFa: string;
   locationPolicy: ServiceLocationPolicy;
@@ -118,6 +121,27 @@ export const SERVICE_CATEGORY_CONFIG: Record<
     mapIconSrc: SERVICE_LAB_MAP_ICON,
     enabled: true,
   },
+  GREENHOUSE: {
+    id: "GREENHOUSE",
+    slug: "greenhouse",
+    labelFa: "خدمات گلخانه",
+    shortLabelFa: "گلخانه",
+    locationPolicy: "STATIC",
+    defaultBrowse: "list",
+    supportsLivePresence: false,
+    needsScheduling: true,
+    createHintFa: "نشا، ظرفیت تولید یا فضای گلخانه — زمان تحویل را مشخص کنید",
+    applyHref: "/services/greenhouse/apply",
+    listHref: "/services/greenhouse",
+    mapHref: "/services/greenhouse/map",
+    mapBadgeFa: "نقشه مراکز",
+    applyTaglineFa: "نشا، ظرفیت تولید و فضای گلخانه",
+    browseTaglineFa: "گلخانه‌های تولید نشا و فضا",
+    specialtySchemaId: "greenhouse_v1",
+    iconSrc: SERVICE_GREENHOUSE_ICON,
+    mapIconSrc: SERVICE_GREENHOUSE_MAP_ICON,
+    enabled: true,
+  },
 };
 
 export const SERVICE_CATEGORY_PHASE0_LIST = CLIENT_SERVICE_CATEGORIES_PHASE0.map(
@@ -127,12 +151,12 @@ export const SERVICE_CATEGORY_PHASE0_LIST = CLIENT_SERVICE_CATEGORIES_PHASE0.map
 export const isServiceCategoryPhase0 = (
   value: string | null | undefined,
 ): value is ServiceCategoryPhase0 =>
-  value === "DRONE" || value === "COMBINE" || value === "LAB";
+  value === "DRONE" || value === "COMBINE" || value === "LAB" || value === "GREENHOUSE";
 
 export const isServiceCategorySlug = (
   value: string | null | undefined,
 ): value is ClientServiceCategoryConfig["slug"] =>
-  value === "drone" || value === "combine" || value === "lab";
+  value === "drone" || value === "combine" || value === "lab" || value === "greenhouse";
 
 export const serviceCategoryFromSlug = (
   slug: string | null | undefined,

@@ -5,6 +5,9 @@ import { isValidIranPhone, normalizeIranPhone } from "@/lib/phone";
 import {
   COMBINE_CROPS,
   DRONE_OPERATION_TYPES,
+  GREENHOUSE_CLIMATE,
+  GREENHOUSE_FACILITY_TYPES,
+  GREENHOUSE_GROWING_SYSTEMS,
   LAB_TEST_MENU,
 } from "@/features/service-providers/apply/service-provider-apply.constants";
 import type { ServiceCategoryPhase0 } from "@/features/service-providers/service-category.registry";
@@ -24,6 +27,9 @@ export type ServiceProviderApplyStepId =
 const DRONE_OP_SET = new Set<string>(DRONE_OPERATION_TYPES);
 const COMBINE_CROP_SET = new Set<string>(COMBINE_CROPS);
 const LAB_TEST_SET = new Set<string>(LAB_TEST_MENU);
+const GH_FACILITY_SET = new Set<string>(GREENHOUSE_FACILITY_TYPES);
+const GH_SYSTEM_SET = new Set<string>(GREENHOUSE_GROWING_SYSTEMS);
+const GH_CLIMATE_SET = new Set<string>(GREENHOUSE_CLIMATE);
 
 export const serviceProviderApplySchema = z
   .object({
@@ -61,6 +67,16 @@ export const serviceProviderApplySchema = z
     combineIncludesOperator: z.boolean().default(true),
     labTestMenu: z.array(z.string()).default([]),
     labTurnaroundDays: z.string().optional(),
+    ghFacilityTypes: z.array(z.string()).default([]),
+    ghCoveredArea: z.string().optional().default(""),
+    ghGrowingSystems: z.array(z.string()).default([]),
+    ghClimate: z.string().optional().default(""),
+    ghPrimaryCrops: z.string().optional().default(""),
+    ghOffersNursery: z.boolean().default(true),
+    ghOffersCapacity: z.boolean().default(false),
+    ghOffersSpace: z.boolean().default(false),
+    ghPickup: z.boolean().default(true),
+    ghDelivery: z.boolean().default(false),
     coverageProvinceIds: z.array(z.number().int().positive()).default([]),
     coverageNationwide: z.boolean().default(false),
     coverageNotes: z.string().trim().max(2000).optional(),
@@ -178,6 +194,62 @@ export const createServiceProviderApplySchema = (
       }
     }
 
+    if (category === "GREENHOUSE") {
+      if (
+        data.ghFacilityTypes.length === 0 ||
+        data.ghFacilityTypes.some((item) => !GH_FACILITY_SET.has(item))
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          message: "حداقل یک نوع سازه معتبر انتخاب کنید",
+          path: ["ghFacilityTypes"],
+        });
+      }
+      const area = Number(data.ghCoveredArea);
+      if (!Number.isFinite(area) || area <= 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: "مساحت پوشش را به متر مربع وارد کنید",
+          path: ["ghCoveredArea"],
+        });
+      }
+      if (
+        data.ghGrowingSystems.length === 0 ||
+        data.ghGrowingSystems.some((item) => !GH_SYSTEM_SET.has(item))
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          message: "حداقل یک سیستم کشت معتبر انتخاب کنید",
+          path: ["ghGrowingSystems"],
+        });
+      }
+      if (!data.ghClimate || !GH_CLIMATE_SET.has(data.ghClimate)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "وضعیت کنترل اقلیم را انتخاب کنید",
+          path: ["ghClimate"],
+        });
+      }
+      const crops = (data.ghPrimaryCrops ?? "")
+        .split(/[،,]/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+      if (crops.length === 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: "حداقل یک گونه برای تولید نشا بنویسید",
+          path: ["ghPrimaryCrops"],
+        });
+      }
+      if (!data.ghOffersNursery && !data.ghOffersCapacity && !data.ghOffersSpace) {
+        ctx.addIssue({
+          code: "custom",
+          message: "حداقل یکی از نشا، ظرفیت تولید یا اجاره فضا را فعال کنید",
+          path: ["ghOffersNursery"],
+        });
+      }
+    }
+
     if (!data.coverageNationwide && data.coverageProvinceIds.length === 0) {
       ctx.addIssue({
         code: "custom",
@@ -213,6 +285,16 @@ export const SERVICE_PROVIDER_APPLY_STEP_FIELDS: Record<
     "combineFleetCount",
     "combineIncludesOperator",
     "labTurnaroundDays",
+    "ghFacilityTypes",
+    "ghCoveredArea",
+    "ghGrowingSystems",
+    "ghClimate",
+    "ghPrimaryCrops",
+    "ghOffersNursery",
+    "ghOffersCapacity",
+    "ghOffersSpace",
+    "ghPickup",
+    "ghDelivery",
     "coverageProvinceIds",
     "coverageNationwide",
     "yearsOfExperience",
@@ -250,6 +332,22 @@ export const isServiceProviderApplyStepReady = (
       if (category === "DRONE") return values.droneOperationTypes.length > 0;
       if (category === "COMBINE") return values.combineCrops.length > 0;
       if (category === "LAB") return values.labTestMenu.length > 0;
+      if (category === "GREENHOUSE") {
+        const area = Number(values.ghCoveredArea);
+        const crops = (values.ghPrimaryCrops ?? "")
+          .split(/[،,]/)
+          .map((item) => item.trim())
+          .filter(Boolean);
+        return (
+          values.ghFacilityTypes.length > 0 &&
+          Number.isFinite(area) &&
+          area > 0 &&
+          values.ghGrowingSystems.length > 0 &&
+          Boolean(values.ghClimate) &&
+          crops.length > 0 &&
+          (values.ghOffersNursery || values.ghOffersCapacity || values.ghOffersSpace)
+        );
+      }
       return false;
     }
     case "contacts":
@@ -287,6 +385,24 @@ export const buildSpecialtyPayload = (
         ? Number(values.combineFleetCount)
         : null,
       includesOperator: Boolean(values.combineIncludesOperator),
+    };
+  }
+  if (category === "GREENHOUSE") {
+    return {
+      schemaId: "greenhouse_v1",
+      facilityTypes: values.ghFacilityTypes,
+      coveredAreaM2: Number(values.ghCoveredArea),
+      growingSystems: values.ghGrowingSystems,
+      climateControl: values.ghClimate,
+      primaryCrops: (values.ghPrimaryCrops ?? "")
+        .split(/[،,]/)
+        .map((item) => item.trim())
+        .filter(Boolean),
+      offersNurseryStock: Boolean(values.ghOffersNursery),
+      offersProductionCapacity: Boolean(values.ghOffersCapacity),
+      offersSpaceRental: Boolean(values.ghOffersSpace),
+      pickupAvailable: Boolean(values.ghPickup),
+      deliveryAvailable: Boolean(values.ghDelivery),
     };
   }
   return {

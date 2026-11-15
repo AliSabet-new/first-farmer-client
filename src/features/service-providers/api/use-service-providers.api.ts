@@ -108,7 +108,17 @@ export const useServiceMarkers = (
   });
 
 export const useServiceProvidersDirectory = (
-  params?: { category?: ServiceCategoryPhase0; search?: string; limit?: number },
+  params?: {
+    category?: ServiceCategoryPhase0;
+    search?: string;
+    limit?: number;
+    crop?: string;
+    intent?: "BUY_INVENTORY" | "RESERVE_CAPACITY" | "RENT_SPACE";
+    hasStock?: boolean;
+    hasCapacity?: boolean;
+    plantKind?: "SEEDLING" | "SAPLING" | "POTTED_PLANT";
+    growingSystem?: "SOIL" | "HYDROPONIC" | "SOILLESS" | "NFT" | "POT";
+  },
   enabled = true,
 ) =>
   useQuery({
@@ -122,6 +132,12 @@ export const useServiceProvidersDirectory = (
           category: params?.category,
           search: params?.search || undefined,
           limit: params?.limit ?? 40,
+          crop: params?.crop || undefined,
+          intent: params?.intent,
+          hasStock: params?.hasStock || undefined,
+          hasCapacity: params?.hasCapacity || undefined,
+          plantKind: params?.plantKind,
+          growingSystem: params?.growingSystem,
         },
       });
       const payload = response.data;

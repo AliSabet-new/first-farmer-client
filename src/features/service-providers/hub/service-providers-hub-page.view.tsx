@@ -40,7 +40,7 @@ export const ServiceProvidersHubPageView = () => {
     >
       <MobileFixedPageHeader
         title="خدمات‌دهندگان"
-        subtitle="پهپاد، کمباین و آزمایشگاه"
+        subtitle="پهپاد، کمباین، آزمایشگاه و گلخانه"
         onBack={goBack}
         centerTitle
         borderClassName="border-emerald-950/5"
@@ -66,6 +66,7 @@ export const ServiceProvidersHubPageView = () => {
                     item.id === "DRONE" && "bg-sky-50",
                     item.id === "COMBINE" && "bg-amber-50",
                     item.id === "LAB" && "bg-emerald-50",
+                    item.id === "GREENHOUSE" && "bg-lime-50",
                   )}
                 >
                   <Image

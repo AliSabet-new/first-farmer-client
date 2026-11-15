@@ -489,6 +489,34 @@ export const ServiceProviderPublicPageView = ({
                 )}
               </div>
 
+              {data.greenhouse ? (
+                <div className={cn(CARD, "space-y-3 p-4")}>
+                  <h4 className="text-[13px] font-bold">نشا، ظرفیت و فضا</h4>
+                  {data.greenhouse.inventory.map((item) => (
+                    <p key={item.id} className="text-[12px] leading-6">
+                      {item.crop}
+                      {item.variety ? ` ${item.variety}` : ""} —{" "}
+                      {Number(item.available).toLocaleString("fa-IR")}{" "}
+                      {item.unit === "TRAY" ? "سینی" : item.unit === "POT" ? "گلدان" : "بوته"}
+                      {item.stage === "READY_FOR_TRANSPLANT" ? " · آماده انتقال" : " · در حال رشد"}
+                    </p>
+                  ))}
+                  {data.greenhouse.capacity.map((pool) => (
+                    <p key={pool.id} className="text-[12px] leading-6">
+                      {pool.intent === "RENT_SPACE" ? "فضای آزاد" : `ظرفیت ${pool.crop ?? "تولید"}`} —{" "}
+                      {Number(pool.available).toLocaleString("fa-IR")}{" "}
+                      {pool.unit === "M2" ? "متر" : pool.unit === "TRAY" ? "سینی" : "بوته"}
+                    </p>
+                  ))}
+                  <Link
+                    href={`/services/greenhouse/request?serviceProfileId=${data.id}`}
+                    className="inline-flex text-[12px] font-bold text-primary"
+                  >
+                    ثبت درخواست
+                  </Link>
+                </div>
+              ) : null}
+
               {specialtySections.map((section) => (
                 <div key={section.category} className={cn(CARD, "p-4")}>
                   <div className="mb-3 flex items-center gap-2">

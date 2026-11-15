@@ -60,6 +60,11 @@ const REQUEST_BANNER = {
     body: "درخواست ثبت کنید تا آزمایشگاه‌ها متناسب با نیاز شما پیشنهاد قیمت بفرستند.",
     cta: "ثبت درخواست خدمت",
   },
+  GREENHOUSE: {
+    title: "نشا، ظرفیت یا فضای گلخانه لازم دارید؟",
+    body: "درخواست ثبت کنید تا گلخانه‌های مناسب پیشنهاد قیمت بفرستند. فروش محصول برداشت‌شده در بازار محصولات است.",
+    cta: "ثبت درخواست",
+  },
 } as const;
 
 type ServiceProvidersListPageViewProps = {
@@ -76,12 +81,25 @@ export const ServiceProvidersListPageView = ({
   const { isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
   const [search, setSearch] = useState("");
+  const [crop, setCrop] = useState("");
+  const [intent, setIntent] = useState<"" | "BUY_INVENTORY" | "RESERVE_CAPACITY" | "RENT_SPACE">("");
+  const [plantKind, setPlantKind] = useState<"" | "SEEDLING" | "SAPLING" | "POTTED_PLANT">("");
+  const [growingSystem, setGrowingSystem] = useState<"" | "SOIL" | "HYDROPONIC" | "SOILLESS" | "NFT" | "POT">("");
+  const [hasStock, setHasStock] = useState(false);
+  const [hasCapacity, setHasCapacity] = useState(false);
   const debouncedSearch = useDebounce(search, 350);
+  const debouncedCrop = useDebounce(crop, 350);
 
   const feed = useServiceProvidersDirectory(
     {
       category,
       search: debouncedSearch.trim() || undefined,
+      crop: category === "GREENHOUSE" ? debouncedCrop.trim() || undefined : undefined,
+      intent: category === "GREENHOUSE" && intent ? intent : undefined,
+      plantKind: category === "GREENHOUSE" && plantKind ? plantKind : undefined,
+      growingSystem: category === "GREENHOUSE" && growingSystem ? growingSystem : undefined,
+      hasStock: category === "GREENHOUSE" && hasStock ? true : undefined,
+      hasCapacity: category === "GREENHOUSE" && hasCapacity ? true : undefined,
     },
     true,
   );
@@ -89,7 +107,11 @@ export const ServiceProvidersListPageView = ({
   const items = feed.data ?? [];
   const mapHref = serviceMapPath(category);
   const requestHref = serviceRequestPath(category);
-  const hasQuery = Boolean(debouncedSearch.trim());
+  const hasQuery = Boolean(
+    debouncedSearch.trim() ||
+      (category === "GREENHOUSE" &&
+        (debouncedCrop.trim() || intent || plantKind || growingSystem || hasStock || hasCapacity)),
+  );
 
   const goToOpenRequest = () => {
     if (profileLoading) return;
@@ -145,6 +167,82 @@ export const ServiceProvidersListPageView = ({
             ) : null}
           </div>
         </div>
+
+        {category === "GREENHOUSE" ? (
+          <div className="space-y-2 px-4 pb-2">
+            <Input
+              value={crop}
+              onChange={(event) => setCrop(event.target.value)}
+              placeholder="گونه، مثلاً گوجه"
+              className="h-10 rounded-2xl border-0 bg-white text-[12px] ring-1 ring-[#e5eae6]"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={intent}
+                onChange={(event) => setIntent(event.target.value as typeof intent)}
+                className="col-span-2 h-10 w-full rounded-2xl bg-white px-3 text-[12px] ring-1 ring-[#e5eae6]"
+              >
+                <option value="">همه خدمات</option>
+                <option value="BUY_INVENTORY">نشا و نهال</option>
+                <option value="RESERVE_CAPACITY">ظرفیت تولید</option>
+                <option value="RENT_SPACE">اجاره فضا</option>
+              </select>
+              <select
+                value={plantKind}
+                onChange={(event) => setPlantKind(event.target.value as typeof plantKind)}
+                className="h-10 w-full rounded-2xl bg-white px-2 text-[12px] ring-1 ring-[#e5eae6]"
+              >
+                <option value="">نوع گیاه</option>
+                <option value="SEEDLING">نشا</option>
+                <option value="SAPLING">نهال</option>
+                <option value="POTTED_PLANT">بوته</option>
+              </select>
+              <select
+                value={growingSystem}
+                onChange={(event) => setGrowingSystem(event.target.value as typeof growingSystem)}
+                className="h-10 w-full rounded-2xl bg-white px-2 text-[12px] ring-1 ring-[#e5eae6]"
+              >
+                <option value="">سامانه کشت</option>
+                <option value="SOIL">خاکی</option>
+                <option value="HYDROPONIC">هیدروپونیک</option>
+                <option value="SOILLESS">بدون خاک</option>
+                <option value="NFT">NFT</option>
+                <option value="POT">گلدانی</option>
+              </select>
+            </div>
+            <div className="flex items-center gap-4 text-[12px]">
+              <label className="flex items-center gap-1.5">
+                <input type="checkbox" checked={hasStock} onChange={(event) => setHasStock(event.target.checked)} />
+                دارای موجودی نشا
+              </label>
+              <label className="flex items-center gap-1.5">
+                <input type="checkbox" checked={hasCapacity} onChange={(event) => setHasCapacity(event.target.checked)} />
+                دارای ظرفیت
+              </label>
+            </div>
+          </div>
+        ) : null}
+
+        {category === "GREENHOUSE" ? (
+          <div className="grid grid-cols-2 gap-2 px-4 py-3">
+            {(
+              [
+                ["نشا و نهال", `${requestHref}?intent=BUY_INVENTORY`],
+                ["رزرو ظرفیت تولید", `${requestHref}?intent=RESERVE_CAPACITY`],
+                ["اجاره فضای گلخانه", `${requestHref}?intent=RENT_SPACE`],
+                ["درخواست تأمین", `${requestHref}?intent=CUSTOM`],
+              ] as const
+            ).map(([label, href]) => (
+              <Link
+                key={label}
+                href={href}
+                className="rounded-2xl bg-white px-3 py-3 text-[12px] font-bold leading-5 text-[#1a1c1a] ring-1 ring-[#e5eae6]"
+              >
+                {label}
+              </Link>
+            ))}
+          </div>
+        ) : null}
 
         <main>
           {feed.isLoading ? (
@@ -349,6 +447,20 @@ const ServiceProviderCard = ({
                   </>
                 ) : null}
               </div>
+
+              {provider.greenhouseCard?.stockLine ? (
+                <p className="mt-1 text-[12px] font-medium text-emerald-800">
+                  {provider.greenhouseCard.stockLine}
+                </p>
+              ) : null}
+              {provider.greenhouseCard?.capacityLine ? (
+                <p className="text-[12px] text-[#3d4a3e]">
+                  ظرفیت: {provider.greenhouseCard.capacityLine}
+                </p>
+              ) : null}
+              {provider.greenhouseCard?.spaceLine ? (
+                <p className="text-[12px] text-[#3d4a3e]">{provider.greenhouseCard.spaceLine}</p>
+              ) : null}
 
               {description ? (
                 <p className="mt-1.5 line-clamp-2 text-[12px] leading-5 text-[#6e7a6f]">

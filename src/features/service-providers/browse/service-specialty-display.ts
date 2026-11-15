@@ -1,6 +1,9 @@
 import {
   COMBINE_CROP_LABELS,
   DRONE_OPERATION_TYPE_LABELS,
+  GREENHOUSE_CLIMATE_LABELS,
+  GREENHOUSE_FACILITY_LABELS,
+  GREENHOUSE_GROWING_LABELS,
   LAB_TEST_MENU_LABELS,
 } from "@/features/service-providers/apply/service-provider-apply.constants";
 import {
@@ -63,7 +66,8 @@ export const buildSpecialtySections = (
       !schemaId ||
       (category === "DRONE" && schemaId === "drone_v1") ||
       (category === "COMBINE" && schemaId === "combine_v1") ||
-      (category === "LAB" && schemaId === "lab_v1");
+      (category === "LAB" && schemaId === "lab_v1") ||
+      (category === "GREENHOUSE" && schemaId === "greenhouse_v1");
     if (!matchesSchema) continue;
 
     if (category === "DRONE") {
@@ -162,8 +166,89 @@ export const buildSpecialtySections = (
       if (chips.length || facts.length || notes.length) {
         sections.push({ category: "LAB", title, chips, facts, notes });
       }
+      continue;
+    }
+
+    if (category === "GREENHOUSE") {
+      const chips = mapLabels(
+        asStringArray(payload.facilityTypes),
+        GREENHOUSE_FACILITY_LABELS,
+      );
+      const facts: SpecialtyFact[] = [];
+      const area = asOptionalNumber(payload.coveredAreaM2);
+      if (area != null) {
+        facts.push({
+          label: "مساحت پوشش",
+          value: `${area.toLocaleString("fa-IR")} متر`,
+        });
+      }
+      const systems = mapLabels(
+        asStringArray(payload.growingSystems),
+        GREENHOUSE_GROWING_LABELS,
+      );
+      if (systems.length) {
+        facts.push({ label: "سیستم کشت", value: systems.join("، ") });
+      }
+      const climate = asOptionalText(payload.climateControl);
+      if (climate && climate in GREENHOUSE_CLIMATE_LABELS) {
+        facts.push({
+          label: "اقلیم",
+          value: GREENHOUSE_CLIMATE_LABELS[climate as keyof typeof GREENHOUSE_CLIMATE_LABELS],
+        });
+      }
+      const crops = asStringArray(payload.primaryCrops);
+      if (crops.length) chips.push(...crops);
+      const offers = [
+        payload.offersNurseryStock ? "نشا و نهال" : null,
+        payload.offersProductionCapacity ? "ظرفیت تولید" : null,
+        payload.offersSpaceRental ? "اجاره فضا" : null,
+      ].filter(Boolean) as string[];
+      if (offers.length) facts.push({ label: "خدمات", value: offers.join(" · ") });
+      if (chips.length || facts.length) {
+        sections.push({ category: "GREENHOUSE", title, chips, facts, notes: [] });
+      }
     }
   }
 
   return sections;
+};
+
+const GREENHOUSE_INTENT_LABELS: Record<string, string> = {
+  BUY_INVENTORY: "نشا و نهال",
+  RESERVE_CAPACITY: "رزرو ظرفیت تولید",
+  RENT_SPACE: "اجاره فضای گلخانه",
+  CUSTOM: "درخواست تأمین",
+};
+
+const GREENHOUSE_UNIT_LABELS: Record<string, string> = {
+  TRAY: "سینی",
+  PLANT: "بوته",
+  POT: "گلدان",
+  M2: "متر",
+};
+
+export const greenhouseRequestSummary = (
+  category: string,
+  specialty: Record<string, unknown> | null | undefined,
+): string | null => {
+  if (category !== "GREENHOUSE" || !specialty) return null;
+  const intent =
+    typeof specialty.intent === "string"
+      ? GREENHOUSE_INTENT_LABELS[specialty.intent] ?? specialty.intent
+      : "خدمات گلخانه";
+  const crop = typeof specialty.crop === "string" ? specialty.crop.trim() : "";
+  const quantity = asOptionalNumber(specialty.quantity);
+  const unit =
+    typeof specialty.unit === "string" ? GREENHOUSE_UNIT_LABELS[specialty.unit] ?? "" : "";
+  const amount =
+    quantity != null ? `${quantity.toLocaleString("fa-IR")}${unit ? ` ${unit}` : ""}` : "";
+  const hold = specialty.greenhouseHold;
+  const reserved =
+    hold &&
+    typeof hold === "object" &&
+    !Array.isArray(hold) &&
+    (hold as { noHold?: boolean }).noHold !== true;
+  return [intent, crop, amount, reserved ? "رزرو با پذیرش پیشنهاد" : null]
+    .filter(Boolean)
+    .join(" · ");
 };

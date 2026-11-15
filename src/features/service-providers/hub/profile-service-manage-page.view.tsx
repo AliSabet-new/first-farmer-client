@@ -35,6 +35,7 @@ import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useServiceJobs } from "@/features/service-providers/api/use-service-jobs.api";
 import { ServiceManageCalendarPanel } from "@/features/service-providers/hub/service-manage-calendar-panel.view";
 import { ServiceManageLocationPanel } from "@/features/service-providers/hub/service-manage-location-panel.view";
+import { GreenhouseLedgerPanel } from "@/features/service-providers/manage/greenhouse-ledger-panel.view";
 import {
   CLIENT_SERVICE_CATEGORIES_PHASE0,
   SERVICE_CATEGORY_CONFIG,
@@ -482,6 +483,7 @@ export const ProfileServiceManagePageView = () => {
             )
           ) : (
             <div className="space-y-3">
+              {service?.categories?.includes("GREENHOUSE") ? <GreenhouseLedgerPanel /> : null}
               {supportsLivePresence ? (
                 <Accordion
                   type="single"

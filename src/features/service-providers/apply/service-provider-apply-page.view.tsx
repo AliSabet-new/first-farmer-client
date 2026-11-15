@@ -66,6 +66,11 @@ import {
   combineCropOptions,
   droneOperationTypeOptions,
   labTestMenuOptions,
+  greenhouseFacilityOptions,
+  greenhouseGrowingOptions,
+  GREENHOUSE_CLIMATE_LABELS,
+  GREENHOUSE_FACILITY_LABELS,
+  GREENHOUSE_GROWING_LABELS,
   SERVICE_APPLY_PLACEHOLDERS,
 } from "@/features/service-providers/apply/service-provider-apply.constants";
 import {
@@ -178,6 +183,16 @@ export const ServiceProviderApplyPageView = ({
       combineIncludesOperator: true,
       labTestMenu: [],
       labTurnaroundDays: "",
+      ghFacilityTypes: [],
+      ghCoveredArea: "",
+      ghGrowingSystems: [],
+      ghClimate: "",
+      ghPrimaryCrops: "",
+      ghOffersNursery: true,
+      ghOffersCapacity: false,
+      ghOffersSpace: false,
+      ghPickup: true,
+      ghDelivery: false,
       coverageProvinceIds: [],
       coverageNationwide: false,
       coverageNotes: "",
@@ -248,6 +263,16 @@ export const ServiceProviderApplyPageView = ({
         sp.includesOperator == null ? true : Boolean(sp.includesOperator),
       labTestMenu: asStringList(sp.testMenu),
       labTurnaroundDays: numStr(sp.turnaroundDays),
+      ghFacilityTypes: asStringList(sp.facilityTypes),
+      ghCoveredArea: numStr(sp.coveredAreaM2),
+      ghGrowingSystems: asStringList(sp.growingSystems),
+      ghClimate: typeof sp.climateControl === "string" ? sp.climateControl : "",
+      ghPrimaryCrops: asStringList(sp.primaryCrops).join("، "),
+      ghOffersNursery: sp.offersNurseryStock == null ? true : Boolean(sp.offersNurseryStock),
+      ghOffersCapacity: Boolean(sp.offersProductionCapacity),
+      ghOffersSpace: Boolean(sp.offersSpaceRental),
+      ghPickup: sp.pickupAvailable == null ? true : Boolean(sp.pickupAvailable),
+      ghDelivery: Boolean(sp.deliveryAvailable),
       coverageProvinceIds: asNumberList(
         payload?.coverageProvinceIds ?? existing.coverageProvinceIds,
       ),
@@ -355,6 +380,30 @@ export const ServiceProviderApplyPageView = ({
           label: "همراه با اپراتور",
           value: values.combineIncludesOperator ? "بله" : "خیر",
         },
+      ];
+    }
+    if (category === "GREENHOUSE") {
+      return [
+        {
+          label: "نوع سازه",
+          value:
+            values.ghFacilityTypes
+              .map((id) => GREENHOUSE_FACILITY_LABELS[id as keyof typeof GREENHOUSE_FACILITY_LABELS] ?? id)
+              .join("، ") || "—",
+        },
+        { label: "مساحت پوشش", value: values.ghCoveredArea?.trim() ? `${values.ghCoveredArea} متر` : "—" },
+        {
+          label: "سیستم کشت",
+          value:
+            values.ghGrowingSystems
+              .map((id) => GREENHOUSE_GROWING_LABELS[id as keyof typeof GREENHOUSE_GROWING_LABELS] ?? id)
+              .join("، ") || "—",
+        },
+        {
+          label: "اقلیم",
+          value: GREENHOUSE_CLIMATE_LABELS[values.ghClimate as keyof typeof GREENHOUSE_CLIMATE_LABELS] ?? "—",
+        },
+        { label: "گونه‌های نشا", value: values.ghPrimaryCrops?.trim() || "—" },
       ];
     }
     return [
@@ -751,6 +800,103 @@ export const ServiceProviderApplyPageView = ({
                         />
                       )}
                     </Field>
+                  </div>
+                ) : null}
+
+                {category === "GREENHOUSE" ? (
+                  <div className="space-y-3">
+                    <FormField
+                      control={form.control}
+                      name="ghFacilityTypes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <ChipSearchMultiSelect
+                              label="نوع سازه"
+                              required
+                              options={greenhouseFacilityOptions}
+                              value={field.value}
+                              onChange={field.onChange}
+                              disabled={pending}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Field name="ghCoveredArea" label="مساحت پوشش (متر مربع)" control={form.control}>
+                      {(f) => <Input inputMode="decimal" placeholder="مثلاً ۱۲۰۰" {...f} />}
+                    </Field>
+                    <FormField
+                      control={form.control}
+                      name="ghGrowingSystems"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <ChipSearchMultiSelect
+                              label="سیستم کشت"
+                              required
+                              options={greenhouseGrowingOptions}
+                              value={field.value}
+                              onChange={field.onChange}
+                              disabled={pending}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="ghClimate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>کنترل اقلیم</FormLabel>
+                          <FormControl>
+                            <select
+                              className="h-10 w-full rounded-xl border bg-background px-3 text-sm"
+                              value={field.value}
+                              onChange={field.onChange}
+                              disabled={pending}
+                            >
+                              <option value="">انتخاب کنید</option>
+                              {Object.entries(GREENHOUSE_CLIMATE_LABELS).map(([id, label]) => (
+                                <option key={id} value={id}>
+                                  {label}
+                                </option>
+                              ))}
+                            </select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Field name="ghPrimaryCrops" label="گونه‌های قابل تولید نشا" control={form.control}>
+                      {(f) => <Input placeholder="گوجه، خیار، فلفل" {...f} />}
+                    </Field>
+                    {(
+                      [
+                        ["ghOffersNursery", "تولید و عرضه نشا و نهال"],
+                        ["ghOffersCapacity", "رزرو ظرفیت تولید آینده"],
+                        ["ghOffersSpace", "اجاره فضای گلخانه"],
+                        ["ghPickup", "تحویل حضوری"],
+                        ["ghDelivery", "ارسال"],
+                      ] as const
+                    ).map(([name, label]) => (
+                      <FormField
+                        key={name}
+                        control={form.control}
+                        name={name}
+                        render={({ field }) => (
+                          <FormItem className="flex items-center justify-between rounded-xl border px-3 py-2.5">
+                            <FormLabel className="mb-0">{label}</FormLabel>
+                            <FormControl>
+                              <Switch checked={field.value} onCheckedChange={field.onChange} />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    ))}
                   </div>
                 ) : null}
 

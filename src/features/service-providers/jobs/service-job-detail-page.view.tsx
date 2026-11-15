@@ -38,6 +38,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
+import { greenhouseRequestSummary } from "@/features/service-providers/browse/service-specialty-display";
 import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
 import {
   useAcceptServiceQuote,
@@ -176,6 +177,8 @@ export const ServiceJobDetailPageView = ({
 
   const [quotePrice, setQuotePrice] = useState("");
   const [quoteMessage, setQuoteMessage] = useState("");
+  const [quoteInventoryId, setQuoteInventoryId] = useState("");
+  const [quoteCapacityId, setQuoteCapacityId] = useState("");
   const [quoteBasis, setQuoteBasis] = useState<ServicePricingBasis | "">("");
   const [quoteFrom, setQuoteFrom] = useState<JalaliYmd | null>(null);
   const [quoteTo, setQuoteTo] = useState<JalaliYmd | null>(null);
@@ -487,6 +490,8 @@ export const ServiceJobDetailPageView = ({
         offeringId: request.targetOfferingId ?? undefined,
         proposedWindowFrom: isoWindow.from,
         proposedWindowTo: isoWindow.to,
+        inventoryId: quoteInventoryId ? Number(quoteInventoryId) : undefined,
+        capacityId: quoteCapacityId ? Number(quoteCapacityId) : undefined,
       },
       {
         onSuccess: () => {
@@ -599,6 +604,12 @@ export const ServiceJobDetailPageView = ({
             </p>
           ) : null}
         </section>
+
+        {request.category === "GREENHOUSE" ? (
+          <section className="rounded-2xl border border-lime-200 bg-lime-50/70 p-4 text-[12px] leading-6 text-lime-950">
+            {greenhouseRequestSummary(request.category, request.specialtyJson) ?? "درخواست خدمات گلخانه"}
+          </section>
+        ) : null}
 
         {hasSpecGrid || request.description ? (
           <section className="space-y-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
@@ -795,11 +806,32 @@ export const ServiceJobDetailPageView = ({
               </select>
             </div>
 
+            {request.category === "GREENHOUSE" &&
+            String((request.specialtyJson as { intent?: string } | null)?.intent ?? "") !== "CUSTOM" ? (
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  inputMode="numeric"
+                  placeholder="شناسه موجودی نشا"
+                  value={quoteInventoryId}
+                  onChange={(event) => setQuoteInventoryId(event.target.value)}
+                />
+                <Input
+                  inputMode="numeric"
+                  placeholder="شناسه ظرفیت"
+                  value={quoteCapacityId}
+                  onChange={(event) => setQuoteCapacityId(event.target.value)}
+                />
+                <p className="col-span-2 text-[11px] leading-5 text-muted-foreground">
+                  یکی را پر کنید تا با پذیرش درخواست، همان مقدار رزرو شود. اگر خالی بماند، رزروی انجام نمی‌شود.
+                </p>
+              </div>
+            ) : null}
+
             <Textarea
               placeholder="پیام اختیاری برای کشاورز"
               rows={2}
               value={quoteMessage}
-              onChange={(e) => setQuoteMessage(e.target.value)}
+              onChange={(event) => setQuoteMessage(event.target.value)}
               className="rounded-xl"
             />
 

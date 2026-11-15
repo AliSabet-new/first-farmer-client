@@ -262,6 +262,30 @@ export type ServiceProviderPublic = {
     supportsLivePresence?: boolean;
   }>;
   specialtyPayload?: Record<string, unknown> | null;
+  greenhouseCard?: {
+    stockLine: string | null;
+    capacityLine: string | null;
+    spaceLine: string | null;
+  } | null;
+  greenhouse?: {
+    inventory: Array<{
+      id: number;
+      crop: string;
+      variety?: string | null;
+      plantKind: string;
+      stage: string;
+      unit: string;
+      available: number;
+      readyFrom?: string | null;
+    }>;
+    capacity: Array<{
+      id: number;
+      intent: string;
+      crop?: string | null;
+      unit: string;
+      available: number;
+    }>;
+  } | null;
   coverageProvinceIds?: number[];
   coverageNationwide?: boolean;
   coverageNotes?: string | null;
