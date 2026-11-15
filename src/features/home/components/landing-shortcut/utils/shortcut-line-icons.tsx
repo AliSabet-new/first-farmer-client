@@ -16,6 +16,7 @@ import {
   TrendingUp,
   UserPlus,
   FlaskConical,
+  Leaf,
   Video,
   Wheat,
   Wrench,
@@ -48,6 +49,7 @@ const LINE_ICONS: Record<LandingShortcutIconKey, LucideIcon> = {
   equipmentDrone: Plane,
   equipmentCombine: Tractor,
   equipmentLab: FlaskConical,
+  equipmentGreenhouse: Leaf,
 };
 
 type ShortcutLineIconProps = {

@@ -21,7 +21,8 @@ export type LandingShortcutIconKey =
   | "equipmentSuppliers"
   | "equipmentDrone"
   | "equipmentCombine"
-  | "equipmentLab";
+  | "equipmentLab"
+  | "equipmentGreenhouse";
 
 export type LandingShortcutItem = {
   id: string;
@@ -156,6 +157,15 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     // disable: true,
     // badgeLabel: "به زودی",
     // badgeColor: "#ea580c",
+  },
+  {
+    id: "service-greenhouse",
+    title: "خدمات گلخانه",
+    href: "/services/greenhouse",
+    iconKey: "equipmentGreenhouse",
+    badgeLabel: "جدید",
+    badgeRing: true,
+    badgeColor: "bg-lime-600",
   },
   {
     id: "service-combine",

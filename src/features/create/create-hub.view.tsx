@@ -279,6 +279,12 @@ export const CreateHubPage = () => {
                     hint="آنالیز آب و برگ"
                     iconKey="equipmentLab"
                   />
+                  <MiniTile
+                    href="/services/greenhouse/request"
+                    title="درخواست گلخانه"
+                    hint="نشا، ظرفیت یا فضا"
+                    iconKey="equipmentGreenhouse"
+                  />
                 </div>
               </div>
             </div>

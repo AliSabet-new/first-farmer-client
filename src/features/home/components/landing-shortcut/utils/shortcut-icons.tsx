@@ -13,6 +13,7 @@ import {
   APPLY_SERVICE_PROVIDER_ICON,
   SERVICE_COMBINE_ICON,
   SERVICE_DRONE_ICON,
+  SERVICE_GREENHOUSE_ICON,
   SERVICE_LAB_ICON,
 } from "@/features/service-providers/service-providers.icons";
 import { cn } from "@/lib/utils";
@@ -42,6 +43,7 @@ const ICONS: Record<LandingShortcutIconKey, string> = {
   equipmentDrone: SERVICE_DRONE_ICON,
   equipmentCombine: SERVICE_COMBINE_ICON,
   equipmentLab: SERVICE_LAB_ICON,
+  equipmentGreenhouse: SERVICE_GREENHOUSE_ICON,
 };
 
 /** Line-art icons ship with heavy in-file padding; scale up to match photo tiles. */

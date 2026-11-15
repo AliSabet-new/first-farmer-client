@@ -7,9 +7,11 @@ import { resolveServiceDefaultBrowseHref } from "@/features/service-providers/se
 import {
   APPLY_COMBINE_ICON,
   APPLY_DRONE_ICON,
+  APPLY_GREENHOUSE_ICON,
   APPLY_LAB_ICON,
   SERVICE_COMBINE_ICON,
   SERVICE_DRONE_ICON,
+  SERVICE_GREENHOUSE_ICON,
   SERVICE_LAB_ICON,
 } from "@/features/service-providers/service-providers.icons";
 
@@ -37,12 +39,14 @@ const SERVICE_CATEGORY_BROWSE_ICON: Record<string, string> = {
   DRONE: SERVICE_DRONE_ICON,
   COMBINE: SERVICE_COMBINE_ICON,
   LAB: SERVICE_LAB_ICON,
+  GREENHOUSE: SERVICE_GREENHOUSE_ICON,
 };
 
 const SERVICE_CATEGORY_APPLY_ICON: Record<string, string> = {
   DRONE: APPLY_DRONE_ICON,
   COMBINE: APPLY_COMBINE_ICON,
   LAB: APPLY_LAB_ICON,
+  GREENHOUSE: APPLY_GREENHOUSE_ICON,
 };
 
 const serviceCategoryBrowseOptions = (): HubKindOption[] =>
