@@ -81,20 +81,17 @@ export const ServiceProvidersListPageView = ({
   const { isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
   const [search, setSearch] = useState("");
-  const [crop, setCrop] = useState("");
   const [intent, setIntent] = useState<"" | "BUY_INVENTORY" | "RESERVE_CAPACITY" | "RENT_SPACE">("");
   const [plantKind, setPlantKind] = useState<"" | "SEEDLING" | "SAPLING" | "POTTED_PLANT">("");
   const [growingSystem, setGrowingSystem] = useState<"" | "SOIL" | "HYDROPONIC" | "SOILLESS" | "NFT" | "POT">("");
   const [hasStock, setHasStock] = useState(false);
   const [hasCapacity, setHasCapacity] = useState(false);
   const debouncedSearch = useDebounce(search, 350);
-  const debouncedCrop = useDebounce(crop, 350);
 
   const feed = useServiceProvidersDirectory(
     {
       category,
       search: debouncedSearch.trim() || undefined,
-      crop: category === "GREENHOUSE" ? debouncedCrop.trim() || undefined : undefined,
       intent: category === "GREENHOUSE" && intent ? intent : undefined,
       plantKind: category === "GREENHOUSE" && plantKind ? plantKind : undefined,
       growingSystem: category === "GREENHOUSE" && growingSystem ? growingSystem : undefined,
@@ -110,7 +107,7 @@ export const ServiceProvidersListPageView = ({
   const hasQuery = Boolean(
     debouncedSearch.trim() ||
       (category === "GREENHOUSE" &&
-        (debouncedCrop.trim() || intent || plantKind || growingSystem || hasStock || hasCapacity)),
+        (intent || plantKind || growingSystem || hasStock || hasCapacity)),
   );
 
   const goToOpenRequest = () => {
@@ -152,7 +149,11 @@ export const ServiceProvidersListPageView = ({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="جستجوی نام خدمات‌دهنده..."
+              placeholder={
+                category === "GREENHOUSE"
+                  ? "جستجوی نام گلخانه یا محصول، مثلاً گوجه"
+                  : "جستجوی نام خدمات‌دهنده..."
+              }
               className="h-11 rounded-2xl border-0 bg-white pr-10 pl-10 text-[13px] text-[#1a1c1a] shadow-[0_1px_2px_rgba(26,28,26,0.04)] ring-1 ring-[#e5eae6] transition placeholder:text-[#9aa19a] focus-visible:ring-2 focus-visible:ring-primary/25"
             />
             {search ? (
@@ -170,12 +171,6 @@ export const ServiceProvidersListPageView = ({
 
         {category === "GREENHOUSE" ? (
           <div className="space-y-2 px-4 pb-2">
-            <Input
-              value={crop}
-              onChange={(event) => setCrop(event.target.value)}
-              placeholder="گونه، مثلاً گوجه"
-              className="h-10 rounded-2xl border-0 bg-white text-[12px] ring-1 ring-[#e5eae6]"
-            />
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={intent}

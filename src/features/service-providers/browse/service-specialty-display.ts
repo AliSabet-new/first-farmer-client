@@ -28,6 +28,30 @@ export type SpecialtySection = {
 const asStringArray = (value: unknown): string[] =>
   Array.isArray(value) ? value.map(String).filter(Boolean) : [];
 
+export const readGreenhouseCrops = (
+  specialtyPayload: Record<string, unknown> | null | undefined,
+): string[] => {
+  if (!specialtyPayload) return [];
+  const nested = specialtyPayload.GREENHOUSE;
+  const payload =
+    nested && typeof nested === "object" && !Array.isArray(nested)
+      ? (nested as Record<string, unknown>)
+      : specialtyPayload;
+  return asStringArray(payload.primaryCrops).map((crop) => crop.trim()).filter(Boolean);
+};
+
+export const formatFaList = (items: string[]): string => {
+  if (items.length <= 1) return items[0] ?? "";
+  if (items.length === 2) return `${items[0]} و ${items[1]}`;
+  return `${items.slice(0, -1).join("، ")} و ${items[items.length - 1]}`;
+};
+
+export const greenhouseSpecialtySentence = (crops: string[]): string | null => {
+  if (crops.length === 0) return null;
+  if (crops.length === 1) return `تخصص اصلی این گلخانه ${crops[0]} است.`;
+  return `تخصص اصلی این گلخانه ${formatFaList(crops)} است.`;
+};
+
 const asOptionalText = (value: unknown): string | null => {
   if (value == null) return null;
   const text = String(value).trim();
@@ -225,6 +249,11 @@ const GREENHOUSE_UNIT_LABELS: Record<string, string> = {
   PLANT: "بوته",
   POT: "گلدان",
   M2: "متر",
+  BAG: "کیسه",
+  PACKET: "پاکت",
+  SEED: "دانه",
+  KG: "کیلو",
+  SACK: "گونی",
 };
 
 export const greenhouseRequestSummary = (
@@ -232,8 +261,13 @@ export const greenhouseRequestSummary = (
   specialty: Record<string, unknown> | null | undefined,
 ): string | null => {
   if (category !== "GREENHOUSE" || !specialty) return null;
-  const intent =
-    typeof specialty.intent === "string"
+  const seedToSeedling = specialty.supplyMode === "SEED_TO_SEEDLING";
+  const stockOrder = specialty.orderMode === "STOCK";
+  const intent = seedToSeedling
+    ? "تحویل بذر"
+    : stockOrder
+      ? "سفارش نشای موجود"
+      : typeof specialty.intent === "string"
       ? GREENHOUSE_INTENT_LABELS[specialty.intent] ?? specialty.intent
       : "خدمات گلخانه";
   const crop = typeof specialty.crop === "string" ? specialty.crop.trim() : "";

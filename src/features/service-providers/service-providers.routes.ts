@@ -139,6 +139,10 @@ export const serviceRequestPath = (
     /** Prefill create form from an existing job (`again` query). */
     againRequestId?: number | null;
     intent?: string | null;
+    crop?: string | null;
+    supply?: string | null;
+    /** Order a product already listed on the greenhouse, not a future production request. */
+    stock?: boolean | null;
     /** @deprecated Ignored — targeting is optional on one request shape */
     kind?: ServiceRequestKind;
     /** @deprecated Ignored */
@@ -177,6 +181,11 @@ export const serviceRequestPath = (
   }
   const intent = opts?.intent?.trim();
   if (intent) params.set("intent", intent);
+  const crop = opts?.crop?.trim().replace(/\u200c/g, "");
+  if (crop) params.set("crop", crop);
+  const supply = opts?.supply?.trim();
+  if (supply) params.set("supply", supply);
+  if (opts?.stock) params.set("stock", "1");
 
   const qs = params.toString();
   return qs ? `${base}?${qs}` : base;

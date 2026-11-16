@@ -34,7 +34,11 @@ import {
 import {
   useServiceProviderBySlug,
 } from "@/features/service-providers/api/use-service-providers.api";
-import { buildSpecialtySections } from "@/features/service-providers/browse/service-specialty-display";
+import {
+  buildSpecialtySections,
+  greenhouseSpecialtySentence,
+  readGreenhouseCrops,
+} from "@/features/service-providers/browse/service-specialty-display";
 import { ServiceProviderReviewsPanel } from "@/features/service-providers/browse/service-provider-reviews.view";
 import {
   SERVICE_CATEGORY_CONFIG,
@@ -62,13 +66,19 @@ type ServiceProviderPublicPageViewProps = {
   slug: string;
 };
 
-type TabId = "about" | "reviews" | "contact";
+type TabId = "about" | "products" | "reviews" | "contact";
 
 const SURFACE = "#f6f8f6";
 const CARD =
   "rounded-2xl bg-white/90 shadow-[0_1px_0_rgba(15,40,20,0.04)] ring-1 ring-black/[0.04]";
 
 const faNumber = (value: number) => value.toLocaleString("fa-IR");
+
+const nurseryUnitLabel = (unit: string) =>
+  unit === "TRAY" ? "سینی" : unit === "POT" ? "گلدان" : unit === "M2" ? "متر" : "بوته";
+
+const plantKindLabel = (kind: string) =>
+  kind === "SAPLING" ? "نهال" : kind === "POTTED_PLANT" ? "بوته" : "نشا";
 
 const SectionHeading = ({
   title,
@@ -322,8 +332,12 @@ export const ServiceProviderPublicPageView = ({
     ? serviceManagePath(primaryCategory)
     : PROFILE_SERVICE_PATH;
 
+  const isGreenhouse = categories.includes("GREENHOUSE");
+  const greenhouseCrops = readGreenhouseCrops(data.specialtyPayload);
+  const greenhouseSpecialty = greenhouseSpecialtySentence(greenhouseCrops);
   const tabs: Array<{ id: TabId; label: string }> = [
     { id: "about", label: "درباره" },
+    ...(isGreenhouse ? [{ id: "products" as const, label: "محصول" }] : []),
     { id: "reviews", label: "نظرات" },
     { id: "contact", label: "ارتباط" },
   ];
@@ -489,34 +503,6 @@ export const ServiceProviderPublicPageView = ({
                 )}
               </div>
 
-              {data.greenhouse ? (
-                <div className={cn(CARD, "space-y-3 p-4")}>
-                  <h4 className="text-[13px] font-bold">نشا، ظرفیت و فضا</h4>
-                  {data.greenhouse.inventory.map((item) => (
-                    <p key={item.id} className="text-[12px] leading-6">
-                      {item.crop}
-                      {item.variety ? ` ${item.variety}` : ""} —{" "}
-                      {Number(item.available).toLocaleString("fa-IR")}{" "}
-                      {item.unit === "TRAY" ? "سینی" : item.unit === "POT" ? "گلدان" : "بوته"}
-                      {item.stage === "READY_FOR_TRANSPLANT" ? " · آماده انتقال" : " · در حال رشد"}
-                    </p>
-                  ))}
-                  {data.greenhouse.capacity.map((pool) => (
-                    <p key={pool.id} className="text-[12px] leading-6">
-                      {pool.intent === "RENT_SPACE" ? "فضای آزاد" : `ظرفیت ${pool.crop ?? "تولید"}`} —{" "}
-                      {Number(pool.available).toLocaleString("fa-IR")}{" "}
-                      {pool.unit === "M2" ? "متر" : pool.unit === "TRAY" ? "سینی" : "بوته"}
-                    </p>
-                  ))}
-                  <Link
-                    href={`/services/greenhouse/request?serviceProfileId=${data.id}`}
-                    className="inline-flex text-[12px] font-bold text-primary"
-                  >
-                    ثبت درخواست
-                  </Link>
-                </div>
-              ) : null}
-
               {specialtySections.map((section) => (
                 <div key={section.category} className={cn(CARD, "p-4")}>
                   <div className="mb-3 flex items-center gap-2">
@@ -591,6 +577,95 @@ export const ServiceProviderPublicPageView = ({
                   ) : null}
                 </div>
               )}
+            </section>
+          ) : null}
+
+          {activeTab === "products" && isGreenhouse ? (
+            <section className="space-y-3">
+              <SectionHeading
+                title="محصول‌های گلخانه"
+                subtitle="موجودی فعلی گلخانه، مثلاً چند هزار بوته از یک گونه."
+              />
+              {greenhouseSpecialty ? (
+                <div className={cn(CARD, "space-y-2 p-4")}>
+                  <p className="text-[13px] font-bold">تخصص گلخانه</p>
+                  <p className="text-[12px] leading-6 text-[#3d4a3e]">{greenhouseSpecialty}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {greenhouseCrops.map((crop) => (
+                      <span
+                        key={crop}
+                        className="rounded-full bg-[#edf3eb] px-2.5 py-1 text-[11px] font-medium"
+                      >
+                        {crop}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              {(data.greenhouse?.inventory.length ?? 0) === 0 &&
+              (data.greenhouse?.capacity.length ?? 0) === 0 ? (
+                <div className={cn(CARD, "p-4 text-[12px] leading-6 text-muted-foreground")}>
+                  محصولی اعلام نشده است.
+                </div>
+              ) : null}
+              {data.greenhouse?.inventory.map((item) => {
+                const amount = `${faNumber(Number(item.available))} ${nurseryUnitLabel(item.unit)}`;
+                return (
+                  <article key={`stock-${item.id}`} className={cn(CARD, "space-y-2 p-4")}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h4 className="text-[14px] font-bold">
+                          {item.crop}
+                          {item.variety ? ` ${item.variety}` : ""}
+                        </h4>
+                        <p className="mt-1 text-[11px] text-muted-foreground">
+                          {plantKindLabel(item.plantKind)}
+                          {item.stage === "READY_FOR_TRANSPLANT" ? " · آماده انتقال" : " · در حال رشد"}
+                        </p>
+                      </div>
+                      <p className="text-left text-[13px] font-bold text-emerald-800">{amount}</p>
+                    </div>
+                    <p className="text-[12px] leading-6 text-[#3d4a3e]">
+                      این مقدار همین حالا در گلخانه موجود است.
+                    </p>
+                    <a
+                      href={serviceRequestPath("GREENHOUSE", {
+                        targetServiceProfileId: data.id,
+                        intent: "BUY_INVENTORY",
+                        crop: item.crop,
+                        stock: true,
+                      })}
+                      className="inline-flex text-[12px] font-bold text-primary"
+                    >
+                      سفارش این محصول
+                    </a>
+                  </article>
+                );
+              })}
+              {data.greenhouse?.capacity.map((pool) => (
+                <article key={`pool-${pool.id}`} className={cn(CARD, "space-y-2 p-4")}>
+                  <div className="flex items-start justify-between gap-3">
+                    <h4 className="text-[14px] font-bold">
+                      {pool.intent === "RENT_SPACE"
+                        ? "اجاره فضای گلخانه"
+                        : `رزرو تولید ${pool.crop ?? "نشا"}`}
+                    </h4>
+                    <p className="text-[13px] font-bold text-emerald-800">
+                      {faNumber(Number(pool.available))} {nurseryUnitLabel(pool.unit)}
+                    </p>
+                  </div>
+                  <a
+                    href={serviceRequestPath("GREENHOUSE", {
+                      targetServiceProfileId: data.id,
+                      intent: pool.intent === "RENT_SPACE" ? "RENT_SPACE" : "RESERVE_CAPACITY",
+                      crop: pool.crop,
+                    })}
+                    className="inline-flex text-[12px] font-bold text-primary"
+                  >
+                    ثبت درخواست
+                  </a>
+                </article>
+              ))}
             </section>
           ) : null}
 

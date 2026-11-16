@@ -273,6 +273,7 @@ export type ServiceProviderPublic = {
       crop: string;
       variety?: string | null;
       plantKind: string;
+      supplyMode?: "STOCK" | "SEED_TO_SEEDLING";
       stage: string;
       unit: string;
       available: number;

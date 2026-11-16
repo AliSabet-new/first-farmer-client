@@ -18,6 +18,7 @@ export type GreenhouseInventoryRow = {
   unit: string;
   stage: string;
   plantKind: string;
+  supplyMode?: "STOCK" | "SEED_TO_SEEDLING";
 };
 
 export type GreenhouseCapacityRow = {

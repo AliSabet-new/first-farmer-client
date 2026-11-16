@@ -21,21 +21,25 @@ export const GreenhouseLedgerPanel = () => {
   const deleteInventory = useDeleteGreenhouseInventory();
   const deleteCapacity = useDeleteGreenhouseCapacity();
   const [crop, setCrop] = useState("گوجه");
-  const [quantity, setQuantity] = useState("100");
+  const [quantity, setQuantity] = useState("2000");
+  const [unit, setUnit] = useState<"TRAY" | "PLANT" | "POT">("PLANT");
+  const [supplyMode, setSupplyMode] = useState<"STOCK" | "SEED_TO_SEEDLING">("STOCK");
   const [area, setArea] = useState("500");
 
   return (
     <section className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-[#e5eae6]">
       <h3 className="text-[13px] font-bold">نشا و ظرفیت گلخانه</h3>
       <p className="text-[11px] leading-5 text-muted-foreground">
-        موجودی فقط نشا، نهال و گیاه آماده انتقال است. مقدار رزروشده را سیستم نگه می‌دارد.
+        هر ردیف یک محصول است. اگر بذر کشاورز را می‌گیرید و نشا تحویل می‌دهید، حالت تبدیل بذر را انتخاب کنید.
       </p>
 
       <div className="space-y-2">
         {(inventory.data ?? []).map((item) => (
           <p key={item.id} className="flex items-center justify-between gap-2 text-[12px] leading-6">
             <span>
-              #{item.id} {item.crop} — موجود {item.quantity.toLocaleString("fa-IR")} / رزرو{" "}
+              #{item.id} {item.crop}
+              {item.supplyMode === "SEED_TO_SEEDLING" ? " · بذر به نشا" : ""} — موجود{" "}
+              {item.quantity.toLocaleString("fa-IR")} / رزرو{" "}
               {item.reservedQuantity.toLocaleString("fa-IR")} / آزاد{" "}
               {item.available.toLocaleString("fa-IR")}
             </span>
@@ -54,8 +58,27 @@ export const GreenhouseLedgerPanel = () => {
             inputMode="decimal"
             value={quantity}
             onChange={(event) => setQuantity(event.target.value)}
-            placeholder="تعداد سینی"
+            placeholder="تعداد"
           />
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <select
+            value={unit}
+            onChange={(event) => setUnit(event.target.value as typeof unit)}
+            className="h-9 rounded-xl bg-white px-2 text-[12px] ring-1 ring-[#e5eae6]"
+          >
+            <option value="PLANT">بوته</option>
+            <option value="TRAY">سینی</option>
+            <option value="POT">گلدان</option>
+          </select>
+          <select
+            value={supplyMode}
+            onChange={(event) => setSupplyMode(event.target.value as typeof supplyMode)}
+            className="h-9 rounded-xl bg-white px-2 text-[12px] ring-1 ring-[#e5eae6]"
+          >
+            <option value="STOCK">موجود در گلخانه</option>
+            <option value="SEED_TO_SEEDLING">بذر می‌گیرم، نشا می‌دهم</option>
+          </select>
         </div>
         <Button
           type="button"
@@ -65,15 +88,16 @@ export const GreenhouseLedgerPanel = () => {
             createInventory.mutate({
               crop: crop.trim(),
               plantKind: "SEEDLING",
-              stage: "READY_FOR_TRANSPLANT",
-              unit: "TRAY",
+              supplyMode,
+              stage: supplyMode === "SEED_TO_SEEDLING" ? "SEEDLING" : "READY_FOR_TRANSPLANT",
+              unit,
               quantity: Number(quantity),
               visibility: "PUBLIC",
               listingStatus: "ACTIVE",
             })
           }
         >
-          افزودن نشا
+          افزودن محصول
         </Button>
       </div>
 
