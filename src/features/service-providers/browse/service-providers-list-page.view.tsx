@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,11 +10,14 @@ import {
   Clock3,
   Map as MapIcon,
   MapPin,
+  Package,
   Search,
+  SlidersHorizontal,
   UserRound,
   X,
 } from "lucide-react";
 
+import { BottomActionSheet } from "@/components/bottom-action-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -40,6 +43,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { withReturnQuery } from "@/lib/auth-intent.utils";
+import { greenhousePhotoForCrop } from "@/features/service-providers/browse/greenhouse-photos";
 import { cn } from "@/lib/utils";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
@@ -86,6 +90,7 @@ export const ServiceProvidersListPageView = ({
   const [growingSystem, setGrowingSystem] = useState<"" | "SOIL" | "HYDROPONIC" | "SOILLESS" | "NFT" | "POT">("");
   const [hasStock, setHasStock] = useState(false);
   const [hasCapacity, setHasCapacity] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const debouncedSearch = useDebounce(search, 350);
 
   const feed = useServiceProvidersDirectory(
@@ -131,14 +136,31 @@ export const ServiceProvidersListPageView = ({
         borderClassName="border-[#e5eae6]"
         className="bg-[#f7f8f6] shadow-sm"
         right={
-          <Link
-            href={mapHref}
-            className="flex size-9 items-center justify-center rounded-full text-[#1a1c1a] transition hover:bg-black/4 active:scale-95"
-            aria-label="نمایش روی نقشه"
-            title="نمایش روی نقشه"
-          >
-            <MapIcon className="size-4" />
-          </Link>
+          <div className="flex items-center">
+            {category === "GREENHOUSE" ? (
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(true)}
+                className={cn(
+                  "relative flex size-9 items-center justify-center rounded-full transition active:scale-95",
+                  plantKind || growingSystem || hasStock || hasCapacity
+                    ? "bg-primary/10 text-primary"
+                    : "text-[#1a1c1a] hover:bg-black/4",
+                )}
+                aria-label="فیلترها"
+              >
+                <SlidersHorizontal className="size-4" />
+              </button>
+            ) : null}
+            <Link
+              href={mapHref}
+              className="flex size-9 items-center justify-center rounded-full text-[#1a1c1a] transition hover:bg-black/4 active:scale-95"
+              aria-label="نمایش روی نقشه"
+              title="نمایش روی نقشه"
+            >
+              <MapIcon className="size-4" />
+            </Link>
+          </div>
         }
       />
 
@@ -170,86 +192,65 @@ export const ServiceProvidersListPageView = ({
         </div>
 
         {category === "GREENHOUSE" ? (
-          <div className="space-y-2 px-4 pb-2">
-            <div className="grid grid-cols-2 gap-2">
-              <select
-                value={intent}
-                onChange={(event) => setIntent(event.target.value as typeof intent)}
-                className="col-span-2 h-10 w-full rounded-2xl bg-white px-3 text-[12px] ring-1 ring-[#e5eae6]"
-              >
-                <option value="">همه خدمات</option>
-                <option value="BUY_INVENTORY">نشا و نهال</option>
-                <option value="RESERVE_CAPACITY">ظرفیت تولید</option>
-                <option value="RENT_SPACE">اجاره فضا</option>
-              </select>
-              <select
-                value={plantKind}
-                onChange={(event) => setPlantKind(event.target.value as typeof plantKind)}
-                className="h-10 w-full rounded-2xl bg-white px-2 text-[12px] ring-1 ring-[#e5eae6]"
-              >
-                <option value="">نوع گیاه</option>
-                <option value="SEEDLING">نشا</option>
-                <option value="SAPLING">نهال</option>
-                <option value="POTTED_PLANT">بوته</option>
-              </select>
-              <select
-                value={growingSystem}
-                onChange={(event) => setGrowingSystem(event.target.value as typeof growingSystem)}
-                className="h-10 w-full rounded-2xl bg-white px-2 text-[12px] ring-1 ring-[#e5eae6]"
-              >
-                <option value="">سامانه کشت</option>
-                <option value="SOIL">خاکی</option>
-                <option value="HYDROPONIC">هیدروپونیک</option>
-                <option value="SOILLESS">بدون خاک</option>
-                <option value="NFT">NFT</option>
-                <option value="POT">گلدانی</option>
-              </select>
-            </div>
-            <div className="flex items-center gap-4 text-[12px]">
-              <label className="flex items-center gap-1.5">
-                <input type="checkbox" checked={hasStock} onChange={(event) => setHasStock(event.target.checked)} />
-                دارای موجودی نشا
-              </label>
-              <label className="flex items-center gap-1.5">
-                <input type="checkbox" checked={hasCapacity} onChange={(event) => setHasCapacity(event.target.checked)} />
-                دارای ظرفیت
-              </label>
-            </div>
-          </div>
-        ) : null}
-
-        {category === "GREENHOUSE" ? (
-          <div className="grid grid-cols-2 gap-2 px-4 py-3">
+          <div className="flex items-center gap-0.5 overflow-x-auto border-b border-[#e5eae6] bg-[#f7f8f6] px-2 scrollbar-none">
             {(
               [
-                ["نشا و نهال", `${requestHref}?intent=BUY_INVENTORY`],
-                ["رزرو ظرفیت تولید", `${requestHref}?intent=RESERVE_CAPACITY`],
-                ["اجاره فضای گلخانه", `${requestHref}?intent=RENT_SPACE`],
-                ["درخواست تأمین", `${requestHref}?intent=CUSTOM`],
+                ["", "همه"],
+                ["BUY_INVENTORY", "نشا و نهال"],
+                ["RESERVE_CAPACITY", "ظرفیت تولید"],
+                ["RENT_SPACE", "اجاره فضا"],
               ] as const
-            ).map(([label, href]) => (
-              <Link
+            ).map(([value, label]) => (
+              <button
                 key={label}
-                href={href}
-                className="rounded-2xl bg-white px-3 py-3 text-[12px] font-bold leading-5 text-[#1a1c1a] ring-1 ring-[#e5eae6]"
+                type="button"
+                onClick={() => setIntent(value)}
+                className={cn(
+                  "-mb-px shrink-0 px-3.5 py-2.5 text-[12px] transition",
+                  intent === value
+                    ? "border-b-2 border-primary font-bold text-primary"
+                    : "border-b-2 border-transparent font-medium text-[#6e7a6f]",
+                )}
               >
                 {label}
-              </Link>
+              </button>
             ))}
           </div>
+        ) : null}
+        {category === "GREENHOUSE" ? (
+          <GreenhouseFilterSheet
+            open={filtersOpen}
+            onOpenChange={setFiltersOpen}
+            plantKind={plantKind}
+            growingSystem={growingSystem}
+            hasStock={hasStock}
+            hasCapacity={hasCapacity}
+            onPlantKind={setPlantKind}
+            onGrowingSystem={setGrowingSystem}
+            onHasStock={setHasStock}
+            onHasCapacity={setHasCapacity}
+          />
         ) : null}
 
         <main>
           {feed.isLoading ? (
             <div className="divide-y divide-[#e5eae6] bg-white">
-              {Array.from({ length: 4 }).map((_, index) => (
-                <div key={index} className="flex gap-3 px-4 py-4">
-                  <Skeleton className="size-14 shrink-0 rounded-2xl" />
-                  <div className="min-w-0 flex-1 space-y-2 py-1">
-                    <Skeleton className="h-4 w-2/3 rounded" />
-                    <Skeleton className="h-3 w-1/2 rounded" />
-                    <Skeleton className="h-3 w-1/3 rounded" />
+              {Array.from({ length: category === "GREENHOUSE" ? 3 : 4 }).map((_, index) => (
+                <div key={index} className="px-4 py-4">
+                  <div className="mb-3.5 flex gap-3">
+                    <Skeleton className="size-14 shrink-0 rounded-2xl" />
+                    <div className="min-w-0 flex-1 space-y-2 pt-1">
+                      <Skeleton className="h-4 w-36 rounded-md" />
+                      <Skeleton className="h-3 w-24 rounded-md" />
+                    </div>
                   </div>
+                  {category === "GREENHOUSE" ? (
+                    <div className="grid grid-cols-3 gap-2">
+                      {Array.from({ length: 3 }).map((__, tile) => (
+                        <Skeleton key={tile} className="aspect-4/3 rounded-xl" />
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               ))}
             </div>
@@ -326,6 +327,93 @@ export const ServiceProvidersListPageView = ({
   );
 };
 
+const chipClass = (active: boolean) =>
+  cn(
+    "rounded-full px-3 py-1.5 text-[12px] font-semibold",
+    active ? "bg-[#173222] text-white" : "bg-[#f4f7f4] text-[#24402c]",
+  );
+
+const GreenhouseFilterSheet = ({
+  open,
+  onOpenChange,
+  plantKind,
+  growingSystem,
+  hasStock,
+  hasCapacity,
+  onPlantKind,
+  onGrowingSystem,
+  onHasStock,
+  onHasCapacity,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  plantKind: "" | "SEEDLING" | "SAPLING" | "POTTED_PLANT";
+  growingSystem: "" | "SOIL" | "HYDROPONIC" | "SOILLESS" | "NFT" | "POT";
+  hasStock: boolean;
+  hasCapacity: boolean;
+  onPlantKind: (value: "" | "SEEDLING" | "SAPLING" | "POTTED_PLANT") => void;
+  onGrowingSystem: (value: "" | "SOIL" | "HYDROPONIC" | "SOILLESS" | "NFT" | "POT") => void;
+  onHasStock: (value: boolean) => void;
+  onHasCapacity: (value: boolean) => void;
+}) => (
+  <BottomActionSheet
+    open={open}
+    onOpenChange={onOpenChange}
+    title="فیلتر گلخانه‌ها"
+    description="فقط وقتی لازم است انتخاب کنید"
+    showCloseButton
+  >
+    <div className="space-y-4 px-4 pb-2" dir="rtl">
+      <FilterGroup label="نوع گیاه">
+        {(
+          [
+            ["", "همه"],
+            ["SEEDLING", "نشا"],
+            ["SAPLING", "نهال"],
+            ["POTTED_PLANT", "بوته"],
+          ] as const
+        ).map(([value, label]) => (
+          <button key={label} type="button" className={chipClass(plantKind === value)} onClick={() => onPlantKind(value)}>
+            {label}
+          </button>
+        ))}
+      </FilterGroup>
+      <FilterGroup label="کشت">
+        {(
+          [
+            ["", "همه"],
+            ["SOIL", "خاکی"],
+            ["HYDROPONIC", "هیدروپونیک"],
+            ["POT", "گلدانی"],
+          ] as const
+        ).map(([value, label]) => (
+          <button key={label} type="button" className={chipClass(growingSystem === value)} onClick={() => onGrowingSystem(value)}>
+            {label}
+          </button>
+        ))}
+      </FilterGroup>
+      <div className="flex gap-2">
+        <button type="button" className={chipClass(hasStock)} onClick={() => onHasStock(!hasStock)}>
+          فقط موجود
+        </button>
+        <button type="button" className={chipClass(hasCapacity)} onClick={() => onHasCapacity(!hasCapacity)}>
+          ظرفیت باز
+        </button>
+      </div>
+      <Button className="h-11 w-full rounded-xl bg-[#173222]" onClick={() => onOpenChange(false)}>
+        نمایش نتایج
+      </Button>
+    </div>
+  </BottomActionSheet>
+);
+
+const FilterGroup = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div>
+    <p className="mb-2 text-[12px] font-semibold text-[#6e7a6f]">{label}</p>
+    <div className="flex flex-wrap gap-2">{children}</div>
+  </div>
+);
+
 const ServiceRequestBanner = ({
   onRequest,
   title,
@@ -378,6 +466,103 @@ const ServiceProviderCard = ({
   const trustLevel = provider.trustLevel ?? 0;
   const isVerified = trustLevel >= 2;
   const description = provider.description?.trim() || null;
+
+  const previews = (provider.greenhouseCard?.previews ?? []).slice(0, 3);
+  if (category === "GREENHOUSE") {
+    const profileHref = serviceProviderPublicPath(provider.slug);
+    return (
+      <article className="group block bg-white px-4 py-4 transition active:bg-[#f7f8f6]">
+        <Link href={profileHref} className="mb-3.5 flex items-start gap-3">
+          <div
+            className={cn(
+              "relative size-14 shrink-0 overflow-hidden rounded-2xl bg-[#f4f4f0]",
+              isVerified ? "ring-2 ring-primary/25" : "ring-1 ring-[#e5eae6]",
+            )}
+          >
+            {avatarUrl ? (
+              <Image src={avatarUrl} alt="" fill unoptimized aboveFold={aboveFold} className="object-cover" />
+            ) : (
+              <div className="flex size-full items-center justify-center bg-primary/10 text-primary">
+                <span className="text-[14px] font-black">{profileInitials({ firstName: name })}</span>
+              </div>
+            )}
+          </div>
+          <div className="min-w-0 flex-1 pt-0.5">
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h3 className="text-[15px] font-bold leading-6 text-[#1a1c1a]">{name}</h3>
+                  {isVerified ? (
+                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                      <BadgeCheck className="size-3" />
+                      تأیید شده
+                    </span>
+                  ) : null}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[11px] leading-4 text-[#6e7a6f]">
+                  {location ? (
+                    <span className="inline-flex min-w-0 items-center gap-0.5">
+                      <MapPin className="size-3.5 shrink-0 opacity-70" />
+                      <span className="truncate">{location}</span>
+                    </span>
+                  ) : null}
+                  {previews.length > 0 ? (
+                    <>
+                      {location ? <span className="text-[#c5cbc5]">·</span> : null}
+                      <span className="inline-flex items-center gap-0.5 tabular-nums">
+                        <Package className="size-3.5 shrink-0 opacity-70" />
+                        {previews.length.toLocaleString("fa-IR")} مورد
+                      </span>
+                    </>
+                  ) : null}
+                </div>
+              </div>
+              <ChevronLeft className="mt-1 size-4 shrink-0 text-[#c5cbc5]" />
+            </div>
+          </div>
+        </Link>
+        {previews.length > 0 ? (
+          <div className="grid grid-cols-3 items-stretch gap-2">
+            {previews.map((preview) => {
+              const [price, meta] = preview.detail.split(" · ");
+              return (
+                <Link
+                  key={`${preview.kind}-${preview.title}`}
+                  href={profileHref}
+                  className="flex min-w-0 flex-col overflow-hidden rounded-xl"
+                >
+                  <div className="relative aspect-4/3 overflow-hidden rounded-xl bg-[#f4f4f0] ring-1 ring-[#e5eae6]/80">
+                    <Image
+                      src={greenhousePhotoForCrop(preview.title)}
+                      alt=""
+                      fill
+                      aboveFold={aboveFold}
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0 space-y-0.5 px-1.5 pt-1.5 text-right">
+                    {price ? (
+                      <p className="truncate text-[10px] font-extrabold leading-4 text-primary">{price}</p>
+                    ) : null}
+                    <p className="line-clamp-1 text-[11px] font-semibold leading-4 text-[#1a1c1a]">
+                      {preview.title}
+                    </p>
+                    {meta ? (
+                      <p className="truncate text-[10px] font-medium leading-4 text-[#6f7a6e]">{meta}</p>
+                    ) : null}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-[12px] leading-5 text-[#6e7a6f]">
+            {description || `خدمات ${config.shortLabelFa}`}
+          </p>
+        )}
+      </article>
+    );
+  }
 
   return (
     <Link
@@ -442,20 +627,6 @@ const ServiceProviderCard = ({
                   </>
                 ) : null}
               </div>
-
-              {provider.greenhouseCard?.stockLine ? (
-                <p className="mt-1 text-[12px] font-medium text-emerald-800">
-                  {provider.greenhouseCard.stockLine}
-                </p>
-              ) : null}
-              {provider.greenhouseCard?.capacityLine ? (
-                <p className="text-[12px] text-[#3d4a3e]">
-                  ظرفیت: {provider.greenhouseCard.capacityLine}
-                </p>
-              ) : null}
-              {provider.greenhouseCard?.spaceLine ? (
-                <p className="text-[12px] text-[#3d4a3e]">{provider.greenhouseCard.spaceLine}</p>
-              ) : null}
 
               {description ? (
                 <p className="mt-1.5 line-clamp-2 text-[12px] leading-5 text-[#6e7a6f]">

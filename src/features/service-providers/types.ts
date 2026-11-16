@@ -266,6 +266,7 @@ export type ServiceProviderPublic = {
     stockLine: string | null;
     capacityLine: string | null;
     spaceLine: string | null;
+    previews?: Array<{ kind: "stock" | "capacity" | "space"; title: string; detail: string }>;
   } | null;
   greenhouse?: {
     inventory: Array<{
@@ -278,6 +279,8 @@ export type ServiceProviderPublic = {
       unit: string;
       available: number;
       readyFrom?: string | null;
+      priceAmount?: number | null;
+      notes?: string | null;
     }>;
     capacity: Array<{
       id: number;
