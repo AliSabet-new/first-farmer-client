@@ -34,7 +34,6 @@ import {
 import {
   useServiceProviderBySlug,
 } from "@/features/service-providers/api/use-service-providers.api";
-import { greenhousePhotoForCrop } from "@/features/service-providers/browse/greenhouse-photos";
 import {
   buildSpecialtySections,
   greenhouseSpecialtySentence,
@@ -611,91 +610,60 @@ export const ServiceProviderPublicPageView = ({
               ) : null}
               {data.greenhouse?.inventory.map((item) => {
                 const amount = `${faNumber(Number(item.available))} ${nurseryUnitLabel(item.unit)}`;
-                const seedOrder = item.supplyMode === "SEED_TO_SEEDLING";
-                const price =
-                  item.priceAmount != null && Number(item.priceAmount) > 0
-                    ? `${faNumber(Number(item.priceAmount))} تومان`
-                    : null;
                 return (
-                  <article key={`stock-${item.id}`} className={cn(CARD, "overflow-hidden")}>
-                    <div className="flex gap-3 p-3">
-                      <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl">
-                        <Image
-                          src={greenhousePhotoForCrop(`${item.crop} ${item.variety ?? ""}`)}
-                          alt=""
-                          fill
-                          className="object-cover"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[11px] font-semibold text-emerald-800">
-                          {seedOrder ? "بذر شما، نشای ما" : plantKindLabel(item.plantKind)}
-                          {item.stage === "READY_FOR_TRANSPLANT" ? " · آماده انتقال" : ""}
-                        </p>
-                        <h4 className="mt-1 truncate text-[15px] font-bold text-[#152219]">
+                  <article key={`stock-${item.id}`} className={cn(CARD, "space-y-2 p-4")}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h4 className="text-[14px] font-bold">
                           {item.crop}
                           {item.variety ? ` ${item.variety}` : ""}
                         </h4>
-                        <p className="mt-1 text-[13px] font-black text-emerald-900">{amount}</p>
-                        {price ? <p className="text-[11px] text-[#5d6b60]">{price}</p> : null}
+                        <p className="mt-1 text-[11px] text-muted-foreground">
+                          {plantKindLabel(item.plantKind)}
+                          {item.stage === "READY_FOR_TRANSPLANT" ? " · آماده انتقال" : " · در حال رشد"}
+                        </p>
                       </div>
+                      <p className="text-left text-[13px] font-bold text-emerald-800">{amount}</p>
                     </div>
-                    {item.notes ? (
-                      <p className="px-4 text-[12px] leading-6 text-[#3d4a3e]">{item.notes}</p>
-                    ) : null}
-                    <div className="p-3 pt-2">
-                      <a
-                        href={serviceRequestPath("GREENHOUSE", {
-                          targetServiceProfileId: data.id,
-                          intent: "BUY_INVENTORY",
-                          crop: item.crop,
-                          stock: !seedOrder,
-                        })}
-                        className="flex h-10 items-center justify-center rounded-xl bg-[#173222] text-[13px] font-bold text-white"
-                      >
-                        سفارش این محصول
-                      </a>
-                    </div>
+                    <p className="text-[12px] leading-6 text-[#3d4a3e]">
+                      این مقدار همین حالا در گلخانه موجود است.
+                    </p>
+                    <a
+                      href={serviceRequestPath("GREENHOUSE", {
+                        targetServiceProfileId: data.id,
+                        intent: "BUY_INVENTORY",
+                        crop: item.crop,
+                        stock: true,
+                      })}
+                      className="inline-flex text-[12px] font-bold text-primary"
+                    >
+                      سفارش این محصول
+                    </a>
                   </article>
                 );
               })}
               {data.greenhouse?.capacity.map((pool) => (
-                <article key={`pool-${pool.id}`} className={cn(CARD, "overflow-hidden")}>
-                  <div className="flex gap-3 p-3">
-                    <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl">
-                      <Image
-                        src={greenhousePhotoForCrop(pool.crop ?? (pool.intent === "RENT_SPACE" ? "گلخانه" : "نشا"))}
-                        alt=""
-                        fill
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-semibold text-[#5d6b60]">
-                        {pool.intent === "RENT_SPACE" ? "فضای آزاد" : "ظرفیت تولید"}
-                      </p>
-                      <h4 className="mt-1 text-[15px] font-bold text-[#152219]">
-                        {pool.intent === "RENT_SPACE"
-                          ? "اجاره فضای گلخانه"
-                          : `رزرو تولید ${pool.crop ?? "نشا"}`}
-                      </h4>
-                      <p className="mt-1 text-[13px] font-black text-[#173222]">
-                        {faNumber(Number(pool.available))} {nurseryUnitLabel(pool.unit)}
-                      </p>
-                    </div>
+                <article key={`pool-${pool.id}`} className={cn(CARD, "space-y-2 p-4")}>
+                  <div className="flex items-start justify-between gap-3">
+                    <h4 className="text-[14px] font-bold">
+                      {pool.intent === "RENT_SPACE"
+                        ? "اجاره فضای گلخانه"
+                        : `رزرو تولید ${pool.crop ?? "نشا"}`}
+                    </h4>
+                    <p className="text-[13px] font-bold text-emerald-800">
+                      {faNumber(Number(pool.available))} {nurseryUnitLabel(pool.unit)}
+                    </p>
                   </div>
-                  <div className="p-3 pt-1">
-                    <a
-                      href={serviceRequestPath("GREENHOUSE", {
-                        targetServiceProfileId: data.id,
-                        intent: pool.intent === "RENT_SPACE" ? "RENT_SPACE" : "RESERVE_CAPACITY",
-                        crop: pool.crop,
-                      })}
-                      className="flex h-10 items-center justify-center rounded-xl bg-white text-[13px] font-bold text-[#173222] ring-1 ring-[#d7e4d8]"
-                    >
-                      ثبت درخواست
-                    </a>
-                  </div>
+                  <a
+                    href={serviceRequestPath("GREENHOUSE", {
+                      targetServiceProfileId: data.id,
+                      intent: pool.intent === "RENT_SPACE" ? "RENT_SPACE" : "RESERVE_CAPACITY",
+                      crop: pool.crop,
+                    })}
+                    className="inline-flex text-[12px] font-bold text-primary"
+                  >
+                    ثبت درخواست
+                  </a>
                 </article>
               ))}
             </section>

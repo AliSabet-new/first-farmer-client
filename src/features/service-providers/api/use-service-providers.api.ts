@@ -118,6 +118,9 @@ export const useServiceProvidersDirectory = (
     hasCapacity?: boolean;
     plantKind?: "SEEDLING" | "SAPLING" | "POTTED_PLANT";
     growingSystem?: "SOIL" | "HYDROPONIC" | "SOILLESS" | "NFT" | "POT";
+    supplyMode?: "STOCK" | "SEED_TO_SEEDLING";
+    verified?: boolean;
+    labTest?: "SOIL" | "WATER" | "NUTRIENT";
   },
   enabled = true,
 ) =>
@@ -138,6 +141,9 @@ export const useServiceProvidersDirectory = (
           hasCapacity: params?.hasCapacity || undefined,
           plantKind: params?.plantKind,
           growingSystem: params?.growingSystem,
+          supplyMode: params?.supplyMode,
+          verified: params?.verified || undefined,
+          labTest: params?.labTest,
         },
       });
       const payload = response.data;

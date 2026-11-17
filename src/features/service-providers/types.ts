@@ -266,7 +266,18 @@ export type ServiceProviderPublic = {
     stockLine: string | null;
     capacityLine: string | null;
     spaceLine: string | null;
-    previews?: Array<{ kind: "stock" | "capacity" | "space"; title: string; detail: string }>;
+    offeringCount?: number;
+    offerings?: Array<{
+      id: number;
+      source: "inventory" | "pool";
+      kind: "STOCK" | "SEED" | "CAPACITY" | "SPACE";
+      crop: string | null;
+      variety: string | null;
+      unit: string;
+      available: number;
+      priceAmount: number | null;
+      cellsPerTray: number | null;
+    }>;
   } | null;
   greenhouse?: {
     inventory: Array<{
@@ -279,8 +290,6 @@ export type ServiceProviderPublic = {
       unit: string;
       available: number;
       readyFrom?: string | null;
-      priceAmount?: number | null;
-      notes?: string | null;
     }>;
     capacity: Array<{
       id: number;
