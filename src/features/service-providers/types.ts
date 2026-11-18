@@ -262,11 +262,13 @@ export type ServiceProviderPublic = {
     supportsLivePresence?: boolean;
   }>;
   specialtyPayload?: Record<string, unknown> | null;
+  matchedListingTitles?: string[];
   greenhouseCard?: {
     stockLine: string | null;
     capacityLine: string | null;
     spaceLine: string | null;
     offeringCount?: number;
+    matchedTitles?: string[];
     offerings?: Array<{
       id: number;
       source: "inventory" | "pool";

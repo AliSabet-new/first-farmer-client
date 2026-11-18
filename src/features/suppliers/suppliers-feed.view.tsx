@@ -29,10 +29,10 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBusinessesFeed } from "@/features/businesses/api/use-businesses-feed.api";
 import type { SupplierFeedSort } from "@/features/businesses/api/use-businesses-feed.api";
+import { useSupplierFeedSuggest } from "@/features/businesses/api/use-supplier-feed-suggest.api";
 import {
   buildBusinessPublicHref,
   buildSupplierListingDetailHref,
-  businessKindCatalogPluralLabel,
   businessKindCatalogSingularLabel,
   businessKindFeedPath,
   businessKindRequestPath,
@@ -57,6 +57,8 @@ import {
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
+import { FeedSearchSuggestPanel } from "@/features/marketplace/components/feed-search-suggest-panel.view";
+import { useFeedRecentSearches } from "@/features/marketplace/hooks/use-feed-recent-searches";
 import { cn } from "@/lib/utils";
 import { asStringList } from "@/lib/as-string-list";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -161,16 +163,19 @@ export const SuppliersFeedView = ({
   const [draftVerifiedOnly, setDraftVerifiedOnly] = useState(false);
   const [draftHasProductsOnly, setDraftHasProductsOnly] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
-  const debouncedSearch = useDebounce(search, 350);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [committedSearch, setCommittedSearch] = useState("");
+  const searchWrapRef = useRef<HTMLDivElement>(null);
+  const debouncedSuggest = useDebounce(search, 350);
   const feedFilters = useMemo(
     () => ({
-      search: debouncedSearch.trim() || undefined,
+      search: committedSearch.trim() || undefined,
       role: roleFilter !== "ALL" ? roleFilter : undefined,
       sort: sortBy,
       verifiedOnly: verifiedOnly || undefined,
       hasProductsOnly: hasProductsOnly || undefined,
     }),
-    [debouncedSearch, roleFilter, sortBy, verifiedOnly, hasProductsOnly],
+    [committedSearch, roleFilter, sortBy, verifiedOnly, hasProductsOnly],
   );
   const {
     items,
@@ -181,6 +186,50 @@ export const SuppliersFeedView = ({
     fetchNextPage,
   } = useBusinessesFeed(feedFilters, kind);
   const loadMoreRef = useRef<HTMLDivElement>(null);
+  const feedRecentKey =
+    kind === "INPUTS"
+      ? "inputs-suppliers"
+      : kind === "EQUIPMENT"
+        ? "equipment-suppliers"
+        : "product-suppliers";
+  const { recent, addRecent, removeRecent, clearRecent } =
+    useFeedRecentSearches(feedRecentKey);
+  const suggestEnabled = searchFocused && debouncedSuggest.trim().length >= 2;
+  const suggestQuery = useSupplierFeedSuggest(
+    kind,
+    debouncedSuggest,
+    suggestEnabled,
+  );
+  const catalogSingular = businessKindCatalogSingularLabel(kind);
+  const searchPlaceholder =
+    kind === "INPUTS"
+      ? "جستجوی تأمین‌کننده یا نهاده…"
+      : kind === "EQUIPMENT"
+        ? "جستجوی تأمین‌کننده یا تجهیزات…"
+        : "جستجوی تأمین‌کننده یا محصول…";
+
+  const commitSearch = (term: string) => {
+    const next = term.trim();
+    setSearch(next);
+    setCommittedSearch(next);
+    setSearchFocused(false);
+    if (next) addRecent(next);
+  };
+
+  useEffect(() => {
+    if (!searchFocused) return;
+    const onPointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node | null;
+      if (target && searchWrapRef.current?.contains(target)) return;
+      setSearchFocused(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("touchstart", onPointerDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("touchstart", onPointerDown);
+    };
+  }, [searchFocused]);
 
   const selectRoleFilter = (role: "ALL" | string) => {
     setRoleFilter(role);
@@ -218,6 +267,7 @@ export const SuppliersFeedView = ({
 
   const clearFilters = () => {
     setSearch("");
+    setCommittedSearch("");
     setDraftSortBy("default");
     setDraftVerifiedOnly(false);
     setDraftHasProductsOnly(false);
@@ -253,14 +303,33 @@ export const SuppliersFeedView = ({
   }, [canLoadMore, fetchNextPage]);
 
   const hasQueryOrFilter =
-    Boolean(debouncedSearch.trim()) ||
+    Boolean(committedSearch.trim()) ||
     roleFilter !== "ALL" ||
     sortBy !== "default" ||
     verifiedOnly ||
     hasProductsOnly;
 
-  const catalogItemLabel = businessKindCatalogSingularLabel(kind);
+  const catalogItemLabel = catalogSingular;
   const filterCopy = filterSheetCopy(kind);
+  const suggestListings = (suggestQuery.data?.listings ?? []).map((item) => ({
+    id: item.id,
+    href: buildSupplierListingDetailHref(item.business.slug, item.id, kind),
+    title: item.title,
+    subtitle: item.business.name,
+    priceLabel: item.priceLabel,
+    imageUrl: item.imageUrl,
+  }));
+  const suggestEntities = (suggestQuery.data?.suppliers ?? []).map((item) => ({
+    id: item.id,
+    href: buildBusinessPublicHref(item.slug, kind),
+    title: item.name,
+    subtitle: item.cityName,
+    meta:
+      item.productsCount && item.productsCount > 0
+        ? `${fa(item.productsCount)} ${catalogSingular}`
+        : null,
+    imageUrl: item.logoUrl,
+  }));
 
   return (
     <div
@@ -297,24 +366,56 @@ export const SuppliersFeedView = ({
 
       <div className={MOBILE_FIXED_HEADER_PT}>
         <div className="border-b border-[#e5eae6] bg-[#f7f8f6] px-4 pb-2.5">
-          <div className="relative">
+          <div className="relative" ref={searchWrapRef}>
             <Search className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-[#8a928a]" />
             <Input
               className="h-11 rounded-2xl border-0 bg-white pr-10 pl-10 text-[13px] text-[#1a1c1a] shadow-[0_1px_2px_rgba(26,28,26,0.04)] ring-1 ring-[#e5eae6] transition placeholder:text-[#9aa19a] focus-visible:ring-2 focus-visible:ring-primary/25"
-              placeholder="جستجوی نام تأمین‌کننده..."
+              placeholder={searchPlaceholder}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              onFocus={() => setSearchFocused(true)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commitSearch(search);
+                }
+                if (e.key === "Escape") setSearchFocused(false);
+              }}
+              enterKeyHint="search"
             />
             {search ? (
               <button
                 type="button"
-                onClick={() => setSearch("")}
+                onClick={() => {
+                  setSearch("");
+                  setCommittedSearch("");
+                }}
                 className="absolute left-2.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-[#8a928a] transition hover:bg-[#f4f4f0] hover:text-[#1a1c1a]"
                 aria-label="پاک کردن جستجو"
               >
                 <X className="size-3.5" />
               </button>
             ) : null}
+            <FeedSearchSuggestPanel
+              open={searchFocused}
+              query={search}
+              loading={suggestQuery.isFetching}
+              recent={recent}
+              listingsLabel={
+                kind === "INPUTS"
+                  ? "نهاده‌های هم‌خوان"
+                  : kind === "EQUIPMENT"
+                    ? "تجهیزات هم‌خوان"
+                    : "محصولات هم‌خوان"
+              }
+              entitiesLabel="تأمین‌کنندگان"
+              seeAllLabel={`همه تأمین‌کنندگان «{q}»`}
+              listings={suggestListings}
+              entities={suggestEntities}
+              onCommitQuery={commitSearch}
+              onRemoveRecent={removeRecent}
+              onClearRecent={clearRecent}
+            />
           </div>
         </div>
 
@@ -414,13 +515,13 @@ export const SuppliersFeedView = ({
               </div>
               <p className="mt-4 text-sm font-bold">
                 {hasQueryOrFilter
-                  ? "نتیجه‌ای پیدا نشد"
+                  ? "تأمین‌کننده‌ای با این نام یا محصول پیدا نشد"
                   : "هنوز تأمین‌کننده‌ای ثبت نشده"}
               </p>
               <p className="mt-1.5 text-xs leading-5 text-[#6e7a6f]">
                 {hasQueryOrFilter
                   ? "فیلتر یا عبارت دیگری را امتحان کنید"
-                  : `می‌توانید درخواست ${businessKindCatalogSingularLabel(kind)} ثبت کنید تا تأمین‌کنندگان به شما پیشنهاد دهند`}
+                  : `می‌توانید درخواست ${catalogSingular} ثبت کنید تا تأمین‌کنندگان به شما پیشنهاد دهند`}
               </p>
               {hasQueryOrFilter ? (
                 <Button
@@ -690,6 +791,12 @@ const SupplierCard = ({
   const businessKind = kind ?? "PRODUCT";
   const slug = business.slug ?? "";
   const profileHref = buildBusinessPublicHref(slug, businessKind);
+  const matchedTitles = (business.matchedListingTitles ?? [])
+    .map((title) => title.trim())
+    .filter(Boolean)
+    .slice(0, 2);
+  const matchChip =
+    matchedTitles.length > 0 ? `شامل: ${matchedTitles.join("، ")}` : null;
 
   const listingPreview = (
     product: (typeof preview)[number],
@@ -839,6 +946,12 @@ const SupplierCard = ({
                 <p className="mt-1 flex items-center gap-1 text-[11px] leading-4 text-[#6e7a6f]">
                   <Building2 className="size-3.5 shrink-0 opacity-70" />
                   <span className="truncate">{roleLine}</span>
+                </p>
+              ) : null}
+
+              {matchChip ? (
+                <p className="mt-1 inline-flex max-w-full items-center rounded-full bg-primary/8 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                  <span className="truncate">{matchChip}</span>
                 </p>
               ) : null}
 

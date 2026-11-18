@@ -463,6 +463,8 @@ export type BusinessProfile = PromotionListingFields & {
   isFollowing?: boolean;
   productCount?: number;
   productsCount?: number;
+  /** Listing titles that matched the current feed search (server-promoted). */
+  matchedListingTitles?: string[];
   products?: BusinessProduct[];
   equipmentOfferings?: Array<
     PromotionListingFields & {
