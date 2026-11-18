@@ -19,6 +19,7 @@ import {
 import { Image, ListingImage } from "@/components/app-image";
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
+import { persianIncludes } from "@/lib/persian-search";
 import { cn } from "@/lib/utils";
 import { AdGridShimmer } from "@/features/ads/components/ads-shimmer";
 import { useClassifiedCategories } from "@/features/ads/api/use-classified-categories.api";
@@ -40,9 +41,9 @@ import type { SaveEntityType } from "@/features/saved-items/api/saved-items.type
 export type SpecialSalesTab = "products" | "ads";
 
 const matchesSearch = (title: string, search: string) => {
-  const query = search.trim().toLowerCase();
+  const query = search.trim();
   if (!query) return true;
-  return title.toLowerCase().includes(query);
+  return persianIncludes(title, query);
 };
 
 const TABS: Array<{ id: SpecialSalesTab; label: string }> = [

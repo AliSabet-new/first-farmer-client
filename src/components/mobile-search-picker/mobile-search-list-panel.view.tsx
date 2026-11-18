@@ -6,7 +6,7 @@ import { Check, ChevronRight, ImageIcon, Search } from "lucide-react";
 import { Image } from "@/components/app-image";
 import { Shimmer } from "@/components/ui/shimmer";
 import { MobileSearchListShimmer } from "@/components/mobile-search-picker/mobile-search-list-shimmer.view";
-import { toLatinDigits } from "@/lib/phone";
+import { persianIncludes } from "@/lib/persian-search";
 import { cn } from "@/lib/utils";
 
 import type { MobileSearchListPanelProps } from "@/components/mobile-search-picker/types";
@@ -42,12 +42,10 @@ export const MobileSearchListPanel = ({
   const filteredOptions = useMemo(() => {
     if (!filterLocally) return options;
 
-    const normalized = toLatinDigits(query.trim()).toLowerCase();
+    const normalized = query.trim();
     if (!normalized) return options;
 
-    return options.filter((option) =>
-      toLatinDigits(option.label).toLowerCase().includes(normalized),
-    );
+    return options.filter((option) => persianIncludes(option.label, normalized));
   }, [options, query, filterLocally]);
 
   const showResultCount = query.trim().length > 0 && !isLoading;

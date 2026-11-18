@@ -53,6 +53,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useDebounce } from "@/hooks/use-debounce";
 import { API_URL } from "@/constants";
 import { apiForm } from "@/lib/api-client";
+import { persianIncludes } from "@/lib/persian-search";
 import { toLatinDigits } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import { adminApi } from "@/features/admin/api/admin.api";
@@ -2122,14 +2123,14 @@ export const AdminMarketPricesPage = () => {
     () => commodities.filter((item) => !trackedCommodityIds.has(item.id)),
     [commodities, trackedCommodityIds],
   );
-  const normalizedTrackedSearch = toLatinDigits(trackedItemSearch.trim()).toLowerCase();
+  const normalizedTrackedSearch = trackedItemSearch.trim();
   const visibleTrackedItems = useMemo(() => {
     if (!normalizedTrackedSearch) return trackedItems;
-    return trackedItems.filter((item) => {
-      const name = toLatinDigits(item.commodityName).toLowerCase();
-      const variant = toLatinDigits(item.variantName ?? "").toLowerCase();
-      return name.includes(normalizedTrackedSearch) || variant.includes(normalizedTrackedSearch);
-    });
+    return trackedItems.filter(
+      (item) =>
+        persianIncludes(item.commodityName, normalizedTrackedSearch) ||
+        persianIncludes(item.variantName ?? "", normalizedTrackedSearch),
+    );
   }, [trackedItems, normalizedTrackedSearch]);
 
   const moveTrackedItem = (itemId: number, direction: -1 | 1) => {
@@ -2147,10 +2148,10 @@ export const AdminMarketPricesPage = () => {
     reorderTrackedMutation.mutate(orderedIds);
   };
 
-  const normalizedHubSearch = toLatinDigits(hubSearch.trim()).toLowerCase();
+  const normalizedHubSearch = hubSearch.trim();
   const visibleHubs = useMemo(() => {
     if (!normalizedHubSearch) return hubs;
-    return hubs.filter((hub) => toLatinDigits(hub.name).toLowerCase().includes(normalizedHubSearch));
+    return hubs.filter((hub) => persianIncludes(hub.name, normalizedHubSearch));
   }, [hubs, normalizedHubSearch]);
 
   useEffect(() => {

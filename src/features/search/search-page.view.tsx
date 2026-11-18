@@ -30,6 +30,7 @@ import {
 } from "@/features/search/search.params";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
+import { persianIncludes } from "@/lib/persian-search";
 import { combineSearchResults, filterSearchResults } from "@/lib/search-utils";
 import { cn } from "@/lib/utils";
 
@@ -119,8 +120,7 @@ export const SearchPageView = () => {
   const popularTerms = useMemo(() => {
     const terms = suggestions?.terms ?? [];
     if (!hasQuery) return terms;
-    const needle = trimmed.toLowerCase();
-    return terms.filter((term) => term.toLowerCase().includes(needle));
+    return terms.filter((term) => persianIncludes(term, trimmed));
   }, [hasQuery, suggestions?.terms, trimmed]);
 
   const popularTitle = useMemo(() => {

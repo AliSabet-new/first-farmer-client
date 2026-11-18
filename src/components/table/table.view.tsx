@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { persianIncludes } from "@/lib/persian-search";
 import { cn } from "@/lib/utils";
 
 import type { DataTableProps } from "@/components/table/types";
@@ -82,7 +83,7 @@ export const DataTable = <TData,>({
       return data;
     }
 
-    const searchLower = searchValue.toLowerCase();
+    const needle = searchValue.trim();
     const fields = Array.isArray(search.field) ? search.field : search.field ? [search.field] : [];
 
     return data.filter((item) =>
@@ -91,7 +92,7 @@ export const DataTable = <TData,>({
         if (fieldValue === null || fieldValue === undefined) {
           return false;
         }
-        return String(fieldValue).toLowerCase().includes(searchLower);
+        return persianIncludes(String(fieldValue), needle);
       }),
     );
   }, [data, searchValue, search, isServerSearch]);

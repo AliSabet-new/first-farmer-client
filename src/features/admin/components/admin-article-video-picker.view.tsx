@@ -16,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { adminApi } from "@/features/admin/api/admin.api";
 import { formatVideoDuration } from "@/features/video/utils/video-format.utils";
+import { persianIncludes } from "@/lib/persian-search";
 import { cn } from "@/lib/utils";
 
 export type ArticleVideoPickerItem = {
@@ -81,9 +82,9 @@ export const AdminArticleVideoPicker = ({
   }, [listQuery.data]);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = search.trim();
     if (!q) return rows;
-    return rows.filter((row) => (row.title ?? "").toLowerCase().includes(q));
+    return rows.filter((row) => persianIncludes(row.title ?? "", q));
   }, [rows, search]);
 
   const pagination = listQuery.data?.pagination;

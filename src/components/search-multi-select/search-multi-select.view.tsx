@@ -8,6 +8,7 @@ import {
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { persianIncludes } from "@/lib/persian-search";
 import { cn } from "@/lib/utils";
 
 export type SearchMultiSelectOption = {
@@ -62,12 +63,11 @@ export const SearchMultiSelect = ({
   }, [options, value]);
 
   const filtered = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
+    const normalized = query.trim();
     if (!normalized) return options;
     return options.filter(
       (option) =>
-        option.label.toLowerCase().includes(normalized) ||
-        option.id.toLowerCase().includes(normalized),
+        persianIncludes(option.label, normalized) || persianIncludes(option.id, normalized),
     );
   }, [options, query]);
 

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { foldPersianForSearch } from "@/lib/persian-search";
+
 const STORAGE_KEY = "searchPageRecentTerms";
 const MAX_RECENT = 4;
 
@@ -40,7 +42,9 @@ export const useRecentSearches = () => {
     setRecent((prev) => {
       const next = [
         nextTerm,
-        ...prev.filter((item) => item.toLowerCase() !== nextTerm.toLowerCase()),
+        ...prev.filter(
+          (item) => foldPersianForSearch(item) !== foldPersianForSearch(nextTerm),
+        ),
       ].slice(0, MAX_RECENT);
       writeRecent(next);
       return next;

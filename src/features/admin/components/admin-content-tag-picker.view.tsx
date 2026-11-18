@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Check, Plus, Search, Tag, X } from "lucide-react";
 
 import { Shimmer } from "@/components/ui/shimmer";
+import { persianIncludes } from "@/lib/persian-search";
 import { cn } from "@/lib/utils";
 import { useAdminContentTags } from "@/features/admin/api/use-admin-content-tags.api";
 
@@ -40,11 +41,10 @@ export const AdminContentTagPicker = ({
   );
 
   const filteredTags = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
+    const normalized = query.trim();
     if (!normalized) return availableTags;
     return availableTags.filter(
-      (tag) =>
-        tag.name.toLowerCase().includes(normalized) || tag.slug.toLowerCase().includes(normalized),
+      (tag) => persianIncludes(tag.name, normalized) || persianIncludes(tag.slug, normalized),
     );
   }, [availableTags, query]);
 
