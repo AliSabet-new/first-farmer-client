@@ -16,7 +16,7 @@ type LandingLazySectionProps = {
 export const LandingLazySection = ({
   children,
   fallback,
-  rootMargin = "280px 0px",
+  rootMargin = "120px 0px",
 }: LandingLazySectionProps) => {
   const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(false);

@@ -1,8 +1,12 @@
+"use client";
+
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { useLinkStatus } from "next/link";
 
 import { Plus } from "lucide-react";
 
+import { useRoutePrefetch } from "@/hooks/use-route-prefetch";
 import { cn } from "@/lib/utils";
 
 type NavCreateButtonProps = {
@@ -16,6 +20,17 @@ type NavCreateButtonProps = {
   disabled?: boolean;
 };
 
+const CreatePendingRing = () => {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return (
+    <span
+      aria-hidden
+      className="absolute inset-0 animate-pulse rounded-full ring-2 ring-primary/50"
+    />
+  );
+};
+
 export const NavCreateButton = ({
   label,
   ariaLabel,
@@ -25,10 +40,13 @@ export const NavCreateButton = ({
   onClick,
   disabled = false,
 }: NavCreateButtonProps) => {
+  const prefetch = useRoutePrefetch(true);
+
   const className = cn(
     "flex min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1",
     "transition-transform duration-100 active:scale-95",
-    disabled && "pointer-events-none cursor-not-allowed opacity-50 active:scale-100",
+    disabled &&
+      "pointer-events-none cursor-not-allowed opacity-50 active:scale-100",
   );
 
   const content = (
@@ -46,6 +64,7 @@ export const NavCreateButton = ({
           )}
         >
           {icon ?? <Plus size={20} strokeWidth={2.5} />}
+          {href ? <CreatePendingRing /> : null}
         </span>
       </span>
 
@@ -59,7 +78,7 @@ export const NavCreateButton = ({
     return (
       <Link
         href={href}
-        prefetch
+        prefetch={prefetch}
         aria-label={ariaLabel ?? label}
         aria-disabled={disabled}
         style={{ WebkitTapHighlightColor: "transparent" }}

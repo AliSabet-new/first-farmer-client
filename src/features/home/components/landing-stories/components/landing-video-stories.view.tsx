@@ -52,6 +52,8 @@ const clipPoster = (clip?: LandingStoryClip | null) => {
 
 type LandingVideoStoriesProps = {
   items: LandingVideoStory[];
+  /** Ask parent to enable `/landing/stories` when a cover is opened without clips. */
+  onNeedFullStories?: () => void;
 };
 
 const StoryCover = ({
@@ -111,7 +113,10 @@ const StoryCover = ({
   );
 };
 
-export const LandingVideoStories = ({ items }: LandingVideoStoriesProps) => {
+export const LandingVideoStories = ({
+  items,
+  onNeedFullStories,
+}: LandingVideoStoriesProps) => {
   const [seen, setSeen] = useState<Set<string>>(() => new Set());
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [clipIndex, setClipIndex] = useState(0);
@@ -175,6 +180,7 @@ export const LandingVideoStories = ({ items }: LandingVideoStoriesProps) => {
       if (!item) return;
       if (!storyHasPlayableClips(item)) {
         setPendingOpenId(item.id);
+        onNeedFullStories?.();
         return;
       }
       setPendingOpenId(null);
@@ -183,7 +189,7 @@ export const LandingVideoStories = ({ items }: LandingVideoStoriesProps) => {
       setProgress(0);
       setOpenIndex(index);
     },
-    [items, markSeen],
+    [items, markSeen, onNeedFullStories],
   );
 
   useEffect(() => {

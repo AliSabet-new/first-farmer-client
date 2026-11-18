@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
-const STALL_MS = 10_000;
+import { getNavigationStallMs } from "@/lib/network-connection";
+
 const HARD_NAV_COOLDOWN_MS = 8_000;
 const HARD_NAV_KEY = "ff:nav-hard";
 
@@ -110,12 +111,28 @@ export const NavigationStallRecovery = () => {
 
     const armPending = (href: string) => {
       clearPending();
+      const stallMs = getNavigationStallMs();
       const timer = window.setTimeout(() => {
         const pending = pendingRef.current;
         pendingRef.current = null;
         if (!pending) return;
+        // If a soft nav already streamed a loading UI, give it a little more
+        // time before forcing a full document navigation.
+        const hasLoadingMarker =
+          document.querySelector('[aria-busy="true"]') != null ||
+          document.querySelector('[aria-label="در حال بارگذاری صفحه اصلی"]') !=
+            null;
+        if (hasLoadingMarker) {
+          const grace = window.setTimeout(() => {
+            const still = pendingRef.current;
+            pendingRef.current = null;
+            if (still?.href === href) hardNavigate(href);
+          }, Math.min(2500, stallMs));
+          pendingRef.current = { href, timer: grace };
+          return;
+        }
         hardNavigate(pending.href);
-      }, STALL_MS);
+      }, stallMs);
       pendingRef.current = { href, timer };
     };
 

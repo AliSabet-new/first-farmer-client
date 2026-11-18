@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { navigateToProtectedRoute } from "@/lib/auth-navigation";
+import { shouldDeferLandingSecondaryWork } from "@/lib/network-connection";
 
 import { useLandingPopups, type LandingPopup as LandingPopupItem } from "@/features/home/components/landing-popup/api/use-landing-popups.api";
 import { compilePopupCss } from "@/features/home/components/landing-popup/compile-popup-css";
@@ -60,11 +61,41 @@ export const LandingPopup = ({
   initialData?: LandingPopupItem[];
 }) => {
   const isAuthenticated = useIsAuthenticated();
-  const { data: items = [] } = useLandingPopups(initialData);
+  const [fetchReady, setFetchReady] = useState(Boolean(initialData?.length));
+  const { data: items = [] } = useLandingPopups(initialData, {
+    enabled: fetchReady,
+  });
   const [popup, setPopup] = useState<LandingPopupItem | null>(null);
   const [open, setOpen] = useState(false);
   const [htmlCss, setHtmlCss] = useState("");
   const recordedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (fetchReady) return;
+
+    let idleId: number | undefined;
+    // After first paint — never compete with LCP banner on hydrate.
+    const delayMs = shouldDeferLandingSecondaryWork() ? 4500 : 1800;
+    const timeoutId = window.setTimeout(() => setFetchReady(true), delayMs);
+    if (
+      !shouldDeferLandingSecondaryWork() &&
+      typeof window.requestIdleCallback === "function"
+    ) {
+      idleId = window.requestIdleCallback(() => setFetchReady(true), {
+        timeout: delayMs + 1000,
+      });
+    }
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      if (
+        idleId != null &&
+        typeof window.cancelIdleCallback === "function"
+      ) {
+        window.cancelIdleCallback(idleId);
+      }
+    };
+  }, [fetchReady]);
 
   useEffect(() => {
     const next = pickPopup(items, isAuthenticated);

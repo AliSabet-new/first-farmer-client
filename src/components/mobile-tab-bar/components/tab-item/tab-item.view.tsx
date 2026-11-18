@@ -1,5 +1,9 @@
-import Link from "next/link";
+"use client";
 
+import Link from "next/link";
+import { useLinkStatus } from "next/link";
+
+import { useRoutePrefetch } from "@/hooks/use-route-prefetch";
 import { withReturnQuery } from "@/lib/auth-intent.utils";
 import { cn } from "@/lib/utils";
 
@@ -7,16 +11,33 @@ import type { TabBarItemProps } from "@/components/mobile-tab-bar/types";
 
 const formatBadgeCount = (count: number) => (count > 99 ? "99+" : count);
 
-export const TabBarItem = ({ item, active, badgeCount, authStatus }: TabBarItemProps) => {
+const TabPendingHighlight = () => {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return (
+    <span
+      aria-hidden
+      className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary/70"
+    />
+  );
+};
+
+export const TabBarItem = ({
+  item,
+  active,
+  badgeCount,
+  authStatus,
+}: TabBarItemProps) => {
+  const prefetch = useRoutePrefetch(true);
   const showBadge =
     item.badgeKey === "unseen-messages" &&
     typeof badgeCount === "number" &&
     badgeCount > 0;
 
-  const content = (
+  const content = (withPending: boolean) => (
     <>
       <div className="relative flex items-center justify-center">
-        {active ? item.activeIcon ?? item.icon : item.icon}
+        {active ? (item.activeIcon ?? item.icon) : item.icon}
 
         {showBadge ? (
           <div
@@ -41,11 +62,12 @@ export const TabBarItem = ({ item, active, badgeCount, authStatus }: TabBarItemP
       >
         {item.label}
       </span>
+      {withPending ? <TabPendingHighlight /> : null}
     </>
   );
 
   const itemClassName = cn(
-    "flex min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 transition-[transform,background-color,opacity] duration-100 active:scale-95 active:bg-gray-100",
+    "relative flex min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 transition-[transform,background-color,opacity] duration-100 active:scale-95 active:bg-gray-100",
   );
 
   if (item.href) {
@@ -57,10 +79,11 @@ export const TabBarItem = ({ item, active, badgeCount, authStatus }: TabBarItemP
     return (
       <Link
         href={href}
+        prefetch={prefetch}
         className={itemClassName}
         aria-label={item.label}
       >
-        {content}
+        {content(true)}
       </Link>
     );
   }
@@ -72,7 +95,7 @@ export const TabBarItem = ({ item, active, badgeCount, authStatus }: TabBarItemP
       style={{ WebkitTapHighlightColor: "transparent" }}
       aria-label={item.label}
     >
-      {content}
+      {content(false)}
     </button>
   );
 };

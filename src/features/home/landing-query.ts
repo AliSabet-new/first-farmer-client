@@ -24,17 +24,30 @@ type LandingCacheBase = {
   refetchOnWindowFocus: false;
 };
 
-export function withLandingCache(): LandingCacheBase;
-export function withLandingCache<T>(initialData: T): LandingCacheBase & {
+type LandingCacheWithInitial<T> = LandingCacheBase & {
   initialData: T;
+  /** Treat SSR/bootstrap seed as fresh so hydrate does not refetch immediately. */
+  initialDataUpdatedAt: number;
 };
-export function withLandingCache<T>(initialData?: T): LandingCacheBase & {
-  initialData?: T;
-} {
+
+export function withLandingCache(): LandingCacheBase;
+export function withLandingCache<T>(initialData: T): LandingCacheWithInitial<T>;
+export function withLandingCache<T>(
+  initialData?: T,
+): LandingCacheBase | LandingCacheWithInitial<T> {
+  if (initialData === undefined) {
+    return {
+      staleTime: LANDING_STALE_MS,
+      gcTime: 10 * 60_000,
+      refetchOnWindowFocus: false,
+    };
+  }
+
   return {
     staleTime: LANDING_STALE_MS,
     gcTime: 10 * 60_000,
     refetchOnWindowFocus: false,
-    ...(initialData !== undefined ? { initialData } : {}),
+    initialData,
+    initialDataUpdatedAt: Date.now(),
   };
 }

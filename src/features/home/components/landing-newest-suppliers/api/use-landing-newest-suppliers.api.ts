@@ -50,7 +50,9 @@ export const useLandingNewestSuppliers = (
   return useQuery<LandingNewestSupplier[]>({
     queryKey: ["landing", "newest-suppliers"],
     queryFn: fetchLandingNewestSuppliers,
-    initialData,
+    ...(initialData !== undefined
+      ? { initialData, initialDataUpdatedAt: Date.now() }
+      : {}),
     // Keep the shuffled order stable across soft navigations in a session.
     staleTime: 10 * 60_000,
     gcTime: 30 * 60_000,

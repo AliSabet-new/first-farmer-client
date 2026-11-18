@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useRef,
+  useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
@@ -15,6 +17,7 @@ import {
 import { LandingVideoStories } from "@/features/home/components/landing-stories/components/landing-video-stories.view";
 import { StoryItem } from "@/features/home/components/landing-stories/components/story-item/story-item.view";
 import { StorySpecialsLink } from "@/features/home/components/landing-stories/components/story-specials-link.view";
+import { shouldDeferLandingSecondaryWork } from "@/lib/network-connection";
 import { cn } from "@/lib/utils";
 
 type LandingStoriesProps = {
@@ -28,13 +31,43 @@ export const LandingStories = ({
   initialList,
 }: LandingStoriesProps) => {
   const storyItems = LANDING_STORY_ITEMS;
-  const videoStoriesQuery = useLandingVideoStories(initialList);
+  const [loadFullStories, setLoadFullStories] = useState(false);
+  const requestFullStories = useCallback(() => setLoadFullStories(true), []);
+
+  useEffect(() => {
+    if (loadFullStories) return;
+    // On Save-Data / 2G, wait until the user opens a story.
+    if (shouldDeferLandingSecondaryWork()) return;
+
+    let idleId: number | undefined;
+    const timeoutId = window.setTimeout(() => setLoadFullStories(true), 2500);
+    if (typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(() => setLoadFullStories(true), {
+        timeout: 3500,
+      });
+    }
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      if (
+        idleId != null &&
+        typeof window.cancelIdleCallback === "function"
+      ) {
+        window.cancelIdleCallback(idleId);
+      }
+    };
+  }, [loadFullStories]);
+
+  const videoStoriesQuery = useLandingVideoStories(initialList, {
+    enabled: loadFullStories,
+  });
   const videoStories = videoStoriesQuery.data ?? [];
   const rowRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; left: number } | null>(null);
   const dragged = useRef(false);
   const hasVideoStories = videoStories.length > 0;
-  const showShimmer = videoStoriesQuery.isLoading && !hasVideoStories;
+  const showShimmer =
+    loadFullStories && videoStoriesQuery.isLoading && !hasVideoStories;
 
   useEffect(() => {
     const row = rowRef.current;
@@ -103,7 +136,10 @@ export const LandingStories = ({
         ))}
         {showShimmer ? <LandingStoriesTextShimmer /> : null}
         {!showShimmer && hasVideoStories ? (
-          <LandingVideoStories items={videoStories} />
+          <LandingVideoStories
+            items={videoStories}
+            onNeedFullStories={requestFullStories}
+          />
         ) : null}
         <div className="flex shrink-0 self-center px-1.5">
           <StorySpecialsLink />

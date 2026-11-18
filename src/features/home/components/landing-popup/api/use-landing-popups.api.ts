@@ -76,10 +76,14 @@ export const fetchLandingPopups = async () => {
   return normalizeLandingPopups(response?.data?.items);
 };
 
-export const useLandingPopups = (initialData?: LandingPopup[]) => {
+export const useLandingPopups = (
+  initialData?: LandingPopup[],
+  options?: { enabled?: boolean },
+) => {
   return useQuery({
     queryKey: ["landing", "popups"],
     queryFn: fetchLandingPopups,
     ...withLandingCache(initialData),
+    enabled: options?.enabled ?? true,
   });
 };

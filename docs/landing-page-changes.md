@@ -1,76 +1,108 @@
-# Landing page speed changes
+# Landing slow-network speed
 
-The home page looks the same. These changes only cut waiting on a slow connection. Layout, copy, colors, and section order are unchanged.
+Branch: `green-house`  
+Scope: home (`/`) load and soft-navigation UX only. **No landing redesign** — layout, copy, colors, and section order stay the same.
 
-## What was slow
+This document summarizes what was implemented so the home chrome stays usable on Slow-3G / Save-Data, without waiting for bootstrap or fighting bandwidth after hydrate.
 
-The browser had to finish three things before the page could fill in:
+---
 
-1. Download the page shell and JavaScript.
-2. Then call a separate API for each block (banner, stories, suppliers, products, prices, ads, news, events, hot searches, popup).
-3. At the same time, download extra fonts and more than one large banner image.
+## Goals
 
-On a slow network, each of those waits adds up.
+1. Stream **header + tab bar** before `/landing/bootstrap` finishes.
+2. Stop post-hydrate refetch / JS fights (stories clips, popup, Swiper, duplicate section fetches).
+3. Make soft navigations **interruptible** with immediate pending feedback.
+4. Keep the landing looking identical; optimize timing only.
+
+---
 
 ## What changed
 
-### Data is loaded with the page
+### Shell streaming
 
-The home page now asks the server for the landing data before the browser has to. The header can still appear immediately. The sections then receive that data as their first result, so they do not each wait on their own request.
+- [`src/app/page.tsx`](../src/app/page.tsx): `AppHeaderWithSuspense` + `MobileTabBarWithSuspense` render **outside** Suspense.
+- Bootstrap content waits inside `<Suspense fallback={<LandingHomeSkeleton />}>`.
+- [`src/app/loading.tsx`](../src/app/loading.tsx): home-shaped skeleton for soft nav to `/`.
 
-If a request fails, that section still loads the old way in the browser.
+### React Query — no immediate refetch storm
 
-Covered sections:
+- [`landing-query.ts`](../src/features/home/landing-query.ts): `withLandingCache(initialData)` sets `initialDataUpdatedAt` + `staleTime` ≥ 60s.
+- Newest-suppliers hook seeds the same way when SSR data exists.
+- Below-fold aggregate still feeds section hooks as `initialData` so individual endpoints do not double-fetch after `/landing/below-fold`.
+
+### Deferred secondary work
+
+- **Stories:** ring uses bootstrap **covers**; full `/landing/stories` clips load on idle, or on open (Save-Data / 2G = open only).
+- **Popup:** `/landing/popups` after idle / short delay; longer delay on constrained nets.
+- **Counts ticker:** skips framer-motion when `prefers-reduced-motion` or Save-Data / 2G.
+- **Below-fold IO:** `rootMargin` tightened to `120px`.
+
+### Banner / main thread
+
+- Static first-slide LCP (`BannerFirstSlide` + priority `next/image`).
+- Swiper loads via `dynamic(..., { ssr: false })` and replaces the static slide after mount.
+
+### Soft navigation UX
+
+- Thin global pending bar: `NavigationPendingIndicator`.
+- Tab / create links: `useLinkStatus` pending affordance + network-aware `prefetch` (`useRoutePrefetch`).
+- `NavigationStallRecovery`: ~4.5s on constrained nets, ~9s otherwise; short grace if a loading skeleton is already visible.
+
+### Helpers
+
+- [`src/lib/network-connection.ts`](../src/lib/network-connection.ts) — Save-Data / 2G / stall ms / reduced motion.
+- [`src/hooks/use-route-prefetch.ts`](../src/hooks/use-route-prefetch.ts)
+
+---
+
+## What SSR actually covers
+
+Bootstrap (`/landing/bootstrap`) seeds only:
 
 - Banners
-- Video stories
+- Story **covers** (not full clips)
 - Newest suppliers
-- Popup
-- Owner products
-- Market prices
-- Ads
-- News
-- Events
-- Hot searches
 
-The same responses are kept for 60 seconds, and the browser is told it can reuse a landing response for 60 seconds (`stale-while-revalidate` for 5 minutes). A refresh inside that window does not download the JSON again.
+Below-fold sections share one `/landing/below-fold` aggregate after they approach the viewport. Earlier docs that claimed broader SSR coverage were wrong relative to the code; this pass aligns docs with reality.
 
-### Images no longer fight the first banner
-
-- Only the first banner is loaded with high priority. Later slides wait.
-- The banner placeholder image is no longer preloaded in the page head, and it loads at low priority. The green placeholder background is still there.
-- Supplier logos and listing photos load lazily.
-- Story covers: the first three load immediately; the rest wait.
-- Product, ad, and hot-search carousels prioritize only the first card.
-- Popup images load at low priority so they do not delay the banner.
-
-Optimized images from `next/image` can stay in cache for 24 hours.
-
-### Fonts
-
-IranSans is still the page font. Snapp and Kalameh are no longer preloaded on every visit. They still load on the screens that use them.
+---
 
 ## What did not change
 
-- Section order, titles, cards, and spacing
-- Which items are shown
-- Links and buttons
-- The loading placeholders, when data is not ready yet
+- Section order, titles, cards, spacing, or visual design
+- Full PWA rewrite / Cache Components migration
+- Expanding IranSans; Snapp/Kalameh stay `preload: false`
 
-## Files
+---
+
+## Slow-3G smoke checklist
+
+- [ ] Header + tabs visible and **clickable** while banner/suppliers still streaming
+- [ ] Navigate away from home mid-load (interruptible; pending bar or tab highlight)
+- [ ] Network panel: no duplicate banner / below-fold storm right after hydrate
+- [ ] Stories ring works from covers; full clips load on open
+- [ ] LCP remains the first banner image (static slide before Swiper)
+- [ ] Save-Data / emulated 2G: tab/create prefetch off; popup/stories secondary work delayed
+
+---
+
+## Primary files
 
 Client:
 
-- `src/app/page.tsx`
-- `src/app/layout.tsx`
+- `src/app/page.tsx`, `src/app/loading.tsx`
+- `src/features/home/components/landing-home-skeleton/`
 - `src/features/home/landing-query.ts`
-- `src/features/home/landing-initial-data.server.ts`
-- `src/features/home/components/landing-page-content/landing-page-content.view.tsx`
-- Landing section views and their `use-landing-*.api.ts` hooks
-- `src/lib/fonts.ts`
-- `src/lib/api-request/index.ts`
-- `next.config.ts`
-
-Server:
-
-- `src/modules/landing/landing.routes.ts` (cache header on public landing GETs)
+- `src/features/home/components/landing-banner/`
+- `src/features/home/components/landing-stories/`
+- `src/features/home/components/landing-popup/`
+- `src/features/home/components/landing-lazy-section/`
+- `src/lib/network-connection.ts`
+- `src/hooks/use-route-prefetch.ts`
+- `src/providers/navigation-pending-indicator.tsx`
+- `src/providers/navigation-stall-recovery.tsx`
+- `src/providers/navigation-history-root.tsx`
+- `src/components/mobile-tab-bar/components/tab-item/`
+- `src/components/mobile-tab-bar/components/nav-create-button/`
+- `src/styles/app-interaction.css`
+- `docs/landing-page-changes.md`

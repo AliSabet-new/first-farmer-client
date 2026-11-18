@@ -124,11 +124,13 @@ export const fetchLandingVideoStories = async () => {
 
 export const useLandingVideoStories = (
   listPlaceholder?: LandingStoryListItem[],
+  options?: { enabled?: boolean },
 ) => {
   return useQuery({
     queryKey: ["landing", "video-stories"],
     queryFn: fetchLandingVideoStories,
     ...withLandingCache(),
     placeholderData: toPlaceholderVideoStories(listPlaceholder),
+    enabled: options?.enabled ?? true,
   });
 };

@@ -21,23 +21,29 @@ const BANNER_IMAGE_QUALITY = 70;
 
 type BannerCarouselViewProps = BannerCarouselProps & {
   onHeroReady?: () => void;
+  /** Fired when Swiper has mounted (JS ready). */
+  onCarouselReady?: () => void;
+  /** When true, slide 0 was already painted by the static LCP fallback. */
+  skipFirstSlideReady?: boolean;
 };
 
 const BannerSlideMedia = ({
   item,
   index,
   onReady,
+  reportReady,
 }: {
   item: LandingBannerItem;
   index: number;
   onReady?: () => void;
+  reportReady: boolean;
 }) => {
   const [loaded, setLoaded] = useState(false);
   const reported = useRef(false);
 
   const markReady = () => {
     setLoaded(true);
-    if (index === 0 && !reported.current) {
+    if (reportReady && !reported.current) {
       reported.current = true;
       onReady?.();
     }
@@ -65,6 +71,8 @@ const BannerSlideMedia = ({
 export const BannerCarousel = ({
   items,
   onHeroReady,
+  onCarouselReady,
+  skipFirstSlideReady = false,
 }: BannerCarouselViewProps) => {
   const total = items.length;
   const enableLoop = total > 1;
@@ -92,7 +100,10 @@ export const BannerCarousel = ({
         }
         loop={enableLoop}
         speed={480}
-        onSwiper={setSwiper}
+        onSwiper={(instance) => {
+          setSwiper(instance);
+          onCarouselReady?.();
+        }}
         onSlideChange={(instance) => setActiveIndex(instance.realIndex)}
         className="size-full!"
       >
@@ -108,6 +119,7 @@ export const BannerCarousel = ({
               item={item}
               index={index}
               onReady={onHeroReady}
+              reportReady={index === 0 && !skipFirstSlideReady}
             />
           ) : null;
 
