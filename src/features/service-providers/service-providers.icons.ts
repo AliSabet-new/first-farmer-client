@@ -17,4 +17,4 @@ export const APPLY_GREENHOUSE_ICON = "/icons/greenhouse.webp";
 export const SERVICE_DRONE_MAP_ICON = "/icons/map-drone.webp";
 export const SERVICE_COMBINE_MAP_ICON = "/icons/map-combine.webp";
 export const SERVICE_LAB_MAP_ICON = "/icons/map-lab1.webp";
-export const SERVICE_GREENHOUSE_MAP_ICON = "/icons/map-greenhouse.webp";
+export const SERVICE_GREENHOUSE_MAP_ICON = "/icons/map-greenhouse-flat.webp";
