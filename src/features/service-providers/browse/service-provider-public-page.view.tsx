@@ -639,6 +639,17 @@ export const ServiceProviderPublicPageView = ({
                   {data.greenhouse?.inventory.map((item) => {
                     const title = `${item.crop}${item.variety ? ` ${item.variety}` : ""}`;
                     const amount = `${faNumber(Number(item.available))} ${nurseryUnitLabel(item.unit)}`;
+                    const priceLabel =
+                      item.priceAmount != null
+                        ? `${faNumber(Math.round(Number(item.priceAmount)))} تومان`
+                        : "توافقی";
+                    const metaBits = [
+                      item.containerLabel ||
+                        (item.cellsPerTray
+                          ? `${faNumber(item.cellsPerTray)} حجره`
+                          : null),
+                      item.stage === "READY_FOR_TRANSPLANT" ? "آماده انتقال" : null,
+                    ].filter(Boolean);
                     return (
                       <Link
                         key={`stock-${item.id}`}
@@ -646,6 +657,9 @@ export const ServiceProviderPublicPageView = ({
                           targetServiceProfileId: data.id,
                           intent: "BUY_INVENTORY",
                           crop: item.crop,
+                          variety: item.variety,
+                          unit: item.unit,
+                          inventoryId: item.id,
                           stock: true,
                         })}
                         className="flex min-w-0 flex-col overflow-hidden rounded-xl transition hover:opacity-95 active:scale-[0.99]"
@@ -663,16 +677,14 @@ export const ServiceProviderPublicPageView = ({
                         </div>
                         <div className="min-w-0 space-y-0.5 px-1.5 pt-1.5 text-right">
                           <p className="truncate text-[10px] font-extrabold leading-4 tabular-nums text-primary">
-                            توافقی
+                            {priceLabel}
                           </p>
                           <p className="line-clamp-1 text-[11px] font-semibold leading-4 text-[#1a1c1a]">
                             {title}
                           </p>
                           <p className="line-clamp-1 text-[10px] font-medium leading-4 text-[#6f7a6e]">
                             {amount}
-                            {item.stage === "READY_FOR_TRANSPLANT"
-                              ? " · آماده انتقال"
-                              : ""}
+                            {metaBits.length ? ` · ${metaBits.join(" · ")}` : ""}
                           </p>
                         </div>
                       </Link>
@@ -694,6 +706,9 @@ export const ServiceProviderPublicPageView = ({
                               ? "RENT_SPACE"
                               : "RESERVE_CAPACITY",
                           crop: pool.crop,
+                          variety: pool.variety,
+                          unit: pool.unit,
+                          capacityId: pool.id,
                         })}
                         className="flex min-w-0 flex-col overflow-hidden rounded-xl transition hover:opacity-95 active:scale-[0.99]"
                       >

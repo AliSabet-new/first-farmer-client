@@ -139,6 +139,41 @@ export const greenhouseGrowingOptions = GREENHOUSE_GROWING_SYSTEMS.map((id) => (
   label: GREENHOUSE_GROWING_LABELS[id],
 }));
 
+export const GREENHOUSE_SUBSTRATES = [
+  "COCO_PEAT",
+  "PERLITE",
+  "COCO_PERLITE",
+  "SOIL",
+  "OTHER",
+] as const;
+
+export const GREENHOUSE_SUBSTRATE_LABELS: Record<
+  (typeof GREENHOUSE_SUBSTRATES)[number],
+  string
+> = {
+  COCO_PEAT: "کوکوپیت",
+  PERLITE: "پرلیت",
+  COCO_PERLITE: "کوکوپیت و پرلیت",
+  SOIL: "خاک",
+  OTHER: "سایر",
+};
+
+export const greenhouseSubstrateOptions = GREENHOUSE_SUBSTRATES.map((id) => ({
+  id,
+  label: GREENHOUSE_SUBSTRATE_LABELS[id],
+}));
+
+export const GREENHOUSE_PLANT_KIND_LABELS: Record<string, string> = {
+  SEEDLING: "نشا",
+  SAPLING: "نهال",
+  POTTED_PLANT: "گیاه گلدانی",
+};
+
+export const GREENHOUSE_STAGE_LABELS: Record<string, string> = {
+  SEEDLING: "در حال رشد",
+  READY_FOR_TRANSPLANT: "آماده انتقال",
+};
+
 /** Category-specific placeholders / sample copy for the apply form. */
 export type ServiceApplyPlaceholders = {
   displayName: string;

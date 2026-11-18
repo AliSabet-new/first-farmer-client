@@ -1,7 +1,10 @@
 import {
   COMBINE_CROP_LABELS,
   DRONE_OPERATION_TYPE_LABELS,
+  GREENHOUSE_CLIMATE_LABELS,
   GREENHOUSE_FACILITY_LABELS,
+  GREENHOUSE_GROWING_LABELS,
+  GREENHOUSE_SUBSTRATE_LABELS,
   LAB_TEST_MENU_LABELS,
 } from "@/features/service-providers/apply/service-provider-apply.constants";
 import { asStringList } from "@/lib/as-string-list";
@@ -126,12 +129,53 @@ export const buildServiceSpecialtyRows = (
   }
 
   if (category === "GREENHOUSE") {
-    const facilities = labelMappedList(specialty.facilityTypes, GREENHOUSE_FACILITY_LABELS);
+    const nested =
+      specialty.GREENHOUSE && typeof specialty.GREENHOUSE === "object"
+        ? (specialty.GREENHOUSE as Record<string, unknown>)
+        : specialty;
+    const facilities = labelMappedList(nested.facilityTypes, GREENHOUSE_FACILITY_LABELS);
     if (facilities) rows.push({ label: "نوع سازه", value: facilities });
-    const area = formatNumber(specialty.coveredAreaM2, "متر مربع");
+    const area = formatNumber(nested.coveredAreaM2, "متر مربع");
     if (area) rows.push({ label: "مساحت پوشش", value: area });
-    const crops = asStringList(specialty.primaryCrops).join("، ");
+    const systems = labelMappedList(nested.growingSystems, GREENHOUSE_GROWING_LABELS);
+    if (systems) rows.push({ label: "سیستم کشت", value: systems });
+    const climate = String(nested.climateControl ?? "");
+    if (climate && climate in GREENHOUSE_CLIMATE_LABELS) {
+      rows.push({
+        label: "اقلیم",
+        value: GREENHOUSE_CLIMATE_LABELS[climate as keyof typeof GREENHOUSE_CLIMATE_LABELS],
+      });
+    }
+    const crops = asStringList(nested.primaryCrops).join("، ");
     if (crops) rows.push({ label: "گونه‌های نشا", value: crops });
+    const offers = [
+      nested.offersNurseryStock ? "نشا و نهال" : null,
+      nested.offersProductionCapacity ? "ظرفیت تولید" : null,
+      nested.offersSpaceRental ? "اجاره فضا" : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    if (offers) rows.push({ label: "خدمات", value: offers });
+    const fulfillment = [
+      nested.pickupAvailable ? "تحویل حضوری" : null,
+      nested.deliveryAvailable ? "ارسال" : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    if (fulfillment) rows.push({ label: "نحوه تحویل", value: fulfillment });
+    const substrate = String(nested.defaultSubstrate ?? "");
+    if (substrate && substrate in GREENHOUSE_SUBSTRATE_LABELS) {
+      rows.push({
+        label: "بستر کشت",
+        value: GREENHOUSE_SUBSTRATE_LABELS[substrate as keyof typeof GREENHOUSE_SUBSTRATE_LABELS],
+      });
+    }
+    if (typeof nested.orderNotes === "string" && nested.orderNotes.trim()) {
+      rows.push({ label: "شرایط سفارش", value: nested.orderNotes.trim() });
+    }
+    if (typeof nested.contactHours === "string" && nested.contactHours.trim()) {
+      rows.push({ label: "ساعات پاسخگویی", value: nested.contactHours.trim() });
+    }
     return rows;
   }
 

@@ -7,6 +7,7 @@ import {
   DRONE_OPERATION_TYPES,
   GREENHOUSE_CLIMATE,
   GREENHOUSE_FACILITY_TYPES,
+  GREENHOUSE_SUBSTRATES,
   GREENHOUSE_GROWING_SYSTEMS,
   LAB_TEST_MENU,
 } from "@/features/service-providers/apply/service-provider-apply.constants";
@@ -77,6 +78,9 @@ export const serviceProviderApplySchema = z
     ghOffersSpace: z.boolean().default(false),
     ghPickup: z.boolean().default(true),
     ghDelivery: z.boolean().default(false),
+    ghDefaultSubstrate: z.string().optional().default(""),
+    ghOrderNotes: z.string().trim().max(500).optional().default(""),
+    ghContactHours: z.string().trim().max(120).optional().default(""),
     coverageProvinceIds: z.array(z.number().int().positive()).default([]),
     coverageNationwide: z.boolean().default(false),
     coverageNotes: z.string().trim().max(2000).optional(),
@@ -295,6 +299,9 @@ export const SERVICE_PROVIDER_APPLY_STEP_FIELDS: Record<
     "ghOffersSpace",
     "ghPickup",
     "ghDelivery",
+    "ghDefaultSubstrate",
+    "ghOrderNotes",
+    "ghContactHours",
     "coverageProvinceIds",
     "coverageNationwide",
     "yearsOfExperience",
@@ -403,6 +410,13 @@ export const buildSpecialtyPayload = (
       offersSpaceRental: Boolean(values.ghOffersSpace),
       pickupAvailable: Boolean(values.ghPickup),
       deliveryAvailable: Boolean(values.ghDelivery),
+      defaultSubstrate: GREENHOUSE_SUBSTRATES.includes(
+        values.ghDefaultSubstrate as (typeof GREENHOUSE_SUBSTRATES)[number],
+      )
+        ? values.ghDefaultSubstrate
+        : null,
+      orderNotes: values.ghOrderNotes?.trim() || null,
+      contactHours: values.ghContactHours?.trim() || null,
     };
   }
   return {

@@ -884,7 +884,12 @@ const GreenhouseVendorCard = ({
                   targetServiceProfileId: provider.id,
                   intent: offeringIntent,
                   crop: item.crop,
+                  variety: item.variety,
+                  unit: item.unit,
+                  inventoryId: item.source === "inventory" ? item.id : null,
+                  capacityId: item.source === "pool" ? item.id : null,
                   stock: item.kind === "STOCK",
+                  supply: item.kind === "SEED" ? "SEED_TO_SEEDLING" : null,
                 });
             const priceLabel =
               item.priceAmount != null

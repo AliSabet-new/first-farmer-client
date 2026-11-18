@@ -37,6 +37,7 @@ export type UpdateServiceProfilePayload = {
   gallery?: File[];
   keptGalleryPaths?: string[];
   clearLogo?: boolean;
+  specialtyPayload?: Record<string, unknown>;
 };
 
 const SERVICE_PROFILE_ENDPOINT = "/me/service/profile";
@@ -100,6 +101,9 @@ export const useUpdateServiceProfile = () => {
       );
       if (payload.clearVideo) body.videoPublicId = null;
       else if (payload.videoPublicId) body.videoPublicId = payload.videoPublicId;
+      if (payload.specialtyPayload !== undefined) {
+        body.specialtyPayload = payload.specialtyPayload;
+      }
 
       if (Object.keys(body).length > 0) {
         await api.patch<ApiResponse<ServiceProfileMine>, Record<string, unknown>>(

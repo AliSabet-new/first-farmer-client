@@ -68,6 +68,7 @@ import {
   labTestMenuOptions,
   greenhouseFacilityOptions,
   greenhouseGrowingOptions,
+  greenhouseSubstrateOptions,
   GREENHOUSE_CLIMATE_LABELS,
   GREENHOUSE_FACILITY_LABELS,
   GREENHOUSE_GROWING_LABELS,
@@ -193,6 +194,9 @@ export const ServiceProviderApplyPageView = ({
       ghOffersSpace: false,
       ghPickup: true,
       ghDelivery: false,
+      ghDefaultSubstrate: "",
+      ghOrderNotes: "",
+      ghContactHours: "",
       coverageProvinceIds: [],
       coverageNationwide: false,
       coverageNotes: "",
@@ -273,6 +277,10 @@ export const ServiceProviderApplyPageView = ({
       ghOffersSpace: Boolean(sp.offersSpaceRental),
       ghPickup: sp.pickupAvailable == null ? true : Boolean(sp.pickupAvailable),
       ghDelivery: Boolean(sp.deliveryAvailable),
+      ghDefaultSubstrate:
+        typeof sp.defaultSubstrate === "string" ? sp.defaultSubstrate : "",
+      ghOrderNotes: typeof sp.orderNotes === "string" ? sp.orderNotes : "",
+      ghContactHours: typeof sp.contactHours === "string" ? sp.contactHours : "",
       coverageProvinceIds: asNumberList(
         payload?.coverageProvinceIds ?? existing.coverageProvinceIds,
       ),
@@ -897,6 +905,38 @@ export const ServiceProviderApplyPageView = ({
                         )}
                       />
                     ))}
+                    <FormField
+                      control={form.control}
+                      name="ghDefaultSubstrate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>بستر کشت پیش‌فرض</FormLabel>
+                          <FormControl>
+                            <select
+                              className="h-10 w-full rounded-xl border bg-background px-3 text-sm"
+                              value={field.value}
+                              onChange={field.onChange}
+                              disabled={pending}
+                            >
+                              <option value="">اختیاری</option>
+                              {greenhouseSubstrateOptions.map((option) => (
+                                <option key={option.id} value={option.id}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <Field name="ghOrderNotes" label="حداقل سفارش / شرایط عمده" control={form.control}>
+                      {(f) => (
+                        <Input placeholder="مثلاً حداقل ۵۰۰ بوته؛ عمده با تخفیف" {...f} />
+                      )}
+                    </Field>
+                    <Field name="ghContactHours" label="ساعات پاسخگویی" control={form.control}>
+                      {(f) => <Input placeholder="مثلاً ۸ تا ۱۸" {...f} />}
+                    </Field>
                   </div>
                 ) : null}
 

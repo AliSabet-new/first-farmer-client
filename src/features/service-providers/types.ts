@@ -290,15 +290,23 @@ export type ServiceProviderPublic = {
       supplyMode?: "STOCK" | "SEED_TO_SEEDLING";
       stage: string;
       unit: string;
+      cellsPerTray?: number | null;
+      containerLabel?: string | null;
+      minOrderQty?: number | null;
+      substrate?: string | null;
       available: number;
       readyFrom?: string | null;
+      priceAmount?: number | null;
     }>;
     capacity: Array<{
       id: number;
       intent: string;
       crop?: string | null;
+      variety?: string | null;
       unit: string;
       available: number;
+      windowFrom?: string | null;
+      windowTo?: string | null;
     }>;
   } | null;
   coverageProvinceIds?: number[];

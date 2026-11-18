@@ -140,6 +140,10 @@ export const serviceRequestPath = (
     againRequestId?: number | null;
     intent?: string | null;
     crop?: string | null;
+    variety?: string | null;
+    unit?: string | null;
+    inventoryId?: number | null;
+    capacityId?: number | null;
     supply?: string | null;
     /** Order a product already listed on the greenhouse, not a future production request. */
     stock?: boolean | null;
@@ -183,6 +187,16 @@ export const serviceRequestPath = (
   if (intent) params.set("intent", intent);
   const crop = opts?.crop?.trim().replace(/\u200c/g, "");
   if (crop) params.set("crop", crop);
+  const variety = opts?.variety?.trim().replace(/\u200c/g, "");
+  if (variety) params.set("variety", variety);
+  const unit = opts?.unit?.trim();
+  if (unit) params.set("unit", unit);
+  if (opts?.inventoryId != null && opts.inventoryId > 0) {
+    params.set("inventoryId", String(opts.inventoryId));
+  }
+  if (opts?.capacityId != null && opts.capacityId > 0) {
+    params.set("capacityId", String(opts.capacityId));
+  }
   const supply = opts?.supply?.trim();
   if (supply) params.set("supply", supply);
   if (opts?.stock) params.set("stock", "1");

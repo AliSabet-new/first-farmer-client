@@ -16,6 +16,7 @@ import {
   provinceIdsFromCoverageNotes,
 } from "@/components/province-multi-select";
 import { SearchMultiSelect } from "@/components/search-multi-select";
+import { ChipSearchMultiSelect } from "@/components/chip-search-multi-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,6 +24,12 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
+import {
+  GREENHOUSE_CLIMATE_LABELS,
+  greenhouseFacilityOptions,
+  greenhouseGrowingOptions,
+  greenhouseSubstrateOptions,
+} from "@/features/service-providers/apply/service-provider-apply.constants";
 import {
   galleryKeptPaths,
   galleryNewFiles,
@@ -129,11 +136,25 @@ export const ProfileServiceEditPageView = () => {
   >(null);
   const [videoBusy, setVideoBusy] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
+  const [ghFacilityTypes, setGhFacilityTypes] = useState<string[]>([]);
+  const [ghCoveredArea, setGhCoveredArea] = useState("");
+  const [ghGrowingSystems, setGhGrowingSystems] = useState<string[]>([]);
+  const [ghClimate, setGhClimate] = useState("");
+  const [ghPrimaryCrops, setGhPrimaryCrops] = useState("");
+  const [ghOffersNursery, setGhOffersNursery] = useState(true);
+  const [ghOffersCapacity, setGhOffersCapacity] = useState(false);
+  const [ghOffersSpace, setGhOffersSpace] = useState(false);
+  const [ghPickup, setGhPickup] = useState(true);
+  const [ghDelivery, setGhDelivery] = useState(false);
+  const [ghDefaultSubstrate, setGhDefaultSubstrate] = useState("");
+  const [ghOrderNotes, setGhOrderNotes] = useState("");
+  const [ghContactHours, setGhContactHours] = useState("");
 
   const { data: cities = [], isLoading: citiesLoading } = useCities(
     provinceId || null,
   );
   const isLive = config.supportsLivePresence;
+  const isGreenhouse = category === "GREENHOUSE";
 
   useEffect(() => {
     if (!service || prefilled) return;
@@ -183,6 +204,40 @@ export const ProfileServiceEditPageView = () => {
     setVideoPublicId(nextVideoPublicId);
     setInitialVideoPublicId(nextVideoPublicId);
     setInitialVideo(toListingVideo(kindVideo.video ?? null));
+
+    const root = service.specialtyPayload ?? {};
+    const nested =
+      root.GREENHOUSE && typeof root.GREENHOUSE === "object"
+        ? (root.GREENHOUSE as Record<string, unknown>)
+        : root;
+    const asList = (value: unknown) =>
+      Array.isArray(value) ? value.map(String).filter(Boolean) : [];
+    setGhFacilityTypes(asList(nested.facilityTypes));
+    setGhCoveredArea(
+      nested.coveredAreaM2 != null ? String(nested.coveredAreaM2) : "",
+    );
+    setGhGrowingSystems(asList(nested.growingSystems));
+    setGhClimate(
+      typeof nested.climateControl === "string" ? nested.climateControl : "",
+    );
+    setGhPrimaryCrops(asList(nested.primaryCrops).join("، "));
+    setGhOffersNursery(
+      nested.offersNurseryStock == null ? true : Boolean(nested.offersNurseryStock),
+    );
+    setGhOffersCapacity(Boolean(nested.offersProductionCapacity));
+    setGhOffersSpace(Boolean(nested.offersSpaceRental));
+    setGhPickup(
+      nested.pickupAvailable == null ? true : Boolean(nested.pickupAvailable),
+    );
+    setGhDelivery(Boolean(nested.deliveryAvailable));
+    setGhDefaultSubstrate(
+      typeof nested.defaultSubstrate === "string" ? nested.defaultSubstrate : "",
+    );
+    setGhOrderNotes(typeof nested.orderNotes === "string" ? nested.orderNotes : "");
+    setGhContactHours(
+      typeof nested.contactHours === "string" ? nested.contactHours : "",
+    );
+
     setPrefilled(true);
   }, [service, prefilled, provinces]);
 
@@ -251,6 +306,61 @@ export const ProfileServiceEditPageView = () => {
       return;
     }
 
+    let specialtyPayload: Record<string, unknown> | undefined;
+    if (isGreenhouse) {
+      const crops = ghPrimaryCrops
+        .split(/[،,]/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+      if (ghFacilityTypes.length === 0) {
+        toast.error("حداقل یک نوع سازه انتخاب کنید");
+        return;
+      }
+      if (!(Number(ghCoveredArea) > 0)) {
+        toast.error("مساحت پوشش را وارد کنید");
+        return;
+      }
+      if (ghGrowingSystems.length === 0) {
+        toast.error("حداقل یک سیستم کشت انتخاب کنید");
+        return;
+      }
+      if (!ghClimate) {
+        toast.error("کنترل اقلیم را انتخاب کنید");
+        return;
+      }
+      if (crops.length === 0) {
+        toast.error("حداقل یک گونه نشا وارد کنید");
+        return;
+      }
+      if (!ghOffersNursery && !ghOffersCapacity && !ghOffersSpace) {
+        toast.error("حداقل یکی از خدمات نشا، ظرفیت یا اجاره را فعال کنید");
+        return;
+      }
+      const existingRoot =
+        service.specialtyPayload && typeof service.specialtyPayload === "object"
+          ? { ...service.specialtyPayload }
+          : {};
+      specialtyPayload = {
+        ...existingRoot,
+        GREENHOUSE: {
+          schemaId: "greenhouse_v1",
+          facilityTypes: ghFacilityTypes,
+          coveredAreaM2: Number(ghCoveredArea),
+          growingSystems: ghGrowingSystems,
+          climateControl: ghClimate,
+          primaryCrops: crops,
+          offersNurseryStock: ghOffersNursery,
+          offersProductionCapacity: ghOffersCapacity,
+          offersSpaceRental: ghOffersSpace,
+          pickupAvailable: ghPickup,
+          deliveryAvailable: ghDelivery,
+          defaultSubstrate: ghDefaultSubstrate || null,
+          orderNotes: ghOrderNotes.trim() || null,
+          contactHours: ghContactHours.trim() || null,
+        },
+      };
+    }
+
     updateProfile(
       {
         name: name.trim(),
@@ -277,6 +387,7 @@ export const ProfileServiceEditPageView = () => {
         keptGalleryPaths: galleryKeptPaths(galleryItems),
         videoPublicId: videoPublicId || undefined,
         clearVideo: !videoPublicId && Boolean(initialVideoPublicId),
+        specialtyPayload,
       },
       { onSuccess: () => router.replace(manageHref) },
     );
@@ -403,6 +514,124 @@ export const ProfileServiceEditPageView = () => {
             />
           </div>
         </section>
+
+        {isGreenhouse ? (
+          <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
+            <div>
+              <p className="text-[13px] font-semibold">تخصص گلخانه</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                سازه، گونه‌ها، خدمات و نحوه تحویل را بدون ثبت‌نام دوباره به‌روز کنید.
+              </p>
+            </div>
+            <ChipSearchMultiSelect
+              label="نوع سازه"
+              required
+              options={greenhouseFacilityOptions}
+              value={ghFacilityTypes}
+              onChange={setGhFacilityTypes}
+              disabled={isPending}
+            />
+            <div>
+              <label className="text-[13px] font-medium">مساحت پوشش (متر مربع)</label>
+              <Input
+                className="mt-1"
+                inputMode="decimal"
+                value={ghCoveredArea}
+                onChange={(e) => setGhCoveredArea(e.target.value)}
+                disabled={isPending}
+              />
+            </div>
+            <ChipSearchMultiSelect
+              label="سیستم کشت"
+              required
+              options={greenhouseGrowingOptions}
+              value={ghGrowingSystems}
+              onChange={setGhGrowingSystems}
+              disabled={isPending}
+            />
+            <div>
+              <label className="text-[13px] font-medium">کنترل اقلیم</label>
+              <select
+                className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm"
+                value={ghClimate}
+                onChange={(e) => setGhClimate(e.target.value)}
+                disabled={isPending}
+              >
+                <option value="">انتخاب کنید</option>
+                {Object.entries(GREENHOUSE_CLIMATE_LABELS).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-[13px] font-medium">گونه‌های نشا</label>
+              <Input
+                className="mt-1"
+                value={ghPrimaryCrops}
+                onChange={(e) => setGhPrimaryCrops(e.target.value)}
+                disabled={isPending}
+                placeholder="گوجه، خیار، فلفل"
+              />
+            </div>
+            {(
+              [
+                [ghOffersNursery, setGhOffersNursery, "تولید و عرضه نشا و نهال"],
+                [ghOffersCapacity, setGhOffersCapacity, "رزرو ظرفیت تولید آینده"],
+                [ghOffersSpace, setGhOffersSpace, "اجاره فضای گلخانه"],
+                [ghPickup, setGhPickup, "تحویل حضوری"],
+                [ghDelivery, setGhDelivery, "ارسال"],
+              ] as const
+            ).map(([checked, setChecked, label]) => (
+              <div
+                key={label}
+                className="flex items-center justify-between rounded-xl border px-3 py-2.5"
+              >
+                <span className="text-[13px] font-medium">{label}</span>
+                <Switch
+                  checked={checked}
+                  onCheckedChange={setChecked}
+                  disabled={isPending}
+                />
+              </div>
+            ))}
+            <div>
+              <label className="text-[13px] font-medium">بستر کشت پیش‌فرض</label>
+              <select
+                className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm"
+                value={ghDefaultSubstrate}
+                onChange={(e) => setGhDefaultSubstrate(e.target.value)}
+                disabled={isPending}
+              >
+                <option value="">اختیاری</option>
+                {greenhouseSubstrateOptions.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-[13px] font-medium">حداقل سفارش / شرایط عمده</label>
+              <Input
+                className="mt-1"
+                value={ghOrderNotes}
+                onChange={(e) => setGhOrderNotes(e.target.value)}
+                disabled={isPending}
+              />
+            </div>
+            <div>
+              <label className="text-[13px] font-medium">ساعات پاسخگویی</label>
+              <Input
+                className="mt-1"
+                value={ghContactHours}
+                onChange={(e) => setGhContactHours(e.target.value)}
+                disabled={isPending}
+              />
+            </div>
+          </section>
+        ) : null}
 
         <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
           <div>

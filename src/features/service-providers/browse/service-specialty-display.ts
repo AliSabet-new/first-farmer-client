@@ -4,6 +4,7 @@ import {
   GREENHOUSE_CLIMATE_LABELS,
   GREENHOUSE_FACILITY_LABELS,
   GREENHOUSE_GROWING_LABELS,
+  GREENHOUSE_SUBSTRATE_LABELS,
   LAB_TEST_MENU_LABELS,
 } from "@/features/service-providers/apply/service-provider-apply.constants";
 import {
@@ -228,8 +229,31 @@ export const buildSpecialtySections = (
         payload.offersSpaceRental ? "اجاره فضا" : null,
       ].filter(Boolean) as string[];
       if (offers.length) facts.push({ label: "خدمات", value: offers.join(" · ") });
-      if (chips.length || facts.length) {
-        sections.push({ category: "GREENHOUSE", title, chips, facts, notes: [] });
+      const fulfillment = [
+        payload.pickupAvailable ? "تحویل حضوری" : null,
+        payload.deliveryAvailable ? "ارسال" : null,
+      ].filter(Boolean) as string[];
+      if (fulfillment.length) {
+        facts.push({ label: "نحوه تحویل", value: fulfillment.join(" · ") });
+      }
+      const substrate = asOptionalText(payload.defaultSubstrate);
+      if (substrate && substrate in GREENHOUSE_SUBSTRATE_LABELS) {
+        facts.push({
+          label: "بستر کشت",
+          value:
+            GREENHOUSE_SUBSTRATE_LABELS[
+              substrate as keyof typeof GREENHOUSE_SUBSTRATE_LABELS
+            ],
+        });
+      }
+      const notes = [
+        asOptionalText(payload.orderNotes),
+        asOptionalText(payload.contactHours)
+          ? `ساعات پاسخگویی: ${asOptionalText(payload.contactHours)}`
+          : null,
+      ].filter(Boolean) as string[];
+      if (chips.length || facts.length || notes.length) {
+        sections.push({ category: "GREENHOUSE", title, chips, facts, notes });
       }
     }
   }
