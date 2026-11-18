@@ -17,23 +17,13 @@ import {
 } from "@/features/ads/utils/format-relative-time";
 import { ListingExpiredBadge } from "@/features/listings/components/listing-expired-mark.view";
 import { getAdsListingTypeStyle } from "@/features/ads/utils/ads-listing-type.utils";
-import { PROMOTION_TIER } from "@/lib/listing-promotion";
+import { shouldShowUpgradedLabel } from "@/lib/listing-promotion";
 import { useSavedItem } from "@/features/saved-items/api/use-saved-item.api";
 import { cn } from "@/lib/utils";
 
 import type { AdListCardProps } from "@/features/ads/components/ad-list-card/types";
 
 const LIST_IMAGE_SIZES = "(max-width: 28rem) 33vw, 8rem";
-
-function hoursSince(
-  dateString: string | null | undefined,
-  now: number,
-): number {
-  if (!dateString) return Number.POSITIVE_INFINITY;
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
-  return (now - date.getTime()) / (60 * 60 * 1000);
-}
 
 export const AdListCard = ({ item, priority = false }: AdListCardProps) => {
   const [now] = useState(() => Date.now());
@@ -47,11 +37,10 @@ export const AdListCard = ({ item, priority = false }: AdListCardProps) => {
   const timeLabel = formatRelativeListingTime(displayTime);
   const listingStyle = getAdsListingTypeStyle(item.listingType);
   const ListingIcon = listingStyle.icon;
-  const promotionTier = item.promotionTier ?? PROMOTION_TIER.NONE;
-  const showUpgradeText = useMemo(() => {
-    if (promotionTier !== PROMOTION_TIER.UPGRADE) return false;
-    return hoursSince(displayTime, now) <= 6;
-  }, [promotionTier, displayTime, now]);
+  const showUpgradeText = useMemo(
+    () => shouldShowUpgradedLabel(item.promotionTier, item.promotionUntil, now),
+    [item.promotionTier, item.promotionUntil, now],
+  );
   const detailPath = `/ads/${item.id}`;
 
   const { isSaved, isPending, toggle } = useSavedItem(

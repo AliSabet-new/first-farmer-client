@@ -11,7 +11,13 @@ import { ListingExpiredBadge } from "@/features/listings/components/listing-expi
 import { ListingImageCountBadge } from "@/features/listing-detail/components/listing-image-count-badge.view";
 import { ListingVideoPlayBadge } from "@/features/listing-detail/components/listing-video-play-badge.view";
 import { SellerBadgeChips } from "@/features/listing-detail/components/seller-badge-chips.view";
-import { getPromotionBadgeTone, promotionBadgeClassName, PROMOTION_TIER } from "@/lib/listing-promotion";
+import {
+  getPromotionBadgeTone,
+  isPromotionUntilActive,
+  promotionBadgeClassName,
+  PROMOTION_TIER,
+  shouldShowUpgradedLabel,
+} from "@/lib/listing-promotion";
 import { PRODUCTS_LIST_SCROLL, saveListScrollBeforeDetail } from "@/lib/list-scroll-session";
 import {
   formatRelativeListingTime,
@@ -36,25 +42,10 @@ function formatProvinceName(province: string | null, displayTime?: string | null
   return province;
 }
 
-function hoursSince(dateString: string | null | undefined, now: number): number {
-  if (!dateString) return Number.POSITIVE_INFINITY;
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
-  return (now - date.getTime()) / (60 * 60 * 1000);
-}
-
-function daysSince(dateString: string | null | undefined, now: number): number {
-  if (!dateString) return Number.POSITIVE_INFINITY;
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
-  return (now - date.getTime()) / (24 * 60 * 60 * 1000);
-}
-
 function ProductPromotionBadge({
   tier,
   label,
   discountPercent,
-  publishedAt,
   promotionUntil,
   isGray,
   now,
@@ -62,7 +53,6 @@ function ProductPromotionBadge({
   tier: number;
   label: string;
   discountPercent: number | null;
-  publishedAt: string | null;
   promotionUntil: string | null;
   isGray?: boolean;
   now: number;
@@ -73,7 +63,8 @@ function ProductPromotionBadge({
 
   if (tier === PROMOTION_TIER.DISCOUNT) return null;
 
-  if (tier === PROMOTION_TIER.UPGRADE && hoursSince(publishedAt, now) > 24) return null;
+  if (tier === PROMOTION_TIER.UPGRADE && !isPromotionUntilActive(promotionUntil, now)) return null;
+  if (tier === PROMOTION_TIER.QUICK_SALE && !isPromotionUntilActive(promotionUntil, now)) return null;
 
   const tone = getPromotionBadgeTone(tier);
   const baseClass = tone ? promotionBadgeClassName(tone) : "bg-green-100 text-green-700";
@@ -101,27 +92,23 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
 
   const promotionMeta = useMemo(() => {
     const tier = item.promotionTier ?? PROMOTION_TIER.NONE;
+    const untilActive = isPromotionUntilActive(item.promotionUntil, now);
     const specialSaleActive =
-      tier !== PROMOTION_TIER.SPECIAL_SALE ||
-      Boolean(item.promotionUntil && new Date(item.promotionUntil).getTime() > now);
+      tier !== PROMOTION_TIER.SPECIAL_SALE || untilActive;
 
-    const showUpgradeText =
-      tier === PROMOTION_TIER.UPGRADE && hoursSince(displayTime, now) <= 6;
+    const showUpgradeText = shouldShowUpgradedLabel(tier, item.promotionUntil, now);
 
     const showUpgradeBadge = (() => {
       if (!tier || tier === PROMOTION_TIER.NONE || tier === PROMOTION_TIER.UPGRADE) return false;
       if (tier === PROMOTION_TIER.SPECIAL_SALE && !specialSaleActive) return false;
-      if (tier === PROMOTION_TIER.QUICK_SALE) return daysSince(displayTime, now) <= 6;
+      if (tier === PROMOTION_TIER.QUICK_SALE) return untilActive;
       return true;
     })();
 
-    const upgradeBadgeIsGray =
-      tier === PROMOTION_TIER.QUICK_SALE &&
-      hoursSince(displayTime, now) > 24 &&
-      daysSince(displayTime, now) <= 6;
+    const upgradeBadgeIsGray = false;
 
     return { tier, showUpgradeText, showUpgradeBadge, upgradeBadgeIsGray, specialSaleActive };
-  }, [item.promotionTier, item.promotionUntil, displayTime, now]);
+  }, [item.promotionTier, item.promotionUntil, now]);
 
   return (
     <Link
@@ -242,7 +229,6 @@ export const ProductListCard = ({ item }: ProductListCardProps) => {
                   tier={promotionMeta.tier}
                   label={item.promotionBadgeLabel}
                   discountPercent={item.discountPercent}
-                  publishedAt={item.publishedAt}
                   promotionUntil={item.promotionUntil}
                   isGray={promotionMeta.upgradeBadgeIsGray}
                   now={now}

@@ -1,5 +1,9 @@
 import { formatCurrency } from "@/lib/format-currency";
-import { PROMOTION_TIER } from "@/lib/listing-promotion";
+import {
+  isPromotionUntilActive,
+  PROMOTION_TIER,
+  shouldShowUpgradedLabel,
+} from "@/lib/listing-promotion";
 import {
   buildListingAttributeRows,
   normalizeCategoryAttributeFields,
@@ -15,8 +19,8 @@ import type {
   ProductDetailApiItem,
   ProductDetailMedia,
 } from "@/features/products/api/product-detail.types";
-
-const MS_DAY = 24 * 60 * 60 * 1000;
+import { resolveListingContactPhone } from "@/features/listing-detail/listing-contact-phone.utils";
+import { mapListingVideoToDetailMedia } from "@/features/video/utils/listing-video.utils";
 
 const PROMOTION_TIER_LABELS: Record<number, string | null> = {
   [PROMOTION_TIER.NONE]: null,
@@ -25,12 +29,6 @@ const PROMOTION_TIER_LABELS: Record<number, string | null> = {
   [PROMOTION_TIER.QUICK_SALE]: "فوری",
   [PROMOTION_TIER.SPECIAL_SALE]: "ویژه",
 };
-
-function isPromotionUntilActive(until: string | null | undefined, now = Date.now()) {
-  if (!until) return false;
-  const time = new Date(until).getTime();
-  return Number.isFinite(time) && time > now;
-}
 
 function getEffectiveDiscount(item: ProductDetailApiItem, now = Date.now()) {
   const tier = item.promotionTier ?? PROMOTION_TIER.NONE;
@@ -61,34 +59,21 @@ function shouldShowUpgradeBadge(item: ProductDetailApiItem, now = Date.now()) {
     return false;
   }
 
-  if (tier === PROMOTION_TIER.SPECIAL_SALE) {
+  if (tier === PROMOTION_TIER.SPECIAL_SALE || tier === PROMOTION_TIER.QUICK_SALE) {
     return isPromotionUntilActive(item.promotionUntil, now);
-  }
-
-  if (tier === PROMOTION_TIER.QUICK_SALE) {
-    if (!item.publishedAt) return true;
-    return now - new Date(item.publishedAt).getTime() <= MS_DAY;
   }
 
   return true;
 }
 
-function shouldShowUpgradedLabel(item: ProductDetailApiItem, now = Date.now()) {
-  const tier = item.promotionTier ?? PROMOTION_TIER.NONE;
-  if (tier !== PROMOTION_TIER.UPGRADE && tier !== PROMOTION_TIER.QUICK_SALE) return false;
-  if (!item.publishedAt) return tier === PROMOTION_TIER.UPGRADE;
-  return now - new Date(item.publishedAt).getTime() <= MS_DAY;
-}
-
 function resolvePromotionBadgeLabel(item: ProductDetailApiItem, now = Date.now()) {
   const tier = item.promotionTier ?? PROMOTION_TIER.NONE;
   if (shouldShowUpgradeBadge(item, now)) return PROMOTION_TIER_LABELS[tier];
-  if (shouldShowUpgradedLabel(item, now)) return PROMOTION_TIER_LABELS[PROMOTION_TIER.UPGRADE];
+  if (shouldShowUpgradedLabel(tier, item.promotionUntil, now)) {
+    return PROMOTION_TIER_LABELS[PROMOTION_TIER.UPGRADE];
+  }
   return null;
 }
-
-import { resolveListingContactPhone } from "@/features/listing-detail/listing-contact-phone.utils";
-import { mapListingVideoToDetailMedia } from "@/features/video/utils/listing-video.utils";
 
 function normalizeMedia(item: ProductDetailApiItem) {
   const media = [...item.media]

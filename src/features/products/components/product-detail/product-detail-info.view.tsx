@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { TrendingUp } from "lucide-react";
 
-import { PROMOTION_TIER } from "@/lib/listing-promotion";
+import { shouldShowUpgradedLabel } from "@/lib/listing-promotion";
 import { cn } from "@/lib/utils";
 import { formatListingPublishTime } from "@/features/ads/utils/format-relative-time";
 import { ListingExpiredNotice } from "@/features/listings/components/listing-expired-mark.view";
@@ -17,8 +17,6 @@ import {
   productProcessStatusToneClass,
 } from "@/features/products/utils/product-process-status-display";
 
-const MS_DAY = 24 * 60 * 60 * 1000;
-
 function formatDisplayDate(value: string | null) {
   if (!value) return null;
   const date = new Date(value);
@@ -28,13 +26,6 @@ function formatDisplayDate(value: string | null) {
     month: "long",
     year: "numeric",
   }).format(date);
-}
-
-function shouldShowUpgradeText(product: ProductDetail) {
-  const tier = product.promotionTier;
-  if (tier !== PROMOTION_TIER.UPGRADE) return false;
-  if (!product.publishedAt) return true;
-  return Date.now() - new Date(product.publishedAt).getTime() <= MS_DAY;
 }
 
 const SpecRow = ({
@@ -62,7 +53,7 @@ type ProductDetailInfoProps = {
 
 export const ProductDetailInfo = ({ product }: ProductDetailInfoProps) => {
   const displayTime = product.publishedAt ?? product.createdAt;
-  const showUpgradeText = shouldShowUpgradeText(product);
+  const showUpgradeText = shouldShowUpgradedLabel(product.promotionTier, product.promotionUntil);
   const publishTime = formatListingPublishTime(displayTime);
 
   const priceValue = product.isNegotiable ? (

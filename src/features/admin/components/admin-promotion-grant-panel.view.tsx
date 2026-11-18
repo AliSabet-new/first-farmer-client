@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { PROMOTION_TIER } from "@/lib/listing-promotion";
+import { isPromotionUntilActive, PROMOTION_TIER } from "@/lib/listing-promotion";
 import { ProductDiscountInput } from "@/features/products/create/components/product-discount-input.view";
 import { useAdminGrantPromotion } from "@/features/admin/api/use-admin-grant-promotion.api";
 import { PromotionStyleBadgePicker } from "@/features/special-sales/components/promotion-style-badge-picker.view";
@@ -24,6 +24,7 @@ type AdminPromotionGrantPanelProps = {
   compact?: boolean;
   invalidateKeys?: string[][];
   currentTier?: number | null;
+  currentUntil?: string | Date | null;
   currentBadge?: string | null;
   currentStyleBadge?: string | null;
   currentDiscountPercent?: number | null;
@@ -62,6 +63,7 @@ export const AdminPromotionGrantPanel = ({
   compact = false,
   invalidateKeys = [],
   currentTier,
+  currentUntil,
   currentBadge,
   currentStyleBadge,
   currentDiscountPercent,
@@ -95,7 +97,13 @@ export const AdminPromotionGrantPanel = ({
   const needsSpecialDays = selected.id === "SPECIAL_SALE";
   const needsStyleBadge =
     selected.id === "SPECIAL_SALE" && (entity === "OWNER_PRODUCT" || entity === "CLASSIFIED");
-  const hasActivePromotion = (currentTier ?? 0) > 0;
+  const timedTier =
+    currentTier === PROMOTION_TIER.UPGRADE ||
+    currentTier === PROMOTION_TIER.QUICK_SALE ||
+    currentTier === PROMOTION_TIER.SPECIAL_SALE;
+  const hasActivePromotion = timedTier
+    ? isPromotionUntilActive(currentUntil)
+    : (currentTier ?? 0) > 0;
   const hasActiveDiscount = (currentDiscountPercent ?? 0) > 0;
 
   const handleGrant = () => {
@@ -147,11 +155,11 @@ export const AdminPromotionGrantPanel = ({
             تغییر نوع ارتقاء یا حذف تخفیف — بدون محدودیت سطح قبلی
           </p>
         </div>
-        {currentBadge ? (
+        {currentBadge && hasActivePromotion ? (
           <span className="shrink-0 rounded-md bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">
             فعلی: {currentBadge}
           </span>
-        ) : currentTier && currentTier > 0 ? (
+        ) : hasActivePromotion && currentTier && currentTier > 0 ? (
           <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-[10px] font-semibold text-muted-foreground">
             سطح {currentTier.toLocaleString("fa-IR")}
           </span>

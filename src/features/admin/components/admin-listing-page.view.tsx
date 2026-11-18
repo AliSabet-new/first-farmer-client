@@ -511,6 +511,11 @@ export const AdminListingPage = ({
                   entity={promotionEntity}
                   listingId={recordId}
                   currentTier={typeof detail.promotionTier === "number" ? detail.promotionTier : null}
+                  currentUntil={
+                    typeof detail.promotionUntil === "string" || detail.promotionUntil instanceof Date
+                      ? detail.promotionUntil
+                      : null
+                  }
                   currentBadge={
                     typeof detail.promotionBadgeLabel === "string" ? detail.promotionBadgeLabel : null
                   }

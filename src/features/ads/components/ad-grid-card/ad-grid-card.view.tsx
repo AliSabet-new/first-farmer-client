@@ -10,8 +10,10 @@ import { ListingVideoPlayBadge } from "@/features/listing-detail/components/list
 import { SellerBadgeChips } from "@/features/listing-detail/components/seller-badge-chips.view";
 import {
   getPromotionBadgeTone,
+  isPromotionUntilActive,
   promotionBadgeClassName,
   PROMOTION_TIER,
+  shouldShowUpgradedLabel,
 } from "@/lib/listing-promotion";
 import {
   ADS_LIST_SCROLL,
@@ -27,44 +29,21 @@ import type { AdGridCardProps } from "@/features/ads/components/ad-grid-card/typ
 
 const GRID_IMAGE_SIZES = "(max-width: 28rem) 44vw, 10rem";
 
-function hoursSince(
-  dateString: string | null | undefined,
-  now: number,
-): number {
-  if (!dateString) return Number.POSITIVE_INFINITY;
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
-  return (now - date.getTime()) / (60 * 60 * 1000);
-}
-
-function daysSince(dateString: string | null | undefined, now: number): number {
-  if (!dateString) return Number.POSITIVE_INFINITY;
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
-  return (now - date.getTime()) / (24 * 60 * 60 * 1000);
-}
-
 export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
   const [now] = useState(() => Date.now());
   const hasDiscount =
     item.discountPercent != null && item.discountedPriceLabel != null;
-  const displayTime = item.publishedAt;
 
   const promotionMeta = useMemo(() => {
     const tier = item.promotionTier ?? PROMOTION_TIER.NONE;
+    const untilActive = isPromotionUntilActive(item.promotionUntil, now);
     const specialSaleActive =
-      tier !== PROMOTION_TIER.SPECIAL_SALE ||
-      Boolean(
-        item.promotionUntil && new Date(item.promotionUntil).getTime() > now,
-      );
+      tier !== PROMOTION_TIER.SPECIAL_SALE || untilActive;
 
-    // Simple upgrade (tier 1): no image badge — only footer "ارتقاء یافته" (≤6h), like avalkeshavarz-4.
+    // Upgrade / quick-sale labels follow promotionUntil only — not publishedAt bump.
     const showUpgradeText =
-      tier === PROMOTION_TIER.UPGRADE
-        ? hoursSince(displayTime, now) <= 6
-        : tier === PROMOTION_TIER.QUICK_SALE
-          ? hoursSince(displayTime, now) <= 24
-          : false;
+      shouldShowUpgradedLabel(tier, item.promotionUntil, now) ||
+      (tier === PROMOTION_TIER.QUICK_SALE && untilActive);
 
     const showUpgradeBadge = (() => {
       if (
@@ -76,18 +55,14 @@ export const AdGridCard = ({ item, priority = false }: AdGridCardProps) => {
       if (tier === PROMOTION_TIER.DISCOUNT) return false;
       if (tier === PROMOTION_TIER.SPECIAL_SALE && !specialSaleActive)
         return false;
-      if (tier === PROMOTION_TIER.QUICK_SALE)
-        return daysSince(displayTime, now) <= 6;
+      if (tier === PROMOTION_TIER.QUICK_SALE) return untilActive;
       return true;
     })();
 
-    const upgradeBadgeIsGray =
-      tier === PROMOTION_TIER.QUICK_SALE &&
-      hoursSince(displayTime, now) > 24 &&
-      daysSince(displayTime, now) <= 6;
+    const upgradeBadgeIsGray = false;
 
     return { tier, showUpgradeText, showUpgradeBadge, upgradeBadgeIsGray };
-  }, [item.promotionTier, item.promotionUntil, displayTime, now]);
+  }, [item.promotionTier, item.promotionUntil, now]);
 
   const badgeTone = item.promotionBadgeLabel
     ? getPromotionBadgeTone(promotionMeta.tier)

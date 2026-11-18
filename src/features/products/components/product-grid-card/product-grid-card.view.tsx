@@ -12,6 +12,7 @@ import {
   getPromotionBadgeTone,
   promotionBadgeClassName,
   PROMOTION_TIER,
+  shouldShowUpgradedLabel,
 } from "@/lib/listing-promotion";
 import {
   PRODUCTS_LIST_SCROLL,
@@ -32,16 +33,6 @@ import type { ProductGridCardProps } from "@/features/products/components/produc
 const GRID_IMAGE_SIZES = "(max-width: 28rem) 44vw, 10rem";
 const BRAND_GREEN = "#009688";
 
-function hoursSince(
-  dateString: string | null | undefined,
-  now: number,
-): number {
-  if (!dateString) return Number.POSITIVE_INFINITY;
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
-  return (now - date.getTime()) / (60 * 60 * 1000);
-}
-
 export const ProductGridCard = ({ item }: ProductGridCardProps) => {
   const [now] = useState(() => Date.now());
   const hasDiscount =
@@ -50,11 +41,10 @@ export const ProductGridCard = ({ item }: ProductGridCardProps) => {
     ? getPromotionBadgeTone(item.promotionTier)
     : null;
   const displayTime = item.publishedAt;
-  const promotionTier = item.promotionTier ?? PROMOTION_TIER.NONE;
-  const showUpgradeText = useMemo(() => {
-    if (promotionTier !== PROMOTION_TIER.UPGRADE) return false;
-    return hoursSince(displayTime, now) <= 6;
-  }, [promotionTier, displayTime, now]);
+  const showUpgradeText = useMemo(
+    () => shouldShowUpgradedLabel(item.promotionTier, item.promotionUntil, now),
+    [item.promotionTier, item.promotionUntil, now],
+  );
   const showTime = shouldShowListingTime(displayTime);
   const timeLabel = formatRelativeListingTime(displayTime);
   const locationLabel = [item.provinceName, item.cityName]

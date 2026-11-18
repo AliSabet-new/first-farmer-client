@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { TrendingUp } from "lucide-react";
 
-import { PROMOTION_TIER } from "@/lib/listing-promotion";
+import { shouldShowUpgradedLabel } from "@/lib/listing-promotion";
 import { cn } from "@/lib/utils";
 import { formatListingPublishTime } from "@/features/ads/utils/format-relative-time";
 import { ListingExpiredNotice } from "@/features/listings/components/listing-expired-mark.view";
@@ -11,15 +11,6 @@ import type { AdDetail } from "@/features/ads/api/ad-detail.types";
 import { ListingDetailCodeBadge } from "@/features/listing-detail/components/listing-detail-code-badge.view";
 import { SellerBadgeChips } from "@/features/listing-detail/components/seller-badge-chips.view";
 import { ListingAttributeSpecsGrid } from "@/features/category/components/listing-attribute-specs-grid.view";
-
-const MS_DAY = 24 * 60 * 60 * 1000;
-
-function shouldShowUpgradeText(ad: AdDetail) {
-  const tier = ad.promotionTier;
-  if (tier !== PROMOTION_TIER.UPGRADE) return false;
-  if (!ad.publishedAt) return true;
-  return Date.now() - new Date(ad.publishedAt).getTime() <= MS_DAY;
-}
 
 const SpecRow = ({
   label,
@@ -46,7 +37,7 @@ type AdDetailInfoProps = {
 
 export const AdDetailInfo = ({ ad }: AdDetailInfoProps) => {
   const displayTime = ad.publishedAt ?? ad.createdAt;
-  const showUpgradeText = shouldShowUpgradeText(ad);
+  const showUpgradeText = shouldShowUpgradedLabel(ad.promotionTier, ad.promotionUntil);
   const publishTime = formatListingPublishTime(displayTime);
   const priceValue = ad.isNegotiable ? (
     <span className="text-gray-500">توافقی</span>
