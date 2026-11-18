@@ -648,7 +648,11 @@ export const BlogPodcastPlayerView = ({
                   </h3>
                 </div>
                 <Link
-                  href="/blog"
+                  href={
+                    podcastTagSlug?.trim()
+                      ? blogTagPath(podcastTagSlug.trim())
+                      : "/blog"
+                  }
                   className="text-sm font-medium text-emerald-700 hover:text-emerald-800"
                 >
                   مشاهده همه

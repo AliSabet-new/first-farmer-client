@@ -51,9 +51,9 @@ export const BlogTagFilterStrip = ({ tags, onSelectTag }: BlogTagFilterStripProp
               key={tag.id}
               type="button"
               onClick={() => onSelectTag(tag.slug)}
-              className="flex min-w-[76px] shrink-0 flex-col items-center rounded-xl border border-gray-200 bg-white px-2 py-2.5 transition-colors hover:bg-gray-50"
+              className="flex min-w-[72px] shrink-0 flex-col items-center rounded-xl border border-gray-200 bg-white px-2 py-2 transition-colors hover:bg-gray-50"
             >
-              <Icon className={`mb-1.5 size-6 ${className}`} strokeWidth={2} />
+              <Icon className={`mb-1 size-5 ${className}`} strokeWidth={2} />
               <span className="line-clamp-1 w-full text-center text-[11px] font-medium text-gray-700">
                 {tag.name}
               </span>

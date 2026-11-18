@@ -99,7 +99,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   },
   {
     id: "apply-supplier",
-    title: "ثبت‌نام تأمین‌کننده",
+    title: "ثبت‌نام\nتأمین‌کننده",
     href: "/?apply=supplier",
     iconKey: "applySupplier",
     action: "apply-kind",
@@ -108,7 +108,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   },
   {
     id: "product-suppliers",
-    title: "تأمین‌کننده محصول   ",
+    title: "تأمین‌کننده\nمحصول",
     href: "/product-suppliers",
     iconKey: "productSuppliers",
     badgeRing: true,
@@ -116,7 +116,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   },
   {
     id: "inputs-suppliers",
-    title: "تأمین‌کننده نهاده",
+    title: "تأمین‌کننده\nنهاده",
     href: "/inputs-suppliers",
     iconKey: "inputsSuppliers",
     badgeRing: true,
@@ -124,7 +124,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   },
   {
     id: "equipment-suppliers",
-    title: "تأمین‌کننده تجهیزات",
+    title: "تأمین‌کننده\nتجهیزات",
     href: "/equipment-suppliers",
     iconKey: "equipmentSuppliers",
     badgeRing: true,
@@ -132,7 +132,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   },
   {
     id: "apply-service-provider",
-    title: "ثبت‌نام خدمات‌دهنده",
+    title: "ثبت‌نام\nخدمات‌دهنده",
     href: "/?apply=service",
     iconKey: "applyServiceProvider",
     action: "apply-service-category",
@@ -141,7 +141,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   },
   {
     id: "service-drone",
-    title: "خدمات پهپادی",
+    title: "خدمات\nپهپادی",
     href: "/services/drone/map",
     iconKey: "equipmentDrone",
     // disable: true,
@@ -151,7 +151,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
 
   {
     id: "service-lab",
-    title: "خدمات آزمایشگاهی",
+    title: "خدمات\nآزمایشگاهی",
     href: "/services/lab",
     iconKey: "equipmentLab",
     // disable: true,
@@ -160,7 +160,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   },
   {
     id: "service-greenhouse",
-    title: "خدمات گلخانه",
+    title: "خدمات\nگلخانه",
     href: "/services/greenhouse",
     iconKey: "equipmentGreenhouse",
     badgeLabel: "جدید",
@@ -169,7 +169,7 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
   },
   {
     id: "service-combine",
-    title: "خدمات کمباین",
+    title: "خدمات\nکمباین",
     href: "/services/combine/map",
     iconKey: "equipmentCombine",
     disable: true,

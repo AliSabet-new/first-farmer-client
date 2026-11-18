@@ -42,13 +42,13 @@ export const ShortcutItem = ({
         <span className="relative block size-9 shrink-0">
           <ShortcutIcon
             iconKey={item.iconKey}
-            alt={item.title}
+            alt={item.title.replace(/\n/g, " ")}
             className="object-contain scale-100 group-hover:scale-100"
             priority={priority}
             unoptimized
           />
         </span>
-        <span className="line-clamp-2 w-full text-center text-[11px] font-extrabold leading-4 text-gray-800">
+        <span className="line-clamp-2 w-full whitespace-pre-line text-center text-[11px] font-extrabold leading-4 text-gray-800">
           {item.title}
         </span>
       </>
@@ -65,18 +65,18 @@ export const ShortcutItem = ({
             {tileBadge}
           </span>
         ) : null}
-        <span className="relative mt-0.5 flex size-13 items-center justify-center">
-          <span className="relative block size-12">
+        <span className="relative mt-0.5 flex size-11 items-center justify-center">
+          <span className="relative block size-10">
             <ShortcutIcon
               iconKey={item.iconKey}
-              alt={item.title}
+              alt={item.title.replace(/\n/g, " ")}
               className="object-contain scale-100 group-hover:scale-100"
               priority={priority}
               unoptimized
             />
           </span>
         </span>
-        <span className="line-clamp-2 w-full text-center text-[9.5px] font-extrabold leading-tight text-gray-800">
+        <span className="line-clamp-2 w-full whitespace-pre-line text-center text-[9.5px] font-extrabold leading-tight text-gray-800">
           {item.title}
         </span>
       </>
@@ -86,7 +86,7 @@ export const ShortcutItem = ({
       "group flex h-full w-full flex-col items-center text-center transition duration-200",
       isKnowledge
         ? "gap-1.5 rounded-xl border border-gray-200/80 bg-white px-1 pt-1.5 pb-1.5 shadow-sm hover:border-emerald-300"
-        : "relative aspect-[1/1.12] justify-between overflow-hidden rounded-xl border border-gray-200 bg-white p-2 shadow-xs hover:border-emerald-500",
+        : "relative aspect-[1/1.02] justify-between overflow-hidden rounded-xl border border-gray-200 bg-white px-2 pt-1.5 pb-1.5 shadow-xs hover:border-emerald-500",
       !isKnowledge && tileBadge === "به زودی" && "hover:border-orange-500",
       isDisabled && "cursor-not-allowed hover:border-gray-200",
     );

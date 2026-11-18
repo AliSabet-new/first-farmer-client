@@ -33,6 +33,13 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
     [post?.tags],
   );
 
+  const similarTagSlug = useMemo(() => {
+    if (!post?.tags.length) return null;
+    const contentTag =
+      post.tags.find((tag) => !isPodcastTag(tag)) ?? post.tags[0] ?? null;
+    return contentTag?.slug?.trim() || null;
+  }, [post?.tags]);
+
   useEffect(() => {
     if (!shareOpen) return;
     const onKey = (event: KeyboardEvent) => {
@@ -206,7 +213,10 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
                 <span aria-hidden className="block h-5 w-1 rounded-full bg-newreezGreen" />
                 <h3 className="text-sm font-semibold text-gray-900">مقالات مشابه</h3>
               </div>
-              <Link href="/blog" className="text-sm text-newreezGreen">
+              <Link
+                href={similarTagSlug ? blogTagPath(similarTagSlug) : "/blog"}
+                className="text-sm text-newreezGreen"
+              >
                 مشاهده همه
               </Link>
             </div>
