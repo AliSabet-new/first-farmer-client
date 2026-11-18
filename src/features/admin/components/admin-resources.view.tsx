@@ -671,9 +671,9 @@ export const AdminPlatformSettingsPage = () => {
   const queryClient = useQueryClient();
   const [listingExpiryDraft, setListingExpiryDraft] = useState({
     classifiedVisibilityDays: "30",
-    classifiedPurgeDays: "30",
+    classifiedExpireDays: "30",
     ownerProductVisibilityDays: "30",
-    ownerProductPurgeDays: "30",
+    ownerProductExpireDays: "30",
   });
   const [newBannerTitle, setNewBannerTitle] = useState("");
   const [newBannerLink, setNewBannerLink] = useState("");
@@ -802,9 +802,19 @@ export const AdminPlatformSettingsPage = () => {
   const syncListingExpiryDraft = () => {
     setListingExpiryDraft({
       classifiedVisibilityDays: String(listingExpiryValue.classifiedVisibilityDays ?? 30),
-      classifiedPurgeDays: String(listingExpiryValue.classifiedPurgeDays ?? 30),
+      classifiedExpireDays: String(
+        listingExpiryValue.classifiedExpireDays ??
+          listingExpiryValue.classifiedPurgeDays ??
+          listingExpiryValue.classifiedVisibilityDays ??
+          30,
+      ),
       ownerProductVisibilityDays: String(listingExpiryValue.ownerProductVisibilityDays ?? 30),
-      ownerProductPurgeDays: String(listingExpiryValue.ownerProductPurgeDays ?? 30),
+      ownerProductExpireDays: String(
+        listingExpiryValue.ownerProductExpireDays ??
+          listingExpiryValue.ownerProductPurgeDays ??
+          listingExpiryValue.ownerProductVisibilityDays ??
+          30,
+      ),
     });
   };
 
@@ -851,9 +861,9 @@ export const AdminPlatformSettingsPage = () => {
         <div className="rounded-lg border p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="font-medium">انقضای آگهی و محصول</h3>
+              <h3 className="font-medium">نمایش و انقضای آگهی و محصول</h3>
               <p className="text-sm text-muted-foreground">
-                فقط از داشبورد ادمین. بعد از این تعداد روز، آگهی و محصول منقضی می‌شوند و نشان قرمز «منقضی» روی آن‌ها می‌آید. فروشنده این زمان را تنظیم نمی‌کند.
+                «نمایش» و «انقضا» جدا هستند. هر دو بر حسب روز بعد از انتشار. فروشنده این‌ها را تنظیم نمی‌کند.
               </p>
             </div>
             <Button type="button" variant="outline" onClick={syncListingExpiryDraft}>
@@ -864,18 +874,22 @@ export const AdminPlatformSettingsPage = () => {
             <div className="space-y-1">
               <Label>نمایش آگهی (روز)</Label>
               <Input value={listingExpiryDraft.classifiedVisibilityDays} onChange={(e) => setListingExpiryDraft((p) => ({ ...p, classifiedVisibilityDays: e.target.value }))} />
+              <p className="text-[11px] text-muted-foreground">مدت ماندن در لیست عمومی</p>
             </div>
             <div className="space-y-1">
-              <Label>پاکسازی آگهی (روز)</Label>
-              <Input value={listingExpiryDraft.classifiedPurgeDays} onChange={(e) => setListingExpiryDraft((p) => ({ ...p, classifiedPurgeDays: e.target.value }))} />
+              <Label>انقضای آگهی (روز)</Label>
+              <Input value={listingExpiryDraft.classifiedExpireDays} onChange={(e) => setListingExpiryDraft((p) => ({ ...p, classifiedExpireDays: e.target.value }))} />
+              <p className="text-[11px] text-muted-foreground">از این روز نشان قرمز «منقضی» می‌آید</p>
             </div>
             <div className="space-y-1">
               <Label>نمایش محصول (روز)</Label>
               <Input value={listingExpiryDraft.ownerProductVisibilityDays} onChange={(e) => setListingExpiryDraft((p) => ({ ...p, ownerProductVisibilityDays: e.target.value }))} />
+              <p className="text-[11px] text-muted-foreground">مدت ماندن در لیست عمومی</p>
             </div>
             <div className="space-y-1">
-              <Label>پاکسازی محصول (روز)</Label>
-              <Input value={listingExpiryDraft.ownerProductPurgeDays} onChange={(e) => setListingExpiryDraft((p) => ({ ...p, ownerProductPurgeDays: e.target.value }))} />
+              <Label>انقضای محصول (روز)</Label>
+              <Input value={listingExpiryDraft.ownerProductExpireDays} onChange={(e) => setListingExpiryDraft((p) => ({ ...p, ownerProductExpireDays: e.target.value }))} />
+              <p className="text-[11px] text-muted-foreground">از این روز نشان قرمز «منقضی» می‌آید</p>
             </div>
           </div>
           <Button
@@ -884,13 +898,13 @@ export const AdminPlatformSettingsPage = () => {
             onClick={() =>
               listingExpiryMutation.mutate({
                 classifiedVisibilityDays: Number(listingExpiryDraft.classifiedVisibilityDays) || 30,
-                classifiedPurgeDays: Number(listingExpiryDraft.classifiedPurgeDays) || 30,
+                classifiedExpireDays: Number(listingExpiryDraft.classifiedExpireDays) || 30,
                 ownerProductVisibilityDays: Number(listingExpiryDraft.ownerProductVisibilityDays) || 30,
-                ownerProductPurgeDays: Number(listingExpiryDraft.ownerProductPurgeDays) || 30,
+                ownerProductExpireDays: Number(listingExpiryDraft.ownerProductExpireDays) || 30,
               })
             }
           >
-            ذخیره تنظیمات انقضا
+            ذخیره تنظیمات نمایش و انقضا
           </Button>
         </div>
       </div>
