@@ -242,6 +242,21 @@ export const AdminListingForm = ({
   );
   const [publishedAt, setPublishedAt] = useState(toIsoStringOrEmpty(record?.publishedAt));
   const [expiresAt, setExpiresAt] = useState(toIsoStringOrEmpty(record?.expiresAt));
+  const expireNow = () => setExpiresAt(new Date().toISOString());
+  const extendExpiresByDays = (days: number) => {
+    const msDay = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const candidates = [
+      expiresAt ? new Date(expiresAt).getTime() : NaN,
+      record?.visibilityExpiresAt
+        ? new Date(String(record.visibilityExpiresAt)).getTime()
+        : NaN,
+      publishedAt ? new Date(publishedAt).getTime() : NaN,
+    ].filter((value) => Number.isFinite(value));
+    const currentEnd = candidates.length > 0 ? Math.max(...candidates) : now;
+    const base = Math.max(now, currentEnd);
+    setExpiresAt(new Date(base + days * msDay).toISOString());
+  };
   const [attributes, setAttributes] = useState<Record<string, unknown>>(
     record?.attributes && typeof record.attributes === "object"
       ? (record.attributes as Record<string, unknown>)
@@ -862,7 +877,7 @@ export const AdminListingForm = ({
             </p>
             <div className={`space-y-1 ${formLocked ? "pointer-events-none opacity-50" : ""}`}>
               <PersianDateTimePicker
-                label="زمان انتشار در سایت"
+                label="زمان نمایش"
                 value={publishedAt || null}
                 onChange={setPublishedAt}
                 onClear={() => setPublishedAt("")}
@@ -870,7 +885,7 @@ export const AdminListingForm = ({
                 minuteStep={1}
               />
               <p className="text-xs text-muted-foreground">
-                خالی = انتشار فوری. با زمان آینده، آگهی/محصول تا آن لحظه در سایت دیده نمی‌شود.
+                شروع نمایش در سایت. خالی = فوری. با زمان آینده تا آن لحظه دیده نمی‌شود.
               </p>
             </div>
             <AdminTextField
@@ -1229,10 +1244,10 @@ export const AdminListingForm = ({
               </div>
             )}
           </div>
-          <div className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-3">
-            <p className="text-sm font-semibold text-amber-950">مهلت نمایش، جدا از زمان انتشار</p>
+          <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3">
+            <p className="text-sm font-semibold text-amber-950">پایان نمایش (مهلت)</p>
             <PersianDateTimePicker
-              label={kind === "classified" ? "زمان انقضای این آگهی" : "زمان انقضای این محصول"}
+              label="پایان نمایش"
               value={expiresAt || null}
               onChange={setExpiresAt}
               onClear={() => setExpiresAt("")}
@@ -1240,8 +1255,28 @@ export const AdminListingForm = ({
               minuteStep={1}
             />
             <p className="text-xs text-amber-900/80">
-              اختیاری است و فقط ادمین آن را می‌بیند. خالی یعنی مهلت پیش‌فرض تنظیمات. اگر پر شود، بعد از آن زمان نشان قرمز «منقضی» می‌آید.
+              خالی = مهلت پیش‌فرض تنظیمات پلتفرم. پر کردن این فیلد نشان قرمز «منقضی» را کنترل می‌کند.
             </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={formLocked}
+                onClick={expireNow}
+              >
+                منقضی کن الان
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={formLocked}
+                onClick={() => extendExpiresByDays(30)}
+              >
+                تمدید ۳۰ روز
+              </Button>
+            </div>
           </div>
           </div>
         </>
@@ -1497,14 +1532,14 @@ export const AdminListingForm = ({
           ) : null}
           <div className="space-y-1">
             <PersianDateTimePicker
-              label="زمان انتشار در سایت"
+              label="زمان نمایش"
               value={publishedAt || null}
               onChange={setPublishedAt}
               onClear={() => setPublishedAt("")}
               minuteStep={1}
             />
             <p className="text-xs text-muted-foreground">
-              با زمان آینده، حتی پس از تأیید تا آن لحظه در سایت دیده نمی‌شود.
+              شروع نمایش در سایت. با زمان آینده حتی پس از تأیید تا آن لحظه دیده نمی‌شود.
             </p>
           </div>
           <AdminSelectField
@@ -1534,18 +1569,31 @@ export const AdminListingForm = ({
               {String(record.status) === "ACTIVE" ? " (وضعیت فعلی: فعال)" : " (وضعیت فعلی: غیرفعال)"}
             </p>
           ) : null}
-          <div className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-3">
-            <p className="text-sm font-semibold text-amber-950">مهلت نمایش، جدا از زمان انتشار</p>
+          <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3">
+            <p className="text-sm font-semibold text-amber-950">پایان نمایش (مهلت)</p>
             <PersianDateTimePicker
-              label={kind === "classified" ? "زمان انقضای این آگهی" : "زمان انقضای این محصول"}
+              label="پایان نمایش"
               value={expiresAt || null}
               onChange={setExpiresAt}
               onClear={() => setExpiresAt("")}
               minuteStep={1}
             />
             <p className="text-xs text-amber-900/80">
-              اختیاری است و فقط ادمین آن را می‌بیند. خالی یعنی مهلت پیش‌فرض تنظیمات. اگر پر شود، بعد از آن زمان نشان قرمز «منقضی» می‌آید.
+              خالی = مهلت پیش‌فرض تنظیمات پلتفرم. پر کردن این فیلد نشان قرمز «منقضی» را کنترل می‌کند.
             </p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={expireNow}>
+                منقضی کن الان
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => extendExpiresByDays(30)}
+              >
+                تمدید ۳۰ روز
+              </Button>
+            </div>
           </div>
         </>
       )}

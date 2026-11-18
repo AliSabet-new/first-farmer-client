@@ -35,5 +35,24 @@ export const buildListingDetailItems = (record: Record<string, unknown>) => [
   },
   { label: "شهر", value: record.cityName != null ? String(record.cityName) : null },
   { label: "استان", value: record.provinceName != null ? String(record.provinceName) : null },
-  { label: "تاریخ انتشار", value: toPersianDate(record.publishedAt as string) },
+  { label: "زمان نمایش", value: toPersianDate(record.publishedAt as string) },
+  {
+    label: "پایان نمایش (تنظیم ادمین)",
+    value: record.expiresAt ? toPersianDate(record.expiresAt as string) : "پیش‌فرض پلتفرم",
+  },
+  {
+    label: "پایان نمایش (موثر)",
+    value: toPersianDate(
+      (record.visibilityExpiresAt as string | null | undefined) ??
+        (record.expiresAt as string | null | undefined),
+    ),
+  },
+  {
+    label: "وضعیت مهلت",
+    value: !record.publishedAt
+      ? "بدون انتشار"
+      : record.isExpired
+        ? "منقضی"
+        : "فعال",
+  },
 ];

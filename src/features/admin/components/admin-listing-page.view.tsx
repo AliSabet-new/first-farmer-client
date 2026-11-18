@@ -83,6 +83,10 @@ export const AdminListingPage = ({
     "approval",
     parseAsString.withDefault("").withOptions({ clearOnDefault: true }),
   );
+  const [expiryFilter, setExpiryFilter] = useQueryState(
+    "expiry",
+    parseAsString.withDefault("all").withOptions({ clearOnDefault: true }),
+  );
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
@@ -95,20 +99,24 @@ export const AdminListingPage = ({
       return;
     }
     void setPageParam(1);
-  }, [debouncedSearch, approvalFilter, setPageParam]);
+  }, [debouncedSearch, approvalFilter, expiryFilter, setPageParam]);
 
   const setPageIndex = (nextIndex: number) => {
     void setPageParam(Math.max(1, nextIndex + 1));
   };
 
   const listQuery = useQuery({
-    queryKey: ["admin", resourcePath, pageIndex, debouncedSearch, approvalFilter],
+    queryKey: ["admin", resourcePath, pageIndex, debouncedSearch, approvalFilter, expiryFilter],
     queryFn: async () => {
       const response = await adminApi.list<Record<string, unknown>>(resourcePath, {
         page: pageIndex,
         limit: PAGE_SIZE,
         search: debouncedSearch || undefined,
         approvalStatus: approvalFilter || undefined,
+        expiry:
+          expiryFilter === "active" || expiryFilter === "expired"
+            ? expiryFilter
+            : undefined,
       });
       return response.data;
     },
@@ -316,13 +324,55 @@ export const AdminListingPage = ({
       {
         id: "publishedAtDate",
         accessorKey: "publishedAt",
-        header: "تاریخ انتشار",
+        header: "زمان نمایش",
         cell: ({ row }) => {
           const publishedAt = row.original.publishedAt as string | null | undefined;
           if (!publishedAt) {
             return <span className="text-muted-foreground">—</span>;
           }
           return toPersianDate(publishedAt);
+        },
+      },
+      {
+        id: "visibilityExpiresAt",
+        accessorKey: "visibilityExpiresAt",
+        header: "پایان نمایش",
+        cell: ({ row }) => {
+          const end =
+            (row.original.visibilityExpiresAt as string | null | undefined) ??
+            (row.original.expiresAt as string | null | undefined);
+          if (!end) {
+            return <span className="text-muted-foreground">—</span>;
+          }
+          return toPersianDate(end);
+        },
+      },
+      {
+        id: "expiryStatus",
+        header: "وضعیت مهلت",
+        cell: ({ row }) => {
+          const unpublished = isAdminListingUnpublished(
+            row.original.publishedAt as string | null | undefined,
+          );
+          if (unpublished) {
+            return (
+              <Badge variant="outline" className="border-slate-200 bg-slate-50 text-slate-600">
+                بدون انتشار
+              </Badge>
+            );
+          }
+          if (row.original.isExpired) {
+            return (
+              <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700">
+                منقضی
+              </Badge>
+            );
+          }
+          return (
+            <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">
+              فعال
+            </Badge>
+          );
         },
       },
       {
@@ -376,14 +426,28 @@ export const AdminListingPage = ({
         }
       />
 
-      <AdminSelectField
-        label="فیلتر وضعیت تأیید"
-        value={approvalFilter || null}
-        onChange={(v) => {
-          void setApprovalFilter(v ?? "");
-        }}
-        options={[{ value: "", label: "همه" }, ...APPROVAL_OPTIONS]}
-      />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <AdminSelectField
+          label="فیلتر وضعیت تأیید"
+          value={approvalFilter || null}
+          onChange={(v) => {
+            void setApprovalFilter(v ?? "");
+          }}
+          options={[{ value: "", label: "همه" }, ...APPROVAL_OPTIONS]}
+        />
+        <AdminSelectField
+          label="فیلتر مهلت نمایش"
+          value={expiryFilter || "all"}
+          onChange={(v) => {
+            void setExpiryFilter(v || "all");
+          }}
+          options={[
+            { value: "all", label: "همه" },
+            { value: "active", label: "فعال" },
+            { value: "expired", label: "منقضی" },
+          ]}
+        />
+      </div>
 
       <DataTable
         data={rows}
@@ -412,10 +476,15 @@ export const AdminListingPage = ({
           onRowClick: (row) => {
             if (typeof row.id === "number") openEditPage(row.id);
           },
-          getRowClassName: (row) =>
-            isAdminListingUnpublished(row.publishedAt as string | null | undefined)
-              ? "bg-red-50/90 hover:bg-red-100/90"
-              : undefined,
+          getRowClassName: (row) => {
+            if (isAdminListingUnpublished(row.publishedAt as string | null | undefined)) {
+              return "bg-red-50/90 hover:bg-red-100/90";
+            }
+            if (row.isExpired) {
+              return "bg-amber-50/80 hover:bg-amber-100/80";
+            }
+            return undefined;
+          },
           emptyState: { icon: EmptyIcon, title: "موردی یافت نشد", description: "فیلترها را تغییر دهید." },
         }}
       />
