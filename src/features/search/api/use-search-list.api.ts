@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { parseAsString, parseAsStringEnum, useQueryState } from "nuqs";
+import { parseAsBoolean, parseAsString, parseAsStringEnum, useQueryState } from "nuqs";
 
 import { getSearchList } from "@/features/search/api/search-list";
 import {
+  SEARCH_FORCE_ORIGINAL_PARAM,
   SEARCH_QUERY_PARAM,
   SEARCH_SCOPE_PARAM,
   SEARCH_SCOPE_VALUES,
@@ -19,6 +20,10 @@ export const useSearchList = () => {
   const [scope] = useQueryState(
     SEARCH_SCOPE_PARAM,
     parseAsStringEnum([...SEARCH_SCOPE_VALUES]),
+  );
+  const [forceOriginal] = useQueryState(
+    SEARCH_FORCE_ORIGINAL_PARAM,
+    parseAsBoolean.withDefault(false),
   );
   const [debouncedQuery, setDebouncedQuery] = useState(query);
   const activeScope = scope ?? "all";
@@ -37,8 +42,11 @@ export const useSearchList = () => {
   }, [query]);
 
   return useQuery({
-    queryKey: ["search-list", debouncedQuery, activeScope],
-    queryFn: () => getSearchList(debouncedQuery, activeScope),
+    queryKey: ["search-list", debouncedQuery, activeScope, forceOriginal],
+    queryFn: () =>
+      getSearchList(debouncedQuery, activeScope, {
+        forceOriginal: Boolean(forceOriginal),
+      }),
     enabled: debouncedQuery.trim().length > 0,
     staleTime: 30_000,
   });

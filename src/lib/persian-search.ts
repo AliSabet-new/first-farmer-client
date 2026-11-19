@@ -31,12 +31,15 @@ const HARAKAT_AND_MARKS_RE =
 
 const ZWNJ_RE = /\u200c+/g;
 
+const SEARCH_PUNCTUATION_RE =
+  /[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~«»؟،؛…٫٬]/g;
+
 const toLatinDigits = (value: string): string =>
   value
     .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - "۰".charCodeAt(0)))
     .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - "٠".charCodeAt(0)));
 
-/** Fold text so آ/ا، ی/ي، ک/ك، etc. compare equal. */
+/** Fold text so آ/ا، ی/ي، ک/ك، etc. compare equal (SQL parity). */
 export function foldPersianForSearch(input: string): string {
   let value = String(input ?? "").normalize("NFC");
   value = value.replace(HARAKAT_AND_MARKS_RE, "");
@@ -49,9 +52,20 @@ export function foldPersianForSearch(input: string): string {
   return value.trim().replace(/\s+/g, " ");
 }
 
+/** Resolve-layer normalize: fold + strip punctuation (local filters). */
+export function normalizePersianSearchQuery(input: string): string {
+  const folded = foldPersianForSearch(input);
+  return folded.replace(SEARCH_PUNCTUATION_RE, " ").trim().replace(/\s+/g, " ");
+}
+
+/** Space-insensitive key for compound variants. */
+export function compactPersianSearchKey(input: string): string {
+  return normalizePersianSearchQuery(input).replace(/\s+/g, "");
+}
+
 /** True when haystack contains needle after Persian search folding. */
 export function persianIncludes(haystack: string, needle: string): boolean {
-  const foldedNeedle = foldPersianForSearch(needle);
+  const foldedNeedle = normalizePersianSearchQuery(needle);
   if (!foldedNeedle) return true;
-  return foldPersianForSearch(haystack).includes(foldedNeedle);
+  return normalizePersianSearchQuery(haystack).includes(foldedNeedle);
 }

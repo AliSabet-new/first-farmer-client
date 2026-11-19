@@ -11,19 +11,21 @@ import {
   X,
 } from "lucide-react";
 import { FaArrowTrendUp } from "react-icons/fa6";
-import { parseAsString, parseAsStringEnum, useQueryState } from "nuqs";
+import { parseAsBoolean, parseAsString, parseAsStringEnum, useQueryState } from "nuqs";
 
 import { SearchResultItem } from "@/components/app-header/components/search-result-item";
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSearchList } from "@/features/search/api/use-search-list.api";
 import { useSearchSuggestions } from "@/features/search/api/use-search-suggestions.api";
+import { SearchCorrectionStrip } from "@/features/search/components/search-correction-strip.view";
 import { useRecentSearches } from "@/features/search/hooks/use-recent-searches";
 import {
   consumeSearchPageSkipAutofocus,
   useSearchPageSession,
 } from "@/features/search/hooks/use-search-page-session";
 import {
+  SEARCH_FORCE_ORIGINAL_PARAM,
   SEARCH_QUERY_PARAM,
   SEARCH_SCOPE_PARAM,
   SEARCH_SCOPE_VALUES,
@@ -55,6 +57,10 @@ export const SearchPageView = () => {
   const [scope, setScope] = useQueryState(
     SEARCH_SCOPE_PARAM,
     parseAsStringEnum([...SEARCH_SCOPE_VALUES]),
+  );
+  const [, setForceOriginal] = useQueryState(
+    SEARCH_FORCE_ORIGINAL_PARAM,
+    parseAsBoolean.withDefault(false),
   );
 
   const [inputValue, setInputValue] = useState(query || "");
@@ -148,11 +154,18 @@ export const SearchPageView = () => {
     }
   };
 
-  const runSearch = (nextScope: SearchFilter, term?: string) => {
+  const runSearch = (
+    nextScope: SearchFilter,
+    term?: string,
+    options?: { forceOriginal?: boolean },
+  ) => {
     const q = (term ?? trimmed).trim();
     if (!q) return;
     if (term !== undefined) setInputValue(term);
     addRecent(q);
+    void setForceOriginal(options?.forceOriginal ? true : null, {
+      history: "replace",
+    });
     void setQuery(q, { history: "replace" });
     void setScope(nextScope, { history: "push" });
     inputRef.current?.blur();
@@ -331,6 +344,16 @@ export const SearchPageView = () => {
                 پیشنهادها
               </button>
             </div>
+
+            <SearchCorrectionStrip
+              correction={data?.data.correction}
+              onSearchSuggestion={(term) => runSearch(scope ?? "all", term)}
+              onSearchOriginal={() =>
+                runSearch(scope ?? "all", query?.trim() || trimmed, {
+                  forceOriginal: true,
+                })
+              }
+            />
 
             <div className="flex gap-2">
               {(

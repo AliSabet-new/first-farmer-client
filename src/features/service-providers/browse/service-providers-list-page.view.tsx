@@ -41,6 +41,7 @@ import type { ServiceProviderPublic } from "@/features/service-providers/types";
 import { profileInitials, resolveStorageUrl } from "@/features/profile/profile.utils";
 import { FeedSearchSuggestPanel } from "@/features/marketplace/components/feed-search-suggest-panel.view";
 import { useFeedRecentSearches } from "@/features/marketplace/hooks/use-feed-recent-searches";
+import { SearchCorrectionStrip } from "@/features/search/components/search-correction-strip.view";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
@@ -108,6 +109,7 @@ export const ServiceProvidersListPageView = ({
   const isAuthenticated = useIsAuthenticated();
   const [search, setSearch] = useState("");
   const [committedSearch, setCommittedSearch] = useState("");
+  const [forceOriginalSearch, setForceOriginalSearch] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [greenhouseTab, setGreenhouseTab] = useState<GreenhouseTab>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -147,6 +149,7 @@ export const ServiceProvidersListPageView = ({
       hasCapacity: category === "GREENHOUSE" && hasCapacity ? true : undefined,
       verified: isLab && labFilter === "verified" ? true : undefined,
       labTest: isLab && labFilter && labFilter !== "verified" ? labFilter : undefined,
+      forceOriginal: isGreenhouse && forceOriginalSearch ? true : undefined,
     },
     true,
   );
@@ -164,18 +167,22 @@ export const ServiceProvidersListPageView = ({
   const { recent, addRecent, removeRecent, clearRecent } = useFeedRecentSearches(
     `service-${category}`,
   );
-  const suggestEnabled =
-    isGreenhouse && searchFocused && debouncedSuggest.trim().length >= 2;
+  const suggestQ =
+    (searchFocused ? debouncedSuggest : committedSearch).trim() ||
+    debouncedSuggest.trim();
+  const suggestEnabled = isGreenhouse && suggestQ.length >= 2;
   const suggestQuery = useServiceProviderSuggest(
-    debouncedSuggest,
+    suggestQ,
     suggestEnabled,
     "GREENHOUSE",
+    { forceOriginal: forceOriginalSearch },
   );
 
-  const commitSearch = (term: string) => {
+  const commitSearch = (term: string, options?: { forceOriginal?: boolean }) => {
     const next = term.trim();
     setSearch(next);
     setCommittedSearch(next);
+    setForceOriginalSearch(Boolean(options?.forceOriginal));
     setSearchFocused(false);
     if (next) addRecent(next);
   };
@@ -343,6 +350,21 @@ export const ServiceProvidersListPageView = ({
               />
             ) : null}
           </div>
+          {isGreenhouse && suggestQuery.data?.correction ? (
+            <div className="pt-2">
+              <SearchCorrectionStrip
+                correction={suggestQuery.data.correction}
+                onSearchSuggestion={(term) => {
+                  commitSearch(term);
+                }}
+                onSearchOriginal={() => {
+                  commitSearch(search || committedSearch, {
+                    forceOriginal: true,
+                  });
+                }}
+              />
+            </div>
+          ) : null}
         </div>
 
         {isGreenhouse ? (

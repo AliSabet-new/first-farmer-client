@@ -29,11 +29,14 @@ export interface SearchProperty {
   published_at?: string | null;
 }
 
+import type { SearchCorrectionMeta } from "@/features/search/api/search-correction.types";
+
 export interface SearchListResponse {
   status?: string;
   data: {
     ads: SearchAd[];
     properties: SearchProperty[];
+    correction?: SearchCorrectionMeta;
   };
 }
 

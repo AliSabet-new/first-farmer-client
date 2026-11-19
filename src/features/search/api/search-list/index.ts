@@ -6,6 +6,7 @@ import type { SearchFilter, SearchListResponse } from "@/features/search/api/sea
 export const getSearchList = async (
   query: string,
   scope: SearchFilter = "all",
+  options?: { forceOriginal?: boolean },
 ): Promise<SearchListResponse> => {
   if (!API_URL) {
     return {
@@ -16,6 +17,10 @@ export const getSearchList = async (
 
   // Cookies are httpOnly — send credentials via api client (includes refresh-on-401).
   return api.get<SearchListResponse>(`/search`, {
-    params: { q: query, scope },
+    params: {
+      q: query,
+      scope,
+      ...(options?.forceOriginal ? { forceOriginal: "1" } : {}),
+    },
   });
 };

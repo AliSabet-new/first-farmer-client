@@ -121,6 +121,7 @@ export const useServiceProvidersDirectory = (
     supplyMode?: "STOCK" | "SEED_TO_SEEDLING";
     verified?: boolean;
     labTest?: "SOIL" | "WATER" | "NUTRIENT";
+    forceOriginal?: boolean;
   },
   enabled = true,
 ) =>
@@ -144,6 +145,7 @@ export const useServiceProvidersDirectory = (
           supplyMode: params?.supplyMode,
           verified: params?.verified || undefined,
           labTest: params?.labTest,
+          ...(params?.forceOriginal ? { forceOriginal: "1" } : {}),
         },
       });
       const payload = response.data;
