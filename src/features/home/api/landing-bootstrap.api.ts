@@ -1,6 +1,6 @@
 import type { LandingBannerApiItem } from "@/features/home/components/landing-banner/api/landing-banner.types";
 import type { LandingBannerItem } from "@/features/home/components/landing-banner/api/landing-banner.types";
-import { normalizeLandingBanners } from "@/features/home/components/landing-banner/api/use-landing-banners.api";
+import { normalizeLandingBanners } from "@/features/home/components/landing-banner/api/normalize-landing-banners";
 import type { LandingNewestSupplier } from "@/features/home/components/landing-newest-suppliers/api/use-landing-newest-suppliers.api";
 import type { LandingStoryListItem } from "@/features/home/components/landing-stories/api/use-landing-video-stories.api";
 import { landingGet } from "@/features/home/landing-query";

@@ -1,0 +1,1 @@
+export { LandingOwnerProductsSlot } from "@/features/home/components/landing-owner-products-slot/landing-owner-products-slot.view";

@@ -22,6 +22,15 @@ export const isConstrainedConnection = () => {
   return type === "slow-2g" || type === "2g";
 };
 
+/**
+ * Single lite-mode flag for landing (client). Same signals as constrained:
+ * Save-Data / 2G / slow-2g. Server HTML can also pass Save-Data via headers.
+ */
+export const getLandingLiteMode = (opts?: { saveDataHeader?: boolean }) => {
+  if (opts?.saveDataHeader) return true;
+  return isConstrainedConnection();
+};
+
 export const shouldPrefetchRoutes = () => !isConstrainedConnection();
 
 export const shouldDeferLandingSecondaryWork = () =>

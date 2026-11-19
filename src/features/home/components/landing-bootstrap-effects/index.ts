@@ -1,0 +1,1 @@
+export { LandingBootstrapEffects } from "@/features/home/components/landing-bootstrap-effects/landing-bootstrap-effects.view";

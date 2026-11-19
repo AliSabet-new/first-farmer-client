@@ -1,7 +1,7 @@
 # Landing slow-network speed
 
 Branch: `green-house`  
-Scope: home (`/`) load and soft-navigation UX only. **No landing redesign** — layout, copy, colors, and section order stay the same.
+Scope: home (`/`) load and soft-navigation UX only. **No landing redesign** — layout, copy, colors, and section order stay the same. **UI must not change**; only load timing / JS weight / deferral.
 
 This document summarizes what was implemented so the home chrome stays usable on Slow-3G / Save-Data, without waiting for bootstrap or fighting bandwidth after hydrate.
 
@@ -9,61 +9,73 @@ This document summarizes what was implemented so the home chrome stays usable on
 
 ## Goals
 
-1. Stream **header + tab bar** before `/landing/bootstrap` finishes.
-2. Stop post-hydrate refetch / JS fights (stories clips, popup, Swiper, duplicate section fetches).
-3. Make soft navigations **interruptible** with immediate pending feedback.
-4. Keep the landing looking identical; optimize timing only.
+1. Stream **header + tab bar + services** before bootstrap / banners finish.
+2. Keep **LCP banner** on a parallel path (`/landing/banners`), not gated on suppliers.
+3. Shrink the home client graph: below-fold is a separate dynamic chunk; no single fat `LandingPageContent` client island.
+4. Lite mode (Save-Data / 2G): skip popup, defer stories clips & below-fold IO, gate realtime on `/`.
+5. Soft navigations stay interruptible with immediate pending feedback.
 
 ---
 
-## What changed
+## What changed (pass 1 + pass 2)
 
 ### Shell streaming
 
-- [`src/app/page.tsx`](../src/app/page.tsx): `AppHeaderWithSuspense` + `MobileTabBarWithSuspense` render **outside** Suspense.
-- Bootstrap content waits inside `<Suspense fallback={<LandingHomeSkeleton />}>`.
+- [`src/app/page.tsx`](../src/app/page.tsx): header + tabs outside landing; landing is an **RSC shell** with nested Suspense.
+- Services render **outside** Suspense (static shortcut grid — no bootstrap wait).
+- Stories Suspense → bootstrap covers; Banner Suspense → `/landing/banners` + preload link; Mid Suspense → suppliers + knowledge + below-fold.
 - [`src/app/loading.tsx`](../src/app/loading.tsx): home-shaped skeleton for soft nav to `/`.
+
+### RSC islands (pass 2)
+
+- [`landing-page-content.view.tsx`](../src/features/home/components/landing-page-content/landing-page-content.view.tsx) is a **Server Component** composing tiny client islands.
+- Below-fold carousels live in [`landing-below-fold-rail`](../src/features/home/components/landing-below-fold-rail/) and load via `dynamic(..., { ssr: false })`.
+- Owner-products stays between services and newest-suppliers (order unchanged).
 
 ### React Query — no immediate refetch storm
 
 - [`landing-query.ts`](../src/features/home/landing-query.ts): `withLandingCache(initialData)` sets `initialDataUpdatedAt` + `staleTime` ≥ 60s.
-- Newest-suppliers hook seeds the same way when SSR data exists.
-- Below-fold aggregate still feeds section hooks as `initialData` so individual endpoints do not double-fetch after `/landing/below-fold`.
+- Below-fold aggregate still feeds section hooks as `initialData`.
 
 ### Deferred secondary work
 
-- **Stories:** ring uses bootstrap **covers**; full `/landing/stories` clips load on idle, or on open (Save-Data / 2G = open only).
-- **Popup:** `/landing/popups` after idle / short delay; longer delay on constrained nets.
-- **Counts ticker:** skips framer-motion when `prefers-reduced-motion` or Save-Data / 2G.
-- **Below-fold IO:** `rootMargin` tightened to `120px`.
+- **Stories:** covers from bootstrap; full clips on idle, or on open only (Save-Data / 2G).
+- **Popup:** skipped entirely in lite mode; otherwise idle / delayed fetch.
+- **Below-fold IO:** `rootMargin` 120px normally, `0px` in lite; `content-visibility: auto` while waiting.
+- **Realtime on `/`:** [`DeferredRealtimeShell`](../src/providers/deferred-realtime-shell.view.tsx) delays socket connect, push prompt, and profile warmup until idle / interaction (longer on constrained nets).
 
-### Banner / main thread
+### Banner / LCP
 
-- Static first-slide LCP (`BannerFirstSlide` + priority `next/image`).
-- Swiper loads via `dynamic(..., { ssr: false })` and replaces the static slide after mount.
+- Parallel `loadLandingBannersForLcp()` + `<link rel="preload" fetchPriority="high">`.
+- Static first-slide LCP (`BannerFirstSlide`); Swiper upgrades after mount.
+- Removed competing head preload for nav logo (LCP is the banner).
 
 ### Soft navigation UX
 
-- Thin global pending bar: `NavigationPendingIndicator`.
-- Tab / create links: `useLinkStatus` pending affordance + network-aware `prefetch` (`useRoutePrefetch`).
-- `NavigationStallRecovery`: ~4.5s on constrained nets, ~9s otherwise; short grace if a loading skeleton is already visible.
+- Pending bar, tab pending affordance, network-aware prefetch, stall recovery (unchanged from pass 1).
 
 ### Helpers
 
-- [`src/lib/network-connection.ts`](../src/lib/network-connection.ts) — Save-Data / 2G / stall ms / reduced motion.
-- [`src/hooks/use-route-prefetch.ts`](../src/hooks/use-route-prefetch.ts)
+- [`src/lib/network-connection.ts`](../src/lib/network-connection.ts) — `getLandingLiteMode()`, Save-Data / 2G, stall ms.
+- Lite deferrals are **client-detected** so home keeps `revalidate = 60` (no `headers()` → no forced dynamic).
+
+---
+
+## Soft JS budget (aspirational)
+
+- Aim for ~150–200KB compressed JS attributable to `/` first load (exclude shared framework).
+- Measure: production build → Slow-3G → Network panel filtered to JS for document + hydrated chunks.
 
 ---
 
 ## What SSR actually covers
 
-Bootstrap (`/landing/bootstrap`) seeds only:
+Bootstrap (`/landing/bootstrap`) seeds:
 
-- Banners
 - Story **covers** (not full clips)
 - Newest suppliers
 
-Below-fold sections share one `/landing/below-fold` aggregate after they approach the viewport. Earlier docs that claimed broader SSR coverage were wrong relative to the code; this pass aligns docs with reality.
+Banners prefer `/landing/banners` for LCP. Below-fold still uses `/landing/below-fold` after viewport approach.
 
 ---
 
@@ -72,17 +84,19 @@ Below-fold sections share one `/landing/below-fold` aggregate after they approac
 - Section order, titles, cards, spacing, or visual design
 - Full PWA rewrite / Cache Components migration
 - Expanding IranSans; Snapp/Kalameh stay `preload: false`
+- No “load more” button (lite uses tighter IO only)
 
 ---
 
 ## Slow-3G smoke checklist
 
-- [ ] Header + tabs visible and **clickable** while banner/suppliers still streaming
-- [ ] Navigate away from home mid-load (interruptible; pending bar or tab highlight)
-- [ ] Network panel: no duplicate banner / below-fold storm right after hydrate
-- [ ] Stories ring works from covers; full clips load on open
-- [ ] LCP remains the first banner image (static slide before Swiper)
-- [ ] Save-Data / emulated 2G: tab/create prefetch off; popup/stories secondary work delayed
+- [ ] Header + tabs + **services tiles** visible while banner/suppliers still streaming
+- [ ] First banner image is LCP (preload + static slide before Swiper)
+- [ ] Navigate away from home mid-load (interruptible)
+- [ ] No duplicate banner / below-fold storm right after hydrate
+- [ ] Stories ring works from covers; full clips on open (especially Save-Data)
+- [ ] Save-Data / 2G: popup never fetches; below-fold waits for true viewport; socket/push delayed on `/`
+- [ ] Soft nav to `/` still shows home-shaped skeleton
 
 ---
 
@@ -90,19 +104,16 @@ Below-fold sections share one `/landing/below-fold` aggregate after they approac
 
 Client:
 
-- `src/app/page.tsx`, `src/app/loading.tsx`
-- `src/features/home/components/landing-home-skeleton/`
+- `src/app/page.tsx`, `src/app/loading.tsx`, `src/app/layout.tsx`
+- `src/features/home/components/landing-page-content/`
+- `src/features/home/components/landing-below-fold-rail/`
+- `src/features/home/components/landing-owner-products-slot/`
+- `src/features/home/components/landing-bootstrap-effects/`
+- `src/features/home/landing-initial-data.server.ts`
 - `src/features/home/landing-query.ts`
 - `src/features/home/components/landing-banner/`
-- `src/features/home/components/landing-stories/`
-- `src/features/home/components/landing-popup/`
 - `src/features/home/components/landing-lazy-section/`
 - `src/lib/network-connection.ts`
-- `src/hooks/use-route-prefetch.ts`
-- `src/providers/navigation-pending-indicator.tsx`
-- `src/providers/navigation-stall-recovery.tsx`
-- `src/providers/navigation-history-root.tsx`
-- `src/components/mobile-tab-bar/components/tab-item/`
-- `src/components/mobile-tab-bar/components/nav-create-button/`
-- `src/styles/app-interaction.css`
+- `src/providers/deferred-realtime-shell.view.tsx`
+- `src/providers/socket-provider/`
 - `docs/landing-page-changes.md`

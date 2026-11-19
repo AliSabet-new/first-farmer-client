@@ -1,174 +1,92 @@
-"use client";
+import { Suspense } from "react";
 
-import { useEffect } from "react";
-import dynamic from "next/dynamic";
-
-import { LandingTop } from "@/features/home/components/landing-top";
-import { LandingServices } from "@/features/home/components/landing-services";
-import { LandingNewestSuppliers } from "@/features/home/components/landing-newest-suppliers";
-import { LandingKnowledge } from "@/features/home/components/landing-knowledge";
-import { LandingLazySection } from "@/features/home/components/landing-lazy-section";
-import { LandingAbout } from "@/features/home/components/landing-about";
-import { LandingTrustSeals } from "@/features/home/components/landing-trust-seals";
-import { LandingPopup } from "@/features/home/components/landing-popup";
-import { captureReferralFromSearch } from "@/features/referral/api/use-referral.api";
 import { LandingBanner } from "@/features/home/components/landing-banner";
+import { LandingBootstrapEffects } from "@/features/home/components/landing-bootstrap-effects";
+import { LandingBelowFoldRailLazy } from "@/features/home/components/landing-below-fold-rail/landing-below-fold-rail-lazy.view";
+import { LandingKnowledge } from "@/features/home/components/landing-knowledge";
+import { LandingNewestSuppliers } from "@/features/home/components/landing-newest-suppliers";
+import { LandingOwnerProductsSlot } from "@/features/home/components/landing-owner-products-slot";
+import { LandingPopup } from "@/features/home/components/landing-popup";
+import { LandingServices } from "@/features/home/components/landing-services";
 import {
+  LandingBannerShimmer,
   LandingCarouselShimmer,
-  LandingHotSearchesShimmer,
-  LandingMarketPricesShimmer,
-  LandingNewsShimmer,
+  LandingNewestSuppliersShimmer,
+  LandingStoriesShimmer,
 } from "@/features/home/components/landing-shimmers";
-import { captureAppShellHint } from "@/lib/app-shell";
-import { useLandingBelowFold } from "@/features/home/api/landing-below-fold.api";
+import { LandingTop } from "@/features/home/components/landing-top";
+import {
+  loadLandingBannersForLcp,
+  loadLandingInitialData,
+} from "@/features/home/landing-initial-data.server";
 
-import type { LandingBannerItem } from "@/features/home/components/landing-banner/api/landing-banner.types";
-import type { LandingNewestSupplier } from "@/features/home/components/landing-newest-suppliers/api/use-landing-newest-suppliers.api";
-import type { LandingStoryListItem } from "@/features/home/components/landing-stories/api/use-landing-video-stories.api";
-
-const LandingHotSearches = dynamic(
-  () =>
-    import("@/features/home/components/landing-hot-searches").then((mod) => ({
-      default: mod.LandingHotSearches,
-    })),
-  { loading: () => <LandingHotSearchesShimmer />, ssr: false },
-);
-
-const LandingOwnerProducts = dynamic(
-  () =>
-    import("@/features/home/components/landing-owner-products").then((mod) => ({
-      default: mod.LandingOwnerProducts,
-    })),
-  { loading: () => <LandingCarouselShimmer />, ssr: false },
-);
-
-const LandingMarketPrices = dynamic(
-  () =>
-    import("@/features/home/components/landing-market-prices").then((mod) => ({
-      default: mod.LandingMarketPrices,
-    })),
-  { loading: () => <LandingMarketPricesShimmer />, ssr: false },
-);
-
-const LandingAds = dynamic(
-  () =>
-    import("@/features/home/components/landing-ads").then((mod) => ({
-      default: mod.LandingAds,
-    })),
-  { loading: () => <LandingCarouselShimmer />, ssr: false },
-);
-
-const LandingNews = dynamic(
-  () =>
-    import("@/features/home/components/landing-news").then((mod) => ({
-      default: mod.LandingNews,
-    })),
-  { loading: () => <LandingNewsShimmer />, ssr: false },
-);
-
-const LandingEvents = dynamic(
-  () =>
-    import("@/features/home/components/landing-events").then((mod) => ({
-      default: mod.LandingEvents,
-    })),
-  {
-    loading: () => <LandingCarouselShimmer withPrice={false} />,
-    ssr: false,
-  },
-);
-
-type LandingPageContentProps = {
-  banners?: LandingBannerItem[];
-  stories?: LandingStoryListItem[];
-  newestSuppliers?: LandingNewestSupplier[];
+const LandingStoriesSlot = async () => {
+  const { stories } = await loadLandingInitialData();
+  return <LandingTop initialStories={stories} />;
 };
 
-const BelowFoldOwnerProducts = () => {
-  const { data, isPending } = useLandingBelowFold();
-  if (isPending || !data) return <LandingCarouselShimmer />;
-  return <LandingOwnerProducts initialData={data.ownerProducts} />;
-};
-
-const BelowFoldMarketPrices = () => {
-  const { data, isPending } = useLandingBelowFold();
-  if (isPending || !data) return <LandingMarketPricesShimmer />;
-  return <LandingMarketPrices initialData={data.marketPrices} />;
-};
-
-const BelowFoldAds = () => {
-  const { data, isPending } = useLandingBelowFold();
-  if (isPending || !data) return <LandingCarouselShimmer />;
-  return <LandingAds initialData={data.ads} />;
-};
-
-const BelowFoldNews = () => {
-  const { data, isPending } = useLandingBelowFold();
-  if (isPending || !data) return <LandingNewsShimmer />;
-  return <LandingNews initialData={data.news} />;
-};
-
-const BelowFoldEvents = () => {
-  const { data, isPending } = useLandingBelowFold();
-  if (isPending || !data) return <LandingCarouselShimmer withPrice={false} />;
-  return <LandingEvents initialData={data.events} />;
-};
-
-const BelowFoldHotSearches = () => {
-  const { data, isPending } = useLandingBelowFold();
-  if (isPending || !data) return <LandingHotSearchesShimmer />;
-  return <LandingHotSearches initialData={data.hotSearches} />;
-};
-
-export const LandingPageContent = ({
-  banners,
-  stories,
-  newestSuppliers,
-}: LandingPageContentProps) => {
-  useEffect(() => {
-    captureAppShellHint();
-    captureReferralFromSearch(window.location.search);
-  }, []);
+const LandingBannerSlot = async () => {
+  const banners = await loadLandingBannersForLcp();
+  const firstUrl = banners[0]?.imageUrl;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-1 pt-14 pb-16">
-      <LandingPopup />
-      <LandingTop initialStories={stories} />
+    <>
+      {firstUrl ? (
+        <link
+          rel="preload"
+          as="image"
+          href={firstUrl}
+          fetchPriority="high"
+          imageSizes="(max-width: 28rem) 100vw, 28rem"
+        />
+      ) : null}
       <LandingBanner initialData={banners} />
-      <LandingServices />
+    </>
+  );
+};
 
-      <LandingLazySection fallback={<LandingCarouselShimmer />}>
-        <BelowFoldOwnerProducts />
-      </LandingLazySection>
+const LandingMidAndBelow = async () => {
+  const { newestSuppliers } = await loadLandingInitialData();
 
+  return (
+    <>
+      <LandingOwnerProductsSlot />
       <LandingNewestSuppliers initialData={newestSuppliers} />
       <LandingKnowledge />
+      <LandingBelowFoldRailLazy />
+    </>
+  );
+};
 
-      {/* Below the fold — shared aggregate, progressive reveal */}
-      <LandingLazySection fallback={<LandingMarketPricesShimmer />}>
-        <BelowFoldMarketPrices />
-      </LandingLazySection>
+const LandingMidFallback = () => (
+  <>
+    <LandingCarouselShimmer />
+    <LandingNewestSuppliersShimmer />
+  </>
+);
 
-      <LandingLazySection fallback={<LandingCarouselShimmer />}>
-        <BelowFoldAds />
-      </LandingLazySection>
-
-      <LandingLazySection fallback={<LandingNewsShimmer />}>
-        <BelowFoldNews />
-      </LandingLazySection>
-
-      <LandingLazySection
-        fallback={<LandingCarouselShimmer withPrice={false} />}
-      >
-        <BelowFoldEvents />
-      </LandingLazySection>
-
-      <LandingLazySection fallback={<LandingHotSearchesShimmer />}>
-        <BelowFoldHotSearches />
-      </LandingLazySection>
-
-      {/* Desktop browser only — hidden in PWA / TWA / narrow viewports */}
-      <LandingAbout />
-      <LandingTrustSeals />
+/**
+ * RSC shell: services stream with the first HTML; banner uses a parallel
+ * `/landing/banners` Suspense; bootstrap only gates stories + suppliers.
+ * Below-fold is a separate dynamically imported client chunk.
+ * Lite-mode deferrals run on the client (Save-Data / 2G) so ISR `revalidate`
+ * stays intact — reading request headers here would force dynamic rendering.
+ */
+export const LandingPageContent = async () => {
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-1 pt-14 pb-16">
+      <LandingBootstrapEffects />
+      <LandingPopup />
+      <Suspense fallback={<LandingStoriesShimmer />}>
+        <LandingStoriesSlot />
+      </Suspense>
+      <Suspense fallback={<LandingBannerShimmer />}>
+        <LandingBannerSlot />
+      </Suspense>
+      <LandingServices />
+      <Suspense fallback={<LandingMidFallback />}>
+        <LandingMidAndBelow />
+      </Suspense>
     </main>
   );
 };

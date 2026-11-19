@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 type LandingLazySectionProps = {
   children: ReactNode;
   fallback: ReactNode;
   /** Start loading a bit before the section enters the viewport */
   rootMargin?: string;
+  /** Optional intrinsic size hint for content-visibility */
+  containIntrinsicHeight?: string;
 };
 
 /**
@@ -17,6 +19,7 @@ export const LandingLazySection = ({
   children,
   fallback,
   rootMargin = "120px 0px",
+  containIntrinsicHeight = "280px",
 }: LandingLazySectionProps) => {
   const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(false);
@@ -44,5 +47,16 @@ export const LandingLazySection = ({
     return () => observer.disconnect();
   }, [rootMargin, visible]);
 
-  return <div ref={ref}>{visible ? children : fallback}</div>;
+  const style: CSSProperties | undefined = visible
+    ? undefined
+    : {
+        contentVisibility: "auto",
+        containIntrinsicSize: `auto ${containIntrinsicHeight}`,
+      };
+
+  return (
+    <div ref={ref} style={style}>
+      {visible ? children : fallback}
+    </div>
+  );
 };

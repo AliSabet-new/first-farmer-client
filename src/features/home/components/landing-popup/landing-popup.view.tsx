@@ -5,7 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { navigateToProtectedRoute } from "@/lib/auth-navigation";
-import { shouldDeferLandingSecondaryWork } from "@/lib/network-connection";
+import {
+  getLandingLiteMode,
+  shouldDeferLandingSecondaryWork,
+} from "@/lib/network-connection";
 
 import { useLandingPopups, type LandingPopup as LandingPopupItem } from "@/features/home/components/landing-popup/api/use-landing-popups.api";
 import { compilePopupCss } from "@/features/home/components/landing-popup/compile-popup-css";
@@ -61,9 +64,12 @@ export const LandingPopup = ({
   initialData?: LandingPopupItem[];
 }) => {
   const isAuthenticated = useIsAuthenticated();
-  const [fetchReady, setFetchReady] = useState(Boolean(initialData?.length));
+  const lite = getLandingLiteMode();
+  const [fetchReady, setFetchReady] = useState(
+    !lite && Boolean(initialData?.length),
+  );
   const { data: items = [] } = useLandingPopups(initialData, {
-    enabled: fetchReady,
+    enabled: !lite && fetchReady,
   });
   const [popup, setPopup] = useState<LandingPopupItem | null>(null);
   const [open, setOpen] = useState(false);
@@ -71,7 +77,7 @@ export const LandingPopup = ({
   const recordedRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (fetchReady) return;
+    if (lite || fetchReady) return;
 
     let idleId: number | undefined;
     // After first paint — never compete with LCP banner on hydrate.
@@ -95,12 +101,13 @@ export const LandingPopup = ({
         window.cancelIdleCallback(idleId);
       }
     };
-  }, [fetchReady]);
+  }, [fetchReady, lite]);
 
   useEffect(() => {
+    if (lite) return;
     const next = pickPopup(items, isAuthenticated);
     setPopup((current) => (current?.id === next?.id ? current : next));
-  }, [items, isAuthenticated]);
+  }, [items, isAuthenticated, lite]);
 
   useEffect(() => {
     setOpen(false);
@@ -142,7 +149,7 @@ export const LandingPopup = ({
     return () => window.clearTimeout(timer);
   }, [open, popup]);
 
-  if (!popup) return null;
+  if (lite || !popup) return null;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

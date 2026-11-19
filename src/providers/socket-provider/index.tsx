@@ -13,7 +13,10 @@ interface SocketContextType {
 
 const SocketContext = createContext<SocketContextType | null>(null);
 
-export const SocketProvider = ({ children }: SocketProviderProps) => {
+export const SocketProvider = ({
+  children,
+  autoConnect = true,
+}: SocketProviderProps) => {
   const [token, setToken] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
 
@@ -32,14 +35,14 @@ export const SocketProvider = ({ children }: SocketProviderProps) => {
   const socketConfig = useMemo(
     () => ({
       connectionType: "broadcast" as const,
-      autoConnect: true,
+      autoConnect,
       withCredentials: true,
       handshake: {
         token: token || undefined,
         userId: userId || undefined,
       },
     }),
-    [token, userId],
+    [token, userId, autoConnect],
   );
 
   const socket = useSocket(socketConfig);

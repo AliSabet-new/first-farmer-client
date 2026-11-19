@@ -8,11 +8,8 @@ import { SessionProvider } from "@/providers/session-provider";
 import { AuthSessionKeepAlive } from "@/providers/auth-session-keep-alive";
 import { AuthSessionBootstrap } from "@/providers/auth-session-bootstrap";
 import { AuthNetworkRecovery } from "@/providers/auth-network-recovery";
-import { AuthProfileWarmup } from "@/providers/auth-profile-warmup";
-import { SocketProvider } from "@/providers/socket-provider";
+import { DeferredRealtimeShell } from "@/providers/deferred-realtime-shell.view";
 import { NavigationHistoryRoot } from "@/providers/navigation-history-root";
-import { ChatRealtimeProvider } from "@/features/chat/hooks/chat-realtime-provider";
-import { PushPermissionPrompt } from "@/features/push/push-permission-prompt.view";
 import { getServerHasSession } from "@/lib/auth-session.server";
 
 import { snapp, kalameh, iransans } from "@/lib/fonts";
@@ -31,15 +28,6 @@ export default async function RootLayout({
 
   return (
     <html lang="fa" dir="rtl">
-      <head>
-        <link
-          rel="preload"
-          as="image"
-          href="/icons/active-logo-nav.webp"
-          type="image/webp"
-          fetchPriority="high"
-        />
-      </head>
       <body
         dir="rtl"
         className={`antialiased ${snapp.className} ${kalameh.className} ${iransans.className} font-[iransans]`}
@@ -52,15 +40,11 @@ export default async function RootLayout({
                   <NetworkStatusBanner />
                   <AuthSessionBootstrap />
                   <AuthNetworkRecovery />
-                  <AuthProfileWarmup />
                   <AuthSessionKeepAlive />
-                  <SocketProvider>
-                    <ChatRealtimeProvider>
-                      {children}
-                      <PushPermissionPrompt />
-                      <Toaster dir="rtl" position="top-right" />
-                    </ChatRealtimeProvider>
-                  </SocketProvider>
+                  <DeferredRealtimeShell>
+                    {children}
+                    <Toaster dir="rtl" position="top-right" />
+                  </DeferredRealtimeShell>
                 </NavigationHistoryRoot>
               </QueryProvider>
             </NuqsAdapter>
