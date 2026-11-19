@@ -947,18 +947,18 @@ export const ServiceJobDetailPageView = ({
                   <div className="grid grid-cols-2 gap-2">
                     <Input
                       inputMode="numeric"
-                      placeholder="شناسه موجودی نشا"
+                      placeholder="شناسه عرضه نشای آماده"
                       value={quoteInventoryId}
                       onChange={(event) => setQuoteInventoryId(event.target.value)}
                     />
                     <Input
                       inputMode="numeric"
-                      placeholder="شناسه ظرفیت"
+                      placeholder="شناسه ظرفیت تولید / فضا"
                       value={quoteCapacityId}
                       onChange={(event) => setQuoteCapacityId(event.target.value)}
                     />
                     <p className="col-span-2 text-[11px] leading-5 text-muted-foreground">
-                      یکی را پر کنید تا با انتخاب پیشنهاد، همان مقدار رزرو شود.
+                      یکی را پر کنید تا با انتخاب پیشنهاد، همان مقدار از عرضه کسر شود.
                     </p>
                   </div>
                 ) : null}
@@ -1120,7 +1120,9 @@ export const ServiceJobDetailPageView = ({
                   هنوز پیشنهادی نیامده
                 </p>
                 <p className="mt-1 text-[12px] leading-5 text-slate-500">
-                  وقتی خدمات‌دهنده قیمت بفرستد، اینجا نمایش داده می‌شود.
+                  {request.category === "GREENHOUSE"
+                    ? "وقتی گلخانه پیشنهاد قیمت بفرستد، اینجا نمایش داده می‌شود."
+                    : "وقتی خدمات‌دهنده قیمت بفرستد، اینجا نمایش داده می‌شود."}
                 </p>
               </div>
             ) : (
@@ -1134,7 +1136,13 @@ export const ServiceJobDetailPageView = ({
                     rejectQuote.variables?.quoteId === quote.id;
                   return (
                     <li key={quote.id}>
-                      <QuoteOfferCard quote={quote} showProviderName />
+                      <QuoteOfferCard
+                        quote={quote}
+                        showProviderName
+                        providerNoun={
+                          request.category === "GREENHOUSE" ? "گلخانه" : "خدمات‌دهنده"
+                        }
+                      />
                       {canManageQuotes && quote.status === "PENDING" ? (
                         <div className="mt-2 flex gap-2">
                           <Button
@@ -1731,9 +1739,11 @@ const AlertBanner = ({ children }: { children: ReactNode }) => (
 const QuoteOfferCard = ({
   quote,
   showProviderName = false,
+  providerNoun = "خدمات‌دهنده",
 }: {
   quote: ServiceJobQuote;
   showProviderName?: boolean;
+  providerNoun?: string;
 }) => {
   const basis =
     quote.pricingBasis &&
@@ -1742,7 +1752,7 @@ const QuoteOfferCard = ({
   const providerName =
     quote.provider?.name ??
     quote.business?.name ??
-    `خدمات‌دهنده #${quote.serviceProfileId ?? quote.businessId ?? quote.id}`;
+    `${providerNoun} #${quote.serviceProfileId ?? quote.businessId ?? quote.id}`;
   const windowLabel = formatServiceWindow(
     quote.proposedWindowFrom,
     quote.proposedWindowTo,

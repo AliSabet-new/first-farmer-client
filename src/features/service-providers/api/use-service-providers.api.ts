@@ -122,6 +122,7 @@ export const useServiceProvidersDirectory = (
     supplyMode?: "STOCK" | "SEED_TO_SEEDLING";
     verified?: boolean;
     labTest?: "SOIL" | "WATER" | "NUTRIENT";
+    sort?: "default" | "newest" | "experience" | "rating";
     forceOriginal?: boolean;
   },
   enabled = true,
@@ -147,6 +148,7 @@ export const useServiceProvidersDirectory = (
           supplyMode: params?.supplyMode,
           verified: params?.verified || undefined,
           labTest: params?.labTest,
+          sort: params?.sort && params.sort !== "default" ? params.sort : undefined,
           ...(params?.forceOriginal ? { forceOriginal: "1" } : {}),
         },
       });

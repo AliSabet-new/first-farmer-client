@@ -41,7 +41,9 @@ import {
   greenhouseSpecialtySentence,
   readGreenhouseCrops,
 } from "@/features/service-providers/browse/service-specialty-display";
+import { GreenhouseRequestTypeSheet } from "@/features/service-providers/greenhouse/greenhouse-request-type-sheet.view";
 import {
+  formatGreenhousePrice,
   greenhouseOfferStatusLabel,
   greenhouseUnitLabel,
   resolveGreenhouseOfferStatus,
@@ -176,6 +178,7 @@ export const ServiceProviderPublicPageView = ({
   } | null>(null);
   const [titleNode, setTitleNode] = useState<HTMLHeadingElement | null>(null);
   const [isTitleHidden, setIsTitleHidden] = useState(false);
+  const [needSheetOpen, setNeedSheetOpen] = useState(false);
 
   const serviceProfileId = data?.serviceProfileId ?? data?.id ?? 0;
 
@@ -231,18 +234,26 @@ export const ServiceProviderPublicPageView = ({
     });
   }, [data, isVerified, primaryCategory, serviceProfileId]);
 
-  const openRequest = () => {
-    if (!requestHref) return;
+  const navigateToRequest = (href: string) => {
     if (!isAuthenticated) {
-      window.location.assign(withReturnQuery("/auth/signin", requestHref));
+      window.location.assign(withReturnQuery("/auth/signin", href));
       return;
     }
-    window.location.assign(requestHref);
+    window.location.assign(href);
+  };
+
+  const openRequest = () => {
+    if (!requestHref) return;
+    if (primaryCategory === "GREENHOUSE") {
+      setNeedSheetOpen(true);
+      return;
+    }
+    navigateToRequest(requestHref);
   };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (!data || !isAuthenticated || !requestHref) return;
+    if (!data || !requestHref) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get("inquire") !== "1" && params.get("request") !== "1") return;
     params.delete("inquire");
@@ -253,8 +264,13 @@ export const ServiceProviderPublicPageView = ({
       "",
       `${window.location.pathname}${qs ? `?${qs}` : ""}`,
     );
+    if (primaryCategory === "GREENHOUSE") {
+      setNeedSheetOpen(true);
+      return;
+    }
+    if (!isAuthenticated) return;
     window.location.assign(requestHref);
-  }, [data, isAuthenticated, requestHref]);
+  }, [data, isAuthenticated, primaryCategory, requestHref]);
 
   if (isLoading) {
     return (
@@ -352,7 +368,7 @@ export const ServiceProviderPublicPageView = ({
   const greenhouseSpecialty = greenhouseSpecialtySentence(greenhouseCrops);
   const tabs: Array<{ id: TabId; label: string }> = isGreenhouse
     ? [
-        { id: "products", label: "محصول" },
+        { id: "products", label: "خدمات" },
         { id: "about", label: "درباره" },
         { id: "reviews", label: "نظرات" },
         { id: "contact", label: "ارتباط" },
@@ -408,10 +424,10 @@ export const ServiceProviderPublicPageView = ({
                     {displayName}
                   </h1>
                   {isVerified ? (
-                    <BadgeCheck
-                      className="size-4 shrink-0 text-primary"
-                      aria-label="تأیید شده"
-                    />
+                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                      <BadgeCheck className="size-3" />
+                      {isGreenhouse ? "هویت تأیید شده" : "تأیید شده"}
+                    </span>
                   ) : null}
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground">
@@ -479,8 +495,12 @@ export const ServiceProviderPublicPageView = ({
           {activeTab === "about" ? (
             <section className="space-y-3">
               <SectionHeading
-                title="درباره خدمات‌دهنده"
-                subtitle="زمان ترجیحی را هنگام درخواست پیشنهاد می‌دهید؛ برنامه کاری خدمات‌دهنده خصوصی است."
+                title={isGreenhouse ? "درباره گلخانه" : "درباره خدمات‌دهنده"}
+                subtitle={
+                  isGreenhouse
+                    ? "نوع فعالیت، امکانات و سابقه این گلخانه"
+                    : "زمان ترجیحی را هنگام درخواست پیشنهاد می‌دهید؛ برنامه کاری خدمات‌دهنده خصوصی است."
+                }
               />
 
               {categories.length > 1 ? (
@@ -523,6 +543,27 @@ export const ServiceProviderPublicPageView = ({
                   </p>
                 )}
               </div>
+
+              {isGreenhouse && greenhouseSpecialty ? (
+                <div className={cn(CARD, "space-y-2 p-4")}>
+                  <p className="text-[13px] font-bold">تخصص</p>
+                  <p className="text-[12px] leading-6 text-[#3d4a3e]">
+                    {greenhouseSpecialty}
+                  </p>
+                  {greenhouseCrops.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {greenhouseCrops.map((crop) => (
+                        <span
+                          key={crop}
+                          className="rounded-full bg-[#edf3eb] px-2.5 py-1 text-[11px] font-medium"
+                        >
+                          {crop}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
 
               {specialtySections.map((section) => (
                 <div key={section.category} className={cn(CARD, "p-4")}>
@@ -574,10 +615,12 @@ export const ServiceProviderPublicPageView = ({
                 coverageProvinceNames.length > 0 ||
                 data.coverageNotes) && (
                 <div className={cn(CARD, "p-4")}>
-                  <h4 className="mb-3 text-[13px] font-bold">محدوده خدمت</h4>
+                  <h4 className="mb-3 text-[13px] font-bold">
+                    {isGreenhouse ? "محدوده ارسال" : "محدوده خدمت"}
+                  </h4>
                   {data.coverageNationwide ? (
                     <p className="text-[13px] font-semibold text-emerald-800">
-                      پوشش سراسری
+                      {isGreenhouse ? "ارسال سراسری" : "پوشش سراسری"}
                     </p>
                   ) : coverageProvinceNames.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
@@ -604,27 +647,9 @@ export const ServiceProviderPublicPageView = ({
           {activeTab === "products" && isGreenhouse ? (
             <section className="space-y-3">
               <SectionHeading
-                title="عرضه گلخانه"
-                subtitle="نشای آماده، سفارش تولید، و فضای قابل اجاره."
+                title="خدمات گلخانه"
+                subtitle="نشاهای آماده، سفارش تولید نشا، و فضای قابل اجاره."
               />
-              {greenhouseSpecialty ? (
-                <div className={cn(CARD, "space-y-2 p-4")}>
-                  <p className="text-[13px] font-bold">تخصص گلخانه</p>
-                  <p className="text-[12px] leading-6 text-[#3d4a3e]">
-                    {greenhouseSpecialty}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {greenhouseCrops.map((crop) => (
-                      <span
-                        key={crop}
-                        className="rounded-full bg-[#edf3eb] px-2.5 py-1 text-[11px] font-medium"
-                      >
-                        {crop}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
               {(data.greenhouse?.inventory.length ?? 0) === 0 &&
               (data.greenhouse?.capacity.length ?? 0) === 0 ? (
                 <div className="rounded-3xl border border-dashed border-emerald-900/15 bg-white/70 px-5 py-10 text-center">
@@ -632,17 +657,18 @@ export const ServiceProviderPublicPageView = ({
                     <Package className="size-5" />
                   </span>
                   <p className="mt-3 text-sm font-bold text-[#33423a]">
-                    هنوز محصولی ثبت نشده
+                    هنوز عرضه‌ای ثبت نشده
                   </p>
                   <p className="mt-1 text-[11px] leading-5 text-[#7a877e]">
-                    برای موجودی و ظرفیت، مستقیم با گلخانه هماهنگ کنید.
+                    می‌توانید نیازتان را ثبت کنید تا این گلخانه پیشنهاد قیمت بفرستد.
                   </p>
                 </div>
               ) : (
                 <div className="grid grid-cols-3 items-stretch gap-2">
                   {data.greenhouse?.inventory.map((item) => {
                     const title = `${item.crop}${item.variety ? ` ${item.variety}` : ""}`;
-                    const amount = `${faNumber(Number(item.available))} ${nurseryUnitLabel(item.unit)}`;
+                    const unitFa = nurseryUnitLabel(item.unit);
+                    const amount = `${faNumber(Number(item.available))} ${unitFa}`;
                     const status = resolveGreenhouseOfferStatus({
                       kind: "inventory",
                       supplyMode: item.supplyMode,
@@ -650,17 +676,19 @@ export const ServiceProviderPublicPageView = ({
                       available: Number(item.available),
                     });
                     const statusLabel = greenhouseOfferStatusLabel(status);
-                    const priceLabel =
-                      item.priceAmount != null
-                        ? `${faNumber(Math.round(Number(item.priceAmount)))} تومان`
-                        : "استعلام قیمت";
+                    const priceLabel = formatGreenhousePrice(
+                      item.priceAmount != null ? Number(item.priceAmount) : null,
+                      item.unit,
+                    );
                     const metaBits = [
                       statusLabel,
                       item.containerLabel ||
                         (item.cellsPerTray
-                          ? `${faNumber(item.cellsPerTray)} حجره`
+                          ? `${faNumber(item.cellsPerTray)} سلولی`
                           : null),
-                      item.stage === "READY_FOR_TRANSPLANT" ? "آماده انتقال" : null,
+                      item.stage === "READY_FOR_TRANSPLANT"
+                        ? "مناسب انتقال"
+                        : null,
                     ].filter(Boolean);
                     return (
                       <Link
@@ -721,8 +749,12 @@ export const ServiceProviderPublicPageView = ({
                       : greenhouseOfferStatusLabel(status);
                     const title = isRent
                       ? "اجاره فضای گلخانه"
-                      : `سفارش تولید ${pool.crop ?? "نشا"}`;
-                    const amount = `${faNumber(Number(pool.available))} ${nurseryUnitLabel(pool.unit)}`;
+                      : pool.crop
+                        ? `سفارش تولید نشا ${pool.crop}`
+                        : "سفارش تولید نشا";
+                    const amount = isRent
+                      ? `${faNumber(Number(pool.available))} متر`
+                      : `${faNumber(Number(pool.available))} ${nurseryUnitLabel(pool.unit)}`;
                     return (
                       <Link
                         key={`pool-${pool.id}`}
@@ -755,7 +787,9 @@ export const ServiceProviderPublicPageView = ({
                             {title}
                           </p>
                           <p className="line-clamp-1 text-[10px] font-medium leading-4 text-[#6f7a6e]">
-                            {amount}
+                            {isRent
+                              ? `فضای قابل اجاره: ${amount}`
+                              : `ظرفیت تولید: ${amount}`}
                           </p>
                         </div>
                       </Link>
@@ -771,6 +805,7 @@ export const ServiceProviderPublicPageView = ({
               slug={data.slug}
               returnPath={serviceProviderPublicPath(data.slug)}
               canSubmit={!isOwner}
+              entityLabel={isGreenhouse ? "گلخانه" : "خدمات‌دهنده"}
             />
           ) : null}
 
@@ -778,7 +813,11 @@ export const ServiceProviderPublicPageView = ({
             <section>
               <SectionHeading
                 title="راه‌های ارتباطی"
-                subtitle="برای هماهنگی مستقیم با خدمات‌دهنده"
+                subtitle={
+                  isGreenhouse
+                    ? "برای هماهنگی مستقیم با گلخانه"
+                    : "برای هماهنگی مستقیم با خدمات‌دهنده"
+                }
               />
               <div className={cn(CARD, "space-y-4 p-4")}>
                 {hasMap ? (
@@ -877,7 +916,9 @@ export const ServiceProviderPublicPageView = ({
       ) : (
         <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-black/[0.04] bg-white/95 px-3 py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(18,53,31,0.06)] backdrop-blur-xl">
           <div className="rounded-2xl bg-amber-50 px-3 py-2.5 text-center text-[12px] font-semibold leading-5 text-amber-900">
-            این خدمات‌دهنده هنوز تأیید نشده و فعلاً امکان ثبت درخواست ندارد.
+            {isGreenhouse
+              ? "هویت این گلخانه هنوز تأیید نشده و فعلاً امکان ثبت درخواست ندارد."
+              : "این خدمات‌دهنده هنوز تأیید نشده و فعلاً امکان ثبت درخواست ندارد."}
           </div>
         </footer>
       )}
@@ -891,6 +932,23 @@ export const ServiceProviderPublicPageView = ({
           error={report.error}
           isPending={report.isPending}
           onSubmit={() => void report.submit()}
+        />
+      ) : null}
+
+      {isGreenhouse && serviceProfileId > 0 ? (
+        <GreenhouseRequestTypeSheet
+          open={needSheetOpen}
+          onOpenChange={setNeedSheetOpen}
+          onPick={({ intent, supplyMode }) => {
+            const name = data?.displayName?.trim() || data?.name?.trim() || null;
+            const href = serviceRequestPath("GREENHOUSE", {
+              targetServiceProfileId: serviceProfileId,
+              providerName: name,
+              intent,
+              supply: supplyMode || null,
+            });
+            navigateToRequest(href);
+          }}
         />
       ) : null}
     </div>

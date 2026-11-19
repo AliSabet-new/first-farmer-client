@@ -818,7 +818,9 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
               className="h-12 w-full gap-2 rounded-full bg-[#006b2c] text-sm font-bold text-white shadow-md hover:bg-[#00873a] sm:text-base"
             >
               <CheckCircle2 className="size-5" />
-              ثبت درخواست خدمت {config.shortLabelFa}
+              {category === "GREENHOUSE"
+                ? "ثبت درخواست"
+                : `ثبت درخواست خدمت ${config.shortLabelFa}`}
             </Button>
           )}
         </div>

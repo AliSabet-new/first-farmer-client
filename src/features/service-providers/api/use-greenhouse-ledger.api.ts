@@ -81,9 +81,9 @@ export const useCreateGreenhouseInventory = () => {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: inventoryKey });
-      toast.success("موجودی نشا ثبت شد");
+      toast.success("نشای آماده ثبت شد");
     },
-    onError: (error: Error) => toast.error(error.message || "ثبت موجودی ناموفق بود"),
+    onError: (error: Error) => toast.error(error.message || "ثبت نشای آماده ناموفق بود"),
   });
 };
 
@@ -99,9 +99,9 @@ export const useUpdateGreenhouseInventory = () => {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: inventoryKey });
-      toast.success("موجودی به‌روز شد");
+      toast.success("عرضه نشا به‌روز شد");
     },
-    onError: (error: Error) => toast.error(error.message || "به‌روزرسانی موجودی ناموفق بود"),
+    onError: (error: Error) => toast.error(error.message || "به‌روزرسانی عرضه نشا ناموفق بود"),
   });
 };
 
@@ -113,9 +113,9 @@ export const useDeleteGreenhouseInventory = () => {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: inventoryKey });
-      toast.success("موجودی حذف شد");
+      toast.success("عرضه نشا حذف شد");
     },
-    onError: (error: Error) => toast.error(error.message || "حذف موجودی ناموفق بود"),
+    onError: (error: Error) => toast.error(error.message || "حذف عرضه نشا ناموفق بود"),
   });
 };
 
@@ -131,9 +131,10 @@ export const useCreateGreenhouseCapacity = () => {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: capacityKey });
-      toast.success("ظرفیت ثبت شد");
+      toast.success("سفارش تولید / فضای قابل اجاره ثبت شد");
     },
-    onError: (error: Error) => toast.error(error.message || "ثبت ظرفیت ناموفق بود"),
+    onError: (error: Error) =>
+      toast.error(error.message || "ثبت سفارش تولید یا فضا ناموفق بود"),
   });
 };
 
@@ -149,7 +150,7 @@ export const useUpdateGreenhouseCapacity = () => {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: capacityKey });
-      toast.success("ظرفیت به‌روز شد");
+      toast.success("عرضه ظرفیت به‌روز شد");
     },
     onError: (error: Error) => toast.error(error.message || "به‌روزرسانی ظرفیت ناموفق بود"),
   });
@@ -163,7 +164,7 @@ export const useDeleteGreenhouseCapacity = () => {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: capacityKey });
-      toast.success("ظرفیت حذف شد");
+      toast.success("عرضه ظرفیت حذف شد");
     },
     onError: (error: Error) => toast.error(error.message || "حذف ظرفیت ناموفق بود"),
   });

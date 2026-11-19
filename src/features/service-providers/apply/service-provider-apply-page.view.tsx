@@ -884,8 +884,8 @@ export const ServiceProviderApplyPageView = ({
                     </Field>
                     {(
                       [
-                        ["ghOffersNursery", "تولید و عرضه نشا و نهال"],
-                        ["ghOffersCapacity", "سفارش تولید نشا (ظرفیت آینده)"],
+                        ["ghOffersNursery", "نشای آماده"],
+                        ["ghOffersCapacity", "سفارش تولید نشا"],
                         ["ghOffersSpace", "اجاره فضای گلخانه"],
                         ["ghPickup", "تحویل حضوری"],
                         ["ghDelivery", "ارسال"],

@@ -171,7 +171,7 @@ export const GREENHOUSE_PLANT_KIND_LABELS: Record<string, string> = {
 
 export const GREENHOUSE_STAGE_LABELS: Record<string, string> = {
   SEEDLING: "در حال رشد",
-  READY_FOR_TRANSPLANT: "آماده انتقال",
+  READY_FOR_TRANSPLANT: "مناسب انتقال",
 };
 
 /** Category-specific placeholders / sample copy for the apply form. */

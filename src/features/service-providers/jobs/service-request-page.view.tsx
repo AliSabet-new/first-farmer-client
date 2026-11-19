@@ -35,6 +35,11 @@ import {
 } from "@/features/service-providers/browse/service-specialty-display";
 import { ServiceAvailabilityCalendar } from "@/features/service-providers/components/service-availability-calendar.view";
 import { ServiceRequestTargetProfile } from "@/features/service-providers/components/service-request-target-profile.view";
+import { GreenhouseRequestTypeSheet } from "@/features/service-providers/greenhouse/greenhouse-request-type-sheet.view";
+import {
+  applyGreenhouseFormNeed,
+  GreenhouseRequestFormView,
+} from "@/features/service-providers/jobs/greenhouse-request-form.view";
 import {
   compareYmd,
   isoToJalaliYmd,
@@ -118,23 +123,25 @@ export const ServiceRequestPageView = ({
   const [labProvinceId, setLabProvinceId] = useState<number | undefined>();
   const [labCityId, setLabCityId] = useState<number | undefined>();
   const [labCityError, setLabCityError] = useState<string | null>(null);
-  const [intentParam] = useQueryState("intent", parseAsString);
+  const [intentParam, setIntentParam] = useQueryState("intent", parseAsString);
   const [cropParam] = useQueryState("crop", parseAsString);
   const [varietyParam] = useQueryState("variety", parseAsString);
   const [qtyParam] = useQueryState("qty", parseAsString);
   const [unitParam] = useQueryState("unit", parseAsString);
   const [inventoryIdParam] = useQueryState("inventoryId", parseAsInteger);
   const [capacityIdParam] = useQueryState("capacityId", parseAsInteger);
-  const [supplyParam] = useQueryState("supply", parseAsString);
+  const [supplyParam, setSupplyParam] = useQueryState("supply", parseAsString);
   const [stockParam] = useQueryState("stock", parseAsString);
-  const [ghIntent, setGhIntent] = useState("BUY_INVENTORY");
+  const [ghNeedSheetOpen, setGhNeedSheetOpen] = useState(false);
+  const [ghIntent, setGhIntent] = useState<"" | "BUY_INVENTORY" | "RESERVE_CAPACITY" | "RENT_SPACE" | "CUSTOM">("");
   const [ghCrop, setGhCrop] = useState("");
   const [ghVariety, setGhVariety] = useState("");
   const [ghQty, setGhQty] = useState("");
   const [ghUnit, setGhUnit] = useState("PLANT");
   const [requestKind, setRequestKind] = useState<"SEEDLING" | "SEED">("SEEDLING");
   const stockOrder = stockParam === "1";
-  const seedDelivery = !stockOrder && requestKind === "SEED" && ghIntent === "BUY_INVENTORY";
+  const seedDelivery =
+    !stockOrder && requestKind === "SEED" && ghIntent === "BUY_INVENTORY";
   const productionOrder = !stockOrder && ghIntent === "BUY_INVENTORY";
   const [ghFulfillment, setGhFulfillment] = useState<"PICKUP" | "DELIVERY">("PICKUP");
   const [ghPreferred, setGhPreferred] = useState({
@@ -191,16 +198,50 @@ export const ServiceRequestPageView = ({
       : Boolean(ghSpecialtyNested.pickupAvailable);
   const deliveryAvailable = Boolean(ghSpecialtyNested?.deliveryAvailable);
   const lockedProviderName = providerNameParam?.trim() || null;
+  const greenhouseDisplayName =
+    targetProvider.data?.displayName?.trim() ||
+    targetProvider.data?.name?.trim() ||
+    lockedProviderName ||
+    null;
   const mapRequired = config.locationPolicy === "LIVE";
   const isLabOpen = config.locationPolicy === "NONE" && !hasTarget;
   const needsOpenCity = (isLabOpen || category === "GREENHOUSE") && !hasTarget;
   useEffect(() => {
     if (!intentParam) return;
-    if (["BUY_INVENTORY", "RESERVE_CAPACITY", "RENT_SPACE", "CUSTOM"].includes(intentParam)) {
+    if (
+      intentParam === "BUY_INVENTORY" ||
+      intentParam === "RESERVE_CAPACITY" ||
+      intentParam === "RENT_SPACE" ||
+      intentParam === "CUSTOM"
+    ) {
       setGhIntent(intentParam);
       if (intentParam === "RENT_SPACE") setGhUnit("M2");
     }
   }, [intentParam]);
+  useEffect(() => {
+    if (category !== "GREENHOUSE") return;
+    if (ghIntent) {
+      setGhNeedSheetOpen(false);
+      return;
+    }
+    // No need in URL yet — force pick before an empty form.
+    setGhNeedSheetOpen(true);
+  }, [category, ghIntent]);
+  useEffect(() => {
+    if (stockParam !== "1") return;
+    setGhIntent("BUY_INVENTORY");
+    setRequestKind("SEEDLING");
+  }, [stockParam]);
+  useEffect(() => {
+    if (inventoryIdParam == null || inventoryIdParam <= 0) return;
+    if (intentParam) return;
+    setGhIntent((prev) => prev || "BUY_INVENTORY");
+  }, [inventoryIdParam, intentParam]);
+  useEffect(() => {
+    if (capacityIdParam == null || capacityIdParam <= 0) return;
+    if (intentParam) return;
+    setGhIntent((prev) => prev || "RESERVE_CAPACITY");
+  }, [capacityIdParam, intentParam]);
   useEffect(() => {
     if (cropParam?.trim()) setGhCrop(cropParam.trim());
   }, [cropParam]);
@@ -215,11 +256,9 @@ export const ServiceRequestPageView = ({
     setGhUnit(unitParam.trim());
   }, [unitParam]);
   useEffect(() => {
-    if (stockParam === "1") {
-      setRequestKind("SEEDLING");
-      return;
-    }
+    if (stockParam === "1") return;
     if (supplyParam !== "SEED_TO_SEEDLING") return;
+    setGhIntent((prev) => prev || "BUY_INVENTORY");
     setRequestKind("SEED");
     setGhUnit("BAG");
   }, [stockParam, supplyParam]);
@@ -425,13 +464,23 @@ export const ServiceRequestPageView = ({
     }
     form.clearErrors("budgetAmount");
     if (category === "GREENHOUSE") {
+      if (!ghIntent) {
+        setGhError("ابتدا مشخص کنید چه چیزی نیاز دارید");
+        return;
+      }
       const quantity = Number(ghQty);
       if (ghIntent !== "CUSTOM" && ghIntent !== "RENT_SPACE" && !ghCrop.trim()) {
         setGhError("گونه گیاه را وارد کنید");
         return;
       }
       if (ghIntent !== "CUSTOM" && !(quantity > 0)) {
-        setGhError(seedDelivery ? "مقدار بذر را وارد کنید" : "تعداد نشا را وارد کنید");
+        setGhError(
+          ghIntent === "RENT_SPACE"
+            ? "مساحت موردنیاز را وارد کنید"
+            : seedDelivery
+              ? "مقدار بذر را وارد کنید"
+              : "تعداد را وارد کنید",
+        );
         return;
       }
       if (productionOrder && !preferredFrom) {
@@ -439,10 +488,22 @@ export const ServiceRequestPageView = ({
         setGhError("تاریخ تحویل را انتخاب کنید");
         return;
       }
-      if ((ghIntent === "RESERVE_CAPACITY" || ghIntent === "RENT_SPACE") && (!preferredFrom || !preferredTo)) {
+      if (
+        (ghIntent === "RESERVE_CAPACITY" || ghIntent === "RENT_SPACE") &&
+        (!preferredFrom || !preferredTo)
+      ) {
         setGhError("بازه زمانی را انتخاب کنید");
         return;
       }
+      const description = values.description?.trim() ?? "";
+      if (description.length < 3) {
+        form.setError("description", {
+          message: "توضیح کوتاهی بنویسید (حداقل ۳ کاراکتر)",
+        });
+        setGhError("توضیح کوتاهی بنویسید");
+        return;
+      }
+      form.clearErrors("description");
       setGhError(null);
     }
     const preferredPricingBasis =
@@ -479,14 +540,18 @@ export const ServiceRequestPageView = ({
         specialtyJson:
           category === "GREENHOUSE"
             ? {
-                intent: ghIntent,
+                intent: ghIntent || "CUSTOM",
                 crop: ghCrop.trim() || undefined,
                 variety: ghVariety.trim() || undefined,
                 quantity: ghQty ? Number(ghQty) : undefined,
                 unit: ghIntent === "RENT_SPACE" ? "M2" : ghUnit,
                 fulfillment: ghFulfillment,
                 supplyMode: seedDelivery ? "SEED_TO_SEEDLING" : undefined,
-                orderMode: stockOrder ? "STOCK" : ghIntent === "BUY_INVENTORY" ? "PRODUCTION" : undefined,
+                orderMode: stockOrder
+                  ? "STOCK"
+                  : ghIntent === "BUY_INVENTORY"
+                    ? "PRODUCTION"
+                    : undefined,
                 targetInventoryId:
                   inventoryIdParam != null && inventoryIdParam > 0
                     ? inventoryIdParam
@@ -538,10 +603,16 @@ export const ServiceRequestPageView = ({
             {hasTarget
               ? lockedProviderName
                 ? `فقط «${lockedProviderName}» این درخواست را می‌بیند و پیشنهاد قیمت می‌فرستد.`
-                : "خدمات‌دهنده انتخاب‌شده به‌زودی پیشنهاد قیمت ارسال می‌کند."
+                : category === "GREENHOUSE"
+                  ? "گلخانه انتخاب‌شده به‌زودی پیشنهاد قیمت ارسال می‌کند."
+                  : "خدمات‌دهنده انتخاب‌شده به‌زودی پیشنهاد قیمت ارسال می‌کند."
               : submitted.status === "PENDING_ADMIN" || submitted.approvalStatus === "PENDING"
-                ? "پس از تأیید تیم اول کشاورز، درخواست شما برای خدمات‌دهندگان این دسته نمایش داده می‌شود."
-                : "ارائه‌دهندگان این دسته درخواست شما را می‌بینند و پیشنهاد می‌فرستند."}
+                ? category === "GREENHOUSE"
+                  ? "پس از تأیید تیم اول کشاورز، درخواست شما برای گلخانه‌ها نمایش داده می‌شود."
+                  : "پس از تأیید تیم اول کشاورز، درخواست شما برای خدمات‌دهندگان این دسته نمایش داده می‌شود."
+                : category === "GREENHOUSE"
+                  ? "گلخانه‌ها درخواست شما را می‌بینند و پیشنهاد قیمت می‌فرستند."
+                  : "ارائه‌دهندگان این دسته درخواست شما را می‌بینند و پیشنهاد می‌فرستند."}
           </p>
 
           <div className="mt-8 rounded-2xl border border-border/70 bg-card p-4 text-right text-[13px] shadow-sm">
@@ -578,13 +649,59 @@ export const ServiceRequestPageView = ({
     );
   }
 
+  const greenhouseCalendar =
+    category === "GREENHOUSE" &&
+    Boolean(ghIntent) &&
+    !stockOrder &&
+    needsScheduling ? (
+      <div className="space-y-2">
+        <ServiceAvailabilityCalendar
+          mode="range-pick"
+          slots={[]}
+          outages={[]}
+          hideLegend
+          selectedFrom={rangeFrom}
+          selectedTo={rangeTo}
+          onRangeChange={(from, to) => {
+            setRangeFrom(from);
+            setRangeTo(to);
+            setWindowError(null);
+          }}
+        />
+        {rangeFrom || rangeTo ? (
+          <button
+            type="button"
+            className="text-[12px] font-semibold text-muted-foreground underline-offset-2 hover:underline"
+            onClick={() => {
+              setRangeFrom(null);
+              setRangeTo(null);
+              setWindowError(null);
+            }}
+          >
+            حذف زمان ترجیحی
+          </button>
+        ) : null}
+        {windowError ? (
+          <p className="text-[12px] text-destructive">{windowError}</p>
+        ) : null}
+      </div>
+    ) : null;
+
   return (
     <div
       className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background pb-28"
       dir="rtl"
     >
       <MobileFixedPageHeader
-        title={`درخواست ${config.shortLabelFa}`}
+        title={
+          category === "GREENHOUSE"
+            ? hasTarget
+              ? greenhouseDisplayName
+                ? `درخواست به ${greenhouseDisplayName}`
+                : "درخواست به گلخانه"
+              : `درخواست ${config.shortLabelFa}`
+            : `درخواست ${config.shortLabelFa}`
+        }
         subtitle={
           againId
             ? "جزئیات از درخواست قبلی پر شده — در صورت نیاز ویرایش کنید"
@@ -602,210 +719,72 @@ export const ServiceRequestPageView = ({
             onSubmit={onSubmit}
             className="space-y-8"
           >
-            {hasTarget && serviceProfileId != null ? (
+            {hasTarget &&
+            serviceProfileId != null &&
+            category !== "GREENHOUSE" ? (
               <ServiceRequestTargetProfile
                 serviceProfileId={serviceProfileId}
                 fallbackName={lockedProviderName}
               />
             ) : null}
 
+            {category === "GREENHOUSE" ? (
+              <GreenhouseRequestFormView
+                hasTarget={hasTarget}
+                specialtySentence={specialtySentence}
+                stockOrder={stockOrder}
+                intent={ghIntent}
+                onNeedChange={(next) => {
+                  const applied = applyGreenhouseFormNeed(next);
+                  setGhIntent(applied.intent);
+                  setRequestKind(applied.requestKind);
+                  setGhUnit(applied.unit);
+                  setGhError(null);
+                  void setIntentParam(applied.intent || null);
+                  void setSupplyParam(applied.supplyMode || null);
+                }}
+                requestKind={requestKind}
+                crop={ghCrop}
+                onCropChange={setGhCrop}
+                variety={ghVariety}
+                onVarietyChange={setGhVariety}
+                qty={ghQty}
+                onQtyChange={setGhQty}
+                unit={ghUnit}
+                onUnitChange={setGhUnit}
+                fulfillment={ghFulfillment}
+                onFulfillmentChange={setGhFulfillment}
+                pickupAvailable={pickupAvailable}
+                deliveryAvailable={deliveryAvailable}
+                cityId={labCityId}
+                provinceId={labProvinceId}
+                cityError={labCityError}
+                onProvinceChange={setLabProvinceId}
+                onCityChange={(nextCityId) => {
+                  setLabCityId(nextCityId);
+                  if (nextCityId) setLabCityError(null);
+                }}
+                preferred={ghPreferred}
+                onPreferredChange={setGhPreferred}
+                description={form.watch("description")}
+                onDescriptionChange={(value) => {
+                  form.setValue("description", value, { shouldDirty: true });
+                  if (form.formState.errors.description) {
+                    form.clearErrors("description");
+                  }
+                  if (ghError) setGhError(null);
+                }}
+                descriptionError={form.formState.errors.description?.message}
+                error={ghError}
+                showCalendar={Boolean(greenhouseCalendar)}
+                calendar={greenhouseCalendar}
+              />
+            ) : (
             <section className="space-y-4">
               <h3 className="flex items-center gap-1.5 text-[15px] font-bold text-foreground">
                 <FileText className="size-4 text-emerald-600" aria-hidden />
                 مشخصات درخواست
               </h3>
-
-              {category === "GREENHOUSE" ? (
-                <div className="space-y-3 rounded-2xl border p-3">
-                  {specialtySentence ? (
-                    <p className="rounded-xl bg-[#edf3eb] px-3 py-2 text-[12px] leading-6 text-[#1a3d2b]">
-                      {specialtySentence} درخواست برای گونه‌های دیگر هم پذیرفته می‌شود.
-                    </p>
-                  ) : null}
-                  {stockOrder ? (
-                    <p className="rounded-xl bg-emerald-50 px-3 py-2 text-[12px] leading-6 text-emerald-950">
-                      سفارش همین محصولی است که در گلخانه موجود است.
-                    </p>
-                  ) : ghIntent === "BUY_INVENTORY" ? (
-                    <div className="grid grid-cols-1 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRequestKind("SEEDLING");
-                          if (["BAG", "PACKET", "SEED", "KG", "SACK"].includes(ghUnit)) setGhUnit("PLANT");
-                        }}
-                        className={cn(
-                          "rounded-xl border px-3 py-2 text-right",
-                          requestKind === "SEEDLING" ? "border-emerald-700 bg-emerald-50" : "bg-background",
-                        )}
-                      >
-                        <span className="block text-[13px] font-bold">درخواست نشا</span>
-                        <span className="mt-0.5 block text-[11px] leading-5 text-muted-foreground">
-                          مثلاً ۱۰٬۰۰۰ نشای خیار، با تاریخ تحویل
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRequestKind("SEED");
-                          setGhUnit("BAG");
-                        }}
-                        className={cn(
-                          "rounded-xl border px-3 py-2 text-right",
-                          requestKind === "SEED" ? "border-emerald-700 bg-lime-50" : "bg-background",
-                        )}
-                      >
-                        <span className="block text-[13px] font-bold">بذر دارم</span>
-                        <span className="mt-0.5 block text-[11px] leading-5 text-muted-foreground">
-                          بذر تحویل می‌دهم و نشا یا نهال در تاریخ تحویل می‌خواهم
-                        </span>
-                      </button>
-                    </div>
-                  ) : null}
-                  <label className="block text-[12px] font-semibold">
-                    چه چیزی نیاز دارید؟
-                    <select
-                      className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm"
-                      value={ghIntent}
-                      onChange={(event) => {
-                        const next = event.target.value;
-                        setGhIntent(next);
-                        if (next === "RENT_SPACE") setGhUnit("M2");
-                        else if (!stockOrder && requestKind === "SEED" && next === "BUY_INVENTORY") setGhUnit("BAG");
-                        else if (ghUnit === "M2" || ["BAG", "PACKET", "SEED", "KG", "SACK"].includes(ghUnit)) {
-                          setGhUnit("TRAY");
-                        }
-                      }}
-                    >
-                      <option value="BUY_INVENTORY">نشا و نهال</option>
-                      <option value="RESERVE_CAPACITY">سفارش تولید نشا</option>
-                      <option value="RENT_SPACE">اجاره فضای گلخانه</option>
-                      <option value="CUSTOM">ثبت درخواست آزاد</option>
-                    </select>
-                  </label>
-                  {ghIntent !== "RENT_SPACE" ? (
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <Input
-                        value={ghCrop}
-                        onChange={(event) => setGhCrop(event.target.value)}
-                        placeholder="گونه، مثلاً خیار"
-                      />
-                      <Input
-                        value={ghVariety}
-                        onChange={(event) => setGhVariety(event.target.value)}
-                        placeholder="رقم / واریته"
-                      />
-                    </div>
-                  ) : null}
-                  {ghIntent !== "CUSTOM" ? (
-                    <label className="block text-[12px] font-semibold">
-                      {seedDelivery ? "مقدار بذر" : stockOrder ? "تعداد سفارش" : "تعداد نشا"}
-                      <div className="mt-1 flex gap-2">
-                        <Input
-                          inputMode="decimal"
-                          value={ghQty}
-                          onChange={(event) => setGhQty(event.target.value)}
-                          placeholder={seedDelivery ? "مثلاً ۱" : "مثلاً ۱۰۰۰۰"}
-                        />
-                        <select
-                          className="h-10 rounded-xl border bg-background px-2 text-sm"
-                          value={ghIntent === "RENT_SPACE" ? "M2" : ghUnit}
-                          onChange={(event) => setGhUnit(event.target.value)}
-                          disabled={ghIntent === "RENT_SPACE"}
-                        >
-                          {seedDelivery ? (
-                            <>
-                              <option value="BAG">کیسه</option>
-                              <option value="PACKET">پاکت</option>
-                              <option value="SEED">دانه</option>
-                              <option value="KG">کیلو</option>
-                              <option value="SACK">گونی</option>
-                            </>
-                          ) : (
-                            <>
-                              <option value="TRAY">سینی</option>
-                              <option value="PLANT">بوته</option>
-                              <option value="POT">گلدان</option>
-                              {ghIntent === "RENT_SPACE" ? <option value="M2">متر</option> : null}
-                            </>
-                          )}
-                        </select>
-                      </div>
-                    </label>
-                  ) : null}
-                  {pickupAvailable || deliveryAvailable || !hasTarget ? (
-                    <select
-                      className="h-10 w-full rounded-xl border bg-background px-3 text-sm"
-                      value={ghFulfillment}
-                      onChange={(event) =>
-                        setGhFulfillment(event.target.value === "DELIVERY" ? "DELIVERY" : "PICKUP")
-                      }
-                    >
-                      {(pickupAvailable || !hasTarget) ? (
-                        <option value="PICKUP">تحویل حضوری</option>
-                      ) : null}
-                      {(deliveryAvailable || !hasTarget) ? (
-                        <option value="DELIVERY">ارسال</option>
-                      ) : null}
-                    </select>
-                  ) : (
-                    <p className="rounded-xl bg-amber-50 px-3 py-2 text-[12px] text-amber-950">
-                      این گلخانه هنوز نحوه تحویل را مشخص نکرده است؛ در شرح درخواست بنویسید.
-                    </p>
-                  )}
-                  {ghError ? <p className="text-[12px] text-destructive">{ghError}</p> : null}
-                  {!hasTarget ? (
-                    <SupplyDeliveryLocationField
-                      label="شهر مقصد"
-                      placeholder="استان و شهر را انتخاب کنید"
-                      cityId={labCityId}
-                      provinceId={labProvinceId}
-                      invalid={Boolean(labCityError)}
-                      onProvinceChange={setLabProvinceId}
-                      onCityChange={(nextCityId) => {
-                        setLabCityId(nextCityId);
-                        if (nextCityId) setLabCityError(null);
-                      }}
-                    />
-                  ) : null}
-                  <div className="rounded-xl border border-dashed border-[#d7e0d8] bg-[#fbfcfb] px-3 py-2.5">
-                    <p className="text-[11px] font-semibold text-[#1a3d2b]">
-                      شرایط موردنظر (اختیاری)
-                    </p>
-                    <div className="mt-2 grid grid-cols-1 gap-1.5 text-[11px] text-[#3d4a3e]">
-                      {(
-                        [
-                          ["formalContract", "قرارداد رسمی"],
-                          ["invoice", "فاکتور"],
-                          ["healthCert", "گواهی سلامت"],
-                          ["seedAuthenticity", "اصالت بذر"],
-                          ["writtenGuarantee", "ضمانت کتبی"],
-                        ] as const
-                      ).map(([key, label]) => (
-                        <label key={key} className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={ghPreferred[key]}
-                            onChange={(event) =>
-                              setGhPreferred((prev) => ({
-                                ...prev,
-                                [key]: event.target.checked,
-                              }))
-                            }
-                          />
-                          {label}
-                        </label>
-                      ))}
-                    </div>
-                    <p className="mt-1.5 text-[10px] leading-4 text-muted-foreground">
-                      این‌ها درخواست شماست؛ تأیید کیفیت رسمی اول کشاورز نیستند.
-                    </p>
-                  </div>
-                  <p className="text-[11px] leading-5 text-muted-foreground">
-                    فروش محصول برداشت‌شده در بازار محصولات است. اینجا فقط نشا، تولید نشا و فضای گلخانه است.
-                  </p>
-                </div>
-              ) : null}
 
               <FormField
                 control={form.control}
@@ -817,7 +796,9 @@ export const ServiceRequestPageView = ({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-[13px]">
-                      {needsScheduling ? "شرح کار" : "چه آزمایشی نیاز دارید؟"}{" "}
+                      {needsScheduling
+                        ? "شرح کار"
+                        : "چه آزمایشی نیاز دارید؟"}{" "}
                       <RequiredMark />
                     </FormLabel>
                     <FormControl>
@@ -832,31 +813,29 @@ export const ServiceRequestPageView = ({
                 )}
               />
 
-              {category === "GREENHOUSE" ? null : (
-                <FormField
-                  control={form.control}
-                  name="areaHectare"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="flex items-center gap-1.5 text-[13px]">
-                        <Ruler className="size-3.5 text-slate-400" aria-hidden />
-                        {needsScheduling ? "مساحت (هکتار)" : "تعداد نمونه"}
-                        <span className="font-normal text-muted-foreground">
-                          — اختیاری
-                        </span>
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="number"
-                          inputMode="decimal"
-                          className="h-11 rounded-xl"
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              )}
+              <FormField
+                control={form.control}
+                name="areaHectare"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="flex items-center gap-1.5 text-[13px]">
+                      <Ruler className="size-3.5 text-slate-400" aria-hidden />
+                      {needsScheduling ? "مساحت (هکتار)" : "تعداد نمونه"}
+                      <span className="font-normal text-muted-foreground">
+                        — اختیاری
+                      </span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        type="number"
+                        inputMode="decimal"
+                        className="h-11 rounded-xl"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
 
               {category === "COMBINE" ? (
                 <div className="space-y-2">
@@ -917,8 +896,9 @@ export const ServiceRequestPageView = ({
                 </div>
               ) : null}
             </section>
+            )}
 
-            {category === "GREENHOUSE" && stockOrder ? null : needsScheduling ? (
+            {category === "GREENHOUSE" ? null : needsScheduling ? (
               <section className="space-y-3">
                 <div>
                   <h3 className="flex items-center gap-1.5 text-[15px] font-bold text-foreground">
@@ -926,19 +906,13 @@ export const ServiceRequestPageView = ({
                       className="size-4 text-emerald-600"
                       aria-hidden
                     />
-                    {productionOrder ? "تاریخ تحویل" : "زمان ترجیحی"}
-                    {productionOrder ? (
-                      <RequiredMark />
-                    ) : (
-                      <span className="font-normal text-muted-foreground">
-                        — اختیاری
-                      </span>
-                    )}
+                    زمان ترجیحی
+                    <span className="font-normal text-muted-foreground">
+                      — اختیاری
+                    </span>
                   </h3>
                   <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
-                    {productionOrder
-                      ? "یک روز یا یک بازه را برای تحویل نشا انتخاب کنید."
-                      : "اگر بازهٔ خاصی مدنظرتان است انتخاب کنید؛ خدمات‌دهنده زمان قطعی را در پیشنهاد قیمت اعلام می‌کند."}
+                    اگر بازهٔ خاصی مدنظرتان است انتخاب کنید؛ خدمات‌دهنده زمان قطعی را در پیشنهاد قیمت اعلام می‌کند.
                   </p>
                 </div>
                 <ServiceAvailabilityCalendar
@@ -1102,7 +1076,7 @@ export const ServiceRequestPageView = ({
           type="submit"
           form="service-request-form"
           className="h-auto w-full rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-700"
-          disabled={createJob.isPending}
+          disabled={createJob.isPending || (category === "GREENHOUSE" && !ghIntent)}
         >
           {createJob.isPending ? (
             <Loader2 className="size-4 animate-spin" />
@@ -1111,6 +1085,36 @@ export const ServiceRequestPageView = ({
           )}
         </Button>
       </div>
+
+      {category === "GREENHOUSE" ? (
+        <GreenhouseRequestTypeSheet
+          open={ghNeedSheetOpen}
+          onOpenChange={(open) => {
+            if (!open && !ghIntent) return;
+            setGhNeedSheetOpen(open);
+          }}
+          onPick={({ intent, supplyMode }) => {
+            const need =
+              intent === "RENT_SPACE"
+                ? "rent_space"
+                : intent === "RESERVE_CAPACITY"
+                  ? "custom_production"
+                  : "nursery";
+            const applied = applyGreenhouseFormNeed(need);
+            setGhIntent(applied.intent);
+            setRequestKind(
+              supplyMode === "SEED_TO_SEEDLING" ? "SEED" : applied.requestKind,
+            );
+            setGhUnit(
+              supplyMode === "SEED_TO_SEEDLING" ? "BAG" : applied.unit,
+            );
+            setGhError(null);
+            void setIntentParam(applied.intent || null);
+            void setSupplyParam(supplyMode || null);
+            setGhNeedSheetOpen(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 };

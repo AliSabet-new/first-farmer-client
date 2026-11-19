@@ -337,7 +337,7 @@ export const ProfileServiceEditPageView = () => {
         return;
       }
       const existingRoot =
-        service.specialtyPayload && typeof service.specialtyPayload === "object"
+        service?.specialtyPayload && typeof service.specialtyPayload === "object"
           ? { ...service.specialtyPayload }
           : {};
       specialtyPayload = {
@@ -518,7 +518,7 @@ export const ProfileServiceEditPageView = () => {
         {isGreenhouse ? (
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
             <div>
-              <p className="text-[13px] font-semibold">تخصص گلخانه</p>
+              <p className="text-[13px] font-semibold">نوع فعالیت گلخانه</p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
                 سازه، گونه‌ها، خدمات و نحوه تحویل را بدون ثبت‌نام دوباره به‌روز کنید.
               </p>
@@ -577,8 +577,8 @@ export const ProfileServiceEditPageView = () => {
             </div>
             {(
               [
-                [ghOffersNursery, setGhOffersNursery, "تولید و عرضه نشا و نهال"],
-                [ghOffersCapacity, setGhOffersCapacity, "سفارش تولید نشا (ظرفیت آینده)"],
+                [ghOffersNursery, setGhOffersNursery, "نشای آماده"],
+                [ghOffersCapacity, setGhOffersCapacity, "سفارش تولید نشا"],
                 [ghOffersSpace, setGhOffersSpace, "اجاره فضای گلخانه"],
                 [ghPickup, setGhPickup, "تحویل حضوری"],
                 [ghDelivery, setGhDelivery, "ارسال"],

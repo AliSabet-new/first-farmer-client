@@ -94,7 +94,13 @@ const RatingSummary = ({
   );
 };
 
-const ReviewItem = ({ review }: { review: ProductReview }) => {
+const ReviewItem = ({
+  review,
+  replyLabel = "پاسخ خدمات‌دهنده",
+}: {
+  review: ProductReview;
+  replyLabel?: string;
+}) => {
   const body =
     review.body.trim() === SCORE_ONLY_BODY ? "" : review.body.trim();
   const relativeTime = formatRelativeListingTime(review.createdAt);
@@ -131,7 +137,7 @@ const ReviewItem = ({ review }: { review: ProductReview }) => {
           key={reply.id}
           className="mt-3 rounded-xl border-r-2 border-primary/40 bg-[#edf3eb] px-3 py-2.5"
         >
-          <p className="text-[11px] font-bold text-primary">پاسخ خدمات‌دهنده</p>
+          <p className="text-[11px] font-bold text-primary">{replyLabel}</p>
           <p className="mt-1 whitespace-pre-line text-[12px] leading-6 text-muted-foreground">
             {reply.body.trim()}
           </p>
@@ -146,12 +152,15 @@ export type ServiceProviderReviewsPanelProps = {
   returnPath: string;
   /** Hide submit form for the profile owner. */
   canSubmit?: boolean;
+  /** Farmer-facing noun for greenhouse vs generic provider. */
+  entityLabel?: "گلخانه" | "خدمات‌دهنده";
 };
 
 export const ServiceProviderReviewsPanel = ({
   slug,
   returnPath,
   canSubmit = true,
+  entityLabel = "خدمات‌دهنده",
 }: ServiceProviderReviewsPanelProps) => {
   const { reviews, summary, isLoading } = useServiceProviderReviews(slug);
   const createReview = useCreateServiceProviderReview(slug);
@@ -241,7 +250,11 @@ export const ServiceProviderReviewsPanel = ({
               )}
             >
               {visibleReviews.map((review) => (
-                <ReviewItem key={review.id} review={review} />
+                <ReviewItem
+                  key={review.id}
+                  review={review}
+                  replyLabel={`پاسخ ${entityLabel}`}
+                />
               ))}
 
               {reviews.length > COLLAPSED_COUNT && !expanded ? (
@@ -324,7 +337,7 @@ export const ServiceProviderReviewsPanel = ({
                   setBody(event.target.value.slice(0, MAX_BODY_LENGTH))
                 }
                 rows={3}
-                placeholder="تجربه همکاری با این خدمات‌دهنده را بنویسید..."
+                placeholder={`تجربه همکاری با این ${entityLabel} را بنویسید...`}
                 className="mt-3 w-full resize-none rounded-xl border border-emerald-950/10 bg-[#f7faf6] px-3 py-2.5 text-[12.5px] leading-7 text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-primary/40 focus:bg-white"
               />
 

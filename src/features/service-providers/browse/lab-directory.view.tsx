@@ -14,7 +14,6 @@ import {
   MapPin,
   Phone,
   Search,
-  Star,
   X,
 } from "lucide-react";
 
@@ -82,8 +81,8 @@ export const LabDirectoryView = () => {
     true,
   );
 
-  const items = feed.data?.items ?? [];
-  const total = feed.data?.total ?? items.length;
+  const items = feed.data ?? [];
+  const total = items.length;
   const hasQuery = Boolean(debouncedSearch.trim() || chip !== "all");
 
   const goToOpenRequest = () => {
@@ -230,22 +229,46 @@ export const LabDirectoryView = () => {
   );
 };
 
+const readLabSpecialty = (
+  specialtyPayload: ServiceProviderPublic["specialtyPayload"],
+): Record<string, unknown> => {
+  if (!specialtyPayload || typeof specialtyPayload !== "object") return {};
+  const nested = specialtyPayload.LAB;
+  if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+    return nested as Record<string, unknown>;
+  }
+  return specialtyPayload;
+};
+
 const LabCard = ({ provider }: { provider: ServiceProviderPublic }) => {
-  const card = provider.labCard;
+  const specialty = readLabSpecialty(provider.specialtyPayload);
   const name = provider.displayName?.trim() || provider.name;
   const location = [provider.cityName, provider.provinceName].filter(Boolean).join("، ");
-  const place = [location, card?.address].filter(Boolean).join("، ");
+  const place = [location, provider.address].filter(Boolean).join("، ");
   const verified = (provider.trustLevel ?? 0) >= 2;
-  const tests = (card?.testMenu ?? []).map((id) => TEST_LABELS[id] ?? id).slice(0, 3);
-  const phone = card?.contactPhone?.trim() || null;
+  const testMenu = Array.isArray(specialty.testMenu)
+    ? specialty.testMenu.map(String).filter(Boolean)
+    : [];
+  const tests = testMenu.map((id) => TEST_LABELS[id] ?? id).slice(0, 3);
+  const phone = provider.contactPhone?.trim() || null;
   const orderHref = serviceRequestPath("LAB", { targetServiceProfileId: provider.id });
   const profileHref = serviceProviderPublicPath(provider.slug);
-  const status = card?.samplePickup
+  const hoursNotes =
+    typeof specialty.hoursNotes === "string" ? specialty.hoursNotes.trim() : "";
+  const accreditationNotes =
+    typeof specialty.accreditationNotes === "string"
+      ? specialty.accreditationNotes.trim()
+      : "";
+  const turnaroundDays = Number(specialty.turnaroundDays);
+  const startingPrice = Number(specialty.startingPrice);
+  const hasTurnaround = Number.isFinite(turnaroundDays) && turnaroundDays > 0;
+  const hasStartingPrice = Number.isFinite(startingPrice) && startingPrice > 0;
+  const status = specialty.samplePickup
     ? "جمع‌آوری نمونه"
-    : card?.hoursNotes
-      ? card.hoursNotes
+    : hoursNotes
+      ? hoursNotes
       : "پذیرش فعال";
-  const badge = card?.accreditationNotes || (verified ? "تأیید شده" : null);
+  const badge = accreditationNotes || (verified ? "تأیید شده" : null);
 
   return (
     <article className="overflow-hidden rounded-xl bg-white shadow-[0_4px_16px_-4px_rgba(26,28,26,0.08)]">
@@ -283,26 +306,31 @@ const LabCard = ({ provider }: { provider: ServiceProviderPublic }) => {
               </p>
             ) : null}
           </div>
-          {card?.ratingCount ? (
-            <div className="flex shrink-0 items-center gap-1 rounded-lg bg-[#edf2ec] px-2 py-1 text-[12px]">
-              <Star className="size-3.5 fill-[#F59E0B] text-[#F59E0B]" />
-              <span className="font-bold">{fa(card.ratingAverage ?? 0)}</span>
-              <span className="text-[11px] text-[#6f7a6f]">({fa(card.ratingCount)} نظر)</span>
+          {verified ? (
+            <div className="flex shrink-0 items-center gap-1 rounded-lg bg-[#edf2ec] px-2 py-1 text-[12px] font-semibold text-[#004f28]">
+              <BadgeCheck className="size-3.5" />
+              تأیید شده
             </div>
           ) : null}
         </div>
 
-        {card?.turnaroundDays || card?.startingPrice ? (
+        {hasTurnaround || hasStartingPrice ? (
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#3f4940]">
-            {card.turnaroundDays ? (
+            {hasTurnaround ? (
               <span className="inline-flex items-center gap-1">
                 <Clock3 className="size-4 text-[#004f28]" />
-                پاسخگویی: <strong className="font-semibold text-[#1a1c1a]">{fa(card.turnaroundDays)} روز کاری</strong>
+                پاسخگویی:{" "}
+                <strong className="font-semibold text-[#1a1c1a]">
+                  {fa(turnaroundDays)} روز کاری
+                </strong>
               </span>
             ) : null}
-            {card.startingPrice ? (
+            {hasStartingPrice ? (
               <span className="inline-flex items-center gap-1">
-                شروع تعرفه: <strong className="font-semibold text-[#1a1c1a]">{fa(Math.round(card.startingPrice))} تومان</strong>
+                شروع تعرفه:{" "}
+                <strong className="font-semibold text-[#1a1c1a]">
+                  {fa(Math.round(startingPrice))} تومان
+                </strong>
               </span>
             ) : null}
           </div>

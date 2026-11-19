@@ -22,11 +22,12 @@ export const ServiceRequestTargetProfile = ({
   className,
 }: ServiceRequestTargetProfileProps) => {
   const { data, isLoading } = useServiceProviderById(serviceProfileId);
+  const isGreenhouse = (data?.categories ?? []).includes("GREENHOUSE");
   const name =
     data?.displayName?.trim() ||
     data?.name?.trim() ||
     fallbackName?.trim() ||
-    "خدمات‌دهنده انتخاب‌شده";
+    (isGreenhouse ? "گلخانه انتخاب‌شده" : "خدمات‌دهنده انتخاب‌شده");
   const avatarUrl = resolveStorageUrl(
     data?.logoUrl ?? data?.media?.logoUrl ?? data?.coverUrl ?? null,
   );
@@ -83,7 +84,7 @@ export const ServiceRequestTargetProfile = ({
           {isVerified ? (
             <BadgeCheck
               className="size-4 shrink-0 text-primary"
-              aria-label="تأیید شده"
+              aria-label={isGreenhouse ? "هویت تأیید شده" : "تأیید شده"}
             />
           ) : null}
         </span>
@@ -94,7 +95,9 @@ export const ServiceRequestTargetProfile = ({
           </span>
         ) : (
           <span className="mt-1 block text-[12px] text-muted-foreground">
-            درخواست فقط برای این خدمات‌دهنده ارسال می‌شود
+            {isGreenhouse
+              ? "درخواست فقط برای این گلخانه ارسال می‌شود"
+              : "درخواست فقط برای این خدمات‌دهنده ارسال می‌شود"}
           </span>
         )}
       </span>

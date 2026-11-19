@@ -230,13 +230,15 @@ export const GreenhouseLedgerPanel = () => {
                   ? " · تولید نشا برای تاریخ آینده"
                   : " · آماده تحویل"}
                 {item.containerLabel ? ` · ${item.containerLabel}` : ""}
-                {item.cellsPerTray ? ` · ${item.cellsPerTray.toLocaleString("fa-IR")} حجره` : ""}
+                {item.cellsPerTray
+                  ? ` · ${item.cellsPerTray.toLocaleString("fa-IR")} سلولی`
+                  : ""}
                 {" — "}
                 آزاد {item.available.toLocaleString("fa-IR")} / رزرو{" "}
                 {item.reservedQuantity.toLocaleString("fa-IR")}
                 {item.priceAmount != null
                   ? ` · ${Math.round(item.priceAmount).toLocaleString("fa-IR")} تومان`
-                  : " · توافقی"}
+                  : " · استعلام قیمت"}
               </span>
             </button>
             <button
@@ -461,8 +463,8 @@ export const GreenhouseLedgerPanel = () => {
               <span className="font-semibold">
                 #{pool.id}{" "}
                 {pool.intent === "RENT_SPACE"
-                  ? "اجاره فضا"
-                  : `رزرو تولید ${pool.crop ?? "نشا"}`}
+                  ? "اجاره فضای گلخانه"
+                  : `سفارش تولید نشا ${pool.crop ?? ""}`.trim()}
                 {pool.variety ? ` · ${pool.variety}` : ""}
               </span>
               <span className="mt-0.5 block text-[11px] text-muted-foreground">

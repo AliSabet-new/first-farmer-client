@@ -48,6 +48,11 @@ import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { withReturnQuery } from "@/lib/auth-intent.utils";
 import { greenhousePhotoForCrop } from "@/features/service-providers/browse/greenhouse-photos";
+import { GreenhouseRequestTypeSheet } from "@/features/service-providers/greenhouse/greenhouse-request-type-sheet.view";
+import {
+  formatGreenhousePrice,
+  greenhouseNeedParamsForTab,
+} from "@/features/service-providers/greenhouse/greenhouse-ux";
 import { SupplyDeliveryLocationField } from "@/features/marketplace/components/supply-delivery-location-field.view";
 import { cn } from "@/lib/utils";
 
@@ -67,10 +72,9 @@ const LAB_FILTERS: Array<{ id: LabFilter; label: string }> = [
 
 const GREENHOUSE_TABS: Array<{ id: GreenhouseTab; label: string }> = [
   { id: "all", label: "همه" },
-  { id: "nursery", label: "نشا و نهال" },
+  { id: "nursery", label: "نشا" },
   { id: "capacity", label: "سفارش تولید نشا" },
   { id: "space", label: "اجاره فضای گلخانه" },
-  { id: "seed", label: "تولید از بذر" },
 ];
 
 const REQUEST_BANNER = {
@@ -90,8 +94,8 @@ const REQUEST_BANNER = {
     cta: "ثبت درخواست خدمت",
   },
   GREENHOUSE: {
-    title: "نشای موردنظر را پیدا نکردید؟",
-    body: "نیازتان را ثبت کنید تا گلخانه‌داران پیشنهاد قیمت بفرستند.",
+    title: "نیاز به خدمات گلخانه‌ای دارید؟",
+    body: "درخواست خود را ثبت کنید تا گلخانه‌داران معتبر اول‌کشاورز، متناسب با نیاز شما، پیشنهادهای خود را ارسال کنند.",
     cta: "ثبت درخواست",
   },
 } as const;
@@ -115,6 +119,7 @@ export const ServiceProvidersListPageView = ({
   const [searchFocused, setSearchFocused] = useState(false);
   const [greenhouseTab, setGreenhouseTab] = useState<GreenhouseTab>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [needSheetOpen, setNeedSheetOpen] = useState(false);
   const [intent, setIntent] = useState<"" | "BUY_INVENTORY" | "RESERVE_CAPACITY" | "RENT_SPACE">("");
   const [supplyMode, setSupplyMode] = useState<"" | "SEED_TO_SEEDLING">("");
   const [filterCrop, setFilterCrop] = useState("");
@@ -256,6 +261,7 @@ export const ServiceProvidersListPageView = ({
 
   const goToOpenRequest = (opts?: {
     intent?: string;
+    supply?: string;
     crop?: string;
     variety?: string;
     quantity?: string;
@@ -263,8 +269,22 @@ export const ServiceProvidersListPageView = ({
     windowFrom?: string;
     windowTo?: string;
   }) => {
+    if (isGreenhouse && !opts?.intent) {
+      const fromTab = greenhouseNeedParamsForTab(greenhouseTab);
+      if (fromTab) {
+        goToOpenRequest({
+          ...opts,
+          intent: fromTab.intent,
+          supply: fromTab.supplyMode || undefined,
+        });
+        return;
+      }
+      setNeedSheetOpen(true);
+      return;
+    }
     const href = serviceRequestPath(category, {
-      intent: opts?.intent ?? (isGreenhouse ? "CUSTOM" : undefined),
+      intent: opts?.intent,
+      supply: opts?.supply,
       crop: opts?.crop ?? (filterCrop.trim() || undefined),
       variety: opts?.variety ?? (filterVariety.trim() || undefined),
       quantity: opts?.quantity ?? (filterQty.trim() || undefined),
@@ -291,9 +311,6 @@ export const ServiceProvidersListPageView = ({
     } else if (tab === "space") {
       setIntent("RENT_SPACE");
       setSupplyMode("");
-    } else if (tab === "seed") {
-      setIntent("");
-      setSupplyMode("SEED_TO_SEEDLING");
     } else {
       setIntent("");
       setSupplyMode("");
@@ -443,7 +460,7 @@ export const ServiceProvidersListPageView = ({
               enterKeyHint={isGreenhouse ? "search" : undefined}
               placeholder={
                 isGreenhouse
-                  ? "جستجوی گلخانه یا محصول…"
+                  ? "جستجوی گلخانه، نشا یا رقم…"
                   : isLab
                     ? "جستجوی نام آزمایشگاه، شهر یا استان..."
                     : "جستجوی نام خدمات‌دهنده..."
@@ -469,7 +486,7 @@ export const ServiceProvidersListPageView = ({
                 query={search}
                 loading={suggestQuery.isFetching}
                 recent={recent}
-                listingsLabel="محصول‌های هم‌خوان"
+                listingsLabel="نشاهای هم‌خوان"
                 entitiesLabel="گلخانه‌ها"
                 seeAllLabel={`همه گلخانه‌های «{q}»`}
                 listings={(suggestQuery.data?.offerings ?? []).map((item) => ({
@@ -664,7 +681,7 @@ export const ServiceProvidersListPageView = ({
               <p className="mt-4 text-sm font-bold">
                 {hasQuery
                   ? isGreenhouse
-                    ? "گلخانه‌ای با این نام یا محصول پیدا نشد"
+                    ? "گلخانه‌ای با این نام یا نشا پیدا نشد"
                     : "نتیجه‌ای پیدا نشد"
                   : "هنوز خدمات‌دهنده‌ای ثبت نشده"}
               </p>
@@ -929,6 +946,19 @@ export const ServiceProvidersListPageView = ({
           </div>
         </BottomActionSheet>
       ) : null}
+
+      {isGreenhouse ? (
+        <GreenhouseRequestTypeSheet
+          open={needSheetOpen}
+          onOpenChange={setNeedSheetOpen}
+          onPick={({ intent, supplyMode }) => {
+            goToOpenRequest({
+              intent,
+              supply: supplyMode || undefined,
+            });
+          }}
+        />
+      ) : null}
     </div>
   );
 };
@@ -1097,10 +1127,10 @@ const offeringTitle = (item: GreenhouseOffering) => {
 
 const offeringBadge = (item: GreenhouseOffering) => {
   if (item.kind === "SEED") return "قابل سفارش";
-  if (item.kind === "SPACE") return "اجاره فضا";
-  if (item.kind === "CAPACITY") return "سفارش تولید";
+  if (item.kind === "SPACE") return "اجاره فضای گلخانه";
+  if (item.kind === "CAPACITY") return "سفارش تولید نشا";
   if (item.kind === "STOCK") return "آماده تحویل";
-  if (item.cellsPerTray) return `سینی ${fa(item.cellsPerTray)}`;
+  if (item.cellsPerTray) return `${fa(item.cellsPerTray)} سلولی`;
   return null;
 };
 
@@ -1181,7 +1211,7 @@ const GreenhouseVendorCard = ({
                 {verified ? (
                   <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
                     <BadgeCheck className="size-3" />
-                    تأیید شده
+                    هویت تأیید شده
                   </span>
                 ) : null}
               </div>
@@ -1198,7 +1228,7 @@ const GreenhouseVendorCard = ({
                     {location ? <span className="text-[#c5cbc5]">·</span> : null}
                     <span className="inline-flex items-center gap-0.5 tabular-nums">
                       <Package className="size-3.5 shrink-0 opacity-70" />
-                      {fa(count)} محصول
+                      {fa(count)} عرضه
                     </span>
                   </>
                 ) : null}
@@ -1243,12 +1273,16 @@ const GreenhouseVendorCard = ({
                 });
             const priceLabel =
               item.priceAmount != null
-                ? `${fa(Math.round(item.priceAmount))} تومان`
-                : "توافقی";
+                ? formatGreenhousePrice(item.priceAmount, item.unit, "توافقی")
+                : item.kind === "CAPACITY" || item.kind === "SPACE"
+                  ? "استعلام قیمت"
+                  : "توافقی";
             const metaLine =
               item.kind === "SPACE"
-                ? `${fa(item.available)} متر`
-                : `${fa(item.available)} ${nurseryUnitFa(item.unit)}`;
+                ? `فضای قابل اجاره: ${fa(item.available)} متر`
+                : item.kind === "CAPACITY"
+                  ? `ظرفیت تولید: ${fa(item.available)} ${nurseryUnitFa(item.unit)}`
+                  : `${fa(item.available)} ${nurseryUnitFa(item.unit)}`;
 
             return (
               <Link
@@ -1297,7 +1331,7 @@ const GreenhouseVendorCard = ({
           className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#e5eae6] bg-[#fafbfa] py-5"
         >
           <Package className="size-4 text-[#bdcabc]" />
-          <span className="text-[11px] font-medium text-[#6e7a6f]">بدون محصول</span>
+          <span className="text-[11px] font-medium text-[#6e7a6f]">بدون عرضه</span>
         </Link>
       )}
     </article>

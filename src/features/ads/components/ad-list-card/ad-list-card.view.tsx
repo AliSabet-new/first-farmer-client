@@ -17,7 +17,10 @@ import {
 } from "@/features/ads/utils/format-relative-time";
 import { ListingExpiredBadge } from "@/features/listings/components/listing-expired-mark.view";
 import { getAdsListingTypeStyle } from "@/features/ads/utils/ads-listing-type.utils";
-import { shouldShowUpgradedLabel } from "@/lib/listing-promotion";
+import {
+  PROMOTION_TIER,
+  shouldShowUpgradedLabel,
+} from "@/lib/listing-promotion";
 import { useSavedItem } from "@/features/saved-items/api/use-saved-item.api";
 import { cn } from "@/lib/utils";
 
@@ -167,7 +170,8 @@ export const AdListCard = ({ item, priority = false }: AdListCardProps) => {
               {listingStyle.label}
             </span>
 
-            {item.promotionIsQuickSale || promotionTier === PROMOTION_TIER.QUICK_SALE ? (
+            {item.promotionIsQuickSale ||
+            item.promotionTier === PROMOTION_TIER.QUICK_SALE ? (
               <span className="mt-0.5 rounded bg-red-500 px-1.5 py-0.5 text-[8px] font-bold text-white">
                 فوری
               </span>

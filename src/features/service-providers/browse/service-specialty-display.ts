@@ -207,7 +207,7 @@ export const buildSpecialtySections = (
       const area = asOptionalNumber(payload.coveredAreaM2);
       if (area != null) {
         facts.push({
-          label: "مساحت پوشش",
+          label: "مساحت کل",
           value: `${area.toLocaleString("fa-IR")} متر`,
         });
       }
