@@ -121,6 +121,7 @@ export const ServiceRequestPageView = ({
   const [intentParam] = useQueryState("intent", parseAsString);
   const [cropParam] = useQueryState("crop", parseAsString);
   const [varietyParam] = useQueryState("variety", parseAsString);
+  const [qtyParam] = useQueryState("qty", parseAsString);
   const [unitParam] = useQueryState("unit", parseAsString);
   const [inventoryIdParam] = useQueryState("inventoryId", parseAsInteger);
   const [capacityIdParam] = useQueryState("capacityId", parseAsInteger);
@@ -136,6 +137,13 @@ export const ServiceRequestPageView = ({
   const seedDelivery = !stockOrder && requestKind === "SEED" && ghIntent === "BUY_INVENTORY";
   const productionOrder = !stockOrder && ghIntent === "BUY_INVENTORY";
   const [ghFulfillment, setGhFulfillment] = useState<"PICKUP" | "DELIVERY">("PICKUP");
+  const [ghPreferred, setGhPreferred] = useState({
+    formalContract: false,
+    invoice: false,
+    healthCert: false,
+    seedAuthenticity: false,
+    writtenGuarantee: false,
+  });
   const [ghError, setGhError] = useState<string | null>(null);
 
   const [serviceProfileIdParam] = useQueryState(
@@ -199,6 +207,9 @@ export const ServiceRequestPageView = ({
   useEffect(() => {
     if (varietyParam?.trim()) setGhVariety(varietyParam.trim());
   }, [varietyParam]);
+  useEffect(() => {
+    if (qtyParam?.trim()) setGhQty(qtyParam.trim());
+  }, [qtyParam]);
   useEffect(() => {
     if (!unitParam?.trim()) return;
     setGhUnit(unitParam.trim());
@@ -484,6 +495,9 @@ export const ServiceRequestPageView = ({
                   capacityIdParam != null && capacityIdParam > 0
                     ? capacityIdParam
                     : undefined,
+                preferredConditions: Object.entries(ghPreferred)
+                  .filter(([, on]) => on)
+                  .map(([key]) => key),
               }
             : undefined,
       },
@@ -649,7 +663,7 @@ export const ServiceRequestPageView = ({
                     </div>
                   ) : null}
                   <label className="block text-[12px] font-semibold">
-                    نوع درخواست
+                    چه چیزی نیاز دارید؟
                     <select
                       className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm"
                       value={ghIntent}
@@ -664,9 +678,9 @@ export const ServiceRequestPageView = ({
                       }}
                     >
                       <option value="BUY_INVENTORY">نشا و نهال</option>
-                      <option value="RESERVE_CAPACITY">رزرو ظرفیت تولید</option>
+                      <option value="RESERVE_CAPACITY">سفارش تولید نشا</option>
                       <option value="RENT_SPACE">اجاره فضای گلخانه</option>
-                      <option value="CUSTOM">درخواست تأمین</option>
+                      <option value="CUSTOM">ثبت درخواست آزاد</option>
                     </select>
                   </label>
                   {ghIntent !== "RENT_SPACE" ? (
@@ -742,7 +756,7 @@ export const ServiceRequestPageView = ({
                   {ghError ? <p className="text-[12px] text-destructive">{ghError}</p> : null}
                   {!hasTarget ? (
                     <SupplyDeliveryLocationField
-                      label="شهر"
+                      label="شهر مقصد"
                       placeholder="استان و شهر را انتخاب کنید"
                       cityId={labCityId}
                       provinceId={labProvinceId}
@@ -754,8 +768,41 @@ export const ServiceRequestPageView = ({
                       }}
                     />
                   ) : null}
+                  <div className="rounded-xl border border-dashed border-[#d7e0d8] bg-[#fbfcfb] px-3 py-2.5">
+                    <p className="text-[11px] font-semibold text-[#1a3d2b]">
+                      شرایط موردنظر (اختیاری)
+                    </p>
+                    <div className="mt-2 grid grid-cols-1 gap-1.5 text-[11px] text-[#3d4a3e]">
+                      {(
+                        [
+                          ["formalContract", "قرارداد رسمی"],
+                          ["invoice", "فاکتور"],
+                          ["healthCert", "گواهی سلامت"],
+                          ["seedAuthenticity", "اصالت بذر"],
+                          ["writtenGuarantee", "ضمانت کتبی"],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <label key={key} className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={ghPreferred[key]}
+                            onChange={(event) =>
+                              setGhPreferred((prev) => ({
+                                ...prev,
+                                [key]: event.target.checked,
+                              }))
+                            }
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                    <p className="mt-1.5 text-[10px] leading-4 text-muted-foreground">
+                      این‌ها درخواست شماست؛ تأیید کیفیت رسمی اول کشاورز نیستند.
+                    </p>
+                  </div>
                   <p className="text-[11px] leading-5 text-muted-foreground">
-                    فروش محصول برداشت‌شده در بازار محصولات است. دکمه ثبت درخواست خرید محصول نیست.
+                    فروش محصول برداشت‌شده در بازار محصولات است. اینجا فقط نشا، تولید نشا و فضای گلخانه است.
                   </p>
                 </div>
               ) : null}

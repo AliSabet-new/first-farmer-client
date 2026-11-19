@@ -41,6 +41,11 @@ import {
   greenhouseSpecialtySentence,
   readGreenhouseCrops,
 } from "@/features/service-providers/browse/service-specialty-display";
+import {
+  greenhouseOfferStatusLabel,
+  greenhouseUnitLabel,
+  resolveGreenhouseOfferStatus,
+} from "@/features/service-providers/greenhouse/greenhouse-ux";
 import { ServiceProviderReviewsPanel } from "@/features/service-providers/browse/service-provider-reviews.view";
 import {
   SERVICE_CATEGORY_CONFIG,
@@ -76,8 +81,7 @@ const CARD =
 
 const faNumber = (value: number) => value.toLocaleString("fa-IR");
 
-const nurseryUnitLabel = (unit: string) =>
-  unit === "TRAY" ? "سینی" : unit === "POT" ? "گلدان" : unit === "M2" ? "متر" : "بوته";
+const nurseryUnitLabel = (unit: string) => greenhouseUnitLabel(unit) || "نشا";
 
 const plantKindLabel = (kind: string) =>
   kind === "SAPLING" ? "نهال" : kind === "POTTED_PLANT" ? "بوته" : "نشا";
@@ -600,8 +604,8 @@ export const ServiceProviderPublicPageView = ({
           {activeTab === "products" && isGreenhouse ? (
             <section className="space-y-3">
               <SectionHeading
-                title="محصول‌های گلخانه"
-                subtitle="موجودی، ظرفیت و فضای قابل سفارش."
+                title="عرضه گلخانه"
+                subtitle="نشای آماده، سفارش تولید، و فضای قابل اجاره."
               />
               {greenhouseSpecialty ? (
                 <div className={cn(CARD, "space-y-2 p-4")}>
@@ -639,11 +643,19 @@ export const ServiceProviderPublicPageView = ({
                   {data.greenhouse?.inventory.map((item) => {
                     const title = `${item.crop}${item.variety ? ` ${item.variety}` : ""}`;
                     const amount = `${faNumber(Number(item.available))} ${nurseryUnitLabel(item.unit)}`;
+                    const status = resolveGreenhouseOfferStatus({
+                      kind: "inventory",
+                      supplyMode: item.supplyMode,
+                      listingStatus: item.listingStatus,
+                      available: Number(item.available),
+                    });
+                    const statusLabel = greenhouseOfferStatusLabel(status);
                     const priceLabel =
                       item.priceAmount != null
                         ? `${faNumber(Math.round(Number(item.priceAmount)))} تومان`
-                        : "توافقی";
+                        : "استعلام قیمت";
                     const metaBits = [
+                      statusLabel,
                       item.containerLabel ||
                         (item.cellsPerTray
                           ? `${faNumber(item.cellsPerTray)} حجره`
@@ -660,7 +672,11 @@ export const ServiceProviderPublicPageView = ({
                           variety: item.variety,
                           unit: item.unit,
                           inventoryId: item.id,
-                          stock: true,
+                          stock: item.supplyMode !== "SEED_TO_SEEDLING",
+                          supply:
+                            item.supplyMode === "SEED_TO_SEEDLING"
+                              ? "SEED_TO_SEEDLING"
+                              : null,
                         })}
                         className="flex min-w-0 flex-col overflow-hidden rounded-xl transition hover:opacity-95 active:scale-[0.99]"
                       >
@@ -672,7 +688,7 @@ export const ServiceProviderPublicPageView = ({
                             className="object-cover"
                           />
                           <span className="absolute bottom-1.5 right-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-[9px] font-semibold text-white">
-                            {plantKindLabel(item.plantKind)}
+                            {statusLabel}
                           </span>
                         </div>
                         <div className="min-w-0 space-y-0.5 px-1.5 pt-1.5 text-right">
@@ -686,25 +702,33 @@ export const ServiceProviderPublicPageView = ({
                             {amount}
                             {metaBits.length ? ` · ${metaBits.join(" · ")}` : ""}
                           </p>
+                          <p className="truncate text-[9px] text-[#8a958b]">
+                            {plantKindLabel(item.plantKind)}
+                          </p>
                         </div>
                       </Link>
                     );
                   })}
                   {data.greenhouse?.capacity.map((pool) => {
-                    const title =
-                      pool.intent === "RENT_SPACE"
-                        ? "اجاره فضای گلخانه"
-                        : `رزرو تولید ${pool.crop ?? "نشا"}`;
+                    const isRent = pool.intent === "RENT_SPACE";
+                    const status = resolveGreenhouseOfferStatus({
+                      kind: "capacity",
+                      poolStatus: pool.status,
+                      available: Number(pool.available),
+                    });
+                    const statusLabel = isRent
+                      ? "اجاره فضای گلخانه"
+                      : greenhouseOfferStatusLabel(status);
+                    const title = isRent
+                      ? "اجاره فضای گلخانه"
+                      : `سفارش تولید ${pool.crop ?? "نشا"}`;
                     const amount = `${faNumber(Number(pool.available))} ${nurseryUnitLabel(pool.unit)}`;
                     return (
                       <Link
                         key={`pool-${pool.id}`}
                         href={serviceRequestPath("GREENHOUSE", {
                           targetServiceProfileId: data.id,
-                          intent:
-                            pool.intent === "RENT_SPACE"
-                              ? "RENT_SPACE"
-                              : "RESERVE_CAPACITY",
+                          intent: isRent ? "RENT_SPACE" : "RESERVE_CAPACITY",
                           crop: pool.crop,
                           variety: pool.variety,
                           unit: pool.unit,
@@ -720,12 +744,12 @@ export const ServiceProviderPublicPageView = ({
                             className="object-cover"
                           />
                           <span className="absolute bottom-1.5 right-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-[9px] font-semibold text-white">
-                            {pool.intent === "RENT_SPACE" ? "اجاره سالن" : "ظرفیت"}
+                            {statusLabel}
                           </span>
                         </div>
                         <div className="min-w-0 space-y-0.5 px-1.5 pt-1.5 text-right">
                           <p className="truncate text-[10px] font-extrabold leading-4 tabular-nums text-primary">
-                            توافقی
+                            استعلام قیمت
                           </p>
                           <p className="line-clamp-1 text-[11px] font-semibold leading-4 text-[#1a1c1a]">
                             {title}

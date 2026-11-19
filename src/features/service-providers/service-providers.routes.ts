@@ -141,6 +141,7 @@ export const serviceRequestPath = (
     intent?: string | null;
     crop?: string | null;
     variety?: string | null;
+    quantity?: string | number | null;
     unit?: string | null;
     inventoryId?: number | null;
     capacityId?: number | null;
@@ -189,6 +190,9 @@ export const serviceRequestPath = (
   if (crop) params.set("crop", crop);
   const variety = opts?.variety?.trim().replace(/\u200c/g, "");
   if (variety) params.set("variety", variety);
+  if (opts?.quantity != null && String(opts.quantity).trim()) {
+    params.set("qty", String(opts.quantity).trim());
+  }
   const unit = opts?.unit?.trim();
   if (unit) params.set("unit", unit);
   if (opts?.inventoryId != null && opts.inventoryId > 0) {

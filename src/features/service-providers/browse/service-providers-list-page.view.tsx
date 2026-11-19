@@ -47,6 +47,8 @@ import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { withReturnQuery } from "@/lib/auth-intent.utils";
 import { greenhousePhotoForCrop } from "@/features/service-providers/browse/greenhouse-photos";
+import { GREENHOUSE_NEED_CTAS } from "@/features/service-providers/greenhouse/greenhouse-ux";
+import { SupplyDeliveryLocationField } from "@/features/marketplace/components/supply-delivery-location-field.view";
 import { cn } from "@/lib/utils";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
@@ -66,9 +68,9 @@ const LAB_FILTERS: Array<{ id: LabFilter; label: string }> = [
 const GREENHOUSE_TABS: Array<{ id: GreenhouseTab; label: string }> = [
   { id: "all", label: "همه" },
   { id: "nursery", label: "نشا و نهال" },
-  { id: "capacity", label: "ظرفیت سفارشی" },
-  { id: "space", label: "اجاره سالن" },
-  { id: "seed", label: "بذر و تغذیه" },
+  { id: "capacity", label: "سفارش تولید نشا" },
+  { id: "space", label: "اجاره فضای گلخانه" },
+  { id: "seed", label: "تولید از بذر" },
 ];
 
 const REQUEST_BANNER = {
@@ -88,9 +90,9 @@ const REQUEST_BANNER = {
     cta: "ثبت درخواست خدمت",
   },
   GREENHOUSE: {
-    title: "نشا، ظرفیت خالی یا فضای گلخانه لازم دارید؟",
-    body: "درخواست ثبت کنید تا گلخانه‌داران متناسب با نیاز شما پیشنهاد قیمت بفرستند.",
-    cta: "ثبت درخواست خدمت",
+    title: "نشای موردنظر را پیدا نکردید؟",
+    body: "نیازتان را ثبت کنید تا گلخانه‌داران پیشنهاد قیمت بفرستند.",
+    cta: "ثبت درخواست",
   },
 } as const;
 
@@ -115,6 +117,13 @@ export const ServiceProvidersListPageView = ({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [intent, setIntent] = useState<"" | "BUY_INVENTORY" | "RESERVE_CAPACITY" | "RENT_SPACE">("");
   const [supplyMode, setSupplyMode] = useState<"" | "SEED_TO_SEEDLING">("");
+  const [filterCrop, setFilterCrop] = useState("");
+  const [filterVariety, setFilterVariety] = useState("");
+  const [filterQty, setFilterQty] = useState("");
+  const [filterDate, setFilterDate] = useState("");
+  const [filterProvinceId, setFilterProvinceId] = useState<number | undefined>();
+  const [filterCityId, setFilterCityId] = useState<number | undefined>();
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [plantKind, setPlantKind] = useState<"" | "SEEDLING" | "SAPLING" | "POTTED_PLANT">("");
   const [growingSystem, setGrowingSystem] = useState<"" | "SOIL" | "HYDROPONIC" | "SOILLESS" | "NFT" | "POT">("");
   const [hasStock, setHasStock] = useState(false);
@@ -124,11 +133,21 @@ export const ServiceProvidersListPageView = ({
   const isGreenhouse = category === "GREENHOUSE";
   const isLab = category === "LAB";
   const greenhouseFiltersActive =
+    Boolean(filterCrop.trim()) ||
+    Boolean(filterVariety.trim()) ||
+    Boolean(filterQty.trim()) ||
+    Boolean(filterDate.trim()) ||
+    Boolean(filterCityId) ||
     Boolean(plantKind) ||
     Boolean(growingSystem) ||
     hasStock ||
     hasCapacity;
   const greenhouseFilterCount =
+    (filterCrop.trim() ? 1 : 0) +
+    (filterVariety.trim() ? 1 : 0) +
+    (filterQty.trim() ? 1 : 0) +
+    (filterDate.trim() ? 1 : 0) +
+    (filterCityId ? 1 : 0) +
     (plantKind ? 1 : 0) +
     (growingSystem ? 1 : 0) +
     (hasStock ? 1 : 0) +
@@ -137,10 +156,18 @@ export const ServiceProvidersListPageView = ({
   const debouncedLiveSearch = useDebounce(search, 350);
   const feedSearch = isGreenhouse ? committedSearch : debouncedLiveSearch;
 
+  const greenhouseDirectorySearch = (() => {
+    if (!isGreenhouse) return feedSearch.trim();
+    const bits = [feedSearch.trim(), filterVariety.trim()].filter(Boolean);
+    return bits.join(" ").trim();
+  })();
+
   const feed = useServiceProvidersDirectory(
     {
       category,
-      search: feedSearch.trim() || undefined,
+      search: greenhouseDirectorySearch || undefined,
+      crop: category === "GREENHOUSE" && filterCrop.trim() ? filterCrop.trim() : undefined,
+      cityId: category === "GREENHOUSE" && filterCityId ? filterCityId : undefined,
       intent: category === "GREENHOUSE" && intent ? intent : undefined,
       supplyMode: category === "GREENHOUSE" && supplyMode ? supplyMode : undefined,
       plantKind: category === "GREENHOUSE" && plantKind ? plantKind : undefined,
@@ -160,7 +187,17 @@ export const ServiceProvidersListPageView = ({
   const hasQuery = Boolean(
     feedSearch.trim() ||
       (category === "GREENHOUSE" &&
-        (intent || supplyMode || plantKind || growingSystem || hasStock || hasCapacity)) ||
+        (intent ||
+          supplyMode ||
+          filterCrop.trim() ||
+          filterVariety.trim() ||
+          filterQty.trim() ||
+          filterDate.trim() ||
+          filterCityId ||
+          plantKind ||
+          growingSystem ||
+          hasStock ||
+          hasCapacity)) ||
       (isLab && labFilter),
   );
 
@@ -202,13 +239,30 @@ export const ServiceProvidersListPageView = ({
     };
   }, [searchFocused, isGreenhouse]);
 
-  const goToOpenRequest = () => {
+  const goToOpenRequest = (opts?: {
+    intent?: string;
+    crop?: string;
+    variety?: string;
+    quantity?: string;
+    title?: string;
+    windowFrom?: string;
+    windowTo?: string;
+  }) => {
+    const href = serviceRequestPath(category, {
+      intent: opts?.intent ?? (isGreenhouse ? "CUSTOM" : undefined),
+      crop: opts?.crop ?? (filterCrop.trim() || undefined),
+      variety: opts?.variety ?? (filterVariety.trim() || undefined),
+      quantity: opts?.quantity ?? (filterQty.trim() || undefined),
+      title: opts?.title ?? (committedSearch.trim() || filterCrop.trim() || undefined),
+      windowFrom: opts?.windowFrom ?? (filterDate.trim() || undefined),
+      windowTo: opts?.windowTo ?? (filterDate.trim() || undefined),
+    });
     if (profileLoading) return;
     if (!isAuthenticated) {
-      window.location.assign(withReturnQuery("/auth/signin", requestHref));
+      window.location.assign(withReturnQuery("/auth/signin", href));
       return;
     }
-    router.push(requestHref);
+    router.push(href);
   };
 
   const selectGreenhouseTab = (tab: GreenhouseTab) => {
@@ -229,6 +283,16 @@ export const ServiceProvidersListPageView = ({
       setIntent("");
       setSupplyMode("");
     }
+  };
+
+  const goToNeed = (needId: (typeof GREENHOUSE_NEED_CTAS)[number]["id"]) => {
+    const need = GREENHOUSE_NEED_CTAS.find((item) => item.id === needId);
+    if (!need) return;
+    if (need.id === "open_request") {
+      goToOpenRequest({ intent: "CUSTOM" });
+      return;
+    }
+    if (need.tab) selectGreenhouseTab(need.tab);
   };
 
   return (
@@ -368,26 +432,41 @@ export const ServiceProvidersListPageView = ({
         </div>
 
         {isGreenhouse ? (
-          <div className="flex items-center gap-0.5 overflow-x-auto border-b border-[#e5eae6] bg-[#f7f8f6] px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {GREENHOUSE_TABS.map((tab) => {
-              const active = greenhouseTab === tab.id;
-              return (
+          <>
+            <div className="grid grid-cols-2 gap-2 border-b border-[#e5eae6] bg-white px-3 py-3">
+              {GREENHOUSE_NEED_CTAS.map((need) => (
                 <button
-                  key={tab.id}
+                  key={need.id}
                   type="button"
-                  onClick={() => selectGreenhouseTab(tab.id)}
-                  className={cn(
-                    "-mb-px shrink-0 px-3.5 py-2.5 text-[12px] transition",
-                    active
-                      ? "border-b-2 border-primary font-bold text-primary"
-                      : "border-b-2 border-transparent font-medium text-[#6e7a6f] hover:text-[#1a1c1a]",
-                  )}
+                  onClick={() => goToNeed(need.id)}
+                  className="rounded-2xl bg-[#f7f8f6] px-3 py-2.5 text-right ring-1 ring-[#e5eae6] transition active:scale-[0.99] hover:bg-[#f0f4f1]"
                 >
-                  {tab.label}
+                  <p className="text-[12px] font-bold text-[#1a1c1a]">{need.title}</p>
+                  <p className="mt-0.5 text-[10px] leading-4 text-[#6e7a6f]">{need.subtitle}</p>
                 </button>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+            <div className="flex items-center gap-0.5 overflow-x-auto border-b border-[#e5eae6] bg-[#f7f8f6] px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {GREENHOUSE_TABS.map((tab) => {
+                const active = greenhouseTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => selectGreenhouseTab(tab.id)}
+                    className={cn(
+                      "-mb-px shrink-0 px-3.5 py-2.5 text-[12px] transition",
+                      active
+                        ? "border-b-2 border-primary font-bold text-primary"
+                        : "border-b-2 border-transparent font-medium text-[#6e7a6f] hover:text-[#1a1c1a]",
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </>
         ) : null}
 
         {isLab && filtersOpen ? (
@@ -416,44 +495,125 @@ export const ServiceProvidersListPageView = ({
         {isGreenhouse && filtersOpen ? (
           <div className="space-y-2 border-b border-[#e5eae6] bg-white px-4 py-2.5">
             <div className="grid grid-cols-2 gap-2">
-              <select
-                value={plantKind}
-                onChange={(event) => setPlantKind(event.target.value as typeof plantKind)}
-                className="h-10 w-full rounded-2xl bg-[#f7f8f6] px-2 text-[12px] ring-1 ring-[#e5eae6]"
-              >
-                <option value="">نوع گیاه</option>
-                <option value="SEEDLING">نشا</option>
-                <option value="SAPLING">نهال</option>
-                <option value="POTTED_PLANT">بوته</option>
-              </select>
-              <select
-                value={growingSystem}
-                onChange={(event) => setGrowingSystem(event.target.value as typeof growingSystem)}
-                className="h-10 w-full rounded-2xl bg-[#f7f8f6] px-2 text-[12px] ring-1 ring-[#e5eae6]"
-              >
-                <option value="">سامانه کشت</option>
-                <option value="SOIL">خاکی</option>
-                <option value="HYDROPONIC">هیدروپونیک</option>
-                <option value="SOILLESS">بدون خاک</option>
-                <option value="NFT">NFT</option>
-                <option value="POT">گلدانی</option>
-              </select>
+              <Input
+                value={filterCrop}
+                onChange={(event) => setFilterCrop(event.target.value)}
+                placeholder="گونه (مثلاً خیار)"
+                className="h-10 rounded-2xl bg-[#f7f8f6] text-[12px] ring-1 ring-[#e5eae6]"
+              />
+              <Input
+                value={filterVariety}
+                onChange={(event) => setFilterVariety(event.target.value)}
+                placeholder="رقم / واریته"
+                className="h-10 rounded-2xl bg-[#f7f8f6] text-[12px] ring-1 ring-[#e5eae6]"
+              />
+              <Input
+                value={filterQty}
+                onChange={(event) => setFilterQty(event.target.value)}
+                inputMode="decimal"
+                placeholder="تعداد"
+                className="h-10 rounded-2xl bg-[#f7f8f6] text-[12px] ring-1 ring-[#e5eae6]"
+              />
+              <Input
+                value={filterDate}
+                onChange={(event) => setFilterDate(event.target.value)}
+                type="date"
+                className="h-10 rounded-2xl bg-[#f7f8f6] text-[12px] ring-1 ring-[#e5eae6]"
+              />
             </div>
-            <div className="flex items-center gap-4 text-[12px] text-[#3d4a3e]">
-              <label className="flex items-center gap-1.5">
-                <input type="checkbox" checked={hasStock} onChange={(event) => setHasStock(event.target.checked)} />
-                دارای موجودی نشا
-              </label>
-              <label className="flex items-center gap-1.5">
-                <input type="checkbox" checked={hasCapacity} onChange={(event) => setHasCapacity(event.target.checked)} />
-                دارای ظرفیت
-              </label>
-            </div>
+            <SupplyDeliveryLocationField
+              label="شهر مقصد"
+              placeholder="استان و شهر مقصد"
+              cityId={filterCityId}
+              provinceId={filterProvinceId}
+              onProvinceChange={setFilterProvinceId}
+              onCityChange={setFilterCityId}
+            />
+            <button
+              type="button"
+              onClick={() => setAdvancedOpen((open) => !open)}
+              className="text-[11px] font-semibold text-primary"
+            >
+              {advancedOpen ? "کمتر" : "بیشتر"}
+            </button>
+            {advancedOpen ? (
+              <div className="space-y-2 rounded-2xl bg-[#f7f8f6] p-2.5 ring-1 ring-[#e5eae6]">
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={plantKind}
+                    onChange={(event) => setPlantKind(event.target.value as typeof plantKind)}
+                    className="h-10 w-full rounded-2xl bg-white px-2 text-[12px] ring-1 ring-[#e5eae6]"
+                  >
+                    <option value="">نوع گیاه</option>
+                    <option value="SEEDLING">نشا</option>
+                    <option value="SAPLING">نهال</option>
+                    <option value="POTTED_PLANT">بوته</option>
+                  </select>
+                  <select
+                    value={growingSystem}
+                    onChange={(event) =>
+                      setGrowingSystem(event.target.value as typeof growingSystem)
+                    }
+                    className="h-10 w-full rounded-2xl bg-white px-2 text-[12px] ring-1 ring-[#e5eae6]"
+                  >
+                    <option value="">سامانه کشت</option>
+                    <option value="SOIL">خاکی</option>
+                    <option value="HYDROPONIC">هیدروپونیک</option>
+                    <option value="SOILLESS">بدون خاک</option>
+                    <option value="NFT">NFT</option>
+                    <option value="POT">گلدانی</option>
+                  </select>
+                </div>
+                <div className="flex items-center gap-4 text-[12px] text-[#3d4a3e]">
+                  <label className="flex items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      checked={hasStock}
+                      onChange={(event) => setHasStock(event.target.checked)}
+                    />
+                    نشای آماده
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      checked={hasCapacity}
+                      onChange={(event) => setHasCapacity(event.target.checked)}
+                    />
+                    قابل سفارش
+                  </label>
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
 
         {isGreenhouse && greenhouseFiltersActive && !filtersOpen ? (
           <div className="flex items-center gap-2 overflow-x-auto border-b border-[#e5eae6]/70 bg-white/80 px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {filterCrop.trim() ? (
+              <span className="shrink-0 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
+                {filterCrop.trim()}
+              </span>
+            ) : null}
+            {filterVariety.trim() ? (
+              <span className="shrink-0 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
+                {filterVariety.trim()}
+              </span>
+            ) : null}
+            {filterQty.trim() ? (
+              <span className="shrink-0 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
+                {filterQty.trim()} عدد
+              </span>
+            ) : null}
+            {filterDate.trim() ? (
+              <span className="shrink-0 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
+                تاریخ
+              </span>
+            ) : null}
+            {filterCityId ? (
+              <span className="shrink-0 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
+                شهر مقصد
+              </span>
+            ) : null}
             {plantKind ? (
               <span className="shrink-0 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
                 {plantKind === "SEEDLING"
@@ -471,17 +631,23 @@ export const ServiceProvidersListPageView = ({
             {hasStock ? (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
                 <Package className="size-3" />
-                موجودی نشا
+                نشای آماده
               </span>
             ) : null}
             {hasCapacity ? (
               <span className="shrink-0 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
-                دارای ظرفیت
+                قابل سفارش
               </span>
             ) : null}
             <button
               type="button"
               onClick={() => {
+                setFilterCrop("");
+                setFilterVariety("");
+                setFilterQty("");
+                setFilterDate("");
+                setFilterProvinceId(undefined);
+                setFilterCityId(undefined);
                 setPlantKind("");
                 setGrowingSystem("");
                 setHasStock(false);
@@ -529,14 +695,56 @@ export const ServiceProvidersListPageView = ({
                 <UserRound className="size-7 text-[#bdcabc]" />
               </div>
               <p className="mt-4 text-sm font-bold">
-                {hasQuery ? "نتیجه‌ای پیدا نشد" : "هنوز خدمات‌دهنده‌ای ثبت نشده"}
+                {hasQuery
+                  ? isGreenhouse
+                    ? committedSearch.trim()
+                      ? `برای «${committedSearch.trim()}» موردی پیدا نشد`
+                      : "نتیجه‌ای پیدا نشد"
+                    : "نتیجه‌ای پیدا نشد"
+                  : "هنوز خدمات‌دهنده‌ای ثبت نشده"}
               </p>
               <p className="mt-1.5 text-xs leading-5 text-[#6e7a6f]">
                 {hasQuery
-                  ? "عبارت دیگری را امتحان کنید"
+                  ? isGreenhouse
+                    ? "می‌توانید نیازتان را ثبت کنید تا گلخانه‌های مرتبط پیشنهاد بفرستند."
+                    : "عبارت دیگری را امتحان کنید"
                   : `می‌توانید درخواست ${config.shortLabelFa} ثبت کنید تا ارائه‌دهندگان به شما پیشنهاد دهند`}
               </p>
-              {hasQuery ? (
+              {hasQuery && isGreenhouse ? (
+                <div className="mt-5 flex flex-col items-center gap-2">
+                  <Button
+                    className="rounded-xl bg-[#006a37] hover:bg-[#005229]"
+                    onClick={() =>
+                      goToOpenRequest({
+                        intent:
+                          intent ||
+                          (supplyMode === "SEED_TO_SEEDLING"
+                            ? "BUY_INVENTORY"
+                            : "CUSTOM"),
+                        title: committedSearch.trim() || filterCrop.trim() || undefined,
+                        crop: filterCrop.trim() || committedSearch.trim() || undefined,
+                        variety: filterVariety.trim() || undefined,
+                        quantity: filterQty.trim() || undefined,
+                        windowFrom: filterDate.trim() || undefined,
+                        windowTo: filterDate.trim() || undefined,
+                      })
+                    }
+                  >
+                    ثبت درخواست
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="rounded-xl"
+                    onClick={() => {
+                      setSearch("");
+                      setCommittedSearch("");
+                      setLabFilter("");
+                    }}
+                  >
+                    پاک کردن جستجو
+                  </Button>
+                </div>
+              ) : hasQuery ? (
                 <Button
                   variant="outline"
                   className="mt-5 rounded-xl"
@@ -550,7 +758,7 @@ export const ServiceProvidersListPageView = ({
               ) : (
                 <Button
                   className="mt-5 rounded-xl bg-[#006a37] hover:bg-[#005229]"
-                  onClick={goToOpenRequest}
+                  onClick={() => goToOpenRequest()}
                 >
                   {requestCopy.cta}
                 </Button>
@@ -730,7 +938,7 @@ const ServiceProviderCard = ({
               ) : null}
               {provider.greenhouseCard?.capacityLine ? (
                 <p className="text-[12px] text-[#3d4a3e]">
-                  ظرفیت: {provider.greenhouseCard.capacityLine}
+                  سفارش تولید: {provider.greenhouseCard.capacityLine}
                 </p>
               ) : null}
               {provider.greenhouseCard?.spaceLine ? (
@@ -761,7 +969,7 @@ type GreenhouseOffering = NonNullable<
 >[number];
 
 const nurseryUnitFa = (unit: string) =>
-  unit === "TRAY" ? "سینی" : unit === "POT" ? "گلدان" : unit === "M2" ? "متر" : "بوته";
+  unit === "TRAY" ? "سینی" : unit === "POT" ? "گلدان" : unit === "M2" ? "متر مربع" : "نشا";
 
 const offeringTitle = (item: GreenhouseOffering) => {
   if (item.kind === "SPACE") return item.crop?.trim() || "اجاره فضای گلخانه";
@@ -769,9 +977,10 @@ const offeringTitle = (item: GreenhouseOffering) => {
 };
 
 const offeringBadge = (item: GreenhouseOffering) => {
-  if (item.kind === "SEED") return "سفارشی";
-  if (item.kind === "SPACE") return "اجاره سالن";
-  if (item.kind === "CAPACITY") return "ظرفیت";
+  if (item.kind === "SEED") return "قابل سفارش";
+  if (item.kind === "SPACE") return "اجاره فضا";
+  if (item.kind === "CAPACITY") return "سفارش تولید";
+  if (item.kind === "STOCK") return "آماده تحویل";
   if (item.cellsPerTray) return `سینی ${fa(item.cellsPerTray)}`;
   return null;
 };

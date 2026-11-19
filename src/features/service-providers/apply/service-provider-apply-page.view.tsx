@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   useCallback,
@@ -885,7 +885,7 @@ export const ServiceProviderApplyPageView = ({
                     {(
                       [
                         ["ghOffersNursery", "تولید و عرضه نشا و نهال"],
-                        ["ghOffersCapacity", "رزرو ظرفیت تولید آینده"],
+                        ["ghOffersCapacity", "سفارش تولید نشا (ظرفیت آینده)"],
                         ["ghOffersSpace", "اجاره فضای گلخانه"],
                         ["ghPickup", "تحویل حضوری"],
                         ["ghDelivery", "ارسال"],

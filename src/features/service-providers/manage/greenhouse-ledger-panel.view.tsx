@@ -206,14 +206,14 @@ export const GreenhouseLedgerPanel = () => {
   return (
     <section className="space-y-4 rounded-2xl bg-white p-4 ring-1 ring-[#e5eae6]">
       <div>
-        <h3 className="text-[13px] font-bold">نشا و ظرفیت گلخانه</h3>
+        <h3 className="text-[13px] font-bold">چه چیزی دارید؟</h3>
         <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-          هر ردیف یک محصول یا ظرفیت است. رقم، سینی، قیمت و تاریخ آمادگی را کامل کنید تا در صفحه عمومی دیده شود.
+          نشای آماده، امکان تولید نشا برای تاریخ آینده، یا فضای قابل اجاره را ثبت کنید.
         </p>
       </div>
 
       <div className="space-y-3">
-        <p className="text-[12px] font-semibold text-[#1a3d2b]">موجودی نشا / نهال</p>
+        <p className="text-[12px] font-semibold text-[#1a3d2b]">نشای آماده</p>
         {(inventory.data ?? []).map((item) => (
           <div
             key={item.id}
@@ -226,7 +226,9 @@ export const GreenhouseLedgerPanel = () => {
               </span>
               <span className="mt-0.5 block text-[11px] text-muted-foreground">
                 {GREENHOUSE_PLANT_KIND_LABELS[item.plantKind] ?? item.plantKind}
-                {item.supplyMode === "SEED_TO_SEEDLING" ? " · بذر به نشا" : ""}
+                {item.supplyMode === "SEED_TO_SEEDLING"
+                  ? " · تولید نشا برای تاریخ آینده"
+                  : " · آماده تحویل"}
                 {item.containerLabel ? ` · ${item.containerLabel}` : ""}
                 {item.cellsPerTray ? ` · ${item.cellsPerTray.toLocaleString("fa-IR")} حجره` : ""}
                 {" — "}
@@ -287,8 +289,8 @@ export const GreenhouseLedgerPanel = () => {
             }}
             className={selectClass}
           >
-            <option value="STOCK">موجود در گلخانه</option>
-            <option value="SEED_TO_SEEDLING">بذر می‌گیرم، نشا می‌دهم</option>
+            <option value="STOCK">آماده تحویل</option>
+            <option value="SEED_TO_SEEDLING">تولید نشا برای تاریخ آینده</option>
           </select>
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -449,7 +451,7 @@ export const GreenhouseLedgerPanel = () => {
       </div>
 
       <div className="space-y-3 border-t pt-4">
-        <p className="text-[12px] font-semibold text-[#1a3d2b]">ظرفیت تولید / اجاره فضا</p>
+        <p className="text-[12px] font-semibold text-[#1a3d2b]">سفارش تولید نشا / اجاره فضای گلخانه</p>
         {(capacity.data ?? []).map((pool) => (
           <div
             key={pool.id}
@@ -494,7 +496,7 @@ export const GreenhouseLedgerPanel = () => {
           className={selectClass}
         >
           <option value="RENT_SPACE">اجاره فضای گلخانه</option>
-          <option value="RESERVE_CAPACITY">رزرو ظرفیت تولید</option>
+          <option value="RESERVE_CAPACITY">سفارش تولید نشا</option>
         </select>
         {capForm.intent === "RESERVE_CAPACITY" ? (
           <div className="grid grid-cols-2 gap-2">

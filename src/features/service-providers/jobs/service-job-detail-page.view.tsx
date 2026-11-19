@@ -39,6 +39,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
 import { greenhouseRequestSummary } from "@/features/service-providers/browse/service-specialty-display";
+import {
+  GREENHOUSE_QUOTE_PAYMENT_LABELS,
+  GREENHOUSE_QUOTE_PRICE_TYPE_LABELS,
+  GREENHOUSE_QUOTE_PRICE_UNIT_LABELS,
+  greenhouseUnitLabel,
+} from "@/features/service-providers/greenhouse/greenhouse-ux";
 import { formatPrice } from "@/features/businesses/utils/marketplace-labels.utils";
 import {
   useAcceptServiceQuote,
@@ -183,6 +189,14 @@ export const ServiceJobDetailPageView = ({
   const [quoteFrom, setQuoteFrom] = useState<JalaliYmd | null>(null);
   const [quoteTo, setQuoteTo] = useState<JalaliYmd | null>(null);
   const [quoteDayPart, setQuoteDayPart] = useState<ServiceDayPart>("MORNING");
+  const [quotePriceUnit, setQuotePriceUnit] = useState<keyof typeof GREENHOUSE_QUOTE_PRICE_UNIT_LABELS | "">("PER_SEEDLING");
+  const [quotePriceType, setQuotePriceType] = useState<keyof typeof GREENHOUSE_QUOTE_PRICE_TYPE_LABELS | "">("FIXED");
+  const [quotePayment, setQuotePayment] = useState<keyof typeof GREENHOUSE_QUOTE_PAYMENT_LABELS | "">("CASH");
+  const [quotePaymentNote, setQuotePaymentNote] = useState("");
+  const [quoteShipping, setQuoteShipping] = useState<"yes" | "no" | "">("");
+  const [quoteShippingNote, setQuoteShippingNote] = useState("");
+  const [quoteMinOrder, setQuoteMinOrder] = useState("");
+  const [quoteValidDays, setQuoteValidDays] = useState("3");
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelReasonDraft, setCancelReasonDraft] = useState("");
   const [confirmQuoteAction, setConfirmQuoteAction] = useState<null | {
@@ -481,6 +495,12 @@ export const ServiceJobDetailPageView = ({
       return;
     }
     // Suggested window only — calendar BOOKED is created when farmer accepts.
+    const isGreenhouse = request.category === "GREENHOUSE";
+    const validDays = Number(quoteValidDays);
+    const validUntil =
+      isGreenhouse && Number.isFinite(validDays) && validDays > 0
+        ? new Date(Date.now() + validDays * 24 * 60 * 60 * 1000).toISOString()
+        : undefined;
     createQuote.mutate(
       {
         jobId: request.id,
@@ -492,6 +512,23 @@ export const ServiceJobDetailPageView = ({
         proposedWindowTo: isoWindow.to,
         inventoryId: quoteInventoryId ? Number(quoteInventoryId) : undefined,
         capacityId: quoteCapacityId ? Number(quoteCapacityId) : undefined,
+        specialtyJson: isGreenhouse
+          ? {
+              priceUnit: quotePriceUnit || undefined,
+              priceType: quotePriceType || undefined,
+              paymentTerms: quotePayment || undefined,
+              paymentNote: quotePaymentNote.trim() || undefined,
+              shippingAvailable:
+                quoteShipping === "yes"
+                  ? true
+                  : quoteShipping === "no"
+                    ? false
+                    : undefined,
+              shippingNote: quoteShippingNote.trim() || undefined,
+              minOrderQty: quoteMinOrder ? Number(quoteMinOrder) : undefined,
+              validUntil,
+            }
+          : undefined,
       },
       {
         onSuccess: () => {
@@ -499,6 +536,9 @@ export const ServiceJobDetailPageView = ({
           setQuoteMessage("");
           setQuoteFrom(null);
           setQuoteTo(null);
+          setQuotePaymentNote("");
+          setQuoteShippingNote("");
+          setQuoteMinOrder("");
         },
       },
     );
@@ -806,24 +846,122 @@ export const ServiceJobDetailPageView = ({
               </select>
             </div>
 
-            {request.category === "GREENHOUSE" &&
-            String((request.specialtyJson as { intent?: string } | null)?.intent ?? "") !== "CUSTOM" ? (
-              <div className="grid grid-cols-2 gap-2">
-                <Input
-                  inputMode="numeric"
-                  placeholder="شناسه موجودی نشا"
-                  value={quoteInventoryId}
-                  onChange={(event) => setQuoteInventoryId(event.target.value)}
-                />
-                <Input
-                  inputMode="numeric"
-                  placeholder="شناسه ظرفیت"
-                  value={quoteCapacityId}
-                  onChange={(event) => setQuoteCapacityId(event.target.value)}
-                />
-                <p className="col-span-2 text-[11px] leading-5 text-muted-foreground">
-                  یکی را پر کنید تا با پذیرش درخواست، همان مقدار رزرو شود. اگر خالی بماند، رزروی انجام نمی‌شود.
-                </p>
+            {request.category === "GREENHOUSE" ? (
+              <div className="space-y-2 rounded-xl border border-emerald-100 bg-emerald-50/40 p-3">
+                <p className="text-[11px] font-bold text-emerald-900">جزئیات پیشنهاد برای مقایسه</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    className="h-10 rounded-xl border bg-background px-2 text-[12px]"
+                    value={quotePriceUnit}
+                    onChange={(e) =>
+                      setQuotePriceUnit(
+                        e.target.value as typeof quotePriceUnit,
+                      )
+                    }
+                  >
+                    <option value="">واحد قیمت</option>
+                    {Object.entries(GREENHOUSE_QUOTE_PRICE_UNIT_LABELS).map(
+                      ([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                  <select
+                    className="h-10 rounded-xl border bg-background px-2 text-[12px]"
+                    value={quotePriceType}
+                    onChange={(e) =>
+                      setQuotePriceType(
+                        e.target.value as typeof quotePriceType,
+                      )
+                    }
+                  >
+                    <option value="">نوع قیمت</option>
+                    {Object.entries(GREENHOUSE_QUOTE_PRICE_TYPE_LABELS).map(
+                      ([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                  <select
+                    className="h-10 rounded-xl border bg-background px-2 text-[12px]"
+                    value={quotePayment}
+                    onChange={(e) =>
+                      setQuotePayment(e.target.value as typeof quotePayment)
+                    }
+                  >
+                    <option value="">شرایط پرداخت</option>
+                    {Object.entries(GREENHOUSE_QUOTE_PAYMENT_LABELS).map(
+                      ([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                  <Input
+                    value={quotePaymentNote}
+                    onChange={(e) => setQuotePaymentNote(e.target.value)}
+                    placeholder="مثلاً ۵۰٪ نقد + ۵۰٪ چک"
+                    className="h-10"
+                  />
+                  <select
+                    className="h-10 rounded-xl border bg-background px-2 text-[12px]"
+                    value={quoteShipping}
+                    onChange={(e) =>
+                      setQuoteShipping(e.target.value as typeof quoteShipping)
+                    }
+                  >
+                    <option value="">ارسال؟</option>
+                    <option value="yes">ارسال دارد</option>
+                    <option value="no">فقط تحویل از گلخانه</option>
+                  </select>
+                  <Input
+                    value={quoteShippingNote}
+                    onChange={(e) => setQuoteShippingNote(e.target.value)}
+                    placeholder="هزینه / توضیح ارسال"
+                    className="h-10"
+                  />
+                  <Input
+                    inputMode="numeric"
+                    value={quoteMinOrder}
+                    onChange={(e) => setQuoteMinOrder(e.target.value)}
+                    placeholder="حداقل سفارش"
+                    className="h-10"
+                  />
+                  <Input
+                    inputMode="numeric"
+                    value={quoteValidDays}
+                    onChange={(e) => setQuoteValidDays(e.target.value)}
+                    placeholder="اعتبار پیشنهاد (روز)"
+                    className="h-10"
+                  />
+                </div>
+                {String(
+                  (request.specialtyJson as { intent?: string } | null)?.intent ??
+                    "",
+                ) !== "CUSTOM" ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input
+                      inputMode="numeric"
+                      placeholder="شناسه موجودی نشا"
+                      value={quoteInventoryId}
+                      onChange={(event) => setQuoteInventoryId(event.target.value)}
+                    />
+                    <Input
+                      inputMode="numeric"
+                      placeholder="شناسه ظرفیت"
+                      value={quoteCapacityId}
+                      onChange={(event) => setQuoteCapacityId(event.target.value)}
+                    />
+                    <p className="col-span-2 text-[11px] leading-5 text-muted-foreground">
+                      یکی را پر کنید تا با انتخاب پیشنهاد، همان مقدار رزرو شود.
+                    </p>
+                  </div>
+                ) : null}
               </div>
             ) : null}
 
@@ -1638,12 +1776,72 @@ const QuoteOfferCard = ({
       <div className="space-y-2.5 p-3.5">
         <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-2.5">
           <span className="text-[11px] font-semibold text-emerald-800">
-            قیمت پیشنهادی{basis ? ` · ${basis}` : ""}
+            قیمت پیشنهادی
+            {(() => {
+              const spec = (quote.specialtyJson ?? {}) as Record<string, unknown>;
+              const unit =
+                typeof spec.priceUnit === "string"
+                  ? GREENHOUSE_QUOTE_PRICE_UNIT_LABELS[
+                      spec.priceUnit as keyof typeof GREENHOUSE_QUOTE_PRICE_UNIT_LABELS
+                    ]
+                  : null;
+              const type =
+                typeof spec.priceType === "string"
+                  ? GREENHOUSE_QUOTE_PRICE_TYPE_LABELS[
+                      spec.priceType as keyof typeof GREENHOUSE_QUOTE_PRICE_TYPE_LABELS
+                    ]
+                  : null;
+              const bits = [unit, type, basis].filter(Boolean);
+              return bits.length ? ` · ${bits.join(" · ")}` : basis ? ` · ${basis}` : "";
+            })()}
           </span>
           <span className="text-sm font-extrabold tabular-nums text-emerald-900">
             {formatPrice(quote.price)}
           </span>
         </div>
+
+        {(() => {
+          const spec = (quote.specialtyJson ?? {}) as Record<string, unknown>;
+          const lines: string[] = [];
+          if (typeof spec.paymentTerms === "string") {
+            const pay =
+              GREENHOUSE_QUOTE_PAYMENT_LABELS[
+                spec.paymentTerms as keyof typeof GREENHOUSE_QUOTE_PAYMENT_LABELS
+              ] ?? spec.paymentTerms;
+            lines.push(
+              `پرداخت: ${pay}${typeof spec.paymentNote === "string" && spec.paymentNote.trim() ? ` (${spec.paymentNote.trim()})` : ""}`,
+            );
+          }
+          if (spec.shippingAvailable === true) {
+            lines.push(
+              `ارسال: دارد${typeof spec.shippingNote === "string" && spec.shippingNote.trim() ? ` · ${spec.shippingNote.trim()}` : ""}`,
+            );
+          } else if (spec.shippingAvailable === false) {
+            lines.push("ارسال: فقط تحویل از گلخانه");
+          }
+          if (spec.minOrderQty != null && Number(spec.minOrderQty) > 0) {
+            const unit = greenhouseUnitLabel(
+              typeof spec.minOrderUnit === "string" ? spec.minOrderUnit : null,
+            );
+            lines.push(
+              `حداقل سفارش: ${Number(spec.minOrderQty).toLocaleString("fa-IR")}${unit ? ` ${unit}` : ""}`,
+            );
+          }
+          if (typeof spec.validUntil === "string" && spec.validUntil) {
+            const d = new Date(spec.validUntil);
+            if (!Number.isNaN(d.getTime())) {
+              lines.push(`معتبر تا: ${formatServiceDate(d.toISOString())}`);
+            }
+          }
+          if (!lines.length) return null;
+          return (
+            <ul className="space-y-1 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-[11px] leading-5 text-slate-700">
+              {lines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          );
+        })()}
 
         {windowLabel ? (
           <div className="flex items-start gap-2 text-[12px] leading-5 text-slate-600">

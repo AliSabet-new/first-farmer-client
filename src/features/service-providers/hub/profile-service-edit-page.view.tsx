@@ -578,7 +578,7 @@ export const ProfileServiceEditPageView = () => {
             {(
               [
                 [ghOffersNursery, setGhOffersNursery, "تولید و عرضه نشا و نهال"],
-                [ghOffersCapacity, setGhOffersCapacity, "رزرو ظرفیت تولید آینده"],
+                [ghOffersCapacity, setGhOffersCapacity, "سفارش تولید نشا (ظرفیت آینده)"],
                 [ghOffersSpace, setGhOffersSpace, "اجاره فضای گلخانه"],
                 [ghPickup, setGhPickup, "تحویل حضوری"],
                 [ghDelivery, setGhDelivery, "ارسال"],

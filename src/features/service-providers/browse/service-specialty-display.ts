@@ -8,6 +8,10 @@ import {
   LAB_TEST_MENU_LABELS,
 } from "@/features/service-providers/apply/service-provider-apply.constants";
 import {
+  formatGreenhouseQty,
+  greenhouseRequestIntentLabel,
+} from "@/features/service-providers/greenhouse/greenhouse-ux";
+import {
   SERVICE_CATEGORY_CONFIG,
   isServiceCategoryPhase0,
   type ServiceCategoryPhase0,
@@ -261,52 +265,23 @@ export const buildSpecialtySections = (
   return sections;
 };
 
-const GREENHOUSE_INTENT_LABELS: Record<string, string> = {
-  BUY_INVENTORY: "نشا و نهال",
-  RESERVE_CAPACITY: "رزرو ظرفیت تولید",
-  RENT_SPACE: "اجاره فضای گلخانه",
-  CUSTOM: "درخواست تأمین",
-};
-
-const GREENHOUSE_UNIT_LABELS: Record<string, string> = {
-  TRAY: "سینی",
-  PLANT: "بوته",
-  POT: "گلدان",
-  M2: "متر",
-  BAG: "کیسه",
-  PACKET: "پاکت",
-  SEED: "دانه",
-  KG: "کیلو",
-  SACK: "گونی",
-};
-
 export const greenhouseRequestSummary = (
   category: string,
   specialty: Record<string, unknown> | null | undefined,
 ): string | null => {
   if (category !== "GREENHOUSE" || !specialty) return null;
-  const seedToSeedling = specialty.supplyMode === "SEED_TO_SEEDLING";
-  const stockOrder = specialty.orderMode === "STOCK";
-  const intent = seedToSeedling
-    ? "تحویل بذر"
-    : stockOrder
-      ? "سفارش نشای موجود"
-      : typeof specialty.intent === "string"
-      ? GREENHOUSE_INTENT_LABELS[specialty.intent] ?? specialty.intent
-      : "خدمات گلخانه";
+  const intent = greenhouseRequestIntentLabel(specialty);
   const crop = typeof specialty.crop === "string" ? specialty.crop.trim() : "";
   const quantity = asOptionalNumber(specialty.quantity);
-  const unit =
-    typeof specialty.unit === "string" ? GREENHOUSE_UNIT_LABELS[specialty.unit] ?? "" : "";
-  const amount =
-    quantity != null ? `${quantity.toLocaleString("fa-IR")}${unit ? ` ${unit}` : ""}` : "";
+  const unit = typeof specialty.unit === "string" ? specialty.unit : null;
+  const amount = formatGreenhouseQty(quantity, unit);
   const hold = specialty.greenhouseHold;
   const reserved =
     hold &&
     typeof hold === "object" &&
     !Array.isArray(hold) &&
     (hold as { noHold?: boolean }).noHold !== true;
-  return [intent, crop, amount, reserved ? "رزرو با پذیرش پیشنهاد" : null]
+  return [intent, crop, amount, reserved ? "رزرو شده پس از انتخاب پیشنهاد" : null]
     .filter(Boolean)
     .join(" · ");
 };

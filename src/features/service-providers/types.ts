@@ -297,6 +297,7 @@ export type ServiceProviderPublic = {
       available: number;
       readyFrom?: string | null;
       priceAmount?: number | null;
+      listingStatus?: string | null;
     }>;
     capacity: Array<{
       id: number;
@@ -307,6 +308,7 @@ export type ServiceProviderPublic = {
       available: number;
       windowFrom?: string | null;
       windowTo?: string | null;
+      status?: string | null;
     }>;
   } | null;
   coverageProvinceIds?: number[];

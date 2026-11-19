@@ -113,6 +113,7 @@ export const useServiceProvidersDirectory = (
     search?: string;
     limit?: number;
     crop?: string;
+    cityId?: number;
     intent?: "BUY_INVENTORY" | "RESERVE_CAPACITY" | "RENT_SPACE";
     hasStock?: boolean;
     hasCapacity?: boolean;
@@ -137,6 +138,7 @@ export const useServiceProvidersDirectory = (
           search: params?.search || undefined,
           limit: params?.limit ?? 40,
           crop: params?.crop || undefined,
+          cityId: params?.cityId || undefined,
           intent: params?.intent,
           hasStock: params?.hasStock || undefined,
           hasCapacity: params?.hasCapacity || undefined,

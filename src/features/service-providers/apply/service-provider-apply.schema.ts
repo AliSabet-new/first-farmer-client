@@ -248,7 +248,7 @@ export const createServiceProviderApplySchema = (
       if (!data.ghOffersNursery && !data.ghOffersCapacity && !data.ghOffersSpace) {
         ctx.addIssue({
           code: "custom",
-          message: "حداقل یکی از نشا، ظرفیت تولید یا اجاره فضا را فعال کنید",
+          message: "حداقل یکی از نشای آماده، سفارش تولید نشا یا اجاره فضا را فعال کنید",
           path: ["ghOffersNursery"],
         });
       }
