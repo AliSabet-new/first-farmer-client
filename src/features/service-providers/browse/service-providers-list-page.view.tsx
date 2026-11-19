@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 
+import { BottomActionSheet } from "@/components/bottom-action-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,7 +48,6 @@ import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { withReturnQuery } from "@/lib/auth-intent.utils";
 import { greenhousePhotoForCrop } from "@/features/service-providers/browse/greenhouse-photos";
-import { GREENHOUSE_NEED_CTAS } from "@/features/service-providers/greenhouse/greenhouse-ux";
 import { SupplyDeliveryLocationField } from "@/features/marketplace/components/supply-delivery-location-field.view";
 import { cn } from "@/lib/utils";
 
@@ -123,16 +123,30 @@ export const ServiceProvidersListPageView = ({
   const [filterDate, setFilterDate] = useState("");
   const [filterProvinceId, setFilterProvinceId] = useState<number | undefined>();
   const [filterCityId, setFilterCityId] = useState<number | undefined>();
-  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [plantKind, setPlantKind] = useState<"" | "SEEDLING" | "SAPLING" | "POTTED_PLANT">("");
   const [growingSystem, setGrowingSystem] = useState<"" | "SOIL" | "HYDROPONIC" | "SOILLESS" | "NFT" | "POT">("");
   const [hasStock, setHasStock] = useState(false);
   const [hasCapacity, setHasCapacity] = useState(false);
+  const [draftCrop, setDraftCrop] = useState("");
+  const [draftVariety, setDraftVariety] = useState("");
+  const [draftQty, setDraftQty] = useState("");
+  const [draftDate, setDraftDate] = useState("");
+  const [draftProvinceId, setDraftProvinceId] = useState<number | undefined>();
+  const [draftCityId, setDraftCityId] = useState<number | undefined>();
+  const [draftPlantKind, setDraftPlantKind] = useState<
+    "" | "SEEDLING" | "SAPLING" | "POTTED_PLANT"
+  >("");
+  const [draftGrowingSystem, setDraftGrowingSystem] = useState<
+    "" | "SOIL" | "HYDROPONIC" | "SOILLESS" | "NFT" | "POT"
+  >("");
+  const [draftHasStock, setDraftHasStock] = useState(false);
+  const [draftHasCapacity, setDraftHasCapacity] = useState(false);
   const [labFilter, setLabFilter] = useState<LabFilter>("");
   const searchWrapRef = useRef<HTMLDivElement>(null);
   const isGreenhouse = category === "GREENHOUSE";
   const isLab = category === "LAB";
   const greenhouseFiltersActive =
+    greenhouseTab !== "all" ||
     Boolean(filterCrop.trim()) ||
     Boolean(filterVariety.trim()) ||
     Boolean(filterQty.trim()) ||
@@ -143,6 +157,7 @@ export const ServiceProvidersListPageView = ({
     hasStock ||
     hasCapacity;
   const greenhouseFilterCount =
+    (greenhouseTab !== "all" ? 1 : 0) +
     (filterCrop.trim() ? 1 : 0) +
     (filterVariety.trim() ? 1 : 0) +
     (filterQty.trim() ? 1 : 0) +
@@ -285,14 +300,62 @@ export const ServiceProvidersListPageView = ({
     }
   };
 
-  const goToNeed = (needId: (typeof GREENHOUSE_NEED_CTAS)[number]["id"]) => {
-    const need = GREENHOUSE_NEED_CTAS.find((item) => item.id === needId);
-    if (!need) return;
-    if (need.id === "open_request") {
-      goToOpenRequest({ intent: "CUSTOM" });
-      return;
-    }
-    if (need.tab) selectGreenhouseTab(need.tab);
+  const openGreenhouseFilterSheet = () => {
+    setDraftCrop(filterCrop);
+    setDraftVariety(filterVariety);
+    setDraftQty(filterQty);
+    setDraftDate(filterDate);
+    setDraftProvinceId(filterProvinceId);
+    setDraftCityId(filterCityId);
+    setDraftPlantKind(plantKind);
+    setDraftGrowingSystem(growingSystem);
+    setDraftHasStock(hasStock);
+    setDraftHasCapacity(hasCapacity);
+    setFiltersOpen(true);
+  };
+
+  const applyGreenhouseFilters = () => {
+    setFilterCrop(draftCrop);
+    setFilterVariety(draftVariety);
+    setFilterQty(draftQty);
+    setFilterDate(draftDate);
+    setFilterProvinceId(draftProvinceId);
+    setFilterCityId(draftCityId);
+    setPlantKind(draftPlantKind);
+    setGrowingSystem(draftGrowingSystem);
+    setHasStock(draftHasStock);
+    setHasCapacity(draftHasCapacity);
+    setFiltersOpen(false);
+  };
+
+  const clearGreenhouseFilters = () => {
+    setSearch("");
+    setCommittedSearch("");
+    setForceOriginalSearch(false);
+    setGreenhouseTab("all");
+    setIntent("");
+    setSupplyMode("");
+    setFilterCrop("");
+    setFilterVariety("");
+    setFilterQty("");
+    setFilterDate("");
+    setFilterProvinceId(undefined);
+    setFilterCityId(undefined);
+    setPlantKind("");
+    setGrowingSystem("");
+    setHasStock(false);
+    setHasCapacity(false);
+    setDraftCrop("");
+    setDraftVariety("");
+    setDraftQty("");
+    setDraftDate("");
+    setDraftProvinceId(undefined);
+    setDraftCityId(undefined);
+    setDraftPlantKind("");
+    setDraftGrowingSystem("");
+    setDraftHasStock(false);
+    setDraftHasCapacity(false);
+    setFiltersOpen(false);
   };
 
   return (
@@ -307,25 +370,40 @@ export const ServiceProvidersListPageView = ({
         borderClassName="border-[#e5eae6]"
         className="bg-[#f7f8f6] shadow-sm"
         right={
-          isGreenhouse || isLab ? (
+          isGreenhouse ? (
+            <button
+              type="button"
+              onClick={openGreenhouseFilterSheet}
+              className={cn(
+                "relative flex size-9 items-center justify-center rounded-full transition active:scale-95",
+                greenhouseFiltersActive
+                  ? "bg-primary/10 text-primary hover:bg-primary/15"
+                  : "text-[#1a1c1a] hover:bg-black/4",
+              )}
+              aria-label="فیلترها"
+            >
+              <SlidersHorizontal className="size-4.5" />
+              {greenhouseFilterCount > 0 ? (
+                <span className="absolute left-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground ring-2 ring-[#f7f8f6]">
+                  {fa(greenhouseFilterCount)}
+                </span>
+              ) : null}
+            </button>
+          ) : isLab ? (
             <button
               type="button"
               onClick={() => setFiltersOpen((open) => !open)}
               className={cn(
                 "relative flex size-9 items-center justify-center rounded-full transition active:scale-95",
-                filtersOpen || (isLab ? Boolean(labFilter) : greenhouseFiltersActive)
+                filtersOpen || Boolean(labFilter)
                   ? "bg-primary/10 text-primary hover:bg-primary/15"
                   : "text-[#1a1c1a] hover:bg-black/4",
               )}
-              aria-label={isGreenhouse ? "فیلتر گلخانه" : "فیلتر آزمایشگاه"}
+              aria-label="فیلتر آزمایشگاه"
               aria-pressed={filtersOpen}
             >
               <SlidersHorizontal className="size-4.5" />
-              {isGreenhouse && greenhouseFilterCount > 0 ? (
-                <span className="absolute left-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground ring-2 ring-[#f7f8f6]">
-                  {fa(greenhouseFilterCount)}
-                </span>
-              ) : isLab && labFilter ? (
+              {labFilter ? (
                 <span className="absolute left-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground ring-2 ring-[#f7f8f6]">
                   ۱
                 </span>
@@ -432,41 +510,26 @@ export const ServiceProvidersListPageView = ({
         </div>
 
         {isGreenhouse ? (
-          <>
-            <div className="grid grid-cols-2 gap-2 border-b border-[#e5eae6] bg-white px-3 py-3">
-              {GREENHOUSE_NEED_CTAS.map((need) => (
+          <div className="flex items-center gap-0.5 overflow-x-auto border-b border-[#e5eae6] bg-[#f7f8f6] px-2 scrollbar-none">
+            {GREENHOUSE_TABS.map((tab) => {
+              const active = greenhouseTab === tab.id;
+              return (
                 <button
-                  key={need.id}
+                  key={tab.id}
                   type="button"
-                  onClick={() => goToNeed(need.id)}
-                  className="rounded-2xl bg-[#f7f8f6] px-3 py-2.5 text-right ring-1 ring-[#e5eae6] transition active:scale-[0.99] hover:bg-[#f0f4f1]"
+                  onClick={() => selectGreenhouseTab(tab.id)}
+                  className={cn(
+                    "-mb-px shrink-0 px-3.5 py-2.5 text-[12px] transition",
+                    active
+                      ? "border-b-2 border-primary font-bold text-primary"
+                      : "border-b-2 border-transparent font-medium text-[#6e7a6f] hover:text-[#1a1c1a]",
+                  )}
                 >
-                  <p className="text-[12px] font-bold text-[#1a1c1a]">{need.title}</p>
-                  <p className="mt-0.5 text-[10px] leading-4 text-[#6e7a6f]">{need.subtitle}</p>
+                  {tab.label}
                 </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-0.5 overflow-x-auto border-b border-[#e5eae6] bg-[#f7f8f6] px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {GREENHOUSE_TABS.map((tab) => {
-                const active = greenhouseTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => selectGreenhouseTab(tab.id)}
-                    className={cn(
-                      "-mb-px shrink-0 px-3.5 py-2.5 text-[12px] transition",
-                      active
-                        ? "border-b-2 border-primary font-bold text-primary"
-                        : "border-b-2 border-transparent font-medium text-[#6e7a6f] hover:text-[#1a1c1a]",
-                    )}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-          </>
+              );
+            })}
+          </div>
         ) : null}
 
         {isLab && filtersOpen ? (
@@ -492,103 +555,18 @@ export const ServiceProvidersListPageView = ({
           </div>
         ) : null}
 
-        {isGreenhouse && filtersOpen ? (
-          <div className="space-y-2 border-b border-[#e5eae6] bg-white px-4 py-2.5">
-            <div className="grid grid-cols-2 gap-2">
-              <Input
-                value={filterCrop}
-                onChange={(event) => setFilterCrop(event.target.value)}
-                placeholder="گونه (مثلاً خیار)"
-                className="h-10 rounded-2xl bg-[#f7f8f6] text-[12px] ring-1 ring-[#e5eae6]"
-              />
-              <Input
-                value={filterVariety}
-                onChange={(event) => setFilterVariety(event.target.value)}
-                placeholder="رقم / واریته"
-                className="h-10 rounded-2xl bg-[#f7f8f6] text-[12px] ring-1 ring-[#e5eae6]"
-              />
-              <Input
-                value={filterQty}
-                onChange={(event) => setFilterQty(event.target.value)}
-                inputMode="decimal"
-                placeholder="تعداد"
-                className="h-10 rounded-2xl bg-[#f7f8f6] text-[12px] ring-1 ring-[#e5eae6]"
-              />
-              <Input
-                value={filterDate}
-                onChange={(event) => setFilterDate(event.target.value)}
-                type="date"
-                className="h-10 rounded-2xl bg-[#f7f8f6] text-[12px] ring-1 ring-[#e5eae6]"
-              />
-            </div>
-            <SupplyDeliveryLocationField
-              label="شهر مقصد"
-              placeholder="استان و شهر مقصد"
-              cityId={filterCityId}
-              provinceId={filterProvinceId}
-              onProvinceChange={setFilterProvinceId}
-              onCityChange={setFilterCityId}
-            />
-            <button
-              type="button"
-              onClick={() => setAdvancedOpen((open) => !open)}
-              className="text-[11px] font-semibold text-primary"
-            >
-              {advancedOpen ? "کمتر" : "بیشتر"}
-            </button>
-            {advancedOpen ? (
-              <div className="space-y-2 rounded-2xl bg-[#f7f8f6] p-2.5 ring-1 ring-[#e5eae6]">
-                <div className="grid grid-cols-2 gap-2">
-                  <select
-                    value={plantKind}
-                    onChange={(event) => setPlantKind(event.target.value as typeof plantKind)}
-                    className="h-10 w-full rounded-2xl bg-white px-2 text-[12px] ring-1 ring-[#e5eae6]"
-                  >
-                    <option value="">نوع گیاه</option>
-                    <option value="SEEDLING">نشا</option>
-                    <option value="SAPLING">نهال</option>
-                    <option value="POTTED_PLANT">بوته</option>
-                  </select>
-                  <select
-                    value={growingSystem}
-                    onChange={(event) =>
-                      setGrowingSystem(event.target.value as typeof growingSystem)
-                    }
-                    className="h-10 w-full rounded-2xl bg-white px-2 text-[12px] ring-1 ring-[#e5eae6]"
-                  >
-                    <option value="">سامانه کشت</option>
-                    <option value="SOIL">خاکی</option>
-                    <option value="HYDROPONIC">هیدروپونیک</option>
-                    <option value="SOILLESS">بدون خاک</option>
-                    <option value="NFT">NFT</option>
-                    <option value="POT">گلدانی</option>
-                  </select>
-                </div>
-                <div className="flex items-center gap-4 text-[12px] text-[#3d4a3e]">
-                  <label className="flex items-center gap-1.5">
-                    <input
-                      type="checkbox"
-                      checked={hasStock}
-                      onChange={(event) => setHasStock(event.target.checked)}
-                    />
-                    نشای آماده
-                  </label>
-                  <label className="flex items-center gap-1.5">
-                    <input
-                      type="checkbox"
-                      checked={hasCapacity}
-                      onChange={(event) => setHasCapacity(event.target.checked)}
-                    />
-                    قابل سفارش
-                  </label>
-                </div>
-              </div>
+        {isGreenhouse && greenhouseFiltersActive ? (
+          <div className="flex items-center gap-2 overflow-x-auto border-b border-[#e5eae6]/70 bg-white/80 px-4 py-2 scrollbar-none">
+            {greenhouseTab !== "all" ? (
+              <button
+                type="button"
+                onClick={() => selectGreenhouseTab("all")}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary transition hover:bg-primary/12"
+              >
+                {GREENHOUSE_TABS.find((tab) => tab.id === greenhouseTab)?.label}
+                <X className="size-3 opacity-70" />
+              </button>
             ) : null}
-          </div>
-        ) : null}
-
-        {isGreenhouse && greenhouseFiltersActive && !filtersOpen ? (
-          <div className="flex items-center gap-2 overflow-x-auto border-b border-[#e5eae6]/70 bg-white/80 px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {filterCrop.trim() ? (
               <span className="shrink-0 rounded-full bg-primary/8 px-2.5 py-1 text-[10px] font-semibold text-primary">
                 {filterCrop.trim()}
@@ -641,18 +619,7 @@ export const ServiceProvidersListPageView = ({
             ) : null}
             <button
               type="button"
-              onClick={() => {
-                setFilterCrop("");
-                setFilterVariety("");
-                setFilterQty("");
-                setFilterDate("");
-                setFilterProvinceId(undefined);
-                setFilterCityId(undefined);
-                setPlantKind("");
-                setGrowingSystem("");
-                setHasStock(false);
-                setHasCapacity(false);
-              }}
+              onClick={clearGreenhouseFilters}
               className="mr-auto shrink-0 text-[10px] font-semibold text-[#6e7a6f] transition hover:text-primary"
             >
               پاک کردن
@@ -697,53 +664,25 @@ export const ServiceProvidersListPageView = ({
               <p className="mt-4 text-sm font-bold">
                 {hasQuery
                   ? isGreenhouse
-                    ? committedSearch.trim()
-                      ? `برای «${committedSearch.trim()}» موردی پیدا نشد`
-                      : "نتیجه‌ای پیدا نشد"
+                    ? "گلخانه‌ای با این نام یا محصول پیدا نشد"
                     : "نتیجه‌ای پیدا نشد"
                   : "هنوز خدمات‌دهنده‌ای ثبت نشده"}
               </p>
               <p className="mt-1.5 text-xs leading-5 text-[#6e7a6f]">
                 {hasQuery
                   ? isGreenhouse
-                    ? "می‌توانید نیازتان را ثبت کنید تا گلخانه‌های مرتبط پیشنهاد بفرستند."
+                    ? "فیلتر یا عبارت دیگری را امتحان کنید"
                     : "عبارت دیگری را امتحان کنید"
                   : `می‌توانید درخواست ${config.shortLabelFa} ثبت کنید تا ارائه‌دهندگان به شما پیشنهاد دهند`}
               </p>
               {hasQuery && isGreenhouse ? (
-                <div className="mt-5 flex flex-col items-center gap-2">
-                  <Button
-                    className="rounded-xl bg-[#006a37] hover:bg-[#005229]"
-                    onClick={() =>
-                      goToOpenRequest({
-                        intent:
-                          intent ||
-                          (supplyMode === "SEED_TO_SEEDLING"
-                            ? "BUY_INVENTORY"
-                            : "CUSTOM"),
-                        title: committedSearch.trim() || filterCrop.trim() || undefined,
-                        crop: filterCrop.trim() || committedSearch.trim() || undefined,
-                        variety: filterVariety.trim() || undefined,
-                        quantity: filterQty.trim() || undefined,
-                        windowFrom: filterDate.trim() || undefined,
-                        windowTo: filterDate.trim() || undefined,
-                      })
-                    }
-                  >
-                    ثبت درخواست
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="rounded-xl"
-                    onClick={() => {
-                      setSearch("");
-                      setCommittedSearch("");
-                      setLabFilter("");
-                    }}
-                  >
-                    پاک کردن جستجو
-                  </Button>
-                </div>
+                <Button
+                  variant="outline"
+                  className="mt-5 rounded-xl"
+                  onClick={clearGreenhouseFilters}
+                >
+                  پاک کردن فیلترها
+                </Button>
               ) : hasQuery ? (
                 <Button
                   variant="outline"
@@ -764,6 +703,12 @@ export const ServiceProvidersListPageView = ({
                 </Button>
               )}
             </div>
+          ) : null}
+
+          {!feed.isLoading && items.length > 0 && isGreenhouse ? (
+            <p className="px-4 py-2.5 pt-6 text-[11px] font-medium text-[#6e7a6f]">
+              {fa(items.length)} گلخانه
+            </p>
           ) : null}
 
           {!feed.isLoading && items.length > 0 ? (
@@ -799,7 +744,7 @@ export const ServiceProvidersListPageView = ({
         </main>
       </div>
 
-      {items.length > 0 ? (
+      {!isGreenhouse && items.length > 0 ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-6 z-20 flex justify-center">
           <Link
             href={mapHref}
@@ -809,6 +754,180 @@ export const ServiceProvidersListPageView = ({
             نمایش روی نقشه
           </Link>
         </div>
+      ) : null}
+
+      {isGreenhouse ? (
+        <BottomActionSheet
+          open={filtersOpen}
+          onOpenChange={setFiltersOpen}
+          title="فیلتر گلخانه‌ها"
+          description="مرتب‌سازی و محدود کردن نتایج جستجو"
+          showCloseButton
+        >
+          <div className="space-y-2.5 text-right">
+            <p className="text-[13px] font-semibold text-foreground">گونه و رقم</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Input
+                value={draftCrop}
+                onChange={(event) => setDraftCrop(event.target.value)}
+                placeholder="گونه (مثلاً خیار)"
+                className="h-10 rounded-2xl bg-[#f7f8f6] text-[12px] ring-1 ring-[#e5eae6]"
+              />
+              <Input
+                value={draftVariety}
+                onChange={(event) => setDraftVariety(event.target.value)}
+                placeholder="رقم / واریته"
+                className="h-10 rounded-2xl bg-[#f7f8f6] text-[12px] ring-1 ring-[#e5eae6]"
+              />
+              <Input
+                value={draftQty}
+                onChange={(event) => setDraftQty(event.target.value)}
+                inputMode="decimal"
+                placeholder="تعداد"
+                className="h-10 rounded-2xl bg-[#f7f8f6] text-[12px] ring-1 ring-[#e5eae6]"
+              />
+              <Input
+                value={draftDate}
+                onChange={(event) => setDraftDate(event.target.value)}
+                type="date"
+                className="h-10 rounded-2xl bg-[#f7f8f6] text-[12px] ring-1 ring-[#e5eae6]"
+              />
+            </div>
+          </div>
+
+          <SupplyDeliveryLocationField
+            label="شهر مقصد"
+            placeholder="استان و شهر مقصد"
+            cityId={draftCityId}
+            provinceId={draftProvinceId}
+            onProvinceChange={setDraftProvinceId}
+            onCityChange={setDraftCityId}
+          />
+
+          <div className="space-y-2.5 text-right">
+            <p className="text-[13px] font-semibold text-foreground">گزینه‌ها</p>
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={draftPlantKind}
+                onChange={(event) =>
+                  setDraftPlantKind(event.target.value as typeof draftPlantKind)
+                }
+                className="h-10 w-full rounded-2xl bg-[#f7f8f6] px-2 text-[12px] ring-1 ring-[#e5eae6]"
+              >
+                <option value="">نوع گیاه</option>
+                <option value="SEEDLING">نشا</option>
+                <option value="SAPLING">نهال</option>
+                <option value="POTTED_PLANT">بوته</option>
+              </select>
+              <select
+                value={draftGrowingSystem}
+                onChange={(event) =>
+                  setDraftGrowingSystem(
+                    event.target.value as typeof draftGrowingSystem,
+                  )
+                }
+                className="h-10 w-full rounded-2xl bg-[#f7f8f6] px-2 text-[12px] ring-1 ring-[#e5eae6]"
+              >
+                <option value="">سامانه کشت</option>
+                <option value="SOIL">خاکی</option>
+                <option value="HYDROPONIC">هیدروپونیک</option>
+                <option value="SOILLESS">بدون خاک</option>
+                <option value="NFT">NFT</option>
+                <option value="POT">گلدانی</option>
+              </select>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDraftHasStock((value) => !value)}
+              className={cn(
+                "flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-3.5 text-sm font-medium transition active:scale-[0.99]",
+                draftHasStock
+                  ? "border-primary/35 bg-primary/5 text-foreground"
+                  : "border-border bg-background text-muted-foreground",
+              )}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <span
+                  className={cn(
+                    "flex size-8 shrink-0 items-center justify-center rounded-xl",
+                    draftHasStock ? "bg-primary/10" : "bg-muted",
+                  )}
+                >
+                  <Package className="size-4 text-primary" />
+                </span>
+                <span className="text-right">فقط نشای آماده</span>
+              </span>
+              <span
+                dir="ltr"
+                className={cn(
+                  "relative h-5 w-9 shrink-0 rounded-full transition",
+                  draftHasStock ? "bg-primary" : "bg-muted",
+                )}
+              >
+                <span
+                  className={cn(
+                    "absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition",
+                    draftHasStock && "translate-x-4",
+                  )}
+                />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDraftHasCapacity((value) => !value)}
+              className={cn(
+                "flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-3.5 text-sm font-medium transition active:scale-[0.99]",
+                draftHasCapacity
+                  ? "border-primary/35 bg-primary/5 text-foreground"
+                  : "border-border bg-background text-muted-foreground",
+              )}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <span
+                  className={cn(
+                    "flex size-8 shrink-0 items-center justify-center rounded-xl",
+                    draftHasCapacity ? "bg-primary/10" : "bg-muted",
+                  )}
+                >
+                  <BadgeCheck className="size-4 text-primary" />
+                </span>
+                <span className="text-right">فقط قابل سفارش</span>
+              </span>
+              <span
+                dir="ltr"
+                className={cn(
+                  "relative h-5 w-9 shrink-0 rounded-full transition",
+                  draftHasCapacity ? "bg-primary" : "bg-muted",
+                )}
+              >
+                <span
+                  className={cn(
+                    "absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition",
+                    draftHasCapacity && "translate-x-4",
+                  )}
+                />
+              </span>
+            </button>
+          </div>
+
+          <div className="flex gap-2.5 pt-1" dir="rtl">
+            <button
+              type="button"
+              onClick={applyGreenhouseFilters}
+              className="flex-[1.4] rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.99]"
+            >
+              اعمال فیلتر
+            </button>
+            <button
+              type="button"
+              onClick={clearGreenhouseFilters}
+              className="flex-1 rounded-xl border border-border py-3 text-sm font-semibold text-muted-foreground transition hover:bg-muted/50 active:scale-[0.99]"
+            >
+              پاک کردن
+            </button>
+          </div>
+        </BottomActionSheet>
       ) : null}
     </div>
   );
