@@ -113,7 +113,6 @@ type GreenhouseRequestFormViewProps = {
   specialtySentence: string | null;
   stockOrder: boolean;
   intent: GreenhouseRequestIntent;
-  onNeedChange: (next: GreenhouseFormNeed) => void;
   requestKind: "SEEDLING" | "SEED";
   crop: string;
   onCropChange: (value: string) => void;
@@ -147,7 +146,6 @@ export const GreenhouseRequestFormView = ({
   specialtySentence,
   stockOrder,
   intent,
-  onNeedChange,
   requestKind,
   crop,
   onCropChange,
@@ -179,7 +177,12 @@ export const GreenhouseRequestFormView = ({
   const seedDelivery =
     !stockOrder && requestKind === "SEED" && intent === "BUY_INVENTORY";
   const isCustom = intent === "CUSTOM";
+  const isRent = need === "rent_space";
   const showDetails = Boolean(need) || isCustom;
+  const chosenNeed = GREENHOUSE_NEED_CTAS.find((item) => item.id === need);
+  const preferredOptions = PREFERRED_OPTIONS.filter(([key]) =>
+    isRent ? key === "formalContract" || key === "invoice" : true,
+  );
 
   return (
     <div className="space-y-8">
@@ -196,37 +199,18 @@ export const GreenhouseRequestFormView = ({
           </p>
         ) : null}
 
-        <div className="space-y-2">
-          <FieldLabel required>چه چیزی نیاز دارید؟</FieldLabel>
-          <select
-            value={isCustom ? "custom" : need}
-            onChange={(event) => {
-              const value = event.target.value;
-              if (value === "custom") return;
-              onNeedChange(value as GreenhouseFormNeed);
-            }}
-            className="h-11 w-full rounded-xl border border-input bg-background px-3 text-[13px] font-semibold"
-          >
-            <option value="">انتخاب کنید…</option>
-            {GREENHOUSE_NEED_CTAS.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.title}
-              </option>
-            ))}
-            {isCustom ? (
-              <option value="custom">درخواست آزاد</option>
-            ) : null}
-          </select>
-          {need ? (
-            <p className="text-[12px] leading-6 text-muted-foreground">
-              {GREENHOUSE_NEED_CTAS.find((item) => item.id === need)?.subtitle}
+        {chosenNeed ? (
+          <div>
+            <p className="text-[14px] font-bold text-foreground">{chosenNeed.title}</p>
+            <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
+              {chosenNeed.subtitle}
             </p>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
 
         {showDetails ? (
           <>
-            {need !== "rent_space" ? (
+            {!isRent ? (
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-2">
                   <FieldLabel required={!isCustom}>گونه</FieldLabel>
@@ -252,11 +236,7 @@ export const GreenhouseRequestFormView = ({
             {need && !isCustom ? (
               <div className="space-y-2">
                 <FieldLabel required>
-                  {need === "rent_space"
-                    ? "مساحت موردنیاز"
-                    : seedDelivery
-                      ? "مقدار بذر"
-                      : "تعداد"}
+                  {isRent ? "مساحت موردنیاز" : seedDelivery ? "مقدار بذر" : "تعداد"}
                 </FieldLabel>
                 <div className="grid grid-cols-[1fr_auto] gap-2">
                   <Input
@@ -264,21 +244,17 @@ export const GreenhouseRequestFormView = ({
                     value={qty}
                     onChange={(event) => onQtyChange(event.target.value)}
                     placeholder={
-                      need === "rent_space"
-                        ? "مثلاً ۱۰۰۰"
-                        : seedDelivery
-                          ? "مقدار"
-                          : "مثلاً ۵۰۰۰۰"
+                      isRent ? "مثلاً ۱۰۰۰" : seedDelivery ? "مقدار" : "مثلاً ۵۰۰۰۰"
                     }
                     className="h-11 rounded-xl"
                   />
                   <select
-                    value={need === "rent_space" ? "M2" : unit}
+                    value={isRent ? "M2" : unit}
                     onChange={(event) => onUnitChange(event.target.value)}
-                    disabled={need === "rent_space"}
+                    disabled={isRent}
                     className="h-11 min-w-[7.5rem] rounded-xl border border-input bg-background px-2.5 text-[12px] font-semibold"
                   >
-                    {need === "rent_space" ? (
+                    {isRent ? (
                       <option value="M2">متر مربع</option>
                     ) : seedDelivery ? (
                       <>
@@ -305,7 +281,7 @@ export const GreenhouseRequestFormView = ({
               </div>
             ) : null}
 
-            {need && !isCustom ? (
+            {need && !isCustom && !isRent ? (
               <div className="space-y-2">
                 <FieldLabel required>نحوه دریافت</FieldLabel>
                 {pickupAvailable || deliveryAvailable || !hasTarget ? (
@@ -350,7 +326,7 @@ export const GreenhouseRequestFormView = ({
             <div className="space-y-2">
               <FieldLabel optional>شرایط موردنظر</FieldLabel>
               <div className="flex flex-wrap gap-2">
-                {PREFERRED_OPTIONS.map(([key, label]) => {
+                {preferredOptions.map(([key, label]) => {
                   const active = preferred[key];
                   return (
                     <button
@@ -386,15 +362,17 @@ export const GreenhouseRequestFormView = ({
           <div>
             <h3 className="flex items-center gap-1.5 text-[15px] font-bold text-foreground">
               <MapPin className="size-4 text-emerald-600" aria-hidden />
-              مقصد تحویل <RequiredMark />
+              {isRent ? "شهر موردنظر" : "مقصد تحویل"} <RequiredMark />
             </h3>
             <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
-              استان و شهر مقصد را انتخاب کنید تا گلخانه‌های همان محدوده ببینند.
+              {isRent
+                ? "استان و شهری که می‌خواهید فضای گلخانه در آن باشد."
+                : "استان و شهر مقصد را انتخاب کنید تا گلخانه‌های همان محدوده ببینند."}
             </p>
           </div>
           <SupplyDeliveryLocationField
             label=""
-            placeholder="استان و شهر مقصد"
+            placeholder={isRent ? "استان و شهر" : "استان و شهر مقصد"}
             cityId={cityId}
             provinceId={provinceId}
             invalid={Boolean(cityError)}

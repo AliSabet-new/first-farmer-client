@@ -541,11 +541,11 @@ export const ServiceRequestPageView = ({
           category === "GREENHOUSE"
             ? {
                 intent: ghIntent || "CUSTOM",
-                crop: ghCrop.trim() || undefined,
-                variety: ghVariety.trim() || undefined,
+                crop: ghIntent === "RENT_SPACE" ? undefined : ghCrop.trim() || undefined,
+                variety: ghIntent === "RENT_SPACE" ? undefined : ghVariety.trim() || undefined,
                 quantity: ghQty ? Number(ghQty) : undefined,
                 unit: ghIntent === "RENT_SPACE" ? "M2" : ghUnit,
-                fulfillment: ghFulfillment,
+                fulfillment: ghIntent === "RENT_SPACE" ? undefined : ghFulfillment,
                 supplyMode: seedDelivery ? "SEED_TO_SEEDLING" : undefined,
                 orderMode: stockOrder
                   ? "STOCK"
@@ -561,7 +561,11 @@ export const ServiceRequestPageView = ({
                     ? capacityIdParam
                     : undefined,
                 preferredConditions: Object.entries(ghPreferred)
-                  .filter(([, on]) => on)
+                  .filter(([key, on]) => {
+                    if (!on) return false;
+                    if (ghIntent !== "RENT_SPACE") return true;
+                    return key === "formalContract" || key === "invoice";
+                  })
                   .map(([key]) => key),
               }
             : undefined,
@@ -734,15 +738,6 @@ export const ServiceRequestPageView = ({
                 specialtySentence={specialtySentence}
                 stockOrder={stockOrder}
                 intent={ghIntent}
-                onNeedChange={(next) => {
-                  const applied = applyGreenhouseFormNeed(next);
-                  setGhIntent(applied.intent);
-                  setRequestKind(applied.requestKind);
-                  setGhUnit(applied.unit);
-                  setGhError(null);
-                  void setIntentParam(applied.intent || null);
-                  void setSupplyParam(applied.supplyMode || null);
-                }}
                 requestKind={requestKind}
                 crop={ghCrop}
                 onCropChange={setGhCrop}
