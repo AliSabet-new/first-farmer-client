@@ -1,0 +1,31 @@
+---
+description: Never write redundant helper copy that narrates the UI
+alwaysApply: true
+---
+
+# No redundant UI descriptions
+
+Never add short helper/subtitle/description text that only restates what the control already does.
+
+## Forbidden patterns
+
+- Narrating the next screen or form: «فرم همان را باز می‌کند», «با انتخاب، فرم مربوطه نمایش داده می‌شود»
+- Explaining obvious taps: «یک گزینه را انتخاب کنید تا ادامه دهید»
+- Meta UI talk: «این لیست گزینه‌های شماست», «برای ثبت درخواست از زیر استفاده کنید»
+
+## Prefer
+
+- A clear title alone, or a short farmer-facing prompt
+- Substance only: request type, price unit, required field, constraint
+- Never narrate what the app will do next after the tap
+
+```tsx
+// ❌ BAD — narrates the UI
+description="نوع نیاز را مشخص کنید؛ فرم همان را باز می‌کند."
+
+// ✅ GOOD — short prompt
+description="نوع درخواست خود را انتخاب کنید"
+
+// ✅ GOOD — title only
+<BottomActionSheet title="چه چیزی نیاز دارید؟" />
+```
