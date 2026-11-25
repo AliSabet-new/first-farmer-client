@@ -14,7 +14,7 @@ import { adminApi } from "@/features/admin/api/admin.api";
 import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
 import type { ApiResponse } from "@/features/admin/api/admin.types";
 import { PAGE_SIZE, toPersianDate } from "@/features/admin/utils/admin-format.utils";
-import { apiForm } from "@/lib/api-client";
+import { apiForm, isNetworkFailure } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
 type BroadcastKind = "classified" | "owner-product" | "inputs-equipment" | "product-supplier";
@@ -134,6 +134,7 @@ export const AdminSmsBroadcastPage = () => {
       const body = new FormData();
       body.append("kind", kind);
       body.append("file", file);
+      // Same-origin `/api/v1` rewrite only — never call the API host from the browser.
       return apiForm.post<ApiResponse<BroadcastPreview>>("/admin/sms-broadcast/preview", { body });
     },
     onSuccess: (response) => {
@@ -144,7 +145,12 @@ export const AdminSmsBroadcastPage = () => {
       setFileKey((current) => current + 1);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "بررسی فایل ناموفق بود.");
+      const message = error instanceof Error ? error.message : "بررسی فایل ناموفق بود.";
+      toast.error(
+        isNetworkFailure(error) || /cross.origin|cors|failed to fetch/i.test(message)
+          ? "ارتباط با سرور قطع شد. صفحه را یک‌بار رفرش کنید و دوباره فایل را بررسی کنید."
+          : message,
+      );
     },
   });
 
@@ -186,7 +192,12 @@ export const AdminSmsBroadcastPage = () => {
       await queryClient.invalidateQueries({ queryKey: ["admin", "sms-broadcast", "contacts"] });
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "ارسال ناموفق بود.");
+      const message = error instanceof Error ? error.message : "ارسال ناموفق بود.";
+      toast.error(
+        isNetworkFailure(error) || /cross.origin|cors|failed to fetch/i.test(message)
+          ? "ارسال قطع شد (ارتباط با سرور). ردیف‌های ارسال‌شده حفظ شده‌اند؛ بقیه را دوباره بفرستید."
+          : message,
+      );
     },
   });
 

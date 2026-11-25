@@ -128,8 +128,6 @@ export const AdminWebPushPage = () => {
     onSuccess: (response) => {
       const sent = response.data?.sent;
       toast.success(sent == null ? "اعلان ارسال شد" : `اعلان به ${sent.toLocaleString("fa-IR")} دستگاه رسید`);
-      setTitle("");
-      setMessage("");
       void statsQuery.refetch();
     },
   });

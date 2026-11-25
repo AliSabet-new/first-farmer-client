@@ -68,8 +68,8 @@ const storageRemotePatterns = (() => {
     "http://localhost:5000",
     "http://127.0.0.1:3000",
     "http://127.0.0.1:5000",
-    "http://192.168.1.3:3000",
-    "http://192.168.1.3:3000",
+    "http://192.168.1.108:3000",
+    "http://192.168.1.108:3000",
   ]) {
     pushRemotePattern(patterns, candidate);
   }
@@ -78,7 +78,7 @@ const storageRemotePatterns = (() => {
 })();
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["192.168.1.3"],
+  allowedDevOrigins: ["192.168.1.108"],
   serverExternalPackages: ["tailwindcss", "@tailwindcss/node", "lightningcss"],
 
   async rewrites() {
@@ -167,7 +167,10 @@ const nextConfig: NextConfig = {
       {
         source: "/manifest.json",
         headers: [
-          { key: "Content-Type", value: "application/manifest+json; charset=utf-8" },
+          {
+            key: "Content-Type",
+            value: "application/manifest+json; charset=utf-8",
+          },
           {
             key: "Cache-Control",
             value: "public, max-age=3600, stale-while-revalidate=86400",

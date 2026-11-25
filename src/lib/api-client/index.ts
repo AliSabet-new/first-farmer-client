@@ -30,13 +30,21 @@ export const setSuppressAuthRefresh = (value: boolean) => {
 /**
  * Browser must call the same-origin `/api/v1` rewrite so httpOnly cookies are
  * sent and Set-Cookie from refresh/logout is applied. Never hit the API host
- * directly from the browser (cross-origin cookies break silently).
+ * directly from the browser (cross-origin / CORS failures on admin uploads & SMS).
  */
 const resolveApiBase = () => {
   const publicApi = API_URL?.replace(/\/$/, "") || "/api/v1";
 
   if (typeof window !== "undefined") {
-    if (publicApi.startsWith("http")) return publicApi;
+    // Always same-origin — even if NEXT_PUBLIC_API_URL is an absolute API host.
+    if (publicApi.startsWith("http")) {
+      try {
+        const path = new URL(publicApi).pathname.replace(/\/$/, "") || "/api/v1";
+        return `${window.location.origin}${path.startsWith("/") ? path : `/${path}`}`;
+      } catch {
+        return `${window.location.origin}/api/v1`;
+      }
+    }
     return `${window.location.origin}${publicApi.startsWith("/") ? publicApi : `/${publicApi}`}`;
   }
 
