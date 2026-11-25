@@ -576,8 +576,8 @@ export const ProfilePageView = () => {
           <MenuItem
             icon={<Headphones size={18} />}
             title="درخواست‌های خدمت"
-            subtitle="به‌زودی"
-            locked
+            subtitle="فعال و تاریخچه"
+            href="/profile/requests/service"
           />
           <MenuItem
             icon={<Receipt size={18} />}

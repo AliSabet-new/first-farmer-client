@@ -32,9 +32,7 @@ import {
   toTelegramUrl,
   toWebsiteUrl,
 } from "@/features/businesses/utils/contact-link.utils";
-import {
-  useServiceProviderBySlug,
-} from "@/features/service-providers/api/use-service-providers.api";
+import { useServiceProviderBySlug } from "@/features/service-providers/api/use-service-providers.api";
 import { greenhousePhotoForCrop } from "@/features/service-providers/browse/greenhouse-photos";
 import {
   buildSpecialtySections,
@@ -207,8 +205,7 @@ export const ServiceProviderPublicPageView = ({
   const defaultTab: TabId = categories.includes("GREENHOUSE")
     ? "products"
     : "about";
-  const activeTab =
-    selectedTab?.slug === slug ? selectedTab.tab : defaultTab;
+  const activeTab = selectedTab?.slug === slug ? selectedTab.tab : defaultTab;
   const setActiveTab = (tab: TabId) => setSelectedTab({ slug, tab });
   const [selectedCategory, setSelectedCategory] =
     useState<ServiceCategoryPhase0 | null>(null);
@@ -219,7 +216,6 @@ export const ServiceProviderPublicPageView = ({
 
   const requestHref = useMemo(() => {
     if (!data || !primaryCategory || serviceProfileId <= 0) return null;
-    if (!isVerified) return null;
     const name = data.displayName?.trim() || data.name?.trim() || null;
     const categoryConfig = SERVICE_CATEGORY_CONFIG[primaryCategory];
     if (categoryConfig.locationPolicy === "LIVE") {
@@ -232,7 +228,7 @@ export const ServiceProviderPublicPageView = ({
       targetServiceProfileId: serviceProfileId,
       providerName: name,
     });
-  }, [data, isVerified, primaryCategory, serviceProfileId]);
+  }, [data, primaryCategory, serviceProfileId]);
 
   const navigateToRequest = (href: string) => {
     if (!isAuthenticated) {
@@ -274,10 +270,7 @@ export const ServiceProviderPublicPageView = ({
 
   if (isLoading) {
     return (
-      <div
-        className="mx-auto max-w-md space-y-3 bg-[#f6f8f6] p-4"
-        dir="rtl"
-      >
+      <div className="mx-auto max-w-md space-y-3 bg-[#f6f8f6] p-4" dir="rtl">
         <Skeleton className="h-20 w-full rounded-2xl" />
         <Skeleton className="h-10 w-full rounded-2xl" />
         <Skeleton className="h-72 w-full rounded-2xl" />
@@ -660,7 +653,8 @@ export const ServiceProviderPublicPageView = ({
                     هنوز عرضه‌ای ثبت نشده
                   </p>
                   <p className="mt-1 text-[11px] leading-5 text-[#7a877e]">
-                    می‌توانید نیازتان را ثبت کنید تا این گلخانه پیشنهاد قیمت بفرستد.
+                    می‌توانید نیازتان را ثبت کنید تا این گلخانه پیشنهاد قیمت
+                    بفرستد.
                   </p>
                 </div>
               ) : (
@@ -677,7 +671,9 @@ export const ServiceProviderPublicPageView = ({
                     });
                     const statusLabel = greenhouseOfferStatusLabel(status);
                     const priceLabel = formatGreenhousePrice(
-                      item.priceAmount != null ? Number(item.priceAmount) : null,
+                      item.priceAmount != null
+                        ? Number(item.priceAmount)
+                        : null,
                       item.unit,
                     );
                     const metaBits = [
@@ -728,7 +724,9 @@ export const ServiceProviderPublicPageView = ({
                           </p>
                           <p className="line-clamp-1 text-[10px] font-medium leading-4 text-[#6f7a6e]">
                             {amount}
-                            {metaBits.length ? ` · ${metaBits.join(" · ")}` : ""}
+                            {metaBits.length
+                              ? ` · ${metaBits.join(" · ")}`
+                              : ""}
                           </p>
                           <p className="truncate text-[9px] text-[#8a958b]">
                             {plantKindLabel(item.plantKind)}
@@ -903,7 +901,7 @@ export const ServiceProviderPublicPageView = ({
             <Link href={ownerManageHref}>مدیریت</Link>
           </Button>
         </footer>
-      ) : isVerified ? (
+      ) : (
         <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-black/[0.04] bg-white/95 px-3 py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(18,53,31,0.06)] backdrop-blur-xl">
           <Button
             className="h-12 w-full rounded-2xl bg-emerald-700 text-[13px] font-extrabold shadow-[0_8px_20px_rgba(0,106,55,0.2)] hover:bg-emerald-800"
@@ -912,14 +910,6 @@ export const ServiceProviderPublicPageView = ({
           >
             ثبت درخواست
           </Button>
-        </footer>
-      ) : (
-        <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-black/[0.04] bg-white/95 px-3 py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(18,53,31,0.06)] backdrop-blur-xl">
-          <div className="rounded-2xl bg-amber-50 px-3 py-2.5 text-center text-[12px] font-semibold leading-5 text-amber-900">
-            {isGreenhouse
-              ? "هویت این گلخانه هنوز تأیید نشده و فعلاً امکان ثبت درخواست ندارد."
-              : "این خدمات‌دهنده هنوز تأیید نشده و فعلاً امکان ثبت درخواست ندارد."}
-          </div>
         </footer>
       )}
 
@@ -940,7 +930,8 @@ export const ServiceProviderPublicPageView = ({
           open={needSheetOpen}
           onOpenChange={setNeedSheetOpen}
           onPick={({ intent, supplyMode }) => {
-            const name = data?.displayName?.trim() || data?.name?.trim() || null;
+            const name =
+              data?.displayName?.trim() || data?.name?.trim() || null;
             const href = serviceRequestPath("GREENHOUSE", {
               targetServiceProfileId: serviceProfileId,
               providerName: name,
