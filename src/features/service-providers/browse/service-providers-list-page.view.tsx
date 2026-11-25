@@ -305,22 +305,7 @@ export const ServiceProvidersListPageView = ({
         });
         return;
       }
-      // Auth before need sheet — after login, request page opens the picker.
-      const href = serviceRequestPath(category, {
-        crop: opts?.crop ?? (filterCrop.trim() || undefined),
-        variety: opts?.variety ?? (filterVariety.trim() || undefined),
-        quantity: opts?.quantity ?? (filterQty.trim() || undefined),
-        title:
-          opts?.title ??
-          (committedSearch.trim() || filterCrop.trim() || undefined),
-        windowFrom: opts?.windowFrom ?? (filterDate.trim() || undefined),
-        windowTo: opts?.windowTo ?? (filterDate.trim() || undefined),
-      });
-      if (profileLoading) return;
-      if (!isAuthenticated) {
-        window.location.assign(withReturnQuery("/auth/signin", href));
-        return;
-      }
+      // Stay on list — open need drawer here; auth runs after a type is picked.
       setNeedSheetOpen(true);
       return;
     }
