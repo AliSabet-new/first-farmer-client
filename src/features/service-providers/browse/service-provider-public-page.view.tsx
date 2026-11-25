@@ -241,6 +241,11 @@ export const ServiceProviderPublicPageView = ({
   const openRequest = () => {
     if (!requestHref) return;
     if (primaryCategory === "GREENHOUSE") {
+      // Auth first — after login, locked request URL opens the need picker.
+      if (!isAuthenticated) {
+        navigateToRequest(requestHref);
+        return;
+      }
       setNeedSheetOpen(true);
       return;
     }
@@ -261,6 +266,10 @@ export const ServiceProviderPublicPageView = ({
       `${window.location.pathname}${qs ? `?${qs}` : ""}`,
     );
     if (primaryCategory === "GREENHOUSE") {
+      if (!isAuthenticated) {
+        navigateToRequest(requestHref);
+        return;
+      }
       setNeedSheetOpen(true);
       return;
     }

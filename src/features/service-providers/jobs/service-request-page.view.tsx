@@ -3,8 +3,21 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { parseAsFloat, parseAsInteger, parseAsString, useQueryState } from "nuqs";
-import { CalendarRange, Check, FileText, Loader2, MapPin, Ruler, Wallet } from "lucide-react";
+import {
+  parseAsFloat,
+  parseAsInteger,
+  parseAsString,
+  useQueryState,
+} from "nuqs";
+import {
+  CalendarRange,
+  Check,
+  FileText,
+  Loader2,
+  MapPin,
+  Ruler,
+  Wallet,
+} from "lucide-react";
 import { useForm } from "react-hook-form";
 
 import {
@@ -71,9 +84,9 @@ import { cn } from "@/lib/utils";
 
 const ProductMapPicker = dynamic(
   () =>
-    import(
-      "@/features/products/create/components/product-map-picker.view"
-    ).then((mod) => mod.ProductMapPicker),
+    import("@/features/products/create/components/product-map-picker.view").then(
+      (mod) => mod.ProductMapPicker,
+    ),
   {
     ssr: false,
     loading: () => <Skeleton className="h-[220px] w-full rounded-xl" />,
@@ -119,6 +132,7 @@ export const ServiceRequestPageView = ({
   const [rangeFrom, setRangeFrom] = useState<JalaliYmd | null>(null);
   const [rangeTo, setRangeTo] = useState<JalaliYmd | null>(null);
   const [windowError, setWindowError] = useState<string | null>(null);
+  const greenhouseCalendarRef = useRef<HTMLDivElement | null>(null);
   const [showLabDeadline, setShowLabDeadline] = useState(false);
   const [labProvinceId, setLabProvinceId] = useState<number | undefined>();
   const [labCityId, setLabCityId] = useState<number | undefined>();
@@ -133,17 +147,23 @@ export const ServiceRequestPageView = ({
   const [supplyParam, setSupplyParam] = useQueryState("supply", parseAsString);
   const [stockParam] = useQueryState("stock", parseAsString);
   const [ghNeedSheetOpen, setGhNeedSheetOpen] = useState(false);
-  const [ghIntent, setGhIntent] = useState<"" | "BUY_INVENTORY" | "RESERVE_CAPACITY" | "RENT_SPACE" | "CUSTOM">("");
+  const [ghIntent, setGhIntent] = useState<
+    "" | "BUY_INVENTORY" | "RESERVE_CAPACITY" | "RENT_SPACE" | "CUSTOM"
+  >("");
   const [ghCrop, setGhCrop] = useState("");
   const [ghVariety, setGhVariety] = useState("");
   const [ghQty, setGhQty] = useState("");
   const [ghUnit, setGhUnit] = useState("PLANT");
-  const [requestKind, setRequestKind] = useState<"SEEDLING" | "SEED">("SEEDLING");
+  const [requestKind, setRequestKind] = useState<"SEEDLING" | "SEED">(
+    "SEEDLING",
+  );
   const stockOrder = stockParam === "1";
   const seedDelivery =
     !stockOrder && requestKind === "SEED" && ghIntent === "BUY_INVENTORY";
   const productionOrder = !stockOrder && ghIntent === "BUY_INVENTORY";
-  const [ghFulfillment, setGhFulfillment] = useState<"PICKUP" | "DELIVERY">("PICKUP");
+  const [ghFulfillment, setGhFulfillment] = useState<"PICKUP" | "DELIVERY">(
+    "PICKUP",
+  );
   const [ghPreferred, setGhPreferred] = useState({
     formalContract: false,
     invoice: false,
@@ -165,7 +185,10 @@ export const ServiceRequestPageView = ({
   const [lngParam] = useQueryState("lng", parseAsFloat);
   const [providerNameParam] = useQueryState("providerName", parseAsString);
   const [againId] = useQueryState("again", parseAsInteger);
-  const priorJobQuery = useServiceJobDetail(againId ?? 0, againId != null && againId > 0);
+  const priorJobQuery = useServiceJobDetail(
+    againId ?? 0,
+    againId != null && againId > 0,
+  );
   const prefilledAgainRef = useRef(false);
   const isPrefillingAgain =
     againId != null &&
@@ -183,7 +206,9 @@ export const ServiceRequestPageView = ({
   const targetProvider = useServiceProviderById(
     category === "GREENHOUSE" ? serviceProfileId : null,
   );
-  const specialtyCrops = readGreenhouseCrops(targetProvider.data?.specialtyPayload);
+  const specialtyCrops = readGreenhouseCrops(
+    targetProvider.data?.specialtyPayload,
+  );
   const specialtySentence = greenhouseSpecialtySentence(specialtyCrops);
   const ghSpecialtyRoot = targetProvider.data?.specialtyPayload ?? null;
   const ghSpecialtyNested =
@@ -305,9 +330,7 @@ export const ServiceRequestPageView = ({
       areaHectare: "",
       budgetAmount: "",
       preferredPricingBasis: "",
-      ...(prefilledFromMap
-        ? { latitude: latParam, longitude: lngParam }
-        : {}),
+      ...(prefilledFromMap ? { latitude: latParam, longitude: lngParam } : {}),
     },
     mode: "onChange",
   });
@@ -347,7 +370,8 @@ export const ServiceRequestPageView = ({
           ? Number(prior.jobLatitude)
           : undefined,
       longitude:
-        prior.jobLongitude != null && Number.isFinite(Number(prior.jobLongitude))
+        prior.jobLongitude != null &&
+        Number.isFinite(Number(prior.jobLongitude))
           ? Number(prior.jobLongitude)
           : undefined,
     });
@@ -438,7 +462,11 @@ export const ServiceRequestPageView = ({
     setWindowError(null);
 
     if (needsOpenCity && !labCityId) {
-      setLabCityError(category === "GREENHOUSE" ? "شهر را انتخاب کنید" : "شهر محل نمونه‌گیری را انتخاب کنید");
+      setLabCityError(
+        category === "GREENHOUSE"
+          ? "شهر را انتخاب کنید"
+          : "شهر محل نمونه‌گیری را انتخاب کنید",
+      );
       return;
     }
     setLabCityError(null);
@@ -458,8 +486,14 @@ export const ServiceRequestPageView = ({
 
     const budgetRaw = values.budgetAmount?.trim() ?? "";
     const budgetAmount = budgetRaw ? Number(budgetRaw) : undefined;
-    if (category === "COMBINE" && budgetRaw && !(budgetAmount != null && budgetAmount > 0)) {
-      form.setError("budgetAmount", { message: "بودجه باید بیشتر از صفر باشد" });
+    if (
+      category === "COMBINE" &&
+      budgetRaw &&
+      !(budgetAmount != null && budgetAmount > 0)
+    ) {
+      form.setError("budgetAmount", {
+        message: "بودجه باید بیشتر از صفر باشد",
+      });
       return;
     }
     form.clearErrors("budgetAmount");
@@ -469,7 +503,11 @@ export const ServiceRequestPageView = ({
         return;
       }
       const quantity = Number(ghQty);
-      if (ghIntent !== "CUSTOM" && ghIntent !== "RENT_SPACE" && !ghCrop.trim()) {
+      if (
+        ghIntent !== "CUSTOM" &&
+        ghIntent !== "RENT_SPACE" &&
+        !ghCrop.trim()
+      ) {
         setGhError("گونه گیاه را وارد کنید");
         return;
       }
@@ -483,16 +521,25 @@ export const ServiceRequestPageView = ({
         );
         return;
       }
-      if (productionOrder && !preferredFrom) {
+      if (productionOrder && (!preferredFrom || !preferredTo)) {
         setWindowError("تاریخ تحویل را انتخاب کنید");
         setGhError("تاریخ تحویل را انتخاب کنید");
+        greenhouseCalendarRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
         return;
       }
       if (
         (ghIntent === "RESERVE_CAPACITY" || ghIntent === "RENT_SPACE") &&
         (!preferredFrom || !preferredTo)
       ) {
+        setWindowError("بازه زمانی را انتخاب کنید");
         setGhError("بازه زمانی را انتخاب کنید");
+        greenhouseCalendarRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
         return;
       }
       const description = values.description?.trim() ?? "";
@@ -541,11 +588,18 @@ export const ServiceRequestPageView = ({
           category === "GREENHOUSE"
             ? {
                 intent: ghIntent || "CUSTOM",
-                crop: ghIntent === "RENT_SPACE" ? undefined : ghCrop.trim() || undefined,
-                variety: ghIntent === "RENT_SPACE" ? undefined : ghVariety.trim() || undefined,
+                crop:
+                  ghIntent === "RENT_SPACE"
+                    ? undefined
+                    : ghCrop.trim() || undefined,
+                variety:
+                  ghIntent === "RENT_SPACE"
+                    ? undefined
+                    : ghVariety.trim() || undefined,
                 quantity: ghQty ? Number(ghQty) : undefined,
                 unit: ghIntent === "RENT_SPACE" ? "M2" : ghUnit,
-                fulfillment: ghIntent === "RENT_SPACE" ? undefined : ghFulfillment,
+                fulfillment:
+                  ghIntent === "RENT_SPACE" ? undefined : ghFulfillment,
                 supplyMode: seedDelivery ? "SEED_TO_SEEDLING" : undefined,
                 orderMode: stockOrder
                   ? "STOCK"
@@ -576,6 +630,17 @@ export const ServiceRequestPageView = ({
           setSubmitted(data);
           window.scrollTo({ top: 0, behavior: "smooth" });
         },
+        onError: (error: Error) => {
+          const message = error.message || "";
+          if (message.includes("تاریخ تحویل")) {
+            setWindowError("تاریخ تحویل را انتخاب کنید");
+            setGhError("تاریخ تحویل را انتخاب کنید");
+            greenhouseCalendarRef.current?.scrollIntoView({
+              behavior: "smooth",
+              block: "center",
+            });
+          }
+        },
       },
     );
   });
@@ -599,7 +664,8 @@ export const ServiceRequestPageView = ({
             <Check className="size-8" strokeWidth={2.5} />
           </div>
           <h1 className="mt-5 text-[20px] font-bold tracking-tight">
-            {submitted.status === "PENDING_ADMIN" || submitted.approvalStatus === "PENDING"
+            {submitted.status === "PENDING_ADMIN" ||
+            submitted.approvalStatus === "PENDING"
               ? "درخواست برای بررسی ارسال شد"
               : "درخواست خدمت ثبت شد"}
           </h1>
@@ -610,7 +676,8 @@ export const ServiceRequestPageView = ({
                 : category === "GREENHOUSE"
                   ? "گلخانه انتخاب‌شده به‌زودی پیشنهاد قیمت ارسال می‌کند."
                   : "خدمات‌دهنده انتخاب‌شده به‌زودی پیشنهاد قیمت ارسال می‌کند."
-              : submitted.status === "PENDING_ADMIN" || submitted.approvalStatus === "PENDING"
+              : submitted.status === "PENDING_ADMIN" ||
+                  submitted.approvalStatus === "PENDING"
                 ? category === "GREENHOUSE"
                   ? "پس از تأیید تیم اول کشاورز، درخواست شما برای گلخانه‌ها نمایش داده می‌شود."
                   : "پس از تأیید تیم اول کشاورز، درخواست شما برای خدمات‌دهندگان این دسته نمایش داده می‌شود."
@@ -658,7 +725,7 @@ export const ServiceRequestPageView = ({
     Boolean(ghIntent) &&
     !stockOrder &&
     needsScheduling ? (
-      <div className="space-y-2">
+      <div ref={greenhouseCalendarRef} className="space-y-2">
         <ServiceAvailabilityCalendar
           mode="range-pick"
           slots={[]}
@@ -670,6 +737,9 @@ export const ServiceRequestPageView = ({
             setRangeFrom(from);
             setRangeTo(to);
             setWindowError(null);
+            if (ghError?.includes("تاریخ تحویل") || ghError?.includes("بازه زمانی")) {
+              setGhError(null);
+            }
           }}
         />
         {rangeFrom || rangeTo ? (
@@ -686,7 +756,7 @@ export const ServiceRequestPageView = ({
           </button>
         ) : null}
         {windowError ? (
-          <p className="text-[12px] text-destructive">{windowError}</p>
+          <p className="text-[12px] font-medium text-destructive">{windowError}</p>
         ) : null}
       </div>
     ) : null;
@@ -775,122 +845,126 @@ export const ServiceRequestPageView = ({
                 calendar={greenhouseCalendar}
               />
             ) : (
-            <section className="space-y-4">
-              <h3 className="flex items-center gap-1.5 text-[15px] font-bold text-foreground">
-                <FileText className="size-4 text-emerald-600" aria-hidden />
-                مشخصات درخواست
-              </h3>
+              <section className="space-y-4">
+                <h3 className="flex items-center gap-1.5 text-[15px] font-bold text-foreground">
+                  <FileText className="size-4 text-emerald-600" aria-hidden />
+                  مشخصات درخواست
+                </h3>
 
-              <FormField
-                control={form.control}
-                name="description"
-                rules={{
-                  required: "شرح کار الزامی است",
-                  minLength: { value: 3, message: "حداقل ۳ کاراکتر" },
-                }}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[13px]">
-                      {needsScheduling
-                        ? "شرح کار"
-                        : "چه آزمایشی نیاز دارید؟"}{" "}
-                      <RequiredMark />
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        rows={4}
-                        className="min-h-[6.5rem] resize-none rounded-xl text-[14px] leading-7"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                <FormField
+                  control={form.control}
+                  name="description"
+                  rules={{
+                    required: "شرح کار الزامی است",
+                    minLength: { value: 3, message: "حداقل ۳ کاراکتر" },
+                  }}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[13px]">
+                        {needsScheduling ? "شرح کار" : "چه آزمایشی نیاز دارید؟"}{" "}
+                        <RequiredMark />
+                      </FormLabel>
+                      <FormControl>
+                        <Textarea
+                          {...field}
+                          rows={4}
+                          className="min-h-[6.5rem] resize-none rounded-xl text-[14px] leading-7"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-              <FormField
-                control={form.control}
-                name="areaHectare"
-                render={({ field }) => (
-                  <FormItem>
+                <FormField
+                  control={form.control}
+                  name="areaHectare"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-1.5 text-[13px]">
+                        <Ruler
+                          className="size-3.5 text-slate-400"
+                          aria-hidden
+                        />
+                        {needsScheduling ? "مساحت (هکتار)" : "تعداد نمونه"}
+                        <span className="font-normal text-muted-foreground">
+                          — اختیاری
+                        </span>
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          type="number"
+                          inputMode="decimal"
+                          className="h-11 rounded-xl"
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+
+                {category === "COMBINE" ? (
+                  <div className="space-y-2">
                     <FormLabel className="flex items-center gap-1.5 text-[13px]">
-                      <Ruler className="size-3.5 text-slate-400" aria-hidden />
-                      {needsScheduling ? "مساحت (هکتار)" : "تعداد نمونه"}
+                      <Wallet className="size-3.5 text-slate-400" aria-hidden />
+                      بودجه
                       <span className="font-normal text-muted-foreground">
                         — اختیاری
                       </span>
                     </FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        type="number"
-                        inputMode="decimal"
-                        className="h-11 rounded-xl"
+                    <div className="grid grid-cols-[1fr_auto] gap-2">
+                      <FormField
+                        control={form.control}
+                        name="budgetAmount"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                type="number"
+                                inputMode="decimal"
+                                min={1}
+                                placeholder="مبلغ (تومان)"
+                                className="h-11 rounded-xl"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
                       />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-
-              {category === "COMBINE" ? (
-                <div className="space-y-2">
-                  <FormLabel className="flex items-center gap-1.5 text-[13px]">
-                    <Wallet className="size-3.5 text-slate-400" aria-hidden />
-                    بودجه
-                    <span className="font-normal text-muted-foreground">
-                      — اختیاری
-                    </span>
-                  </FormLabel>
-                  <div className="grid grid-cols-[1fr_auto] gap-2">
-                    <FormField
-                      control={form.control}
-                      name="budgetAmount"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              type="number"
-                              inputMode="decimal"
-                              min={1}
-                              placeholder="مبلغ (تومان)"
-                              className="h-11 rounded-xl"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="preferredPricingBasis"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <select
-                              value={field.value ?? ""}
-                              onChange={(event) => field.onChange(event.target.value)}
-                              className="h-11 min-w-[7.5rem] rounded-xl border border-input bg-background px-2.5 text-[12px] font-semibold"
-                              aria-label="واحد بودجه"
-                            >
-                              <option value="">واحد</option>
-                              {PRICING_OPTIONS.map((basis) => (
-                                <option key={basis} value={basis}>
-                                  {SERVICE_PRICING_BASIS_LABELS[basis]}
-                                </option>
-                              ))}
-                            </select>
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
+                      <FormField
+                        control={form.control}
+                        name="preferredPricingBasis"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <select
+                                value={field.value ?? ""}
+                                onChange={(event) =>
+                                  field.onChange(event.target.value)
+                                }
+                                className="h-11 min-w-[7.5rem] rounded-xl border border-input bg-background px-2.5 text-[12px] font-semibold"
+                                aria-label="واحد بودجه"
+                              >
+                                <option value="">واحد</option>
+                                {PRICING_OPTIONS.map((basis) => (
+                                  <option key={basis} value={basis}>
+                                    {SERVICE_PRICING_BASIS_LABELS[basis]}
+                                  </option>
+                                ))}
+                              </select>
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <p className="text-[12px] leading-6 text-muted-foreground">
+                      اگر سقف قیمت دارید بنویسید تا پیشنهاد خدمات‌دهنده نزدیک آن
+                      باشد.
+                    </p>
                   </div>
-                  <p className="text-[12px] leading-6 text-muted-foreground">
-                    اگر سقف قیمت دارید بنویسید تا پیشنهاد خدمات‌دهنده نزدیک آن باشد.
-                  </p>
-                </div>
-              ) : null}
-            </section>
+                ) : null}
+              </section>
             )}
 
             {category === "GREENHOUSE" ? null : needsScheduling ? (
@@ -907,7 +981,8 @@ export const ServiceRequestPageView = ({
                     </span>
                   </h3>
                   <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
-                    اگر بازهٔ خاصی مدنظرتان است انتخاب کنید؛ خدمات‌دهنده زمان قطعی را در پیشنهاد قیمت اعلام می‌کند.
+                    اگر بازهٔ خاصی مدنظرتان است انتخاب کنید؛ خدمات‌دهنده زمان
+                    قطعی را در پیشنهاد قیمت اعلام می‌کند.
                   </p>
                 </div>
                 <ServiceAvailabilityCalendar
@@ -957,7 +1032,9 @@ export const ServiceRequestPageView = ({
                       }}
                     />
                     {labCityError ? (
-                      <p className="text-[12px] text-destructive">{labCityError}</p>
+                      <p className="text-[12px] text-destructive">
+                        {labCityError}
+                      </p>
                     ) : (
                       <p className="text-[12px] leading-6 text-muted-foreground">
                         آزمایشگاه‌های همان شهر یا استان این درخواست را می‌بینند.
@@ -1071,7 +1148,9 @@ export const ServiceRequestPageView = ({
           type="submit"
           form="service-request-form"
           className="h-auto w-full rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-700"
-          disabled={createJob.isPending || (category === "GREENHOUSE" && !ghIntent)}
+          disabled={
+            createJob.isPending || (category === "GREENHOUSE" && !ghIntent)
+          }
         >
           {createJob.isPending ? (
             <Loader2 className="size-4 animate-spin" />
@@ -1100,9 +1179,7 @@ export const ServiceRequestPageView = ({
             setRequestKind(
               supplyMode === "SEED_TO_SEEDLING" ? "SEED" : applied.requestKind,
             );
-            setGhUnit(
-              supplyMode === "SEED_TO_SEEDLING" ? "BAG" : applied.unit,
-            );
+            setGhUnit(supplyMode === "SEED_TO_SEEDLING" ? "BAG" : applied.unit);
             setGhError(null);
             void setIntentParam(applied.intent || null);
             void setSupplyParam(supplyMode || null);

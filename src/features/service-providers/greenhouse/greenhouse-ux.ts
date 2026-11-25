@@ -12,10 +12,7 @@ export type GreenhouseDomainIntent =
 export type GreenhouseSupplyMode = "STOCK" | "SEED_TO_SEEDLING";
 
 /** Farmer-facing need — same labels as list tabs on /services/greenhouse. */
-export type GreenhouseNeedId =
-  | "nursery"
-  | "custom_production"
-  | "rent_space";
+export type GreenhouseNeedId = "nursery" | "custom_production" | "rent_space";
 
 export const GREENHOUSE_NEED_CTAS: Array<{
   id: GreenhouseNeedId;
@@ -51,12 +48,13 @@ export const GREENHOUSE_NEED_CTAS: Array<{
   },
 ];
 
-export const GREENHOUSE_INTENT_LABELS: Record<GreenhouseDomainIntent, string> = {
-  BUY_INVENTORY: "نشا",
-  RESERVE_CAPACITY: "سفارش تولید نشا",
-  RENT_SPACE: "اجاره فضای گلخانه",
-  CUSTOM: "درخواست آزاد",
-};
+export const GREENHOUSE_INTENT_LABELS: Record<GreenhouseDomainIntent, string> =
+  {
+    BUY_INVENTORY: "نشا",
+    RESERVE_CAPACITY: "سفارش تولید نشا",
+    RENT_SPACE: "اجاره فضای گلخانه",
+    CUSTOM: "درخواست آزاد",
+  };
 
 /** Map list tab → request URL params (intent + supply). */
 export function greenhouseNeedParamsForTab(
@@ -83,7 +81,10 @@ export const GREENHOUSE_UNIT_LABELS: Record<string, string> = {
   SACK: "گونی",
 };
 
-export const GREENHOUSE_SUPPLY_MODE_LABELS: Record<GreenhouseSupplyMode, string> = {
+export const GREENHOUSE_SUPPLY_MODE_LABELS: Record<
+  GreenhouseSupplyMode,
+  string
+> = {
   STOCK: "آماده تحویل",
   SEED_TO_SEEDLING: "تولید نشا برای تاریخ آینده",
 };
@@ -117,9 +118,13 @@ export const GREENHOUSE_QUOTE_PAYMENT_LABELS = {
   NEGOTIABLE: "توافقی",
 } as const;
 
-export function greenhouseIntentLabel(intent: string | null | undefined): string {
+export function greenhouseIntentLabel(
+  intent: string | null | undefined,
+): string {
   if (!intent) return "خدمات گلخانه";
-  return GREENHOUSE_INTENT_LABELS[intent as GreenhouseDomainIntent] ?? "خدمات گلخانه";
+  return (
+    GREENHOUSE_INTENT_LABELS[intent as GreenhouseDomainIntent] ?? "خدمات گلخانه"
+  );
 }
 
 export function greenhouseUnitLabel(unit: string | null | undefined): string {
@@ -127,8 +132,11 @@ export function greenhouseUnitLabel(unit: string | null | undefined): string {
   return GREENHOUSE_UNIT_LABELS[unit] ?? unit;
 }
 
-export function greenhouseSupplyModeLabel(mode: string | null | undefined): string {
-  if (mode === "SEED_TO_SEEDLING") return GREENHOUSE_SUPPLY_MODE_LABELS.SEED_TO_SEEDLING;
+export function greenhouseSupplyModeLabel(
+  mode: string | null | undefined,
+): string {
+  if (mode === "SEED_TO_SEEDLING")
+    return GREENHOUSE_SUPPLY_MODE_LABELS.SEED_TO_SEEDLING;
   if (mode === "STOCK") return GREENHOUSE_SUPPLY_MODE_LABELS.STOCK;
   return "";
 }
@@ -144,7 +152,10 @@ export function resolveGreenhouseOfferStatus(input: {
 }): GreenhouseOfferStatus {
   if (input.visibility === "HIDDEN") return "UNAVAILABLE";
   if (input.kind === "inventory") {
-    if (input.listingStatus === "DEPLETED" || input.listingStatus === "WITHDRAWN") {
+    if (
+      input.listingStatus === "DEPLETED" ||
+      input.listingStatus === "WITHDRAWN"
+    ) {
       return "UNAVAILABLE";
     }
     if (input.supplyMode === "SEED_TO_SEEDLING") return "ORDERABLE";
@@ -156,20 +167,28 @@ export function resolveGreenhouseOfferStatus(input: {
   return "ORDERABLE";
 }
 
-export function greenhouseOfferStatusLabel(status: GreenhouseOfferStatus): string {
+export function greenhouseOfferStatusLabel(
+  status: GreenhouseOfferStatus,
+): string {
   return GREENHOUSE_OFFER_STATUS_LABELS[status];
 }
 
 /** Human summary for a request specialty blob. */
-export function greenhouseRequestIntentLabel(specialty: Record<string, unknown>): string {
-  if (specialty.supplyMode === "SEED_TO_SEEDLING") return "تولید نشا برای تاریخ آینده";
+export function greenhouseRequestIntentLabel(
+  specialty: Record<string, unknown>,
+): string {
+  if (specialty.supplyMode === "SEED_TO_SEEDLING")
+    return "تولید نشا برای تاریخ آینده";
   if (specialty.orderMode === "STOCK") return "نشای آماده";
-  if (typeof specialty.intent === "string") return greenhouseIntentLabel(specialty.intent);
+  if (typeof specialty.intent === "string")
+    return greenhouseIntentLabel(specialty.intent);
   return "خدمات گلخانه";
 }
 
 /** UI price unit beside amount — always show with price (spec §19). */
-export function greenhousePriceUnitLabel(unit: string | null | undefined): string {
+export function greenhousePriceUnitLabel(
+  unit: string | null | undefined,
+): string {
   if (unit === "TRAY") return "هر سینی";
   if (unit === "POT") return "هر گلدان";
   if (unit === "M2") return "هر متر مربع";
@@ -180,13 +199,21 @@ export function greenhousePriceUnitLabel(unit: string | null | undefined): strin
   return "هر نشا";
 }
 
+/** Deterministic fa digits — avoids SSR/client toLocaleString hydration drift. */
+const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+const faNum = (n: number) =>
+  Math.trunc(n)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, "٬")
+    .replace(/\d/g, (d) => FA_DIGITS[Number(d)] ?? d);
+
 export function formatGreenhousePrice(
   amount: number | null | undefined,
   unit?: string | null,
   inquiryLabel = "استعلام قیمت",
 ): string {
   if (amount == null || !Number.isFinite(amount)) return inquiryLabel;
-  return `${Math.round(amount).toLocaleString("fa-IR")} تومان / ${greenhousePriceUnitLabel(unit)}`;
+  return `${faNum(Math.round(amount))} تومان / ${greenhousePriceUnitLabel(unit)}`;
 }
 
 export function formatGreenhouseQty(
@@ -195,5 +222,5 @@ export function formatGreenhouseQty(
 ): string {
   if (quantity == null || !Number.isFinite(quantity)) return "";
   const u = greenhouseUnitLabel(unit);
-  return `${quantity.toLocaleString("fa-IR")}${u ? ` ${u}` : ""}`;
+  return `${faNum(quantity)}${u ? ` ${u}` : ""}`;
 }

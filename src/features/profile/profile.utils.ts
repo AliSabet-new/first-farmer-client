@@ -18,11 +18,12 @@ const toBrowserSafeUrl = (raw: string) => {
     const publicPath = sameOriginPublicPath(url);
     if (publicPath) return publicPath;
 
-    if (
-      typeof window !== "undefined" &&
-      window.location.protocol === "https:" &&
-      url.protocol === "http:"
-    ) {
+    // Deterministic — never branch on `typeof window` during render (hydration).
+    // Upgrade remote http→https; leave localhost/loopback alone for local API.
+    const host = url.hostname.toLowerCase();
+    const isLocal =
+      host === "localhost" || host === "127.0.0.1" || host === "::1";
+    if (url.protocol === "http:" && !isLocal) {
       url.protocol = "https:";
     }
 

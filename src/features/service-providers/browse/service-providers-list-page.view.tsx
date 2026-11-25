@@ -39,7 +39,10 @@ import {
   serviceRequestPath,
 } from "@/features/service-providers/service-providers.routes";
 import type { ServiceProviderPublic } from "@/features/service-providers/types";
-import { profileInitials, resolveStorageUrl } from "@/features/profile/profile.utils";
+import {
+  profileInitials,
+  resolveStorageUrl,
+} from "@/features/profile/profile.utils";
 import { FeedSearchSuggestPanel } from "@/features/marketplace/components/feed-search-suggest-panel.view";
 import { useFeedRecentSearches } from "@/features/marketplace/hooks/use-feed-recent-searches";
 import { SearchCorrectionStrip } from "@/features/search/components/search-correction-strip.view";
@@ -56,7 +59,13 @@ import {
 import { SupplyDeliveryLocationField } from "@/features/marketplace/components/supply-delivery-location-field.view";
 import { cn } from "@/lib/utils";
 
-const fa = (n: number) => n.toLocaleString("fa-IR");
+/** Deterministic fa digits — avoids SSR/client toLocaleString hydration drift. */
+const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+const fa = (n: number) =>
+  Math.trunc(n)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, "٬")
+    .replace(/\d/g, (d) => FA_DIGITS[Number(d)] ?? d);
 
 type GreenhouseTab = "all" | "nursery" | "capacity" | "space" | "seed";
 
@@ -120,16 +129,24 @@ export const ServiceProvidersListPageView = ({
   const [greenhouseTab, setGreenhouseTab] = useState<GreenhouseTab>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [needSheetOpen, setNeedSheetOpen] = useState(false);
-  const [intent, setIntent] = useState<"" | "BUY_INVENTORY" | "RESERVE_CAPACITY" | "RENT_SPACE">("");
+  const [intent, setIntent] = useState<
+    "" | "BUY_INVENTORY" | "RESERVE_CAPACITY" | "RENT_SPACE"
+  >("");
   const [supplyMode, setSupplyMode] = useState<"" | "SEED_TO_SEEDLING">("");
   const [filterCrop, setFilterCrop] = useState("");
   const [filterVariety, setFilterVariety] = useState("");
   const [filterQty, setFilterQty] = useState("");
   const [filterDate, setFilterDate] = useState("");
-  const [filterProvinceId, setFilterProvinceId] = useState<number | undefined>();
+  const [filterProvinceId, setFilterProvinceId] = useState<
+    number | undefined
+  >();
   const [filterCityId, setFilterCityId] = useState<number | undefined>();
-  const [plantKind, setPlantKind] = useState<"" | "SEEDLING" | "SAPLING" | "POTTED_PLANT">("");
-  const [growingSystem, setGrowingSystem] = useState<"" | "SOIL" | "HYDROPONIC" | "SOILLESS" | "NFT" | "POT">("");
+  const [plantKind, setPlantKind] = useState<
+    "" | "SEEDLING" | "SAPLING" | "POTTED_PLANT"
+  >("");
+  const [growingSystem, setGrowingSystem] = useState<
+    "" | "SOIL" | "HYDROPONIC" | "SOILLESS" | "NFT" | "POT"
+  >("");
   const [hasStock, setHasStock] = useState(false);
   const [hasCapacity, setHasCapacity] = useState(false);
   const [draftCrop, setDraftCrop] = useState("");
@@ -186,16 +203,23 @@ export const ServiceProvidersListPageView = ({
     {
       category,
       search: greenhouseDirectorySearch || undefined,
-      crop: category === "GREENHOUSE" && filterCrop.trim() ? filterCrop.trim() : undefined,
-      cityId: category === "GREENHOUSE" && filterCityId ? filterCityId : undefined,
+      crop:
+        category === "GREENHOUSE" && filterCrop.trim()
+          ? filterCrop.trim()
+          : undefined,
+      cityId:
+        category === "GREENHOUSE" && filterCityId ? filterCityId : undefined,
       intent: category === "GREENHOUSE" && intent ? intent : undefined,
-      supplyMode: category === "GREENHOUSE" && supplyMode ? supplyMode : undefined,
+      supplyMode:
+        category === "GREENHOUSE" && supplyMode ? supplyMode : undefined,
       plantKind: category === "GREENHOUSE" && plantKind ? plantKind : undefined,
-      growingSystem: category === "GREENHOUSE" && growingSystem ? growingSystem : undefined,
+      growingSystem:
+        category === "GREENHOUSE" && growingSystem ? growingSystem : undefined,
       hasStock: category === "GREENHOUSE" && hasStock ? true : undefined,
       hasCapacity: category === "GREENHOUSE" && hasCapacity ? true : undefined,
       verified: isLab && labFilter === "verified" ? true : undefined,
-      labTest: isLab && labFilter && labFilter !== "verified" ? labFilter : undefined,
+      labTest:
+        isLab && labFilter && labFilter !== "verified" ? labFilter : undefined,
       forceOriginal: isGreenhouse && forceOriginalSearch ? true : undefined,
     },
     true,
@@ -206,24 +230,23 @@ export const ServiceProvidersListPageView = ({
   const requestHref = serviceRequestPath(category);
   const hasQuery = Boolean(
     feedSearch.trim() ||
-      (category === "GREENHOUSE" &&
-        (intent ||
-          supplyMode ||
-          filterCrop.trim() ||
-          filterVariety.trim() ||
-          filterQty.trim() ||
-          filterDate.trim() ||
-          filterCityId ||
-          plantKind ||
-          growingSystem ||
-          hasStock ||
-          hasCapacity)) ||
-      (isLab && labFilter),
+    (category === "GREENHOUSE" &&
+      (intent ||
+        supplyMode ||
+        filterCrop.trim() ||
+        filterVariety.trim() ||
+        filterQty.trim() ||
+        filterDate.trim() ||
+        filterCityId ||
+        plantKind ||
+        growingSystem ||
+        hasStock ||
+        hasCapacity)) ||
+    (isLab && labFilter),
   );
 
-  const { recent, addRecent, removeRecent, clearRecent } = useFeedRecentSearches(
-    `service-${category}`,
-  );
+  const { recent, addRecent, removeRecent, clearRecent } =
+    useFeedRecentSearches(`service-${category}`);
   const suggestQ =
     (searchFocused ? debouncedSuggest : committedSearch).trim() ||
     debouncedSuggest.trim();
@@ -235,7 +258,10 @@ export const ServiceProvidersListPageView = ({
     { forceOriginal: forceOriginalSearch },
   );
 
-  const commitSearch = (term: string, options?: { forceOriginal?: boolean }) => {
+  const commitSearch = (
+    term: string,
+    options?: { forceOriginal?: boolean },
+  ) => {
     const next = term.trim();
     setSearch(next);
     setCommittedSearch(next);
@@ -279,6 +305,22 @@ export const ServiceProvidersListPageView = ({
         });
         return;
       }
+      // Auth before need sheet — after login, request page opens the picker.
+      const href = serviceRequestPath(category, {
+        crop: opts?.crop ?? (filterCrop.trim() || undefined),
+        variety: opts?.variety ?? (filterVariety.trim() || undefined),
+        quantity: opts?.quantity ?? (filterQty.trim() || undefined),
+        title:
+          opts?.title ??
+          (committedSearch.trim() || filterCrop.trim() || undefined),
+        windowFrom: opts?.windowFrom ?? (filterDate.trim() || undefined),
+        windowTo: opts?.windowTo ?? (filterDate.trim() || undefined),
+      });
+      if (profileLoading) return;
+      if (!isAuthenticated) {
+        window.location.assign(withReturnQuery("/auth/signin", href));
+        return;
+      }
       setNeedSheetOpen(true);
       return;
     }
@@ -288,7 +330,9 @@ export const ServiceProvidersListPageView = ({
       crop: opts?.crop ?? (filterCrop.trim() || undefined),
       variety: opts?.variety ?? (filterVariety.trim() || undefined),
       quantity: opts?.quantity ?? (filterQty.trim() || undefined),
-      title: opts?.title ?? (committedSearch.trim() || filterCrop.trim() || undefined),
+      title:
+        opts?.title ??
+        (committedSearch.trim() || filterCrop.trim() || undefined),
       windowFrom: opts?.windowFrom ?? (filterDate.trim() || undefined),
       windowTo: opts?.windowTo ?? (filterDate.trim() || undefined),
     });
@@ -782,7 +826,9 @@ export const ServiceProvidersListPageView = ({
           showCloseButton
         >
           <div className="space-y-2.5 text-right">
-            <p className="text-[13px] font-semibold text-foreground">گونه و رقم</p>
+            <p className="text-[13px] font-semibold text-foreground">
+              گونه و رقم
+            </p>
             <div className="grid grid-cols-2 gap-2">
               <Input
                 value={draftCrop}
@@ -822,7 +868,9 @@ export const ServiceProvidersListPageView = ({
           />
 
           <div className="space-y-2.5 text-right">
-            <p className="text-[13px] font-semibold text-foreground">گزینه‌ها</p>
+            <p className="text-[13px] font-semibold text-foreground">
+              گزینه‌ها
+            </p>
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={draftPlantKind}
@@ -1071,7 +1119,9 @@ const ServiceProviderCard = ({
                 ) : null}
                 {years != null && Number.isFinite(years) ? (
                   <>
-                    {location ? <span className="text-[#c5cbc5]">·</span> : null}
+                    {location ? (
+                      <span className="text-[#c5cbc5]">·</span>
+                    ) : null}
                     <span className="inline-flex items-center gap-0.5 tabular-nums">
                       <Clock3 className="size-3.5 shrink-0 opacity-70" />
                       {fa(years)} سال سابقه
@@ -1091,7 +1141,9 @@ const ServiceProviderCard = ({
                 </p>
               ) : null}
               {provider.greenhouseCard?.spaceLine ? (
-                <p className="text-[12px] text-[#3d4a3e]">{provider.greenhouseCard.spaceLine}</p>
+                <p className="text-[12px] text-[#3d4a3e]">
+                  {provider.greenhouseCard.spaceLine}
+                </p>
               ) : null}
 
               {description ? (
@@ -1118,7 +1170,13 @@ type GreenhouseOffering = NonNullable<
 >[number];
 
 const nurseryUnitFa = (unit: string) =>
-  unit === "TRAY" ? "سینی" : unit === "POT" ? "گلدان" : unit === "M2" ? "متر مربع" : "نشا";
+  unit === "TRAY"
+    ? "سینی"
+    : unit === "POT"
+      ? "گلدان"
+      : unit === "M2"
+        ? "متر مربع"
+        : "نشا";
 
 const offeringTitle = (item: GreenhouseOffering) => {
   if (item.kind === "SPACE") return item.crop?.trim() || "اجاره فضای گلخانه";
@@ -1134,12 +1192,25 @@ const offeringBadge = (item: GreenhouseOffering) => {
   return null;
 };
 
-const visibleOfferings = (provider: ServiceProviderPublic, tab: GreenhouseTab) => {
+const visibleOfferings = (
+  provider: ServiceProviderPublic,
+  tab: GreenhouseTab,
+) => {
   const all = provider.greenhouseCard?.offerings ?? [];
   const prefer =
-    tab === "capacity" ? "CAPACITY" : tab === "space" ? "SPACE" : tab === "seed" ? "SEED" : tab === "nursery" ? "STOCK" : null;
+    tab === "capacity"
+      ? "CAPACITY"
+      : tab === "space"
+        ? "SPACE"
+        : tab === "seed"
+          ? "SEED"
+          : tab === "nursery"
+            ? "STOCK"
+            : null;
   const ranked = prefer
-    ? [...all].sort((a, b) => Number(b.kind === prefer) - Number(a.kind === prefer))
+    ? [...all].sort(
+        (a, b) => Number(b.kind === prefer) - Number(a.kind === prefer),
+      )
     : all;
   return ranked.slice(0, 3);
 };
@@ -1157,7 +1228,9 @@ const GreenhouseVendorCard = ({
 }) => {
   const name = provider.displayName?.trim() || provider.name;
   const avatarUrl = resolveStorageUrl(provider.logoUrl ?? provider.coverUrl);
-  const location = [provider.cityName, provider.provinceName].filter(Boolean).join("، ");
+  const location = [provider.cityName, provider.provinceName]
+    .filter(Boolean)
+    .join("، ");
   const verified = (provider.trustLevel ?? 0) >= 2;
   const offerings = visibleOfferings(provider, tab);
   const count = provider.greenhouseCard?.offeringCount ?? offerings.length;
@@ -1207,7 +1280,9 @@ const GreenhouseVendorCard = ({
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <h3 className="text-[15px] font-bold leading-6 text-[#1a1c1a]">{name}</h3>
+                <h3 className="text-[15px] font-bold leading-6 text-[#1a1c1a]">
+                  {name}
+                </h3>
                 {verified ? (
                   <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
                     <BadgeCheck className="size-3" />
@@ -1225,7 +1300,9 @@ const GreenhouseVendorCard = ({
                 ) : null}
                 {count > 0 ? (
                   <>
-                    {location ? <span className="text-[#c5cbc5]">·</span> : null}
+                    {location ? (
+                      <span className="text-[#c5cbc5]">·</span>
+                    ) : null}
                     <span className="inline-flex items-center gap-0.5 tabular-nums">
                       <Package className="size-3.5 shrink-0 opacity-70" />
                       {fa(count)} عرضه
@@ -1331,7 +1408,9 @@ const GreenhouseVendorCard = ({
           className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#e5eae6] bg-[#fafbfa] py-5"
         >
           <Package className="size-4 text-[#bdcabc]" />
-          <span className="text-[11px] font-medium text-[#6e7a6f]">بدون عرضه</span>
+          <span className="text-[11px] font-medium text-[#6e7a6f]">
+            بدون عرضه
+          </span>
         </Link>
       )}
     </article>
