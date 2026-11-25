@@ -751,12 +751,6 @@ export const ServiceProvidersListPageView = ({
             </div>
           ) : null}
 
-          {!feed.isLoading && items.length > 0 && isGreenhouse ? (
-            <p className="px-4 py-2.5 pt-6 text-[11px] font-medium text-[#6e7a6f]">
-              {fa(items.length)} گلخانه
-            </p>
-          ) : null}
-
           {!feed.isLoading && items.length > 0 ? (
             <div className="divide-y divide-[#e5eae6] bg-white pb-2">
               {items.map((item, index) => (
