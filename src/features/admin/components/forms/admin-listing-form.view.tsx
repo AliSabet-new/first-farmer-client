@@ -419,6 +419,11 @@ export const AdminListingForm = ({
     setPhoneSearchItems([]);
     setShowPhoneResults(true);
     setUserId("");
+    // Contact phone must reset with owner search — otherwise a later search
+    // keeps the previous owner's number via stale state.
+    setPhone("");
+    setOwnerFirstName("");
+    setOwnerLastName("");
   };
 
   const handleOwnerPhoneSearch = async () => {
@@ -452,12 +457,13 @@ export const AdminListingForm = ({
         setUserId(String(user.id));
         setOwnerFirstName(user.firstName?.trim() || "");
         setOwnerLastName(user.lastName?.trim() || "");
-        setPhone((prev) => prev.trim() || user.phone);
+        // Always replace — never keep a previous search's contact phone.
+        setPhone(normalizeIranPhone(user.phone) || phone);
       } else {
         setUserId("");
         setOwnerFirstName("");
         setOwnerLastName("");
-        setPhone((prev) => prev.trim() || phone);
+        setPhone(phone);
       }
 
       if (items.length > 0) {

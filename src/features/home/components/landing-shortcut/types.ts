@@ -149,15 +149,15 @@ export const LANDING_SECOND_SECTION_ITEMS: LandingShortcutItem[] = [
     // badgeColor: "#ea580c",
   },
 
-  {
-    id: "service-lab",
-    title: "خدمات\nآزمایشگاهی",
-    href: "/services/lab",
-    iconKey: "equipmentLab",
-    // disable: true,
-    // badgeLabel: "به زودی",
-    // badgeColor: "#ea580c",
-  },
+  // {
+  //   id: "service-lab",
+  //   title: "خدمات\nآزمایشگاهی",
+  //   href: "/services/lab",
+  //   iconKey: "equipmentLab",
+  //   // disable: true,
+  //   // badgeLabel: "به زودی",
+  //   // badgeColor: "#ea580c",
+  // },
   {
     id: "service-greenhouse",
     title: "خدمات\nگلخانه‌ای",
