@@ -58,7 +58,7 @@ import type { ListingType } from "@/features/ads/api/ad-detail.types";
 import { ListingTypePicker } from "@/features/ads/components/listing-type-picker.view";
 import { normalizeListingTypeForDisplay } from "@/features/ads/listing-type.constants";
 import { toPersianDate, toPersianPriceHint } from "@/features/admin/utils/admin-format.utils";
-import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
+import { AdminCityPlaceField } from "@/features/admin/components/admin-city-place-field.view";
 import { ProductDatePicker } from "@/features/products/create/components/product-date-picker.view";
 import { ProductMapPicker } from "@/features/products/create/components/product-map-picker.view";
 import {
@@ -205,6 +205,12 @@ export const AdminListingForm = ({
     String(record?.provinceId ?? ""),
   );
   const [cityId, setCityId] = useState(String(record?.cityId ?? ""));
+  const [locationCityName, setLocationCityName] = useState(
+    String(record?.cityName ?? ""),
+  );
+  const [locationProvinceName, setLocationProvinceName] = useState(
+    String(record?.provinceName ?? ""),
+  );
   const [categoryId, setCategoryId] = useState(
     String(record?.categoryId ?? ""),
   );
@@ -273,16 +279,7 @@ export const AdminListingForm = ({
   const [categorySheetOpen, setCategorySheetOpen] = useState(false);
   const hydratedRecordIdRef = useRef<string | null>(null);
 
-  const { data: provinces = [] } = useProvinces();
-  const matchedProvinceFromRecord =
-    kind === "owner-product" && record?.provinceName && provinces.length > 0
-      ? provinces.find((p) => p.name === String(record.provinceName))
-      : undefined;
-  const provinceIdFromRecordName = matchedProvinceFromRecord
-    ? String(matchedProvinceFromRecord.id)
-    : "";
-  const effectiveProvinceId = provinceId || provinceIdFromRecordName;
-  const { data: cities = [] } = useCities(Number(effectiveProvinceId) || undefined);
+  const effectiveProvinceId = provinceId;
   const { data: categoryTree = [], isLoading: categoriesLoading } = useProductCategories(
     kind === "classified" ? "CLASSIFIED" : "OWNER_PRODUCT",
   );
@@ -325,6 +322,8 @@ export const AdminListingForm = ({
     setPhone(readRecordContactPhone(record));
     setProvinceId(String(record.provinceId ?? ""));
     setCityId(String(record.cityId ?? ""));
+    setLocationCityName(String(record.cityName ?? ""));
+    setLocationProvinceName(String(record.provinceName ?? ""));
     setCategoryId(String(record.categoryId ?? ""));
     setLatitude(toOptionalNumber(record.latitude));
     setLongitude(toOptionalNumber(record.longitude));
@@ -364,14 +363,6 @@ export const AdminListingForm = ({
     setPhone((current) => (current.trim() ? current : fromRecord));
   }, [mode, record]);
 
-  const provinceOptions = provinces.map((p) => ({
-    value: String(p.id),
-    label: p.name,
-  }));
-  const cityOptions = cities.map((c) => ({
-    value: String(c.id),
-    label: c.name,
-  }));
   const selectedCategory =
     categoryId && Number(categoryId) > 0
       ? findCategoryInTree(categoryTree, Number(categoryId))
@@ -504,12 +495,12 @@ export const AdminListingForm = ({
         toast.error("توضیحات باید حداقل ۱۰ کاراکتر باشد");
         return false;
       }
-      if (!effectiveProvinceId || !(Number(effectiveProvinceId) > 0)) {
-        toast.error("انتخاب استان الزامی است");
-        return false;
-      }
       if (!cityId || !(Number(cityId) > 0)) {
         toast.error("انتخاب شهر الزامی است");
+        return false;
+      }
+      if (!effectiveProvinceId || !(Number(effectiveProvinceId) > 0)) {
+        toast.error("استان از روی شهر انتخاب‌شده مشخص نشد");
         return false;
       }
       const contactPhone = resolveFormContactPhone(phone, ownerPhone, record);
@@ -533,12 +524,12 @@ export const AdminListingForm = ({
         toast.error("توضیحات باید حداقل ۱۰ کاراکتر باشد");
         return false;
       }
-      if (!effectiveProvinceId || !(Number(effectiveProvinceId) > 0)) {
-        toast.error("انتخاب استان الزامی است");
-        return false;
-      }
       if (!cityId || !(Number(cityId) > 0)) {
         toast.error("انتخاب شهر الزامی است");
+        return false;
+      }
+      if (!effectiveProvinceId || !(Number(effectiveProvinceId) > 0)) {
+        toast.error("استان از روی شهر انتخاب‌شده مشخص نشد");
         return false;
       }
       const contactPhone = resolveFormContactPhone(phone, ownerPhone, record);
@@ -1012,23 +1003,21 @@ export const AdminListingForm = ({
               ) : null}
             </div>
           ) : null}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <AdminSelectField
-              label="استان *"
-              value={effectiveProvinceId || null}
-              onChange={(v) => {
-                setProvinceId(v ?? "");
-                setCityId("");
-              }}
-              options={provinceOptions}
-            />
-            <AdminSelectField
-              label="شهر *"
-              value={cityId || null}
-              onChange={(v) => setCityId(v ?? "")}
-              options={cityOptions}
-            />
-          </div>
+          <AdminCityPlaceField
+            label="شهر *"
+            required
+            disabled={formLocked}
+            cityId={cityId ? Number(cityId) : null}
+            provinceId={effectiveProvinceId ? Number(effectiveProvinceId) : null}
+            cityName={locationCityName || null}
+            provinceName={locationProvinceName || null}
+            onChange={(next) => {
+              setCityId(next.cityId != null ? String(next.cityId) : "");
+              setProvinceId(next.provinceId != null ? String(next.provinceId) : "");
+              setLocationCityName(next.cityName ?? "");
+              setLocationProvinceName(next.provinceName ?? "");
+            }}
+          />
           <div className="space-y-3 rounded-xl border border-border/60 bg-card p-3">
               <ProductMapPicker
                 markerLabel={kind === "classified" ? "آگهی" : "محصول"}
@@ -1408,23 +1397,20 @@ export const AdminListingForm = ({
               ) : null}
             </div>
           ) : null}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <AdminSelectField
-              label="استان *"
-              value={effectiveProvinceId || null}
-              onChange={(v) => {
-                setProvinceId(v ?? "");
-                setCityId("");
-              }}
-              options={provinceOptions}
-            />
-            <AdminSelectField
-              label="شهر *"
-              value={cityId || null}
-              onChange={(v) => setCityId(v ?? "")}
-              options={cityOptions}
-            />
-          </div>
+          <AdminCityPlaceField
+            label="شهر *"
+            required
+            cityId={cityId ? Number(cityId) : null}
+            provinceId={effectiveProvinceId ? Number(effectiveProvinceId) : null}
+            cityName={locationCityName || null}
+            provinceName={locationProvinceName || null}
+            onChange={(next) => {
+              setCityId(next.cityId != null ? String(next.cityId) : "");
+              setProvinceId(next.provinceId != null ? String(next.provinceId) : "");
+              setLocationCityName(next.cityName ?? "");
+              setLocationProvinceName(next.provinceName ?? "");
+            }}
+          />
           <div className="space-y-3 rounded-xl border border-border/60 bg-card p-3">
             <ProductMapPicker
               markerLabel={kind === "classified" ? "آگهی" : "محصول"}
