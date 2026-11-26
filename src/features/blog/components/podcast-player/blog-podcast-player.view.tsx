@@ -32,7 +32,6 @@ import {
   blogTagPath,
 } from "@/features/blog/api/blog.utils";
 import { buildBlogShareMessage } from "@/features/blog/blog-share";
-import { BlogRecommendedRow } from "@/features/blog/components/blog-recommended-row.view";
 import { useVideoEmbed } from "@/features/video/api/use-video-embed.api";
 import { ListingVideoPlayer } from "@/features/video/components/listing-video-player.view";
 import { cn } from "@/lib/utils";
@@ -42,7 +41,6 @@ import "./blog-podcast-player.css";
 type BlogPodcastPlayerViewProps = {
   post: BlogPostDetailItem;
   podcastTagSlug?: string | null;
-  recommended?: BlogPostItem[];
 };
 
 const SPEEDS = [1, 1.25, 1.5, 1.75, 2] as const;
@@ -87,7 +85,6 @@ const episodeMetaLine = (item: BlogPostItem) => {
 export const BlogPodcastPlayerView = ({
   post,
   podcastTagSlug = null,
-  recommended = [],
 }: BlogPodcastPlayerViewProps) => {
   const goBack = useNavigateBack("/blog");
 
@@ -635,36 +632,6 @@ export const BlogPodcastPlayerView = ({
             </section>
           ) : null}
 
-          {recommended.length > 0 ? (
-            <section className="-mx-5 mt-8 border-t border-[#273c2d]/60 bg-[#fafaf4] px-5 py-6 text-gray-900">
-              <div className="mb-4 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span
-                    aria-hidden
-                    className="block h-5 w-1 rounded-full bg-[#22c55e]"
-                  />
-                  <h3 className="text-sm font-semibold text-gray-900">
-                    مقالات مشابه
-                  </h3>
-                </div>
-                <Link
-                  href={
-                    podcastTagSlug?.trim()
-                      ? blogTagPath(podcastTagSlug.trim())
-                      : "/blog"
-                  }
-                  className="text-sm font-medium text-emerald-700 hover:text-emerald-800"
-                >
-                  مشاهده همه
-                </Link>
-              </div>
-              <BlogRecommendedRow
-                items={recommended}
-                spaceBetween={16}
-                className="!px-0"
-              />
-            </section>
-          ) : null}
         </main>
       </div>
 

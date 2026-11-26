@@ -27,6 +27,7 @@ export const TabBarItem = ({
   active,
   badgeCount,
   authStatus,
+  dark = false,
 }: TabBarItemProps) => {
   const prefetch = useRoutePrefetch(true);
   const showBadge =
@@ -36,7 +37,12 @@ export const TabBarItem = ({
 
   const content = (withPending: boolean) => (
     <>
-      <div className="relative flex items-center justify-center">
+      <div
+        className={cn(
+          "relative flex items-center justify-center",
+          dark && !active && "opacity-80 brightness-125",
+        )}
+      >
         {active ? (item.activeIcon ?? item.icon) : item.icon}
 
         {showBadge ? (
@@ -45,7 +51,7 @@ export const TabBarItem = ({
               "absolute -top-1.5 -left-1.5 z-10",
               "flex h-[17px] min-w-[17px] items-center justify-center px-1",
               "rounded-full bg-red-500 text-[9px] font-bold leading-none text-white",
-              "ring-2 ring-white",
+              dark ? "ring-2 ring-[#0d130f]" : "ring-2 ring-white",
             )}
             style={{ fontVariantNumeric: "tabular-nums" }}
           >
@@ -57,7 +63,11 @@ export const TabBarItem = ({
       <span
         className={cn(
           "max-w-19 truncate text-center text-[10px] leading-none transition-colors",
-          active ? "font-bold text-primary" : "font-medium text-gray-500",
+          active
+            ? "font-bold text-primary"
+            : dark
+              ? "font-medium text-gray-400"
+              : "font-medium text-gray-500",
         )}
       >
         {item.label}
@@ -67,7 +77,8 @@ export const TabBarItem = ({
   );
 
   const itemClassName = cn(
-    "relative flex min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 transition-[transform,background-color,opacity] duration-100 active:scale-95 active:bg-gray-100",
+    "relative flex min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 transition-[transform,background-color,opacity] duration-100 active:scale-95",
+    dark ? "active:bg-white/5" : "active:bg-gray-100",
   );
 
   if (item.href) {

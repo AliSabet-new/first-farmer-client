@@ -107,6 +107,7 @@ export const BottomNavigationPlus = ({
       <TabBarItem
         key={item.id}
         item={item}
+        dark={dark}
         active={pathname === item.href}
         badgeCount={getBadgeCount(item.badgeKey)}
         authStatus={authStatus}
@@ -132,6 +133,7 @@ export const BottomNavigationPlus = ({
           <NavCreateButton
             label={createLabel}
             icon={createIcon}
+            dark={dark}
             disabled={isUserVideoUploadNav && !userVideoUploadEnabled}
             onClick={isDetailsMode ? (onPlusClick as () => void) : handleCreateNew}
           />

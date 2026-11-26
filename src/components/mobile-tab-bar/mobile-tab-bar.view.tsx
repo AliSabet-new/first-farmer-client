@@ -91,6 +91,7 @@ export const MobileTabBar = ({
       <TabBarItem
         key={item.id}
         item={item}
+        dark={dark}
         active={
           pathname === item.href ||
           (item.href === "/profile/orders" &&
@@ -124,6 +125,7 @@ export const MobileTabBar = ({
             label={fabLabel}
             ariaLabel={fabAriaLabel}
             href={CREATE_HUB_HREF}
+            dark={dark}
             icon={
               <Image
                 src={fabIconSrc}

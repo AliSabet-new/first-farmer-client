@@ -18,6 +18,7 @@ type NavCreateButtonProps = {
   href?: string;
   onClick?: () => void;
   disabled?: boolean;
+  dark?: boolean;
 };
 
 const CreatePendingRing = () => {
@@ -39,6 +40,7 @@ export const NavCreateButton = ({
   href,
   onClick,
   disabled = false,
+  dark = false,
 }: NavCreateButtonProps) => {
   const prefetch = useRoutePrefetch(true);
 
@@ -57,7 +59,8 @@ export const NavCreateButton = ({
       <span className="relative flex h-[21px] w-10 items-center justify-center">
         <span
           className={cn(
-            "absolute bottom-0 left-1/2 flex size-10 -translate-x-1/2 items-center justify-center rounded-full ring-4 ring-white",
+            "absolute bottom-0 left-1/2 flex size-10 -translate-x-1/2 items-center justify-center rounded-full ring-4",
+            dark ? "ring-[#0d130f]" : "ring-white",
             appearance === "logo"
               ? "overflow-hidden bg-white shadow-md shadow-black/10"
               : "bg-primary text-white shadow-md shadow-primary/30",

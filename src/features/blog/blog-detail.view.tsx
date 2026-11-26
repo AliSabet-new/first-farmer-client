@@ -11,9 +11,7 @@ import { ArticlePageHeader } from "@/features/articles/components/article-page-h
 import { ArticleBodyView } from "@/features/articles/components/article-body.view";
 import { BlogDetailShimmer } from "@/features/blog/components/blog-detail-shimmer.view";
 import { BlogPodcastPlayerView } from "@/features/blog/components/podcast-player/blog-podcast-player.view";
-import { BlogRecommendedRow } from "@/features/blog/components/blog-recommended-row.view";
 import { useBlogPostDetail } from "@/features/blog/api/use-blog-post-detail.api";
-import { useBlogRecommended } from "@/features/blog/api/use-blog-recommended.api";
 import { blogPostDetailPath, blogTagPath } from "@/features/blog/api/blog.utils";
 import { buildBlogShareMessage } from "@/features/blog/blog-share";
 import { isPodcastTag } from "@/features/blog/blog-tag.helpers";
@@ -25,20 +23,12 @@ type BlogDetailViewProps = {
 export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
   const detailPath = blogPostDetailPath(postId);
   const { post, isLoading, isError } = useBlogPostDetail(postId);
-  const { items: recommended } = useBlogRecommended(postId, 8);
   const [shareOpen, setShareOpen] = useState(false);
 
   const podcastTag = useMemo(
     () => post?.tags.find((tag) => isPodcastTag(tag)) ?? null,
     [post?.tags],
   );
-
-  const similarTagSlug = useMemo(() => {
-    if (!post?.tags.length) return null;
-    const contentTag =
-      post.tags.find((tag) => !isPodcastTag(tag)) ?? post.tags[0] ?? null;
-    return contentTag?.slug?.trim() || null;
-  }, [post?.tags]);
 
   useEffect(() => {
     if (!shareOpen) return;
@@ -126,9 +116,8 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
         <BlogPodcastPlayerView
           post={post}
           podcastTagSlug={podcastTag?.slug ?? "podcast"}
-          recommended={recommended}
         />
-        <MobileTabBarWithSuspense reserveSpace={false} />
+        <MobileTabBarWithSuspense reserveSpace={false} dark />
       </>
     );
   }
@@ -205,24 +194,6 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
 
           <ArticleBodyView body={post.body} />
         </article>
-
-        {recommended.length > 0 ? (
-          <section className="w-full max-w-full overflow-x-hidden border-t border-gray-100 px-5 py-6">
-            <div className="mb-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span aria-hidden className="block h-5 w-1 rounded-full bg-newreezGreen" />
-                <h3 className="text-sm font-semibold text-gray-900">مقالات مشابه</h3>
-              </div>
-              <Link
-                href={similarTagSlug ? blogTagPath(similarTagSlug) : "/blog"}
-                className="text-sm text-newreezGreen"
-              >
-                مشاهده همه
-              </Link>
-            </div>
-            <BlogRecommendedRow items={recommended} spaceBetween={16} className="!px-0" />
-          </section>
-        ) : null}
       </main>
 
       {shareOpen ? (

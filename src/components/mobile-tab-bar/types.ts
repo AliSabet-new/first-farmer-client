@@ -54,6 +54,7 @@ export interface TabBarItemProps {
   active: boolean;
   badgeCount?: number | null;
   authStatus?: AuthStatus;
+  dark?: boolean;
 }
 
 export interface CreateHubSheetProps {

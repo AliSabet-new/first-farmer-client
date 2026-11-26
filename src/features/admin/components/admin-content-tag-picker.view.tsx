@@ -4,6 +4,12 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Check, Plus, Search, Tag, X } from "lucide-react";
 
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Shimmer } from "@/components/ui/shimmer";
 import { persianIncludes } from "@/lib/persian-search";
 import { cn } from "@/lib/utils";
@@ -50,51 +56,25 @@ export const AdminContentTagPicker = ({
 
   const showSearch = availableTags.length > 5;
 
-  const rootClassName = cn(
-    variant === "card" &&
-      "overflow-hidden rounded-2xl border border-emerald-500/15 bg-gradient-to-b from-emerald-500/[0.06] via-background to-background shadow-sm",
-    variant === "default" && "space-y-3",
-    className,
-  );
+  const selectedCountBadge =
+    value.length > 0 ? (
+      <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-500/15">
+        {value.length.toLocaleString("fa-IR")} انتخاب‌شده
+      </span>
+    ) : null;
 
-  const header = (
-    <div className={cn("flex flex-wrap items-start justify-between gap-3", variant === "card" && "border-b border-emerald-500/10 px-4 py-3.5")}>
-      <div className="flex min-w-0 items-start gap-3">
-        <span
-          className={cn(
-            "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl",
-            variant === "card" ? "bg-emerald-500/12 text-emerald-700" : "bg-muted text-muted-foreground",
-          )}
-        >
-          <Tag className="size-4" />
-        </span>
-        <div className="min-w-0 space-y-0.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm font-semibold text-foreground">برچسب‌ها</p>
-            {value.length > 0 ? (
-              <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-500/15">
-                {value.length.toLocaleString("fa-IR")} انتخاب‌شده
-              </span>
-            ) : null}
-          </div>
-          <p className="text-xs leading-5 text-muted-foreground">
-            برای فیلتر مجله، کارت‌های مقاله و نوار خبر صفحه اصلی استفاده می‌شود.
-          </p>
-        </div>
-      </div>
-
-      <Link
-        href="/admin/tags"
-        className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border/80 bg-background px-3 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-emerald-500/30 hover:text-emerald-700"
-      >
-        <Plus className="size-3" />
-        برچسب جدید
-      </Link>
-    </div>
+  const newTagLink = (
+    <Link
+      href="/admin/tags"
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border/80 bg-background px-3 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-emerald-500/30 hover:text-emerald-700"
+    >
+      <Plus className="size-3" />
+      برچسب جدید
+    </Link>
   );
 
   const selectedSection = (
-    <div className={cn(variant === "card" && "border-b border-border/60 bg-muted/15 px-4 py-3")}>
+    <div>
       {selectedTags.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {selectedTags.map((tag) => (
@@ -124,7 +104,7 @@ export const AdminContentTagPicker = ({
   );
 
   const tagsPool = (
-    <div className={cn("space-y-3", variant === "card" ? "px-4 py-4" : "")}>
+    <div className="space-y-3">
       {showSearch ? (
         <div className="relative">
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -195,17 +175,61 @@ export const AdminContentTagPicker = ({
 
   if (variant === "card") {
     return (
-      <div className={rootClassName}>
-        {header}
-        {selectedSection}
-        {tagsPool}
-      </div>
+      <Accordion
+        type="single"
+        collapsible
+        className={cn(
+          "rounded-2xl border border-border/70 bg-card shadow-sm",
+          className,
+        )}
+      >
+        <AccordionItem value="tags" className="border-none px-4">
+          <AccordionTrigger type="button" className="py-4 hover:no-underline">
+            <div className="flex min-w-0 flex-1 items-start gap-3 text-right">
+              <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700">
+                <Tag className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold text-foreground">برچسب‌ها</h3>
+                  {selectedCountBadge}
+                </div>
+                <p className="mt-0.5 text-xs font-normal text-muted-foreground">
+                  برای فیلتر مجله، کارت‌های مقاله و نوار خبر صفحه اصلی استفاده می‌شود.
+                </p>
+              </div>
+            </div>
+          </AccordionTrigger>
+
+          <AccordionContent className="space-y-4 pb-4">
+            <div className="flex justify-end">{newTagLink}</div>
+            {selectedSection}
+            {tagsPool}
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     );
   }
 
   return (
     <div className={cn("space-y-3", className)}>
-      {header}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+            <Tag className="size-4" />
+          </span>
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-semibold text-foreground">برچسب‌ها</p>
+              {selectedCountBadge}
+            </div>
+            <p className="text-xs leading-5 text-muted-foreground">
+              برای فیلتر مجله، کارت‌های مقاله و نوار خبر صفحه اصلی استفاده می‌شود.
+            </p>
+          </div>
+        </div>
+        {newTagLink}
+      </div>
       {selectedSection}
       {tagsPool}
     </div>
