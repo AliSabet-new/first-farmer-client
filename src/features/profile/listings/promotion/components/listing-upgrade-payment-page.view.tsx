@@ -1,11 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronRight, Loader2 } from "lucide-react";
+import {
+  Building2,
+  Check,
+  ChevronRight,
+  CreditCard,
+  Gift,
+  Loader2,
+  Wallet,
+} from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/format-currency";
 import { useWallet } from "@/features/profile/wallet/api/use-wallet.api";
@@ -19,6 +28,13 @@ import type {
 } from "@/features/profile/listings/manage/listing-manage.types";
 
 type UpgradeKind = "products" | "ads" | "business" | "equipment";
+
+const TYPE_LABELS: Record<ListingPromotionType, string> = {
+  UPGRADE: "ارتقاء",
+  SPECIAL_SALE: "فروش ویژه",
+  DISCOUNT: "تخفیف و ارتقاء",
+  QUICK_SALE: "فروش فوری",
+};
 
 const KIND_CONFIG: Record<
   UpgradeKind,
@@ -69,8 +85,8 @@ export const ListingUpgradePaymentPageView = ({
 }: ListingUpgradePaymentPageViewProps) => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { data: fees, isLoading } = usePromotionFees();
-  const { data: wallet } = useWallet();
+  const { data: fees, isLoading: feesLoading } = usePromotionFees();
+  const { data: wallet, isLoading: walletLoading } = useWallet();
   const config = KIND_CONFIG[kind];
   const manageHref = config.manageHref(listingId);
   const [paymentMethod, setPaymentMethod] = useState<"DIRECT" | "WALLET">("DIRECT");
@@ -100,15 +116,37 @@ export const ListingUpgradePaymentPageView = ({
   const payableAmount = entityFees
     ? resolveFeeQuote(entityFees, selectedType, specialSaleDays).amount
     : 0;
-  const walletBalance = wallet?.balance ?? 0;
+
+  const cashBalance = wallet?.balance ?? 0;
+  const bonusBalance = wallet?.bonusBalance ?? 0;
+  const availableForPromo = wallet?.availableForPromo ?? cashBalance + bonusBalance;
+  const walletCanPay = payableAmount > 0 && availableForPromo >= payableAmount;
+  const isLoading = feesLoading || walletLoading;
+
+  useEffect(() => {
+    if (!walletCanPay && paymentMethod === "WALLET") {
+      setPaymentMethod("DIRECT");
+    }
+  }, [walletCanPay, paymentMethod]);
 
   const purchase = usePurchasePromotion(config.entity, listingId, () =>
     router.push(manageHref),
   );
 
+  const summaryBits = [
+    TYPE_LABELS[selectedType],
+    selectedType === "SPECIAL_SALE"
+      ? `${specialSaleDays.toLocaleString("fa-IR")} روزه`
+      : null,
+    discountPercent != null
+      ? `تخفیف ${discountPercent.toLocaleString("fa-IR")}٪`
+      : null,
+  ].filter(Boolean);
+
   const handlePurchase = () => {
-    if (paymentMethod === "WALLET" && walletBalance < payableAmount) {
-      setPaymentError("موجودی کیف پول کافی نیست. روش پرداخت مستقیم را انتخاب کنید.");
+    if (paymentMethod === "WALLET" && !walletCanPay) {
+      setPaymentError("موجودی کیف پول کافی نیست. پرداخت مستقیم را انتخاب کنید.");
+      setPaymentMethod("DIRECT");
       return;
     }
     setPaymentError(null);
@@ -124,87 +162,213 @@ export const ListingUpgradePaymentPageView = ({
   };
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-muted/30 pb-28" dir="rtl">
-      <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
+    <div className="mx-auto min-h-dvh w-full max-w-md overflow-x-hidden bg-[#f4f7f4] pb-28" dir="rtl">
+      <header className="sticky top-0 z-10 border-b border-[#e5eae6] bg-[#f4f7f4]/95 backdrop-blur">
         <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 px-3 py-3">
           <button
             type="button"
             onClick={() => router.back()}
-            className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted"
+            className="flex size-9 items-center justify-center rounded-full text-[#6e7a6f] transition hover:bg-black/5"
             aria-label="بازگشت"
           >
             <ChevronRight className="size-5" />
           </button>
           <div className="min-w-0 text-center">
-            <h1 className="truncate text-sm font-bold text-foreground">{config.title}</h1>
+            <h1 className="truncate text-sm font-bold text-[#1a1c1a]">{config.title}</h1>
           </div>
           <div aria-hidden />
         </div>
       </header>
 
-      <main className="space-y-4 px-4 py-4">
-        <section className="rounded-2xl border border-border bg-card p-4 text-center">
-          <p className="text-xs text-muted-foreground">مبلغ نهایی پرداخت</p>
-          <p className="mt-2 text-xl font-black text-foreground">
-            {isLoading ? "..." : `${formatCurrency(payableAmount)} تومان`}
-          </p>
-        </section>
+      <main className="space-y-3 px-4 py-4">
+        {isLoading ? (
+          <div className="space-y-3">
+            <Skeleton className="h-28 w-full rounded-2xl" />
+            <Skeleton className="h-36 w-full rounded-2xl" />
+            <Skeleton className="h-40 w-full rounded-2xl" />
+          </div>
+        ) : (
+          <>
+            <section className="rounded-2xl border border-[#e5eae6] bg-white p-4 shadow-[0_1px_2px_rgba(26,28,26,0.04)]">
+              <p className="text-[11px] font-medium text-[#6e7a6f]">خلاصه سفارش</p>
+              <p className="mt-1.5 text-[15px] font-bold text-[#1a1c1a]">
+                {summaryBits.join(" · ")}
+              </p>
+              <div className="mt-4 rounded-xl bg-[#f4f7f4] px-3.5 py-3 text-center">
+                <p className="text-[11px] font-medium text-[#6e7a6f]">مبلغ نهایی</p>
+                <p className="mt-1 text-[22px] font-black tabular-nums text-[#006a37]">
+                  {formatCurrency(payableAmount)}{" "}
+                  <span className="text-[13px] font-bold">تومان</span>
+                </p>
+              </div>
+            </section>
 
-        <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
-          <p className="text-sm font-semibold text-foreground">روش پرداخت</p>
+            <section className="overflow-hidden rounded-2xl border border-[#e5eae6] bg-white shadow-[0_1px_2px_rgba(26,28,26,0.04)]">
+              <div className="flex items-center gap-2 border-b border-[#eef2ef] px-4 py-3">
+                <Wallet className="size-4 text-[#006a37]" />
+                <p className="text-[13px] font-bold text-[#1a1c1a]">کیف پول شما</p>
+              </div>
+              <div className="space-y-2.5 px-4 py-3.5">
+                <WalletLine
+                  icon={Building2}
+                  label="موجودی نقدی"
+                  value={`${formatCurrency(cashBalance)} تومان`}
+                />
+                <WalletLine
+                  icon={Gift}
+                  label="اعتبار هدیه"
+                  value={`${formatCurrency(bonusBalance)} تومان`}
+                />
+                <div className="rounded-xl bg-[#f4f7f4] px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-[12px] font-semibold text-[#1a1c1a]">قابل استفاده برای ارتقاء</p>
+                    <p className="text-[13px] font-black tabular-nums text-[#006a37]">
+                      {formatCurrency(availableForPromo)} تومان
+                    </p>
+                  </div>
+                  {walletCanPay ? (
+                    <p className="mt-1.5 text-[11px] leading-5 text-emerald-700">
+                      موجودی برای این پرداخت کافی است.
+                    </p>
+                  ) : (
+                    <p className="mt-1.5 text-[11px] leading-5 text-[#8a5a1f]">
+                      موجودی برای این مبلغ کافی نیست؛ پرداخت مستقیم را انتخاب کنید.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </section>
 
-          <button
-            type="button"
-            onClick={() => {
-              setPaymentMethod("DIRECT");
-              setPaymentError(null);
-            }}
-            className={cn(
-              "w-full rounded-xl border px-3 py-3 text-right transition",
-              paymentMethod === "DIRECT" ? "border-primary bg-primary/8" : "border-border bg-background",
-            )}
-          >
-            <p className="text-sm font-bold">پرداخت مستقیم</p>
-          </button>
+            <section className="space-y-2.5">
+              <p className="px-1 text-[13px] font-bold text-[#1a1c1a]">روش پرداخت</p>
 
-          <button
-            type="button"
-            onClick={() => {
-              setPaymentMethod("WALLET");
-              setPaymentError(null);
-            }}
-            className={cn(
-              "w-full rounded-xl border px-3 py-3 text-right transition",
-              paymentMethod === "WALLET" ? "border-primary bg-primary/8" : "border-border bg-background",
-            )}
-          >
-            <p className="text-sm font-bold">پرداخت از کیف پول</p>
-          </button>
+              <PaymentMethodCard
+                active={paymentMethod === "DIRECT"}
+                title="پرداخت مستقیم"
+                description="پرداخت مبلغ نهایی و فعال‌سازی ارتقاء"
+                icon={CreditCard}
+                onSelect={() => {
+                  setPaymentMethod("DIRECT");
+                  setPaymentError(null);
+                }}
+              />
 
-          {paymentError ? <p className="text-xs font-medium text-destructive">{paymentError}</p> : null}
+              <PaymentMethodCard
+                active={paymentMethod === "WALLET"}
+                disabled={!walletCanPay}
+                title="پرداخت از کیف پول"
+                description={
+                  walletCanPay
+                    ? "کسر مستقیم از موجودی قابل استفاده"
+                    : "موجودی کافی نیست"
+                }
+                icon={Wallet}
+                onSelect={() => {
+                  if (!walletCanPay) return;
+                  setPaymentMethod("WALLET");
+                  setPaymentError(null);
+                }}
+              />
 
-          <Button
-            type="button"
-            className="h-12 w-full rounded-2xl text-sm font-bold"
-            disabled={purchase.isPending || isLoading || payableAmount <= 0}
-            onClick={handlePurchase}
-          >
-            {purchase.isPending ? (
-              <>
-                <Loader2 className="size-4 animate-spin" />
-                در حال پرداخت...
-              </>
-            ) : (
-              `پرداخت ${formatCurrency(payableAmount)} تومان`
-            )}
-          </Button>
-        </section>
+              {paymentError ? (
+                <p className="px-1 text-[12px] font-medium text-destructive">{paymentError}</p>
+              ) : null}
+            </section>
+
+            <Button
+              type="button"
+              className="h-12 w-full rounded-2xl bg-[#006a37] text-sm font-bold text-white hover:bg-[#005229]"
+              disabled={purchase.isPending || payableAmount <= 0}
+              onClick={handlePurchase}
+            >
+              {purchase.isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  در حال پرداخت...
+                </>
+              ) : (
+                `پرداخت ${formatCurrency(payableAmount)} تومان`
+              )}
+            </Button>
+          </>
+        )}
       </main>
 
       <MobileTabBarWithSuspense />
     </div>
   );
 };
+
+const WalletLine = ({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: typeof Building2;
+  label: string;
+  value: string;
+}) => (
+  <div className="flex items-center justify-between gap-3">
+    <span className="inline-flex items-center gap-2 text-[12px] text-[#6e7a6f]">
+      <Icon className="size-3.5 opacity-70" />
+      {label}
+    </span>
+    <span className="text-[12px] font-bold tabular-nums text-[#1a1c1a]">{value}</span>
+  </div>
+);
+
+const PaymentMethodCard = ({
+  active,
+  disabled = false,
+  title,
+  description,
+  icon: Icon,
+  onSelect,
+}: {
+  active: boolean;
+  disabled?: boolean;
+  title: string;
+  description: string;
+  icon: typeof CreditCard;
+  onSelect: () => void;
+}) => (
+  <button
+    type="button"
+    disabled={disabled}
+    onClick={onSelect}
+    className={cn(
+      "flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3.5 text-right transition",
+      disabled
+        ? "cursor-not-allowed border-[#e5eae6] bg-[#f7f8f6] opacity-55"
+        : active
+          ? "border-primary/40 bg-primary/5 ring-1 ring-primary/15"
+          : "border-[#e5eae6] bg-white hover:border-primary/25",
+    )}
+  >
+    <span
+      className={cn(
+        "flex size-10 shrink-0 items-center justify-center rounded-xl",
+        active && !disabled ? "bg-primary text-primary-foreground" : "bg-[#edf3eb] text-[#006a37]",
+      )}
+    >
+      <Icon className="size-4.5" />
+    </span>
+    <span className="min-w-0 flex-1">
+      <span className="block text-[14px] font-bold text-[#1a1c1a]">{title}</span>
+      <span className="mt-0.5 block text-[11px] leading-5 text-[#6e7a6f]">{description}</span>
+    </span>
+    <span
+      className={cn(
+        "flex size-5 shrink-0 items-center justify-center rounded-full border",
+        active && !disabled
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-[#c5cbc5] bg-white text-transparent",
+      )}
+    >
+      <Check className="size-3" strokeWidth={3} />
+    </span>
+  </button>
+);
 
 const resolveFeeQuote = (
   fees: PromotionEntityFees,
