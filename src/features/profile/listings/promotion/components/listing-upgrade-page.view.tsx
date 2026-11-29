@@ -46,9 +46,9 @@ const BASE_OPTIONS: UpgradeOption[] = [
   {
     id: "UPGRADE",
     title: "ارتقاء",
-    description: "به ابتدای لیست برمی‌گردد",
+    description: "",
     icon: TrendingUp,
-    durationLabel: "۲۴ ساعته",
+    durationLabel: "",
   },
   {
     id: "SPECIAL_SALE",
@@ -62,9 +62,9 @@ const BASE_OPTIONS: UpgradeOption[] = [
   {
     id: "DISCOUNT",
     title: "تخفیف و ارتقاء",
-    description: "برچسب تخفیف روی قیمت + ارتقاء در لیست",
+    description: "",
     icon: Percent,
-    durationLabel: "همراه ارتقاء",
+    durationLabel: "",
     requiresDiscount: true,
   },
   {
@@ -161,6 +161,9 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
   const [discountPercent, setDiscountPercent] = useState("");
   const [specialSaleDays, setSpecialSaleDays] = useState<3 | 5 | 7>(3);
   const [promotionStyleBadge, setPromotionStyleBadge] = useState("");
+  const [step, setStep] = useState<"upgrade" | "payment">("upgrade");
+  const [paymentMethod, setPaymentMethod] = useState<"DIRECT" | "WALLET">("DIRECT");
+  const [paymentError, setPaymentError] = useState<string | null>(null);
   const { options: styleBadgeOptions } = usePromotionStyleBadges(true);
 
   useEffect(() => {
@@ -180,6 +183,13 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
   const selectedOption =
     upgradeOptions.find((option) => option.id === selectedType) ?? upgradeOptions[0];
   const payableAmount = entityFees ? resolvePayableAmount(entityFees, selectedType, specialSaleDays) : 0;
+  const walletBalance = wallet?.balance ?? 0;
+  const shortfall = Math.max(0, payableAmount - walletBalance);
+
+  const handleProceedToPayment = () => {
+    setPaymentError(null);
+    setStep("payment");
+  };
 
   const handlePurchase = () => {
     const parsedDiscount = discountPercent ? Number(discountPercent) : undefined;
@@ -187,6 +197,11 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
     if (selectedOption.requiresDiscount && (!parsedDiscount || parsedDiscount < 1 || parsedDiscount > 100)) {
       return;
     }
+    if (paymentMethod === "WALLET" && shortfall > 0) {
+      setPaymentError("موجودی کیف پول کافی نیست. روش پرداخت مستقیم را انتخاب کنید.");
+      return;
+    }
+    setPaymentError(null);
 
     purchase.mutate({
       type: selectedType,
@@ -213,9 +228,6 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
           </button>
           <div className="min-w-0 text-center">
             <h1 className="truncate text-sm font-bold text-foreground">{config.title}</h1>
-            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-              ابتدا کیف پول، در صورت کمبود درگاه بانکی
-            </p>
           </div>
           <div aria-hidden />
         </div>
@@ -229,13 +241,6 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
           </div>
         ) : (
           <>
-            <section className="rounded-2xl border border-border bg-card p-4">
-              <p className="text-sm leading-7 text-muted-foreground">
-                با ارتقاء {config.item}، شانس دیده شدن بیشتر می‌شود. اگر موجودی کیف پول کافی باشد همان‌جا
-                پرداخت می‌شود؛ در غیر این صورت کسری از درگاه بانکی شارژ و سپس از کیف پول کسر می‌شود.
-              </p>
-            </section>
-
             <section className="space-y-2">
               {upgradeOptions.map((option) => {
                 const Icon = option.icon;
@@ -267,10 +272,14 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
                       </span>
                       <span className="min-w-0">
                         <span className="block text-sm font-bold text-foreground">{option.title}</span>
-                        <span className="mt-0.5 block text-xs text-muted-foreground">{option.description}</span>
-                        <span className="mt-1 block text-[11px] font-medium text-primary">
-                          {option.durationLabel}
-                        </span>
+                        {option.description ? (
+                          <span className="mt-0.5 block text-xs text-muted-foreground">{option.description}</span>
+                        ) : null}
+                        {option.durationLabel ? (
+                          <span className="mt-1 block text-[11px] font-medium text-primary">
+                            {option.durationLabel}
+                          </span>
+                        ) : null}
                       </span>
                     </span>
                     <FeePriceLabel quote={quote} />
@@ -355,44 +364,89 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
               </section>
             ) : null}
 
-            <Button
-              type="button"
-              className="h-12 w-full rounded-2xl text-sm font-bold"
-              disabled={purchase.isPending || payableAmount <= 0}
-              onClick={handlePurchase}
-            >
-              {purchase.isPending ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  در حال پرداخت...
-                </>
-              ) : (
-                (() => {
-                  const quote = entityFees
-                    ? resolveFeeQuote(entityFees, selectedType, specialSaleDays)
-                    : null;
-                  const payable = quote?.amount ?? payableAmount;
-                  const balance = wallet?.balance ?? 0;
-                  const shortfall = Math.max(0, payable - balance);
-                  const payLabel =
-                    shortfall > 0
-                      ? `پرداخت ${formatCurrency(shortfall)} از درگاه`
-                      : `پرداخت ${formatCurrency(payable)} از کیف پول`;
+            {step === "upgrade" ? (
+              <Button
+                type="button"
+                className="h-12 w-full rounded-2xl text-sm font-bold"
+                disabled={payableAmount <= 0}
+                onClick={handleProceedToPayment}
+              >
+                ادامه و انتخاب روش پرداخت
+              </Button>
+            ) : (
+              <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-semibold text-foreground">روش پرداخت</p>
+                  <button
+                    type="button"
+                    className="text-xs font-semibold text-primary"
+                    onClick={() => setStep("upgrade")}
+                  >
+                    تغییر نوع ارتقاء
+                  </button>
+                </div>
 
-                  if (quote && quote.listAmount != null && quote.listAmount > quote.amount) {
-                    return (
-                      <span className="inline-flex flex-wrap items-center justify-center gap-2">
-                        <span className="text-xs font-medium line-through opacity-80">
-                          {formatCurrency(quote.listAmount)}
-                        </span>
-                        <span>{payLabel}</span>
-                      </span>
-                    );
-                  }
-                  return payLabel;
-                })()
-              )}
-            </Button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaymentMethod("DIRECT");
+                    setPaymentError(null);
+                  }}
+                  className={cn(
+                    "w-full rounded-xl border px-3 py-3 text-right transition",
+                    paymentMethod === "DIRECT"
+                      ? "border-primary bg-primary/8"
+                      : "border-border bg-background",
+                  )}
+                >
+                  <p className="text-sm font-bold">پرداخت مستقیم</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    پرداخت درگاه انجام می‌شود و ارتقاء فعال خواهد شد.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaymentMethod("WALLET");
+                    setPaymentError(null);
+                  }}
+                  className={cn(
+                    "w-full rounded-xl border px-3 py-3 text-right transition",
+                    paymentMethod === "WALLET"
+                      ? "border-primary bg-primary/8"
+                      : "border-border bg-background",
+                  )}
+                >
+                  <p className="text-sm font-bold">پرداخت از کیف پول</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    موجودی کیف پول: {formatCurrency(walletBalance)} تومان
+                  </p>
+                </button>
+
+                {paymentError ? (
+                  <p className="text-xs font-medium text-destructive">{paymentError}</p>
+                ) : null}
+
+                <Button
+                  type="button"
+                  className="h-12 w-full rounded-2xl text-sm font-bold"
+                  disabled={purchase.isPending || payableAmount <= 0}
+                  onClick={handlePurchase}
+                >
+                  {purchase.isPending ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      در حال پرداخت...
+                    </>
+                  ) : paymentMethod === "WALLET" ? (
+                    `پرداخت ${formatCurrency(payableAmount)} از کیف پول`
+                  ) : (
+                    `پرداخت مستقیم ${formatCurrency(shortfall > 0 ? shortfall : payableAmount)} تومان`
+                  )}
+                </Button>
+              </section>
+            )}
           </>
         )}
       </main>

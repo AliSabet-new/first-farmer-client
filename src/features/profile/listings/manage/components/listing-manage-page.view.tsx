@@ -63,6 +63,7 @@ export const ListingManagePageView = ({
             listHref: "/profile/products",
             editHref: `/profile/products/${listingId}/edit`,
             upgradeHref: `/profile/products/${listingId}/upgrade`,
+            upgradeTitle: "ارتقاع و افزایش بازدید محصول",
             entity: "محصول",
           }
         : {
@@ -70,6 +71,7 @@ export const ListingManagePageView = ({
             listHref: "/profile/ads",
             editHref: `/profile/ads/${listingId}/edit`,
             upgradeHref: `/profile/ads/${listingId}/upgrade`,
+            upgradeTitle: "ارتقاع و افزایش بازدید آگهی",
             entity: "آگهی",
           },
     [kind, listingId],
@@ -242,13 +244,13 @@ export const ListingManagePageView = ({
             />
             <ManageRow
               icon={TrendingUp}
-              title="ارتقاء و تبلیغ"
+              title={labels.upgradeTitle}
               subtitle={
                 detail.isExpired
                   ? "منقضی شده — قابل ارتقا نیست"
                   : detail.canUpgrade
                     ? "پرداخت از کیف پول"
-                    : `پس از تایید ${labels.entity}`
+                    : undefined
               }
               disabled={!detail.canUpgrade}
               onClick={() => router.push(labels.upgradeHref)}
@@ -282,9 +284,6 @@ export const ListingManagePageView = ({
               <Trash2 className="size-4" strokeWidth={1.75} />
               حذف {labels.entity}
             </button>
-            <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">
-              این عمل دائمی است و قابل بازگشت نیست.
-            </p>
           </section>
         </main>
       ) : null}
