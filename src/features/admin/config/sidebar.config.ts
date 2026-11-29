@@ -2,7 +2,7 @@ import type { AppSidebarProps, IconName, MenuItem } from "@/components/dashboard
 import type { AdminPermission } from "@/features/admin/config/admin-permissions";
 import { userHasPermission } from "@/features/admin/config/admin-permissions";
 
-type AdminMenuItem = MenuItem & { permission?: AdminPermission };
+type AdminMenuItem = MenuItem & { permission?: AdminPermission; anyPermissions?: AdminPermission[] };
 
 const item = (
   title: string,
@@ -82,6 +82,12 @@ export const adminSidebarConfig: AppSidebarProps = {
       items: [
         item("آگهی‌ها", "/admin/classified-listings", "FileText", "classified-listings"),
         item("محصولات", "/admin/owner-products", "Package", "owner-products"),
+        {
+          title: "استخراج اکسل",
+          url: "/admin/category-exports",
+          icon: "FileText",
+          anyPermissions: ["classified-listings", "owner-products"],
+        } as AdminMenuItem,
         item("ارسال پیامک", "/admin/sms-broadcast", "MessageSquareQuote", "sms-broadcast"),
         item("اعلان مرورگر", "/admin/web-push", "Bell", "web-push"),
         item("ویدیوها", "/admin/videos", "Video", "videos"),
@@ -146,7 +152,11 @@ export const filterAdminSidebarForRole = (
     .map((group) => ({
       ...group,
       items: group.items.filter((entry) => {
-        const permission = (entry as AdminMenuItem).permission;
+        const menuItem = entry as AdminMenuItem;
+        if (menuItem.anyPermissions?.length) {
+          return menuItem.anyPermissions.some((permission) => userHasPermission(role, grantSlugs, permission));
+        }
+        const permission = menuItem.permission;
         if (!permission) return true;
         return userHasPermission(role, grantSlugs, permission);
       }),

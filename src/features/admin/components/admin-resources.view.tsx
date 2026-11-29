@@ -75,6 +75,7 @@ import { AdminResourceView } from "@/features/admin/components/admin-resource.vi
 import { AdminApprovalBadge, AdminEntityBadge } from "@/features/admin/components/admin-status-badges";
 import { AdminVideoUploadPanel } from "@/features/admin/components/forms/admin-video-upload-form.view";
 import { AdminVideoMetadataForm } from "@/features/admin/components/forms/admin-video-metadata-form.view";
+import { CategoryItemsList } from "@/features/admin/components/category-items-list.view";
 import { CategoryForm } from "@/features/admin/components/forms/category-form.view";
 import { EventForm } from "@/features/admin/components/forms/event-form.view";
 import { AdminListingPage } from "@/features/admin/components/admin-listing-page.view";
@@ -262,6 +263,11 @@ export const AdminCategoriesPage = () => {
           formData.append("icon", iconFile);
         }
         return formData;
+      }}
+      renderDetailInfo={(record) => {
+        const categoryId = Number(record.id);
+        if (!Number.isFinite(categoryId) || categoryId <= 0) return null;
+        return <CategoryItemsList categoryId={categoryId} domain={String(record.domain ?? "")} />;
       }}
       renderForm={({ mode, record, isPending, onSave }) => (
         <CategoryForm mode={mode} record={record} isPending={isPending} onSave={onSave} />

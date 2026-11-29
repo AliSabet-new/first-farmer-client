@@ -116,6 +116,7 @@ export const ADMIN_PATH_PERMISSIONS: Array<{ prefix: string; permission: AdminPe
   { prefix: "/admin/podcast-groups", permission: "podcast-groups" },
   { prefix: "/admin/tags", permission: "tags" },
   { prefix: "/admin/categories", permission: "categories" },
+  { prefix: "/admin/category-exports", permission: "classified-listings" },
   { prefix: "/admin/videos", permission: "videos" },
   { prefix: "/admin/events", permission: "events" },
   { prefix: "/admin/sms-broadcast", permission: "sms-broadcast" },
@@ -181,6 +182,13 @@ export const canAccessAdminPath = (
   role?: string | null,
   grantSlugs?: readonly string[] | null,
 ): boolean => {
+  const path = pathname.split("?")[0] || pathname;
+  if (path === "/admin/category-exports" || path.startsWith("/admin/category-exports/")) {
+    return (
+      userHasPermission(role, grantSlugs, "classified-listings") ||
+      userHasPermission(role, grantSlugs, "owner-products")
+    );
+  }
   const permission = permissionForAdminPath(pathname);
   if (!permission) return isAdminPanelRole(role);
   return userHasPermission(role, grantSlugs, permission);
