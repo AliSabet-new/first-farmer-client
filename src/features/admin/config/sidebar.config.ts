@@ -83,7 +83,7 @@ export const adminSidebarConfig: AppSidebarProps = {
         item("آگهی‌ها", "/admin/classified-listings", "FileText", "classified-listings"),
         item("محصولات", "/admin/owner-products", "Package", "owner-products"),
         {
-          title: "استخراج اکسل",
+          title: "شماره کاربران صاحب آگهی یا محصول",
           url: "/admin/category-exports",
           icon: "FileText",
           anyPermissions: ["classified-listings", "owner-products"],
