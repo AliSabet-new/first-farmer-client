@@ -63,7 +63,7 @@ export const ListingManagePageView = ({
             listHref: "/profile/products",
             editHref: `/profile/products/${listingId}/edit`,
             upgradeHref: `/profile/products/${listingId}/upgrade`,
-            upgradeTitle: "ارتقاع و افزایش بازدید محصول",
+            upgradeTitle: "ارتقا و افزایش بازدید محصول",
             entity: "محصول",
           }
         : {
@@ -71,7 +71,7 @@ export const ListingManagePageView = ({
             listHref: "/profile/ads",
             editHref: `/profile/ads/${listingId}/edit`,
             upgradeHref: `/profile/ads/${listingId}/upgrade`,
-            upgradeTitle: "ارتقاع و افزایش بازدید آگهی",
+            upgradeTitle: "ارتقا و افزایش بازدید آگهی",
             entity: "آگهی",
           },
     [kind, listingId],
@@ -245,13 +245,7 @@ export const ListingManagePageView = ({
             <ManageRow
               icon={TrendingUp}
               title={labels.upgradeTitle}
-              subtitle={
-                detail.isExpired
-                  ? "منقضی شده — قابل ارتقا نیست"
-                  : detail.canUpgrade
-                    ? "پرداخت از کیف پول"
-                    : undefined
-              }
+              iconClassName="text-red-600"
               disabled={!detail.canUpgrade}
               onClick={() => router.push(labels.upgradeHref)}
             />
@@ -354,6 +348,7 @@ const ManageRow = ({
   icon: Icon,
   title,
   subtitle,
+  iconClassName,
   onClick,
   disabled = false,
   last = false,
@@ -361,6 +356,7 @@ const ManageRow = ({
   icon: typeof Edit3;
   title: string;
   subtitle?: string;
+  iconClassName?: string;
   onClick: () => void;
   disabled?: boolean;
   last?: boolean;
@@ -375,7 +371,10 @@ const ManageRow = ({
       disabled ? "cursor-not-allowed opacity-45" : "hover:bg-muted/30 active:bg-muted/50",
     )}
   >
-    <Icon className="size-[18px] shrink-0 text-muted-foreground" strokeWidth={1.75} />
+    <Icon
+      className={cn("size-[18px] shrink-0 text-muted-foreground", iconClassName)}
+      strokeWidth={1.75}
+    />
     <span className="min-w-0 flex-1">
       <span className="block text-sm text-foreground">{title}</span>
       {subtitle ? <span className="mt-0.5 block text-[11px] text-muted-foreground">{subtitle}</span> : null}

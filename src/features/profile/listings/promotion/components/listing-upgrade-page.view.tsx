@@ -234,6 +234,11 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
       </header>
 
       <main className="min-w-0 space-y-4 px-4 py-4">
+        {kind === "ads" || kind === "products" ? (
+          <p className="text-sm leading-7 text-foreground">
+            با ارتقاء {config.item} شانس دیده شدن بیشتر می‌شود
+          </p>
+        ) : null}
         {isLoading ? (
           <div className="space-y-3">
             <Skeleton className="h-24 w-full rounded-2xl" />
