@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ChevronRight,
@@ -165,12 +165,9 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
   const [paymentMethod, setPaymentMethod] = useState<"DIRECT" | "WALLET">("DIRECT");
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const { options: styleBadgeOptions } = usePromotionStyleBadges(true);
-
-  useEffect(() => {
-    if (promotionStyleBadge) return;
-    const first = styleBadgeOptions[0]?.value;
-    if (first) setPromotionStyleBadge(first);
-  }, [promotionStyleBadge, styleBadgeOptions]);
+  // Derive default while rendering — avoid setState in an effect when options load.
+  const selectedStyleBadge =
+    promotionStyleBadge || styleBadgeOptions[0]?.value || "";
 
   const purchase = usePurchasePromotion(config.entity, listingId, () => router.push(manageHref));
 
@@ -209,7 +206,7 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
       specialSaleDays: selectedType === "SPECIAL_SALE" ? specialSaleDays : undefined,
       promotionStyleBadge:
         selectedType === "SPECIAL_SALE" && (kind === "products" || kind === "ads")
-          ? promotionStyleBadge
+          ? selectedStyleBadge
           : undefined,
     });
   };
@@ -349,7 +346,7 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
                   این برچسب روی تصویر کارت فروش ویژه نشان داده می‌شود.
                 </p>
                 <PromotionStyleBadgePicker
-                  value={promotionStyleBadge}
+                  value={selectedStyleBadge}
                   options={styleBadgeOptions}
                   disabled={purchase.isPending}
                   onChange={setPromotionStyleBadge}
