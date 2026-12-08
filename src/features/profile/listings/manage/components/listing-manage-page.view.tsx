@@ -5,12 +5,14 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  Archive,
   ChevronLeft,
   ChevronRight,
   Edit3,
   ExternalLink,
   Headphones,
   Loader2,
+  RotateCcw,
   Trash2,
   TrendingUp,
 } from "lucide-react";
@@ -31,6 +33,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Z_INDEX } from "@/constants";
 import { cn } from "@/lib/utils";
 import { useDeleteMyAd, useDeleteMyProduct } from "@/features/profile/listings/api/use-delete-listing.api";
+import { useListingLifecycle } from "@/features/profile/listings/api/use-listing-lifecycle.api";
 import { ListingRejectionNotice } from "@/features/profile/listings/components/listing-rejection-notice.view";
 import type { ListingManageDetail } from "@/features/profile/listings/manage/listing-manage.types";
 
@@ -54,6 +57,7 @@ export const ListingManagePageView = ({
   const deleteProduct = useDeleteMyProduct();
   const deleteAd = useDeleteMyAd();
   const visibilityMutation = useListingVisibility(kind, listingId);
+  const lifecycle = useListingLifecycle(kind, listingId);
 
   const labels = useMemo(
     () =>
@@ -178,6 +182,8 @@ export const ListingManagePageView = ({
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
                   {detail.isExpired
                     ? "مدت نمایش به پایان رسیده است"
+                    : detail.isArchived
+                    ? "آرشیو شده و در سایت دیده نمی‌شود"
                     : detail.publishPending
                     ? "زمان انتشار هنوز نرسیده است"
                     : detail.approvalStatus !== "APPROVED"
@@ -188,11 +194,12 @@ export const ListingManagePageView = ({
                 </p>
               </div>
               <Switch
-                checked={detail.status === "ACTIVE" && !detail.isExpired}
+                checked={detail.status === "ACTIVE" && !detail.isExpired && !detail.isArchived}
                 disabled={
                   visibilityMutation.isPending ||
                   !detail.canToggleVisibility ||
-                  detail.isExpired
+                  detail.isExpired ||
+                  detail.isArchived
                 }
                 onCheckedChange={(checked) =>
                   visibilityMutation.mutate(checked ? "ACTIVE" : "INACTIVE")
@@ -200,10 +207,19 @@ export const ListingManagePageView = ({
               />
             </div>
 
-            {detail.isExpired ? (
+            {detail.isArchived ? (
+              <div className="rounded-2xl border border-border bg-muted/40 px-3.5 py-3 text-[12px] leading-6 text-muted-foreground">
+                این {labels.entity} آرشیو شده و در سایت دیده نمی‌شود. با خروج از آرشیو، اگر مهلت
+                نمایش تمام شده باشد باید تمدید شود.
+              </div>
+            ) : detail.canRenew ? (
               <div className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-3 text-[12px] leading-6 text-red-800">
-                مدت نمایش این {labels.entity} به پایان رسیده است. امکان ویرایش، ارتقا یا نمایش
-                عمومی وجود ندارد. می‌توانید آن را حذف کنید یا {labels.entity} جدیدی ثبت کنید.
+                مدت نمایش این {labels.entity} به پایان رسیده است. تمدید رایگان است و بازدیدها،
+                عکس‌ها و متن همین {labels.entity} حفظ می‌شود.
+              </div>
+            ) : detail.isExpired ? (
+              <div className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-3 text-[12px] leading-6 text-red-800">
+                مدت نمایش این {labels.entity} به پایان رسیده است. امکان ویرایش، ارتقا یا تمدید وجود ندارد.
               </div>
             ) : null}
 
@@ -238,24 +254,64 @@ export const ListingManagePageView = ({
             <ManageRow
               icon={Edit3}
               title={`ویرایش ${labels.entity}`}
-              subtitle={detail.isExpired ? "منقضی شده — قابل ویرایش نیست" : undefined}
-              disabled={!detail.canEdit}
+              subtitle={
+                detail.isArchived
+                  ? "آرشیو شده — ابتدا از آرشیو خارج کنید"
+                  : detail.isExpired
+                    ? "منقضی شده — قابل ویرایش نیست"
+                    : undefined
+              }
+              disabled={!detail.canEdit || lifecycle.isPending}
               onClick={() => router.push(labels.editHref)}
             />
             <ManageRow
               icon={TrendingUp}
               title={labels.upgradeTitle}
               iconClassName="text-red-600"
-              disabled={!detail.canUpgrade}
+              disabled={!detail.canUpgrade || lifecycle.isPending}
               onClick={() => router.push(labels.upgradeHref)}
             />
+            {detail.canRenew ? (
+              <ManageRow
+                icon={RotateCcw}
+                title={`تمدید ${labels.entity}`}
+                subtitle={`رایگان — همین ${labels.entity} و بازدیدها می‌ماند`}
+                iconClassName="text-red-600"
+                disabled={lifecycle.isPending}
+                onClick={() => lifecycle.renew.mutate()}
+              />
+            ) : null}
+            {detail.canArchive ? (
+              <ManageRow
+                icon={Archive}
+                title="آرشیو"
+                subtitle="از سایت پنهان می‌شود و حذف نمی‌شود"
+                disabled={lifecycle.isPending}
+                onClick={() => lifecycle.archive.mutate()}
+              />
+            ) : null}
+            {detail.canUnarchive ? (
+              <ManageRow
+                icon={Archive}
+                title="خروج از آرشیو"
+                subtitle={
+                  detail.isExpired
+                    ? "بعد از خروج، اگر مهلت تمام شده باشد تمدید لازم است"
+                    : "دوباره طبق وضعیت فعلی در سایت قرار می‌گیرد"
+                }
+                disabled={lifecycle.isPending}
+                onClick={() => lifecycle.unarchive.mutate()}
+              />
+            ) : null}
             <ManageRow
               icon={ExternalLink}
               title="مشاهده در سایت"
               subtitle={
-                detail.canViewPublic
-                  ? "صفحه عمومی"
-                  : (detail.viewPublicDisabledReason ?? `پس از تأیید ${labels.entity}`)
+                detail.isArchived
+                  ? "آرشیو شده و در سایت دیده نمی‌شود"
+                  : detail.canViewPublic
+                    ? "صفحه عمومی"
+                    : (detail.viewPublicDisabledReason ?? `پس از تأیید ${labels.entity}`)
               }
               disabled={!detail.canViewPublic}
               onClick={() => router.push(detail.publicHref)}

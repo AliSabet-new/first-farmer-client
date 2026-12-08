@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
 import { CheckCircle2, Headphones, Ticket } from "lucide-react";
@@ -46,6 +47,16 @@ const idColumn = (): ColumnDef<Record<string, unknown>> => ({
   header: "شناسه",
   cell: ({ row }) => row.original.id ?? "—",
 });
+
+const ticketUserName = (row: Record<string, unknown>) =>
+  [row.userFirstName, row.userLastName].filter(Boolean).join(" ") || null;
+
+const ticketUserLabel = (row: Record<string, unknown>) => {
+  const name = ticketUserName(row);
+  const phone = row.userPhone != null ? String(row.userPhone) : null;
+  const id = row.userId != null ? String(row.userId) : null;
+  return { name, phone, id };
+};
 
 const createdAtColumn = (): ColumnDef<Record<string, unknown>> => ({
   accessorKey: "createdAt",
@@ -143,6 +154,21 @@ export const AdminTicketsPage = () => {
       },
       { accessorKey: "subject", header: "موضوع" },
       {
+        id: "user",
+        header: "کاربر",
+        cell: ({ row }) => {
+          const user = ticketUserLabel(row.original);
+          return (
+            <div className="min-w-0">
+              <p className="truncate text-sm">{user.name ?? "—"}</p>
+              <p className="font-mono text-xs text-muted-foreground" dir="ltr">
+                {user.phone ?? (user.id ? `#${user.id}` : "—")}
+              </p>
+            </div>
+          );
+        },
+      },
+      {
         accessorKey: "category",
         header: "دسته",
         cell: ({ row }) =>
@@ -221,7 +247,7 @@ export const AdminTicketsPage = () => {
         config={{
           columns,
           search: {
-            placeholder: "جستجو: موضوع یا شماره تیکت",
+            placeholder: "جستجو موضوع، شماره تیکت، نام، موبایل یا شناسه کاربر",
             mode: "server",
             value: search,
             onChange: setSearch,
@@ -285,7 +311,28 @@ export const AdminTicketsPage = () => {
                     </span>
                   ),
                 },
-                { label: "کاربر", value: ticket.userId != null ? String(ticket.userId) : "—" },
+                {
+                  label: "کاربر",
+                  value: (() => {
+                    const user = ticketUserLabel(ticket);
+                    return (
+                      <div className="space-y-1">
+                        <p>{user.name ?? "—"}</p>
+                        <p className="font-mono text-xs" dir="ltr">
+                          {user.phone ?? "—"}
+                        </p>
+                        {user.id ? (
+                          <Link
+                            href={`/admin/users?detail=${user.id}`}
+                            className="text-xs text-primary"
+                          >
+                            شناسه {user.id} — مشاهده کاربر
+                          </Link>
+                        ) : null}
+                      </div>
+                    );
+                  })(),
+                },
                 {
                   label: "دسته",
                   value:
