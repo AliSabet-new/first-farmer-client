@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { parseAsString, useQueryState } from "nuqs";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
@@ -69,12 +70,19 @@ export const AdminTicketsPage = () => {
   const { openEdit, mode, recordId, close } = useAdminUrlSheet();
   const [pageIndex, setPageIndex] = useState(0);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useQueryState(
+    "status",
+    parseAsString.withDefault("").withOptions({ clearOnDefault: true }),
+  );
   const [categoryFilter, setCategoryFilter] = useState("");
   const [isInternalNote, setIsInternalNote] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
+
+  useEffect(() => {
+    setPageIndex(0);
+  }, [debouncedSearch, statusFilter, categoryFilter]);
 
   const listQuery = useQuery({
     queryKey: ["admin", "tickets", pageIndex, debouncedSearch, statusFilter, categoryFilter],
