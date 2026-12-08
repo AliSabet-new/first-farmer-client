@@ -244,7 +244,7 @@ export const AdminServiceRequestsPage = () => {
         description="بررسی و تأیید درخواست قبل از نمایش به خدمات‌دهندگان"
         isLoading={detailQuery.isLoading}
         footer={
-          detail?.approvalStatus === "PENDING" ? (
+          detail?.approvalStatus === "PENDING" && detail.status === "PENDING_ADMIN" ? (
             <div className="space-y-3" dir="rtl">
               <Textarea
                 placeholder="در صورت رد، دلیل را بنویسید"

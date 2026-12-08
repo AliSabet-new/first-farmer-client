@@ -325,7 +325,7 @@ export const AdminMarketplaceRequestsPage = ({ stack = "PRODUCT" }: { stack?: Bu
         description="بررسی و تأیید پیش‌درخواست خرید"
         isLoading={detailQuery.isLoading}
         footer={
-          detail?.approvalStatus === "PENDING" ? (
+          detail?.approvalStatus === "PENDING" && detail.status === "PENDING_ADMIN" ? (
             <div className="space-y-3" dir="rtl">
               <Textarea
                 placeholder="در صورت رد، دلیل را بنویسید"
