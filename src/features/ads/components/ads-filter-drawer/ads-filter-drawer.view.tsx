@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { X, Zap } from "lucide-react";
+import { ArrowDownWideNarrow, X, Zap } from "lucide-react";
 
 import { SearchSelect } from "@/components/search-select";
 import {
@@ -70,10 +70,11 @@ export const AdsFilterDrawer = ({
   onApply,
   onClear,
 }: AdsFilterDrawerProps) => {
-  const categorySelectData = useMemo(
-    () => [ALL_CATEGORIES_OPTION, ...categories],
-    [categories],
-  );
+  const categorySelectData = useMemo(() => {
+    const list = Array.isArray(categories) ? categories : [];
+    return [ALL_CATEGORIES_OPTION, ...list];
+  }, [categories]);
+  const hasCategories = categorySelectData.length > 1;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -98,12 +99,22 @@ export const AdsFilterDrawer = ({
           <SheetHeader className="pt-2">
             <SheetTitle className="text-sm">فیلتر آگهی‌ها</SheetTitle>
             <SheetDescription className="text-xs">
-              دسته‌بندی، قیمت، زمان انتشار و فروش فوری
+              مرتب‌سازی، دسته‌بندی، قیمت، زمان انتشار و فروش فوری
             </SheetDescription>
           </SheetHeader>
         </div>
 
         <div className="space-y-5 overflow-y-auto px-1 pb-2 scrollbar-none">
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-gray-800">مرتب‌سازی</p>
+            <div className="flex flex-wrap gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600 bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white">
+                <ArrowDownWideNarrow size={14} className="shrink-0" />
+                جدیدترین
+              </span>
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={onQuickSaleToggle}
@@ -120,7 +131,7 @@ export const AdsFilterDrawer = ({
             <span className="text-xs">{quickSaleActive ? "فعال" : "غیرفعال"}</span>
           </button>
 
-          {categories.length > 0 ? (
+          {hasCategories ? (
             <SearchSelect
               data={categorySelectData}
               value={categoryId ?? ALL_CATEGORIES_OPTION.id}

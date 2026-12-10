@@ -516,18 +516,11 @@ export const AdsFeed = () => {
       >
         <AdsSearchBar
           value={searchInput}
-          locationLabel={searchLocationLabel}
           onChange={setSearchInput}
           onSubmit={() => setSearchParam(searchInput.trim() || null)}
           onClear={() => {
             setSearchInput("");
             setSearchParam(null);
-          }}
-          onLocationClick={() => {
-            setFilterOpen(false);
-            setDraftProvinceId(provinceId);
-            setDraftCityId(cityId);
-            setLocationOpen(true);
           }}
         />
       </div>
@@ -563,7 +556,7 @@ export const AdsFeed = () => {
           }}
         >
           <AdsPageFilterBar
-            locationLabel={filterLocationLabel}
+            locationLabel={filterLocationLabel ?? searchLocationLabel}
             onLocationClick={() => {
               setFilterOpen(false);
               setDraftProvinceId(provinceId);

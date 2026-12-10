@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { PRODUCTS_LIST_SCROLL } from "@/lib/list-scroll-session";
 import { useListScrollOnFilterChange, useListScrollRestore } from "@/lib/list-scroll-session/use-list-scroll-restore";
 import { AdsActiveFilters } from "@/features/ads/components/ads-active-filters";
-import { AdsFilterBar } from "@/features/ads/components/ads-filter-bar";
+import { AdsPageFilterBar } from "@/features/ads/components/ads-page-filter-bar";
 import { AdsLocationSheet } from "@/features/ads/components/ads-location-sheet";
 import { useClassifiedCategories } from "@/features/ads/api/use-classified-categories.api";
 import { useCities, useProvinces } from "@/features/ads/api/use-locations.api";
@@ -65,6 +65,7 @@ export const ProductsFeed = () => {
   const [filterOpen, setFilterOpen] = useState(false);
   const [draftProvinceId, setDraftProvinceId] = useState<number | null>(provinceId);
   const [draftCityId, setDraftCityId] = useState<number | null>(cityId);
+  const [draftCategoryId, setDraftCategoryId] = useState<number | null>(categoryId);
   const [draftPriceMin, setDraftPriceMin] = useState(priceMinParam?.toString() ?? "");
   const [draftPriceMax, setDraftPriceMax] = useState(priceMaxParam?.toString() ?? "");
   const [draftPublishedWithin, setDraftPublishedWithin] = useState(publishedWithin);
@@ -81,7 +82,8 @@ export const ProductsFeed = () => {
     pinnedTop,
   } = usePinnedFilterBar(searchBarHeight);
 
-  const { data: categories = [] } = useClassifiedCategories("OWNER_PRODUCT");
+  const { data: categoriesData } = useClassifiedCategories("OWNER_PRODUCT");
+  const categories = Array.isArray(categoriesData) ? categoriesData : [];
   const { data: provinces = [], isLoading: provincesLoading } = useProvinces();
   const { data: cities = [], isLoading: citiesLoading } = useCities(draftProvinceId);
   const { data: selectedCities = [] } = useCities(provinceId);
@@ -201,12 +203,13 @@ export const ProductsFeed = () => {
 
   const drawerFilterCount = useMemo(() => {
     let count = 0;
+    if (categoryId) count++;
     if (priceMinParam != null || priceMaxParam != null) count++;
     if (publishedWithin) count++;
     if (quickSale) count++;
     if (onMap) count++;
     return count;
-  }, [priceMinParam, priceMaxParam, publishedWithin, quickSale, onMap]);
+  }, [categoryId, priceMinParam, priceMaxParam, publishedWithin, quickSale, onMap]);
 
   const hasListFilters = Boolean(
     searchParam ||
@@ -362,6 +365,7 @@ export const ProductsFeed = () => {
   };
 
   const applyDrawerFilters = () => {
+    setCategoryId(draftCategoryId);
     setPriceMinParam(draftPriceMin ? Number(draftPriceMin) : null);
     setPriceMaxParam(draftPriceMax ? Number(draftPriceMax) : null);
     setPublishedWithin(draftPublishedWithin);
@@ -369,9 +373,11 @@ export const ProductsFeed = () => {
   };
 
   const clearDrawerDraft = () => {
+    setDraftCategoryId(null);
     setDraftPriceMin("");
     setDraftPriceMax("");
     setDraftPublishedWithin(null);
+    setCategoryId(null);
     setQuickSale(false);
     setPriceMinParam(null);
     setPriceMaxParam(null);
@@ -391,21 +397,15 @@ export const ProductsFeed = () => {
       >
         <ProductsSearchBar
           value={searchInput}
-          locationLabel={locationLabel}
           onChange={setSearchInput}
           onSubmit={() => setSearchParam(searchInput.trim() || null)}
           onClear={() => {
             setSearchInput("");
             setSearchParam(null);
           }}
-          onLocationClick={() => {
-            setFilterOpen(false);
-            setDraftProvinceId(provinceId);
-            setDraftCityId(cityId);
-            setLocationOpen(true);
-          }}
           createHref="/products/new"
           createLabel="ثبت محصول"
+          showLocation={false}
         />
       </div>
 
@@ -432,12 +432,18 @@ export const ProductsFeed = () => {
             zIndex: Z_INDEX.appHeader - 1,
           }}
         >
-          <AdsFilterBar
-            categories={categories}
-            selectedCategoryId={categoryId}
-            onCategorySelect={setCategoryId}
+          <AdsPageFilterBar
+            ariaLabel="فیلترهای محصول"
+            locationLabel={locationLabel}
+            onLocationClick={() => {
+              setFilterOpen(false);
+              setDraftProvinceId(provinceId);
+              setDraftCityId(cityId);
+              setLocationOpen(true);
+            }}
             onOpenFilters={() => {
               setLocationOpen(false);
+              setDraftCategoryId(categoryId);
               setDraftPriceMin(priceMinParam?.toString() ?? "");
               setDraftPriceMax(priceMaxParam?.toString() ?? "");
               setDraftPublishedWithin(publishedWithin);
@@ -447,7 +453,6 @@ export const ProductsFeed = () => {
             quickSaleActive={quickSale}
             onQuickSaleToggle={() => setQuickSale(!quickSale)}
             showQuickSale={showQuickSalePill}
-            quickSaleMuted={showSpecialSales}
           />
 
           <AdsActiveFilters chips={filterChips} onClearAll={clearAllFilters} />
@@ -503,8 +508,17 @@ export const ProductsFeed = () => {
         open={filterOpen}
         onOpenChange={(open) => {
           setFilterOpen(open);
-          if (open) setLocationOpen(false);
+          if (open) {
+            setLocationOpen(false);
+            setDraftCategoryId(categoryId);
+            setDraftPriceMin(priceMinParam?.toString() ?? "");
+            setDraftPriceMax(priceMaxParam?.toString() ?? "");
+            setDraftPublishedWithin(publishedWithin);
+          }
         }}
+        categories={categories}
+        categoryId={draftCategoryId}
+        onCategoryChange={setDraftCategoryId}
         priceMin={draftPriceMin}
         priceMax={draftPriceMax}
         onPriceMinChange={setDraftPriceMin}

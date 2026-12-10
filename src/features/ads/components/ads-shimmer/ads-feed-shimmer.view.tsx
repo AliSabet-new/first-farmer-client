@@ -6,9 +6,7 @@ import { SpecialSalesStripShimmer } from "@/features/special-sales/components/sp
 export const AdsSearchBarShimmer = () => {
   return (
     <div className="flex w-full items-center gap-2" dir="rtl" aria-hidden>
-      <div className="flex min-w-0 flex-1 flex-row-reverse items-center rounded-lg border border-gray-200 bg-white shadow-sm">
-        <Shimmer rounded="none" className="h-9 w-[30%] shrink-0 rounded-l-lg" />
-        <span className="shrink-0 px-1 text-gray-200">|</span>
+      <div className="flex min-w-0 flex-1 items-center rounded-lg border border-gray-200 bg-white shadow-sm">
         <Shimmer rounded="full" className="mx-2 my-1.5 h-7 min-w-0 flex-1" />
       </div>
       <Shimmer rounded="lg" className="h-[38px] w-[4.75rem] shrink-0" />
@@ -54,14 +52,14 @@ export const AdsPageFilterBarShimmer = () => {
   return (
     <div
       className="flex items-center justify-between gap-3 px-4 py-2"
+      dir="rtl"
       aria-hidden
     >
-      <div className="flex flex-1 items-center gap-4 overflow-hidden">
+      <div className="flex flex-1 items-center gap-3 overflow-hidden">
         <Shimmer className="h-4 w-16" />
-        <Shimmer className="h-4 w-20" />
-        <Shimmer className="h-4 w-20" />
+        <Shimmer className="h-4 w-14" />
       </div>
-      <Shimmer className="h-4 w-14" />
+      <Shimmer className="h-4 w-20" />
     </div>
   );
 };

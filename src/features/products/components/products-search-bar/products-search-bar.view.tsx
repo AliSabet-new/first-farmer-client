@@ -6,20 +6,22 @@ import { Link } from "@/components/link";
 
 type ProductsSearchBarProps = {
   value: string;
-  locationLabel: string;
+  locationLabel?: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
   onClear: () => void;
-  onLocationClick: () => void;
+  onLocationClick?: () => void;
   placeholder?: string;
   /** Create listing CTA shown on the physical left of the bar. */
   createHref?: string;
   createLabel?: string;
+  /** When false, hide the location segment (ads uses the filter bar instead). */
+  showLocation?: boolean;
 };
 
 export const ProductsSearchBar = ({
   value,
-  locationLabel,
+  locationLabel = "",
   onChange,
   onSubmit,
   onClear,
@@ -27,6 +29,7 @@ export const ProductsSearchBar = ({
   placeholder = "جستجوی محصول",
   createHref,
   createLabel = "ثبت",
+  showLocation = true,
 }: ProductsSearchBarProps) => {
   return (
     <div className="flex w-full items-center gap-2" dir="rtl">
@@ -38,18 +41,21 @@ export const ProductsSearchBar = ({
         className="min-w-0 flex-1"
       >
         <div className="relative flex w-full flex-row-reverse items-center rounded-lg border border-gray-200 bg-white shadow-sm">
-          <button
-            type="button"
-            onClick={onLocationClick}
-            className="flex w-[30%] shrink-0 cursor-pointer items-center justify-center rounded-l-lg border-l border-gray-200 px-1.5 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50"
-          >
-            <span className="flex max-w-full items-center justify-center gap-1 truncate">
-              {locationLabel}
-              <MapPin size={14} className="shrink-0 text-gray-500" />
-            </span>
-          </button>
-
-          <span className="shrink-0 px-1 text-gray-300">|</span>
+          {showLocation ? (
+            <>
+              <button
+                type="button"
+                onClick={onLocationClick}
+                className="flex w-[30%] shrink-0 cursor-pointer items-center justify-center rounded-l-lg border-l border-gray-200 px-1.5 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50"
+              >
+                <span className="flex max-w-full items-center justify-center gap-1 truncate">
+                  {locationLabel}
+                  <MapPin size={14} className="shrink-0 text-gray-500" />
+                </span>
+              </button>
+              <span className="shrink-0 px-1 text-gray-300">|</span>
+            </>
+          ) : null}
 
           <div className="relative min-w-0 flex-1">
             <input

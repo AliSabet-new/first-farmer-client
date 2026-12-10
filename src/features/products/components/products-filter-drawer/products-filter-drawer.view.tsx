@@ -1,7 +1,9 @@
 "use client";
 
+import { useMemo } from "react";
 import { MapPinned, X, Zap } from "lucide-react";
 
+import { SearchSelect } from "@/components/search-select";
 import {
   Sheet,
   SheetContent,
@@ -11,10 +13,14 @@ import {
 } from "@/components/ui/sheet";
 import { digitsOnly, formatGroupedDigits } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
+import type { CategoryOption } from "@/features/ads/api/classified-feed.types";
 
 type ProductsFilterDrawerProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  categories: CategoryOption[];
+  categoryId: number | null;
+  onCategoryChange: (categoryId: number | null) => void;
   priceMin: string;
   priceMax: string;
   onPriceMinChange: (value: string) => void;
@@ -36,9 +42,24 @@ const DATE_OPTIONS: Array<{ value: "today" | "yesterday" | "older" | null; label
   { value: "older", label: "قدیمی‌تر" },
 ];
 
+const ALL_CATEGORIES_OPTION: CategoryOption = {
+  id: -1,
+  name: "همه دسته‌ها",
+  slug: "__all__",
+};
+
+const categorySearchSelectConfig = {
+  valueField: "id" as const,
+  searchFields: ["name"] as Array<keyof CategoryOption>,
+  getOptionLabel: (item: CategoryOption) => item.name,
+};
+
 export const ProductsFilterDrawer = ({
   open,
   onOpenChange,
+  categories,
+  categoryId,
+  onCategoryChange,
   priceMin,
   priceMax,
   onPriceMinChange,
@@ -52,6 +73,12 @@ export const ProductsFilterDrawer = ({
   onApply,
   onClear,
 }: ProductsFilterDrawerProps) => {
+  const categorySelectData = useMemo(() => {
+    const list = Array.isArray(categories) ? categories : [];
+    return [ALL_CATEGORIES_OPTION, ...list];
+  }, [categories]);
+  const hasCategories = categorySelectData.length > 1;
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -74,7 +101,9 @@ export const ProductsFilterDrawer = ({
 
           <SheetHeader className="pt-2">
             <SheetTitle className="text-sm">فیلتر محصولات</SheetTitle>
-            <SheetDescription className="text-xs">قیمت، زمان انتشار، نقشه و فروش فوری</SheetDescription>
+            <SheetDescription className="text-xs">
+              دسته‌بندی، قیمت، زمان انتشار، نقشه و فروش فوری
+            </SheetDescription>
           </SheetHeader>
         </div>
 
@@ -110,6 +139,21 @@ export const ProductsFilterDrawer = ({
             </span>
             <span className="text-xs">{onMapActive ? "فعال" : "غیرفعال"}</span>
           </button>
+
+          {hasCategories ? (
+            <SearchSelect
+              data={categorySelectData}
+              value={categoryId ?? ALL_CATEGORIES_OPTION.id}
+              onChange={(value) =>
+                onCategoryChange(value === ALL_CATEGORIES_OPTION.id ? null : value)
+              }
+              config={categorySearchSelectConfig}
+              label="دسته‌بندی"
+              placeholder="همه دسته‌ها"
+              searchPlaceholder="جستجوی دسته..."
+              emptyState="دسته‌ای یافت نشد"
+            />
+          ) : null}
 
           <div className="space-y-2">
             <p className="text-sm font-semibold text-gray-800">محدوده قیمت (تومان)</p>

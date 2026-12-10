@@ -26,7 +26,7 @@ export const useClassifiedCategories = (domain: CategoryDomain = "CLASSIFIED") =
         "GET",
       );
 
-      return response.data ?? [];
+      return Array.isArray(response.data) ? response.data : [];
     },
     staleTime: 5 * 60_000,
   });
