@@ -51,15 +51,15 @@ export const AdsFilterBarShimmer = () => {
 export const AdsPageFilterBarShimmer = () => {
   return (
     <div
-      className="flex items-center justify-between gap-3 px-4 py-2"
+      className="flex items-center justify-between gap-2 px-3 py-2"
       dir="rtl"
       aria-hidden
     >
-      <div className="flex flex-1 items-center gap-3 overflow-hidden">
-        <Shimmer className="h-4 w-16" />
-        <Shimmer className="h-4 w-14" />
+      <div className="flex flex-1 items-center gap-2 overflow-hidden">
+        <Shimmer className="h-8 w-24 rounded-full" />
+        <Shimmer className="h-8 w-14 rounded-full" />
       </div>
-      <Shimmer className="h-4 w-20" />
+      <Shimmer className="h-4 w-28" />
     </div>
   );
 };

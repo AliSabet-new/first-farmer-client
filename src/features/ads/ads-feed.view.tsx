@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronUp } from "lucide-react";
 import {
   parseAsBoolean,
@@ -11,7 +11,6 @@ import {
 } from "nuqs";
 
 import { Z_INDEX } from "@/constants";
-import { formatCurrency } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 import { ADS_LIST_SCROLL } from "@/lib/list-scroll-session";
 import {
@@ -27,10 +26,8 @@ import {
   AdsListRestoreShell,
 } from "@/features/ads/components/ads-list-restore";
 import { AdListCard } from "@/features/ads/components/ad-list-card/ad-list-card.view";
-import { AdsActiveFilters } from "@/features/ads/components/ads-active-filters";
 import { AdsListingTypeGrid } from "@/features/ads/components/ads-listing-type-grid";
 import type { ListingType } from "@/features/ads/api/ad-detail.types";
-import { getAdsListingTypeStyle } from "@/features/ads/utils/ads-listing-type.utils";
 import { AdsEmptyState } from "@/features/ads/components/ads-empty-state";
 import { AdsPageFilterBar } from "@/features/ads/components/ads-page-filter-bar";
 import { AdsFilterDrawer } from "@/features/ads/components/ads-filter-drawer";
@@ -243,11 +240,6 @@ export const AdsFeed = () => {
     }
   }, [listingTypeTransition, listingType, isFetching]);
 
-  const clearListingTypeFilter = useCallback(() => {
-    setListingTypeTransition(null);
-    setListingType(null);
-  }, [setListingType]);
-
   const handleListingTypeSelect = (type: ListingType | null) => {
     if (type === listingType) return;
 
@@ -336,134 +328,24 @@ export const AdsFeed = () => {
   const showQuickSalePill =
     !hasSearchOrListFilters && (showScrollTop || quickSale);
 
-  const filterChips = useMemo(() => {
-    const chips: Array<{ id: string; label: string; onRemove: () => void }> =
-      [];
-
-    if (searchParam.trim()) {
-      chips.push({
-        id: "search",
-        label: `«${searchParam.trim()}»`,
-        onRemove: () => {
-          setSearchParam(null);
-          setSearchInput("");
-        },
-      });
-    }
-
-    if (listingType) {
-      chips.push({
-        id: "listingType",
-        label: getAdsListingTypeStyle(listingType).label,
-        onRemove: clearListingTypeFilter,
-      });
-    }
-
-    if (categoryId) {
-      const category = categories.find((item) => item.id === categoryId);
-      if (category) {
-        chips.push({
-          id: "category",
-          label: category.name,
-          onRemove: () => setCategoryId(null),
-        });
-      }
-    }
-
-    if (priceMinParam != null || priceMaxParam != null) {
-      chips.push({
-        id: "price",
-        label: `قیمت: ${formatCurrency(priceMinParam ?? 0)} – ${priceMaxParam != null ? formatCurrency(priceMaxParam) : "∞"}`,
-        onRemove: () => {
-          setPriceMinParam(null);
-          setPriceMaxParam(null);
-        },
-      });
-    }
-
-    if (publishedWithin) {
-      const labels = {
-        today: "امروز",
-        yesterday: "دیروز",
-        older: "قدیمی‌تر",
-      } as const;
-      chips.push({
-        id: "when",
-        label: labels[publishedWithin],
-        onRemove: () => setPublishedWithin(null),
-      });
-    }
-
-    if (provinceId) {
-      const province = provinces.find((item) => item.id === provinceId);
-      if (province) {
-        chips.push({
-          id: "province",
-          label: province.name,
-          onRemove: () => {
-            setProvinceId(null);
-            setCityId(null);
-          },
-        });
-      }
-    }
-
-    if (cityId) {
-      const city = selectedCities.find((item) => item.id === cityId);
-      if (city) {
-        chips.push({
-          id: "city",
-          label: city.name,
-          onRemove: () => setCityId(null),
-        });
-      }
-    }
-
-    if (quickSale) {
-      chips.push({
-        id: "quick",
-        label: "فوری",
-        onRemove: () => setQuickSale(false),
-      });
-    }
-
-    return chips;
-  }, [
-    searchParam,
-    categoryId,
-    listingType,
-    categories,
-    priceMinParam,
-    priceMaxParam,
-    publishedWithin,
-    provinceId,
-    provinces,
-    cityId,
-    selectedCities,
-    quickSale,
-    setSearchParam,
-    setCategoryId,
-    clearListingTypeFilter,
-    setPriceMinParam,
-    setPriceMaxParam,
-    setPublishedWithin,
-    setProvinceId,
-    setCityId,
-    setQuickSale,
-  ]);
-
-  const clearAllFilters = () => {
+  const clearBarFilters = () => {
     setListingTypeTransition(null);
-    setSearchParam(null);
-    setSearchInput("");
+    setDraftCategoryId(null);
+    setDraftPriceMin("");
+    setDraftPriceMax("");
+    setDraftPublishedWithin(null);
     setCategoryId(null);
-    clearListingTypeFilter();
-    setProvinceId(null);
-    setCityId(null);
     setQuickSale(false);
-    setPublishedWithin(null);
     setPriceMinParam(null);
     setPriceMaxParam(null);
+    setPublishedWithin(null);
+  };
+
+  const clearLocationFilter = () => {
+    setProvinceId(null);
+    setCityId(null);
+    setDraftProvinceId(null);
+    setDraftCityId(null);
   };
 
   const applyDrawerFilters = () => {
@@ -563,14 +445,16 @@ export const AdsFeed = () => {
               setDraftCityId(cityId);
               setLocationOpen(true);
             }}
+            onClearLocation={
+              provinceId || cityId ? clearLocationFilter : undefined
+            }
             onOpenFilters={openFilterDrawer}
+            onClearFilters={drawerFilterCount > 0 ? clearBarFilters : undefined}
             activeFilterCount={drawerFilterCount}
             quickSaleActive={quickSale}
             onQuickSaleToggle={() => setQuickSale(!quickSale)}
             showQuickSale={showQuickSalePill}
           />
-
-          <AdsActiveFilters chips={filterChips} onClearAll={clearAllFilters} />
         </div>
 
         {isWaitingForListData && !showRestoreOverlay ? (
@@ -621,9 +505,9 @@ export const AdsFeed = () => {
         cityId={draftCityId}
         onProvinceChange={setDraftProvinceId}
         onCityChange={setDraftCityId}
-        onConfirm={() => {
-          setProvinceId(draftProvinceId);
-          setCityId(draftCityId);
+        onApply={(nextProvinceId, nextCityId) => {
+          setProvinceId(nextProvinceId);
+          setCityId(nextCityId);
           setLocationOpen(false);
         }}
         citiesLoading={citiesLoading}
