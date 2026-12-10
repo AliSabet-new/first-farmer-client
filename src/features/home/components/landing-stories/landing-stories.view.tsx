@@ -49,10 +49,7 @@ export const LandingStories = ({
 
     return () => {
       window.clearTimeout(timeoutId);
-      if (
-        idleId != null &&
-        typeof window.cancelIdleCallback === "function"
-      ) {
+      if (idleId != null && typeof window.cancelIdleCallback === "function") {
         window.cancelIdleCallback(idleId);
       }
     };
@@ -63,11 +60,15 @@ export const LandingStories = ({
   });
   const videoStories = videoStoriesQuery.data ?? [];
   const rowRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; left: number } | null>(null);
+  const drag = useRef<{ x: number; left: number; pointerId: number } | null>(
+    null,
+  );
+  /** True only after a real horizontal drag — never block story link clicks for jitter. */
   const dragged = useRef(false);
   const hasVideoStories = videoStories.length > 0;
   const showShimmer =
     loadFullStories && videoStoriesQuery.isLoading && !hasVideoStories;
+  const DRAG_THRESHOLD_PX = 12;
 
   useEffect(() => {
     const row = rowRef.current;
@@ -86,14 +87,14 @@ export const LandingStories = ({
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== "mouse" || event.button !== 0) return;
     const row = rowRef.current;
-    if (!row || row.scrollWidth <= row.clientWidth + 1) return;
     dragged.current = false;
-    drag.current = { x: event.clientX, left: row.scrollLeft };
-    try {
-      row.setPointerCapture(event.pointerId);
-    } catch {
-      // The drag still follows the pointer when capture is unavailable.
-    }
+    if (!row || row.scrollWidth <= row.clientWidth + 1) return;
+    // Do not capture yet — capturing on every mousedown breaks <a> navigation.
+    drag.current = {
+      x: event.clientX,
+      left: row.scrollLeft,
+      pointerId: event.pointerId,
+    };
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -101,15 +102,29 @@ export const LandingStories = ({
     const state = drag.current;
     if (!row || !state) return;
     const delta = event.clientX - state.x;
-    if (Math.abs(delta) > 4) dragged.current = true;
+    if (Math.abs(delta) < DRAG_THRESHOLD_PX) return;
+    if (!dragged.current) {
+      dragged.current = true;
+      try {
+        row.setPointerCapture(state.pointerId);
+      } catch {
+        // Drag still works without capture.
+      }
+    }
     row.scrollLeft = state.left - delta;
   };
 
-  const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const endPointerDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const row = rowRef.current;
     drag.current = null;
-    if (rowRef.current?.hasPointerCapture(event.pointerId)) {
-      rowRef.current.releasePointerCapture(event.pointerId);
+    if (row?.hasPointerCapture(event.pointerId)) {
+      row.releasePointerCapture(event.pointerId);
     }
+    // Clear after the click event so a real drag still suppresses navigation,
+    // but the next tap/click is never stuck blocked.
+    window.setTimeout(() => {
+      dragged.current = false;
+    }, 0);
   };
 
   return (
@@ -121,8 +136,8 @@ export const LandingStories = ({
         ref={rowRef}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerUp={endPointerDrag}
+        onPointerCancel={endPointerDrag}
         onClickCapture={(event) => {
           if (!dragged.current) return;
           event.preventDefault();

@@ -664,9 +664,9 @@ export const AdsFeed = () => {
         onClear={clearDrawerDraft}
       />
 
-      {showScrollTop && (
+      {showScrollTop ? (
         <div
-          className="pointer-events-none fixed inset-x-0 bottom-20 w-full"
+          className="pointer-events-none fixed inset-x-0 bottom-16 w-full"
           style={{ zIndex: Z_INDEX.mobileTabBarFab }}
         >
           <div
@@ -676,14 +676,14 @@ export const AdsFeed = () => {
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-              className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg transition hover:bg-emerald-600"
+              className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition hover:bg-primary/90"
               aria-label="برگشت به بالا"
             >
               <ChevronUp size={22} />
             </button>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 };
