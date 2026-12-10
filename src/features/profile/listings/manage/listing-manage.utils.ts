@@ -33,6 +33,7 @@ export const normalizeMyProductManageDetail = (
   categoryName?: string | null,
 ): ListingManageDetail => {
   const isExpired = Boolean(item.isExpired);
+  const isArchived = Boolean(item.archivedAt);
   const approvalMeta = getListingApprovalMeta(item.approvalStatus);
   const activeMeta = getListingActiveMeta(item.status, isExpired);
   const statusMeta = getListingStatusMeta(item.approvalStatus, item.status, isExpired);
@@ -52,6 +53,9 @@ export const normalizeMyProductManageDetail = (
     ...approvalMeta,
     ...activeMeta,
     ...statusMeta,
+    ...(isArchived
+      ? { statusLabel: "آرشیو شده", statusTone: "muted" as const, activeLabel: "آرشیو شده", activeTone: "muted" as const }
+      : {}),
     locationLabel: formatLocation(item.provinceName, item.cityName, item.locationLabel),
     categoryName: categoryName ?? null,
     priceLabel: formatPrice(item.price, Boolean(item.isNegotiable)),
@@ -64,16 +68,17 @@ export const normalizeMyProductManageDetail = (
     publicHref: `/products/${item.id}`,
     isExpired,
     expiresAt: item.expiresAt ?? null,
-    canEdit: !isExpired,
-    canUpgrade: !isExpired && item.approvalStatus === "APPROVED",
-    canToggleVisibility: !isExpired && !isListingPublishPending(item.publishedAt),
+    isArchived,
+    canEdit: !isExpired && !isArchived,
+    canUpgrade: !isArchived && !isExpired && item.approvalStatus === "APPROVED",
+    canRenew: !isArchived && isExpired && item.approvalStatus === "APPROVED",
+    canArchive: !isArchived,
+    canUnarchive: isArchived,
+    canToggleVisibility: !isArchived && !isExpired && !isListingPublishPending(item.publishedAt),
     publishPending: isListingPublishPending(item.publishedAt),
-    canViewPublic: canViewListingPublicly(
-      item.approvalStatus,
-      item.status,
-      item.publishedAt,
-      isExpired,
-    ),
+    canViewPublic:
+      !isArchived &&
+      canViewListingPublicly(item.approvalStatus, item.status, item.publishedAt, isExpired),
     viewPublicDisabledReason: getViewPublicDisabledReason(
       item.approvalStatus,
       item.status,
@@ -89,6 +94,7 @@ export const normalizeMyAdManageDetail = (
   categoryName?: string | null,
 ): ListingManageDetail => {
   const isExpired = Boolean(item.isExpired);
+  const isArchived = Boolean(item.archivedAt);
   const approvalMeta = getListingApprovalMeta(item.approvalStatus);
   const activeMeta = getListingActiveMeta(item.status, isExpired);
   const statusMeta = getListingStatusMeta(item.approvalStatus, item.status, isExpired);
@@ -104,6 +110,9 @@ export const normalizeMyAdManageDetail = (
     ...approvalMeta,
     ...activeMeta,
     ...statusMeta,
+    ...(isArchived
+      ? { statusLabel: "آرشیو شده", statusTone: "muted" as const, activeLabel: "آرشیو شده", activeTone: "muted" as const }
+      : {}),
     locationLabel: formatLocation(item.provinceName, item.cityName, item.locationLabel),
     categoryName: categoryName ?? null,
     priceLabel: formatPrice(item.price, Boolean(item.isNegotiable)),
@@ -116,16 +125,17 @@ export const normalizeMyAdManageDetail = (
     publicHref: `/ads/${item.id}`,
     isExpired,
     expiresAt: item.expiresAt ?? null,
-    canEdit: !isExpired,
-    canUpgrade: !isExpired && item.approvalStatus === "APPROVED",
-    canToggleVisibility: !isExpired && !isListingPublishPending(item.publishedAt),
+    isArchived,
+    canEdit: !isExpired && !isArchived,
+    canUpgrade: !isArchived && !isExpired && item.approvalStatus === "APPROVED",
+    canRenew: !isArchived && isExpired && item.approvalStatus === "APPROVED",
+    canArchive: !isArchived,
+    canUnarchive: isArchived,
+    canToggleVisibility: !isArchived && !isExpired && !isListingPublishPending(item.publishedAt),
     publishPending: isListingPublishPending(item.publishedAt),
-    canViewPublic: canViewListingPublicly(
-      item.approvalStatus,
-      item.status,
-      item.publishedAt,
-      isExpired,
-    ),
+    canViewPublic:
+      !isArchived &&
+      canViewListingPublicly(item.approvalStatus, item.status, item.publishedAt, isExpired),
     viewPublicDisabledReason: getViewPublicDisabledReason(
       item.approvalStatus,
       item.status,

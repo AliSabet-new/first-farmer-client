@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, MessagesSquare, Phone } from "lucide-react";
 
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { useStartConversation } from "@/features/chat/api/use-chat-actions.api";
+import { useSession } from "@/providers/session-provider/use-session";
 import type { ProductDetail } from "@/features/products/api/product-detail.types";
 
 type ContactContextType = "OWNER_PRODUCT" | "CLASSIFIED";
@@ -28,19 +30,51 @@ export const ProductDetailContactBar = ({
   contextType = "OWNER_PRODUCT",
 }: ProductDetailContactBarProps) => {
   const router = useRouter();
-  const { data: profile } = useProfile();
+  const { hasSession } = useSession();
+  const { data: profile, isSuccess, isError } = useProfile();
   const { startContext } = useStartConversation();
 
-  const isAuthenticated = Boolean(profile?.id);
+  const isAd = contextType === "CLASSIFIED";
   const sellerUserId = product.sellerUserId;
+  const profilePending = hasSession && !profile?.id && !isError && !isSuccess;
   const isOwnListing = Boolean(profile?.id && sellerUserId && profile.id === sellerUserId);
-  const canChat = Boolean(sellerUserId) && !isOwnListing;
-  const canCall = Boolean(product.phone) && product.sellerResponseStatus !== "BUSY" && !isOwnListing;
+  const canChat = Boolean(sellerUserId);
+  const canCall = Boolean(product.phone) && product.sellerResponseStatus !== "BUSY";
+
+  if (profilePending && sellerUserId) {
+    return (
+      <div className="fixed inset-x-0 bottom-0 z-[140] bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(15,23,42,0.08)] backdrop-blur-xl">
+        <div className="mx-auto flex h-[52px] w-full max-w-md items-center justify-center">
+          <Loader2 className="size-5 animate-spin text-primary" />
+        </div>
+      </div>
+    );
+  }
 
   if (!sellerUserId && !product.phone) return null;
 
-  const fallbackPath = detailPath ?? `/${contextType === "CLASSIFIED" ? "ads" : "products"}/${product.id}`;
+  if (isOwnListing) {
+    const manageHref = isAd ? `/profile/ads/${product.id}` : `/profile/products/${product.id}`;
+    return (
+      <div className="fixed inset-x-0 bottom-0 z-[140] bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(15,23,42,0.08)] backdrop-blur-xl">
+        <div className="mx-auto flex w-full max-w-md items-center gap-2">
+          <p className="min-w-0 flex-1 text-[13px] font-semibold leading-5 text-[#131b2e]">
+            {isAd ? "این آگهی متعلق به شماست" : "این محصول متعلق به شماست"}
+          </p>
+          <Link
+            href={manageHref}
+            className="flex h-[52px] shrink-0 items-center justify-center rounded-xl bg-primary px-4 text-[14px] font-bold text-white shadow-md"
+          >
+            {isAd ? "مدیریت آگهی" : "مدیریت محصول"}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const fallbackPath = detailPath ?? `/${isAd ? "ads" : "products"}/${product.id}`;
   const signInHref = `/auth/signin?backlink=${encodeURIComponent(fallbackPath)}`;
+  const isAuthenticated = Boolean(profile?.id);
 
   const handleStartChat = () => {
     if (!sellerUserId) return;
@@ -73,7 +107,7 @@ export const ProductDetailContactBar = ({
         </button>
         <button
           type="button"
-          disabled={isOwnListing || !canChat || startContext.isPending}
+          disabled={!canChat || startContext.isPending}
           onClick={() => {
             if (!isAuthenticated) {
               router.push(signInHref);

@@ -7,7 +7,6 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { API_URL } from "@/constants";
 import { adminApi } from "@/features/admin/api/admin.api";
@@ -21,6 +20,7 @@ type ExportCategory = {
   id: number;
   name: string;
   domain: string;
+  parentId: number | null;
 };
 
 type ExportType = "AD" | "PRODUCT" | "ALL";
@@ -28,7 +28,26 @@ type ExportType = "AD" | "PRODUCT" | "ALL";
 const DOMAIN_LABEL: Record<string, string> = {
   CLASSIFIED: "آگهی",
   OWNER_PRODUCT: "محصول",
-  EVENT: "رویداد",
+};
+
+const domainsForType = (type: ExportType): string[] => {
+  if (type === "AD") return ["CLASSIFIED"];
+  if (type === "PRODUCT") return ["OWNER_PRODUCT"];
+  return ["CLASSIFIED", "OWNER_PRODUCT"];
+};
+
+const categoryPath = (category: ExportCategory, byId: Map<number, ExportCategory>) => {
+  const parts = [category.name];
+  const seen = new Set<number>([category.id]);
+  let parentId = category.parentId;
+  while (parentId != null && !seen.has(parentId)) {
+    const parent = byId.get(parentId);
+    if (!parent) break;
+    seen.add(parent.id);
+    parts.unshift(parent.name);
+    parentId = parent.parentId;
+  }
+  return parts.join(" › ");
 };
 
 const nativeSelectClassName =
@@ -87,7 +106,6 @@ export const AdminCategoryExportPage = () => {
   const { data: profile } = useProfile();
   const [categoryId, setCategoryId] = useState("");
   const [exportType, setExportType] = useState<"" | ExportType>("");
-  const [search, setSearch] = useState("");
   const [pending, setPending] = useState(false);
 
   const categoriesQuery = useQuery({
@@ -110,12 +128,21 @@ export const AdminCategoryExportPage = () => {
   }, [profile?.permissions, profile?.role]);
 
   const categories = categoriesQuery.data ?? [];
-  const normalizedSearch = search.trim();
-  const visibleCategories = categories.filter((category) => {
-    if (!normalizedSearch) return true;
-    if (String(category.id) === categoryId) return true;
-    return category.name.includes(normalizedSearch);
-  });
+  const categoriesById = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories]);
+  const visibleCategories = useMemo(() => {
+    if (exportType === "") return [];
+    const domains = new Set(domainsForType(exportType));
+    return categories
+      .filter((category) => domains.has(category.domain))
+      .map((category) => ({
+        id: category.id,
+        label:
+          exportType === "ALL"
+            ? `${categoryPath(category, categoriesById)} — ${DOMAIN_LABEL[category.domain] ?? category.domain}`
+            : categoryPath(category, categoriesById),
+      }))
+      .sort((left, right) => left.label.localeCompare(right.label, "fa"));
+  }, [categories, categoriesById, exportType]);
 
   const canExport = categoryId !== "" && exportType !== "" && !pending;
 
@@ -135,56 +162,22 @@ export const AdminCategoryExportPage = () => {
   return (
     <div className="space-y-4">
       <AdminPageHeader
-        title="استخراج اکسل"
-        description="دسته‌بندی را خودتان انتخاب کنید. فایل همان دسته و زیر‌دسته‌هایش را می‌سازد."
+        title="شماره‌های تماس"
+        description="اول نوع را انتخاب کنید، بعد یک دسته‌بندی. فایل اکسل عنوان و شماره تماس همه آگهی‌ها یا محصولات همان دسته و زیر‌دسته‌هایش را می‌دهد."
       />
 
       <Card>
-        <CardContent className="grid gap-4 pt-6 md:grid-cols-2">
-          <div className="space-y-2 md:col-span-2">
-            <Label htmlFor="category-export-search">جستجوی نام دسته</Label>
-            <Input
-              id="category-export-search"
-              value={search}
-              placeholder="نام دسته را بنویسید"
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
-
+        <CardContent className="grid max-w-xl gap-4 pt-6">
           <div className="space-y-2">
-            <Label htmlFor="category-export-category">دسته‌بندی</Label>
-            <select
-              id="category-export-category"
-              className={nativeSelectClassName}
-              value={categoryId}
-              onChange={(event) => setCategoryId(event.target.value)}
-              disabled={categoriesQuery.isLoading || categoriesQuery.isError}
-            >
-              <option value="">انتخاب دسته‌بندی</option>
-              {visibleCategories.map((category) => (
-                <option key={category.id} value={String(category.id)}>
-                  {category.name} — {DOMAIN_LABEL[category.domain] ?? category.domain}
-                </option>
-              ))}
-            </select>
-            {categoriesQuery.isLoading ? <p className="text-xs text-muted-foreground">در حال دریافت دسته‌ها...</p> : null}
-            {categoriesQuery.isError ? (
-              <p className="text-xs text-destructive">دریافت دسته‌بندی‌ها ناموفق بود.</p>
-            ) : null}
-            {categoriesQuery.isSuccess ? (
-              <p className="text-xs text-muted-foreground">
-                {categories.length.toLocaleString("fa-IR")} دسته‌بندی از دیتابیس
-              </p>
-            ) : null}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="category-export-type">نوع اطلاعات</Label>
+            <Label htmlFor="category-export-type">۱. نوع</Label>
             <select
               id="category-export-type"
               className={nativeSelectClassName}
               value={exportType}
-              onChange={(event) => setExportType(event.target.value as "" | ExportType)}
+              onChange={(event) => {
+                setExportType(event.target.value as "" | ExportType);
+                setCategoryId("");
+              }}
             >
               <option value="">انتخاب نوع</option>
               {typeOptions.map((option) => (
@@ -195,10 +188,37 @@ export const AdminCategoryExportPage = () => {
             </select>
           </div>
 
-          <div className="md:col-span-2">
+          <div className="space-y-2">
+            <Label htmlFor="category-export-category">۲. دسته‌بندی</Label>
+            <select
+              id="category-export-category"
+              className={nativeSelectClassName}
+              value={categoryId}
+              onChange={(event) => setCategoryId(event.target.value)}
+              disabled={exportType === "" || categoriesQuery.isLoading || categoriesQuery.isError}
+            >
+              <option value="">{exportType === "" ? "اول نوع را انتخاب کنید" : "انتخاب دسته‌بندی"}</option>
+              {visibleCategories.map((category) => (
+                <option key={category.id} value={String(category.id)}>
+                  {category.label}
+                </option>
+              ))}
+            </select>
+            {categoriesQuery.isLoading ? <p className="text-xs text-muted-foreground">در حال دریافت دسته‌ها...</p> : null}
+            {categoriesQuery.isError ? (
+              <p className="text-xs text-destructive">دریافت دسته‌بندی‌ها ناموفق بود.</p>
+            ) : null}
+            {exportType !== "" && categoriesQuery.isSuccess ? (
+              <p className="text-xs text-muted-foreground">
+                {visibleCategories.length.toLocaleString("fa-IR")} دسته‌بندی برای این نوع
+              </p>
+            ) : null}
+          </div>
+
+          <div>
             <Button type="button" disabled={!canExport} onClick={() => void exportFile()}>
               <Download />
-              {pending ? "در حال ساخت فایل..." : "استخراج اکسل"}
+              {pending ? "در حال ساخت فایل..." : "۳. دانلود اکسل"}
             </Button>
           </div>
         </CardContent>

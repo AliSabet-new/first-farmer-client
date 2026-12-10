@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { parseAsString, useQueryState } from "nuqs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
 import { Flag } from "lucide-react";
@@ -138,10 +139,17 @@ export const AdminReportsPage = () => {
 
   const [pageIndex, setPageIndex] = useState(0);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useQueryState(
+    "status",
+    parseAsString.withDefault("").withOptions({ clearOnDefault: true }),
+  );
   const [entityTypeFilter, setEntityTypeFilter] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
+
+  useEffect(() => {
+    setPageIndex(0);
+  }, [debouncedSearch, statusFilter, entityTypeFilter]);
 
   const listQuery = useQuery({
     queryKey: ["admin", "reports", pageIndex, debouncedSearch, statusFilter, entityTypeFilter],

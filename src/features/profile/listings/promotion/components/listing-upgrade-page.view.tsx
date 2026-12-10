@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ChevronRight,
@@ -164,12 +164,9 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
   const [specialSaleDays, setSpecialSaleDays] = useState<3 | 5 | 7>(3);
   const [promotionStyleBadge, setPromotionStyleBadge] = useState("");
   const { options: styleBadgeOptions } = usePromotionStyleBadges(true);
-
-  useEffect(() => {
-    if (promotionStyleBadge) return;
-    const first = styleBadgeOptions[0]?.value;
-    if (first) setPromotionStyleBadge(first);
-  }, [promotionStyleBadge, styleBadgeOptions]);
+  // Derive default while rendering — avoid setState in an effect when options load.
+  const selectedStyleBadge =
+    promotionStyleBadge || styleBadgeOptions[0]?.value || "";
 
   const entityFees = useMemo(() => {
     if (!fees) return null;
@@ -219,6 +216,11 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
       </header>
 
       <main className="min-w-0 space-y-4 px-4 py-4">
+        {kind === "ads" || kind === "products" ? (
+          <p className="text-sm leading-7 text-foreground">
+            با ارتقاء {config.item} شانس دیده شدن بیشتر می‌شود
+          </p>
+        ) : null}
         {isLoading ? (
           <div className="space-y-3">
             <Skeleton className="h-24 w-full rounded-2xl" />
@@ -329,7 +331,7 @@ export const ListingUpgradePageView = ({ kind, listingId }: ListingUpgradePageVi
                   این برچسب روی تصویر کارت فروش ویژه نشان داده می‌شود.
                 </p>
                 <PromotionStyleBadgePicker
-                  value={promotionStyleBadge}
+                  value={selectedStyleBadge}
                   options={styleBadgeOptions}
                   disabled={false}
                   onChange={setPromotionStyleBadge}

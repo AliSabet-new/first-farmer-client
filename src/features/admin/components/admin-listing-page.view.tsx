@@ -455,7 +455,10 @@ export const AdminListingPage = ({
         config={{
           columns,
           search: {
-            placeholder: "جستجو عنوان یا شماره موبایل...",
+            placeholder:
+              kind === "classified"
+                ? "جستجو عنوان، کد آگهی یا شماره موبایل..."
+                : "جستجو عنوان، کد محصول یا شماره موبایل...",
             mode: "server",
             value: search,
             onChange: (value) => {

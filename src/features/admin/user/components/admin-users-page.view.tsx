@@ -89,7 +89,12 @@ export const AdminUsersPage = () => {
         isLoading={isLoading}
         config={{
           columns,
-          search: { placeholder: "جستجو نام، موبایل، ایمیل...", mode: "server", value: search, onChange: setSearch },
+          search: {
+            placeholder: "جستجو نام، موبایل، ایمیل یا شناسه...",
+            mode: "server",
+            value: search,
+            onChange: setSearch,
+          },
           pagination: {
             mode: "server",
             pageSize: PAGE_SIZE,

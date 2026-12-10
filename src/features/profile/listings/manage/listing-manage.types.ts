@@ -13,6 +13,7 @@ export type MyProductDetailApiItem = ProductDetailApiItem & {
   provinceId?: number | null;
   isExpired?: boolean;
   expiresAt?: string | null;
+  archivedAt?: string | null;
 };
 
 export type MyAdDetailApiItem = AdDetailApiItem & {
@@ -23,6 +24,7 @@ export type MyAdDetailApiItem = AdDetailApiItem & {
   provinceId: number | null;
   isExpired?: boolean;
   expiresAt?: string | null;
+  archivedAt?: string | null;
 };
 
 export type ListingManageMedia = {
@@ -62,7 +64,11 @@ export type ListingManageDetail = {
   viewPublicDisabledReason: string | null;
   isExpired: boolean;
   expiresAt: string | null;
+  isArchived: boolean;
   canEdit: boolean;
+  canRenew: boolean;
+  canArchive: boolean;
+  canUnarchive: boolean;
 };
 
 export type ListingPromotionEntity =

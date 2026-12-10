@@ -42,6 +42,10 @@ type DashboardCard = {
   countless?: boolean;
   /** When set, number means pending review items */
   pending?: boolean;
+  /** Extra queue inside a catalog card. The main number stays the default list. */
+  noticeParams?: Record<string, string>;
+  noticeHref?: string;
+  noticeLabel?: string;
 };
 
 type DashboardSection = {
@@ -124,10 +128,12 @@ const sections: DashboardSection[] = [
       {
         key: "supplier-trust",
         title: "اعتبار تأمین‌کننده",
-        hint: "بررسی مدارک اعتبار",
+        hint: "در انتظار تأیید ادمین",
         icon: Building2,
+        resource: "supplier-trust-verifications",
+        countParams: { status: "PENDING" },
         href: "/admin/supplier-trust-verifications",
-        countless: true,
+        pending: true,
       },
       {
         key: "supplier-listings",
@@ -196,18 +202,24 @@ const sections: DashboardSection[] = [
       {
         key: "classified-listings",
         title: "آگهی‌ها",
-        hint: "آگهی‌های طبقه‌بندی‌شده",
+        hint: "همه آگهی‌ها",
         icon: FileText,
         resource: "classified-listings",
         href: "/admin/classified-listings",
+        noticeParams: { approvalStatus: "PENDING" },
+        noticeHref: "/admin/classified-listings?approval=PENDING",
+        noticeLabel: "در انتظار تأیید",
       },
       {
         key: "owner-products",
         title: "محصولات",
-        hint: "ثبت محصول مالکان",
+        hint: "همه محصولات",
         icon: Package,
         resource: "owner-products",
         href: "/admin/owner-products",
+        noticeParams: { approvalStatus: "PENDING" },
+        noticeHref: "/admin/owner-products?approval=PENDING",
+        noticeLabel: "در انتظار تأیید",
       },
       { key: "videos", title: "ویدیوها", hint: "محتوای ویدیویی", icon: Video, resource: "videos", href: "/admin/videos" },
       {
@@ -249,16 +261,36 @@ const sections: DashboardSection[] = [
         resource: "notifications",
         href: "/admin/notifications",
       },
-      { key: "reports", title: "گزارش‌ها", hint: "گزارش تخلف کاربران", icon: Flag, resource: "reports", href: "/admin/reports" },
+      {
+        key: "reports",
+        title: "گزارش‌ها",
+        hint: "گزارش‌های باز",
+        icon: Flag,
+        resource: "reports",
+        countParams: { status: "OPEN" },
+        href: "/admin/reports?status=OPEN",
+        pending: true,
+      },
       {
         key: "reviews",
         title: "نظرات",
-        hint: "بررسی نظرات",
+        hint: "در انتظار تأیید ادمین",
         icon: MessageSquareQuote,
         resource: "reviews",
+        countParams: { approvalStatus: "PENDING" },
         href: "/admin/reviews",
+        pending: true,
       },
-      { key: "tickets", title: "تیکت‌ها", hint: "پشتیبانی کاربران", icon: Ticket, resource: "tickets", href: "/admin/tickets" },
+      {
+        key: "tickets",
+        title: "تیکت‌ها",
+        hint: "تیکت‌های باز",
+        icon: Ticket,
+        resource: "tickets",
+        countParams: { status: "OPEN" },
+        href: "/admin/tickets?status=OPEN",
+        pending: true,
+      },
     ],
   },
   {
@@ -324,7 +356,14 @@ export const AdminDashboard = () => {
             return response.data.pagination.total;
           }),
         );
-        return totals.reduce((sum, value) => sum + value, 0);
+        const total = totals.reduce((sum, value) => sum + value, 0);
+        if (!card.noticeParams || !card.resource) return { total };
+        const noticeResponse = await adminApi.list(card.resource, {
+          page: 0,
+          limit: 1,
+          ...card.noticeParams,
+        });
+        return { total, notice: noticeResponse.data.pagination.total };
       },
     })),
   });
@@ -352,24 +391,27 @@ export const AdminDashboard = () => {
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {section.cards.map((card) => {
-              const total = countByKey[card.key];
+              const counts = countByKey[card.key];
+              const total = counts?.total;
+              const notice = counts?.notice;
               const Icon = card.icon;
               const showCount = !card.countless && (card.resource != null || Boolean(card.resources?.length));
               const hasPending = card.pending && typeof total === "number" && total > 0;
+              const hasNotice = typeof notice === "number" && notice > 0;
 
               return (
-                <Link
+                <Card
                   key={card.key}
-                  href={card.href}
-                  className="group block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className={cn(
+                    "h-full border-border/70 transition-colors hover:border-foreground/20 hover:bg-muted/30",
+                    hasPending && "border-amber-500/40 bg-amber-500/5",
+                  )}
                 >
-                  <Card
-                    className={cn(
-                      "h-full border-border/70 transition-colors group-hover:border-foreground/20 group-hover:bg-muted/30",
-                      hasPending && "border-amber-500/40 bg-amber-500/5",
-                    )}
-                  >
-                    <CardContent className="flex items-start gap-3 p-4">
+                  <CardContent className="p-4">
+                    <Link
+                      href={card.href}
+                      className="flex items-start gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
                       <div
                         className={cn(
                           "flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground",
@@ -396,9 +438,17 @@ export const AdminDashboard = () => {
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">{card.hint}</p>
                       </div>
-                    </CardContent>
-                  </Card>
-                </Link>
+                    </Link>
+                    {hasNotice && card.noticeHref ? (
+                      <Link
+                        href={card.noticeHref}
+                        className="ms-13 mt-2 inline-flex rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-800 outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-amber-300"
+                      >
+                        {notice.toLocaleString("fa-IR")} {card.noticeLabel ?? "در انتظار تأیید"}
+                      </Link>
+                    ) : null}
+                  </CardContent>
+                </Card>
               );
             })}
           </div>
