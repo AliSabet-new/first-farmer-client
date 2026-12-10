@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { API_URL } from "@/constants";
 import { adminApi } from "@/features/admin/api/admin.api";
@@ -67,10 +68,11 @@ const resolveApiBase = () => {
   return `${window.location.origin}${publicApi.startsWith("/") ? publicApi : `/${publicApi}`}`;
 };
 
-const downloadCategoryExport = async (categoryId: number, type: ExportType) => {
+const downloadCategoryExport = async (categoryId: number, type: ExportType, title: string) => {
   const url = new URL("category-exports", `${resolveApiBase()}/admin/`);
   url.searchParams.set("categoryId", String(categoryId));
   url.searchParams.set("type", type);
+  if (title.trim()) url.searchParams.set("title", title.trim());
 
   const execute = () =>
     fetch(url.toString(), {
@@ -106,6 +108,7 @@ export const AdminCategoryExportPage = () => {
   const { data: profile } = useProfile();
   const [categoryId, setCategoryId] = useState("");
   const [exportType, setExportType] = useState<"" | ExportType>("");
+  const [title, setTitle] = useState("");
   const [pending, setPending] = useState(false);
 
   const categoriesQuery = useQuery({
@@ -150,7 +153,7 @@ export const AdminCategoryExportPage = () => {
     if (!canExport) return;
     setPending(true);
     try {
-      await downloadCategoryExport(Number(categoryId), exportType);
+      await downloadCategoryExport(Number(categoryId), exportType, title);
       toast.success("فایل اکسل دانلود شد.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "استخراج فایل ناموفق بود.");
@@ -163,7 +166,7 @@ export const AdminCategoryExportPage = () => {
     <div className="space-y-4">
       <AdminPageHeader
         title="شماره‌های تماس"
-        description="اول نوع را انتخاب کنید، بعد یک دسته‌بندی. فایل اکسل عنوان و شماره تماس همه آگهی‌ها یا محصولات همان دسته و زیر‌دسته‌هایش را می‌دهد."
+        description="اول نوع را انتخاب کنید، بعد دسته‌بندی. اگر عنوان را بنویسید، فایل فقط آگهی‌ها یا محصولاتی را می‌دهد که عنوانشان شامل همان متن است."
       />
 
       <Card>
@@ -215,10 +218,22 @@ export const AdminCategoryExportPage = () => {
             ) : null}
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="category-export-title">۳. جستجو در عنوان</Label>
+            <Input
+              id="category-export-title"
+              value={title}
+              placeholder="مثلاً برنج"
+              maxLength={100}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">خالی بگذارید تا همه عنوان‌های این دسته بیاید.</p>
+          </div>
+
           <div>
             <Button type="button" disabled={!canExport} onClick={() => void exportFile()}>
               <Download />
-              {pending ? "در حال ساخت فایل..." : "۳. دانلود اکسل"}
+              {pending ? "در حال ساخت فایل..." : "۴. دانلود اکسل"}
             </Button>
           </div>
         </CardContent>
