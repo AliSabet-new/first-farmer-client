@@ -94,6 +94,7 @@ export const MobileTabBar = ({
         dark={dark}
         active={
           pathname === item.href ||
+          (item.href === "/" && pathname === "/mobile") ||
           (item.href === "/profile/orders" &&
             pathname.startsWith("/profile/orders/"))
         }
