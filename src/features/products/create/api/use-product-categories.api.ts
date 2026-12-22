@@ -43,5 +43,6 @@ export const useProductCategories = (
       return response.data ?? [];
     },
     staleTime: 10 * 60_000,
+    gcTime: Infinity,
   });
 };

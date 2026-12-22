@@ -15,6 +15,7 @@ import { useBlogPostDetail } from "@/features/blog/api/use-blog-post-detail.api"
 import { blogPostDetailPath, blogTagPath } from "@/features/blog/api/blog.utils";
 import { buildBlogShareMessage } from "@/features/blog/blog-share";
 import { isPodcastTag } from "@/features/blog/blog-tag.helpers";
+import { useDurableDetailLoading } from "@/providers/durable-query-cache-provider";
 
 type BlogDetailViewProps = {
   postId: number;
@@ -22,7 +23,8 @@ type BlogDetailViewProps = {
 
 export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
   const detailPath = blogPostDetailPath(postId);
-  const { post, isLoading, isError } = useBlogPostDetail(postId);
+  const { post, isLoading } = useBlogPostDetail(postId);
+  const showLoading = useDurableDetailLoading(Boolean(post), isLoading);
   const [shareOpen, setShareOpen] = useState(false);
 
   const podcastTag = useMemo(
@@ -86,7 +88,7 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
     setShareOpen(false);
   }, [getShareMessage]);
 
-  if (isLoading) {
+  if (showLoading) {
     return (
       <>
         <BlogDetailShimmer />
@@ -95,7 +97,7 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
     );
   }
 
-  if (isError || !post) {
+  if (!post) {
     return (
       <>
         <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-white px-6 pb-28 text-center">

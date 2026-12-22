@@ -170,6 +170,7 @@ export const useServiceProviderBySlug = (slug: string, enabled = true) =>
       return response.data ?? null;
     },
     staleTime: 30_000,
+    gcTime: Infinity,
   });
 
 /** Public profile by numeric service profile id (same payload as slug detail). */
@@ -184,6 +185,7 @@ export const useServiceProviderById = (id: number | null | undefined, enabled = 
       return response.data ?? null;
     },
     staleTime: 30_000,
+    gcTime: Infinity,
   });
 
 // Phase 1: public availability hook removed — farmers never see provider calendar.

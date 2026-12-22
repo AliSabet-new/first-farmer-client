@@ -105,6 +105,7 @@ export const useEquipmentDetail = (id: number, coords?: { latitude?: number; lon
       });
       return response.data;
     },
+    gcTime: Infinity,
   });
 };
 

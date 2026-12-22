@@ -14,6 +14,7 @@ import { EventPageHeader } from "@/features/events/components/event-page-header.
 import { useEventDetail } from "@/features/events/api/use-event-detail.api";
 import { useEventsFeed } from "@/features/events/api/use-events-feed.api";
 import { useGalleryUrlSync } from "@/hooks/use-gallery-url-sync";
+import { useDurableDetailLoading } from "@/providers/durable-query-cache-provider";
 
 import "swiper/css";
 import "react-photo-view/dist/react-photo-view.css";
@@ -23,7 +24,8 @@ type EventDetailViewProps = {
 };
 
 export const EventDetailView = ({ eventId }: EventDetailViewProps) => {
-  const { event, isLoading, isError } = useEventDetail(eventId);
+  const { event, isLoading } = useEventDetail(eventId);
+  const showLoading = useDurableDetailLoading(Boolean(event), isLoading);
   const { events: allEvents } = useEventsFeed();
 
   const photoUrls = event?.images.map((image) => image.url) ?? [];
@@ -51,11 +53,11 @@ export const EventDetailView = ({ eventId }: EventDetailViewProps) => {
     }
   }, [event]);
 
-  if (isLoading) {
+  if (showLoading) {
     return <EventDetailShimmer />;
   }
 
-  if (isError || !event) {
+  if (!event) {
     return (
       <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-[#f8f9fa] px-6 pb-20 text-center">
         <p className="text-sm font-semibold text-gray-800">رویداد یافت نشد</p>

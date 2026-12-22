@@ -64,6 +64,7 @@ import { BusinessStatusBadge } from "@/features/businesses/components/business-s
 import type { BusinessCoworker } from "@/features/businesses/api/use-business-coworkers.api";
 import { useBusinessCoworkers } from "@/features/businesses/api/use-business-coworkers.api";
 import { ListingOwnerCard } from "@/features/follows/components/listing-owner-card.view";
+import { useDurableDetailLoading } from "@/providers/durable-query-cache-provider";
 import { resolveBusinessDisplayName } from "@/features/businesses/utils/business-display-name";
 import {
   formatPrice,
@@ -220,7 +221,8 @@ export const BusinessDetailView = ({
   const searchParams = useSearchParams();
   const goBack = useNavigateBack(businessKindFeedPath(kind));
   const { data: profile } = useProfile();
-  const { data: business, isLoading, isError } = useBusinessBySlug(slug, kind);
+  const { data: business, isLoading } = useBusinessBySlug(slug, kind);
+  const showLoading = useDurableDetailLoading(Boolean(business), isLoading);
   const { data: myBusinesses = [] } = useMyBusinesses(Boolean(profile?.id));
   const { data: productCategoryTree = [] } = useProductCategories(
     "OWNER_PRODUCT",
@@ -348,7 +350,7 @@ export const BusinessDetailView = ({
     setInquiryOpen(true);
   }, [searchParams, isLoading, business, myBusinesses, kind]);
 
-  if (isLoading) {
+  if (showLoading) {
     return (
       <div
         className="mx-auto max-w-md pb-10"
@@ -365,7 +367,7 @@ export const BusinessDetailView = ({
     );
   }
 
-  if (isError || !business) {
+  if (!business) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center" dir="rtl">
         <p className="text-sm text-muted-foreground">تأمین‌کننده یافت نشد</p>

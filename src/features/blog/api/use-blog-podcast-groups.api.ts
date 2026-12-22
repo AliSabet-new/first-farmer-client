@@ -67,7 +67,7 @@ export const useBlogPodcastGroupDetail = (slug: string | null | undefined) => {
       return normalizePodcastGroupDetail(response.data);
     },
     staleTime: 60_000,
-    gcTime: 5 * 60_000,
+    gcTime: Infinity,
     refetchOnWindowFocus: false,
   });
 

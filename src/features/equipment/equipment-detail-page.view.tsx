@@ -40,9 +40,11 @@ import { formatPrice } from "@/features/businesses/utils/marketplace-labels.util
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { cn } from "@/lib/utils";
+import { useDurableDetailLoading } from "@/providers/durable-query-cache-provider";
 
 export const EquipmentDetailPageView = ({ id }: { id: number }) => {
-  const { data, isLoading, isError } = useEquipmentDetail(id);
+  const { data, isLoading } = useEquipmentDetail(id);
+  const showLoading = useDurableDetailLoading(Boolean(data), isLoading);
   const [requestOpen, setRequestOpen] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
   const isAuthenticated = useIsAuthenticated();
@@ -54,7 +56,7 @@ export const EquipmentDetailPageView = ({ id }: { id: number }) => {
     [data, myBusinesses],
   );
 
-  if (isLoading) {
+  if (showLoading) {
     return (
       <div className="mx-auto max-w-md" dir="rtl">
         <Skeleton className="h-72 w-full" />
@@ -67,7 +69,7 @@ export const EquipmentDetailPageView = ({ id }: { id: number }) => {
     );
   }
 
-  if (isError || !data) {
+  if (!data) {
     return (
       <div className="mx-auto max-w-md p-6 text-center text-sm text-muted-foreground" dir="rtl">
         ماشین یافت نشد.

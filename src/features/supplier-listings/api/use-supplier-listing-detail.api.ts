@@ -43,4 +43,5 @@ export const useSupplierListingDetail = (
       return response.data;
     },
     staleTime: 60_000,
+    gcTime: Infinity,
   });

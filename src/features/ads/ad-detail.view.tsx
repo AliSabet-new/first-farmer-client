@@ -19,6 +19,7 @@ import { ProductDetailUserLinks } from "@/features/products/components/product-d
 import { ListingReportDrawer } from "@/features/reports/components/listing-report-drawer.view";
 import { useListingReportDrawer } from "@/features/reports/hooks/use-listing-report-drawer";
 import { useFloatNav } from "@/store/use-float-nav";
+import { useDurableDetailLoading } from "@/providers/durable-query-cache-provider";
 
 const ProductDetailMap = dynamic(
   () =>
@@ -36,7 +37,8 @@ type AdDetailViewProps = {
 };
 
 export const AdDetailView = ({ adId }: AdDetailViewProps) => {
-  const { ad, isLoading, isError } = useAdDetail(adId);
+  const { ad, isLoading } = useAdDetail(adId);
+  const showLoading = useDurableDetailLoading(Boolean(ad), isLoading);
   const setFloatNavVisible = useFloatNav((state) => state.setIsVisible);
   const detailPath = `/ads/${adId}`;
 
@@ -51,11 +53,11 @@ export const AdDetailView = ({ adId }: AdDetailViewProps) => {
     return () => setFloatNavVisible(true);
   }, [report.isOpen, setFloatNavVisible]);
 
-  if (isLoading) {
+  if (showLoading) {
     return <ListingDetailShimmer similarSectionTitle="آگهی‌های مشابه" />;
   }
 
-  if (isError || !ad) {
+  if (!ad) {
     return (
       <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-6 text-center">
         <p className="text-base font-bold text-gray-900">آگهی یافت نشد</p>

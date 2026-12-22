@@ -25,6 +25,7 @@ export const useBlogPostDetail = (postId: number) => {
       return normalizeBlogDetailItem(response.data);
     },
     staleTime: 60_000,
+    gcTime: Infinity,
   });
 
   return {

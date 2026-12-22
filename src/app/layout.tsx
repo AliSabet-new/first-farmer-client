@@ -4,6 +4,7 @@ import { SerwistProvider } from "@serwist/turbopack/react";
 
 import { NetworkStatusBanner } from "@/components/network-status-banner";
 import { QueryProvider } from "@/providers/query-provider";
+import { DurableQueryCacheProvider } from "@/providers/durable-query-cache-provider";
 import { SessionProvider } from "@/providers/session-provider";
 import { AuthSessionKeepAlive } from "@/providers/auth-session-keep-alive";
 import { AuthSessionBootstrap } from "@/providers/auth-session-bootstrap";
@@ -36,16 +37,18 @@ export default async function RootLayout({
           <SessionProvider initialHasSession={hasSession}>
             <NuqsAdapter>
               <QueryProvider>
-                <NavigationHistoryRoot>
-                  <NetworkStatusBanner />
-                  <AuthSessionBootstrap />
-                  <AuthNetworkRecovery />
-                  <AuthSessionKeepAlive />
-                  <DeferredRealtimeShell>
-                    {children}
-                    <Toaster dir="rtl" position="top-right" />
-                  </DeferredRealtimeShell>
-                </NavigationHistoryRoot>
+                <DurableQueryCacheProvider>
+                  <NavigationHistoryRoot>
+                    <NetworkStatusBanner />
+                    <AuthSessionBootstrap />
+                    <AuthNetworkRecovery />
+                    <AuthSessionKeepAlive />
+                    <DeferredRealtimeShell>
+                      {children}
+                      <Toaster dir="rtl" position="top-right" />
+                    </DeferredRealtimeShell>
+                  </NavigationHistoryRoot>
+                </DurableQueryCacheProvider>
               </QueryProvider>
             </NuqsAdapter>
           </SessionProvider>

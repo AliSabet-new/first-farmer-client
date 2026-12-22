@@ -47,6 +47,7 @@ import { useStartConversation } from "@/features/chat/api/use-chat-actions.api";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
+import { useDurableDetailLoading } from "@/providers/durable-query-cache-provider";
 import { formatCurrency } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 import type { PriceUnit } from "@/features/businesses/types";
@@ -100,11 +101,11 @@ export const SupplierListingDetailView = ({
   const businessHref = buildBusinessPublicHref(slug, kind);
   const detailPath = buildSupplierListingDetailHref(slug, listingId, kind);
   const goBack = useNavigateBack(businessHref);
-  const {
-    data: listing,
-    isLoading,
-    isError,
-  } = useSupplierListingDetail(kind, listingId, slug);
+  const { data: listing, isLoading } = useSupplierListingDetail(
+    kind,
+    listingId,
+    slug,
+  );
   const { data: profile } = useProfile();
   const reviewsResource = supplierListingReviewsResource(kind);
   const { startDirect } = useStartConversation();
@@ -143,6 +144,10 @@ export const SupplierListingDetailView = ({
       specs: listing.specs,
     });
   }, [listing]);
+  const showLoading = useDurableDetailLoading(
+    Boolean(listing && cardItem),
+    isLoading,
+  );
 
   const tiles = listing ? buildSupplierListingTiles(listing) : [];
   const parsedSpecs = useMemo(
@@ -197,11 +202,11 @@ export const SupplierListingDetailView = ({
     );
   };
 
-  if (isLoading) {
+  if (showLoading) {
     return <ListingDetailShimmer similarSectionTitle="" />;
   }
 
-  if (isError || !listing || !cardItem) {
+  if (!listing || !cardItem) {
     return (
       <div
         className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center gap-4 px-6 text-center"

@@ -140,6 +140,7 @@ export const useBusinessBySlug = (
       };
     },
     staleTime: 60_000,
+    gcTime: Infinity,
   });
 };
 

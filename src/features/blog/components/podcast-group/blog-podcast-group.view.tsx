@@ -9,6 +9,7 @@ import { blogPostDetailPath } from "@/features/blog/api/blog.utils";
 import { useBlogPodcastGroupDetail } from "@/features/blog/api/use-blog-podcast-groups.api";
 import type { BlogPostItem } from "@/features/blog/api/blog.types";
 import { cn } from "@/lib/utils";
+import { useDurableDetailLoading } from "@/providers/durable-query-cache-provider";
 
 import "./blog-podcast-group.css";
 
@@ -33,9 +34,10 @@ const episodeMeta = (item: BlogPostItem) => {
 
 export const BlogPodcastGroupView = ({ slug }: BlogPodcastGroupViewProps) => {
   const goBack = useNavigateBack("/blog");
-  const { group, isLoading, isError } = useBlogPodcastGroupDetail(slug);
+  const { group, isLoading } = useBlogPodcastGroupDetail(slug);
+  const showLoading = useDurableDetailLoading(Boolean(group), isLoading);
 
-  if (isLoading) {
+  if (showLoading) {
     return (
       <div className="blog-podcast-group-shell fixed inset-0 z-[80] overflow-y-auto bg-[#0d130f]">
         <div className="mx-auto min-h-full max-w-md animate-pulse px-5 pb-10 pt-6">
@@ -53,7 +55,7 @@ export const BlogPodcastGroupView = ({ slug }: BlogPodcastGroupViewProps) => {
     );
   }
 
-  if (isError || !group) {
+  if (!group) {
     return (
       <div className="fixed inset-0 z-[80] flex flex-col items-center justify-center bg-[#0d130f] px-6 text-center text-gray-200">
         <p className="text-sm font-semibold">گروه پادکست پیدا نشد</p>

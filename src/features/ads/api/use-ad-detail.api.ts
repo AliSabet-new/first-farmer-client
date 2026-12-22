@@ -30,6 +30,7 @@ export const useAdDetail = (adId: number | null) => {
       return response.data;
     },
     staleTime: 60_000,
+    gcTime: Infinity,
     retry: false,
   });
 
