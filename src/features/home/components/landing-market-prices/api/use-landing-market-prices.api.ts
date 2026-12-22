@@ -24,8 +24,9 @@ const resolveMediaUrl = (value?: string | null): string | null => {
 export const normalizeLandingMarketPriceItem = (
   item: LandingMarketPriceApiItem,
 ): LandingMarketPriceItem | null => {
+  const supplyFlag = item.isSupplyDemand;
   const isSupplyDemand =
-    item.isSupplyDemand === true || item.isSupplyDemand === 1 || item.isSupplyDemand === "1";
+    supplyFlag === true || supplyFlag === 1 || supplyFlag === "1";
   const minPrice = Number(item.minPrice);
   const maxPrice = Number(item.maxPrice);
   const referencePrice = Number(item.referencePrice);

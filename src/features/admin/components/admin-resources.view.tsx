@@ -1126,6 +1126,7 @@ type HubTrackedItem = {
   commodityName: string;
   commodityIcon?: string | null;
   displayOrder: number;
+  landingOrder: number;
   isFeatured: boolean;
   isActive: boolean;
   variantId?: number | null;
@@ -1136,6 +1137,20 @@ type HubTrackedItem = {
   latestChangePercent?: string | null;
   latestIsSupplyDemand?: boolean | number | null;
   latestEffectiveDate?: string | null;
+};
+
+type LandingTrackedItem = {
+  id: number;
+  hubId: number;
+  hubName: string;
+  commodityId: number;
+  commodityName: string;
+  commodityIcon?: string | null;
+  variantName?: string | null;
+  landingOrder: number;
+  displayOrder: number;
+  isFeatured: boolean;
+  isActive: boolean;
 };
 
 type PriceHistoryEntry = {
@@ -1522,6 +1537,7 @@ type AdminMarketPriceProductCardProps = {
     isFeatured?: boolean;
     isActive?: boolean;
     displayOrder?: number;
+    landingOrder?: number;
   }) => void;
   onMove: (direction: -1 | 1) => void;
   canMoveUp: boolean;
@@ -1548,6 +1564,7 @@ const AdminMarketPriceProductCard = ({
   isDeleting,
 }: AdminMarketPriceProductCardProps) => {
   const [orderDraft, setOrderDraft] = useState(String(item.displayOrder ?? 0));
+  const [landingOrderDraft, setLandingOrderDraft] = useState(String(item.landingOrder ?? 0));
   const latestIsSupplyDemand =
     item.latestIsSupplyDemand === true || item.latestIsSupplyDemand === 1;
   const latestPrice =
@@ -1561,11 +1578,22 @@ const AdminMarketPriceProductCard = ({
     setOrderDraft(String(item.displayOrder ?? 0));
   }, [item.displayOrder]);
 
+  useEffect(() => {
+    setLandingOrderDraft(String(item.landingOrder ?? 0));
+  }, [item.landingOrder]);
+
   const commitDisplayOrder = () => {
     const next = Math.max(0, Number(toLatinDigits(orderDraft)) || 0);
     setOrderDraft(String(next));
     if (next === item.displayOrder) return;
     onUpdateTracked({ displayOrder: next });
+  };
+
+  const commitLandingOrder = () => {
+    const next = Math.max(0, Number(toLatinDigits(landingOrderDraft)) || 0);
+    setLandingOrderDraft(String(next));
+    if (next === item.landingOrder) return;
+    onUpdateTracked({ landingOrder: next });
   };
 
   return (
@@ -1725,6 +1753,33 @@ const AdminMarketPriceProductCard = ({
               aria-label="ترتیب در صفحه قیمت"
             />
           </div>
+
+          {item.isFeatured ? (
+            <div
+              className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 sm:col-span-2"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-medium">ترتیب در صفحه اصلی</p>
+              </div>
+              <Input
+                value={landingOrderDraft}
+                onChange={(event) => setLandingOrderDraft(event.target.value)}
+                onBlur={commitLandingOrder}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    (event.target as HTMLInputElement).blur();
+                  }
+                }}
+                disabled={isUpdating}
+                dir="ltr"
+                inputMode="numeric"
+                className="h-8 w-20 text-center"
+                aria-label="ترتیب در صفحه اصلی"
+              />
+            </div>
+          ) : null}
         </div>
 
         <div className="flex justify-end border-t pt-2">
@@ -2040,21 +2095,27 @@ export const AdminMarketPricesPage = () => {
       isFeatured,
       isActive,
       displayOrder,
+      landingOrder,
     }: {
       trackedItemId: number;
       isFeatured?: boolean;
       isActive?: boolean;
       displayOrder?: number;
+      landingOrder?: number;
     }) =>
       adminApi.patch(`market-prices/tracked-items/${trackedItemId}`, {
         ...(isFeatured !== undefined ? { isFeatured } : {}),
         ...(isActive !== undefined ? { isActive } : {}),
         ...(displayOrder !== undefined ? { displayOrder } : {}),
+        ...(landingOrder !== undefined ? { landingOrder } : {}),
       }),
     onSuccess: async () => {
       toast.success("وضعیت محصول به‌روزرسانی شد.");
       await queryClient.invalidateQueries({
         queryKey: ["admin", "market-prices", "tracked-items", selectedHubId],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "market-prices", "landing-items"],
       });
     },
   });
@@ -2072,6 +2133,31 @@ export const AdminMarketPricesPage = () => {
     },
     onError: (error) =>
       toast.error(error instanceof Error ? error.message : "ذخیره ترتیب انجام نشد"),
+  });
+
+  const landingItemsQuery = useQuery({
+    queryKey: ["admin", "market-prices", "landing-items"],
+    queryFn: async () => {
+      const response = await adminApi.get<LandingTrackedItem[]>("market-prices/landing-items");
+      return Array.isArray(response.data) ? response.data : [];
+    },
+  });
+  const landingItems = landingItemsQuery.data ?? [];
+
+  const reorderLandingMutation = useMutation({
+    mutationFn: async (orderedIds: number[]) =>
+      adminApi.post("market-prices/landing-items/order", { orderedIds }),
+    onSuccess: async () => {
+      toast.success("ترتیب قیمت صفحه اصلی ذخیره شد.");
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "market-prices", "landing-items"],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "market-prices", "tracked-items", selectedHubId],
+      });
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "ذخیره ترتیب صفحه اصلی انجام نشد"),
   });
 
   const deleteTrackedMutation = useMutation({
@@ -2209,6 +2295,17 @@ export const AdminMarketPricesPage = () => {
     orderedIds.splice(from, 1);
     orderedIds.splice(to, 0, itemId);
     reorderTrackedMutation.mutate(orderedIds);
+  };
+
+  const moveLandingItem = (itemId: number, direction: -1 | 1) => {
+    const index = landingItems.findIndex((item) => item.id === itemId);
+    const neighbor = landingItems[index + direction];
+    if (index < 0 || !neighbor) return;
+
+    const orderedIds = landingItems.map((item) => item.id);
+    orderedIds.splice(index, 1);
+    orderedIds.splice(index + direction, 0, itemId);
+    reorderLandingMutation.mutate(orderedIds);
   };
 
   const normalizedHubSearch = hubSearch.trim();
@@ -2495,6 +2592,69 @@ export const AdminMarketPricesPage = () => {
           />
         }
       />
+
+      <div className="rounded-xl border bg-card p-3 sm:p-4 space-y-3">
+        <div>
+          <h3 className="text-sm font-semibold">ترتیب قیمت در صفحه اصلی</h3>
+        </div>
+        {landingItemsQuery.isLoading ? (
+          <div className="space-y-2">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div key={index} className="h-12 animate-pulse rounded-xl bg-muted/60" />
+            ))}
+          </div>
+        ) : landingItems.length === 0 ? (
+          <div className="rounded-xl border border-dashed px-4 py-8 text-center">
+            <p className="text-sm text-muted-foreground">
+              محصولی برای نمایش در صفحه اصلی انتخاب نشده است.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {landingItems.map((item, index) => (
+              <div
+                key={item.id}
+                className="flex items-center gap-2 rounded-xl border bg-background px-3 py-2"
+              >
+                <span className="w-6 shrink-0 text-center text-xs font-semibold text-muted-foreground">
+                  {(index + 1).toLocaleString("fa-IR")}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{item.commodityName}</p>
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    {item.hubName}
+                    {item.variantName ? ` · ${item.variantName}` : ""}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="outline"
+                    className="size-8"
+                    disabled={index === 0 || reorderLandingMutation.isPending}
+                    aria-label="انتقال به بالا در صفحه اصلی"
+                    onClick={() => moveLandingItem(item.id, -1)}
+                  >
+                    <ChevronUp className="size-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="outline"
+                    className="size-8"
+                    disabled={index === landingItems.length - 1 || reorderLandingMutation.isPending}
+                    aria-label="انتقال به پایین در صفحه اصلی"
+                    onClick={() => moveLandingItem(item.id, 1)}
+                  >
+                    <ChevronDown className="size-4" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
         <div className="space-y-4 xl:sticky xl:top-4 xl:self-start">

@@ -7,7 +7,7 @@ export type LandingMarketPriceApiItem = {
   maxPrice: string | null;
   referencePrice: string | null;
   changePercent?: number | null;
-  isSupplyDemand?: boolean | number | null;
+  isSupplyDemand?: boolean | number | string | null;
 };
 
 export type LandingMarketPricesApiResponse = {
