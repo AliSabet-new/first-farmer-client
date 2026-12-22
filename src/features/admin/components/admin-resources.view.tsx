@@ -1134,6 +1134,7 @@ type HubTrackedItem = {
   latestMaxPrice?: string | null;
   latestReferencePrice?: string | null;
   latestChangePercent?: string | null;
+  latestIsSupplyDemand?: boolean | number | null;
   latestEffectiveDate?: string | null;
 };
 
@@ -1147,6 +1148,7 @@ type PriceHistoryEntry = {
   comparablePrice: string | null;
   changePercent: number | null;
   changeDirection: "up" | "down" | "neutral";
+  isSupplyDemand?: boolean | number | null;
 };
 
 type PriceImportResult = {
@@ -1316,7 +1318,7 @@ const AdminMarketPriceImportDialog = ({
           <DialogTitle>ورود قیمت از اکسل</DialogTitle>
           <DialogDescription>
             هاب را انتخاب کنید، قالب را دانلود کنید و فقط ستون‌های قیمت را برای محصولاتی که می‌خواهید
-            به‌روزرسانی شوند پر کنید. ردیف‌های بدون حداقل و حداکثر قیمت نادیده گرفته می‌شوند.
+            به‌روزرسانی شوند پر کنید. برای عرضه و تقاضا ستون isSupplyDemand را ۱ بگذارید یا در یکی از ستون‌های قیمت بنویسید «عرضه و تقاضا». ردیف‌های بدون حداقل و حداکثر قیمت و بدون عرضه و تقاضا نادیده گرفته می‌شوند.
           </DialogDescription>
         </DialogHeader>
 
@@ -1457,7 +1459,9 @@ const AdminTrackedItemHistory = ({ trackedItemId }: { trackedItemId: number }) =
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <p className="text-sm font-semibold">
-                  {formatAdminToman(entry.comparablePrice ?? entry.referencePrice)}
+                  {entry.isSupplyDemand === true || entry.isSupplyDemand === 1
+                    ? "عرضه و تقاضا"
+                    : formatAdminToman(entry.comparablePrice ?? entry.referencePrice)}
                 </p>
                 {entry.isActive ? (
                   <Badge variant="default" className="text-[9px]">
@@ -1468,9 +1472,11 @@ const AdminTrackedItemHistory = ({ trackedItemId }: { trackedItemId: number }) =
               <p className="mt-0.5 text-[11px] text-muted-foreground">
                 {toPersianDate(entry.effectiveDate)}
               </p>
+              {entry.isSupplyDemand === true || entry.isSupplyDemand === 1 ? null : (
               <p className="text-[11px] text-muted-foreground" dir="ltr">
                 {formatAdminToman(entry.minPrice)} — {formatAdminToman(entry.maxPrice)}
               </p>
+              )}
             </div>
             <div className="shrink-0 text-end">
               {entry.changePercent != null && entry.changeDirection !== "neutral" ? (
@@ -1498,7 +1504,13 @@ const AdminTrackedItemHistory = ({ trackedItemId }: { trackedItemId: number }) =
   );
 };
 
-type GridPriceDraft = { min: string; max: string; reference: string; changePercent: string };
+type GridPriceDraft = {
+  min: string;
+  max: string;
+  reference: string;
+  changePercent: string;
+  supplyDemand: boolean;
+};
 
 type AdminMarketPriceProductCardProps = {
   item: HubTrackedItem;
@@ -1536,6 +1548,8 @@ const AdminMarketPriceProductCard = ({
   isDeleting,
 }: AdminMarketPriceProductCardProps) => {
   const [orderDraft, setOrderDraft] = useState(String(item.displayOrder ?? 0));
+  const latestIsSupplyDemand =
+    item.latestIsSupplyDemand === true || item.latestIsSupplyDemand === 1;
   const latestPrice =
     item.latestReferencePrice ??
     (item.latestMinPrice != null && item.latestMaxPrice != null
@@ -1603,7 +1617,7 @@ const AdminMarketPriceProductCard = ({
               <p className="mt-1.5 text-xs text-muted-foreground">
                 آخرین:{" "}
                 <span className="font-medium text-foreground">
-                  {formatAdminToman(latestPrice)}
+                  {latestIsSupplyDemand ? "عرضه و تقاضا" : formatAdminToman(latestPrice)}
                 </span>
                 <span className="mx-1">·</span>
                 {toPersianDate(item.latestEffectiveDate)}
@@ -1731,6 +1745,26 @@ const AdminMarketPriceProductCard = ({
         <div className="space-y-4 border-t bg-muted/10 px-3 py-4 sm:px-4">
           <div>
             <p className="mb-3 text-xs font-semibold text-muted-foreground">قیمت برای تاریخ انتخاب‌شده</p>
+            <label
+              className="mb-3 flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-medium">عرضه و تقاضا</p>
+                <p className="text-[10px] text-muted-foreground">
+                  به‌جای حداقل، حداکثر و میانگین، فقط «عرضه و تقاضا» نمایش داده می‌شود و درصد تغییر مخفی است.
+                </p>
+              </div>
+              <Switch
+                checked={draft.supplyDemand}
+                onCheckedChange={(next) =>
+                  onDraftChange({
+                    supplyDemand: next,
+                    ...(next ? { changePercent: "" } : {}),
+                  })
+                }
+              />
+            </label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1.5">
                 <Label className="text-xs">حداقل قیمت</Label>
@@ -1740,6 +1774,7 @@ const AdminMarketPriceProductCard = ({
                   dir="ltr"
                   inputMode="decimal"
                   placeholder="۰"
+                  disabled={draft.supplyDemand}
                 />
               </div>
               <div className="space-y-1.5">
@@ -1750,6 +1785,7 @@ const AdminMarketPriceProductCard = ({
                   dir="ltr"
                   inputMode="decimal"
                   placeholder="۰"
+                  disabled={draft.supplyDemand}
                 />
               </div>
               <div className="space-y-1.5">
@@ -1760,6 +1796,7 @@ const AdminMarketPriceProductCard = ({
                   dir="ltr"
                   inputMode="decimal"
                   placeholder="—"
+                  disabled={draft.supplyDemand}
                 />
               </div>
               <div className="space-y-1.5">
@@ -1770,6 +1807,7 @@ const AdminMarketPriceProductCard = ({
                   dir="ltr"
                   inputMode="decimal"
                   placeholder="مثلاً ۵ یا ۳-"
+                  disabled={draft.supplyDemand}
                 />
               </div>
             </div>
@@ -2053,6 +2091,24 @@ export const AdminMarketPricesPage = () => {
         .map((item) => {
           const draft = gridDrafts[item.id];
           if (!draft) return null;
+          if (draft.supplyDemand) {
+            return {
+              item,
+              body: {
+                hubId: item.hubId,
+                commodityId: item.commodityId,
+                variantId: item.variantId ?? null,
+                minPrice: 0,
+                maxPrice: 0,
+                referencePrice: null,
+                changePercent: null,
+                isSupplyDemand: true,
+                effectiveDate: gridDate,
+                source: "MANUAL" as const,
+              },
+            };
+          }
+
           const minRaw = draft.min.trim();
           const maxRaw = draft.max.trim();
           if (!minRaw && !maxRaw) return null;
@@ -2086,6 +2142,7 @@ export const AdminMarketPricesPage = () => {
               maxPrice: max,
               referencePrice: draft.reference.trim() ? Number(draft.reference) : null,
               changePercent,
+              isSupplyDemand: false,
               effectiveDate: gridDate,
               source: "MANUAL" as const,
             },
@@ -2192,13 +2249,19 @@ export const AdminMarketPricesPage = () => {
           continue;
         }
         changed = true;
+        const supplyDemand = item.latestIsSupplyDemand === true || item.latestIsSupplyDemand === 1;
         next[item.id] = {
-          min: item.latestMinPrice != null ? String(Number(item.latestMinPrice)) : "",
-          max: item.latestMaxPrice != null ? String(Number(item.latestMaxPrice)) : "",
+          min: !supplyDemand && item.latestMinPrice != null ? String(Number(item.latestMinPrice)) : "",
+          max: !supplyDemand && item.latestMaxPrice != null ? String(Number(item.latestMaxPrice)) : "",
           reference:
-            item.latestReferencePrice != null ? String(Number(item.latestReferencePrice)) : "",
+            !supplyDemand && item.latestReferencePrice != null
+              ? String(Number(item.latestReferencePrice))
+              : "",
           changePercent:
-            item.latestChangePercent != null ? String(Number(item.latestChangePercent)) : "",
+            !supplyDemand && item.latestChangePercent != null
+              ? String(Number(item.latestChangePercent))
+              : "",
+          supplyDemand,
         };
       }
 
@@ -2223,6 +2286,7 @@ export const AdminMarketPricesPage = () => {
         max: prev[itemId]?.max ?? "",
         reference: prev[itemId]?.reference ?? "",
         changePercent: prev[itemId]?.changePercent ?? "",
+        supplyDemand: prev[itemId]?.supplyDemand ?? false,
         ...patch,
       },
     }));
@@ -2757,6 +2821,7 @@ export const AdminMarketPricesPage = () => {
                         max: "",
                         reference: "",
                         changePercent: "",
+                        supplyDemand: false,
                       };
                       return (
                         <AdminMarketPriceProductCard

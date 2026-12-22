@@ -43,7 +43,8 @@ export const PriceCard = ({ item, isExpired = false }: PriceCardProps) => {
   const tooltipRef = useRef<HTMLDivElement>(null);
   const infoRef = useRef<HTMLButtonElement>(null);
 
-  const changePercent = item.changePercent;
+  const isSupplyDemand = item.isSupplyDemand;
+  const changePercent = isSupplyDemand ? null : item.changePercent;
   const hasChangeRate = changePercent != null;
   const tone = changeTone(changePercent ?? 0);
   const changeLabel = hasChangeRate ? `${Math.abs(changePercent).toFixed(2)}%` : null;
@@ -97,18 +98,19 @@ export const PriceCard = ({ item, isExpired = false }: PriceCardProps) => {
         </div>
       </div>
 
+      {isSupplyDemand ? null : (
       <div className="mt-2 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => setExpanded((prev) => !prev)}
-          className="flex items-center gap-2 rounded-full border px-4 py-2 text-xs"
-        >
-          <span>قیمت رسمی میدان</span>
-          <ChevronDown
-            size={14}
-            className={cn("transition-transform duration-300", expanded && "rotate-180")}
-          />
-        </button>
+          <button
+            type="button"
+            onClick={() => setExpanded((prev) => !prev)}
+            className="flex items-center gap-2 rounded-full border px-4 py-2 text-xs"
+          >
+            <span>قیمت رسمی میدان</span>
+            <ChevronDown
+              size={14}
+              className={cn("transition-transform duration-300", expanded && "rotate-180")}
+            />
+          </button>
 
         {hasChangeRate && changeLabel ? (
           <div
@@ -131,60 +133,69 @@ export const PriceCard = ({ item, isExpired = false }: PriceCardProps) => {
           </div>
         ) : null}
       </div>
+      )}
 
-      <div
-        className={cn(
-          "overflow-hidden transition-all duration-300",
-          expanded ? "mt-2 max-h-40" : "max-h-0",
-        )}
-      >
-        <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs">
-          <div className="mb-2 flex items-center justify-between font-semibold">
-            <span>حداقل قیمت میدان:</span>
-            <span className="font-bold text-black">{formatPriceAmount(item.minPrice)}</span>
-          </div>
-          <div className="flex items-center justify-between font-semibold">
-            <span>حداکثر قیمت میدان:</span>
-            <span className="font-bold text-black">{formatPriceAmount(item.maxPrice)}</span>
-          </div>
+      {isSupplyDemand ? (
+        <div className="mt-2 rounded-xl border border-gray-200 bg-gray-50 p-3 text-center text-sm font-bold text-newreezGreen">
+          عرضه و تقاضا
         </div>
-      </div>
-
-      <div className="relative flex w-full items-center justify-between p-3">
-        <div className="flex items-center gap-1">
-          <span className="text-[11px] font-semibold text-gray-500">تخمین میانگین قیمت میدان</span>
-          <button
-            ref={infoRef}
-            type="button"
-            onClick={() => setShowTooltip((prev) => !prev)}
-            onMouseEnter={() => setShowTooltip(true)}
-            onMouseLeave={() => setShowTooltip(false)}
-            className="relative"
-            aria-label="توضیح میانگین قیمت"
+      ) : (
+        <>
+          <div
+            className={cn(
+              "overflow-hidden transition-all duration-300",
+              expanded ? "mt-2 max-h-40" : "max-h-0",
+            )}
           >
-            <Info size={12} className="cursor-help text-blue-500 hover:text-blue-600" />
-            {showTooltip ? (
-              <div
-                ref={tooltipRef}
-                className="absolute -right-5 bottom-full z-50 mb-2 w-64 rounded-lg border border-gray-200 bg-white p-3 text-right shadow-lg"
-                dir="rtl"
-              >
-                <p className="text-xs leading-relaxed text-gray-700">
-                  <span className="mb-1 block font-semibold text-blue-600">
-                    میانگین قیمت میدان (هوشمند)
-                  </span>
-                  این قیمت با استفاده از قیمت‌های ثبت‌شده در میدان تره‌بار و تحلیل الگوریتمی
-                  به‌عنوان قیمت مرجع پیشنهادی محاسبه شده است.
-                </p>
+            <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs">
+              <div className="mb-2 flex items-center justify-between font-semibold">
+                <span>حداقل قیمت میدان:</span>
+                <span className="font-bold text-black">{formatPriceAmount(item.minPrice)}</span>
               </div>
-            ) : null}
-          </button>
-        </div>
+              <div className="flex items-center justify-between font-semibold">
+                <span>حداکثر قیمت میدان:</span>
+                <span className="font-bold text-black">{formatPriceAmount(item.maxPrice)}</span>
+              </div>
+            </div>
+          </div>
 
-        <span className="text-sm font-bold text-newreezGreen">
-          {formatPriceAmount(item.referencePrice)}
-        </span>
-      </div>
+          <div className="relative flex w-full items-center justify-between p-3">
+            <div className="flex items-center gap-1">
+              <span className="text-[11px] font-semibold text-gray-500">تخمین میانگین قیمت میدان</span>
+              <button
+                ref={infoRef}
+                type="button"
+                onClick={() => setShowTooltip((prev) => !prev)}
+                onMouseEnter={() => setShowTooltip(true)}
+                onMouseLeave={() => setShowTooltip(false)}
+                className="relative"
+                aria-label="توضیح میانگین قیمت"
+              >
+                <Info size={12} className="cursor-help text-blue-500 hover:text-blue-600" />
+                {showTooltip ? (
+                  <div
+                    ref={tooltipRef}
+                    className="absolute -right-5 bottom-full z-50 mb-2 w-64 rounded-lg border border-gray-200 bg-white p-3 text-right shadow-lg"
+                    dir="rtl"
+                  >
+                    <p className="text-xs leading-relaxed text-gray-700">
+                      <span className="mb-1 block font-semibold text-blue-600">
+                        میانگین قیمت میدان (هوشمند)
+                      </span>
+                      این قیمت با استفاده از قیمت‌های ثبت‌شده در میدان تره‌بار و تحلیل الگوریتمی
+                      به‌عنوان قیمت مرجع پیشنهادی محاسبه شده است.
+                    </p>
+                  </div>
+                ) : null}
+              </button>
+            </div>
+
+            <span className="text-sm font-bold text-newreezGreen">
+              {formatPriceAmount(item.referencePrice)}
+            </span>
+          </div>
+        </>
+      )}
     </article>
   );
 };

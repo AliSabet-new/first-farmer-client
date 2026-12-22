@@ -19,14 +19,15 @@ export const MarketPriceCard = ({
   const [rotateIndex, setRotateIndex] = useState(0);
   const [isFading, setIsFading] = useState(false);
 
-  const changePercent = item.changePercent;
+  const isSupplyDemand = item.isSupplyDemand;
+  const changePercent = isSupplyDemand ? null : item.changePercent;
   const hasChangeRate = changePercent != null;
   const isPositive = (changePercent ?? 0) >= 0;
   const changePercentText = hasChangeRate ? `${Math.abs(changePercent).toFixed(2)}%` : "";
 
   // Only tick while active — inactive cards always show the first label (derived, no reset effect).
   useEffect(() => {
-    if (!isActive) return;
+    if (!isActive || isSupplyDemand) return;
 
     let fadeTimeout: ReturnType<typeof setTimeout> | undefined;
 
@@ -42,15 +43,15 @@ export const MarketPriceCard = ({
       clearInterval(interval);
       if (fadeTimeout) clearTimeout(fadeTimeout);
     };
-  }, [isActive]);
+  }, [isActive, isSupplyDemand]);
 
   const displayIndex = isActive ? rotateIndex : 0;
   const displayFading = isActive ? isFading : false;
 
   const rotateLabel =
-    ROTATE_LABELS[displayIndex] === "max"
+    ROTATE_LABELS[displayIndex] === "max" && !isSupplyDemand
       ? `حداکثر: ${formatCurrency(item.maxPrice)} ت`
-      : ROTATE_LABELS[displayIndex] === "min"
+      : ROTATE_LABELS[displayIndex] === "min" && !isSupplyDemand
         ? `حداقل: ${formatCurrency(item.minPrice)} ت`
         : item.hubName === "صادراتی"
           ? "ممتاز · صادراتی"
@@ -116,11 +117,19 @@ export const MarketPriceCard = ({
       </div>
 
       <div className="mt-3 flex items-end justify-between gap-2 border-t border-border/60 pt-2.5">
-        <span className="text-[11px] text-muted-foreground">تخمین میانگین قیمت میدان</span>
-        <span className="text-[15px] font-bold tracking-tight text-primary">
-          {formatCurrency(item.referencePrice)}
-          <span className="ms-1 text-[10px] font-medium text-muted-foreground">تومان</span>
-        </span>
+        {isSupplyDemand ? (
+          <span className="w-full text-center text-[15px] font-bold tracking-tight text-primary">
+            عرضه و تقاضا
+          </span>
+        ) : (
+          <>
+            <span className="text-[11px] text-muted-foreground">تخمین میانگین قیمت میدان</span>
+            <span className="text-[15px] font-bold tracking-tight text-primary">
+              {formatCurrency(item.referencePrice)}
+              <span className="ms-1 text-[10px] font-medium text-muted-foreground">تومان</span>
+            </span>
+          </>
+        )}
       </div>
     </Link>
   );
