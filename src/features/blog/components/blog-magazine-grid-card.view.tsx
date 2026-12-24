@@ -23,7 +23,7 @@ export const BlogMagazineGridCard = ({
   const href = blogMagazinePostClickPath(post, tag);
 
   return (
-    <article className="group relative h-[180px] overflow-hidden rounded-xl shadow-sm">
+    <article className="group relative h-[208px] overflow-hidden rounded-[22px] shadow-[0_12px_28px_rgba(18,36,24,0.12)]">
       <Link
         href={href}
         className="absolute inset-0 z-0 block"
@@ -39,13 +39,24 @@ export const BlogMagazineGridCard = ({
             className="object-cover transition-transform duration-700 group-hover:scale-105"
           />
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-stone-500 to-stone-900" />
+          <div className="absolute inset-0 bg-linear-to-br from-stone-500 to-stone-900" />
         )}
-      </Link>
 
-      <span className="pointer-events-none absolute right-3 top-3 z-10 rounded-full border border-gray-900/30 bg-white px-3 py-1 text-[11px] font-medium text-gray-900 shadow-sm backdrop-blur-sm">
-        {tag.name}
-      </span>
+        <div
+          aria-hidden
+          className="absolute inset-0 bg-linear-to-t from-[#07140d]/90 via-[#07140d]/20 to-transparent"
+        />
+
+        <span className="absolute right-2.5 top-2.5 z-10 rounded-full bg-white/92 px-2.5 py-1 text-[10px] font-semibold text-[#123d28] shadow-sm backdrop-blur-sm">
+          {tag.name}
+        </span>
+
+        <div className="absolute inset-x-2.5 bottom-2.5 z-10">
+          <h3 className="line-clamp-2 text-[12px] font-bold leading-5 text-white">
+            {post.title}
+          </h3>
+        </div>
+      </Link>
     </article>
   );
 };

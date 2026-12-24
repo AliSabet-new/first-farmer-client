@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Search, X } from "lucide-react";
 
 type BlogSearchHeaderProps = {
@@ -7,8 +8,8 @@ type BlogSearchHeaderProps = {
   onChange: (value: string) => void;
   onSubmit: () => void;
   onClear: () => void;
-  onFocus?: () => void;
-  onBlur?: () => void;
+  autoFocus?: boolean;
+  placeholder?: string;
 };
 
 export const BlogSearchHeader = ({
@@ -16,49 +17,51 @@ export const BlogSearchHeader = ({
   onChange,
   onSubmit,
   onClear,
-  onFocus,
-  onBlur,
+  autoFocus = false,
+  placeholder = "جستجوی خبر یا پادکست",
 }: BlogSearchHeaderProps) => {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!autoFocus) return;
+    inputRef.current?.focus();
+  }, [autoFocus]);
+
   return (
     <form
-      className="px-3 py-1.5"
+      className="px-4 pb-3 pt-1"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
       }}
     >
-      <div className="relative flex w-full items-center rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow focus-within:border-emerald-300 focus-within:shadow-md focus-within:ring-2 focus-within:ring-emerald-500/10">
+      <div className="relative flex h-10 items-center rounded-full border border-primary bg-muted">
+        <Search
+          size={16}
+          className="pointer-events-none absolute inset-s-3.5 text-primary"
+          aria-hidden
+        />
         <input
+          ref={inputRef}
           dir="rtl"
-          type="text"
+          type="search"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          onFocus={onFocus}
-          onBlur={onBlur}
-          placeholder="جستجوی عنوان مقاله"
+          placeholder={placeholder}
           aria-label="جستجوی مجله"
-          className="w-full rounded-xl bg-transparent py-2 pe-3 ps-16 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none"
+          className="h-full w-full rounded-full bg-transparent pe-10 ps-10 text-[14px] text-foreground placeholder:text-muted-foreground focus:outline-none"
         />
 
-        <div className="absolute inset-s-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
-          {value ? (
-            <button
-              type="button"
-              onClick={onClear}
-              className="rounded-full p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
-              aria-label="پاک کردن جستجو"
-            >
-              <X size={14} />
-            </button>
-          ) : null}
+        {value ? (
           <button
-            type="submit"
-            className="rounded-full p-1.5 text-gray-600 transition-colors hover:bg-emerald-50 hover:text-emerald-700"
-            aria-label="جستجو"
+            type="button"
+            onClick={onClear}
+            className="absolute inset-e-2.5 flex size-6 items-center justify-center rounded-full bg-border text-muted-foreground"
+            aria-label="پاک کردن جستجو"
           >
-            <Search size={16} />
+            <X size={13} />
           </button>
-        </div>
+        ) : null}
       </div>
     </form>
   );

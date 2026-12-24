@@ -39,6 +39,29 @@ export const formatBlogDate = (value: string | null | undefined) => {
   }).format(date);
 };
 
+export const formatBlogClock = (seconds: number | null | undefined) => {
+  if (!seconds || seconds <= 0) return "";
+  const total = Math.floor(seconds);
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  return `${minutes.toLocaleString("fa-IR")}:${rest.toLocaleString("fa-IR", {
+    minimumIntegerDigits: 2,
+  })}`;
+};
+
+export const formatBlogDurationMinutes = (
+  seconds: number | null | undefined,
+  fallbackMinutes?: number | null,
+) => {
+  if (seconds && seconds > 0) {
+    return `${Math.max(1, Math.round(seconds / 60)).toLocaleString("fa-IR")} دقیقه`;
+  }
+  if (fallbackMinutes && fallbackMinutes > 0) {
+    return `${Math.max(1, Math.round(fallbackMinutes)).toLocaleString("fa-IR")} دقیقه`;
+  }
+  return "";
+};
+
 export const formatBlogDateNumeric = (value: string | null | undefined) => {
   if (!value) return "";
   const date = new Date(value);
@@ -78,6 +101,7 @@ export const normalizeBlogPostItem = (item: BlogPostApiItem): BlogPostItem => {
     videoPublicId: item.videoPublicId?.trim() || null,
     durationSeconds: toPositiveIntOrNull(item.durationSeconds),
     episodeNumber: toPositiveIntOrNull(item.episodeNumber),
+    podcastGroupId: toPositiveIntOrNull(item.podcastGroupId),
     hostName: item.hostName?.trim() || null,
     guestName: item.guestName?.trim() || null,
     guestTitle: item.guestTitle?.trim() || null,
@@ -181,6 +205,7 @@ export const normalizeBlogTagItem = (item: BlogTagApiItem): BlogTagApiItem => ({
   name: item.name,
   slug: item.slug,
   postCount: item.postCount ?? 0,
+  todayCount: item.todayCount ?? 0,
   coverImagePath: item.coverImagePath ?? null,
   coverImageUrl: resolveBlogMediaUrl(item.coverImagePath ?? item.coverImageUrl),
   icon: item.icon ?? null,

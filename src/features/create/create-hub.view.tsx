@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Plus } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { ShortcutIcon } from "@/features/home/components/landing-shortcut/utils/shortcut-icons";
@@ -73,6 +74,7 @@ const ActionRow = ({
   iconKey,
   surface,
   tone,
+  showPlusBadge = false,
 }: {
   href: string;
   title: string;
@@ -80,6 +82,7 @@ const ActionRow = ({
   iconKey: LandingShortcutIconKey;
   surface: string;
   tone: "emerald" | "sky";
+  showPlusBadge?: boolean;
 }) => (
   <a
     href={href}
@@ -89,7 +92,14 @@ const ActionRow = ({
     )}
   >
     <span className="flex min-w-0 items-center gap-3">
-      <HubIcon iconKey={iconKey} alt="" className="size-10" />
+      <span className="relative shrink-0">
+        <HubIcon iconKey={iconKey} alt="" className="size-10" />
+        {showPlusBadge ? (
+          <span className="absolute -bottom-0.5 -start-0.5 flex size-[18px] items-center justify-center rounded-full bg-primary text-white shadow-sm ring-2 ring-white">
+            <Plus className="size-3" strokeWidth={3} />
+          </span>
+        ) : null}
+      </span>
       <span className="min-w-0">
         <span
           className={cn(
@@ -200,19 +210,21 @@ export const CreateHubPage = () => {
               <div className="pointer-events-none absolute -top-12 -left-12 size-28 rounded-full bg-emerald-100 opacity-60 blur-2xl" />
               <ActionRow
                 href="/products/new"
-                title="درخواست ثبت محصول  "
+                title="ثبت محصول"
                 description="معرفی و فروش بار و دسترنج باغی/زراعی در بازار سراسری"
                 iconKey="product"
                 surface="border-emerald-100/80 bg-[#fbfdfc] hover:border-emerald-500 hover:bg-emerald-50/50"
                 tone="emerald"
+                showPlusBadge
               />
               <ActionRow
                 href="/ads/new"
-                title=" درخواست ثبت آگهی "
+                title="ثبت آگهی"
                 description="درج آگهی فروش ادوات، زمین، اجاره ماشین‌آلات بدون کارمزد"
                 iconKey="ads"
                 surface="border-emerald-100/80 bg-[#fbfdfc] hover:border-emerald-500 hover:bg-emerald-50/50"
                 tone="emerald"
+                showPlusBadge
               />
             </div>
           </section>

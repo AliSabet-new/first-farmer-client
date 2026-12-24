@@ -1,23 +1,27 @@
 import type { BlogPostItem, BlogTagApiItem } from "@/features/blog/api/blog.types";
 import { blogPostDetailPath, blogTagPath } from "@/features/blog/api/blog.utils";
 
-const slugOf = (tag: BlogTagApiItem) => tag.slug?.toLowerCase() ?? "";
 const nameOf = (tag: BlogTagApiItem) => tag.name?.toLowerCase() ?? "";
 
-export const isNewsTag = (tag: BlogTagApiItem) => {
-  const slug = slugOf(tag);
-  const name = nameOf(tag);
+export const isNewsTag = (tag: Pick<BlogTagApiItem, "slug" | "name">) => {
+  const slug = tag.slug?.toLowerCase() ?? "";
+  const name = tag.name?.toLowerCase() ?? "";
   return slug.includes("khabar") || slug.includes("news") || name.includes("خبر");
 };
 
-export const isPodcastTag = (tag: BlogTagApiItem) => {
-  const slug = slugOf(tag);
-  const name = nameOf(tag);
+export const isPodcastTag = (tag: Pick<BlogTagApiItem, "slug" | "name">) => {
+  const slug = tag.slug?.toLowerCase() ?? "";
+  const name = tag.name?.toLowerCase() ?? "";
   return slug.includes("podcast") || name.includes("پادکست");
 };
 
+export const isPodcastPost = (post: BlogPostItem) =>
+  Boolean(post.audioUrl) ||
+  Boolean(post.podcastGroupId) ||
+  post.tags.some((tag) => isPodcastTag(tag));
+
 export const isExperienceTag = (tag: BlogTagApiItem) => {
-  const slug = slugOf(tag);
+  const slug = tag.slug?.toLowerCase() ?? "";
   const name = nameOf(tag);
   return slug.includes("experience") || slug.includes("tajrobe") || name.includes("تجربه");
 };
@@ -28,6 +32,13 @@ export const sortMagazineTags = (tags: BlogTagApiItem[]) =>
     if (sortDiff !== 0) return sortDiff;
     const boldDiff = Number(Boolean(b.isBold)) - Number(Boolean(a.isBold));
     if (boldDiff !== 0) return boldDiff;
+    return (b.postCount ?? 0) - (a.postCount ?? 0);
+  });
+
+export const sortStoryTags = (tags: BlogTagApiItem[]) =>
+  [...tags].sort((a, b) => {
+    const todayDiff = (b.todayCount ?? 0) - (a.todayCount ?? 0);
+    if (todayDiff !== 0) return todayDiff;
     return (b.postCount ?? 0) - (a.postCount ?? 0);
   });
 

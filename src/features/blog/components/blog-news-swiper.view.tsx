@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
-import { Autoplay, Pagination } from "swiper/modules";
+import { useMemo, useState } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
+import type { Swiper as SwiperInstance } from "swiper";
 
 import { Shimmer } from "@/components/ui/shimmer";
 import { cn } from "@/lib/utils";
@@ -11,24 +11,21 @@ import type { BlogPostItem } from "@/features/blog/api/blog.types";
 import { BlogMagazineHero } from "@/features/blog/components/blog-magazine-hero.view";
 
 import "swiper/css";
-import "swiper/css/pagination";
 
 type BlogNewsSwiperProps = {
   posts: BlogPostItem[];
-  spotlightPostId?: number | null;
   isLoading?: boolean;
 };
 
 export const BlogNewsSwiper = ({
   posts,
-  spotlightPostId = null,
   isLoading = false,
 }: BlogNewsSwiperProps) => {
   const slides = useMemo(() => posts.slice(0, 6), [posts]);
-  const enableLoop = slides.length > 1;
+  const [activeIndex, setActiveIndex] = useState(0);
 
   if (isLoading && slides.length === 0) {
-    return <Shimmer className="h-[240px] w-full rounded-xl" />;
+    return <Shimmer className="mx-4 h-[292px] rounded-[20px]" />;
   }
 
   if (slides.length === 0) return null;
@@ -36,51 +33,41 @@ export const BlogNewsSwiper = ({
   if (slides.length === 1) {
     const post = slides[0]!;
     return (
-      <BlogMagazineHero
-        post={post}
-        aboveFold
-        featured={spotlightPostId === post.id}
-      />
+      <div className="px-4">
+        <BlogMagazineHero post={post} aboveFold />
+      </div>
     );
   }
 
   return (
-    <div className="blog-news-swiper relative overflow-hidden rounded-xl">
+    <div className="flex flex-col gap-3">
       <Swiper
-        modules={[Pagination, Autoplay]}
-        slidesPerView={1}
-        spaceBetween={0}
-        loop={enableLoop}
+        slidesPerView={1.16}
+        spaceBetween={12}
+        slidesOffsetBefore={16}
+        slidesOffsetAfter={16}
         grabCursor
-        autoplay={{
-          delay: 5000,
-          disableOnInteraction: false,
-          pauseOnMouseEnter: true,
-        }}
-        pagination={{
-          clickable: true,
-          dynamicBullets: slides.length > 4,
-        }}
-        className={cn(
-          "h-[240px]! w-full!",
-          "[&_.swiper-pagination]:bottom-3!",
-          "[&_.swiper-pagination-bullet]:bg-white/45!",
-          "[&_.swiper-pagination-bullet]:opacity-100!",
-          "[&_.swiper-pagination-bullet-active]:bg-white!",
-          "[&_.swiper-pagination-bullet-active]:w-3.5!",
-          "[&_.swiper-pagination-bullet-active]:rounded-full!",
-        )}
+        onSlideChange={(swiper: SwiperInstance) => setActiveIndex(swiper.activeIndex)}
+        className="w-full!"
       >
         {slides.map((post, index) => (
           <SwiperSlide key={post.id} className="h-auto!">
-            <BlogMagazineHero
-              post={post}
-              aboveFold={index === 0}
-              featured={spotlightPostId === post.id}
-            />
+            <BlogMagazineHero post={post} aboveFold={index === 0} />
           </SwiperSlide>
         ))}
       </Swiper>
+
+      <div className="flex items-center justify-center gap-1.5" aria-hidden>
+        {slides.map((post, index) => (
+          <span
+            key={post.id}
+            className={cn(
+              "h-1.5 rounded-full transition-all",
+              index === activeIndex ? "w-6 bg-foreground" : "w-1.5 bg-border",
+            )}
+          />
+        ))}
+      </div>
     </div>
   );
 };

@@ -3,7 +3,7 @@
 import { Image } from "@/components/app-image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarClock, Clock, Copy, Share2, X } from "lucide-react";
+import { Copy, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
@@ -179,15 +179,8 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
           <h2 className="mb-4 text-lg font-bold leading-8 text-gray-900">{post.title}</h2>
 
           <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-100 pb-4 text-xs text-gray-500">
-            <span className="inline-flex items-center gap-1.5">
-              <Clock size={14} />
-              {post.dateLabel}
-            </span>
-
-            <span className="inline-flex items-center gap-1">
-              <CalendarClock size={12} />
-              {post.readingTimeMinutes.toLocaleString("fa-IR")} دقیقه مطالعه
-            </span>
+            <span>{post.dateLabel}</span>
+            <span>{post.readingTimeMinutes.toLocaleString("fa-IR")} دقیقه مطالعه</span>
           </div>
 
           {post.excerpt && post.excerpt !== post.body ? (
@@ -208,10 +201,7 @@ export const BlogDetailView = ({ postId }: BlogDetailViewProps) => {
           />
           <div className="relative z-10 w-full max-w-md rounded-2xl bg-white p-4 shadow-xl">
             <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Share2 size={16} className="text-newreezGreen" />
-                <p className="text-sm font-semibold text-gray-900">اشتراک‌گذاری مقاله</p>
-              </div>
+              <p className="text-sm font-semibold text-gray-900">اشتراک‌گذاری مقاله</p>
               <button
                 type="button"
                 onClick={() => setShareOpen(false)}
