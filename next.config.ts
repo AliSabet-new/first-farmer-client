@@ -197,6 +197,37 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/mobile",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value:
+              "geolocation=(self), clipboard-read=(self), clipboard-write=(self), otp-credentials=(self)",
+          },
+        ],
+      },
+      {
+        source: "/mobile/:path*",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value:
+              "geolocation=(self), clipboard-read=(self), clipboard-write=(self), otp-credentials=(self)",
+          },
+        ],
+      },
+      {
+        source: "/:path*",
+        has: [{ type: "cookie", key: "ff_entry_channel", value: "app" }],
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value:
+              "geolocation=(self), clipboard-read=(self), clipboard-write=(self), otp-credentials=(self)",
+          },
+        ],
+      },
     ];
   },
 };
