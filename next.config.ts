@@ -80,6 +80,10 @@ const storageRemotePatterns = (() => {
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.1.108"],
   serverExternalPackages: ["tailwindcss", "@tailwindcss/node", "lightningcss"],
+  experimental: {
+    // Video init waits on Arvan and can exceed the default 30s rewrite proxy.
+    proxyTimeout: 120_000,
+  },
 
   async rewrites() {
     return [

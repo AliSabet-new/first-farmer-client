@@ -3,8 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as tus from "tus-js-client";
 
-import { api } from "@/lib/api-client";
 import { useSocketContext } from "@/providers/socket-provider";
+import {
+  videoUploadDelete,
+  videoUploadGet,
+  videoUploadPost,
+} from "@/features/video/api/video-upload-request";
 
 import {
   VIDEO_WS_EVENTS,
@@ -64,7 +68,10 @@ export const useVideoUpload = (
   const pollStatus = useCallback(
     async (publicId: string) => {
       try {
-        const res = await api.get<VideoStatusResponse>(`${basePath}/${publicId}/status`);
+        const res = await videoUploadGet<VideoStatusResponse>(
+          basePath,
+          `/${publicId}/status`,
+        );
         if (res.status === "success" && res.data) {
           applyVideo(res.data);
           return res.data.status;
@@ -155,15 +162,17 @@ export const useVideoUpload = (
       if (isCancelled()) return;
 
       try {
-        const init = await api.post<InitVideoUploadResponse>(`${basePath}/init`, {
-          body: {
+        const init = await videoUploadPost<InitVideoUploadResponse>(
+          basePath,
+          "/init",
+          {
             filename: file.name,
             filetype: file.type,
             size: file.size,
             title: options?.title?.trim() || file.name.replace(/\.[^.]+$/, ""),
             channel,
           },
-        });
+        );
 
         if (isCancelled()) return;
 
@@ -207,9 +216,11 @@ export const useVideoUpload = (
 
         uploadRef.current = null;
 
-        const finalize = await api.post<VideoStatusResponse>(`${basePath}/finalize/${publicId}`, {
-          body: dimensions ?? undefined,
-        });
+        const finalize = await videoUploadPost<VideoStatusResponse>(
+          basePath,
+          `/finalize/${publicId}`,
+          dimensions ?? undefined,
+        );
 
         if (isCancelled()) return;
 
@@ -248,7 +259,7 @@ export const useVideoUpload = (
         prev.publicId &&
         (prev.status === "converting" || prev.status === "ready" || prev.status === "failed" || prev.status === "uploading")
       ) {
-        void api.delete(`${basePath}/${prev.publicId}`).catch(() => {});
+        void videoUploadDelete(basePath, `/${prev.publicId}`).catch(() => {});
       }
       return initialState;
     });

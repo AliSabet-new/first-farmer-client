@@ -24,12 +24,17 @@ type ListingVideoUploaderProps = {
   /** Upload API prefix. Admin stories use `/admin/videos`. */
   basePath?: string;
   title?: string;
+  /** Override the listing-form heading. */
+  heading?: string;
+  hint?: string;
   size?: "default" | "compact";
   initialVideo?: ListingVideo | null;
   onPublicIdChange?: (publicId: string | null) => void;
   onBusyChange?: (busy: boolean) => void;
   onReady?: () => void;
   onClearAttached?: () => void;
+  /** Return false to cancel opening the file picker. */
+  onBeforePick?: () => boolean;
 };
 
 export const ListingVideoUploader = ({
@@ -37,12 +42,15 @@ export const ListingVideoUploader = ({
   channel = "general",
   basePath,
   title,
+  heading = "ویدیو (اختیاری)",
+  hint = "یک ویدیو اضافه کنید — پس از ثبت، روی سرور ابری فشرده و آماده پخش می‌شود",
   size = "default",
   initialVideo = null,
   onPublicIdChange,
   onBusyChange,
   onReady,
   onClearAttached,
+  onBeforePick,
 }: ListingVideoUploaderProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const lastEmittedPublicIdRef = useRef<string | null | undefined>(undefined);
@@ -93,14 +101,22 @@ export const ListingVideoUploader = ({
     if (isReady) onReady?.();
   }, [isReady, onReady]);
 
+  const openPicker = () => {
+    if (disabled || isBusy) return;
+    if (onBeforePick && !onBeforePick()) return;
+    inputRef.current?.click();
+  };
+
   const handlePick = async (picked: FileList | null) => {
     if (!picked?.length || disabled || isBusy) return;
+    if (onBeforePick && !onBeforePick()) return;
     await startUpload(picked[0], { title: title?.trim() || undefined });
     if (inputRef.current) inputRef.current.value = "";
   };
 
   const handleRetryPick = () => {
     if (disabled || isBusy) return;
+    if (onBeforePick && !onBeforePick()) return;
     clear();
     // Open file picker on next tick after state clears.
     requestAnimationFrame(() => inputRef.current?.click());
@@ -125,6 +141,7 @@ export const ListingVideoUploader = ({
     event.preventDefault();
     setDragging(false);
     if (disabled || isBusy) return;
+    if (onBeforePick && !onBeforePick()) return;
     void handlePick(event.dataTransfer.files);
   };
 
@@ -156,10 +173,12 @@ export const ListingVideoUploader = ({
     <div className={cn("space-y-3", isCompact && "space-y-2")}>
       <div className="flex items-center justify-between gap-2">
         <div>
-          <p className="text-sm font-bold text-foreground">ویدیو (اختیاری)</p>
-          <p className={cn("mt-0.5 text-xs text-muted-foreground", isCompact && "text-[11px]")}>
-            یک ویدیو اضافه کنید — پس از ثبت، روی سرور ابری فشرده و آماده پخش می‌شود
-          </p>
+          <p className="text-sm font-bold text-foreground">{heading}</p>
+          {hint ? (
+            <p className={cn("mt-0.5 text-xs text-muted-foreground", isCompact && "text-[11px]")}>
+              {hint}
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -219,7 +238,7 @@ export const ListingVideoUploader = ({
         <button
           type="button"
           disabled={disabled}
-          onClick={() => inputRef.current?.click()}
+          onClick={openPicker}
           onDragOver={(event) => {
             event.preventDefault();
             setDragging(true);
@@ -362,7 +381,7 @@ export const ListingVideoUploader = ({
       {showingAttached && !disabled ? (
         <button
           type="button"
-          onClick={() => inputRef.current?.click()}
+          onClick={openPicker}
           className="w-full rounded-xl border border-dashed border-primary/30 bg-primary/5 py-2.5 text-xs font-semibold text-primary transition hover:bg-primary/10"
         >
           جایگزینی با ویدیوی جدید

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Plus } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
@@ -84,7 +85,7 @@ const ActionRow = ({
   tone: "emerald" | "sky";
   showPlusBadge?: boolean;
 }) => (
-  <a
+  <Link
     href={href}
     className={cn(
       "group flex items-center justify-between rounded-xl border p-3 transition active:scale-[0.985]",
@@ -116,7 +117,7 @@ const ActionRow = ({
       </span>
     </span>
     <ForwardMark tone={tone} />
-  </a>
+  </Link>
 );
 
 const SectionHeading = ({
@@ -312,10 +313,11 @@ export const CreateHubPage = () => {
               <ActionRow
                 href="/videos/new"
                 title="ارسال ویدئو"
-                description="اشتراک ویدیوهای تجربه کاشت، برداشت و عملکرد تجهیزات در اول‌کشاورز"
+                description="کاشت، برداشت و عملکرد تجهیزات"
                 iconKey="videos"
                 surface="border-sky-100 bg-[#fbfdff] hover:border-sky-500 hover:bg-sky-50/50"
                 tone="sky"
+                showPlusBadge
               />
             </div>
           </section>
