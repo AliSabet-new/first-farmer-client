@@ -55,16 +55,6 @@ export const AdminCrmUserDetailSheet = ({ userId, onClose }: AdminCrmUserDetailS
                   <AdminEntityBadge status={data.status} />
                 </div>
                 <div>
-                  <p className="text-muted-foreground">ورود</p>
-                  <p className="font-medium">
-                    {data.lastEntryChannel === "app"
-                      ? "اپلیکیشن"
-                      : data.lastEntryChannel === "web"
-                        ? "وب"
-                        : "—"}
-                  </p>
-                </div>
-                <div>
                   <p className="text-muted-foreground">تعداد محصولات</p>
                   <p className="font-semibold text-blue-600">{data.ownerProductsCount.toLocaleString("fa-IR")}</p>
                 </div>

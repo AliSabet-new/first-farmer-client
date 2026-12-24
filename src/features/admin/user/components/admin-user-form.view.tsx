@@ -22,7 +22,7 @@ import {
   type AdminUserRecord,
 } from "@/features/admin/user/api/use-admin-users.api";
 import { ADMIN_PANEL_ROLES } from "@/features/admin/config/admin-permissions";
-import { ENTRY_CHANNEL_LABELS, ROLE_LABELS, getPersianStatusLabel, labelOf } from "@/features/admin/utils/admin-labels.utils";
+import { ROLE_LABELS, getPersianStatusLabel } from "@/features/admin/utils/admin-labels.utils";
 import { profileDisplayName, profileInitials, resolveStorageUrl } from "@/features/profile/profile.utils";
 import { useProfile } from "@/features/profile/api/use-profile.api";
 import { ProductDatePicker } from "@/features/products/create/components/product-date-picker.view";
@@ -364,10 +364,6 @@ export const AdminUserDetailInfo = ({ user }: { user: AdminUserRecord }) => (
     <div className="rounded-lg border bg-muted/20 px-3 py-2">
       <dt className="text-xs text-muted-foreground">نقش</dt>
       <dd className="mt-1 text-sm font-medium">{ROLE_LABELS[user.role] ?? user.role}</dd>
-    </div>
-    <div className="rounded-lg border bg-muted/20 px-3 py-2">
-      <dt className="text-xs text-muted-foreground">ورود</dt>
-      <dd className="mt-1 text-sm font-medium">{labelOf(ENTRY_CHANNEL_LABELS, user.lastEntryChannel)}</dd>
     </div>
     {user.role === "STAFF" ? (
       <div className="rounded-lg border bg-muted/20 px-3 py-2 sm:col-span-2">

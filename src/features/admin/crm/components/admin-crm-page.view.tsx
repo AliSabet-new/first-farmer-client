@@ -89,16 +89,6 @@ export const AdminCrmPage = () => {
         cell: ({ row }) => row.original.email || "—",
       },
       {
-        accessorKey: "lastEntryChannel",
-        header: "ورود",
-        cell: ({ row }) =>
-          row.original.lastEntryChannel === "app"
-            ? "اپلیکیشن"
-            : row.original.lastEntryChannel === "web"
-              ? "وب"
-              : "—",
-      },
-      {
         accessorKey: "createdAt",
         header: "تاریخ ثبت‌نام",
         cell: ({ row }) => toPersianDate(row.original.createdAt),

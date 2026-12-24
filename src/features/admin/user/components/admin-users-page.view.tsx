@@ -14,7 +14,7 @@ import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
 import { AdminEntityBadge } from "@/features/admin/components/admin-status-badges";
 import { useAdminUrlSheet } from "@/features/admin/components/use-admin-url-sheet";
 import { ADMIN_SEARCH_DEBOUNCE_MS, PAGE_SIZE } from "@/features/admin/utils/admin-format.utils";
-import { ENTRY_CHANNEL_LABELS, ROLE_LABELS, labelOf } from "@/features/admin/utils/admin-labels.utils";
+import { ROLE_LABELS, labelOf } from "@/features/admin/utils/admin-labels.utils";
 import { profileDisplayName } from "@/features/profile/profile.utils";
 
 export const AdminUsersPage = () => {
@@ -40,11 +40,6 @@ export const AdminUsersPage = () => {
         cell: ({ row }) => profileDisplayName(row.original),
       },
       { accessorKey: "phone", header: "موبایل", cell: ({ row }) => <span dir="ltr">{row.original.phone}</span> },
-      {
-        accessorKey: "lastEntryChannel",
-        header: "ورود",
-        cell: ({ row }) => labelOf(ENTRY_CHANNEL_LABELS, row.original.lastEntryChannel),
-      },
       {
         accessorKey: "role",
         header: "نقش",
