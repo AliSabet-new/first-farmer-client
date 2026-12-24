@@ -95,7 +95,7 @@ const ActionRow = ({
       <span className="relative shrink-0">
         <HubIcon iconKey={iconKey} alt="" className="size-10" />
         {showPlusBadge ? (
-          <span className="absolute -bottom-0.5 -start-0.5 flex size-[18px] items-center justify-center rounded-full bg-primary text-white shadow-sm ring-2 ring-white">
+          <span className="absolute -bottom-0.5 -start-0.5 flex size-[18px] items-center justify-center rounded-full bg-red-500 text-white shadow-sm ring-2 ring-white">
             <Plus className="size-3" strokeWidth={3} />
           </span>
         ) : null}
