@@ -18,6 +18,9 @@ export type AdminCrmUserRow = {
   status: string;
   isVerified: boolean;
   isBanned: boolean;
+  lastEntryChannel?: "app" | "web" | "unknown" | null;
+  lastEntryPath?: string | null;
+  lastEntryAt?: string | Date | null;
   createdAt: string | Date;
   ownerProductsCount: number;
   classifiedAdsCount: number;

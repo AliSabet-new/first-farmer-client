@@ -1,3 +1,9 @@
+export const ENTRY_CHANNEL_LABELS: Record<string, string> = {
+  app: "اپلیکیشن",
+  web: "وب",
+  unknown: "—",
+};
+
 export const ROLE_LABELS: Record<string, string> = {
   SUPER_ADMIN: "مدیر ارشد",
   ADMIN: "مدیر",

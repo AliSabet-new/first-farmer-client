@@ -11,6 +11,7 @@ import { AuthSessionBootstrap } from "@/providers/auth-session-bootstrap";
 import { AuthNetworkRecovery } from "@/providers/auth-network-recovery";
 import { DeferredRealtimeShell } from "@/providers/deferred-realtime-shell.view";
 import { NavigationHistoryRoot } from "@/providers/navigation-history-root";
+import { EntryChannelShell } from "@/features/entry-channel/entry-channel-shell.view";
 import { getServerHasSession } from "@/lib/auth-session.server";
 
 import { snapp, kalameh, iransans } from "@/lib/fonts";
@@ -43,6 +44,7 @@ export default async function RootLayout({
                     <AuthSessionBootstrap />
                     <AuthNetworkRecovery />
                     <AuthSessionKeepAlive />
+                    <EntryChannelShell />
                     <DeferredRealtimeShell>
                       {children}
                       <Toaster dir="rtl" position="top-right" />

@@ -24,6 +24,9 @@ export type AdminUserRecord = {
   status: string;
   isVerified: boolean;
   isBanned?: boolean;
+  lastEntryChannel?: "app" | "web" | "unknown" | null;
+  lastEntryPath?: string | null;
+  lastEntryAt?: string | null;
   banReason?: string | null;
   banExpiry?: string | null;
   bannedAt?: string | null;
