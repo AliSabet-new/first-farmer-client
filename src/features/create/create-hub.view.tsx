@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { Plus } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
@@ -85,7 +84,7 @@ const ActionRow = ({
   tone: "emerald" | "sky";
   showPlusBadge?: boolean;
 }) => (
-  <Link
+  <a
     href={href}
     className={cn(
       "group flex items-center justify-between rounded-xl border p-3 transition active:scale-[0.985]",
@@ -117,7 +116,7 @@ const ActionRow = ({
       </span>
     </span>
     <ForwardMark tone={tone} />
-  </Link>
+  </a>
 );
 
 const SectionHeading = ({

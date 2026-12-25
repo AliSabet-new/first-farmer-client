@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import {
   ROUTES,
+  getBacklinkFromRequest,
   hasRefreshSessionCookie,
   matchesRoute,
   redirectTo,
@@ -57,7 +58,8 @@ export default async function proxy(req: NextRequest): Promise<NextResponse> {
 
   if (isPublicAuth) {
     if (hasSession) {
-      return withForwardedSetCookies(redirectTo("/", req), refreshedCookies);
+      const backlink = getBacklinkFromRequest(req);
+      return withForwardedSetCookies(redirectTo(backlink ?? "/", req), refreshedCookies);
     }
 
     return withForwardedSetCookies(NextResponse.next(), refreshedCookies);
