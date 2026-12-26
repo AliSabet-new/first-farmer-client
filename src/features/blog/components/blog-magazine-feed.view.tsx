@@ -1,181 +1,232 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 
 import { Shimmer } from "@/components/ui/shimmer";
 
-import { useBlogLatestByTags } from "@/features/blog/api/use-blog-latest-by-tags.api";
-import { useBlogNewsLatest } from "@/features/blog/api/use-blog-news-latest.api";
+import { useBlogFeed } from "@/features/blog/api/use-blog-feed.api";
 import { useBlogPodcastGroups } from "@/features/blog/api/use-blog-podcast-groups.api";
 import { useBlogSpotlight } from "@/features/blog/api/use-blog-spotlight.api";
-import type { BlogTagApiItem } from "@/features/blog/api/blog.types";
+import type { BlogPostItem, BlogTagApiItem } from "@/features/blog/api/blog.types";
 import {
-  gridMagazineTags,
   isNewsTag,
+  isPodcastPost,
   isPodcastTag,
-  pickExperienceTag,
-  pickNewsTag,
   sortMagazineTags,
 } from "@/features/blog/blog-tag.helpers";
-import { BlogMagazineGridCard } from "@/features/blog/components/blog-magazine-grid-card.view";
-import { BlogMagazineHeader } from "@/features/blog/components/blog-magazine-header.view";
-import { BlogMagazineWideCard } from "@/features/blog/components/blog-magazine-wide-card.view";
+import { BlogMagazineFeedCard } from "@/features/blog/components/blog-magazine-feed-card.view";
 import { BlogNewsSwiper } from "@/features/blog/components/blog-news-swiper.view";
 import { BlogPodcastRow } from "@/features/blog/components/blog-podcast-row.view";
-import { BlogTagFilterStrip } from "@/features/blog/components/blog-tag-filter-strip.view";
+import { BlogSectionHeading } from "@/features/blog/components/blog-section-heading.view";
+import { useBlogLatestByTags } from "@/features/blog/api/use-blog-latest-by-tags.api";
 
 type BlogMagazineFeedProps = {
   tags: BlogTagApiItem[];
-  onSelectTag: (slug: string) => void;
-  onLoadingChange?: (loading: boolean) => void;
+  selectedChip?: string | null;
+  onSelectTag?: (slug: string) => void;
 };
+
+const SECTION_LIMIT = 3;
+
+const todayLabel = () =>
+  new Intl.DateTimeFormat("fa-IR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "Asia/Tehran",
+  }).format(new Date());
 
 export const BlogMagazineFeed = ({
   tags,
+  selectedChip = null,
   onSelectTag,
-  onLoadingChange,
 }: BlogMagazineFeedProps) => {
-  const newsTag = useMemo(() => pickNewsTag(tags), [tags]);
-  const experienceTag = useMemo(() => pickExperienceTag(tags), [tags]);
-  const wideTag = useMemo(() => {
-    if (experienceTag) return experienceTag;
-    return (
-      sortMagazineTags(tags).find(
-        (tag) =>
-          !isNewsTag(tag) &&
-          !isPodcastTag(tag) &&
-          tag.id !== newsTag?.id &&
-          (tag.postCount ?? 0) > 0,
-      ) ?? null
-    );
-  }, [tags, experienceTag, newsTag]);
+  const selectedTag =
+    tags.find((tag) => tag.slug === selectedChip) ?? null;
+  const isFiltered = Boolean(selectedChip);
+  const isPodcastFilter = selectedTag ? isPodcastTag(selectedTag) : false;
 
   const { spotlight, isLoading: spotlightLoading } = useBlogSpotlight();
-  const { items: newsPosts, isLoading: newsLoading } = useBlogNewsLatest(
-    newsTag?.slug,
-    6,
-    { enabled: Boolean(newsTag?.slug) },
-  );
-  const { latestByTagSlug, podcastPosts, podcastTag, isLoading } =
-    useBlogLatestByTags(tags);
+  const {
+    postsByTagSlug,
+    podcastPosts,
+    podcastTag,
+    isLoading: podcastLoading,
+  } = useBlogLatestByTags(tags, {
+    enabled: !isFiltered || isPodcastFilter,
+    limitPerTag: SECTION_LIMIT,
+  });
   const { groups: podcastGroups, isInitialLoading: podcastGroupsLoading } =
-    useBlogPodcastGroups();
+    useBlogPodcastGroups({ enabled: !isFiltered || isPodcastFilter });
 
-  const newsSlides = useMemo(() => {
-    if (!spotlight) return newsPosts.slice(0, 6);
+  const {
+    items: latestPosts,
+    isInitialLoading: latestLoading,
+    isFetching: latestFetching,
+  } = useBlogFeed(selectedChip ? { tag: selectedChip } : {});
 
-    const withoutSpotlight = newsPosts.filter(
-      (post) => post.id !== spotlight.id,
-    );
-    return [spotlight, ...withoutSpotlight].slice(0, 6);
-  }, [newsPosts, spotlight]);
+  const headlinePosts = useMemo(() => {
+    const pool: BlogPostItem[] = [];
+    if (spotlight) pool.push(spotlight);
 
-  const experiencePost = wideTag
-    ? (latestByTagSlug.get(wideTag.slug) ?? null)
-    : null;
+    const append = (posts: BlogPostItem[], skipPodcast: boolean) => {
+      for (const post of posts) {
+        if (pool.some((item) => item.id === post.id)) continue;
+        if (skipPodcast && isPodcastPost(post)) continue;
+        pool.push(post);
+        if (pool.length >= 6) return;
+      }
+    };
 
-  const gridTags = useMemo(() => {
-    // Keep news in the 2-col grid with the other magazine cards (swiper stays too).
-    const reserved = [wideTag].filter(Boolean) as BlogTagApiItem[];
-    const tagsForGrid = gridMagazineTags(tags, reserved);
-    if (!newsTag || reserved.some((tag) => tag.id === newsTag.id))
-      return tagsForGrid;
-    if (tagsForGrid.some((tag) => tag.id === newsTag.id)) {
-      return [newsTag, ...tagsForGrid.filter((tag) => tag.id !== newsTag.id)];
-    }
-    if ((newsTag.postCount ?? 0) > 0) return [newsTag, ...tagsForGrid];
-    return tagsForGrid;
-  }, [tags, newsTag, wideTag]);
+    append(latestPosts, true);
+    if (pool.length < 2) append(latestPosts, false);
+    return pool.slice(0, 6);
+  }, [latestPosts, spotlight]);
 
-  const gridItems = gridTags
-    .map((tag) => {
-      const fromLatest = latestByTagSlug.get(tag.slug);
-      const post =
-        fromLatest ??
-        (newsTag && tag.id === newsTag.id ? (newsPosts[0] ?? null) : null);
-      return post ? { tag, post } : null;
-    })
-    .filter(Boolean) as Array<{
-    tag: BlogTagApiItem;
-    post: NonNullable<ReturnType<typeof latestByTagSlug.get>>;
-  }>;
+  const topicSections = useMemo(() => {
+    if (isFiltered) return [];
+    const ordered = sortMagazineTags(tags).filter((tag) => !isPodcastTag(tag));
+    const newsFirst = [
+      ...ordered.filter(isNewsTag),
+      ...ordered.filter((tag) => !isNewsTag(tag)),
+    ];
+    return newsFirst
+      .map((tag) => ({
+        tag,
+        posts: (postsByTagSlug.get(tag.slug) ?? []).slice(0, SECTION_LIMIT),
+      }))
+      .filter((section) => section.posts.length > 0);
+  }, [isFiltered, postsByTagSlug, tags]);
 
-  const newsSectionLoading = newsLoading || spotlightLoading;
-  const loading = isLoading || newsSectionLoading || podcastGroupsLoading;
-  const showBelowFold = !loading || newsSlides.length > 0;
-
-  useEffect(() => {
-    onLoadingChange?.(loading);
-    return () => onLoadingChange?.(true);
-  }, [loading, onLoadingChange]);
+  const previewPosts = latestPosts.slice(0, SECTION_LIMIT);
+  const headlineLoading = latestLoading || spotlightLoading;
+  const podcastSectionLoading = podcastLoading || podcastGroupsLoading;
+  const showResultsLoading = latestLoading || (latestFetching && latestPosts.length === 0);
+  const previewPodcastGroups = podcastGroups.slice(0, SECTION_LIMIT);
+  const previewPodcastPosts = podcastPosts.slice(0, SECTION_LIMIT);
 
   return (
-    <>
-      <BlogMagazineHeader tags={tags} onSelectTag={onSelectTag} />
+    <main className="flex flex-col gap-6 pb-4 pt-4">
+      {!isFiltered && (headlinePosts.length > 0 || headlineLoading) ? (
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2 px-4">
+            <h2 className="text-[20px] font-bold leading-7 text-foreground">تیترهای برتر</h2>
+            <span className="text-[12px] text-muted-foreground">{todayLabel()}</span>
+          </div>
+          <BlogNewsSwiper posts={headlinePosts} isLoading={headlineLoading} />
+        </section>
+      ) : null}
 
-      <main className="flex flex-col gap-4 px-4 pt-3">
-        <BlogNewsSwiper
-          posts={newsSlides}
-          spotlightPostId={spotlight?.id ?? null}
-          isLoading={newsSectionLoading}
-        />
+      {!isFiltered
+        ? topicSections
+            .filter((section) => isNewsTag(section.tag))
+            .map((section) => (
+              <section key={section.tag.id} className="flex flex-col gap-3 px-4">
+                <BlogSectionHeading
+                  title={section.tag.name}
+                  accent="secondary"
+                  actionLabel="مشاهده همه"
+                  onAction={() => onSelectTag?.(section.tag.slug)}
+                />
+                <div className="flex flex-col gap-3">
+                  {section.posts.map((post, index) => (
+                    <BlogMagazineFeedCard
+                      key={post.id}
+                      post={post}
+                      priority={index === 0}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))
+        : null}
 
-        <div className="-mx-4">
-          <BlogTagFilterStrip tags={tags} onSelectTag={onSelectTag} />
-        </div>
-
-        {showBelowFold && loading && !experiencePost ? (
-          <Shimmer className="h-[180px] w-full rounded-xl" />
-        ) : showBelowFold && experiencePost && wideTag ? (
-          <BlogMagazineWideCard
-            post={experiencePost}
-            tagSlug={wideTag.slug}
-            tagLabel={wideTag.name}
-          />
-        ) : null}
-
-        {showBelowFold &&
-        loading &&
+      {!isFiltered ? (
+        podcastSectionLoading &&
         podcastGroups.length === 0 &&
         podcastPosts.length === 0 ? (
-          <div className="space-y-3">
-            <Shimmer className="h-5 w-24 rounded-md" />
-            <div className="flex gap-4 overflow-hidden">
-              {Array.from({ length: 3 }).map((_, index) => (
-                <Shimmer
-                  key={index}
-                  className="size-[120px] shrink-0 rounded-2xl"
-                />
-              ))}
-            </div>
+          <div className="space-y-3 px-4">
+            <Shimmer className="h-5 w-20 rounded-md" />
+            <Shimmer className="h-[84px] w-full rounded-[20px]" />
           </div>
-        ) : showBelowFold ? (
+        ) : (
           <BlogPodcastRow
-            groups={podcastGroups}
-            posts={podcastPosts}
-            tag={podcastTag}
+            groups={previewPodcastGroups}
+            posts={previewPodcastPosts}
+            tag={null}
+            onSeeAll={
+              podcastTag ? () => onSelectTag?.(podcastTag.slug) : undefined
+            }
           />
-        ) : null}
+        )
+      ) : null}
 
-        {showBelowFold && loading && gridItems.length === 0 ? (
-          <div className="grid grid-cols-2 gap-2">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <Shimmer key={index} className="h-[180px] rounded-xl" />
+      {!isFiltered
+        ? topicSections
+            .filter((section) => !isNewsTag(section.tag))
+            .map((section) => (
+              <section key={section.tag.id} className="flex flex-col gap-3 px-4">
+                <BlogSectionHeading
+                  title={section.tag.name}
+                  actionLabel="مشاهده همه"
+                  onAction={() => onSelectTag?.(section.tag.slug)}
+                />
+                <div className="flex flex-col gap-3">
+                  {section.posts.map((post) => (
+                    <BlogMagazineFeedCard key={post.id} post={post} />
+                  ))}
+                </div>
+              </section>
+            ))
+        : null}
+
+      {isFiltered && isPodcastFilter ? (
+        podcastSectionLoading &&
+        podcastGroups.length === 0 &&
+        podcastPosts.length === 0 ? (
+          <div className="space-y-3 px-4">
+            <Shimmer className="h-[84px] w-full rounded-[20px]" />
+          </div>
+        ) : (
+          <BlogPodcastRow
+            groups={previewPodcastGroups}
+            posts={previewPodcastPosts}
+            tag={selectedTag}
+            hideHeading
+          />
+        )
+      ) : null}
+
+      <section className="flex flex-col gap-3 px-4">
+        <BlogSectionHeading
+          title={selectedTag?.name ?? "تازه‌های مجله"}
+          accent={selectedTag && isNewsTag(selectedTag) ? "secondary" : "primary"}
+          actionLabel={selectedTag ? "مشاهده همه" : undefined}
+          onAction={
+            selectedTag ? () => onSelectTag?.(selectedTag.slug) : undefined
+          }
+        />
+
+        {showResultsLoading ? (
+          <div className="flex flex-col gap-3">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <Shimmer key={index} className="h-[104px] rounded-[16px]" delayMs={index * 40} />
             ))}
           </div>
-        ) : showBelowFold && gridItems.length > 0 ? (
-          <div className="grid grid-cols-2 gap-2">
-            {gridItems.map(({ tag, post }, index) => (
-              <BlogMagazineGridCard
-                key={tag.id}
-                tag={tag}
+        ) : previewPosts.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">مطلبی در این موضوع نیست.</p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {previewPosts.map((post, index) => (
+              <BlogMagazineFeedCard
+                key={post.id}
                 post={post}
-                aboveFold={newsSlides.length === 0 && index === 0}
+                priority={index < 2}
               />
             ))}
           </div>
-        ) : null}
-      </main>
-    </>
+        )}
+      </section>
+    </main>
   );
 };

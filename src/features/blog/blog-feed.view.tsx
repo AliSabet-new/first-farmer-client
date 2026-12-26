@@ -3,18 +3,27 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
-import { Loader2, Search } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { MobileTabBarWithSuspense } from "@/components/mobile-tab-bar";
 import { Z_INDEX } from "@/constants";
 import { useBlogFeed } from "@/features/blog/api/use-blog-feed.api";
 import { useBlogTags } from "@/features/blog/api/use-blog-tags.api";
 import { BlogFeedShimmer } from "@/features/blog/components/blog-feed-shimmer.view";
-import { BlogListCard } from "@/features/blog/components/blog-list-card.view";
+import { BlogMagazineChips } from "@/features/blog/components/blog-magazine-chips.view";
 import { BlogMagazineFeed } from "@/features/blog/components/blog-magazine-feed.view";
+import { BlogMagazineFeedCard } from "@/features/blog/components/blog-magazine-feed-card.view";
+import { BlogMagazineHeader } from "@/features/blog/components/blog-magazine-header.view";
 import { BlogSearchHeader } from "@/features/blog/components/blog-search-header.view";
+import { BlogPodcastPageView } from "@/features/blog/blog-podcast-page.view";
 import { BlogTagPageView } from "@/features/blog/blog-tag-page.view";
-import { blogFeedViewKey } from "@/features/blog/blog-scroll-session";
+import { isPodcastTag } from "@/features/blog/blog-tag.helpers";
+import { BlogTagStories } from "@/features/blog/components/blog-tag-stories.view";
+import {
+  blogFeedViewKey,
+  markBlogFeedScrollRestore,
+  requestBlogFeedScrollRestore,
+} from "@/features/blog/blog-scroll-session";
 import { useBlogScrollRestore } from "@/features/blog/hooks/use-blog-scroll-restore";
 
 export const BlogFeedView = () => {
@@ -28,24 +37,24 @@ export const BlogFeedView = () => {
     parseAsString.withOptions({ history: "push", shallow: true }),
   );
   const [searchInput, setSearchInput] = useState(searchParam);
-  const [searchFocused, setSearchFocused] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(Boolean(searchParam.trim()));
+  const [selectedChip, setSelectedChip] = useState<string | null>(null);
   const [prevSearchParam, setPrevSearchParam] = useState(searchParam);
   if (searchParam !== prevSearchParam) {
     setPrevSearchParam(searchParam);
     setSearchInput(searchParam);
+    if (searchParam.trim()) setSearchOpen(true);
   }
 
   const headerRef = useRef<HTMLDivElement | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
-  const [headerHeight, setHeaderHeight] = useState(56);
-  const [magazineLoading, setMagazineLoading] = useState(true);
+  const [headerHeight, setHeaderHeight] = useState(52);
 
   const { data: tags = [], isLoading: tagsLoading } = useBlogTags();
   // URL is source of truth — nuqs can lag behind Next.js Link navigations on /blog.
   const selectedTagSlug = searchParams.get("tag")?.trim() || tagParam?.trim() || null;
 
   const activeSearch = searchParam.trim();
-  const isSearchMode = searchFocused || Boolean(activeSearch);
 
   const displayTags = tags
     .filter((tag) => (tag.postCount ?? 0) > 0 || Boolean(tag.coverImageUrl))
@@ -73,17 +82,12 @@ export const BlogFeedView = () => {
   );
 
   const feedViewKey = blogFeedViewKey(selectedTagSlug, activeSearch);
-  const magazineReady =
-    !tagsLoading &&
-    (Boolean(activeSearch) ||
-      displayTags.length === 0 ||
-      !magazineLoading);
   const searchReady = Boolean(activeSearch) && !isSearchLoading;
 
   useBlogScrollRestore({
     viewKey: feedViewKey,
     enabled: !selectedTagSlug,
-    ready: activeSearch ? searchReady : magazineReady,
+    ready: activeSearch ? searchReady : !tagsLoading,
     hasNextPage: Boolean(activeSearch && hasNextSearchPage),
     fetchNextPage: fetchNextSearchPage,
     isFetchingNextPage: isFetchingNextSearchPage,
@@ -97,7 +101,7 @@ export const BlogFeedView = () => {
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [searchParam, selectedTagSlug, isSearchMode]);
+  }, [searchParam, selectedTagSlug, activeSearch, searchOpen]);
 
   useEffect(() => {
     const node = loadMoreRef.current;
@@ -118,78 +122,111 @@ export const BlogFeedView = () => {
 
   const handleSearchSubmit = useCallback(() => {
     const trimmed = searchInput.trim();
-    void setSearchParam(trimmed || null);
-    if (!trimmed) {
-      setSearchFocused(false);
+    const currentQuery =
+      new URLSearchParams(window.location.search).get("q")?.trim() ?? "";
+    if (trimmed && !currentQuery) {
+      markBlogFeedScrollRestore("magazine");
     }
+    void setSearchParam(trimmed || null);
   }, [searchInput, setSearchParam]);
 
   const handleSearchClear = useCallback(() => {
     setSearchInput("");
+    requestBlogFeedScrollRestore("magazine");
     void setSearchParam(null);
-    setSearchFocused(false);
   }, [setSearchParam]);
 
-  const handleSearchFocus = useCallback(() => {
-    setSearchFocused(true);
-  }, []);
-
-  const handleSearchBlur = useCallback(() => {
-    window.setTimeout(() => {
-      if (!searchInput.trim() && !searchParam.trim()) {
-        setSearchFocused(false);
+  const handleToggleSearch = useCallback(() => {
+    setSearchOpen((open) => {
+      if (open) {
+        setSearchInput("");
+        const currentQuery =
+          new URLSearchParams(window.location.search).get("q")?.trim() ?? "";
+        if (currentQuery) requestBlogFeedScrollRestore("magazine");
+        void setSearchParam(null);
+        return false;
       }
-    }, 120);
-  }, [searchInput, searchParam]);
+      return true;
+    });
+  }, [setSearchParam]);
 
   const handleSelectTag = useCallback(
     (slug: string) => {
+      const params = new URLSearchParams(window.location.search);
+      markBlogFeedScrollRestore(blogFeedViewKey(params.get("tag"), params.get("q")));
       void setTagParam(slug);
     },
     [setTagParam],
   );
+
+  const handleCloseTag = useCallback(() => {
+    requestBlogFeedScrollRestore("magazine");
+    void setTagParam(null);
+  }, [setTagParam]);
 
   if (tagsLoading && !selectedTagSlug && !activeSearch) {
     return <BlogFeedShimmer />;
   }
 
   if (selectedTagSlug) {
-    return <BlogTagPageView key={selectedTagSlug} slug={selectedTagSlug} />;
+    const selectedTag =
+      displayTags.find((tag) => tag.slug === selectedTagSlug) ??
+      tags.find((tag) => tag.slug === selectedTagSlug) ??
+      null;
+    const podcastSelected =
+      selectedTagSlug.toLowerCase().includes("podcast") ||
+      (selectedTag ? isPodcastTag(selectedTag) : false);
+
+    if (podcastSelected) {
+      return (
+        <BlogPodcastPageView
+          key={selectedTagSlug}
+          slug={selectedTagSlug}
+          onBack={handleCloseTag}
+        />
+      );
+    }
+
+    return (
+      <BlogTagPageView
+        key={selectedTagSlug}
+        slug={selectedTagSlug}
+        tags={displayTags}
+        onBack={handleCloseTag}
+      />
+    );
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-md overflow-x-hidden bg-[#fafaf4] pb-28" dir="rtl">
+    <div className="mx-auto min-h-screen max-w-md bg-muted pb-28" dir="rtl">
       <div
         ref={headerRef}
-        className="fixed inset-x-0 top-0 mx-auto w-full max-w-md bg-white"
+        className="fixed inset-x-0 top-0 mx-auto w-full max-w-md"
         style={{ zIndex: Z_INDEX.appHeader }}
       >
-        <div className="border-b border-gray-100 bg-white">
-          <BlogSearchHeader
-            value={searchInput}
-            onChange={setSearchInput}
-            onSubmit={handleSearchSubmit}
-            onClear={handleSearchClear}
-            onFocus={handleSearchFocus}
-            onBlur={handleSearchBlur}
+        <div className="border-b border-border bg-background">
+          <BlogMagazineHeader
+            searchOpen={searchOpen}
+            onToggleSearch={handleToggleSearch}
           />
+          {searchOpen ? (
+            <BlogSearchHeader
+              value={searchInput}
+              onChange={setSearchInput}
+              onSubmit={handleSearchSubmit}
+              onClear={handleSearchClear}
+              autoFocus
+            />
+          ) : null}
         </div>
       </div>
 
       <div style={{ paddingTop: headerHeight }}>
-        {isSearchMode && !activeSearch ? (
-          <div className="flex flex-col items-center justify-center px-4 py-20 text-center">
-            <Search className="mb-4 text-gray-300" size={56} />
-            <p className="text-sm font-medium text-gray-800">جستجو در مجله</p>
-            <p className="mt-2 max-w-xs text-xs leading-6 text-gray-500">
-              عنوان مقاله را وارد کنید و دکمه جستجو را بزنید.
-            </p>
-          </div>
-        ) : activeSearch ? (
-          <div className="px-2 py-3">
-            <p className="mb-3 px-1 text-xs text-gray-600">
+        {activeSearch ? (
+          <div className="px-4 py-4">
+            <p className="mb-3 text-[13px] text-muted-foreground">
               نتایج برای «
-              <span className="font-semibold text-gray-900">{activeSearch}</span>»
+              <span className="font-semibold text-foreground">{activeSearch}</span>»
             </p>
 
             {isSearchLoading ? (
@@ -197,40 +234,41 @@ export const BlogFeedView = () => {
                 {Array.from({ length: 5 }).map((_, index) => (
                   <div
                     key={index}
-                    className="h-28 animate-pulse rounded-lg border border-gray-100 bg-gray-200"
+                    className="h-[104px] animate-pulse rounded-[16px] bg-card"
                   />
                 ))}
               </div>
             ) : isSearchError ? (
-              <div className="rounded-md border px-4 py-10 text-center text-sm text-gray-600">
+              <p className="px-4 py-10 text-center text-sm text-muted-foreground">
                 خطا در بارگذاری نتایج جستجو
-              </div>
+              </p>
             ) : isSearchEmpty ? (
-              <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
-                <Search className="mb-4 text-gray-300" size={56} />
-                <p className="text-sm text-gray-500">
-                  مقاله‌ای با این عنوان پیدا نشد.
-                </p>
-              </div>
+              <p className="px-4 py-16 text-center text-sm text-muted-foreground">
+                مقاله‌ای با این عنوان پیدا نشد.
+              </p>
             ) : (
               <>
-                <div className="grid grid-cols-1 gap-3">
+                <div className="flex flex-col gap-3">
                   {searchResults.map((post, index) => (
-                    <BlogListCard key={post.id} post={post} priority={index < 2} />
+                    <BlogMagazineFeedCard
+                      key={post.id}
+                      post={post}
+                      priority={index < 2}
+                    />
                   ))}
                 </div>
 
                 {canLoadMoreSearch ? (
                   <div
                     ref={loadMoreRef}
-                    className="flex justify-center py-4 text-xs text-gray-400"
+                    className="flex justify-center py-4 text-muted-foreground"
                   >
                     {isFetchingNextSearchPage ? (
                       <Loader2 className="size-4 animate-spin" />
                     ) : null}
                   </div>
                 ) : searchResults.length > 0 ? (
-                  <p className="py-3 text-center text-[11px] text-gray-400">
+                  <p className="py-3 text-center text-[11px] text-muted-foreground">
                     همه نتایج نمایش داده شد
                   </p>
                 ) : null}
@@ -238,16 +276,24 @@ export const BlogFeedView = () => {
             )}
           </div>
         ) : displayTags.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-4 py-20 text-center mt-10">
-            <Search className="mb-4 text-gray-300" size={56} />
-            <p className="text-sm text-gray-500">فعلاً موضوعی ثبت نشده است.</p>
+          <div className="mt-10 flex flex-col items-center justify-center px-4 py-20 text-center">
+            <p className="text-sm text-muted-foreground">فعلاً موضوعی ثبت نشده است.</p>
           </div>
         ) : (
-          <BlogMagazineFeed
-            tags={displayTags}
-            onSelectTag={handleSelectTag}
-            onLoadingChange={setMagazineLoading}
-          />
+          <>
+            <BlogTagStories tags={displayTags} onSelectTag={handleSelectTag} />
+            <BlogMagazineChips
+              tags={displayTags}
+              selectedChip={selectedChip}
+              onSelect={setSelectedChip}
+              stickyTop={headerHeight}
+            />
+            <BlogMagazineFeed
+              tags={displayTags}
+              selectedChip={selectedChip}
+              onSelectTag={handleSelectTag}
+            />
+          </>
         )}
       </div>
 

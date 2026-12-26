@@ -66,6 +66,7 @@ export type BlogTagApiItem = {
   name: string;
   slug: string;
   postCount?: number;
+  todayCount?: number;
   coverImagePath?: string | null;
   coverImageUrl?: string | null;
   icon?: string | null;
@@ -127,6 +128,7 @@ export type BlogPostItem = {
   videoPublicId: string | null;
   durationSeconds: number | null;
   episodeNumber: number | null;
+  podcastGroupId: number | null;
   hostName: string | null;
   guestName: string | null;
   guestTitle: string | null;
