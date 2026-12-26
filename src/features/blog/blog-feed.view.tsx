@@ -14,6 +14,8 @@ import { BlogListCard } from "@/features/blog/components/blog-list-card.view";
 import { BlogMagazineFeed } from "@/features/blog/components/blog-magazine-feed.view";
 import { BlogSearchHeader } from "@/features/blog/components/blog-search-header.view";
 import { BlogTagPageView } from "@/features/blog/blog-tag-page.view";
+import { blogFeedViewKey } from "@/features/blog/blog-scroll-session";
+import { useBlogScrollRestore } from "@/features/blog/hooks/use-blog-scroll-restore";
 
 export const BlogFeedView = () => {
   const searchParams = useSearchParams();
@@ -36,6 +38,7 @@ export const BlogFeedView = () => {
   const headerRef = useRef<HTMLDivElement | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const [headerHeight, setHeaderHeight] = useState(56);
+  const [magazineLoading, setMagazineLoading] = useState(true);
 
   const { data: tags = [], isLoading: tagsLoading } = useBlogTags();
   // URL is source of truth — nuqs can lag behind Next.js Link navigations on /blog.
@@ -63,10 +66,28 @@ export const BlogFeedView = () => {
     canLoadMore: canLoadMoreSearch,
     fetchNextPage: fetchNextSearchPage,
     isFetchingNextPage: isFetchingNextSearchPage,
+    hasNextPage: hasNextSearchPage,
   } = useBlogFeed(
     { search: activeSearch || undefined },
     { enabled: Boolean(activeSearch) },
   );
+
+  const feedViewKey = blogFeedViewKey(selectedTagSlug, activeSearch);
+  const magazineReady =
+    !tagsLoading &&
+    (Boolean(activeSearch) ||
+      displayTags.length === 0 ||
+      !magazineLoading);
+  const searchReady = Boolean(activeSearch) && !isSearchLoading;
+
+  useBlogScrollRestore({
+    viewKey: feedViewKey,
+    enabled: !selectedTagSlug,
+    ready: activeSearch ? searchReady : magazineReady,
+    hasNextPage: Boolean(activeSearch && hasNextSearchPage),
+    fetchNextPage: fetchNextSearchPage,
+    isFetchingNextPage: isFetchingNextSearchPage,
+  });
 
   useEffect(() => {
     const element = headerRef.current;
@@ -222,7 +243,11 @@ export const BlogFeedView = () => {
             <p className="text-sm text-gray-500">فعلاً موضوعی ثبت نشده است.</p>
           </div>
         ) : (
-          <BlogMagazineFeed tags={displayTags} onSelectTag={handleSelectTag} />
+          <BlogMagazineFeed
+            tags={displayTags}
+            onSelectTag={handleSelectTag}
+            onLoadingChange={setMagazineLoading}
+          />
         )}
       </div>
 

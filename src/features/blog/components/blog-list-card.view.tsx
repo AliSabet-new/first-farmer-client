@@ -51,6 +51,7 @@ export const BlogListCard = ({
   return (
     <Link
       href={blogPostDetailPath(post.id)}
+      data-blog-feed-item={String(post.id)}
       className="group block w-full overflow-hidden rounded-lg border border-gray-300/50 bg-white shadow-sm transition-all duration-500 hover:-translate-y-1 hover:border-gray-200/80 hover:shadow-xl hover:shadow-gray-900/5"
     >
       <div className="flex h-28">

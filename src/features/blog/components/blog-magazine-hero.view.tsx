@@ -24,6 +24,7 @@ export const BlogMagazineHero = ({
     <article className="group relative h-[240px] overflow-hidden rounded-xl shadow-sm">
       <Link
         href={blogPostDetailPath(post.id)}
+        data-blog-feed-item={String(post.id)}
         className="absolute inset-0 block"
       >
         {post.coverImageUrl ? (

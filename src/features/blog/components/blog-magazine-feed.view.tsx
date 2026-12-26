@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { Shimmer } from "@/components/ui/shimmer";
 
@@ -27,11 +27,13 @@ import { BlogTagFilterStrip } from "@/features/blog/components/blog-tag-filter-s
 type BlogMagazineFeedProps = {
   tags: BlogTagApiItem[];
   onSelectTag: (slug: string) => void;
+  onLoadingChange?: (loading: boolean) => void;
 };
 
 export const BlogMagazineFeed = ({
   tags,
   onSelectTag,
+  onLoadingChange,
 }: BlogMagazineFeedProps) => {
   const newsTag = useMemo(() => pickNewsTag(tags), [tags]);
   const experienceTag = useMemo(() => pickExperienceTag(tags), [tags]);
@@ -101,6 +103,11 @@ export const BlogMagazineFeed = ({
   const newsSectionLoading = newsLoading || spotlightLoading;
   const loading = isLoading || newsSectionLoading || podcastGroupsLoading;
   const showBelowFold = !loading || newsSlides.length > 0;
+
+  useEffect(() => {
+    onLoadingChange?.(loading);
+    return () => onLoadingChange?.(true);
+  }, [loading, onLoadingChange]);
 
   return (
     <>

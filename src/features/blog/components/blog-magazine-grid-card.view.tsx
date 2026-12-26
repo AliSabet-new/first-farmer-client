@@ -26,6 +26,7 @@ export const BlogMagazineGridCard = ({
     <article className="group relative h-[180px] overflow-hidden rounded-xl shadow-sm">
       <Link
         href={href}
+        data-blog-feed-item={String(post.id)}
         className="absolute inset-0 z-0 block"
         aria-label={post.title}
       >

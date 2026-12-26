@@ -15,6 +15,12 @@ import {
 } from "@/features/blog/api/blog.utils";
 import type { BlogPostItem } from "@/features/blog/api/blog.types";
 import { BlogListCard } from "@/features/blog/components/blog-list-card.view";
+import {
+  blogFeedViewKey,
+  requestBlogFeedScrollRestore,
+  shouldRestoreBlogFeedScroll,
+} from "@/features/blog/blog-scroll-session";
+import { useBlogScrollRestore } from "@/features/blog/hooks/use-blog-scroll-restore";
 import { navigateReplaceTo } from "@/lib/navigation-history";
 
 type BlogTagPageViewProps = {
@@ -31,6 +37,7 @@ const FeaturedArticle = ({ post }: { post: BlogPostItem }) => {
   return (
     <Link
       href={blogPostDetailPath(post.id)}
+      data-blog-feed-item={String(post.id)}
       className="group relative mt-4 block overflow-hidden rounded-xl px-2"
     >
       <div className="relative h-48 w-full overflow-hidden rounded-xl">
@@ -72,7 +79,10 @@ export const BlogTagPageView = ({ slug }: BlogTagPageViewProps) => {
   const { data: tags = [], isLoading: tagsLoading } = useBlogTags();
   const tag = tags.find((item) => item.slug === slug) ?? null;
 
+  const viewKey = blogFeedViewKey(slug, null);
+
   const handleBack = useCallback(() => {
+    requestBlogFeedScrollRestore("magazine");
     navigateReplaceTo(router, "/blog");
   }, [router]);
 
@@ -84,11 +94,21 @@ export const BlogTagPageView = ({ slug }: BlogTagPageViewProps) => {
     canLoadMore,
     fetchNextPage,
     isFetchingNextPage,
+    hasNextPage,
   } = useBlogFeed({ tag: slug });
 
+  useBlogScrollRestore({
+    viewKey,
+    ready: !isInitialLoading,
+    hasNextPage: Boolean(hasNextPage),
+    fetchNextPage,
+    isFetchingNextPage,
+  });
+
   useEffect(() => {
+    if (shouldRestoreBlogFeedScroll(viewKey)) return;
     window.scrollTo(0, 0);
-  }, [slug]);
+  }, [slug, viewKey]);
 
   useEffect(() => {
     const node = loadMoreRef.current;

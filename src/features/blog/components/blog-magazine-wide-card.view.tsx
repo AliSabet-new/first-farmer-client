@@ -25,7 +25,11 @@ export const BlogMagazineWideCard = ({
 
   return (
     <article className="group relative h-[180px] overflow-hidden rounded-xl shadow-sm">
-      <Link href={blogTagPath(tagSlug)} className="absolute inset-0 block">
+      <Link
+        href={blogTagPath(tagSlug)}
+        data-blog-feed-item={String(post.id)}
+        className="absolute inset-0 block"
+      >
         {post.coverImageUrl ? (
           <Image
             src={post.coverImageUrl}

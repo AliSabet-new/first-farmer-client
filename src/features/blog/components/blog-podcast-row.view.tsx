@@ -38,6 +38,7 @@ export const BlogPodcastRow = ({ groups = [], posts, tag }: BlogPodcastRowProps)
             <Link
               key={group.id}
               href={blogPodcastGroupPath(group.slug)}
+              data-blog-feed-item={`podcast-${group.id}`}
               className="group flex w-[132px] max-w-[132px] shrink-0 flex-col gap-1.5"
             >
               <div className="relative size-[132px] overflow-hidden rounded-2xl shadow-sm">
@@ -72,6 +73,7 @@ export const BlogPodcastRow = ({ groups = [], posts, tag }: BlogPodcastRowProps)
             <Link
               key={post.id}
               href={blogPostDetailPath(post.id)}
+              data-blog-feed-item={String(post.id)}
               className="group flex w-[120px] max-w-[120px] shrink-0 flex-col gap-1"
             >
               <div className="relative size-[120px] overflow-hidden rounded-2xl">
