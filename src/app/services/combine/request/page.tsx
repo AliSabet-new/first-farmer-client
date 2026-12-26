@@ -1,11 +1,5 @@
-import { Suspense } from "react";
-
-import { ServiceRequestPageView } from "@/features/service-providers";
+import { redirect } from "next/navigation";
 
 export default function ServicesCombineRequestPage() {
-  return (
-    <Suspense fallback={null}>
-      <ServiceRequestPageView category="COMBINE" />
-    </Suspense>
-  );
+  redirect("/services/combine/map");
 }

@@ -52,6 +52,8 @@ export type ClientServiceCategoryConfig = {
   /** Artwork for browse-map markers (map-drone / map-combine; lab TBD). */
   mapIconSrc: string;
   enabled: true;
+  /** Farmer request CTAs stay on only while the category is on the home grid. */
+  farmerRequestsEnabled: boolean;
 };
 
 export const SERVICE_CATEGORY_CONFIG: Record<
@@ -78,6 +80,7 @@ export const SERVICE_CATEGORY_CONFIG: Record<
     iconSrc: SERVICE_DRONE_ICON,
     mapIconSrc: SERVICE_DRONE_MAP_ICON,
     enabled: true,
+    farmerRequestsEnabled: true,
   },
   COMBINE: {
     id: "COMBINE",
@@ -99,6 +102,7 @@ export const SERVICE_CATEGORY_CONFIG: Record<
     iconSrc: SERVICE_COMBINE_ICON,
     mapIconSrc: SERVICE_COMBINE_MAP_ICON,
     enabled: true,
+    farmerRequestsEnabled: false,
   },
   LAB: {
     id: "LAB",
@@ -120,6 +124,7 @@ export const SERVICE_CATEGORY_CONFIG: Record<
     iconSrc: SERVICE_LAB_ICON,
     mapIconSrc: SERVICE_LAB_MAP_ICON,
     enabled: true,
+    farmerRequestsEnabled: false,
   },
   GREENHOUSE: {
     id: "GREENHOUSE",
@@ -141,6 +146,7 @@ export const SERVICE_CATEGORY_CONFIG: Record<
     iconSrc: SERVICE_GREENHOUSE_ICON,
     mapIconSrc: SERVICE_GREENHOUSE_MAP_ICON,
     enabled: true,
+    farmerRequestsEnabled: true,
   },
 };
 
@@ -148,10 +154,21 @@ export const SERVICE_CATEGORY_PHASE0_LIST = CLIENT_SERVICE_CATEGORIES_PHASE0.map
   (id) => SERVICE_CATEGORY_CONFIG[id],
 );
 
+export const SERVICE_REQUEST_CATEGORY_LIST = SERVICE_CATEGORY_PHASE0_LIST.filter(
+  (item) => item.farmerRequestsEnabled,
+);
+
 export const isServiceCategoryPhase0 = (
   value: string | null | undefined,
 ): value is ServiceCategoryPhase0 =>
   value === "DRONE" || value === "COMBINE" || value === "LAB" || value === "GREENHOUSE";
+
+export const serviceCategoryAllowsFarmerRequests = (
+  category: string | null | undefined,
+): boolean => {
+  if (!isServiceCategoryPhase0(category)) return false;
+  return SERVICE_CATEGORY_CONFIG[category].farmerRequestsEnabled;
+};
 
 export const isServiceCategorySlug = (
   value: string | null | undefined,

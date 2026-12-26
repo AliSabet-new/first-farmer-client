@@ -33,6 +33,7 @@ import {
 import {
   SERVICE_CATEGORY_CONFIG,
   isServiceCategoryPhase0,
+  serviceCategoryAllowsFarmerRequests,
   type ServiceCategoryPhase0,
 } from "@/features/service-providers/service-category.registry";
 import {
@@ -269,7 +270,10 @@ export const ServiceMineRequestsPanel = () => {
               request={request}
               href={serviceJobDetailPath(request.id)}
               againHref={
-                scope === "history" ? serviceRequestAgainPath(request) : null
+                scope === "history" &&
+                serviceCategoryAllowsFarmerRequests(request.category)
+                  ? serviceRequestAgainPath(request)
+                  : null
               }
               showCancel={scope === "active"}
             />

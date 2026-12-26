@@ -11,7 +11,10 @@ import {
 } from "@/components/mobile-fixed-page-header.view";
 import { Button } from "@/components/ui/button";
 import { useApplyDrawerQuery } from "@/features/businesses/hooks/use-apply-drawer-query";
-import { SERVICE_CATEGORY_PHASE0_LIST } from "@/features/service-providers/service-category.registry";
+import {
+  SERVICE_CATEGORY_PHASE0_LIST,
+  SERVICE_REQUEST_CATEGORY_LIST,
+} from "@/features/service-providers/service-category.registry";
 import {
   resolveServiceDefaultBrowseHref,
   serviceJobsPath,
@@ -102,7 +105,7 @@ export const ServiceProvidersHubPageView = () => {
               </div>
             </div>
             <div className="grid grid-cols-3 gap-2">
-              {SERVICE_CATEGORY_PHASE0_LIST.map((item) => (
+              {SERVICE_REQUEST_CATEGORY_LIST.map((item) => (
                 <Button
                   key={item.id}
                   asChild

@@ -72,6 +72,7 @@ import {
 import {
   SERVICE_CATEGORY_CONFIG,
   isServiceCategoryPhase0,
+  serviceCategoryAllowsFarmerRequests,
 } from "@/features/service-providers/service-category.registry";
 import {
   PROFILE_SERVICE_PATH,
@@ -425,7 +426,7 @@ export const ServiceJobDetailPageView = ({
   const canRequestAgain =
     isOwner &&
     ["COMPLETED", "CANCELLED", "EXPIRED"].includes(request.status) &&
-    isServiceCategoryPhase0(request.category);
+    serviceCategoryAllowsFarmerRequests(request.category);
   const againHref = canRequestAgain
     ? serviceRequestAgainPath(request)
     : null;

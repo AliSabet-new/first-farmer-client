@@ -2,7 +2,6 @@
 
 import { Image } from "@/components/app-image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   BadgeCheck,
@@ -27,13 +26,9 @@ import {
   SERVICE_PROVIDERS_HUB_PATH,
   serviceMapPath,
   serviceProviderPublicPath,
-  serviceRequestPath,
 } from "@/features/service-providers/service-providers.routes";
 import type { ServiceProviderPublic } from "@/features/service-providers/types";
 import { useDebounce } from "@/hooks/use-debounce";
-import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
-import { useProfile } from "@/features/profile/api/use-profile.api";
-import { withReturnQuery } from "@/lib/auth-intent.utils";
 import { cn } from "@/lib/utils";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
@@ -59,15 +54,11 @@ const CHIPS: Array<{ id: LabChip; label: string }> = [
 ];
 
 export const LabDirectoryView = () => {
-  const router = useRouter();
   const goBack = useNavigateBack(SERVICE_PROVIDERS_HUB_PATH);
-  const { isLoading: profileLoading } = useProfile();
-  const isAuthenticated = useIsAuthenticated();
   const [search, setSearch] = useState("");
   const [chip, setChip] = useState<LabChip>("all");
   const [sortRating, setSortRating] = useState(false);
   const debouncedSearch = useDebounce(search, 350);
-  const requestHref = serviceRequestPath("LAB");
   const mapHref = serviceMapPath("LAB");
 
   const feed = useServiceProvidersDirectory(
@@ -84,15 +75,6 @@ export const LabDirectoryView = () => {
   const items = feed.data ?? [];
   const total = items.length;
   const hasQuery = Boolean(debouncedSearch.trim() || chip !== "all");
-
-  const goToOpenRequest = () => {
-    if (profileLoading) return;
-    if (!isAuthenticated) {
-      window.location.assign(withReturnQuery("/auth/signin", requestHref));
-      return;
-    }
-    router.push(requestHref);
-  };
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-[#faf9f6] pb-28 text-[#1a1c1a]" dir="rtl">
@@ -176,17 +158,19 @@ export const LabDirectoryView = () => {
         {!feed.isLoading && items.length === 0 ? (
           <div className="rounded-xl bg-white px-6 py-12 text-center shadow-sm">
             <p className="text-sm font-bold">{hasQuery ? "نتیجه‌ای پیدا نشد" : "هنوز آزمایشگاهی ثبت نشده"}</p>
-            <p className="mt-1.5 text-xs leading-5 text-[#3f4940]">
-              {hasQuery
-                ? "عبارت یا فیلتر دیگری را امتحان کنید"
-                : "می‌توانید درخواست آزمایش ثبت کنید تا آزمایشگاه‌ها پیشنهاد بفرستند"}
-            </p>
-            <Button
-              className="mt-5 rounded-xl bg-[#004f28] hover:bg-[#006a37]"
-              onClick={hasQuery ? () => { setSearch(""); setChip("all"); } : goToOpenRequest}
-            >
-              {hasQuery ? "پاک کردن فیلتر" : "ثبت درخواست آزمایش"}
-            </Button>
+            {hasQuery ? (
+              <p className="mt-1.5 text-xs leading-5 text-[#3f4940]">
+                عبارت یا فیلتر دیگری را امتحان کنید
+              </p>
+            ) : null}
+            {hasQuery ? (
+              <Button
+                className="mt-5 rounded-xl bg-[#004f28] hover:bg-[#006a37]"
+                onClick={() => { setSearch(""); setChip("all"); }}
+              >
+                پاک کردن فیلتر
+              </Button>
+            ) : null}
           </div>
         ) : null}
 
@@ -201,15 +185,8 @@ export const LabDirectoryView = () => {
           <div className="min-w-0">
             <h2 className="text-[16px] font-semibold">راهنمای نمونه‌برداری صحیح خاک</h2>
             <p className="mt-1 text-[13px] leading-6 text-[#3f4940]">
-              برای نتیجه دقیق‌تر، نمونه را از عمق ۰ تا ۳۰ و ۳۰ تا ۶۰ سانتی‌متر، با الگوی زیگزاگ بردارید. آزمایشگاه پس از ثبت درخواست برای هماهنگی دریافت نمونه با شما تماس می‌گیرد.
+              برای نتیجه دقیق‌تر، نمونه را از عمق ۰ تا ۳۰ و ۳۰ تا ۶۰ سانتی‌متر، با الگوی زیگزاگ بردارید.
             </p>
-            <button
-              type="button"
-              onClick={goToOpenRequest}
-              className="mt-2 text-[12px] font-semibold text-[#004f28]"
-            >
-              ثبت درخواست نمونه‌برداری
-            </button>
           </div>
         </section>
       </main>
@@ -251,7 +228,6 @@ const LabCard = ({ provider }: { provider: ServiceProviderPublic }) => {
     : [];
   const tests = testMenu.map((id) => TEST_LABELS[id] ?? id).slice(0, 3);
   const phone = provider.contactPhone?.trim() || null;
-  const orderHref = serviceRequestPath("LAB", { targetServiceProfileId: provider.id });
   const profileHref = serviceProviderPublicPath(provider.slug);
   const hoursNotes =
     typeof specialty.hoursNotes === "string" ? specialty.hoursNotes.trim() : "";
@@ -346,27 +322,17 @@ const LabCard = ({ provider }: { provider: ServiceProviderPublic }) => {
           </div>
         ) : null}
 
-        <div className="flex gap-2 pt-1">
-          {phone ? (
+        {phone ? (
+          <div className="flex gap-2 pt-1">
             <a
               href={`tel:${phone}`}
-              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#004f28] text-[12px] font-semibold text-white"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#004f28] text-[12px] font-semibold text-white"
             >
               <Phone className="size-4" />
               تماس مستقیم
             </a>
-          ) : null}
-          <Link
-            href={orderHref}
-            className={cn(
-              "flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#edf2ec] text-[12px] font-semibold text-[#004f28]",
-              phone ? "flex-1" : "w-full",
-            )}
-          >
-            <FlaskConical className="size-4" />
-            ثبت سفارش نمونه
-          </Link>
-        </div>
+          </div>
+        ) : null}
       </div>
     </article>
   );

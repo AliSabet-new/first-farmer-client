@@ -1,11 +1,5 @@
-import { Suspense } from "react";
-
-import { ServiceRequestPageView } from "@/features/service-providers";
+import { redirect } from "next/navigation";
 
 export default function ServicesLabRequestPage() {
-  return (
-    <Suspense fallback={null}>
-      <ServiceRequestPageView category="LAB" />
-    </Suspense>
-  );
+  redirect("/services/lab");
 }

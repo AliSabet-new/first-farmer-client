@@ -199,8 +199,10 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
   const [lockRequestParam] = useQueryState("lockRequest", parseAsString);
   const [providerNameParam] = useQueryState("providerName", parseAsString);
   const focusId = focusParam && focusParam > 0 ? focusParam : null;
+  const requestsEnabled = config.farmerRequestsEnabled;
   const lockRequest =
-    lockRequestParam === "1" || lockRequestParam === "true";
+    requestsEnabled &&
+    (lockRequestParam === "1" || lockRequestParam === "true");
   const [mode, setMode] = useState<MapMode>("browse");
   const [pendingTarget, setPendingTarget] = useState<PendingRequestTarget | null>(
     null,
@@ -406,6 +408,7 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
   };
 
   const startRequest = (target?: PendingRequestTarget | null) => {
+    if (!requestsEnabled) return;
     const locked =
       target != null && target.serviceProfileId > 0 ? target : null;
 
@@ -768,7 +771,7 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 pb-[max(1rem,env(safe-area-inset-bottom))] pt-10">
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-linear-to-t from-[#EBF2E8]/90 via-[#EBF2E8]/40 to-transparent" />
         <div className="pointer-events-auto relative mx-auto w-full max-w-md px-4">
-          {isPickingFarm ? (
+          {isPickingFarm && requestsEnabled ? (
             <div className="space-y-2 rounded-2xl border border-slate-100 bg-white p-3 shadow-xl">
               {pendingTarget ? (
                 <ServiceRequestLockBanner
@@ -801,17 +804,21 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
               category={category}
               isLive={isLive}
               profileHref={detailHref(selected)}
-              onRequest={() => {
-                const locked = lockTargetFromMarker(selected);
-                if (!locked) return;
-                startRequest(locked);
-              }}
+              onRequest={
+                requestsEnabled
+                  ? () => {
+                      const locked = lockTargetFromMarker(selected);
+                      if (!locked) return;
+                      startRequest(locked);
+                    }
+                  : undefined
+              }
               onClose={() => {
                 setSelected(null);
                 syncVisiblePins();
               }}
             />
-          ) : (
+          ) : requestsEnabled ? (
             <Button
               type="button"
               onClick={() => startRequest(null)}
@@ -822,7 +829,7 @@ export const ServiceMapPageView = ({ category }: ServiceMapPageViewProps) => {
                 ? "ثبت درخواست"
                 : `ثبت درخواست خدمت ${config.shortLabelFa}`}
             </Button>
-          )}
+          ) : null}
         </div>
       </div>
     </div>
@@ -962,7 +969,7 @@ const MapProviderCard = ({
   category: ServiceCategoryPhase0;
   isLive: boolean;
   profileHref: string;
-  onRequest: () => void;
+  onRequest?: () => void;
   onClose: () => void;
 }) => {
   const config = SERVICE_CATEGORY_CONFIG[category];
@@ -1085,27 +1092,29 @@ const MapProviderCard = ({
       </div>
 
       <div className="flex items-center gap-2 border-t border-slate-100 bg-[#fafbfa] px-3.5 py-2.5">
-        <Button
-          type="button"
-          onClick={onRequest}
-          className="h-11 flex-1 gap-1.5 rounded-full bg-[#006b2c] text-[13px] font-bold hover:bg-[#00873a]"
-        >
-          {avatarUrl ? (
-            <span className="relative size-5 shrink-0 overflow-hidden rounded-full ring-1 ring-white/40">
-              <Image
-                src={avatarUrl}
-                alt=""
-                fill
-                unoptimized
-                className="object-cover"
-                sizes="20px"
-              />
-            </span>
-          ) : (
-            <UserRound className="size-3.5" />
-          )}
-          درخواست از این ارائه‌دهنده
-        </Button>
+        {onRequest ? (
+          <Button
+            type="button"
+            onClick={onRequest}
+            className="h-11 flex-1 gap-1.5 rounded-full bg-[#006b2c] text-[13px] font-bold hover:bg-[#00873a]"
+          >
+            {avatarUrl ? (
+              <span className="relative size-5 shrink-0 overflow-hidden rounded-full ring-1 ring-white/40">
+                <Image
+                  src={avatarUrl}
+                  alt=""
+                  fill
+                  unoptimized
+                  className="object-cover"
+                  sizes="20px"
+                />
+              </span>
+            ) : (
+              <UserRound className="size-3.5" />
+            )}
+            درخواست از این ارائه‌دهنده
+          </Button>
+        ) : null}
         <Link
           href={profileHref}
           className="inline-flex h-11 flex-1 items-center justify-center gap-0.5 rounded-full border border-slate-100 bg-white text-[13px] font-bold text-[#111c2d] transition hover:bg-[#f7f8f6]"

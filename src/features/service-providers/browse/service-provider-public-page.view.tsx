@@ -214,8 +214,15 @@ export const ServiceProviderPublicPageView = ({
 
   const isVerified = (data?.trustLevel ?? 1) >= 2;
 
+  const requestsEnabled = primaryCategory
+    ? SERVICE_CATEGORY_CONFIG[primaryCategory].farmerRequestsEnabled
+    : false;
+
   const requestHref = useMemo(() => {
     if (!data || !primaryCategory || serviceProfileId <= 0) return null;
+    if (!SERVICE_CATEGORY_CONFIG[primaryCategory].farmerRequestsEnabled) {
+      return null;
+    }
     const name = data.displayName?.trim() || data.name?.trim() || null;
     const categoryConfig = SERVICE_CATEGORY_CONFIG[primaryCategory];
     if (categoryConfig.locationPolicy === "LIVE") {
@@ -375,7 +382,10 @@ export const ServiceProviderPublicPageView = ({
 
   return (
     <div
-      className="mx-auto min-h-dvh w-full max-w-md pb-28 text-foreground"
+      className={cn(
+        "mx-auto min-h-dvh w-full max-w-md text-foreground",
+        isOwner || requestsEnabled ? "pb-28" : "pb-8",
+      )}
       style={{ backgroundColor: SURFACE }}
       dir="rtl"
     >
@@ -902,7 +912,7 @@ export const ServiceProviderPublicPageView = ({
             <Link href={ownerManageHref}>مدیریت</Link>
           </Button>
         </footer>
-      ) : (
+      ) : requestsEnabled ? (
         <footer className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-black/[0.04] bg-white/95 px-3 py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(18,53,31,0.06)] backdrop-blur-xl">
           <Button
             className="h-12 w-full rounded-2xl bg-emerald-700 text-[13px] font-extrabold shadow-[0_8px_20px_rgba(0,106,55,0.2)] hover:bg-emerald-800"
@@ -912,7 +922,7 @@ export const ServiceProviderPublicPageView = ({
             ثبت درخواست
           </Button>
         </footer>
-      )}
+      ) : null}
 
       {!isOwner ? (
         <ListingReportDrawer

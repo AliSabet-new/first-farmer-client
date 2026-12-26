@@ -120,6 +120,7 @@ export const ServiceProvidersListPageView = ({
   const goBack = useNavigateBack(SERVICE_PROVIDERS_HUB_PATH);
   const config = SERVICE_CATEGORY_CONFIG[category];
   const requestCopy = REQUEST_BANNER[category];
+  const requestsEnabled = config.farmerRequestsEnabled;
   const { isLoading: profileLoading } = useProfile();
   const isAuthenticated = useIsAuthenticated();
   const [search, setSearch] = useState("");
@@ -227,7 +228,6 @@ export const ServiceProvidersListPageView = ({
 
   const items = feed.data ?? [];
   const mapHref = serviceMapPath(category);
-  const requestHref = serviceRequestPath(category);
   const hasQuery = Boolean(
     feedSearch.trim() ||
     (category === "GREENHOUSE" &&
@@ -295,6 +295,7 @@ export const ServiceProvidersListPageView = ({
     windowFrom?: string;
     windowTo?: string;
   }) => {
+    if (!requestsEnabled) return;
     if (isGreenhouse && !opts?.intent) {
       const fromTab = greenhouseNeedParamsForTab(greenhouseTab);
       if (fromTab) {
@@ -714,13 +715,15 @@ export const ServiceProvidersListPageView = ({
                     : "نتیجه‌ای پیدا نشد"
                   : "هنوز خدمات‌دهنده‌ای ثبت نشده"}
               </p>
-              <p className="mt-1.5 text-xs leading-5 text-[#6e7a6f]">
-                {hasQuery
-                  ? isGreenhouse
-                    ? "فیلتر یا عبارت دیگری را امتحان کنید"
-                    : "عبارت دیگری را امتحان کنید"
-                  : `می‌توانید درخواست ${config.shortLabelFa} ثبت کنید تا ارائه‌دهندگان به شما پیشنهاد دهند`}
-              </p>
+              {hasQuery || requestsEnabled ? (
+                <p className="mt-1.5 text-xs leading-5 text-[#6e7a6f]">
+                  {hasQuery
+                    ? isGreenhouse
+                      ? "فیلتر یا عبارت دیگری را امتحان کنید"
+                      : "عبارت دیگری را امتحان کنید"
+                    : `می‌توانید درخواست ${config.shortLabelFa} ثبت کنید تا ارائه‌دهندگان به شما پیشنهاد دهند`}
+                </p>
+              ) : null}
               {hasQuery && isGreenhouse ? (
                 <Button
                   variant="outline"
@@ -740,14 +743,14 @@ export const ServiceProvidersListPageView = ({
                 >
                   پاک کردن جستجو
                 </Button>
-              ) : (
+              ) : requestsEnabled ? (
                 <Button
                   className="mt-5 rounded-xl bg-[#006a37] hover:bg-[#005229]"
                   onClick={() => goToOpenRequest()}
                 >
                   {requestCopy.cta}
                 </Button>
-              )}
+              ) : null}
             </div>
           ) : null}
 
@@ -769,7 +772,7 @@ export const ServiceProvidersListPageView = ({
                       aboveFold={index === 0}
                     />
                   )}
-                  {index === 0 ? (
+                  {index === 0 && requestsEnabled ? (
                     <ServiceRequestBanner
                       title={requestCopy.title}
                       body={requestCopy.body}

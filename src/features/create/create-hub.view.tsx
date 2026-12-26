@@ -268,18 +268,6 @@ export const CreateHubPage = () => {
                     iconKey="equipmentDrone"
                   />
                   <MiniTile
-                    href="/services/combine/request"
-                    title="درخواست کمباین"
-                    hint="برداشت مکانیزه"
-                    iconKey="equipmentCombine"
-                  />
-                  <MiniTile
-                    href="/services/lab/request"
-                    title="درخواست آزمایشگاه"
-                    hint="آنالیز آب و برگ"
-                    iconKey="equipmentLab"
-                  />
-                  <MiniTile
                     href="/services/greenhouse/request"
                     title="درخواست گلخانه"
                     hint="نشا، ظرفیت یا فضا"
