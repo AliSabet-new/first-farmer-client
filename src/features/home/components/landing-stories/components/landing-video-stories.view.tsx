@@ -30,6 +30,15 @@ const canOptimizeCover = (src: string) => {
 
 const SEEN_KEY = "landing-video-stories-seen";
 const IMAGE_STORY_SECONDS = 7;
+const STORY_HISTORY_KEY = "landingStoryViewer";
+
+const historyStateRecord = () => {
+  const state = window.history.state;
+  return state && typeof state === "object" ? { ...state } : {};
+};
+
+const isStoryHistoryEntry = () =>
+  Boolean(historyStateRecord()[STORY_HISTORY_KEY]);
 
 const readSeen = () => {
   if (typeof window === "undefined") return new Set<string>();
@@ -129,6 +138,7 @@ export const LandingVideoStories = ({
   const stepping = useRef(false);
   const paused = useRef(false);
   const holdStarted = useRef(0);
+  const storyHistoryPushed = useRef(false);
 
   useEffect(() => {
     setMounted(true);
@@ -148,13 +158,30 @@ export const LandingVideoStories = ({
     });
   }, []);
 
-  const close = useCallback(() => {
+  const closeViewer = useCallback(() => {
     paused.current = false;
     setHolding(false);
     setOpenIndex(null);
     setClipIndex(0);
     setProgress(0);
   }, []);
+
+  const close = useCallback(() => {
+    closeViewer();
+    if (!storyHistoryPushed.current) return;
+    storyHistoryPushed.current = false;
+    if (isStoryHistoryEntry()) window.history.back();
+  }, [closeViewer]);
+
+  const closeForNavigation = useCallback(() => {
+    closeViewer();
+    if (!storyHistoryPushed.current) return;
+    storyHistoryPushed.current = false;
+    if (!isStoryHistoryEntry()) return;
+    const nextState = historyStateRecord();
+    delete nextState[STORY_HISTORY_KEY];
+    window.history.replaceState(nextState, "");
+  }, [closeViewer]);
 
   const holdDown = (event: PointerEvent<HTMLButtonElement>) => {
     event.preventDefault();
@@ -219,15 +246,13 @@ export const LandingVideoStories = ({
       const nextStory = openIndex + direction;
       if (nextStory < 0) return;
       if (nextStory >= items.length) {
-        setOpenIndex(null);
-        setClipIndex(0);
-        setProgress(0);
+        close();
         return;
       }
 
       const item = items[nextStory];
       if (!item?.clips.length) {
-        setOpenIndex(null);
+        close();
         return;
       }
       markSeen(item.id);
@@ -235,8 +260,33 @@ export const LandingVideoStories = ({
       setClipIndex(direction > 0 ? 0 : item.clips.length - 1);
       setProgress(0);
     },
-    [clipIndex, items, markSeen, openIndex],
+    [clipIndex, close, items, markSeen, openIndex],
   );
+
+  const storyOpen = openIndex != null;
+
+  useEffect(() => {
+    if (!storyOpen) return;
+
+    if (isStoryHistoryEntry()) {
+      storyHistoryPushed.current = true;
+    } else {
+      window.history.pushState(
+        { ...historyStateRecord(), [STORY_HISTORY_KEY]: true },
+        "",
+      );
+      storyHistoryPushed.current = true;
+    }
+
+    const onPopState = () => {
+      if (!storyHistoryPushed.current) return;
+      storyHistoryPushed.current = false;
+      closeViewer();
+    };
+
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [closeViewer, storyOpen]);
 
   const active = openIndex != null ? items[openIndex] : null;
   const clip = active?.clips[clipIndex] ?? active?.clips[0] ?? null;
@@ -452,7 +502,7 @@ export const LandingVideoStories = ({
                   linkUrl={active.linkUrl}
                   expanded={captionOpen}
                   onExpandedChange={setCaptionOpen}
-                  onNavigate={close}
+                  onNavigate={closeForNavigation}
                 />
 
               </div>
