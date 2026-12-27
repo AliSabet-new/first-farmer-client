@@ -44,7 +44,7 @@ export const BlogSearchHeader = ({
         <input
           ref={inputRef}
           dir="rtl"
-          type="search"
+          type="text"
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}

@@ -115,7 +115,7 @@ export const BlogTagPageView = ({
           ) : isInitialLoading ? (
             <div className="flex flex-col gap-3">
               {Array.from({ length: 5 }).map((_, index) => (
-                <div key={index} className="h-[104px] animate-pulse rounded-[16px] bg-card" />
+                <div key={index} className="h-[96px] animate-pulse rounded-[16px] bg-card" />
               ))}
             </div>
           ) : isEmpty ? (
@@ -138,7 +138,6 @@ export const BlogTagPageView = ({
                     key={post.id}
                     post={post}
                     priority={index < 2}
-                    showEngagement
                   />
                 ))}
               </div>

@@ -210,7 +210,7 @@ export const BlogMagazineFeed = ({
         {showResultsLoading ? (
           <div className="flex flex-col gap-3">
             {Array.from({ length: 3 }).map((_, index) => (
-              <Shimmer key={index} className="h-[104px] rounded-[16px]" delayMs={index * 40} />
+              <Shimmer key={index} className="h-[96px] rounded-[16px]" delayMs={index * 40} />
             ))}
           </div>
         ) : previewPosts.length === 0 ? (

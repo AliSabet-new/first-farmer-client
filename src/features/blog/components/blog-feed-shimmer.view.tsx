@@ -27,8 +27,8 @@ export const BlogFeedShimmer = () => {
         <Shimmer className="h-5 w-28 rounded-md" delayMs={180} />
         <Shimmer className="h-[292px] w-[86%] rounded-[20px]" delayMs={200} />
         <Shimmer className="h-[84px] w-full rounded-[20px]" delayMs={230} />
-        <Shimmer className="h-[104px] w-full rounded-[16px]" delayMs={250} />
-        <Shimmer className="h-[104px] w-full rounded-[16px]" delayMs={270} />
+        <Shimmer className="h-[96px] w-full rounded-[16px]" delayMs={250} />
+        <Shimmer className="h-[96px] w-full rounded-[16px]" delayMs={270} />
       </div>
     </div>
   );

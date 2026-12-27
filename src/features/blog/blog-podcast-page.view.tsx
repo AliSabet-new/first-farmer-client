@@ -20,8 +20,8 @@ import { useBlogPodcastGroups } from "@/features/blog/api/use-blog-podcast-group
 import { BlogCover } from "@/features/blog/components/blog-cover.view";
 import { BlogMagazineHeader } from "@/features/blog/components/blog-magazine-header.view";
 import {
+  BlogPostAudienceAction,
   BlogPostSaveButton,
-  BlogPostViews,
 } from "@/features/blog/components/blog-post-engagement.view";
 import { BlogSearchHeader } from "@/features/blog/components/blog-search-header.view";
 import { BlogSectionHeading } from "@/features/blog/components/blog-section-heading.view";
@@ -109,7 +109,11 @@ const EpisodeRow = ({
           </h3>
         </Link>
         <div className="flex h-6 shrink-0 items-center gap-0.5 self-end">
-          <BlogPostViews count={post.viewCount} />
+          <BlogPostAudienceAction
+            postId={post.id}
+            title={post.title}
+            viewCount={post.viewCount}
+          />
           <BlogPostSaveButton postId={post.id} />
         </div>
         <Link

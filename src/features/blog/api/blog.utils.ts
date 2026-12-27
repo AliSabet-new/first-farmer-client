@@ -75,6 +75,21 @@ export const formatBlogDateNumeric = (value: string | null | undefined) => {
   }).format(date);
 };
 
+export const formatBlogDateTime = (value: string | null | undefined) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+
+  return new Intl.DateTimeFormat("fa-IR", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Tehran",
+  }).format(date);
+};
+
 export const estimateBlogReadingTimeMinutes = (text: string | null | undefined) => {
   if (!text?.trim()) return 1;
   const words = text.trim().split(/\s+/).length;

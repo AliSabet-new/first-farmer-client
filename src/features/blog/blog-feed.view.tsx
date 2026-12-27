@@ -234,7 +234,7 @@ export const BlogFeedView = () => {
                 {Array.from({ length: 5 }).map((_, index) => (
                   <div
                     key={index}
-                    className="h-[104px] animate-pulse rounded-[16px] bg-card"
+                    className="h-[96px] animate-pulse rounded-[16px] bg-card"
                   />
                 ))}
               </div>
