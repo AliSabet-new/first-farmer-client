@@ -28,6 +28,7 @@ export const useListingReviews = (
         summary: response.data.summary,
       };
     },
+    gcTime: Infinity,
   });
 
   return {

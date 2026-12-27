@@ -32,6 +32,7 @@ export default function robots(): MetadataRoute.Robots {
           "/videos/new",
           "/video/new",
           "/create",
+          "/mobile",
           "/sabt",
           "/verify",
           "/user/fun",

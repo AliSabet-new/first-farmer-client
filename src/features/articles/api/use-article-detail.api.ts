@@ -25,6 +25,7 @@ export const useArticleDetail = (articleId: number) => {
       return normalizeArticleDetailItem(response.data);
     },
     staleTime: 60_000,
+    gcTime: Infinity,
   });
 
   return {

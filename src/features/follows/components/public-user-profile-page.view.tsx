@@ -25,6 +25,7 @@ import {
   resolveStorageUrl,
 } from "@/features/profile/profile.utils";
 import { useNavigateBack } from "@/hooks/use-navigate-back";
+import { useDurableDetailLoading } from "@/providers/durable-query-cache-provider";
 
 type PublicUserProfilePageViewProps = {
   userId: number;
@@ -110,7 +111,8 @@ export const PublicUserProfilePageView = ({ userId }: PublicUserProfilePageViewP
   const goBack = useNavigateBack("/profile");
   const backlink = `/users/${userId}`;
 
-  const { data: profile, isLoading, isError } = usePublicUserProfile(userId);
+  const { data: profile, isLoading } = usePublicUserProfile(userId);
+  const showLoading = useDurableDetailLoading(Boolean(profile), isLoading);
   const { isFollowing, isPending, isSelf, toggle } = useFollowUser(
     userId,
     backlink,
@@ -127,7 +129,7 @@ export const PublicUserProfilePageView = ({ userId }: PublicUserProfilePageViewP
     if (profile?.isOwnProfile) router.replace("/profile");
   }, [profile?.isOwnProfile, router]);
 
-  if (isLoading && !profile) {
+  if (showLoading) {
     return (
       <div className="mx-auto min-h-dvh max-w-md bg-background px-4 py-4" dir="rtl">
         <Skeleton className="mb-6 h-9 w-20" />
@@ -142,7 +144,7 @@ export const PublicUserProfilePageView = ({ userId }: PublicUserProfilePageViewP
     );
   }
 
-  if (isError || !profile) {
+  if (!profile) {
     return (
       <div
         className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-3 px-6 text-center"

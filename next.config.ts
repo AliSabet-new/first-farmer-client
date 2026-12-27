@@ -80,6 +80,10 @@ const storageRemotePatterns = (() => {
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.1.108"],
   serverExternalPackages: ["tailwindcss", "@tailwindcss/node", "lightningcss"],
+  experimental: {
+    // Video init waits on Arvan and can exceed the default 30s rewrite proxy.
+    proxyTimeout: 120_000,
+  },
 
   async rewrites() {
     return [
@@ -194,6 +198,37 @@ const nextConfig: NextConfig = {
           {
             key: "Cache-Control",
             value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/mobile",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value:
+              "geolocation=(self), clipboard-read=(self), clipboard-write=(self), otp-credentials=(self)",
+          },
+        ],
+      },
+      {
+        source: "/mobile/:path*",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value:
+              "geolocation=(self), clipboard-read=(self), clipboard-write=(self), otp-credentials=(self)",
+          },
+        ],
+      },
+      {
+        source: "/:path*",
+        has: [{ type: "cookie", key: "ff_entry_channel", value: "app" }],
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value:
+              "geolocation=(self), clipboard-read=(self), clipboard-write=(self), otp-credentials=(self)",
           },
         ],
       },

@@ -147,10 +147,10 @@ export const StoryClipSheet = ({
   if (!text && links.length === 0 && !continueUrl) return null;
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    dragged.current = false;
     if (event.pointerType !== "mouse" || event.button !== 0 || links.length < 2) return;
     const row = rowRef.current;
     if (!row) return;
-    dragged.current = false;
     drag.current = { x: event.clientX, left: row.scrollLeft };
     try {
       row.setPointerCapture(event.pointerId);
@@ -164,7 +164,10 @@ export const StoryClipSheet = ({
     const state = drag.current;
     if (!row || !state) return;
     const delta = event.clientX - state.x;
-    if (Math.abs(delta) > 4) dragged.current = true;
+    if (!dragged.current) {
+      if (Math.abs(delta) < 10) return;
+      dragged.current = true;
+    }
     row.scrollLeft = state.left - delta;
   };
 
@@ -172,6 +175,11 @@ export const StoryClipSheet = ({
     drag.current = null;
     if (rowRef.current?.hasPointerCapture(event.pointerId)) {
       rowRef.current.releasePointerCapture(event.pointerId);
+    }
+    if (dragged.current) {
+      window.setTimeout(() => {
+        dragged.current = false;
+      }, 0);
     }
   };
 

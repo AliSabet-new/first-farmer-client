@@ -36,6 +36,7 @@ export const useSimilarAds = (listingId: number | null) => {
         .filter((item): item is NonNullable<ReturnType<typeof normalizeClassifiedFeedItem>> => item != null);
     },
     staleTime: 5 * 60_000,
+    gcTime: Infinity,
   });
 };
 
@@ -56,5 +57,6 @@ export const useSimilarProducts = (listingId: number | null) => {
         .filter((item): item is NonNullable<ReturnType<typeof normalizeProductFeedItem>> => item != null);
     },
     staleTime: 5 * 60_000,
+    gcTime: Infinity,
   });
 };

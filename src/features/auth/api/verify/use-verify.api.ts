@@ -5,7 +5,11 @@ import { api, setSuppressAuthRefresh } from "@/lib/api-client";
 import { navigateAfterAuth } from "@/lib/auth-navigation";
 import { prefetchProfile } from "@/features/profile/api/use-profile.api";
 import { useOtpSessionStore } from "@/store/otp-session.store";
-import { sanitizeReturnPath } from "@/lib/auth-intent.utils";
+import {
+  AUTH_BACKLINK_PARAM,
+  AUTH_INTENT_PARAM,
+  sanitizeReturnPath,
+} from "@/lib/auth-intent.utils";
 import { useAuthIntent } from "@/features/auth/api/login/use-login.util";
 import { clearStoredReferralCode } from "@/features/referral/api/use-referral.api";
 
@@ -35,6 +39,12 @@ export const useVerify = () => {
         const redirectTarget =
           sanitizeReturnPath(data.data?.intent) ??
           authIntent ??
+          (typeof window === "undefined"
+            ? null
+            : sanitizeReturnPath(
+                new URLSearchParams(window.location.search).get(AUTH_BACKLINK_PARAM) ??
+                  new URLSearchParams(window.location.search).get(AUTH_INTENT_PARAM),
+              )) ??
           "/";
 
         navigateAfterAuth(redirectTarget);

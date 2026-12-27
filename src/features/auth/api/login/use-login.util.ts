@@ -11,7 +11,15 @@ import {
 export const useAuthIntent = () => {
   const [backlink] = useQueryState(AUTH_BACKLINK_PARAM);
   const [intent] = useQueryState(AUTH_INTENT_PARAM);
-  const authIntent = sanitizeReturnPath(backlink ?? intent);
+  const fromQuery = sanitizeReturnPath(backlink ?? intent);
+  const fromLocation =
+    typeof window === "undefined"
+      ? null
+      : sanitizeReturnPath(
+          new URLSearchParams(window.location.search).get(AUTH_BACKLINK_PARAM) ??
+            new URLSearchParams(window.location.search).get(AUTH_INTENT_PARAM),
+        );
+  const authIntent = fromQuery ?? fromLocation;
 
   return { authIntent };
 };

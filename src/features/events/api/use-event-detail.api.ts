@@ -23,6 +23,7 @@ export const useEventDetail = (eventId: number) => {
       return normalizeEventDetailItem(response.data);
     },
     staleTime: 60_000,
+    gcTime: Infinity,
   });
 
   return {

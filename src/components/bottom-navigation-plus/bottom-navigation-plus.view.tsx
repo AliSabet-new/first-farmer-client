@@ -68,12 +68,13 @@ export const BottomNavigationPlus = ({
   const isDetailsMode = details === true && typeof onPlusClick === "function";
   const isUserVideoUploadNav = type === "video" && videoIcon && !isDetailsMode;
 
-  const { data: userVideoUploadEnabled = false } = useQuery({
-    queryKey: userVideoUploadSettingQueryKey,
-    queryFn: fetchUserVideoUploadEnabled,
-    enabled: isUserVideoUploadNav,
-    staleTime: 60_000,
-  });
+  const { data: userVideoUploadEnabled = false, isLoading: isVideoUploadSettingLoading } =
+    useQuery({
+      queryKey: userVideoUploadSettingQueryKey,
+      queryFn: fetchUserVideoUploadEnabled,
+      enabled: isUserVideoUploadNav,
+      staleTime: 60_000,
+    });
 
   const getBadgeCount = (badgeKey?: string) => {
     if (badgeKey !== "unseen-messages") return null;
@@ -82,6 +83,7 @@ export const BottomNavigationPlus = ({
   };
 
   const handleCreateNew = useCallback(() => {
+    if (isUserVideoUploadNav && isVideoUploadSettingLoading) return;
     if (isUserVideoUploadNav && !userVideoUploadEnabled) {
       toast.message("بارگذاری ویدیو فعلاً غیرفعال است");
       return;
@@ -91,7 +93,12 @@ export const BottomNavigationPlus = ({
       type === "land" ? action.id === "product" : type === "ads" ? action.id === "ad" : false,
     );
     navigateToProtectedRoute(primaryAction?.href ?? NEW_ITEM_ROUTES[type]);
-  }, [isUserVideoUploadNav, type, userVideoUploadEnabled]);
+  }, [
+    isUserVideoUploadNav,
+    isVideoUploadSettingLoading,
+    type,
+    userVideoUploadEnabled,
+  ]);
 
   const createLabel = isDetailsMode ? "تماس" : CREATE_LABELS[type];
   const createIcon = isDetailsMode ? (
@@ -134,7 +141,11 @@ export const BottomNavigationPlus = ({
             label={createLabel}
             icon={createIcon}
             dark={dark}
-            disabled={isUserVideoUploadNav && !userVideoUploadEnabled}
+            disabled={
+              isUserVideoUploadNav &&
+              !isVideoUploadSettingLoading &&
+              !userVideoUploadEnabled
+            }
             onClick={isDetailsMode ? (onPlusClick as () => void) : handleCreateNew}
           />
         </div>

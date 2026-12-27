@@ -4,7 +4,6 @@ import { Suspense, useMemo, useState, Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ChevronRight,
-  Clock3,
   Heart,
   MapPin,
   Search,
@@ -124,15 +123,9 @@ const SpecialSaleSaveButton = ({
   );
 };
 
-const SpecialSaleCountdownChip = ({ until }: { until: string }) => (
-  <div className="inline-flex max-w-full items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-medium text-rose-700 ring-1 ring-inset ring-rose-100">
-    <Clock3 className="size-3 shrink-0 text-rose-500" strokeWidth={2.25} />
-    <span className="shrink-0 text-rose-600/80">باقی‌مانده</span>
-    <span className="h-2.5 w-px shrink-0 bg-rose-200" aria-hidden />
-    <SpecialSaleTimeRemaining
-      until={until}
-      className="min-w-0 truncate text-[10px] font-bold tabular-nums text-rose-800"
-    />
+const SpecialSaleCountdownChip = ({ until }: { until?: string | null }) => (
+  <div className="flex h-[22px] w-full shrink-0 items-center justify-end">
+    {until ? <SpecialSaleTimeRemaining until={until} /> : null}
   </div>
 );
 
@@ -173,9 +166,9 @@ const SpecialSaleProductCard = ({ item }: SpecialSaleProductCardProps) => {
   return (
     <Link
       href={`/products/${item.id}`}
-      className="block overflow-hidden rounded-md border border-border/70 bg-card shadow-[0_8px_22px_rgba(0,0,0,0.07)]"
+      className="flex h-full flex-col overflow-hidden rounded-md border border-border/70 bg-card shadow-[0_8px_22px_rgba(0,0,0,0.07)]"
     >
-      <div className="relative aspect-[1/0.76] w-full overflow-hidden bg-muted">
+      <div className="relative aspect-[1/0.76] w-full shrink-0 overflow-hidden bg-muted">
         <ListingImage
           kind="product"
           src={item.coverImageUrl}
@@ -187,40 +180,34 @@ const SpecialSaleProductCard = ({ item }: SpecialSaleProductCardProps) => {
         />
       </div>
 
-      <div className="space-y-1.5 px-2.5 pb-2.5 pt-2.5 text-right">
-        <h2 className="line-clamp-2 text-sm font-bold leading-5 text-foreground">
+      <div className="flex flex-1 flex-col gap-1.5 px-2.5 pb-2.5 pt-2.5 text-right">
+        <h2 className="line-clamp-2 min-h-10 text-sm font-bold leading-5 text-foreground">
           {item.title}
         </h2>
 
-        {metaParts.length > 0 ? (
-          <div className="flex min-w-0 flex-wrap items-center justify-start gap-x-1.5 text-[10px] font-semibold">
-            {metaParts.map((part, index) => (
-              <Fragment key={part.key}>
-                {index > 0 ? (
-                  <span className="text-muted-foreground/50">|</span>
-                ) : null}
-                {part.node}
-              </Fragment>
-            ))}
-          </div>
-        ) : null}
+        <div className="flex h-4 min-w-0 items-center justify-start gap-x-1.5 overflow-hidden text-[10px] font-semibold">
+          {metaParts.map((part, index) => (
+            <Fragment key={part.key}>
+              {index > 0 ? (
+                <span className="text-muted-foreground/50">|</span>
+              ) : null}
+              {part.node}
+            </Fragment>
+          ))}
+        </div>
 
-        {locationLabel || item.promotionUntil ? (
-          <div className="flex w-full flex-col items-start gap-1.5">
-            {locationLabel ? (
-              <div className="flex w-full items-center justify-start gap-1 text-[10px] text-muted-foreground">
-                <MapPin className="size-3 shrink-0" />
-                <span className="truncate text-right">{locationLabel}</span>
-              </div>
-            ) : null}
+        <div className="flex h-4 w-full items-center justify-start gap-1 text-[10px] text-muted-foreground">
+          {locationLabel ? (
+            <>
+              <MapPin className="size-3 shrink-0" />
+              <span className="truncate text-right">{locationLabel}</span>
+            </>
+          ) : null}
+        </div>
 
-            {item.promotionUntil ? (
-              <SpecialSaleCountdownChip until={item.promotionUntil} />
-            ) : null}
-          </div>
-        ) : null}
+        <SpecialSaleCountdownChip until={item.promotionUntil} />
 
-        <div className="h-px w-full bg-border/70" />
+        <div className="mt-auto h-px w-full bg-border/70" />
 
         <div className="flex items-end justify-between gap-2">
           <SpecialSaleSaveButton
@@ -279,9 +266,9 @@ const SpecialSaleAdCard = ({ item }: SpecialSaleAdCardProps) => {
   return (
     <Link
       href={`/ads/${item.id}`}
-      className="block overflow-hidden rounded-md border border-border/70 bg-card shadow-[0_8px_22px_rgba(0,0,0,0.07)]"
+      className="flex h-full flex-col overflow-hidden rounded-md border border-border/70 bg-card shadow-[0_8px_22px_rgba(0,0,0,0.07)]"
     >
-      <div className="relative aspect-[1/0.76] w-full overflow-hidden bg-muted">
+      <div className="relative aspect-[1/0.76] w-full shrink-0 overflow-hidden bg-muted">
         <ListingImage
           kind="ad"
           src={item.coverImageUrl}
@@ -293,27 +280,23 @@ const SpecialSaleAdCard = ({ item }: SpecialSaleAdCardProps) => {
         />
       </div>
 
-      <div className="space-y-1.5 px-2.5 pb-2.5 pt-2.5 text-right">
-        <h2 className="line-clamp-2 text-sm font-bold leading-5 text-foreground">
+      <div className="flex flex-1 flex-col gap-1.5 px-2.5 pb-2.5 pt-2.5 text-right">
+        <h2 className="line-clamp-2 min-h-10 text-sm font-bold leading-5 text-foreground">
           {item.title}
         </h2>
 
-        {locationLabel || item.promotionUntil ? (
-          <div className="flex w-full flex-col items-start gap-1.5">
-            {locationLabel ? (
-              <div className="flex w-full items-center justify-start gap-1 text-[10px] text-muted-foreground">
-                <MapPin className="size-3 shrink-0" />
-                <span className="truncate text-right">{locationLabel}</span>
-              </div>
-            ) : null}
+        <div className="flex h-4 w-full items-center justify-start gap-1 text-[10px] text-muted-foreground">
+          {locationLabel ? (
+            <>
+              <MapPin className="size-3 shrink-0" />
+              <span className="truncate text-right">{locationLabel}</span>
+            </>
+          ) : null}
+        </div>
 
-            {item.promotionUntil ? (
-              <SpecialSaleCountdownChip until={item.promotionUntil} />
-            ) : null}
-          </div>
-        ) : null}
+        <SpecialSaleCountdownChip until={item.promotionUntil} />
 
-        <div className="h-px w-full bg-border/70" />
+        <div className="mt-auto h-px w-full bg-border/70" />
 
         <div className="flex items-end justify-between gap-2">
           <SpecialSaleSaveButton
@@ -591,7 +574,7 @@ const SpecialSalesPageInner = () => {
                   : "فعلاً محصول فروش ویژه‌ای فعال نیست."}
               </p>
             ) : (
-              <div className="grid grid-cols-2 gap-3 px-3">
+              <div className="grid grid-cols-2 items-stretch gap-3 px-3">
                 {filteredProducts.map((item) => (
                   <SpecialSaleProductCard key={item.id} item={item} />
                 ))}
@@ -618,7 +601,7 @@ const SpecialSalesPageInner = () => {
                   : "فعلاً آگهی فروش ویژه‌ای فعال نیست."}
               </p>
             ) : (
-              <div className="grid grid-cols-2 gap-3 px-3">
+              <div className="grid grid-cols-2 items-stretch gap-3 px-3">
                 {filteredAds.map((item) => (
                   <SpecialSaleAdCard key={item.id} item={item} />
                 ))}

@@ -24,16 +24,19 @@ const resolveMediaUrl = (value?: string | null): string | null => {
 export const normalizeLandingMarketPriceItem = (
   item: LandingMarketPriceApiItem,
 ): LandingMarketPriceItem | null => {
+  const supplyFlag = item.isSupplyDemand;
+  const isSupplyDemand =
+    supplyFlag === true || supplyFlag === 1 || supplyFlag === "1";
   const minPrice = Number(item.minPrice);
   const maxPrice = Number(item.maxPrice);
   const referencePrice = Number(item.referencePrice);
 
-  if (!Number.isFinite(minPrice) || !Number.isFinite(maxPrice)) {
+  if (!isSupplyDemand && (!Number.isFinite(minPrice) || !Number.isFinite(maxPrice))) {
     return null;
   }
 
   const changePercent =
-    item.changePercent != null && Number.isFinite(Number(item.changePercent))
+    !isSupplyDemand && item.changePercent != null && Number.isFinite(Number(item.changePercent))
       ? Number(item.changePercent)
       : null;
 
@@ -42,10 +45,11 @@ export const normalizeLandingMarketPriceItem = (
     name: item.commodityName,
     hubName: item.hubName,
     iconUrl: resolveMediaUrl(item.commodityIcon),
-    minPrice,
-    maxPrice,
+    minPrice: Number.isFinite(minPrice) ? minPrice : 0,
+    maxPrice: Number.isFinite(maxPrice) ? maxPrice : 0,
     referencePrice: Number.isFinite(referencePrice) ? referencePrice : 0,
     changePercent,
+    isSupplyDemand,
   };
 };
 

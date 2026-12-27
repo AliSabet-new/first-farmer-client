@@ -27,12 +27,16 @@ const resolveChangePercent = (value: number | string | null | undefined): number
   return Number.isFinite(numeric) ? numeric : null;
 };
 
+const asSupplyDemand = (value: boolean | number | string | null | undefined) =>
+  value === true || value === 1 || value === "1";
+
 const normalizeItem = (item: MarketPriceHubApiItem): MarketPriceItem | null => {
+  const isSupplyDemand = asSupplyDemand(item.isSupplyDemand);
   const minPrice = Number(item.minPrice);
   const maxPrice = Number(item.maxPrice);
   const referencePrice = Number(item.referencePrice);
 
-  if (!Number.isFinite(minPrice) || !Number.isFinite(maxPrice)) {
+  if (!isSupplyDemand && (!Number.isFinite(minPrice) || !Number.isFinite(maxPrice))) {
     return null;
   }
 
@@ -51,11 +55,12 @@ const normalizeItem = (item: MarketPriceHubApiItem): MarketPriceItem | null => {
     title,
     iconUrl: resolvePriceIconUrl(item.commodityIcon),
     parentCommodityId: item.parentCommodityId,
-    minPrice,
-    maxPrice,
+    minPrice: Number.isFinite(minPrice) ? minPrice : 0,
+    maxPrice: Number.isFinite(maxPrice) ? maxPrice : 0,
     referencePrice: Number.isFinite(referencePrice) ? referencePrice : 0,
     effectiveDate: item.effectiveDate,
-    changePercent: resolveChangePercent(item.changePercent),
+    changePercent: isSupplyDemand ? null : resolveChangePercent(item.changePercent),
+    isSupplyDemand,
     priceHistory,
   };
 };

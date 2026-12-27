@@ -2,29 +2,48 @@
 
 import { useEffect, useState } from "react";
 
+import { cn } from "@/lib/utils";
+
 type SpecialSaleTimeRemainingProps = {
   until: string | null | undefined;
   className?: string;
 };
 
-const toPersianNum = (num: number) =>
-  String(num).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)] ?? digit);
+const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
 
-const formatRemainingLabel = (until: string, now: number) => {
-  const diff = new Date(until).getTime() - now;
-  if (diff <= 0) return "تمام شد";
+const toPersianDigits = (value: string | number) =>
+  String(value).replace(/\d/g, (digit) => PERSIAN_DIGITS[Number(digit)] ?? digit);
 
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+const padUnit = (value: number) =>
+  toPersianDigits(String(Math.max(0, value)).padStart(2, "0"));
 
-  if (days > 0) {
-    return `${toPersianNum(days)} روز و ${toPersianNum(hours)} ساعت`;
-  }
-  return `${toPersianNum(hours)} ساعت و ${toPersianNum(minutes)} دقیقه`;
+type RemainingParts =
+  | { ended: true }
+  | { ended: false; hours: number; minutes: number; seconds: number };
+
+const getRemainingParts = (until: string, now: number): RemainingParts | null => {
+  const end = new Date(until).getTime();
+  if (!Number.isFinite(end)) return null;
+
+  const diff = end - now;
+  if (diff <= 0) return { ended: true };
+
+  const totalSeconds = Math.floor(diff / 1000);
+  return {
+    ended: false,
+    hours: Math.floor(totalSeconds / 3600),
+    minutes: Math.floor((totalSeconds % 3600) / 60),
+    seconds: totalSeconds % 60,
+  };
 };
 
-/** Countdown for special-sale expiry (matches avalkeshavarz-4 TimeRemaining). */
+const TimeUnit = ({ value }: { value: string }) => (
+  <span className="inline-flex h-[22px] min-w-8 items-center justify-center whitespace-nowrap rounded-[5px] bg-red-50 px-1 text-[12px] font-extrabold leading-none text-red-600 tabular-nums">
+    {value}
+  </span>
+);
+
+/** Digikala-style remaining time: total hours : minutes : seconds. */
 export const SpecialSaleTimeRemaining = ({
   until,
   className = "",
@@ -34,20 +53,54 @@ export const SpecialSaleTimeRemaining = ({
   useEffect(() => {
     if (!until) return;
 
+    setNow(Date.now());
     const interval = window.setInterval(() => {
       setNow(Date.now());
-    }, 60_000);
+    }, 1000);
 
     return () => window.clearInterval(interval);
   }, [until]);
 
   if (!until) return null;
 
-  const label = formatRemainingLabel(until, now);
+  const parts = getRemainingParts(until, now);
+  if (!parts) return null;
+
+  if (parts.ended) {
+    return (
+      <span
+        className={cn(
+          "inline-flex h-[22px] items-center text-[11px] font-bold leading-none text-red-600",
+          className,
+        )}
+        dir="rtl"
+      >
+        تمام شد
+      </span>
+    );
+  }
+
+  const hours = padUnit(parts.hours);
+  const minutes = padUnit(parts.minutes);
+  const seconds = padUnit(parts.seconds);
+  const label = `${hours} : ${minutes} : ${seconds}`;
 
   return (
-    <span className={`text-[9px] ${className}`} dir="rtl">
-      {label}
-    </span>
+    <time
+      className={cn("inline-flex h-[22px] items-center gap-0.5", className)}
+      dateTime={until}
+      dir="ltr"
+      aria-label={`زمان باقی‌مانده ${label}`}
+    >
+      <TimeUnit value={hours} />
+      <span className="px-px text-[12px] font-bold leading-none text-red-400" aria-hidden>
+        :
+      </span>
+      <TimeUnit value={minutes} />
+      <span className="px-px text-[12px] font-bold leading-none text-red-400" aria-hidden>
+        :
+      </span>
+      <TimeUnit value={seconds} />
+    </time>
   );
 };

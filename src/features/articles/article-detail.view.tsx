@@ -18,6 +18,7 @@ import {
   formatRelativeListingTime,
   shouldShowListingTime,
 } from "@/features/ads/utils/format-relative-time";
+import { useDurableDetailLoading } from "@/providers/durable-query-cache-provider";
 
 import "swiper/css";
 
@@ -27,7 +28,8 @@ type ArticleDetailViewProps = {
 
 export const ArticleDetailView = ({ articleId }: ArticleDetailViewProps) => {
   const detailPath = articleDetailPath(articleId);
-  const { article, isLoading, isError } = useArticleDetail(articleId);
+  const { article, isLoading } = useArticleDetail(articleId);
+  const showLoading = useDurableDetailLoading(Boolean(article), isLoading);
   const { items: allArticles } = useArticlesFeed();
 
   const relatedArticles = allArticles.filter((item) => item.id !== articleId).slice(0, 8);
@@ -50,11 +52,11 @@ export const ArticleDetailView = ({ articleId }: ArticleDetailViewProps) => {
     }
   }, [article]);
 
-  if (isLoading) {
+  if (showLoading) {
     return <ArticleDetailShimmer />;
   }
 
-  if (isError || !article) {
+  if (!article) {
     return (
       <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-white px-6 pb-20 text-center">
         <p className="text-sm font-semibold text-gray-800">خبر یافت نشد</p>

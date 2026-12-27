@@ -21,6 +21,7 @@ export type MarketPriceHubApiItem = {
   referencePrice: string | null;
   effectiveDate: string;
   changePercent?: number | null;
+  isSupplyDemand?: boolean | number | null;
   priceHistory: MarketPriceHistoryEntry[];
 };
 
@@ -77,6 +78,7 @@ export type MarketPriceItem = {
   referencePrice: number;
   effectiveDate: string;
   changePercent: number | null;
+  isSupplyDemand: boolean;
   priceHistory: Array<{
     minPrice: number;
     maxPrice: number;

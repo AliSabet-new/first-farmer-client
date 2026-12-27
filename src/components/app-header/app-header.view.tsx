@@ -11,6 +11,7 @@ import { APP_HEADER_DEFAULTS } from "@/components/app-header/config";
 import { useIsAuthenticated } from "@/hooks/use-is-authenticated";
 import { useScrollDirection } from "@/hooks/use-scroll-direction";
 import { cn } from "@/lib/utils";
+import { isHomeLikePath } from "@/lib/home-path";
 import { useFloatNav } from "@/store/use-float-nav";
 import { useSidebar } from "@/store/use-sidebar";
 
@@ -53,7 +54,7 @@ export const AppHeader = ({
 
   const showFloatingSupport =
     showFloatingSupportOnHome &&
-    pathname === "/" &&
+    isHomeLikePath(pathname) &&
     !isSupportOpen &&
     isScrollingDown;
 

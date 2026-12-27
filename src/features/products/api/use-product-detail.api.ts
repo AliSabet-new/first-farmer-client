@@ -30,6 +30,7 @@ export const useProductDetail = (productId: number | null) => {
       return response.data;
     },
     staleTime: 60_000,
+    gcTime: Infinity,
     retry: false,
   });
 

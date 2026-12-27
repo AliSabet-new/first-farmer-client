@@ -1,4 +1,5 @@
 import { API_URL } from "@/constants";
+import { readEntryChannel } from "@/lib/entry-channel";
 
 import type {
   HttpMethod,
@@ -156,6 +157,9 @@ const request = async <T>(
         credentials: "include",
         signal: opts.signal,
         headers: {
+          ...(typeof window !== "undefined"
+            ? { "X-Entry-Channel": readEntryChannel() }
+            : {}),
           ...init.headers,
           ...(opts.headers as Record<string, string> | undefined),
         },

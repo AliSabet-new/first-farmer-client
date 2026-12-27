@@ -483,37 +483,6 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
       case "pricing":
         return (
           <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">قیمت توافقی</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                  {form.watch("isNegotiable")
-                    ? "فعال = بدون مبلغ، در همه جا «توافقی» نمایش داده می‌شود"
-                    : "درصورت غیر فعال بودن این گزینه، وارد کردن قیمت الزامی است"}
-                </p>
-              </div>
-              <FormField
-                control={form.control}
-                name="isNegotiable"
-                render={({ field }) => (
-                  <ToggleSwitch
-                    enabled={field.value}
-                    disabled={isPending}
-                    onToggle={() => {
-                      const next = !field.value;
-                      field.onChange(next);
-                      if (next) {
-                        form.setValue("price", undefined);
-                        form.setValue("discount", undefined);
-                        form.clearErrors("price");
-                      }
-                    }}
-                    ariaLabel="قیمت توافقی"
-                  />
-                )}
-              />
-            </div>
-
             {!form.watch("isNegotiable") ? (
               <>
                 <FormField
@@ -563,33 +532,47 @@ export const AdCreatePageView = ({ editAdId }: AdCreatePageViewProps = {}) => {
             ) : null}
 
             <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
-              {!form.watch("isNegotiable") ? (
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold">قیمت مقطوع</p>
-                    <p className="text-xs text-muted-foreground">قیمت اعلام‌شده قطعی است</p>
-                  </div>
-                  <FormField
-                    control={form.control}
-                    name="isFixedPrice"
-                    render={({ field }) => (
-                      <ToggleSwitch
-                        enabled={field.value}
-                        disabled={isPending}
-                        onToggle={() => field.onChange(!field.value)}
-                        ariaLabel="قیمت مقطوع"
-                      />
-                    )}
-                  />
-                </div>
-              ) : null}
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-semibold">توافقی</p>
+                <FormField
+                  control={form.control}
+                  name="isNegotiable"
+                  render={({ field }) => (
+                    <ToggleSwitch
+                      enabled={field.value}
+                      disabled={isPending}
+                      onToggle={() => {
+                        const next = !field.value;
+                        field.onChange(next);
+                        if (next) {
+                          form.setValue("price", undefined);
+                          form.setValue("discount", undefined);
+                          form.clearErrors("price");
+                        }
+                      }}
+                      ariaLabel="توافقی"
+                    />
+                  )}
+                />
+              </div>
 
-              <div
-                className={cn(
-                  "flex items-center justify-between gap-3",
-                  !form.watch("isNegotiable") && "border-t border-border pt-3",
-                )}
-              >
+              <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+                <p className="text-sm font-semibold">قیمت مقطوع</p>
+                <FormField
+                  control={form.control}
+                  name="isFixedPrice"
+                  render={({ field }) => (
+                    <ToggleSwitch
+                      enabled={field.value}
+                      disabled={isPending}
+                      onToggle={() => field.onChange(!field.value)}
+                      ariaLabel="قیمت مقطوع"
+                    />
+                  )}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
                 <div className="flex items-center gap-2">
                   <Handshake className="size-4 text-primary" />
                   <div>

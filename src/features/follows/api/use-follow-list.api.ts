@@ -17,6 +17,7 @@ export const usePublicUserProfile = (userId: number) =>
     },
     enabled: userId > 0,
     staleTime: 30_000,
+    gcTime: Infinity,
   });
 
 export const useFollowList = (

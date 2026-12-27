@@ -18,6 +18,7 @@ import { ProductDetailUserLinks } from "@/features/products/components/product-d
 import { ListingReportDrawer } from "@/features/reports/components/listing-report-drawer.view";
 import { useListingReportDrawer } from "@/features/reports/hooks/use-listing-report-drawer";
 import { useFloatNav } from "@/store/use-float-nav";
+import { useDurableDetailLoading } from "@/providers/durable-query-cache-provider";
 
 const ProductDetailMap = dynamic(
   () =>
@@ -37,7 +38,8 @@ type ProductDetailViewProps = {
 };
 
 export const ProductDetailView = ({ productId }: ProductDetailViewProps) => {
-  const { product, isLoading, isError } = useProductDetail(productId);
+  const { product, isLoading } = useProductDetail(productId);
+  const showLoading = useDurableDetailLoading(Boolean(product), isLoading);
   const setFloatNavVisible = useFloatNav((state) => state.setIsVisible);
   const detailPath = `/products/${productId}`;
 
@@ -52,11 +54,11 @@ export const ProductDetailView = ({ productId }: ProductDetailViewProps) => {
     return () => setFloatNavVisible(true);
   }, [report.isOpen, setFloatNavVisible]);
 
-  if (isLoading) {
+  if (showLoading) {
     return <ListingDetailShimmer similarSectionTitle="محصولات مشابه" />;
   }
 
-  if (isError || !product) {
+  if (!product) {
     return (
       <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-6 text-center">
         <p className="text-base font-bold text-gray-900">محصول یافت نشد</p>

@@ -68,6 +68,7 @@ import { ReportEntityLinks } from "@/features/reports/components/report-entity-l
 import { useReportDrawer } from "@/features/reports/hooks/use-listing-report-drawer";
 import { withReturnQuery } from "@/lib/auth-intent.utils";
 import { cn } from "@/lib/utils";
+import { useDurableDetailLoading } from "@/providers/durable-query-cache-provider";
 
 type ServiceProviderPublicPageViewProps = {
   slug: string;
@@ -160,7 +161,8 @@ export const ServiceProviderPublicPageView = ({
   slug,
 }: ServiceProviderPublicPageViewProps) => {
   const goBack = useNavigateBack(SERVICE_PROVIDERS_HUB_PATH);
-  const { data, isLoading, isError } = useServiceProviderBySlug(slug);
+  const { data, isLoading } = useServiceProviderBySlug(slug);
+  const showLoading = useDurableDetailLoading(Boolean(data), isLoading);
   const { data: provinces = [] } = useProvinces();
   const { data: profile } = useProfile();
   const { data: hub } = useMyBusinessHub(Boolean(profile?.id));
@@ -276,7 +278,7 @@ export const ServiceProviderPublicPageView = ({
     window.location.assign(requestHref);
   }, [data, isAuthenticated, primaryCategory, requestHref]);
 
-  if (isLoading) {
+  if (showLoading) {
     return (
       <div className="mx-auto max-w-md space-y-3 bg-[#f6f8f6] p-4" dir="rtl">
         <Skeleton className="h-20 w-full rounded-2xl" />
@@ -286,7 +288,7 @@ export const ServiceProviderPublicPageView = ({
     );
   }
 
-  if (isError || !data) {
+  if (!data) {
     return (
       <div
         className="mx-auto max-w-md bg-[#f6f8f6] p-6 text-center text-sm text-muted-foreground"
