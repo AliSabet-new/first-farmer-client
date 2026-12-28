@@ -1,6 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { api } from "@/lib/api-client";
 
@@ -86,5 +87,23 @@ export const useMySupplierApplicationsList = (enabled = true) => {
     queryFn: () => fetchMinePage(),
     staleTime: 30_000,
     retry: false,
+  });
+};
+
+export const useDeleteRejectedSupplierApplication = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (applicationId: number) =>
+      api.delete<ApiResponse<{ id: number }>>(
+        `/business-applications/${applicationId}`,
+      ),
+    onSuccess: () => {
+      toast.success("درخواست ردشده حذف شد");
+      void queryClient.invalidateQueries({ queryKey: supplierApplicationKeys.all });
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || "حذف درخواست ناموفق بود");
+    },
   });
 };

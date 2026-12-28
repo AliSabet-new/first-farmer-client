@@ -12,6 +12,7 @@ import {
   ClipboardList,
   Headphones,
   LayoutDashboard,
+  Loader2,
   LockKeyhole,
   LogOut,
   Mail,
@@ -21,6 +22,7 @@ import {
   Receipt,
   Settings,
   ShoppingBag,
+  Trash2,
   Wallet,
 } from "lucide-react";
 
@@ -31,7 +33,10 @@ import { useLogout } from "@/features/auth/api/logout";
 import { useConfirm } from "@/hooks/confirm/use-confirm";
 import { AdminApprovalBadge } from "@/features/admin/components/admin-status-badges";
 import { useMyBusinessHub } from "@/features/businesses/api/use-my-business.api";
-import { useMySupplierApplicationsList } from "@/features/businesses/api/use-my-supplier-application.api";
+import {
+  useDeleteRejectedSupplierApplication,
+  useMySupplierApplicationsList,
+} from "@/features/businesses/api/use-my-supplier-application.api";
 import {
   BUSINESS_KIND_SHORT_LABELS,
   buildApplyKindHref,
@@ -44,7 +49,10 @@ import {
   serviceApplyPath,
   serviceManagePath,
 } from "@/features/service-providers/service-providers.routes";
-import { useMyServiceApplicationsList } from "@/features/service-providers/api/use-my-service-application.api";
+import {
+  useDeleteRejectedServiceApplication,
+  useMyServiceApplicationsList,
+} from "@/features/service-providers/api/use-my-service-application.api";
 import {
   SERVICE_CATEGORY_CONFIG,
   isServiceCategoryPhase0,
@@ -263,14 +271,35 @@ export const ProfilePageView = () => {
   const { data: serviceApplications = [] } = useMyServiceApplicationsList(
     Boolean(profile?.id),
   );
+  const deleteSupplierApplication = useDeleteRejectedSupplierApplication();
+  const deleteServiceApplication = useDeleteRejectedServiceApplication();
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
   const { confirm: confirmLogout, ConfirmDialog: LogoutConfirmDialog } =
     useConfirm({
       title: "خروج از حساب",
       description: "آیا مطمئن هستید که می‌خواهید از حساب کاربری خارج شوید؟",
     });
+  const {
+    confirm: confirmDeleteApplication,
+    ConfirmDialog: DeleteApplicationConfirmDialog,
+  } = useConfirm({
+    title: "حذف درخواست ردشده",
+    description: "این درخواست ردشده از فهرست درخواست‌های شما حذف می‌شود.",
+  });
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(108);
+
+  const handleDeleteApplication = async (
+    type: "supplier" | "service",
+    applicationId: number,
+  ) => {
+    if (!(await confirmDeleteApplication())) return;
+    if (type === "supplier") {
+      deleteSupplierApplication.mutate(applicationId);
+    } else {
+      deleteServiceApplication.mutate(applicationId);
+    }
+  };
 
   const handleLogout = async () => {
     if (isLoggingOut) return;
@@ -591,6 +620,13 @@ export const ProfilePageView = () => {
             <SupplierApplicationStatusItem
               key={application.id}
               application={application}
+              onDelete={() =>
+                void handleDeleteApplication("supplier", application.id)
+              }
+              isDeleting={
+                deleteSupplierApplication.isPending &&
+                deleteSupplierApplication.variables === application.id
+              }
             />
           ))}
           {ownedBusinessRows.map((row) => (
@@ -607,6 +643,13 @@ export const ProfilePageView = () => {
             <ServiceApplicationStatusItem
               key={application.id}
               application={application}
+              onDelete={() =>
+                void handleDeleteApplication("service", application.id)
+              }
+              isDeleting={
+                deleteServiceApplication.isPending &&
+                deleteServiceApplication.variables === application.id
+              }
             />
           ))}
           {serviceCategoryRows.map((category) => {
@@ -663,6 +706,7 @@ export const ProfilePageView = () => {
         </MenuSection>
       </div>
 
+      <DeleteApplicationConfirmDialog />
       <LogoutConfirmDialog />
     </div>
   );
@@ -670,8 +714,12 @@ export const ProfilePageView = () => {
 
 const SupplierApplicationStatusItem = ({
   application,
+  onDelete,
+  isDeleting,
 }: {
   application: SupplierApplication;
+  onDelete: () => void;
+  isDeleting: boolean;
 }) => {
   const kind = (application.kind ?? "PRODUCT") as BusinessKind;
   const canResubmit =
@@ -716,23 +764,64 @@ const SupplierApplicationStatusItem = ({
     </>
   );
 
-  if (!href) {
-    return (
-      <div className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5">
-        {content}
-      </div>
-    );
-  }
-
   return (
-    <Link
+    <ApplicationStatusRow
       href={href}
-      className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
+      canDelete={application.status === "REJECTED"}
+      onDelete={onDelete}
+      isDeleting={isDeleting}
     >
       {content}
-    </Link>
+    </ApplicationStatusRow>
   );
 };
+
+const ApplicationStatusRow = ({
+  href,
+  canDelete,
+  onDelete,
+  isDeleting,
+  children,
+}: {
+  href?: string;
+  canDelete: boolean;
+  onDelete: () => void;
+  isDeleting: boolean;
+  children: React.ReactNode;
+}) => (
+  <div className="flex items-center gap-1">
+    {href ? (
+      <Link
+        href={href}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
+      >
+        {children}
+      </Link>
+    ) : (
+      <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2.5 py-2.5">
+        {children}
+      </div>
+    )}
+    {canDelete ? (
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label="حذف درخواست ردشده"
+        title="حذف درخواست ردشده"
+        disabled={isDeleting}
+        onClick={onDelete}
+        className="size-9 shrink-0 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+      >
+        {isDeleting ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <Trash2 className="size-4" />
+        )}
+      </Button>
+    ) : null}
+  </div>
+);
 
 const serviceApplicationCategory = (
   row: SupplierApplication,
@@ -746,8 +835,12 @@ const serviceApplicationCategory = (
 
 const ServiceApplicationStatusItem = ({
   application,
+  onDelete,
+  isDeleting,
 }: {
   application: SupplierApplication;
+  onDelete: () => void;
+  isDeleting: boolean;
 }) => {
   const category = serviceApplicationCategory(application);
   const categoryLabel = category
@@ -796,20 +889,14 @@ const ServiceApplicationStatusItem = ({
     </>
   );
 
-  if (!href) {
-    return (
-      <div className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5">
-        {content}
-      </div>
-    );
-  }
-
   return (
-    <Link
+    <ApplicationStatusRow
       href={href}
-      className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60 active:bg-muted"
+      canDelete={application.status === "REJECTED"}
+      onDelete={onDelete}
+      isDeleting={isDeleting}
     >
       {content}
-    </Link>
+    </ApplicationStatusRow>
   );
 };
