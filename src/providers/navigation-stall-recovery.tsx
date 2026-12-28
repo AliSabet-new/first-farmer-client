@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import { getNavigationStallMs } from "@/lib/network-connection";
 
@@ -100,7 +101,19 @@ const isRscRequest = (input: RequestInfo | URL, init?: RequestInit) => {
  * to a full document navigation (same recovery as a manual refresh).
  */
 export const NavigationStallRecovery = () => {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const routeKey = `${pathname}?${searchParams.toString()}`;
   const pendingRef = useRef<PendingNav | null>(null);
+
+  useEffect(() => {
+    // A cached/prefetched App Router transition may not issue an RSC fetch
+    // after the click. The route change itself means navigation succeeded.
+    const pending = pendingRef.current;
+    if (!pending) return;
+    window.clearTimeout(pending.timer);
+    pendingRef.current = null;
+  }, [routeKey]);
 
   useEffect(() => {
     const clearPending = () => {
