@@ -197,36 +197,38 @@ export const BlogMagazineFeed = ({
         )
       ) : null}
 
-      <section className="flex flex-col gap-3 px-4">
-        <BlogSectionHeading
-          title={selectedTag?.name ?? "تازه‌های مجله"}
-          accent={selectedTag && isNewsTag(selectedTag) ? "secondary" : "primary"}
-          actionLabel={selectedTag ? "مشاهده همه" : undefined}
-          onAction={
-            selectedTag ? () => onSelectTag?.(selectedTag.slug) : undefined
-          }
-        />
+      {isFiltered ? (
+        <section className="flex flex-col gap-3 px-4">
+          <BlogSectionHeading
+            title={selectedTag?.name ?? "تازه‌های مجله"}
+            accent={selectedTag && isNewsTag(selectedTag) ? "secondary" : "primary"}
+            actionLabel={selectedTag ? "مشاهده همه" : undefined}
+            onAction={
+              selectedTag ? () => onSelectTag?.(selectedTag.slug) : undefined
+            }
+          />
 
-        {showResultsLoading ? (
-          <div className="flex flex-col gap-3">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <Shimmer key={index} className="h-[96px] rounded-[16px]" delayMs={index * 40} />
-            ))}
-          </div>
-        ) : previewPosts.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">مطلبی در این موضوع نیست.</p>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {previewPosts.map((post, index) => (
-              <BlogMagazineFeedCard
-                key={post.id}
-                post={post}
-                priority={index < 2}
-              />
-            ))}
-          </div>
-        )}
-      </section>
+          {showResultsLoading ? (
+            <div className="flex flex-col gap-3">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <Shimmer key={index} className="h-[96px] rounded-[16px]" delayMs={index * 40} />
+              ))}
+            </div>
+          ) : previewPosts.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">مطلبی در این موضوع نیست.</p>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {previewPosts.map((post, index) => (
+                <BlogMagazineFeedCard
+                  key={post.id}
+                  post={post}
+                  priority={index < 2}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
     </main>
   );
 };
