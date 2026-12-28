@@ -2,8 +2,7 @@
 
 import { useEffect } from "react";
 
-const RELOAD_KEY = "ff:chunk-reload";
-const RELOAD_WINDOW_MS = 15_000;
+const RELOAD_KEY_PREFIX = "ff:chunk-reload:v2:";
 
 const isRecoverableNavError = (error: unknown) => {
   if (!error) return false;
@@ -29,15 +28,14 @@ const isRecoverableNavError = (error: unknown) => {
 };
 
 const shouldReloadOnce = () => {
+  const key = `${RELOAD_KEY_PREFIX}${window.location.pathname}`;
   try {
-    const raw = sessionStorage.getItem(RELOAD_KEY);
-    const last = raw ? Number(raw) : 0;
-    const now = Date.now();
-    if (last && now - last < RELOAD_WINDOW_MS) return false;
-    sessionStorage.setItem(RELOAD_KEY, String(now));
+    if (sessionStorage.getItem(key)) return false;
+    sessionStorage.setItem(key, "1");
     return true;
-  } catch {
-    return true;
+  } catch (error) {
+    console.error("[chunk-load-recovery] Unable to persist reload guard; skipping automatic reload.", error);
+    return false;
   }
 };
 
@@ -47,22 +45,29 @@ const shouldReloadOnce = () => {
  */
 export const ChunkLoadRecovery = () => {
   useEffect(() => {
-    const reload = () => {
-      if (!shouldReloadOnce()) return;
+    const reload = (error: unknown) => {
+      if (!shouldReloadOnce()) {
+        console.error(
+          "[chunk-load-recovery] Chunk load failed again after an automatic reload; reload loop prevented.",
+          error,
+        );
+        return;
+      }
+      console.warn("[chunk-load-recovery] Reloading once after a chunk load error.", error);
       window.location.reload();
     };
 
     const onError = (event: ErrorEvent) => {
       if (isRecoverableNavError(event.error) || isRecoverableNavError(event.message)) {
         event.preventDefault();
-        reload();
+        reload(event.error ?? event.message);
       }
     };
 
     const onRejection = (event: PromiseRejectionEvent) => {
       if (isRecoverableNavError(event.reason)) {
         event.preventDefault();
-        reload();
+        reload(event.reason);
       }
     };
 
