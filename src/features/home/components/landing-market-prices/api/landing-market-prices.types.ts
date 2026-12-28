@@ -7,6 +7,12 @@ export type LandingMarketPriceApiItem = {
   maxPrice: string | null;
   referencePrice: string | null;
   changePercent?: number | null;
+  minChangePercent?: number | null;
+  maxChangePercent?: number | null;
+  changeType?: "weekly" | "latest-official" | "missing-baseline" | null;
+  basisStatus?: "valid" | "missing-baseline";
+  basisDate?: string | null;
+  weeksDistance?: number | null;
   isSupplyDemand?: boolean | number | string | null;
 };
 
@@ -27,5 +33,11 @@ export type LandingMarketPriceItem = {
   maxPrice: number;
   referencePrice: number;
   changePercent: number | null;
+  minChangePercent: number | null;
+  maxChangePercent: number | null;
+  changeType: "weekly" | "latest-official" | "missing-baseline" | null;
+  basisStatus: "valid" | "missing-baseline";
+  basisDate: string | null;
+  weeksDistance: number | null;
   isSupplyDemand: boolean;
 };

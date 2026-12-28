@@ -21,6 +21,12 @@ export type MarketPriceHubApiItem = {
   referencePrice: string | null;
   effectiveDate: string;
   changePercent?: number | null;
+  minChangePercent?: number | null;
+  maxChangePercent?: number | null;
+  changeType?: "weekly" | "latest-official" | "missing-baseline" | null;
+  basisStatus?: "valid" | "missing-baseline";
+  basisDate?: string | null;
+  weeksDistance?: number | null;
   isSupplyDemand?: boolean | number | null;
   priceHistory: MarketPriceHistoryEntry[];
 };
@@ -78,6 +84,12 @@ export type MarketPriceItem = {
   referencePrice: number;
   effectiveDate: string;
   changePercent: number | null;
+  minChangePercent: number | null;
+  maxChangePercent: number | null;
+  changeType: "weekly" | "latest-official" | "missing-baseline" | null;
+  basisStatus: "valid" | "missing-baseline";
+  basisDate: string | null;
+  weeksDistance: number | null;
   isSupplyDemand: boolean;
   priceHistory: Array<{
     minPrice: number;

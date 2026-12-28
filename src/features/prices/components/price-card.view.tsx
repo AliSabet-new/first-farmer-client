@@ -5,7 +5,7 @@ import { ChevronDown, Info, Triangle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
-import { formatPriceAmount } from "@/features/prices/api/market-price.utils";
+import { formatPriceAmount, formatPriceDate } from "@/features/prices/api/market-price.utils";
 import type { MarketPriceItem } from "@/features/prices/api/market-price.types";
 
 type PriceCardProps = {
@@ -48,6 +48,18 @@ export const PriceCard = ({ item, isExpired = false }: PriceCardProps) => {
   const hasChangeRate = changePercent != null;
   const tone = changeTone(changePercent ?? 0);
   const changeLabel = hasChangeRate ? `${Math.abs(changePercent).toFixed(2)}%` : null;
+  const changeBasisLabel =
+    item.changeType === "latest-official"
+      ? `نسبت به آخرین نرخ رسمی${item.basisDate ? ` · ${formatPriceDate(item.basisDate) ?? ""}` : ""}`
+      : item.changeType === "weekly"
+        ? "تغییر هفتگی"
+        : null;
+  const missingBaselineLabel =
+    !isSupplyDemand &&
+    item.basisStatus === "missing-baseline" &&
+    item.changeType === "missing-baseline"
+      ? "فاقد سابقه قیمت معتبر"
+      : null;
   const initial = item.title.charAt(0) || "ق";
 
   useEffect(() => {
@@ -113,24 +125,33 @@ export const PriceCard = ({ item, isExpired = false }: PriceCardProps) => {
           </button>
 
         {hasChangeRate && changeLabel ? (
-          <div
-            className={cn(
-              "flex shrink-0 items-center gap-1 rounded-full border px-3 py-2 text-xs font-bold",
-              tone.bg,
-              tone.text,
-            )}
-            title="نسبت به حداکثر قیمت روز قبل"
-          >
-            <span>تغییرات قیمت:</span>
-            <span>{changeLabel}</span>
-            {changePercent !== 0 ? (
-              <Triangle
-                size={9}
-                fill={tone.fill}
-                className={cn(changePercent < 0 && "rotate-180")}
-              />
+          <div className="flex min-w-0 flex-col items-end gap-1">
+            {changeBasisLabel ? (
+              <span className="text-[10px] font-medium text-gray-500">{changeBasisLabel}</span>
             ) : null}
+            <div
+              className={cn(
+                "flex shrink-0 items-center gap-1 rounded-full border px-3 py-2 text-xs font-bold",
+                tone.bg,
+                tone.text,
+              )}
+              title={changeBasisLabel ?? "تغییر قیمت"}
+            >
+              <span>تغییرات قیمت:</span>
+              <span>{changeLabel}</span>
+              {changePercent !== 0 ? (
+                <Triangle
+                  size={9}
+                  fill={tone.fill}
+                  className={cn(changePercent < 0 && "rotate-180")}
+                />
+              ) : null}
+            </div>
           </div>
+        ) : missingBaselineLabel ? (
+          <span className="shrink-0 rounded-full bg-amber-50 px-3 py-2 text-[10px] font-bold text-amber-700">
+            {missingBaselineLabel}
+          </span>
         ) : null}
       </div>
       )}

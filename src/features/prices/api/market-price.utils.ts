@@ -60,6 +60,12 @@ const normalizeItem = (item: MarketPriceHubApiItem): MarketPriceItem | null => {
     referencePrice: Number.isFinite(referencePrice) ? referencePrice : 0,
     effectiveDate: item.effectiveDate,
     changePercent: isSupplyDemand ? null : resolveChangePercent(item.changePercent),
+    minChangePercent: item.minChangePercent ?? null,
+    maxChangePercent: item.maxChangePercent ?? null,
+    changeType: item.changeType ?? null,
+    basisStatus: item.basisStatus ?? "missing-baseline",
+    basisDate: item.basisDate ?? null,
+    weeksDistance: item.weeksDistance ?? null,
     isSupplyDemand,
     priceHistory,
   };

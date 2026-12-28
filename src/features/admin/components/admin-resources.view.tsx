@@ -1164,6 +1164,12 @@ type PriceHistoryEntry = {
   changePercent: number | null;
   changeDirection: "up" | "down" | "neutral";
   isSupplyDemand?: boolean | number | null;
+  minChangePercent?: number | null;
+  maxChangePercent?: number | null;
+  changeType?: "weekly" | "latest-official" | "missing-baseline" | null;
+  basisStatus?: "valid" | "missing-baseline";
+  basisDate?: string | null;
+  weeksDistance?: number | null;
 };
 
 type PriceImportResult = {
@@ -1492,6 +1498,14 @@ const AdminTrackedItemHistory = ({ trackedItemId }: { trackedItemId: number }) =
                 {formatAdminToman(entry.minPrice)} — {formatAdminToman(entry.maxPrice)}
               </p>
               )}
+              {entry.changeType === "latest-official" ? (
+                <p className="mt-0.5 text-[10px] font-medium text-amber-700">
+                  نسبت به آخرین نرخ رسمی
+                  {entry.basisDate ? ` · ${toPersianDate(entry.basisDate)}` : ""}
+                </p>
+              ) : entry.changeType === "weekly" ? (
+                <p className="mt-0.5 text-[10px] text-muted-foreground">تغییر هفتگی</p>
+              ) : null}
             </div>
             <div className="shrink-0 text-end">
               {entry.changePercent != null && entry.changeDirection !== "neutral" ? (

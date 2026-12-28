@@ -96,23 +96,30 @@ export const MarketPriceCard = ({
         </div>
 
         {hasChangeRate ? (
-          <span
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold",
-              isPositive
-                ? "bg-emerald-500/10 text-emerald-600"
-                : "bg-rose-500/10 text-rose-600",
-            )}
-          >
-            {changePercentText}
-            {changePercent !== 0 ? (
-              isPositive ? (
-                <Triangle size={8} fill="currentColor" />
-              ) : (
-                <Triangle size={8} fill="currentColor" className="rotate-180" />
-              )
+          <div className="flex shrink-0 flex-col items-end gap-0.5">
+            {item.changeType === "latest-official" ? (
+              <span className="text-[9px] font-medium text-muted-foreground">
+                نسبت به آخرین نرخ رسمی
+              </span>
             ) : null}
-          </span>
+            <span
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold",
+                isPositive
+                  ? "bg-emerald-500/10 text-emerald-600"
+                  : "bg-rose-500/10 text-rose-600",
+              )}
+            >
+              {changePercentText}
+              {changePercent !== 0 ? (
+                isPositive ? (
+                  <Triangle size={8} fill="currentColor" />
+                ) : (
+                  <Triangle size={8} fill="currentColor" className="rotate-180" />
+                )
+              ) : null}
+            </span>
+          </div>
         ) : null}
       </div>
 
