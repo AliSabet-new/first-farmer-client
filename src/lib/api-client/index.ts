@@ -1,5 +1,6 @@
 import { API_URL } from "@/constants";
 import { readEntryChannel } from "@/lib/entry-channel";
+import { readTargetQueryParam } from "@/lib/target-query-param";
 
 import type {
   HttpMethod,
@@ -151,6 +152,7 @@ const request = async <T>(
 
   const execute = async (): Promise<Response> => {
     try {
+      const target = typeof window !== "undefined" ? readTargetQueryParam() : null;
       return await fetch(url, {
         ...init,
         method,
@@ -158,7 +160,10 @@ const request = async <T>(
         signal: opts.signal,
         headers: {
           ...(typeof window !== "undefined"
-            ? { "X-Entry-Channel": readEntryChannel() }
+            ? {
+                "X-Entry-Channel": readEntryChannel(),
+                ...(target ? { "X-Target": target } : {}),
+              }
             : {}),
           ...init.headers,
           ...(opts.headers as Record<string, string> | undefined),

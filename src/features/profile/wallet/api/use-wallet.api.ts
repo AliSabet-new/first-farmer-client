@@ -1,6 +1,7 @@
 "use client";
 
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { api } from "@/lib/api-client";
 
@@ -70,6 +71,9 @@ export const useTopUpWallet = () => {
       if (data?.gatewayUrl) {
         window.location.assign(data.gatewayUrl);
       }
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || "شروع پرداخت ناموفق بود");
     },
   });
 };
