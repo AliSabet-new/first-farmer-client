@@ -469,3 +469,8 @@
 .admin-article-editor .ck-content img {
   border-radius: 0.75rem;
 }
+
+html,
+body {
+  overscroll-behavior-y: none;
+}
