@@ -8,6 +8,7 @@ import {
   recordNavigationEntry,
   syncNavigationStackToEntry,
 } from "@/lib/navigation-history";
+import { syncTargetQueryParam } from "@/lib/target-query-param";
 
 /**
  * Tracks every in-app route change into a localStorage stack so header back
@@ -22,12 +23,8 @@ export const NavigationHistoryProvider = ({
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    const search = searchParams?.toString();
-    const entry = getNavigationEntry(
-      pathname,
-      search ? `?${search}` : "",
-    );
-    recordNavigationEntry(entry);
+    syncTargetQueryParam();
+    recordNavigationEntry(getNavigationEntry(pathname));
   }, [pathname, searchParams]);
 
   useEffect(() => {
