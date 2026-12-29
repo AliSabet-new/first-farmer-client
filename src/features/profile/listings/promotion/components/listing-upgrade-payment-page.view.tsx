@@ -20,6 +20,7 @@ import { formatCurrency } from "@/lib/format-currency";
 import { useWallet } from "@/features/profile/wallet/api/use-wallet.api";
 import { usePromotionFees } from "@/features/profile/listings/promotion/api/use-promotion-fees.api";
 import { usePurchasePromotion } from "@/features/profile/listings/promotion/api/use-purchase-promotion.api";
+import { usePaymentGatewayTarget } from "@/features/payments/use-payment-gateway-target";
 import type {
   ListingPromotionEntity,
   ListingPromotionType,
@@ -87,6 +88,8 @@ export const ListingUpgradePaymentPageView = ({
   const searchParams = useSearchParams();
   const { data: fees, isLoading: feesLoading } = usePromotionFees();
   const { data: wallet, isLoading: walletLoading } = useWallet();
+  const { ready: paymentTargetReady, unavailableLabel } =
+    usePaymentGatewayTarget();
   const config = KIND_CONFIG[kind];
   const manageHref = config.manageHref(listingId);
   const [paymentMethod, setPaymentMethod] = useState<"DIRECT" | "WALLET">("DIRECT");
@@ -121,6 +124,7 @@ export const ListingUpgradePaymentPageView = ({
   const bonusBalance = wallet?.bonusBalance ?? 0;
   const availableForPromo = wallet?.availableForPromo ?? cashBalance + bonusBalance;
   const walletCanPay = payableAmount > 0 && availableForPromo >= payableAmount;
+  const gatewayUnavailable = Boolean(unavailableLabel && !walletCanPay);
   const isLoading = feesLoading || walletLoading;
 
   useEffect(() => {
@@ -244,10 +248,20 @@ export const ListingUpgradePaymentPageView = ({
 
               <PaymentMethodCard
                 active={paymentMethod === "DIRECT"}
-                title="پرداخت مستقیم"
-                description="پرداخت مبلغ نهایی و فعال‌سازی ارتقاء"
+                disabled={!paymentTargetReady || gatewayUnavailable}
+                title={
+                  gatewayUnavailable
+                    ? unavailableLabel ?? "پرداخت مستقیم"
+                    : "پرداخت مستقیم"
+                }
+                description={
+                  gatewayUnavailable
+                    ? "این درگاه در حال حاضر فعال نیست."
+                    : "پرداخت مبلغ نهایی و فعال‌سازی ارتقاء"
+                }
                 icon={CreditCard}
                 onSelect={() => {
+                  if (gatewayUnavailable) return;
                   setPaymentMethod("DIRECT");
                   setPaymentError(null);
                 }}
@@ -278,7 +292,12 @@ export const ListingUpgradePaymentPageView = ({
             <Button
               type="button"
               className="h-12 w-full rounded-2xl bg-[#006a37] text-sm font-bold text-white hover:bg-[#005229]"
-              disabled={purchase.isPending || payableAmount <= 0}
+              disabled={
+                !paymentTargetReady ||
+                gatewayUnavailable ||
+                purchase.isPending ||
+                payableAmount <= 0
+              }
               onClick={handlePurchase}
             >
               {purchase.isPending ? (
@@ -287,7 +306,9 @@ export const ListingUpgradePaymentPageView = ({
                   در حال پرداخت...
                 </>
               ) : (
-                `پرداخت ${formatCurrency(payableAmount)} تومان`
+                gatewayUnavailable
+                  ? unavailableLabel
+                  : `پرداخت ${formatCurrency(payableAmount)} تومان`
               )}
             </Button>
           </>

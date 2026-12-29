@@ -69,6 +69,7 @@ import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { formatCurrency } from "@/lib/format-currency";
 import { normalizeIranPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
+import { usePaymentGatewayTarget } from "@/features/payments/use-payment-gateway-target";
 
 type SupplyOrderContractPageViewProps = {
   orderId: number;
@@ -120,6 +121,8 @@ export const SupplyOrderContractPageView = ({
     Boolean(isEscrowProduct && role === "buyer"),
   );
   const { data: wallet } = useWallet();
+  const { ready: paymentTargetReady, unavailableLabel } =
+    usePaymentGatewayTarget();
   const payInitial = usePayOrderInitial(orderId);
   const payFinal = usePayOrderFinal(orderId);
   const markDelivered = useMarkOrderDelivered(orderId);
@@ -128,6 +131,14 @@ export const SupplyOrderContractPageView = ({
   const [confirmKind, setConfirmKind] = useState<ConfirmKind>(null);
 
   const balance = wallet?.balance ?? 0;
+  const initialShortfall = Math.max(0, (quote?.initialDue ?? 0) - balance);
+  const finalShortfall = Math.max(0, (quote?.finalDue ?? 0) - balance);
+  const initialGatewayUnavailable = Boolean(
+    unavailableLabel && initialShortfall > 0,
+  );
+  const finalGatewayUnavailable = Boolean(
+    unavailableLabel && finalShortfall > 0,
+  );
   const status = order?.status ?? quote?.status;
   const mode = order?.mode ?? quote?.mode ?? "CONTACT_ONLY";
 
@@ -614,7 +625,11 @@ export const SupplyOrderContractPageView = ({
               <Button
                 type="button"
                 className="h-12 w-full rounded-xl text-sm font-bold"
-                disabled={payInitial.isPending}
+                disabled={
+                  !paymentTargetReady ||
+                  initialGatewayUnavailable ||
+                  payInitial.isPending
+                }
                 onClick={() =>
                   payInitial.mutate(paymentReturnPath, {
                     onSuccess: (response) => {
@@ -626,8 +641,10 @@ export const SupplyOrderContractPageView = ({
               >
                 {payInitial.isPending ? (
                   <Loader2 className="size-4 animate-spin" />
-                ) : Math.max(0, quote.initialDue - balance) > 0 ? (
-                  `پرداخت ${formatCurrency(Math.max(0, quote.initialDue - balance))} از درگاه`
+                ) : initialGatewayUnavailable ? (
+                  unavailableLabel
+                ) : initialShortfall > 0 ? (
+                  `پرداخت ${formatCurrency(initialShortfall)} از درگاه`
                 ) : (
                   `پرداخت ${formatCurrency(quote.initialDue)} از کیف پول`
                 )}
@@ -641,7 +658,11 @@ export const SupplyOrderContractPageView = ({
               <Button
                 type="button"
                 className="h-12 w-full rounded-xl text-sm font-bold"
-                disabled={payFinal.isPending}
+                disabled={
+                  !paymentTargetReady ||
+                  finalGatewayUnavailable ||
+                  payFinal.isPending
+                }
                 onClick={() =>
                   payFinal.mutate(paymentReturnPath, {
                     onSuccess: (response) => {
@@ -653,8 +674,10 @@ export const SupplyOrderContractPageView = ({
               >
                 {payFinal.isPending ? (
                   <Loader2 className="size-4 animate-spin" />
-                ) : Math.max(0, quote.finalDue - balance) > 0 ? (
-                  `پرداخت نهایی ${formatCurrency(Math.max(0, quote.finalDue - balance))} از درگاه`
+                ) : finalGatewayUnavailable ? (
+                  unavailableLabel
+                ) : finalShortfall > 0 ? (
+                  `پرداخت نهایی ${formatCurrency(finalShortfall)} از درگاه`
                 ) : (
                   `پرداخت نهایی ${formatCurrency(quote.finalDue)} از کیف پول`
                 )}

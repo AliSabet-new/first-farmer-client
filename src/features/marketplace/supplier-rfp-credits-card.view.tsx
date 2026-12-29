@@ -12,6 +12,7 @@ import {
 import { useWallet } from "@/features/profile/wallet/api/use-wallet.api";
 import { formatCurrency } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
+import { usePaymentGatewayTarget } from "@/features/payments/use-payment-gateway-target";
 
 type PackId = "PACK_20" | "PACK_50" | "PACK_100";
 
@@ -23,6 +24,8 @@ export const SupplierRfpCreditsCard = ({ returnPath }: SupplierRfpCreditsCardPro
   const { data, isLoading, isError } = useRfpCredits(true);
   const purchase = usePurchaseRfpPack();
   const { data: wallet } = useWallet();
+  const { ready: paymentTargetReady, unavailableLabel } =
+    usePaymentGatewayTarget();
   const [selected, setSelected] = useState<PackId>("PACK_20");
 
   if (isLoading) {
@@ -58,6 +61,7 @@ export const SupplierRfpCreditsCard = ({ returnPath }: SupplierRfpCreditsCardPro
   const active = packs.find((pack) => pack.id === selected) ?? packs[0];
   const balance = wallet?.balance ?? 0;
   const shortfall = Math.max(0, (active?.fee ?? 0) - balance);
+  const gatewayUnavailable = Boolean(unavailableLabel && shortfall > 0);
 
   return (
     <section className="rounded-2xl bg-white/80 p-4 ring-1 ring-black/[0.04]">
@@ -97,7 +101,13 @@ export const SupplierRfpCreditsCard = ({ returnPath }: SupplierRfpCreditsCardPro
       <Button
         type="button"
         className="mt-3 h-11 w-full rounded-2xl text-[13px] font-bold"
-        disabled={purchase.isPending || !active || active.fee <= 0}
+        disabled={
+          !paymentTargetReady ||
+          gatewayUnavailable ||
+          purchase.isPending ||
+          !active ||
+          active.fee <= 0
+        }
         onClick={() => purchase.mutate({ pack: selected, returnPath })}
       >
         {purchase.isPending ? (
@@ -106,7 +116,7 @@ export const SupplierRfpCreditsCard = ({ returnPath }: SupplierRfpCreditsCardPro
             در حال پرداخت...
           </>
         ) : shortfall > 0 ? (
-          `پرداخت ${formatCurrency(shortfall)} از درگاه`
+          unavailableLabel ?? `پرداخت ${formatCurrency(shortfall)} از درگاه`
         ) : (
           `پرداخت ${formatCurrency(active?.fee ?? 0)} از کیف پول`
         )}

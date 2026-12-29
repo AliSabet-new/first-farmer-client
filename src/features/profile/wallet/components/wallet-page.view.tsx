@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatCurrency } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
+import { usePaymentGatewayTarget } from "@/features/payments/use-payment-gateway-target";
 
 import { useWallet, useWalletTransactions, useTopUpWallet } from "@/features/profile/wallet/api/use-wallet.api";
 import type {
@@ -302,6 +303,8 @@ const TopUpDialog = ({
 }) => {
   const [amount, setAmount] = useState<number | "">("");
   const topUp = useTopUpWallet();
+  const { ready: paymentTargetReady, unavailableLabel } =
+    usePaymentGatewayTarget();
 
   const handleClose = (next: boolean) => {
     if (!next && !topUp.isPending) setAmount("");
@@ -386,9 +389,17 @@ const TopUpDialog = ({
             size="sm"
             className="gap-1.5 rounded-xl"
             onClick={handleConfirm}
-            disabled={topUp.isPending || amount === "" || Number(amount) < 1000}
+            disabled={
+              !paymentTargetReady ||
+              Boolean(unavailableLabel) ||
+              topUp.isPending ||
+              amount === "" ||
+              Number(amount) < 1000
+            }
           >
-            {topUp.isPending ? "در حال انتقال..." : "پرداخت"}
+            {topUp.isPending
+              ? "در حال انتقال..."
+              : unavailableLabel ?? "پرداخت"}
           </Button>
         </DialogFooter>
       </DialogContent>

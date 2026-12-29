@@ -19,6 +19,7 @@ import { buildRequestDetailHref } from "@/features/marketplace/marketplace-urls.
 import { useNavigateBack } from "@/hooks/use-navigate-back";
 import { formatCurrency } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
+import { usePaymentGatewayTarget } from "@/features/payments/use-payment-gateway-target";
 
 type SupplyRequestPromotePageViewProps = {
   requestId: number;
@@ -37,6 +38,8 @@ export const SupplyRequestPromotePageView = ({
   const { data: request, isLoading: requestLoading } = useMarketplaceRequestDetail(requestId, stack);
   const { data: fees, isLoading: feesLoading } = useSupplyPromotionFees(true);
   const { data: wallet } = useWallet();
+  const { ready: paymentTargetReady, unavailableLabel } =
+    usePaymentGatewayTarget();
   const promote = usePromoteSupplyRequest(requestId);
   const bidSlots = usePurchaseBidSlots(requestId);
   const [selected, setSelected] = useState<PromoChoice>("QUICK");
@@ -101,9 +104,12 @@ export const SupplyRequestPromotePageView = ({
   const active = options.find((item) => item.id === selected) ?? options[0];
   const isPending = promote.isPending || bidSlots.isPending;
   const isLoading = requestLoading || feesLoading;
+  const balance = wallet?.balance ?? 0;
+  const shortfall = Math.max(0, (active?.amount ?? 0) - balance);
+  const gatewayUnavailable = Boolean(unavailableLabel && shortfall > 0);
 
   const handlePurchase = () => {
-    if (!active) return;
+    if (!active || !paymentTargetReady || gatewayUnavailable) return;
     if (active.kind === "tier") {
       promote.mutate(
         { tier: active.id as "QUICK" | "PINNED" },
@@ -217,7 +223,13 @@ export const SupplyRequestPromotePageView = ({
             <Button
               type="button"
               className="h-12 w-full rounded-2xl text-sm font-bold"
-              disabled={isPending || !active || active.amount <= 0}
+              disabled={
+                !paymentTargetReady ||
+                gatewayUnavailable ||
+                isPending ||
+                !active ||
+                active.amount <= 0
+              }
               onClick={handlePurchase}
             >
               {isPending ? (
@@ -228,10 +240,9 @@ export const SupplyRequestPromotePageView = ({
               ) : (
                 (() => {
                   const payable = active?.amount ?? 0;
-                  const balance = wallet?.balance ?? 0;
-                  const shortfall = Math.max(0, payable - balance);
-                  return shortfall > 0
-                    ? `پرداخت ${formatCurrency(shortfall)} از درگاه`
+                  const amountShortfall = Math.max(0, payable - balance);
+                  return amountShortfall > 0
+                    ? unavailableLabel ?? `پرداخت ${formatCurrency(amountShortfall)} از درگاه`
                     : `پرداخت ${formatCurrency(payable)} از کیف پول`;
                 })()
               )}
