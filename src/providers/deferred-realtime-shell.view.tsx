@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { AuthProfileWarmup } from "@/providers/auth-profile-warmup";
 import { SocketProvider } from "@/providers/socket-provider";
 import { ChatRealtimeProvider } from "@/features/chat/hooks/chat-realtime-provider";
-import { PushPermissionPrompt } from "@/features/push/push-permission-prompt.view";
 import { isHomeLikePath } from "@/lib/home-path";
 import { isConstrainedConnection } from "@/lib/network-connection";
 
@@ -64,7 +63,6 @@ export const DeferredRealtimeShell = ({ children }: { children: ReactNode }) => 
       <ChatRealtimeProvider>
         {heavyReady ? <AuthProfileWarmup /> : null}
         {children}
-        {heavyReady ? <PushPermissionPrompt /> : null}
       </ChatRealtimeProvider>
     </SocketProvider>
   );
