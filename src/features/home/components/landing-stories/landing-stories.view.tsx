@@ -156,9 +156,11 @@ export const LandingStories = ({
             onNeedFullStories={requestFullStories}
           />
         ) : null}
-        <div className="flex shrink-0 self-center px-1.5">
-          <StorySpecialsLink />
-        </div>
+        {!hasVideoStories ? (
+          <div className="flex shrink-0 self-center px-1.5">
+            <StorySpecialsLink />
+          </div>
+        ) : null}
       </div>
     </div>
   );
