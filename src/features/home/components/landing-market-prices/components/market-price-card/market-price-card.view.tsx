@@ -97,11 +97,6 @@ export const MarketPriceCard = ({
 
         {hasChangeRate ? (
           <div className="flex shrink-0 flex-col items-end gap-0.5">
-            {item.changeType === "latest-official" ? (
-              <span className="text-[9px] font-medium text-muted-foreground">
-                نسبت به آخرین نرخ رسمی
-              </span>
-            ) : null}
             <span
               className={cn(
                 "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold",
