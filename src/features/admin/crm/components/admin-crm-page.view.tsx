@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { AdminPageHeader } from "@/features/admin/components/admin-page-header";
 import { AdminCrmExportDialog } from "@/features/admin/crm/components/admin-crm-export-dialog.view";
 import { AdminCrmUserDetailSheet } from "@/features/admin/crm/components/admin-crm-user-detail-sheet.view";
+import { AdminUserReportPage } from "@/features/admin/user-reports/components/admin-user-report-page.view";
 import { useAdminCrm } from "@/features/admin/crm/api/use-admin-crm.api";
 import type { AdminCrmExportKind, AdminCrmUserRow } from "@/features/admin/crm/api/admin-crm.types";
 import { ADMIN_SEARCH_DEBOUNCE_MS, PAGE_SIZE, toPersianDate } from "@/features/admin/utils/admin-format.utils";
@@ -200,6 +201,8 @@ export const AdminCrmPage = () => {
           </div>
         </CardContent>
       </Card>
+
+      <AdminUserReportPage embedded />
 
       <div className="grid gap-4 rounded-xl border bg-card p-4 lg:grid-cols-4">
         <div className="space-y-2 lg:col-span-2">
