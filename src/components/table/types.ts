@@ -25,6 +25,7 @@ export type TableSearchConfig<TData> = {
 
 export interface TableConfig<TData> {
   columns: ColumnDef<TData>[];
+  manualSorting?: boolean;
   emptyState?: {
     icon: LucideIcon;
     title: string;

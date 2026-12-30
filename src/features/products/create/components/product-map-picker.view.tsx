@@ -6,7 +6,7 @@ import { LocateFixed, Maximize2, X } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { cn } from "@/lib/utils";
-import { FORM_MAP_STYLE, IRAN_BOUNDS, IRAN_CENTER } from "@/features/map/map.utils";
+import { FORM_MAP_STYLE, IRAN_CENTER } from "@/features/map/map.utils";
 
 const DEFAULT_CENTER = { latitude: IRAN_CENTER.latitude, longitude: IRAN_CENTER.longitude };
 const PREVIEW_ZOOM = 14;
@@ -14,11 +14,11 @@ const PREVIEW_ZOOM = 14;
 const EMPTY_ZOOM = IRAN_CENTER.zoom - 0.2;
 
 const fitIranOverview = (map: {
-  fitBounds: (bounds: typeof IRAN_BOUNDS, options?: { padding?: number; duration?: number }) => void;
+  fitBounds: (bounds: [[number, number], [number, number]], options?: { padding?: number; duration?: number }) => void;
   getZoom: () => number;
   setZoom: (zoom: number) => void;
 }) => {
-  map.fitBounds(IRAN_BOUNDS, { padding: 12, duration: 0 });
+  map.fitBounds([[20.5, 38.5], [69.5, 43.5]], { padding: 12, duration: 0 });
   map.setZoom(map.getZoom() + 0.5);
 };
 

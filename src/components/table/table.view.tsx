@@ -58,6 +58,7 @@ export const DataTable = <TData,>({
 
   const {
     columns,
+    manualSorting = false,
     emptyState,
     pagination = { pageSize: 10, showPagination: true, mode: "client" },
     onRowClick,
@@ -115,6 +116,7 @@ export const DataTable = <TData,>({
           getFilteredRowModel: getFilteredRowModel(),
         }),
     onSortingChange: handleSortingChange,
+    manualSorting,
     state: {
       sorting,
       ...(isServerPagination ? { pagination: { pageIndex: pageIndex ?? 0, pageSize } } : {}),

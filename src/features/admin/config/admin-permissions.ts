@@ -124,6 +124,7 @@ export const ADMIN_PATH_PERMISSIONS: Array<{ prefix: string; permission: AdminPe
   { prefix: "/admin/users", permission: "users" },
   { prefix: "/admin/blocked-phones", permission: "blocked-phones" },
   { prefix: "/admin/crm", permission: "crm" },
+  { prefix: "/admin/user-reports", permission: "crm" },
   { prefix: "/admin/notifications", permission: "notifications" },
   { prefix: "/admin/reports", permission: "reports" },
   { prefix: "/admin/reviews", permission: "reviews" },
