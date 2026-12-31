@@ -25,6 +25,7 @@ export const adminSidebarConfig: AppSidebarProps = {
       items: [
         item("داشبورد", "/admin", "LayoutDashboard", "dashboard"),
         item("گزارش کاربران و ثبت‌ها", "/admin/crm", "BarChart3", "crm"),
+        item("تأمین‌کننده بالقوه", "/admin/user-reports", "BarChart3", "crm"),
         item("کاربران", "/admin/users", "Users", "users"),
         item("شماره‌های ممنوع", "/admin/blocked-phones", "Ban", "blocked-phones"),
       ],
