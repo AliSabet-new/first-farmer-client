@@ -75,6 +75,12 @@ import { AdminResourceView } from "@/features/admin/components/admin-resource.vi
 import { AdminApprovalBadge, AdminEntityBadge } from "@/features/admin/components/admin-status-badges";
 import { AdminVideoUploadPanel } from "@/features/admin/components/forms/admin-video-upload-form.view";
 import { AdminVideoMetadataForm } from "@/features/admin/components/forms/admin-video-metadata-form.view";
+import {
+  AdminVideoPreviewPanel,
+  AdminVideoThumb,
+  downloadAdminVideoFile,
+  toAdminListingVideo,
+} from "@/features/admin/components/admin-video-preview.view";
 import { CategoryItemsList } from "@/features/admin/components/category-items-list.view";
 import { CategoryForm } from "@/features/admin/components/forms/category-form.view";
 import { EventForm } from "@/features/admin/components/forms/event-form.view";
@@ -286,6 +292,7 @@ export const AdminVideosPage = () => {
   const [selectedPublicIds, setSelectedPublicIds] = useState<string[]>([]);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [editPublicId, setEditPublicId] = useState<string | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const debouncedSearch = useDebounce(search, ADMIN_SEARCH_DEBOUNCE_MS);
 
   const userVideoQuery = useQuery({
@@ -366,6 +373,23 @@ export const AdminVideosPage = () => {
   const rows = listQuery.data?.data ?? [];
   const pagination = listQuery.data?.pagination;
 
+  const handleDownloadVideo = async (row: Record<string, unknown> | ListingVideo) => {
+    const video = toAdminListingVideo(row);
+    if (!video || video.status !== "ready") {
+      toast.error("ویدیو هنوز آماده دانلود نیست.");
+      return;
+    }
+    setDownloadingId(video.publicId);
+    try {
+      await downloadAdminVideoFile(video);
+      toast.success("دانلود ویدیو شروع شد.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "دانلود ویدیو ناموفق بود.");
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
   const columns = useMemo<ColumnDef<Record<string, unknown>>[]>(
     () => [
       {
@@ -396,6 +420,20 @@ export const AdminVideosPage = () => {
             {String(row.original.publicId ?? "—")}
           </span>
         ),
+      },
+      {
+        id: "preview",
+        header: "پیش‌نمایش",
+        cell: ({ row }) => {
+          const video = toAdminListingVideo(row.original);
+          const publicId = video?.publicId ?? "";
+          return (
+            <AdminVideoThumb
+              video={video}
+              onPreview={video?.status === "ready" && publicId ? () => setEditPublicId(publicId) : undefined}
+            />
+          );
+        },
       },
       { accessorKey: "title", header: "عنوان" },
       {
@@ -513,6 +551,23 @@ export const AdminVideosPage = () => {
                   انتشار
                 </Button>
               ) : null}
+              {isReady && publicId ? (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="size-8"
+                  disabled={downloadingId === publicId}
+                  onClick={() => void handleDownloadVideo(row.original)}
+                  aria-label="دانلود ویدیو"
+                >
+                  {downloadingId === publicId ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Download className="size-4" />
+                  )}
+                </Button>
+              ) : null}
               <AdminRowActions
                 onEdit={isReady ? () => setEditPublicId(publicId) : undefined}
                 onDelete={() => {
@@ -525,7 +580,7 @@ export const AdminVideosPage = () => {
         },
       },
     ],
-    [selectedPublicIds],
+    [downloadingId, selectedPublicIds],
   );
 
   return (
@@ -628,7 +683,7 @@ export const AdminVideosPage = () => {
       />
 
       <Dialog open={Boolean(editPublicId)} onOpenChange={(open) => !open && setEditPublicId(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg" dir="rtl">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl" dir="rtl">
           <DialogHeader>
             <DialogTitle>
               {isAdminListingLive(editVideoQuery.data?.publishedAt)
@@ -652,14 +707,21 @@ export const AdminVideosPage = () => {
               در حال بارگذاری…
             </div>
           ) : editPublicId && editVideoQuery.data ? (
-            <AdminVideoMetadataForm
-              publicId={editPublicId}
-              video={editVideoQuery.data}
-              onSaved={async () => {
-                setEditPublicId(null);
-                await queryClient.invalidateQueries({ queryKey: ["admin", "videos"] });
-              }}
-            />
+            <div className="space-y-4">
+              <AdminVideoPreviewPanel
+                video={editVideoQuery.data}
+                downloading={downloadingId === editPublicId}
+                onDownload={() => void handleDownloadVideo(editVideoQuery.data!)}
+              />
+              <AdminVideoMetadataForm
+                publicId={editPublicId}
+                video={editVideoQuery.data}
+                onSaved={async () => {
+                  setEditPublicId(null);
+                  await queryClient.invalidateQueries({ queryKey: ["admin", "videos"] });
+                }}
+              />
+            </div>
           ) : null}
         </DialogContent>
       </Dialog>
