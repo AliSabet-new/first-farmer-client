@@ -5,7 +5,7 @@ import { ChevronDown, Info, Triangle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
-import { formatPriceAmount, formatPriceDate } from "@/features/prices/api/market-price.utils";
+import { formatPriceAmount } from "@/features/prices/api/market-price.utils";
 import type { MarketPriceItem } from "@/features/prices/api/market-price.types";
 
 type PriceCardProps = {
@@ -48,10 +48,12 @@ export const PriceCard = ({ item, isExpired = false }: PriceCardProps) => {
   const hasChangeRate = changePercent != null;
   const tone = changeTone(changePercent ?? 0);
   const changeLabel = hasChangeRate ? `${Math.abs(changePercent).toFixed(2)}%` : null;
+  const comparedToOlderOfficial =
+    item.weeksDistance != null
+      ? item.weeksDistance > 1
+      : item.changeType === "latest-official";
   const changeBasisLabel =
-    item.changeType === "latest-official"
-      ? `نسبت به آخرین نرخ رسمی${item.basisDate ? ` · ${formatPriceDate(item.basisDate) ?? ""}` : ""}`
-      : null;
+    hasChangeRate && comparedToOlderOfficial ? "نسبت به آخرین نرخ رسمی" : null;
   const initial = item.title.charAt(0) || "ق";
 
   useEffect(() => {
