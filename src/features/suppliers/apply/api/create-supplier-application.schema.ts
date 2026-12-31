@@ -88,9 +88,9 @@ export const supplierApplySchema = z
     coverageNationwide: z.boolean().default(false),
     coverageExport: z.boolean().default(false),
     yearsOfExperience: z.string().optional(),
-    nationalId: z.string().trim(),
+    nationalId: z.string().trim().optional().default(""),
     referralCode: z.string().trim().max(40).optional(),
-    termsAccepted: z.boolean(),
+    termsAccepted: z.boolean().optional().default(false),
   })
   .superRefine((data, ctx) => {
     const hasLatitude = data.latitude != null;
@@ -114,29 +114,35 @@ export const supplierApplySchema = z
         path: ["coverageProvinceIds"],
       });
     }
-    if (!isValidIranianNationalId(data.nationalId.trim())) {
-      ctx.addIssue({
-        code: "custom",
-        message: "کد ملی معتبر وارد کنید",
-        path: ["nationalId"],
-      });
-    }
-    if (!data.termsAccepted) {
-      ctx.addIssue({
-        code: "custom",
-        message: "پذیرش قوانین الزامی است",
-        path: ["termsAccepted"],
-      });
-    }
   });
 
 export type SupplierApplyFormValues = z.infer<typeof supplierApplySchema>;
 
 export const createSupplierApplySchema = (
   kind: BusinessKind,
-  options?: { productCategorySlugs?: ReadonlySet<string> },
+  options?: {
+    productCategorySlugs?: ReadonlySet<string>;
+    requireIdentity?: boolean;
+  },
 ) =>
   supplierApplySchema.superRefine((data, ctx) => {
+    if (options?.requireIdentity !== false) {
+      if (!isValidIranianNationalId((data.nationalId ?? "").trim())) {
+        ctx.addIssue({
+          code: "custom",
+          message: "کد ملی معتبر وارد کنید",
+          path: ["nationalId"],
+        });
+      }
+      if (!data.termsAccepted) {
+        ctx.addIssue({
+          code: "custom",
+          message: "پذیرش قوانین الزامی است",
+          path: ["termsAccepted"],
+        });
+      }
+    }
+
     const roleSet =
       kind === "INPUTS"
         ? INPUTS_ROLE_SET
@@ -279,7 +285,7 @@ export const isSupplierApplyStepReady = (
     case "media":
       return true;
     case "identity":
-      return isValidIranianNationalId(values.nationalId.trim());
+      return isValidIranianNationalId((values.nationalId ?? "").trim());
     case "review":
       return Boolean(values.termsAccepted);
     default:

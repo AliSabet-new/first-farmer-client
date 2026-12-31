@@ -173,7 +173,10 @@ export const AdminProvisionSupplierForm = ({
   const resolver = useMemo(
     () =>
       zodResolver(
-        createSupplierApplySchema(kind, { productCategorySlugs }),
+        createSupplierApplySchema(kind, {
+          productCategorySlugs,
+          requireIdentity: false,
+        }),
       ) as Resolver<SupplierApplyFormValues>,
     [kind, productCategorySlugs],
   );
@@ -204,6 +207,7 @@ export const AdminProvisionSupplierForm = ({
       coverageNationwide: true,
       coverageExport: false,
       yearsOfExperience: "",
+      nationalId: "",
       termsAccepted: true,
     },
     mode: "onChange",
