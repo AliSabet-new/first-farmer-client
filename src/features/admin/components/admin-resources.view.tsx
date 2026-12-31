@@ -1540,6 +1540,107 @@ type GridPriceDraft = {
   supplyDemand: boolean;
 };
 
+const toDateInputValue = (value?: string | null) => {
+  if (!value) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value.slice(0, 10);
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+};
+
+const parseDraftNumber = (value: string) => {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const parsed = Number(toLatinDigits(trimmed));
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const draftMatchesLatestSnapshot = (
+  item: HubTrackedItem,
+  draft: GridPriceDraft,
+  gridDate: string,
+) => {
+  if (toDateInputValue(item.latestEffectiveDate) !== gridDate) return false;
+
+  const latestSupply = item.latestIsSupplyDemand === true || item.latestIsSupplyDemand === 1;
+  if (draft.supplyDemand !== latestSupply) return false;
+  if (draft.supplyDemand) return true;
+
+  const latestMin = item.latestMinPrice != null ? Number(item.latestMinPrice) : null;
+  const latestMax = item.latestMaxPrice != null ? Number(item.latestMaxPrice) : null;
+  const latestReference =
+    item.latestReferencePrice != null ? Number(item.latestReferencePrice) : null;
+  const latestChange =
+    item.latestChangePercent != null ? Number(item.latestChangePercent) : null;
+
+  return (
+    parseDraftNumber(draft.min) === latestMin &&
+    parseDraftNumber(draft.max) === latestMax &&
+    parseDraftNumber(draft.reference) === latestReference &&
+    parseDraftNumber(draft.changePercent) === latestChange
+  );
+};
+
+const buildTrackedItemSnapshotBody = (
+  item: HubTrackedItem,
+  draft: GridPriceDraft,
+  gridDate: string,
+) => {
+  if (draft.supplyDemand) {
+    return {
+      hubId: item.hubId,
+      commodityId: item.commodityId,
+      variantId: item.variantId ?? null,
+      minPrice: 0,
+      maxPrice: 0,
+      referencePrice: null,
+      changePercent: null,
+      isSupplyDemand: true,
+      effectiveDate: gridDate,
+      source: "MANUAL" as const,
+    };
+  }
+
+  const minRaw = draft.min.trim();
+  const maxRaw = draft.max.trim();
+  if (!minRaw && !maxRaw) return null;
+
+  const min = Number(toLatinDigits(minRaw));
+  const max = Number(toLatinDigits(maxRaw));
+  if (!Number.isFinite(min) || !Number.isFinite(max)) {
+    throw new Error(`قیمت «${item.commodityName}» نامعتبر است.`);
+  }
+  if (min > max) {
+    throw new Error(`حداقل قیمت «${item.commodityName}» نباید بیشتر از حداکثر باشد.`);
+  }
+
+  const changeRaw = draft.changePercent.trim();
+  let changePercent: number | null = null;
+  if (changeRaw) {
+    const parsed = Number(toLatinDigits(changeRaw));
+    if (!Number.isFinite(parsed) || parsed < -1000 || parsed > 1000) {
+      throw new Error(`درصد تغییر «${item.commodityName}» نامعتبر است.`);
+    }
+    changePercent = parsed;
+  }
+
+  return {
+    hubId: item.hubId,
+    commodityId: item.commodityId,
+    variantId: item.variantId ?? null,
+    minPrice: min,
+    maxPrice: max,
+    referencePrice: draft.reference.trim() ? Number(toLatinDigits(draft.reference)) : null,
+    changePercent,
+    isSupplyDemand: false,
+    effectiveDate: gridDate,
+    source: "MANUAL" as const,
+  };
+};
+
 type AdminMarketPriceProductCardProps = {
   item: HubTrackedItem;
   draft: GridPriceDraft;
@@ -1557,8 +1658,10 @@ type AdminMarketPriceProductCardProps = {
   canMoveDown: boolean;
   isReordering: boolean;
   onDelete: () => void;
+  onSave: () => void;
   isUpdating: boolean;
   isDeleting: boolean;
+  isSaving: boolean;
 };
 
 const AdminMarketPriceProductCard = ({
@@ -1573,8 +1676,10 @@ const AdminMarketPriceProductCard = ({
   canMoveDown,
   isReordering,
   onDelete,
+  onSave,
   isUpdating,
   isDeleting,
+  isSaving,
 }: AdminMarketPriceProductCardProps) => {
   const [orderDraft, setOrderDraft] = useState(String(item.displayOrder ?? 0));
   const [landingOrderDraft, setLandingOrderDraft] = useState(String(item.landingOrder ?? 0));
@@ -1883,7 +1988,17 @@ const AdminMarketPriceProductCard = ({
 
           <AdminTrackedItemHistory trackedItemId={item.id} />
 
-          <div className="flex justify-end border-t pt-3">
+          <div className="flex items-center justify-between gap-2 border-t pt-3">
+            <Button
+              type="button"
+              size="sm"
+              className="gap-1.5"
+              disabled={isSaving}
+              onClick={onSave}
+            >
+              {isSaving ? <Loader2 className="size-4 animate-spin" /> : null}
+              ذخیره این محصول
+            </Button>
             <Button
               type="button"
               size="sm"
@@ -2190,67 +2305,15 @@ export const AdminMarketPricesPage = () => {
         .map((item) => {
           const draft = gridDrafts[item.id];
           if (!draft) return null;
-          if (draft.supplyDemand) {
-            return {
-              item,
-              body: {
-                hubId: item.hubId,
-                commodityId: item.commodityId,
-                variantId: item.variantId ?? null,
-                minPrice: 0,
-                maxPrice: 0,
-                referencePrice: null,
-                changePercent: null,
-                isSupplyDemand: true,
-                effectiveDate: gridDate,
-                source: "MANUAL" as const,
-              },
-            };
-          }
-
-          const minRaw = draft.min.trim();
-          const maxRaw = draft.max.trim();
-          if (!minRaw && !maxRaw) return null;
-
-          const min = Number(minRaw);
-          const max = Number(maxRaw);
-          if (!Number.isFinite(min) || !Number.isFinite(max)) {
-            throw new Error(`قیمت «${item.commodityName}» نامعتبر است.`);
-          }
-          if (min > max) {
-            throw new Error(`حداقل قیمت «${item.commodityName}» نباید بیشتر از حداکثر باشد.`);
-          }
-
-          const changeRaw = draft.changePercent.trim();
-          let changePercent: number | null = null;
-          if (changeRaw) {
-            const parsed = Number(toLatinDigits(changeRaw));
-            if (!Number.isFinite(parsed) || parsed < -1000 || parsed > 1000) {
-              throw new Error(`درصد تغییر «${item.commodityName}» نامعتبر است.`);
-            }
-            changePercent = parsed;
-          }
-
-          return {
-            item,
-            body: {
-              hubId: item.hubId,
-              commodityId: item.commodityId,
-              variantId: item.variantId ?? null,
-              minPrice: min,
-              maxPrice: max,
-              referencePrice: draft.reference.trim() ? Number(draft.reference) : null,
-              changePercent,
-              isSupplyDemand: false,
-              effectiveDate: gridDate,
-              source: "MANUAL" as const,
-            },
-          };
+          if (draftMatchesLatestSnapshot(item, draft, gridDate)) return null;
+          const body = buildTrackedItemSnapshotBody(item, draft, gridDate);
+          if (!body) return null;
+          return { item, body };
         })
         .filter((entry): entry is NonNullable<typeof entry> => entry != null);
 
       if (payloads.length === 0) {
-        throw new Error("برای هیچ محصولی قیمت وارد نشده است.");
+        throw new Error("تغییری برای ذخیره وجود ندارد.");
       }
 
       for (const entry of payloads) {
@@ -2268,6 +2331,31 @@ export const AdminMarketPricesPage = () => {
       });
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "خطا در ذخیره قیمت‌ها"),
+  });
+
+  const saveItemMutation = useMutation({
+    mutationFn: async (item: HubTrackedItem) => {
+      const draft = gridDrafts[item.id];
+      if (!draft) {
+        throw new Error(`برای «${item.commodityName}» قیمت وارد نشده است.`);
+      }
+      const body = buildTrackedItemSnapshotBody(item, draft, gridDate);
+      if (!body) {
+        throw new Error(`برای «${item.commodityName}» قیمت وارد نشده است.`);
+      }
+      await adminApi.post("market-prices/snapshots", body);
+      return item.commodityName;
+    },
+    onSuccess: async (commodityName) => {
+      toast.success(`قیمت «${commodityName}» ذخیره شد.`);
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "market-prices", "tracked-items", selectedHubId],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "market-prices", "tracked-item-history"],
+      });
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "خطا در ذخیره قیمت"),
   });
 
   const hubs = hubsQuery.data ?? EMPTY_MARKET_HUBS;
@@ -3008,6 +3096,7 @@ export const AdminMarketPricesPage = () => {
                             )
                           }
                           onDraftChange={(patch) => updateGridDraft(item.id, patch)}
+                          onSave={() => saveItemMutation.mutate(item)}
                           onUpdateTracked={(patch) =>
                             updateTrackedMutation.mutate({
                               trackedItemId: item.id,
@@ -3026,6 +3115,10 @@ export const AdminMarketPricesPage = () => {
                           isDeleting={
                             deleteTrackedMutation.isPending &&
                             deleteTrackedMutation.variables === item.id
+                          }
+                          isSaving={
+                            saveItemMutation.isPending &&
+                            saveItemMutation.variables?.id === item.id
                           }
                         />
                       );
