@@ -12,8 +12,8 @@ export const MAP_PRIMARY_DEEP = "#006b35";
 export const MAP_SECONDARY = "#d4a03a";
 export const MAP_ON_PRIMARY = "#ffffff";
 
-/** Southwest → Northeast covering Iran with generous surrounding area. */
-export const IRAN_BOUNDS: [number, number, number, number] = [20.5, 38.5, 69.5, 43.5];
+/** West, south, east, north covering Iran with generous surrounding area. */
+export const IRAN_BOUNDS: [number, number, number, number] = [38.5, 20.5, 69.5, 43.5];
 
 export const IRAN_MIN_ZOOM = 0.01;
 export const IRAN_MAX_ZOOM = 17;
