@@ -48,12 +48,6 @@ export const PriceCard = ({ item, isExpired = false }: PriceCardProps) => {
   const hasChangeRate = changePercent != null;
   const tone = changeTone(changePercent ?? 0);
   const changeLabel = hasChangeRate ? `${Math.abs(changePercent).toFixed(2)}%` : null;
-  const comparedToOlderOfficial =
-    item.weeksDistance != null
-      ? item.weeksDistance > 1
-      : item.changeType === "latest-official";
-  const changeBasisLabel =
-    hasChangeRate && comparedToOlderOfficial ? "نسبت به آخرین نرخ رسمی" : null;
   const initial = item.title.charAt(0) || "ق";
 
   useEffect(() => {
@@ -120,16 +114,13 @@ export const PriceCard = ({ item, isExpired = false }: PriceCardProps) => {
 
         {hasChangeRate && changeLabel ? (
           <div className="flex min-w-0 flex-col items-end gap-1">
-            {changeBasisLabel ? (
-              <span className="text-[10px] font-medium text-gray-500">{changeBasisLabel}</span>
-            ) : null}
             <div
               className={cn(
                 "flex shrink-0 items-center gap-1 rounded-full border px-3 py-2 text-xs font-bold",
                 tone.bg,
                 tone.text,
               )}
-              title={changeBasisLabel ?? "تغییر قیمت"}
+              title="تغییر قیمت"
             >
               <span>تغییرات قیمت:</span>
               <span>{changeLabel}</span>
